@@ -1,12 +1,9 @@
 package com.kozmos.components.icon
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.VectorPath
 import java.io.File
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -14,13 +11,12 @@ import org.junit.Test
 /**
  * The names `KozmosIcon` draws, each with the web's own artwork (decision 299);
  * [KozmosOwnIconsTest] holds every one to the web's paths. A name it does not
- * know falls back to Material's Info, so one that is missing shows as that
- * stand-in, not as an error.
+ * know draws nothing ([KozmosIconUnknownNameTest]).
  */
 class IconNamesTest {
     @Test
     fun navigationPointerIsTheUnmirroredPointrOutline() {
-        val pointer = resolveIconVector("navigation-pointer-01")
+        val pointer = kozmosIconVector("navigation-pointer-01")
         assertEquals("NavigationPointer01", pointer.name)
         assertEquals(false, pointer.autoMirror)
         val path = pointer.root[0] as VectorPath
@@ -43,7 +39,7 @@ class IconNamesTest {
     fun pointrsEntryExitAndDiagonalArrowsStayIconsByName() {
         for ((name, vectorName) in listOf("log-in-01" to "LogIn01", "log-out-01" to "LogOut01",
             "arrow-up-right" to "ArrowUpRight", "arrow-down-right" to "ArrowDownRight")) {
-            val icon = resolveIconVector(name)
+            val icon = kozmosIconVector(name)
             assertEquals("$name is not Pointr's outline", vectorName, icon.name)
             assertEquals("$name mirrors right to left", false, icon.autoMirror)
         }
@@ -323,8 +319,7 @@ class IconNamesTest {
         assertEquals("the Express wayfinding set is 23 glyphs", 23, glyphs.size)
         for ((exportName, paint) in glyphs) {
             val name = iconName(exportName)
-            val icon = resolveIconVector(name)
-            assertNotEquals("$name falls back to the stand-in", Icons.Filled.Info, icon)
+            val icon = kozmosIconVector(name)
             assertEquals("$name is not the $exportName artwork", exportName, icon.name)
             assertEquals("$name mirrors right to left", false, icon.autoMirror)
             assertEquals("$exportName is not solid artwork", "fill", paint)

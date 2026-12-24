@@ -19,6 +19,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 - **`kozmosIconVector(name)`, new** (`com.kozmos.components.icon`), is a Kozmos icon as an `ImageVector`, for what takes
   one: `KozmosIconButton(icon = kozmosIconVector("home-line"), ...)`.
 - **`material-icons-extended` is no longer a dependency.** An app that draws Material's icons names it in its own build.
+- **A name `KozmosIcon` does not know draws nothing and takes no room (decision 299), as React's.** It drew Material's
+  filled Info, at the icon's size.
 - **`KozmosSearchBar` is outlined (GAP-556), as React's,** in the input border's colour, 1 thick. On a dark sheet, where its
   shadow does not show, it had no edge.
 - **A `KozmosEmptyState`'s description is at most 280 wide (GAP-555), as React's.** It ran the whole width of its card.

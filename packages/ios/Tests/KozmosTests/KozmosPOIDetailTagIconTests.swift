@@ -7,7 +7,7 @@ import SwiftUI
 ///
 /// Until 2026-10-17 `KozmosPOIDetailTag(service:)` turned a service's
 /// `iconName` into an SF Symbol name, and the tag drew that with
-/// `Image(systemName:)`. So a tag drew the `questionmark.circle` stand-in for
+/// `Image(systemName:)`. So a tag drew `questionmark.circle` for
 /// every name SF Symbols has nothing for — the 19 Pointr outlines
 /// `KozmosIcon` draws, bluetooth-off and the wayfinding glyphs — and for a
 /// name Kozmos does not know, where the web and Compose draw no icon. A
@@ -65,15 +65,15 @@ final class KozmosPOIDetailTagIconTests: XCTestCase {
     }
 
     /// What is wrong with a tag's icon, or nil when it draws `KozmosIcon`'s
-    /// artwork for the name: not the stand-in, in the label's colour, and in
+    /// artwork for the name: not a question mark, in the label's colour, and in
     /// its icon frame the pixels `KozmosIcon(name, size: .sm)` draws alone,
     /// so unmirrored right to left as KozmosIcon is.
     @MainActor private func fault(drawing name: String, in tag: KozmosPOIDetailTag,
                                   _ scheme: ColorScheme, _ direction: LayoutDirection) throws -> String? {
         let drawn = try draw(tag, scheme, direction)
-        let standIn = try draw(KozmosPOIDetailTag(id: tag.id, label: tag.label, systemImage: "questionmark.circle"),
-                               scheme, direction)
-        if alike(drawn, standIn) { return "the stand-in" }
+        let question = try draw(KozmosPOIDetailTag(id: tag.id, label: tag.label, systemImage: "questionmark.circle"),
+                                scheme, direction)
+        if alike(drawn, question) { return "a question mark" }
         let textOnly = try draw(KozmosPOIDetailTag(id: tag.id, label: tag.label), scheme, direction)
         if alike(drawn, textOnly) { return "no icon" }
         let frame = iconFrame(of: drawn, direction)
@@ -140,7 +140,7 @@ final class KozmosPOIDetailTagIconTests: XCTestCase {
     }
 
     /// A name Kozmos does not know draws no icon, only the label, as the
-    /// web's and Compose's chips draw it: never the stand-in.
+    /// web's and Compose's chips draw it.
     @MainActor func testATagDrawsNoIconForANameKozmosDoesNotKnow() throws {
         for (scheme, direction) in Self.appearances {
             let drawn = try draw(serviceTag("no-such-kozmos-name"), scheme, direction)
@@ -166,7 +166,7 @@ final class KozmosPOIDetailTagIconTests: XCTestCase {
     #if os(iOS)
     /// In the panel itself, hosted in a window as a product shows it: a
     /// service's tag draws its own icon, phone and heart two different ones
-    /// where both drew the stand-in, and a name Kozmos does not know none.
+    /// where both drew a question mark, and a name Kozmos does not know none.
     @MainActor func testThePanelsServiceTagsDrawTheirOwnIconsHosted() async throws {
         func panel(_ iconName: String?) async throws -> RenderedPixels {
             try await RenderedPixels.render(KozmosPOIDetailPanel(

@@ -1,6 +1,8 @@
 import SwiftUI
 #if canImport(UIKit)
 import UIKit
+#else
+import AppKit
 #endif
 
 /// A glyph drawn into a bitmap, for the places that take an `Image` and draw
@@ -28,6 +30,15 @@ enum KozmosGlyphImage {
         context.setFillColor(CGColor(red: 0, green: 0, blue: 0, alpha: 1))
         context.fillPath()
         return context.makeImage()
+    }
+
+    /// No image: it draws nothing.
+    static var none: Image {
+        #if canImport(UIKit)
+        return Image(uiImage: UIImage())
+        #else
+        return Image(nsImage: NSImage())
+        #endif
     }
 
     /// The bitmap as an image, or nil where there is no memory for one: a row

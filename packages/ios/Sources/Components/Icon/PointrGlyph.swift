@@ -12,6 +12,9 @@ struct KozmosPointrGlyph: Shape {
     /// than an outline stroked 2 on the grid.
     var isFilled = false
 
+    /// Draws nothing.
+    static let empty = KozmosPointrGlyph(canonicalPath: Path())
+
     /// The glyph a name the web registry knows draws, but for a wayfinding
     /// one, which `navigationArtwork` draws: generated from packages/icons
     /// into PointrIcons.generated.swift, never copied by hand (decision 299).

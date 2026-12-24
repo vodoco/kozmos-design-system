@@ -1,7 +1,7 @@
 // The by-name registry, held to itself and to its three platforms.
 //
 // Every alias resolves: a typo in the list is a name that silently draws
-// nothing on the web and a stand-in on the natives, and an alias spelled like a
+// nothing, and an alias spelled like a
 // name would take that name's place.
 //
 // The three platforms hold the same names: what SwiftUI's and Compose's
@@ -23,9 +23,9 @@
 // day): SwiftUI's drew SF Symbols' `xmark` and Compose's Material's `Close`,
 // each its platform's cross, where Figma and the web draw x-close. No SwiftUI
 // source names an `xmark` symbol and no Compose source draws Material's
-// `Close`, `Clear` or `Cancel`, but for the two crosses NATIVE_CROSSES_ALLOWED
-// names, neither of which is a close drawn; and both natives' `KozmosIcon`
-// draws `x-close` from Pointr's artwork.
+// `Close`, `Clear` or `Cancel`, but for the cross NATIVE_CROSSES_ALLOWED
+// names, which is spoken and not drawn; and both natives' `KozmosIcon` draws
+// `x-close` from Pointr's artwork.
 //
 // And every other native icon is Kozmos's own (decision 299): the glyph the web
 // draws in the same place, from the same paths, not an SF Symbol or a Material
@@ -49,11 +49,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const FILES = {
   registry: "packages/icons/src/registry.ts",
   pointrIcons: "packages/icons/src/pointr/icons.generated.ts",
-  swiftIcon: "packages/ios/Sources/Components/Icon/Icon.swift",
   swiftGenerated:
     "packages/ios/Sources/Components/Icon/PointrIcons.generated.swift",
-  kotlinIcon:
-    "packages/android/src/main/java/com/kozmos/components/Icon/Icon.kt",
   kotlinGenerated:
     "packages/android/src/main/java/com/kozmos/components/Icon/PointrIcons.generated.kt",
   // KozmosModalCloseButton, Drawer's and Dialog's close (decisions 251, 253).
@@ -99,16 +96,6 @@ const ANDROID_PARTS = "packages/android/src/main/java/com/kozmos/components";
  * hands it to `accessibilityRepresentation`.
  */
 export const SYSTEM_ICONS_ALLOWED = [
-  {
-    file: `${IOS_PARTS}/Icon/Icon.swift`,
-    draws: 'Image(systemName: "questionmark.circle")',
-    why: "the stand-in for a name nobody knows, so a mistake is seen",
-  },
-  {
-    file: `${ANDROID_PARTS}/Icon/Icon.kt`,
-    draws: "Icons.Default.Info",
-    why: "the stand-in for a name nobody knows, so a mistake is seen",
-  },
   {
     file: `${IOS_PARTS}/Icon/PartMark.swift`,
     draws: "Image(systemName: name)",
@@ -433,14 +420,14 @@ export function systemIconProblems(natives) {
 /**
  * The marks a native source asks for by a name Kozmos draws nothing for: an
  * `iconName:`, a `KozmosIcon` or a `KozmosPartMark` by a literal name, which
- * would draw the app's symbol, the stand-in or nothing.
+ * would draw the app's symbol or nothing.
  */
 export function unknownNativeMarks(natives, names, exports) {
   const found = [];
   for (const [file, source] of Object.entries(natives))
     for (const line of withoutComments(source).split("\n")) {
       for (const [, name] of line.matchAll(
-        /\b(?:iconName|leadingIconName|iconNames?|KozmosIcon(?:\.image)?\(|KozmosPartMark\(|KozmosGivenMark\(|kozmosIconVector\(|resolveIconVector\()\s*[:=]?\s*"([^"]*)"/g,
+        /\b(?:iconName|leadingIconName|iconNames?|KozmosIcon(?:\.image)?\(|KozmosPartMark\(|KozmosGivenMark\(|kozmosIconVector\()\s*[:=]?\s*"([^"]*)"/g,
       ))
         if (name && !names.includes(name))
           found.push(`${file} asks for ${name}`);

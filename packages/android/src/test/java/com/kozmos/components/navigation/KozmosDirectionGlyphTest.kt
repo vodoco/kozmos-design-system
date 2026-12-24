@@ -1,7 +1,5 @@
 package com.kozmos.components.navigation
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.VectorPath
@@ -10,7 +8,6 @@ import com.kozmos.components.directionstep.icon
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.utils.KozmosNavigationGlyphs
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -50,7 +47,6 @@ class KozmosDirectionGlyphTest {
         )
         assertEquals("a direction has no approved mark", KozmosDirectionKind.entries.toSet(), approved.keys)
         for ((type, mark) in approved) {
-            assertNotEquals("$type falls back to the stand-in", Icons.Default.Info, mark)
             assertSame("$type does not draw ${mark.name}", mark, type.icon())
         }
     }

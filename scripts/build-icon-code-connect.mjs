@@ -12,7 +12,7 @@
 // nodes to KozmosIcon, which takes every name the Icons page draws, the
 // wayfinding glyphs included, on both platforms. A snippet is the call a
 // product writes; whether a platform has artwork for the name is the icon's
-// own concern (on 17 Oct SwiftUI drew its stand-in for 18 of the 80).
+// own concern (on 17 Oct SwiftUI had no artwork for 18 of the 80).
 //
 // Both halves are already committed, so this reads truth rather than the live
 // file: the node ids come from the Icons page baseline under docs/, and the

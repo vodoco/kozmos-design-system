@@ -57,9 +57,6 @@ dependencies {
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
-    // Only the info glyph an unknown icon name stands in: every other icon is
-    // Kozmos's own artwork (decision 299).
-    implementation("androidx.compose.material:material-icons-core")
     implementation("androidx.activity:activity-compose:1.8.2")
     implementation("io.coil-kt:coil-compose:2.5.0")
     compileOnly("com.figma.code.connect:code-connect-lib:1.1.3")

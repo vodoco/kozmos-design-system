@@ -1,8 +1,6 @@
 package com.kozmos.components.icon
 
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
@@ -28,6 +26,11 @@ enum class KozmosIconColor {
     Destructive
 }
 
+/**
+ * One of Kozmos's own icons, by name: the glyph the web draws under the same
+ * name, from the same paths (decision 299). A name Kozmos does not know draws
+ * nothing and takes no room, as on the web.
+ */
 @Composable
 fun KozmosIcon(
     name: String = "home-line",
@@ -36,8 +39,9 @@ fun KozmosIcon(
     color: KozmosIconColor = KozmosIconColor.Default,
     contentDescription: String? = null
 ) {
+    val glyph = knownIconVector(name) ?: return
     Icon(
-        imageVector = resolveIconVector(name),
+        imageVector = glyph,
         contentDescription = contentDescription,
         tint = resolveIconTint(color),
         modifier = modifier.size(size.dp)
@@ -48,18 +52,15 @@ fun KozmosIcon(
  * Kozmos's artwork for [name] as a vector, for a part or a Material one whose
  * `icon` takes an [ImageVector]: `KozmosIconButton(icon =
  * kozmosIconVector("plus"), ...)`. It takes the names and aliases [KozmosIcon]
- * takes, and stands the same glyph in for a name Kozmos does not know.
+ * takes. A name Kozmos does not know is an empty vector: it draws nothing.
  */
-fun kozmosIconVector(name: String): ImageVector = resolveIconVector(name)
+fun kozmosIconVector(name: String): ImageVector = knownIconVector(name) ?: NoGlyph
 
-internal fun resolveIconVector(rawName: String): ImageVector = knownIconVector(rawName) ?: Icons.Default.Info
+private val NoGlyph: ImageVector by lazy { ImageVector.Builder("None", 24.dp, 24.dp, 24f, 24f).build() }
 
 /**
  * The glyph a Kozmos icon name or one of the web registry's aliases draws, or
- * null for a name the registry does not know. [KozmosIcon] stands an info
- * glyph in for an unknown name; a part whose icons are decorative extras
- * beside a label, as the details card's chips are, draws none instead, as the
- * web does.
+ * null for a name the registry does not know, for which nothing is drawn.
  *
  * Every glyph is Kozmos's own artwork, the web's (decision 299), generated
  * from packages/icons by scripts/generate-native-icons.mjs; none is mirrored.

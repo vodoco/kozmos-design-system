@@ -70,7 +70,8 @@ extension EnvironmentValues {
 /// Kozmos's own icons, by name: the glyph the web draws under the same name,
 /// from the same paths (decision 299), an outline stroked 2 × size / 24 or a
 /// solid shape. A name is one the web's registry knows, `home-line`, or an
-/// alias for one, `home`.
+/// alias for one, `home`. A name it does not know draws nothing and takes no
+/// room, as on the web.
 ///
 /// None is an SF Symbol, so none thickens under Bold Text, grows with the text
 /// size, or turns round right to left: an arrow points where it is drawn to in
@@ -96,31 +97,20 @@ public struct KozmosIcon: View {
         self.accessibilityLabel = accessibilityLabel
     }
 
-    public var body: some View {
-        Group {
-            if let glyph = Self.glyph(for: name) {
-                glyph.painted(size: pointSize)
-                    // These are physical symbols, not logical forward/back arrows.
-                    .environment(\.layoutDirection, .leftToRight)
-            } else {
-                // A name nobody knows: the system's question mark, so a
-                // mistake is seen rather than left out.
-                Self.standIn
-                    .font(.system(size: pointSize, weight: .medium))
-            }
+    @ViewBuilder public var body: some View {
+        if let glyph = Self.glyph(for: name) {
+            glyph.painted(size: pointSize)
+                // These are physical symbols, not logical forward/back arrows.
+                .environment(\.layoutDirection, .leftToRight)
+                .foregroundColor(color == .default ? hostInk ?? color.swiftUIColor : color.swiftUIColor)
+                .frame(width: pointSize, height: pointSize)
+                .accessibilityHidden(accessibilityLabel == nil)
+                .accessibilityLabel(accessibilityLabel ?? "")
         }
-        .foregroundColor(color == .default ? hostInk ?? color.swiftUIColor : color.swiftUIColor)
-        .frame(width: pointSize, height: pointSize)
-        .accessibilityHidden(accessibilityLabel == nil)
-        .accessibilityLabel(accessibilityLabel ?? "")
     }
 
-    /// What an unknown name draws.
-    private static var standIn: Image { Image(systemName: "questionmark.circle") }
-
-    /// Whether a name, or an alias for one, draws its own artwork rather
-    /// than the stand-in an unknown name gets. A part that draws no icon for
-    /// a name Kozmos does not know, as the web's do, asks this first.
+    /// Whether a name, or an alias for one, draws artwork. An unknown one
+    /// draws nothing, so a part that lays out room for an icon asks this first.
     static func drawsArtwork(for name: String) -> Bool { glyph(for: name) != nil }
 
     /// The glyph a name, or an alias for one, draws; nil for a name the web's
@@ -142,12 +132,11 @@ public struct KozmosIcon: View {
     /// A Kozmos icon as an `Image`, for a parameter that takes one:
     /// `icon: KozmosIcon.image("download-01")`. A template, so it takes the
     /// colour the part draws its icon in, at `size`, which neither the text
-    /// size nor a font changes. An unknown name draws the stand-in
-    /// `KozmosIcon` draws for one.
+    /// size nor a font changes. A name Kozmos does not know is an empty image
+    /// of that size: it draws nothing.
     public static func image(_ name: String, size: KozmosIconSize = .sm) -> Image {
         // 3 is the finest screen there is; a coarser one draws it down.
-        glyph(for: name).flatMap { KozmosGlyphImage.image($0, side: size.pointSize, scale: 3) }
-            ?? standIn
+        KozmosGlyphImage.image(glyph(for: name) ?? .empty, side: size.pointSize, scale: 3) ?? KozmosGlyphImage.none
     }
 }
 

@@ -20,6 +20,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   symbol Kozmos replaces with a name of its own, `house` with `home-line`, needs an `.accessibilityLabel`.
 - **`KozmosIcon.image(_:size:)`, new,** is a Kozmos icon as an `Image`, for what takes nothing else: a split button's
   item, or the `icon` of `KozmosInputAction.toggle`.
+- **A name `KozmosIcon` does not know draws nothing and takes no room (decision 299), as React's.** It drew a question mark
+  in a circle, at the icon's size.
 - **`KozmosSearchBar` is outlined (GAP-556), as React's,** in the input border's colour, 1 thick. On a dark sheet, where its
   shadow does not show, it had no edge.
 - **The words under a `KozmosPOIResultCard`'s time are as wide as they are (GAP-554), as React's,** and at most 128. They took

@@ -4,7 +4,7 @@ import SwiftUI
 
 /// The names `KozmosIcon` draws, each Kozmos's own artwork, the one React
 /// draws from `@kozmos-ds/icons` (decision 299): Pointr's outline, its
-/// wayfinding artwork or a solid mark, and never a stand-in.
+/// wayfinding artwork or a solid mark. A name it does not know draws nothing.
 ///
 /// Drawn without a window by `DrawnPixels`, so these run in `swift test` on a
 /// Mac as well as on a simulator.
@@ -25,13 +25,10 @@ final class KozmosIconTests: XCTestCase {
 
     /// bluetooth-off, which the map status pill's No Bluetooth draws, is
     /// Pointr's outline: its strike runs corner
-    /// to corner and its B stands on the middle line, where the question mark
-    /// an unknown name falls back to draws neither.
+    /// to corner and its B stands on the middle line.
     @MainActor func testBluetoothOffIsPointrsOutline() throws {
         let size = KozmosIconSize.xl.pointSize
         let drawn = try DrawnPixels.draw(KozmosIcon("bluetooth-off", size: .xl, color: .destructive), scale: 3)
-        let standIn = try DrawnPixels.draw(KozmosIcon("no-such-kozmos-name", size: .xl, color: .destructive), scale: 3)
-        XCTAssertNotEqual(drawn.largestDifference(from: standIn), 0, "bluetooth-off draws the stand-in an unknown name gets")
 
         // The destructive colour, the danger role (decision 256).
         let danger = try DrawnPixels.resolved(KozmosColors.semanticsEmotionDangerText, in: .light)
@@ -63,14 +60,36 @@ final class KozmosIconTests: XCTestCase {
     }
 
     /// Pointr's entry, exit and diagonal arrows stay names a product can
-    /// draw, each Pointr's own outline rather than the stand-in, though no
-    /// direction draws them now.
+    /// draw, each Pointr's own outline, though no direction draws them now.
     @MainActor func testPointrsEntryExitAndDiagonalArrowsStayIconsByName() throws {
-        let standIn = try DrawnPixels.draw(KozmosIcon("no-such-kozmos-name", size: .xl), scale: 3)
         for name in ["log-in-01", "log-out-01", "arrow-up-right", "arrow-down-right"] {
             XCTAssertNotNil(KozmosPointrGlyph.named(name), "\(name) is not drawn from Pointr's outline")
             let drawn = try DrawnPixels.draw(KozmosIcon(name, size: .xl), scale: 3)
-            XCTAssertNotEqual(drawn.largestDifference(from: standIn), 0, "\(name) draws the stand-in")
+            XCTAssertNotNil(drawn.boundingBox(where: { _, _, _, a in a > 128 }), "\(name) draws nothing")
+        }
+    }
+
+    /// A name nobody knows draws nothing and takes no room, as the web's
+    /// `Icon` returns nothing for one: a row with one in it is the row without
+    /// it, and `KozmosIcon.image` is clear all through. It was the system's
+    /// question mark.
+    @MainActor func testAnUnknownNameDrawsNothingAndTakesNoRoom() throws {
+        func row(_ name: String?) throws -> DrawnPixels {
+            try DrawnPixels.draw(HStack(spacing: 8) {
+                Rectangle().frame(width: 10, height: 10)
+                if let name { KozmosIcon(name, size: .xl, accessibilityLabel: "Lift") }
+                Rectangle().frame(width: 10, height: 10)
+            }, scale: 3)
+        }
+        let without = try row(nil), known = try row("check"), unknown = try row("no-such-kozmos-name")
+        XCTAssertEqual(without.width, 28 * 3)
+        XCTAssertEqual(known.width, (28 + 32 + 8) * 3, "a known name takes no room, so this proves nothing")
+        XCTAssertEqual([unknown.width, unknown.height], [without.width, without.height], "an unknown name takes room")
+        XCTAssertEqual(unknown.largestDifference(from: without), 0, "an unknown name draws a mark")
+
+        for (name, draws) in [("check", true), ("no-such-kozmos-name", false)] {
+            let image = try DrawnPixels.draw(KozmosIcon.image(name, size: .lg).frame(width: 24, height: 24).background(Color.white), scale: 3)
+            XCTAssertEqual(image.boundingBox(where: { r, _, _, _ in r < 128 }) != nil, draws, "KozmosIcon.image(\"\(name)\")")
         }
     }
 
@@ -126,7 +145,6 @@ final class KozmosIconTests: XCTestCase {
         let glyphs = try Self.wayfindingGlyphs()
         XCTAssertEqual(glyphs.count, 23, "the Express wayfinding set is 23 glyphs")
         let size = KozmosIconSize.xl.pointSize
-        let standIn = try DrawnPixels.draw(KozmosIcon("no-such-kozmos-name", size: .xl), scale: 3)
         for glyph in glyphs {
             let name = Self.iconName(glyph.name)
             XCTAssertEqual(glyph.paint, "fill", "\(glyph.name) is not solid artwork")
@@ -138,7 +156,6 @@ final class KozmosIconTests: XCTestCase {
                 ExpressArtwork(path: artwork).fill()
                     .foregroundColor(KozmosInk.default).frame(width: size, height: size), scale: 3)
             let drawn = try DrawnPixels.draw(KozmosIcon(name, size: .xl), scale: 3)
-            XCTAssertNotEqual(drawn.largestDifference(from: standIn), 0, "\(name) draws the stand-in")
             XCTAssertEqual(drawn.largestDifference(from: expected), 0, "\(name) is not the \(glyph.kind) artwork, filled")
             let rtl = try DrawnPixels.draw(KozmosIcon(name, size: .xl).environment(\.layoutDirection, .rightToLeft), scale: 3)
             XCTAssertEqual(drawn.largestDifference(from: rtl), 0, "\(name) mirrors right to left")
