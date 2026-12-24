@@ -125,7 +125,7 @@ public struct KozmosRoutePreviewPanel<StatusContent: View, AlertContent: View>: 
             .padding([.horizontal, .bottom], KozmosDimensions.primitivesLayoutSpacing200)
             .padding(.top, firstRowTopPadding)
 
-            Divider().overlay(KozmosColors.semanticsBorderSubtle)
+            KozmosSeparator()
 
             ScrollView {
                 VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing150) {
@@ -176,7 +176,7 @@ public struct KozmosRoutePreviewPanel<StatusContent: View, AlertContent: View>: 
                 .padding(KozmosDimensions.primitivesLayoutSpacing200)
             }
 
-            Divider().overlay(KozmosColors.semanticsBorderSubtle)
+            KozmosSeparator()
 
             HStack(spacing: KozmosDimensions.primitivesLayoutSpacing150) {
                 // Back points to the start edge: turned round right to left.

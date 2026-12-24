@@ -28,6 +28,12 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   `KozmosSegmentedControl`, a disabled selected `KozmosChip` and a disabled `KozmosCalendar` or `KozmosListbox` are drawn
   whole and then dimmed, as CSS's opacity is: their words and the selected segment had moved half way to the fill under
   them, white on blue at 1.7:1.
+- **A rule is 1 pt of the subtle border, as the web's is.** `KozmosSeparator` drew SwiftUI's `Divider` with
+  the colour laid over it, a third of a point thick and in dark all but gone, and so did the rules in
+  `KozmosAccordion`, `KozmosTable`, `KozmosPOIResultCard`, `KozmosPOIResultGroup`, the place's summary,
+  `KozmosBrowseCategoriesPanel` and `KozmosRoutePreviewPanel`. Each is two thirds of a point taller for every
+  rule it holds. The lines of `KozmosNavbar`, `KozmosBottomNavigation` and `KozmosTable` are in the subtle
+  border too; they were a step darker.
 - **Every icon Kozmos draws is Kozmos's own (decision 299, GAP-552), as React's.** The parts and `KozmosIcon` drew SF
   Symbols. Each now draws the outline React draws in the same place, from the same path and at React's size: 16 beside
   words, in a field and in a row, 20 in a gallery's and a route preview's buttons, 24 on a map control, a floating

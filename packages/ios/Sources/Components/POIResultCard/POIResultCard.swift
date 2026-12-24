@@ -570,7 +570,7 @@ public struct KozmosPOIResultCard: View {
             }
 
             if !visibleActions.isEmpty || !visibleHostActions.isEmpty {
-                Divider().overlay(KozmosColors.semanticsBorderSubtle)
+                KozmosSeparator()
 
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
@@ -589,7 +589,7 @@ public struct KozmosPOIResultCard: View {
             }
 
             if !available, let unavailableReason = result.unavailableReason {
-                Divider().overlay(KozmosColors.semanticsBorderSubtle)
+                KozmosSeparator()
 
                 Text(unavailableReason)
                     .font(KozmosTypography.caption)

@@ -125,8 +125,8 @@ struct POIDetailSummary: View {
                 .accessibilityIdentifier("poi-summary-\(item.id)")
             }
         }
-        .overlay(alignment: .top) { Divider().overlay(KozmosColors.semanticsBorderSubtle) }
-        .overlay(alignment: .bottom) { Divider().overlay(KozmosColors.semanticsBorderSubtle) }
+        .overlay(alignment: .top) { KozmosSeparator() }
+        .overlay(alignment: .bottom) { KozmosSeparator() }
     }
 
     private func icon(_ item: KozmosPOIDetailSummary) -> some View {

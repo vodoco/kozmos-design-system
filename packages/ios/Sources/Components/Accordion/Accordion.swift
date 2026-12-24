@@ -298,7 +298,7 @@ public struct KozmosAccordionTrigger: View {
         #endif
         if !isBoxed {
             // The rule is decoration, as React's item border.
-            Divider().overlay(KozmosColors.semanticsBorderSubtle)
+            KozmosSeparator()
                 .accessibilityHidden(true)
         }
     }
