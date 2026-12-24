@@ -1,5 +1,6 @@
 package com.kozmos.components.directionstep
 
+import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.contracts.KozmosInstructionPart
@@ -17,10 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.ArrowRightAlt
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -61,13 +58,12 @@ fun KozmosDirectionStep(
  * turns, turning back, walking and the destination are Pointr's wayfinding
  * artwork from Pointr Maps - Express, solid shapes filled in the tint; walking
  * is its FollowTheLine (Olcay, 2026-10-05). Straight on, a level change and
- * transition keep the Material marks main drew. Turn icons
+ * transition are Pointr's arrows, as React's are (decision 299). Turn icons
  * must NOT auto-mirror: "turn left" stays a physical left turn in RTL locales,
- * and the Express artwork is built with autoMirror = false. Only reading-order
- * affordances (back, forward, chevrons) belong to Icons.AutoMirrored.
+ * and all this artwork is built with autoMirror = false.
  */
 fun KozmosDirectionKind.icon(): ImageVector = when (this) {
-    KozmosDirectionKind.Straight -> Icons.Default.ArrowUpward
+    KozmosDirectionKind.Straight -> KozmosPointrIcons.ArrowUp
     KozmosDirectionKind.Left -> KozmosNavigationGlyphs.HardLeft
     KozmosDirectionKind.Right -> KozmosNavigationGlyphs.HardRight
     KozmosDirectionKind.Destination -> KozmosNavigationGlyphs.Arriving
@@ -77,9 +73,9 @@ fun KozmosDirectionKind.icon(): ImageVector = when (this) {
     KozmosDirectionKind.EscalatorDown -> KozmosNavigationGlyphs.EscalatorDown
     KozmosDirectionKind.StairsUp -> KozmosNavigationGlyphs.StairsUp
     KozmosDirectionKind.StairsDown -> KozmosNavigationGlyphs.StairsDown
-    KozmosDirectionKind.LevelUp -> Icons.Default.ArrowUpward
-    KozmosDirectionKind.LevelDown -> Icons.Default.ArrowDownward
-    KozmosDirectionKind.Transition -> Icons.Default.ArrowRightAlt
+    KozmosDirectionKind.LevelUp -> KozmosPointrIcons.ArrowUp
+    KozmosDirectionKind.LevelDown -> KozmosPointrIcons.ArrowDown
+    KozmosDirectionKind.Transition -> KozmosPointrIcons.ArrowRight
     KozmosDirectionKind.TurnBack -> KozmosNavigationGlyphs.TurnBack
     KozmosDirectionKind.Walking -> KozmosNavigationGlyphs.FollowTheLine
     KozmosDirectionKind.Enter -> KozmosNavigationGlyphs.RouteEnter

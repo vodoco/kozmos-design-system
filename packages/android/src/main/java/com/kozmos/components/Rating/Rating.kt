@@ -10,11 +10,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.ThumbDown
-import androidx.compose.material.icons.filled.ThumbUp
-import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -28,6 +23,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.kozmos.components.icon.KozmosPartMarks
+import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 
@@ -122,7 +119,7 @@ fun KozmosRating(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = if (item == 1) Icons.Filled.ThumbDown else Icons.Filled.ThumbUp,
+                            imageVector = if (item == 1) KozmosPointrIcons.ThumbsDown else KozmosPointrIcons.ThumbsUp,
                             contentDescription = null,
                             tint = if (filled(item)) KozmosThemeTokens.primitivesColorsTheme600
                             else KozmosThemeTokens.primitivesColorsForeground400,
@@ -177,15 +174,13 @@ private enum class RatingStarFill { Full, Half, Empty }
 
 @Composable
 private fun RatingStar(fill: RatingStarFill) {
-    // 32 box, 2 of padding: a 28 glyph, exactly the size it was. Dropping the
-    // padding would have grown every star by four and called it an
-    // accessibility fix.
+    // 32 box, 4 of padding: the web's 24 star, in the room each had before.
     val glyph = Modifier
         .size(KozmosDimensions.primitivesLayoutSizing400)
-        .padding(KozmosDimensions.primitivesLayoutSpacing25)
+        .padding(KozmosDimensions.primitivesLayoutSpacing50)
     if (fill != RatingStarFill.Half) {
         Icon(
-            imageVector = if (fill == RatingStarFill.Full) Icons.Filled.Star else Icons.Outlined.Star,
+            imageVector = if (fill == RatingStarFill.Full) KozmosPartMarks.StarFilled else KozmosPointrIcons.Star01,
             contentDescription = null,
             // semanticsDataYellow, as React and SwiftUI draw it. This was
             // primitivesColorsEmotionalAlert600 - #f9a707 against the other two
@@ -202,13 +197,13 @@ private fun RatingStar(fill: RatingStarFill) {
     // size and colours as a full and an empty star.
     Box {
         Icon(
-            imageVector = Icons.Outlined.Star,
+            imageVector = KozmosPointrIcons.Star01,
             contentDescription = null,
             tint = KozmosThemeTokens.primitivesColorsForeground400,
             modifier = glyph
         )
         Icon(
-            imageVector = Icons.Filled.Star,
+            imageVector = KozmosPartMarks.StarFilled,
             contentDescription = null,
             tint = KozmosThemeTokens.semanticsDataYellow,
             modifier = Modifier
@@ -221,7 +216,7 @@ private fun RatingStar(fill: RatingStarFill) {
                         clipRect(left = half) { this@drawWithContent.drawContent() }
                     }
                 }
-                .padding(KozmosDimensions.primitivesLayoutSpacing25)
+                .padding(KozmosDimensions.primitivesLayoutSpacing50)
         )
     }
 }

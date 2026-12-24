@@ -12,9 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBoxScope
@@ -59,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.button.KozmosButtonVariant
+import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.select.KozmosSelect
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.providers.KozmosAnalyticsEvent
@@ -204,7 +202,7 @@ fun KozmosLanguageSwitcher(
                     // and end alike whichever is chosen, as React's rows.
                     trailingIcon = {
                         Box(Modifier.size(16.dp)) {
-                            if (chosen) Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(16.dp))
+                            if (chosen) Icon(KozmosPointrIcons.Check, contentDescription = null, modifier = Modifier.size(16.dp))
                         }
                     },
                     enabled = !language.disabled,
@@ -326,7 +324,7 @@ internal fun ExposedDropdownMenuBoxScope.KozmosLanguageSwitcherTrigger(
             }
         }
         Icon(
-            imageVector = Icons.Filled.KeyboardArrowDown,
+            imageVector = KozmosPointrIcons.ChevronDown,
             contentDescription = null,
             tint = KozmosThemeTokens.primitivesColorsForeground400,
             modifier = Modifier.size(16.dp)

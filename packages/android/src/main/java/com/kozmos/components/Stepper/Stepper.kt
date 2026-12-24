@@ -1,5 +1,6 @@
 package com.kozmos.components.stepper
 
+import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 
@@ -13,8 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -80,7 +79,7 @@ fun KozmosStepper(
                 ) {
                     if (isCompleted) {
                         Icon(
-                            imageVector = Icons.Default.Check,
+                            imageVector = KozmosPointrIcons.Check,
                             contentDescription = null,
                             tint = KozmosThemeTokens.componentsPrimaryButtonsThemedButtonForegroundContentIdle,
                             modifier = Modifier.size(KozmosDimensions.primitivesLayoutSizing200)

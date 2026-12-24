@@ -19,9 +19,6 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -52,6 +49,7 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Dp
 import com.kozmos.components.adaptivemapshell.LocalMapPopupRegion
+import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.surface.KozmosInk
 import kotlin.math.roundToInt
 import androidx.compose.ui.platform.LocalDensity
@@ -361,12 +359,13 @@ fun KozmosFloorSelector(
         ) {
             Icon(
                 imageVector = if (offset < 0) {
-                    Icons.Default.KeyboardArrowUp
+                    KozmosPointrIcons.ChevronUp
                 } else {
-                    Icons.Default.KeyboardArrowDown
+                    KozmosPointrIcons.ChevronDown
                 },
                 contentDescription = null,
-                tint = KozmosThemeTokens.primitivesColorsForeground500
+                tint = KozmosThemeTokens.primitivesColorsForeground500,
+                modifier = Modifier.size(14.dp)
             )
         }
     }
@@ -887,7 +886,7 @@ private fun FloorDirectionCue(up: Boolean, visible: Boolean) {
         contentAlignment = Alignment.Center
     ) {
     Icon(
-        imageVector = if (up) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+        imageVector = if (up) KozmosPointrIcons.ChevronUp else KozmosPointrIcons.ChevronDown,
         contentDescription = null,
         modifier = Modifier
             .requiredSize(KozmosDimensions.primitivesLayoutSizing200)

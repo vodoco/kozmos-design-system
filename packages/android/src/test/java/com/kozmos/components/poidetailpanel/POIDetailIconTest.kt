@@ -1,8 +1,8 @@
 package com.kozmos.components.poidetailpanel
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Info
+import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.icon.knownIconVector
 import com.kozmos.components.icon.resolveIconVector
 import com.kozmos.contracts.KozmosPOIDetailSummaryKind
@@ -40,10 +40,10 @@ class POIDetailIconTest {
     @Test
     fun anUnknownNameIsNoIconToTheCardAndStillTheStandInToKozmosIcon() {
         assertNull(knownIconVector("not-a-kozmos-icon"))
-        assertEquals(Icons.Default.Check, knownIconVector("check"))
+        assertEquals(KozmosPointrIcons.Check, knownIconVector("check"))
         // KozmosIcon itself is unchanged: an unknown name still shows Info.
         assertEquals(Icons.Default.Info, resolveIconVector("not-a-kozmos-icon"))
-        assertEquals(Icons.Default.Check, resolveIconVector("check"))
+        assertEquals(KozmosPointrIcons.Check, resolveIconVector("check"))
     }
 
     /**

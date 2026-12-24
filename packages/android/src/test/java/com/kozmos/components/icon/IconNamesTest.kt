@@ -1,9 +1,7 @@
 package com.kozmos.components.icon
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BluetoothDisabled
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.VectorPath
 import java.io.File
@@ -14,8 +12,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The names `KozmosIcon` draws, each as its Material counterpart. A name it
- * does not map falls back to Info, so a mapping that is missing shows as that
+ * The names `KozmosIcon` draws, each with the web's own artwork (decision 299);
+ * [KozmosOwnIconsTest] holds every one to the web's paths. A name it does not
+ * know falls back to Material's Info, so one that is missing shows as that
  * stand-in, not as an error.
  */
 class IconNamesTest {
@@ -29,23 +28,13 @@ class IconNamesTest {
         assertEquals(2f, path.strokeLineWidth)
     }
     /**
-     * bluetooth-off, the map status pill's No Bluetooth (decision 39), is
-     * Material's BluetoothDisabled: the B struck through, as Pointr's is.
+     * GAP-551: the info mark is a ring round an "i", as the web's is, and one
+     * drawing for the name and its aliases.
      */
     @Test
-    fun bluetoothOffIsMaterialsBluetoothDisabled() {
-        assertNotEquals("bluetooth-off falls back to the stand-in", Icons.Filled.Info, resolveIconVector("bluetooth-off"))
-        assertEquals(Icons.Filled.BluetoothDisabled, resolveIconVector("bluetooth-off"))
-    }
-
-    /**
-     * GAP-551: the info mark is a ring round an "i", Material's outlined one,
-     * as the web's, SwiftUI's and the toast's are. It was the filled disc.
-     */
-    @Test
-    fun infoCircleIsMaterialsOutlinedInfo() {
+    fun infoCircleIsTheWebsInfoMark() {
         for (name in listOf("info-circle", "information", "amenity-space")) {
-            assertEquals("$name is not the outlined info mark", Icons.Outlined.Info, knownIconVector(name))
+            assertEquals("$name is not the web's info mark", KozmosPointrIcons.InfoCircle, knownIconVector(name))
         }
     }
 

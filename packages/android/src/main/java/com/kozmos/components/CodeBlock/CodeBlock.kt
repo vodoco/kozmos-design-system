@@ -12,9 +12,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -40,6 +37,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
@@ -169,7 +167,7 @@ private fun KozmosCodeBlockCopy(
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                imageVector = if (copies > 0) Icons.Default.Check else Icons.Default.ContentCopy,
+                imageVector = if (copies > 0) KozmosPointrIcons.Check else KozmosPointrIcons.Copy01,
                 contentDescription = null,
                 tint = KozmosThemeTokens.primitivesColorsForeground400,
                 modifier = Modifier.size(16.dp)

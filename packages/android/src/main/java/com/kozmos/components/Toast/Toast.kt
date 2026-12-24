@@ -9,11 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -133,10 +128,10 @@ fun KozmosToast(
 @Composable
 private fun toneIcon(tone: KozmosToastTone): Pair<ImageVector, Color>? = when (tone) {
     KozmosToastTone.Neutral -> null
-    KozmosToastTone.Success -> Icons.Default.Check to KozmosThemeTokens.semanticsEmotionSuccessText
-    KozmosToastTone.Info -> Icons.Outlined.Info to KozmosThemeTokens.semanticsEmotionInformativeText
-    KozmosToastTone.Warning -> Icons.Outlined.WarningAmber to KozmosThemeTokens.semanticsEmotionAlertText
-    KozmosToastTone.Critical -> Icons.Outlined.ErrorOutline to KozmosThemeTokens.semanticsEmotionDangerText
+    KozmosToastTone.Success -> KozmosPointrIcons.Check to KozmosThemeTokens.semanticsEmotionSuccessText
+    KozmosToastTone.Info -> KozmosPointrIcons.InfoCircle to KozmosThemeTokens.semanticsEmotionInformativeText
+    KozmosToastTone.Warning -> KozmosPointrIcons.AlertTriangle to KozmosThemeTokens.semanticsEmotionAlertText
+    KozmosToastTone.Critical -> KozmosPointrIcons.AlertCircle to KozmosThemeTokens.semanticsEmotionDangerText
 }
 
 /**

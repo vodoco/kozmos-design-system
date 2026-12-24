@@ -18,10 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BookmarkBorder
-import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.Place
 import androidx.compose.material3.Divider
 import androidx.compose.material3.Icon
 import com.kozmos.components.icon.KozmosIcon
@@ -617,8 +613,8 @@ internal fun sheetHeaderTop(inset: Dp, clearance: Dp, cardWidth: Dp, buttons: In
 // The outline glyphs, as the web's Heart and Bookmark and iOS's "heart" and
 // "bookmark" are: a pressed toggle shows its state by its fill, not its glyph.
 private fun actionIcon(action: KozmosPOIAction): ImageVector = when (action) {
-    KozmosPOIAction.Favourite -> Icons.Default.FavoriteBorder
-    KozmosPOIAction.Bookmark -> Icons.Default.BookmarkBorder
+    KozmosPOIAction.Favourite -> KozmosPointrIcons.Heart
+    KozmosPOIAction.Bookmark -> KozmosPointrIcons.Bookmark
     else -> error("Only icon-only toggle actions belong in the header")
 }
 
@@ -710,7 +706,7 @@ private fun Header(
                 )
             ) {
                 Icon(
-                    imageVector = Icons.Default.Place,
+                    imageVector = KozmosPointrIcons.MarkerPin01,
                     contentDescription = null,
                     tint = kozmosMutedForeground(),
                     modifier = Modifier.size(16.dp)

@@ -20,8 +20,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -50,6 +48,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
+import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.fieldwrapper.KozmosFieldLabel
 import com.kozmos.components.fieldwrapper.KozmosFieldState
@@ -150,12 +149,12 @@ fun KozmosColorPicker(
             )
             Spacer(modifier = Modifier.weight(1f))
             androidx.compose.material3.Icon(
-                imageVector = Icons.Default.KeyboardArrowDown,
+                imageVector = KozmosPointrIcons.ChevronDown,
                 contentDescription = if (isExpanded) "Close color picker" else "Open color picker",
                 tint = KozmosThemeTokens.primitivesColorsForeground400,
                 modifier = Modifier
                     .padding(start = KozmosDimensions.primitivesLayoutSpacing200)
-                    .size(20.dp)
+                    .size(16.dp)
                     .rotate(if (isExpanded) 180f else 0f)
             )
         }
@@ -548,10 +547,10 @@ private fun PaletteSelector(label: String) {
             )
         }
         androidx.compose.material3.Icon(
-            imageVector = Icons.Default.KeyboardArrowDown,
+            imageVector = KozmosPointrIcons.ChevronDown,
             contentDescription = null,
             tint = KozmosThemeTokens.primitivesColorsForeground500,
-            modifier = Modifier.size(20.dp)
+            modifier = Modifier.size(16.dp)
         )
     }
 }

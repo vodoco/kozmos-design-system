@@ -43,6 +43,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
@@ -81,7 +82,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.sp
 import com.kozmos.components.daterangepicker.KozmosDateRangeValue
-import com.kozmos.components.icon.resolveIconVector
+import com.kozmos.components.icon.KozmosPartMarks
 import com.kozmos.components.kozmosFocusRing
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
@@ -592,8 +593,8 @@ private fun CalendarMonth(
             )
             if (showsButtons) {
                 Row(horizontalArrangement = Arrangement.spacedBy(metrics.navGap)) {
-                    CalendarMonthButton("chevron-left", previousMonthLabel, metrics, enabled = !disabled && model.canGoBack) { step(-1) }
-                    CalendarMonthButton("chevron-right", nextMonthLabel, metrics, enabled = !disabled && model.canGoForward) { step(1) }
+                    CalendarMonthButton(KozmosPartMarks.ChevronBack, previousMonthLabel, metrics, enabled = !disabled && model.canGoBack) { step(-1) }
+                    CalendarMonthButton(KozmosPartMarks.ChevronForward, nextMonthLabel, metrics, enabled = !disabled && model.canGoForward) { step(1) }
                 }
             }
         }
@@ -750,7 +751,7 @@ private fun CalendarDay(
  * has it.
  */
 @Composable
-private fun CalendarMonthButton(icon: String, label: String, metrics: CalendarMetrics, enabled: Boolean, onClick: () -> Unit) {
+private fun CalendarMonthButton(icon: ImageVector, label: String, metrics: CalendarMetrics, enabled: Boolean, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val hovered by interaction.collectIsHoveredAsState()
@@ -771,7 +772,7 @@ private fun CalendarMonthButton(icon: String, label: String, metrics: CalendarMe
         contentAlignment = Alignment.Center
     ) {
         Icon(
-            imageVector = resolveIconVector(icon),
+            imageVector = icon,
             contentDescription = null,
             tint = if (enabled && (pressed || hovered)) {
                 KozmosInk.Default

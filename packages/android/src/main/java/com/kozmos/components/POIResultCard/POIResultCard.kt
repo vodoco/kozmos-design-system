@@ -20,11 +20,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Place
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Star
 import com.kozmos.components.KozmosLiveStatusText
+import com.kozmos.components.icon.KozmosPartMarks
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.KozmosSurfaceStyle
 import com.kozmos.components.surface.LocalKozmosGuidanceForeground
@@ -768,7 +765,7 @@ private fun KozmosPOIResultTabView(tab: KozmosPOIResultTab, selected: Boolean, m
         }
         if (tab is KozmosPOIResultTab.Featured) {
             Icon(
-                imageVector = Icons.Default.Star,
+                imageVector = KozmosPartMarks.StarFilled,
                 contentDescription = null,
                 tint = paint.ink,
                 modifier = Modifier.size(10.dp)

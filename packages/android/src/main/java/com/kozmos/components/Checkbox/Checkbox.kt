@@ -1,8 +1,11 @@
 package com.kozmos.components.checkbox
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import com.kozmos.components.KozmosControlText
 import com.kozmos.components.KozmosInertAlpha
 import com.kozmos.components.fieldwrapper.KozmosMixedDash
+import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 
@@ -122,9 +125,9 @@ fun KozmosCheckbox(
             )
             .padding(KozmosDimensions.primitivesLayoutSpacing50)
     ) {
-        // Mixed is the same fill as checked, with the one mixed dash Switch
-        // and ToggleButton draw, React's `Minus` at 16, over it in place of
-        // Material's own, which is longer and thicker.
+        // Material's box, with React's marks at 16 over it in place of
+        // Material's own: its `Check`, or, mixed, the one dash Switch and
+        // ToggleButton draw.
         val checkmarkColor = KozmosThemeTokens.componentsPrimaryButtonsThemedButtonForegroundContentIdle
         val mixed = state == ToggleableState.Indeterminate
         Box(contentAlignment = Alignment.Center) {
@@ -135,7 +138,7 @@ fun KozmosCheckbox(
                 colors = CheckboxDefaults.colors(
                     checkedColor = checkedColor,
                     uncheckedColor = uncheckedColor,
-                    checkmarkColor = if (mixed) Color.Transparent else checkmarkColor,
+                    checkmarkColor = Color.Transparent,
                     disabledCheckedColor = checkedColor,
                     disabledUncheckedColor = uncheckedColor,
                     disabledIndeterminateColor = checkedColor
@@ -143,6 +146,8 @@ fun KozmosCheckbox(
             )
             if (mixed) {
                 KozmosMixedDash(color = checkmarkColor)
+            } else if (state == ToggleableState.On) {
+                Icon(KozmosPointrIcons.Check, contentDescription = null, tint = checkmarkColor, modifier = Modifier.size(16.dp))
             }
         }
         

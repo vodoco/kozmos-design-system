@@ -14,10 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Place
-import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
@@ -146,7 +142,7 @@ fun KozmosRoutingInputGroup(
                 val swaps = points.size == 2 && onSwap != null
                 if (swaps) {
                     RoutingAction(
-                        icon = Icons.Default.SwapVert,
+                        icon = KozmosPointrIcons.SwitchVertical01,
                         label = labels.swap,
                         filled = true,
                         modifier = Modifier.padding(top = 24.dp)
@@ -158,7 +154,7 @@ fun KozmosRoutingInputGroup(
 
                 if (onAddPoint != null) {
                     RoutingAction(
-                        icon = Icons.Default.Add,
+                        icon = KozmosPointrIcons.Plus,
                         label = labels.addPoint,
                         filled = false,
                         modifier = Modifier.padding(top = if (points.size == 2) 20.dp + (if (swaps) 8.dp else 0.dp) else 0.dp)
@@ -190,7 +186,7 @@ private fun RouteTimeline(points: List<KozmosRoutePoint>) {
         points.forEachIndexed { index, _ ->
             if (index == points.lastIndex) {
                 Icon(
-                    imageVector = Icons.Default.Place,
+                    imageVector = KozmosPointrIcons.MarkerPin01,
                     contentDescription = null,
                     tint = accent,
                     modifier = Modifier.size(16.dp)

@@ -20,9 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -49,6 +46,7 @@ import androidx.compose.ui.focus.focusRequester
 import com.kozmos.components.fieldwrapper.kozmosUnsaidWhen
 import com.kozmos.components.fieldwrapper.KozmosMixedReset
 import com.kozmos.components.fieldwrapper.KozmosMixedValue
+import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.input.fieldEdge
 import com.kozmos.components.input.fieldWords
@@ -197,7 +195,7 @@ fun KozmosNumberInput(
                     )
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Remove,
+                        imageVector = KozmosPointrIcons.Minus,
                         contentDescription = "Decrease value",
                         modifier = Modifier.size(16.dp)
                     )
@@ -295,7 +293,7 @@ fun KozmosNumberInput(
                     )
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Add,
+                        imageVector = KozmosPointrIcons.Plus,
                         contentDescription = "Increase value",
                         modifier = Modifier.size(16.dp)
                     )

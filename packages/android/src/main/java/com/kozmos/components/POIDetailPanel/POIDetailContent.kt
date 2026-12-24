@@ -18,8 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.Divider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -440,7 +438,7 @@ private fun HoursDisclosure(hours: KozmosPOIOpeningHoursPresentation, poiId: Str
         ) {
             Text(text = hours.summary, style = body, color = ink, modifier = Modifier.weight(1f))
             Icon(
-                imageVector = Icons.Default.KeyboardArrowDown,
+                imageVector = KozmosPointrIcons.ChevronDown,
                 contentDescription = null,
                 tint = ink,
                 modifier = Modifier

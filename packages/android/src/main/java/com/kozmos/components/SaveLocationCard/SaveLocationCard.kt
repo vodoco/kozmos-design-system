@@ -9,10 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DirectionsCar
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -27,7 +23,7 @@ import androidx.compose.ui.unit.dp
 import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.button.KozmosButtonVariant
 import com.kozmos.components.button.KozmosButtonEmotion
-import com.kozmos.components.icon.KozmosIcon
+import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.providers.KozmosAnalyticsEvent
 import com.kozmos.providers.LocalKozmosAnalytics
@@ -86,7 +82,7 @@ fun KozmosSaveLocationCard(
                 ) {
                     androidx.compose.foundation.layout.Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = Icons.Default.DirectionsCar,
+                            imageVector = KozmosPointrIcons.Car01,
                             contentDescription = null,
                             tint = if (isSaved) KozmosThemeTokens.componentsPrimaryButtonsThemedButtonForegroundContentIdle else KozmosInk.Default
                         )
@@ -104,7 +100,7 @@ fun KozmosSaveLocationCard(
                         onClick = onEditNote,
                         modifier = Modifier.semantics { contentDescription = "Edit location note" }
                     ) {
-                        Icon(Icons.Default.Edit, contentDescription = null, tint = KozmosThemeTokens.primitivesColorsForeground400)
+                        Icon(KozmosPointrIcons.Edit03, contentDescription = null, tint = KozmosThemeTokens.primitivesColorsForeground400, modifier = Modifier.size(16.dp))
                     }
                 }
             }
@@ -122,7 +118,7 @@ fun KozmosSaveLocationCard(
                         modifier = Modifier.weight(1f),
                         variant = KozmosButtonVariant.Outline
                     ) {
-                        Icon(Icons.Default.LocationOn, contentDescription = null)
+                        Icon(KozmosPointrIcons.MarkerPin01, contentDescription = null, modifier = Modifier.size(16.dp))
                         Text("Remove Location")
                     }
                 } else {
@@ -133,7 +129,7 @@ fun KozmosSaveLocationCard(
                         },
                         modifier = Modifier.weight(1f)
                     ) {
-                        Icon(Icons.Default.LocationOn, contentDescription = null)
+                        Icon(KozmosPointrIcons.MarkerPin01, contentDescription = null, modifier = Modifier.size(16.dp))
                         Text("Save Location")
                     }
                 }
@@ -147,7 +143,7 @@ fun KozmosSaveLocationCard(
                         modifier = Modifier.weight(1f),
                         emotion = KozmosButtonEmotion.Success
                     ) {
-                        KozmosIcon("navigation-pointer-01")
+                        Icon(KozmosPointrIcons.NavigationPointer01, contentDescription = null, modifier = Modifier.size(16.dp))
                         Text("Guide Me")
                     }
                 }

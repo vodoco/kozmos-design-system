@@ -1,5 +1,7 @@
 package com.kozmos.components.splitbutton
 
+import androidx.compose.foundation.layout.size
+import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.tokens.KozmosDimensions
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -11,8 +13,6 @@ import com.kozmos.tokens.KozmosThemeTokens
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -140,7 +140,7 @@ fun KozmosSplitButton(
             fill = KozmosFillStates.themed,
             interactionSource = menuSource
         ) {
-            Icon(Icons.Default.ArrowDropDown, contentDescription = menuLabel)
+            Icon(KozmosPointrIcons.ChevronDown, contentDescription = menuLabel, modifier = Modifier.size(16.dp))
             DropdownMenu(
                 expanded = expanded,
                 onDismissRequest = { expanded = false }

@@ -16,9 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -41,6 +38,7 @@ import com.kozmos.components.fieldwrapper.KozmosFieldState
 import com.kozmos.components.fieldwrapper.KozmosMixedValue
 import com.kozmos.components.fieldwrapper.kozmosUnsaidWhen
 import androidx.compose.ui.unit.dp
+import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.input.fieldEdge
 import com.kozmos.components.input.fieldWords
@@ -172,7 +170,7 @@ internal fun KozmosPickerField(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)
             ) {
-                Icon(imageVector = icon, contentDescription = null, tint = mark, modifier = Modifier.size(18.dp))
+                Icon(imageVector = icon, contentDescription = null, tint = mark, modifier = Modifier.size(16.dp))
                 if (mixed) {
                     Text(
                         text = mixedLabel,
@@ -197,7 +195,7 @@ internal fun KozmosPickerField(
                 if (chevron) {
                     // Up while the panel is open, as React's.
                     Icon(
-                        if (open) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                        if (open) KozmosPointrIcons.ChevronUp else KozmosPointrIcons.ChevronDown,
                         contentDescription = null, tint = mark, modifier = Modifier.size(16.dp)
                     )
                 }

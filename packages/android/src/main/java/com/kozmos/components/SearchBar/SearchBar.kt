@@ -6,8 +6,6 @@ import com.kozmos.tokens.KozmosDimensions
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.foundation.background
@@ -158,7 +156,7 @@ fun KozmosSearchBar(
             horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)
         ) {
             Icon(
-                imageVector = Icons.Default.Search,
+                imageVector = KozmosPointrIcons.SearchMd,
                 contentDescription = null,
                 tint = KozmosThemeTokens.primitivesColorsForeground400,
                 modifier = Modifier.size(18.dp)

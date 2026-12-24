@@ -1,5 +1,6 @@
 package com.kozmos.components.list
 
+import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 
@@ -16,9 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material3.Divider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -276,7 +274,7 @@ fun KozmosListItemStatus(
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                imageVector = Icons.Default.Check,
+                imageVector = KozmosPointrIcons.Check,
                 contentDescription = null,
                 tint = KozmosThemeTokens.componentsPrimaryButtonsThemedButtonForegroundContentIdle,
                 modifier = Modifier.size(12.dp)
@@ -304,7 +302,7 @@ fun KozmosListItemStatus(
         // Toast's critical mark, the danger emotion's.
         KozmosListItemStatusValue.Failed -> Box(modifier = base, contentAlignment = Alignment.Center) {
             Icon(
-                imageVector = Icons.Outlined.ErrorOutline,
+                imageVector = KozmosPointrIcons.AlertCircle,
                 contentDescription = null,
                 tint = KozmosThemeTokens.semanticsEmotionDangerText,
                 modifier = Modifier.size(20.dp)

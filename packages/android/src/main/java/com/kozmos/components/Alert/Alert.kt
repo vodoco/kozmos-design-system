@@ -1,5 +1,6 @@
 package com.kozmos.components.alert
 
+import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 
@@ -10,10 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -103,11 +100,11 @@ fun KozmosAlertIcon(
 ) {
     val status = status ?: LocalKozmosAlertStatus.current
     val icon = when (status) {
-        KozmosAlertStatus.Default -> Icons.Outlined.Info
-        KozmosAlertStatus.Info -> Icons.Outlined.Info
-        KozmosAlertStatus.Success -> Icons.Default.CheckCircle
-        KozmosAlertStatus.Warning -> Icons.Default.Warning
-        KozmosAlertStatus.Error -> Icons.Default.Warning
+        KozmosAlertStatus.Default -> KozmosPointrIcons.InfoCircle
+        KozmosAlertStatus.Info -> KozmosPointrIcons.InfoCircle
+        KozmosAlertStatus.Success -> KozmosPointrIcons.CheckCircle
+        KozmosAlertStatus.Warning -> KozmosPointrIcons.AlertTriangle
+        KozmosAlertStatus.Error -> KozmosPointrIcons.AlertCircle
     }
     Icon(
         imageVector = customIcon ?: icon,

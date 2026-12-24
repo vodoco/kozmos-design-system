@@ -1,5 +1,7 @@
 package com.kozmos.components.tree
 
+import com.kozmos.components.icon.KozmosPartMarks
+import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.tokens.KozmosDimensions
 
 import androidx.compose.animation.AnimatedVisibility
@@ -23,10 +25,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -1150,7 +1148,7 @@ private fun TreeRow(
         val disclosure = @Composable {
             if (hasChildren) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    imageVector = KozmosPartMarks.ChevronForward,
                     // The row says Expanded or Collapsed: the chevron is drawing.
                     contentDescription = null,
                     modifier = Modifier
@@ -1160,6 +1158,8 @@ private fun TreeRow(
                                 tree?.toggleExpanded(node.id) ?: onToggle()
                             } else Modifier
                         )
+                        // The web's 16, in the 24 a press may land on.
+                        .padding(4.dp)
                         .rotate(rotation)
                 )
             } else {
@@ -1235,7 +1235,7 @@ internal fun TreeCheckBox(state: ToggleableState, modifier: Modifier = Modifier)
     ) {
         if (checked) {
             Icon(
-                imageVector = if (state == ToggleableState.Indeterminate) Icons.Filled.Remove else Icons.Filled.Check,
+                imageVector = if (state == ToggleableState.Indeterminate) KozmosPointrIcons.Minus else KozmosPointrIcons.Check,
                 contentDescription = null,
                 tint = KozmosThemeTokens.componentsPrimaryButtonsThemedButtonForegroundContentIdle,
                 modifier = Modifier.size(16.dp)
