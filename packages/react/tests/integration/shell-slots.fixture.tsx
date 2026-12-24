@@ -173,6 +173,9 @@ function Fixture({
               icon={<Accessibility className="h-5 w-5" />}
               label={wideStart ? "Step-free routes only" : "Step-free"}
               presentation={wideStart ? "labelled" : "icon-only"}
+              // Wide enough to cover a credit's link, and the same in every
+              // font: wider, it no longer fits beside the other corner.
+              style={wideStart ? { width: 202 } : undefined}
               pressed={false}
               onClick={() => undefined}
             />
