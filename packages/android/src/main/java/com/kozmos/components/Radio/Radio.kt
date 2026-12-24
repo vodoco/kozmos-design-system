@@ -254,8 +254,7 @@ fun KozmosRadioGroupItem(
                 enabled = takesChoice,
                 onClick = onClick,
                 role = Role.RadioButton
-            )
-            .padding(vertical = KozmosDimensions.primitivesLayoutSpacing100),
+            ),
         // With a description the mark sits on the label's first line; the
         // row is one node, its label read first, the description after it.
         verticalAlignment = if (description != null) Alignment.Top else Alignment.CenterVertically

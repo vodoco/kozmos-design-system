@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.TriStateCheckbox
@@ -124,7 +123,6 @@ fun KozmosCheckbox(
                     onCheckedChange(next)
                 }
             )
-            .padding(vertical = KozmosDimensions.primitivesLayoutSpacing50)
     ) {
         // Material's box, with React's marks at 16 over it in place of
         // Material's own: its `Check`, or, mixed, the one dash Switch and

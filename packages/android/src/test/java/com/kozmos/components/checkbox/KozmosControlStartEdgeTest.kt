@@ -9,7 +9,6 @@ import com.kozmos.components.radio.KozmosRadioGroup
 import com.kozmos.components.radio.KozmosRadioGroupItem
 import com.kozmos.components.switch.KozmosSwitch
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -51,11 +50,17 @@ class KozmosControlStartEdgeTest {
         assertEquals(emptyList<String>(), wrong)
     }
 
-    @Test fun eachRowIsStill44Tall() {
-        for (control in controls) {
-            val drawn = paparazzi.drawPart(frames) { control.draw("Lifts", null) }
-            val row = drawn.tree.merged.first { it.click != null }
-            assertTrue("${control.name}: ${drawn.boxOf(row).height} tall", drawn.boxOf(row).height >= 44f)
+    /**
+     * With a line of words under its name too: a radio's row was 58 tall and
+     * the others' 50, where React's and SwiftUI's stay 44.
+     */
+    @Test fun eachRowIs44TallWithAndWithoutADescription() {
+        val wrong = mutableListOf<String>()
+        for (control in controls) for (words in listOf(null, "Step-free")) {
+            val drawn = paparazzi.drawPart(frames) { control.draw("Lifts", words) }
+            val tall = drawn.boxOf(drawn.tree.merged.first { it.click != null }).height
+            if (!PartDrawing.near(tall, 44f)) wrong += "${control.name}, ${if (words == null) "a name" else "a name and a description"}: $tall tall"
         }
+        assertEquals(emptyList<String>(), wrong)
     }
 }
