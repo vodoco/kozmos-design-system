@@ -186,7 +186,7 @@ public struct KozmosOTPInput: View {
         .cornerRadius(KozmosDimensions.semanticsRadiusControl)
         .overlay(
             RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                .stroke(cellBorderColor(active: active), lineWidth: active ? 2 : 1)
+                .strokeBorder(cellBorderColor(active: active), lineWidth: active ? 2 : 1)
         )
         .font(.subheadline.weight(.semibold))
         .foregroundColor(textColor)

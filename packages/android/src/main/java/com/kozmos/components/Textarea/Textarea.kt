@@ -1,13 +1,19 @@
 package com.kozmos.components.textarea
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.VisualTransformation
 import com.kozmos.components.KozmosInertAlpha
 import com.kozmos.components.fieldwrapper.KozmosCharacterCount
 import com.kozmos.components.fieldwrapper.KozmosFieldFrame
@@ -16,6 +22,7 @@ import com.kozmos.components.fieldwrapper.kozmosCountedMessage
 import com.kozmos.components.fieldwrapper.kozmosFieldMessageLine
 import com.kozmos.components.fieldwrapper.rememberKozmosHeldText
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.SolidColor
 import com.kozmos.components.fieldwrapper.kozmosFieldModifier
 import com.kozmos.components.fieldwrapper.kozmosFieldState
 import com.kozmos.components.fieldwrapper.kozmosInError
@@ -25,6 +32,7 @@ import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -63,6 +71,7 @@ import com.kozmos.components.themeprovider.KozmosMaterialTheme
  * it in error with the count's message while the words are wrong, as
  * React's (GAP-461): a soft limit, never a keystroke refused.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun KozmosTextarea(
     value: String,
@@ -88,7 +97,6 @@ fun KozmosTextarea(
     val edge = if (inError) KozmosThemeTokens.primitivesColorsEmotionalDanger600 else null
     val named = label?.takeIf { it.isNotBlank() }
     val parts = modifier.kozmosFieldModifier()
-    val words = KozmosInk.Default
     KozmosFieldFrame(
         label = label,
         message = kozmosFieldMessageLine(counted?.text, shownErrorMessage.takeIf { inError }),
@@ -99,14 +107,32 @@ fun KozmosTextarea(
         // At most `maxLength` characters (GAP-471), held with its caret and
         // what a keyboard is composing.
         val held = rememberKozmosHeldText(value, maxLength, onValueChange)
-        OutlinedTextField(
+        val interactionSource = remember { MutableInteractionSource() }
+        val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
+        val colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = edge ?: KozmosThemeTokens.primitivesColorsTheme600,
+            unfocusedBorderColor = edge ?: KozmosThemeTokens.semanticsBorderInput,
+            // The hint, foreground/400 as every field's (GAP-549):
+            // Material's own is its theme's `onSurfaceVariant`.
+            focusedPlaceholderColor = KozmosThemeTokens.primitivesColorsForeground400,
+            unfocusedPlaceholderColor = KozmosThemeTokens.primitivesColorsForeground400,
+            // Disabled, drawn as enabled under the half below, as React's
+            // is: Material's own disabled colours would fade it twice.
+            disabledBorderColor = edge ?: KozmosThemeTokens.semanticsBorderInput,
+            disabledPlaceholderColor = KozmosThemeTokens.primitivesColorsForeground400
+        )
+        // Material's outlined field in its own parts, since it takes no inset
+        // of a caller's: its words start 12 in, as Input's above it, not 16.
+        BasicTextField(
             value = held.value,
             // At most `maxLength` characters (GAP-471): a refused keystroke
             // reaches no one, and the field keeps showing what it holds.
             onValueChange = held.onValueChange,
             enabled = enabled,
             readOnly = readOnly,
-            placeholder = { Text(placeholder) },
+            textStyle = MaterialTheme.typography.bodyLarge.copy(color = KozmosInk.Default),
+            cursorBrush = SolidColor(KozmosThemeTokens.primitivesColorsTheme600),
+            interactionSource = interactionSource,
             minLines = minLines,
             maxLines = maxLines,
             // Named by its label; required, read only and in error said on
@@ -122,25 +148,27 @@ fun KozmosTextarea(
                     required = required,
                     requiredLabel = requiredLabel
                 )
-            },
-            // The control radius, as React's `rounded-control`, SwiftUI's
-            // and Search's: Material's own corner is 4.
-            shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl),
-            colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = edge ?: KozmosThemeTokens.primitivesColorsTheme600,
-                unfocusedBorderColor = edge ?: KozmosThemeTokens.semanticsBorderInput,
-                cursorColor = KozmosThemeTokens.primitivesColorsTheme600,
-                focusedLabelColor = KozmosThemeTokens.primitivesColorsTheme600,
-                // The hint, foreground/400 as every field's (GAP-549):
-                // Material's own is its theme's `onSurfaceVariant`.
-                focusedPlaceholderColor = KozmosThemeTokens.primitivesColorsForeground400,
-                unfocusedPlaceholderColor = KozmosThemeTokens.primitivesColorsForeground400,
-                // Disabled, drawn as enabled under the half above, as React's
-                // is: Material's own disabled colours would fade it twice.
-                disabledTextColor = words,
-                disabledBorderColor = edge ?: KozmosThemeTokens.semanticsBorderInput,
-                disabledPlaceholderColor = KozmosThemeTokens.primitivesColorsForeground400
-            )
+            }
+                .defaultMinSize(minHeight = OutlinedTextFieldDefaults.MinHeight),
+            decorationBox = { inner ->
+                OutlinedTextFieldDefaults.DecorationBox(
+                    value = held.value.text,
+                    innerTextField = inner,
+                    enabled = enabled,
+                    singleLine = false,
+                    visualTransformation = VisualTransformation.None,
+                    interactionSource = interactionSource,
+                    placeholder = { Text(placeholder) },
+                    colors = colors,
+                    contentPadding = OutlinedTextFieldDefaults.contentPadding(
+                        start = KozmosDimensions.primitivesLayoutSpacing150,
+                        end = KozmosDimensions.primitivesLayoutSpacing150
+                    ),
+                    // The control radius, as React's `rounded-control`, SwiftUI's
+                    // and Search's: Material's own corner is 4.
+                    container = { OutlinedTextFieldDefaults.ContainerBox(enabled, false, interactionSource, colors, shape) }
+                )
+            }
         )
     }
 }

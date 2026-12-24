@@ -125,9 +125,12 @@ class KozmosAdaptiveMapShellPanelEndTest {
         }
     }
 
+    // Two lines: a card with one is shorter than the sheet's smallest detent.
+    private val cardLine = "A quiet café by the water, with a terrace over the boats and a long table inside."
+
     private val poi = KozmosPOIPresentation(
         id = "harbour-coffee", name = "Harbour Coffee Co.", floorLabel = "Level 2",
-        description = "A quiet café by the water.", actions = emptyList()
+        description = cardLine, actions = emptyList()
     )
 
     private val categories = listOf("Gates", "Check-in", "Security", "Dining", "Shopping", "Toilets", "Parking", "Help")
@@ -153,7 +156,7 @@ class KozmosAdaptiveMapShellPanelEndTest {
         Part(
             "the details card in its sheet presentation",
             { KozmosPOIDetailPanel(poi = poi, actionLabels = emptyMap(), onAction = { _, _ -> }, presentation = KozmosPOIDetailPanelPresentation.Sheet) },
-            { tree -> tree.merged.single { "A quiet café by the water." in it.texts }.bounds }
+            { tree -> tree.merged.single { cardLine in it.texts }.bounds }
         ),
         Part(
             "the category browser",

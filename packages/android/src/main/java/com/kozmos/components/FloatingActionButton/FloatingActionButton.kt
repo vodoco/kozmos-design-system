@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
@@ -21,7 +19,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.KozmosFillStates
 import com.kozmos.components.KozmosFillSurface
+import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.tokens.KozmosDimensions
+import com.kozmos.tokens.KozmosShadowRole
 
 /**
  * React's FloatingActionButton variants that Compose draws: [Default], the
@@ -68,7 +68,7 @@ internal val KozmosFloatingActionButtonSize.side: Dp
 fun KozmosFloatingActionButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    icon: ImageVector = Icons.Default.Add,
+    icon: ImageVector = KozmosPointrIcons.Plus,
     // The presses, focus and hover it answers, as Material's own parameter.
     interactionSource: MutableInteractionSource? = null,
     // Last, so a call by position still compiles.
@@ -85,8 +85,9 @@ fun KozmosFloatingActionButton(
     // Material's FloatingActionButton, drawn on Kozmos's own surface: pressed,
     // focused or hovered it is the tokens' own step with no ripple over it,
     // on any Material version, React's ring shows focus, and a quick tap is
-    // still drawn pressed. Material's resting elevation, 6dp. Round, as
-    // React's `rounded-pill` is: Material's 16 corner drew a rounded square.
+    // still drawn pressed. The overlay's shadow, the role nearest Figma's.
+    // Round, as React's `rounded-pill` is: Material's 16 corner drew a
+    // rounded square.
     KozmosFillSurface(
         onClick = onClick,
         // The name is the button's, not its icon's, as IconButton's is.
@@ -98,7 +99,7 @@ fun KozmosFloatingActionButton(
         shape = CircleShape,
         fill = if (variant == KozmosFloatingActionButtonVariant.Secondary) KozmosFillStates.neutral else KozmosFillStates.themed,
         interactionSource = source,
-        shadowElevation = 6.dp,
+        shadow = KozmosShadowRole.Overlay,
         tonalElevation = 6.dp
     ) {
         ProvideTextStyle(MaterialTheme.typography.labelLarge) {

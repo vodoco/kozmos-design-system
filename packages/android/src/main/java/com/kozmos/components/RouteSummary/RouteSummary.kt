@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material3.Icon
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
@@ -37,6 +35,7 @@ import com.kozmos.components.iconbutton.KozmosIconButton
 import com.kozmos.components.iconbutton.KozmosIconButtonVariant
 import com.kozmos.components.iconbutton.LocalKozmosIconButtonGlyphSize
 import com.kozmos.components.surface.KozmosInk
+import com.kozmos.components.surface.KozmosShadowedSurface
 import com.kozmos.contracts.KozmosLiveStatusPresentation
 import com.kozmos.components.surface.KozmosSurfaceDefaults
 import com.kozmos.components.surface.KozmosSurfaceStyle
@@ -44,6 +43,7 @@ import com.kozmos.components.surface.kozmosMutedForeground
 import com.kozmos.components.button.KozmosButtonEmotion
 import com.kozmos.components.button.KozmosButtonSize
 import com.kozmos.components.button.KozmosButtonVariant
+import com.kozmos.tokens.KozmosShadowRole
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.components.adaptivemapshell.LocalKozmosPanelSurface
@@ -78,13 +78,12 @@ fun KozmosRouteSummary(
     startNavigationLabel: String = "Start Navigation",
     transportModeIcon: (@Composable () -> Unit)? = null
 ) {
-    Surface(
+    KozmosShadowedSurface(
+        style = surface,
         modifier = modifier,
         shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusPanel),
-        color = KozmosSurfaceDefaults.tint(surface),
         tonalElevation = 6.dp,
-        shadowElevation = 12.dp,
-        border = KozmosSurfaceDefaults.border(surface)
+        shadow = KozmosShadowRole.Overlay
     ) {
         Column(
             modifier = Modifier
@@ -152,7 +151,7 @@ fun KozmosRouteSummary(
                     onClick = onStartNavigation,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Icon(Icons.Default.Navigation, contentDescription = null)
+                    Icon(KozmosPointrIcons.NavigationPointer01, contentDescription = null, modifier = Modifier.size(20.dp))
                     Text(startNavigationLabel)
                 }
             }

@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -21,6 +20,7 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.DrawnPixels
 import com.kozmos.components.KeptFrames
 import com.kozmos.components.drawn
@@ -222,12 +222,12 @@ class KozmosAlertStatusTest {
     }
 
     /**
-     * GAP-551: a default and an info alert's mark is Material's outlined info,
-     * a ring round an "i", as the web's and SwiftUI's are. It was the filled
-     * disc. Each is drawn beside nothing, and must be the outlined glyph pixel
-     * for pixel, which the filled one is not.
+     * GAP-551, decision 299: a default and an info alert's mark is Kozmos's own
+     * info mark, the web's ring round an "i". It was Material's. Each is drawn
+     * beside nothing, and must be that glyph pixel for pixel, which Material's
+     * is not.
      */
-    @Test fun aDefaultAndAnInfoAlertsMarkIsOutlined() {
+    @Test fun aDefaultAndAnInfoAlertsMarkIsTheWebsInfo() {
         fun mark(status: KozmosAlertStatus, icon: @Composable () -> Unit): List<Int> {
             val drawn = paparazzi.drawn(frames) {
                 CompositionLocalProvider(LocalKozmosUseDarkTokens provides false) {
@@ -239,8 +239,8 @@ class KozmosAlertStatusTest {
         for (status in listOf(KozmosAlertStatus.Default, KozmosAlertStatus.Info)) {
             val own = mark(status) { KozmosAlertIcon() }
             assertTrue("$status: the two marks draw alike, so this proves nothing",
-                mark(status) { KozmosAlertIcon(customIcon = Icons.Outlined.Info) } != mark(status) { KozmosAlertIcon(customIcon = Icons.Default.Info) })
-            assertTrue("$status: the mark is not the outlined info", own == mark(status) { KozmosAlertIcon(customIcon = Icons.Outlined.Info) })
+                mark(status) { KozmosAlertIcon(customIcon = KozmosPointrIcons.InfoCircle) } != mark(status) { KozmosAlertIcon(customIcon = Icons.Outlined.Info) })
+            assertTrue("$status: the mark is not the web's info", own == mark(status) { KozmosAlertIcon(customIcon = KozmosPointrIcons.InfoCircle) })
         }
     }
 

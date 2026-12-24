@@ -98,7 +98,7 @@ public struct KozmosPOIResultGroup: View {
     /// One member, with the line above it.
     private func row(_ index: Int) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            if index > 0 { Divider().overlay(KozmosColors.semanticsBorderSubtle) }
+            if index > 0 { KozmosSeparator() }
             card(for: items[index])
         }
     }
@@ -162,7 +162,7 @@ public struct KozmosPOIResultGroup: View {
 
     private var foot: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Divider().overlay(KozmosColors.semanticsBorderSubtle)
+            KozmosSeparator()
             Button(action: toggle) {
                 HStack(spacing: 6) {
                     Text(open ? hideLabel : showMoreLabel(hiddenCount))
@@ -194,7 +194,7 @@ public struct KozmosPOIResultGroup: View {
         .background(KozmosColors.primitivesColorsBackground0)
         .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl, style: .circular))
         .overlay(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl, style: .circular)
-            .stroke(KozmosColors.semanticsBorderSubtle, lineWidth: 1))
+            .strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1))
         .kozmosGroupPlace(scroll)
         .onChange(of: open) { scroll.draw(open: $0, foldable: hiddenCount > 0, reduceMotion: reduceMotion) }
         .onChange(of: hiddenCount) { scroll.draw(open: open, foldable: $0 > 0, reduceMotion: reduceMotion) }

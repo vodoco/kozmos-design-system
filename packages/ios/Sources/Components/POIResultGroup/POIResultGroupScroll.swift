@@ -382,9 +382,8 @@ struct KozmosPOIResultGroupChevron: View {
     @ObservedObject var movement: KozmosPOIResultGroupMovement
 
     var body: some View {
-        Image(systemName: "chevron.down")
+        KozmosPartMark("chevron-down", size: 16, growsWith: .subheadline)
             .rotationEffect(.degrees(180 * movement.turn))
-            .accessibilityHidden(true)
     }
 }
 

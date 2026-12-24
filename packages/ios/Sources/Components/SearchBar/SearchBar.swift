@@ -87,12 +87,9 @@ public struct KozmosSearchBar<Trailing: View>: View {
 
     private var field_row: some View {
         HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
-            Image(systemName: "magnifyingglass")
-                .font(.system(size: 16, weight: .medium))
+            // Decoration: the field says what it is.
+            KozmosPartMark("search-md", size: 18)
                 .foregroundColor(KozmosColors.primitivesColorsForeground400)
-                // Decoration: the field says what it is. Left audible, the
-                // symbol read "Search" before it.
-                .accessibilityHidden(true)
             
             field
                 .onSubmit {
@@ -131,6 +128,13 @@ public struct KozmosSearchBar<Trailing: View>: View {
         .frame(height: 44)
         .background(KozmosColors.primitivesColorsBackground0)
         .cornerRadius(KozmosDimensions.semanticsRadiusControl)
+        // React's `border-input`, inside the 44 as its border-box is: on a dark
+        // sheet the shadow does not show, so this is the field's edge (GAP-556).
+        .overlay(
+            RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
+                .strokeBorder(KozmosColors.semanticsBorderInput, lineWidth: 1)
+                .allowsHitTesting(false)
+        )
         .kozmosElevation(KozmosShadows.semanticsElevationFloating)
         // No outer margins. A component that pads itself decides its caller's
         // layout for them, and here it meant the field could never sit the same

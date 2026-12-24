@@ -5,14 +5,14 @@ import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import com.kozmos.components.adaptivemapshell.KozmosPanelGroupEffect
 import com.kozmos.components.adaptivemapshell.LocalKozmosPanelRoom
 import com.kozmos.components.adaptivemapshell.LocalKozmosPanelScrollEnd
+import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.motion.rememberKozmosAnimationsOn
 import com.kozmos.components.poiresultcard.*
 import com.kozmos.components.poiresultlist.KozmosPOIResultListItem
@@ -186,7 +187,7 @@ fun KozmosPOIResultGroup(
                         verticalAlignment = Alignment.CenterVertically) {
                         Text(if (open) hideLabel else showMoreLabel(hidden), color = KozmosThemeTokens.primitivesColorsForeground400,
                             style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f, fill = false))
-                        Icon(Icons.Default.ExpandMore, contentDescription = null,
+                        Icon(KozmosPointrIcons.ChevronDown, contentDescription = null,
                             modifier = Modifier.size(16.dp).graphicsLayer { rotationZ = 180f * scroll.turned },
                             tint = KozmosThemeTokens.primitivesColorsForeground400)
                     }

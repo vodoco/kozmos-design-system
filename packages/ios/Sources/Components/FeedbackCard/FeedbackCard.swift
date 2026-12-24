@@ -67,13 +67,13 @@ public struct KozmosFeedbackCard: View {
 
                 KozmosButton(
                     isSubmitting ? "Submitting..." : "Submit Feedback",
-                    isDisabled: rating == 0 || isSubmitting
+                    isDisabled: rating == 0 || isSubmitting,
+                    fillsWidth: true
                 ) {
                     trackEvent(KozmosAnalyticsEvent(eventName: "feedback_submitted", component: "FeedbackCard", properties: ["rating": String(rating)]))
                     onSubmitFeedback?(rating, comment)
                     submitted = true
                 }
-                .frame(maxWidth: .infinity)
             }
         }
         .padding(KozmosDimensions.primitivesLayoutSpacing300)
@@ -109,8 +109,7 @@ struct KozmosFeedbackThanks: View {
 /// was a 44 filled check with no disc.
 struct KozmosFeedbackMark: View {
     var body: some View {
-        Image(systemName: "checkmark.circle")
-            .font(.system(size: 24, weight: .semibold))
+        KozmosPartMark(part: "CheckCircle", size: 24)
             .foregroundColor(KozmosColors.semanticsEmotionSuccessText)
             .frame(width: 48, height: 48)
             .background(Circle().fill(KozmosColors.primitivesColorsEmotionalSuccess800.opacity(0.1)))

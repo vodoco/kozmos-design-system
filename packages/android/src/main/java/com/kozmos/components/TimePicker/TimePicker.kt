@@ -23,9 +23,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccessTime
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -61,6 +58,7 @@ import androidx.compose.ui.unit.sp
 import com.kozmos.components.KozmosPickerField
 import com.kozmos.components.fieldwrapper.KozmosMixedValue
 import com.kozmos.components.fieldwrapper.KozmosFieldState
+import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.listbox.listboxRowFill
 import com.kozmos.components.pickerInitialValue
@@ -208,7 +206,7 @@ fun KozmosTimePicker(
     KozmosPickerField(
         label = label,
         value = time?.format(format),
-        icon = Icons.Default.AccessTime,
+        icon = KozmosPointrIcons.Clock,
         onOpen = { setOpen(true) },
         modifier = modifier.onSizeChanged { fieldWidth = it.width },
         status = status,
@@ -359,9 +357,9 @@ private fun KozmosTimeRow(option: KozmosTimeOption, chosen: Boolean, active: Boo
         )
         if (chosen) {
             Icon(
-                imageVector = Icons.Default.Check,
+                imageVector = KozmosPointrIcons.Check,
                 contentDescription = null,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(16.dp),
                 // An icon on a surface: theme/600 (decision 59), as Listbox's.
                 tint = KozmosThemeTokens.primitivesColorsTheme600
             )

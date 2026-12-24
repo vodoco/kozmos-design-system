@@ -204,8 +204,9 @@ final class KozmosSearchSheetTests: XCTestCase {
             .background(Color.white)
         let size = CGSize(width: 320, height: 100)
         let pixels = try await RenderedPixels.render(view, size: size)
-        // The field's shadow is faint; the clear circle's grey is not.
-        let clear = try XCTUnwrap(pixels.boundingBox(in: CGRect(x: 240, y: 0, width: 80, height: 100), where: { r, g, b in r < 235 && r > 150 && abs(Int(r) - Int(b)) < 20 }), "no clear circle")
+        // Inside the field's outline and its corner, which are as grey as the
+        // clear circle; the field's shadow is fainter than both.
+        let clear = try XCTUnwrap(pixels.boundingBox(in: CGRect(x: 240, y: 30, width: 46, height: 40), where: { r, g, b in r < 235 && r > 150 && abs(Int(r) - Int(b)) < 20 }), "no clear circle")
         XCTAssertEqual(clear.width, 24, accuracy: 2, "the clear circle is not 24: \(clear)")
         XCTAssertEqual(clear.midY, 50, accuracy: 2, "the clear circle is not centred in a 44 field")
     }

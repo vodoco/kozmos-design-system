@@ -13,7 +13,7 @@ struct KozmosBrowseCategoriesPanelConnect: FigmaConnect {
             categories: [],
             label: self.label,
             onSelect: { _ in },
-            renderIcon: { _ in Image(systemName: "fork.knife") },
+            renderIcon: { _ in KozmosIcon("utensils", size: .lg) },
             search: { EmptyView() },
             actions: { EmptyView() },
             emptyState: { EmptyView() }

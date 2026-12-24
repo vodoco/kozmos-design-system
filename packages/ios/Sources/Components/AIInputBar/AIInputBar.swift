@@ -38,6 +38,10 @@ public struct KozmosAIInputBar<Trailing: View>: View {
 
     @FocusState private var ownFocus: Bool
     @Environment(\.kozmosAssistantSay) private var say
+    @Environment(\.isEnabled) private var isEnabled
+
+    /// Drawn disabled: by its own argument, or from outside it.
+    private var drawsDisabled: Bool { disabled || !isEnabled }
 
     /// - Parameters:
     ///   - text: The visitor's words.
@@ -96,7 +100,7 @@ public struct KozmosAIInputBar<Trailing: View>: View {
     }
 
     private var rules: KozmosAIInputBarRules {
-        KozmosAIInputBarRules(text: text, disabled: disabled, voiceOn: onVoiceStart != nil,
+        KozmosAIInputBarRules(text: text, disabled: drawsDisabled, voiceOn: onVoiceStart != nil,
                               voiceState: voiceState, labels: voiceLabels, placeholder: placeholder)
     }
 
@@ -109,7 +113,7 @@ public struct KozmosAIInputBar<Trailing: View>: View {
             if rules.voiceOn {
                 microphone(rules)
             }
-            KozmosIconButton(partGlyph: "Send01", glyphSize: 20, variant: .default,
+            KozmosIconButton(mark: KozmosPartMark(part: "Send01", size: 20), variant: .default,
                              isDisabled: !rules.canSend, action: submit)
                 .accessibilityLabel(Text(sendLabel))
         }
@@ -138,7 +142,7 @@ public struct KozmosAIInputBar<Trailing: View>: View {
         .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing200)
         .padding(.vertical, KozmosDimensions.primitivesLayoutSpacing100)
         .frame(minHeight: 44)
-        .background(Capsule().fill(disabled ? KozmosColors.primitivesColorsBackground100
+        .background(Capsule().fill(drawsDisabled ? KozmosColors.primitivesColorsBackground100
                                    : KozmosColors.primitivesColorsBackground0))
         .overlay(Capsule().strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1))
         // The ring round the whole pill while the field has focus, 2 wide and
@@ -166,9 +170,9 @@ public struct KozmosAIInputBar<Trailing: View>: View {
         )
         .textFieldStyle(.plain)
         .font(KozmosTypography.subheadline)
-        .foregroundColor(disabled ? KozmosColors.primitivesColorsForeground400 : KozmosInk.default)
+        .foregroundColor(drawsDisabled ? KozmosColors.primitivesColorsForeground400 : KozmosInk.default)
         .tint(KozmosColors.primitivesColorsTheme600)
-        .disabled(disabled)
+        .disabled(drawsDisabled)
         .submitLabel(.send)
         .onSubmit(submit)
         .frame(maxWidth: .infinity)
@@ -193,11 +197,8 @@ public struct KozmosAIInputBar<Trailing: View>: View {
                 if look.mark == .spinner {
                     KozmosSpinner(diameter: 20, color: look.ink)
                         .accessibilityHidden(true)
-                } else if let glyph = KozmosPointrIconPaths.part(look.mark.rawValue)
-                    .flatMap({ KozmosPointrGlyph.outline($0.joined(separator: " ")) }) {
-                    glyph
-                        .stroke(style: KozmosPointrGlyph.style(size: 20))
-                        .frame(width: 20, height: 20)
+                } else {
+                    KozmosPartMark(part: look.mark.rawValue, size: 20)
                 }
             }
             .foregroundColor(look.ink)

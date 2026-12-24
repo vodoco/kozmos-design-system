@@ -34,13 +34,14 @@ final class KozmosDialogFullAndMediaTests: XCTestCase {
 
     @MainActor func testFullFillsTheWindowLessSixteenOnEachSide() throws {
         let full = try surface(draw(KozmosDialog(isPresented: .constant(true), title: "Image 1", size: .full)))
-        XCTAssertEqual(full.minX, 16, accuracy: 1, "16 from the start: \(full)")
-        XCTAssertEqual(full.minY, 16, accuracy: 1, "16 from the top: \(full)")
-        XCTAssertEqual(full.width, window.width - 32, accuracy: 1.5, "the window's width less 32: \(full)")
-        XCTAssertEqual(full.height, window.height - 32, accuracy: 1.5, "the window's height less 32: \(full)")
-        // The default keeps its size: as tall as its content, 32 in.
+        // The surface is read inside its 1 pt edge.
+        XCTAssertEqual(full.minX, 17, accuracy: 0.5, "16 from the start: \(full)")
+        XCTAssertEqual(full.minY, 17, accuracy: 0.5, "16 from the top: \(full)")
+        XCTAssertEqual(full.width, window.width - 34, accuracy: 0.5, "the window's width less 32: \(full)")
+        XCTAssertEqual(full.height, window.height - 34, accuracy: 0.5, "the window's height less 32: \(full)")
+        // The default is as tall as its content, and 16 in too, read inside its edge.
         let standard = try surface(draw(KozmosDialog(isPresented: .constant(true), title: "Image 1")))
-        XCTAssertEqual(standard.minX, 32, accuracy: 1, "default: 32 from the start: \(standard)")
+        XCTAssertEqual(standard.minX, 17, accuracy: 0.5, "default: 16 from the start: \(standard)")
         XCTAssertLessThan(standard.height, 200, "default: as tall as its content: \(standard)")
     }
 

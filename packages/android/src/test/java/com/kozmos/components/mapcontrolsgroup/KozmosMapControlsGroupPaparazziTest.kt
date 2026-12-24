@@ -62,14 +62,16 @@ class KozmosMapControlsGroupPaparazziTest {
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                             Location(KozmosUserLocationState.Unavailable)
-                            KozmosMapControlsGroup(onStepFreeChange = {}, stepFree = false)
-                            KozmosMapControlsGroup(onStepFreeChange = {}, stepFree = true)
+                            KozmosMapControlsGroup(onZoomIn = {}, onZoomOut = {}, onStepFreeChange = {}, stepFree = false)
+                            KozmosMapControlsGroup(onZoomIn = {}, onZoomOut = {}, onStepFreeChange = {}, stepFree = true)
                         }
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(16.dp),
                             verticalAlignment = Alignment.Bottom
                         ) {
                             KozmosMapControlsGroup(
+                                onZoomIn = {},
+                                onZoomOut = {},
                                 onMyLocation = {},
                                 locationPresentation = KozmosMapControlButtonPresentation.Labelled,
                                 locationLabel = "Focus",
@@ -78,6 +80,8 @@ class KozmosMapControlsGroupPaparazziTest {
                                 locationLabelPlacement = KozmosMapControlButtonLabelPlacement.Stacked
                             )
                             KozmosMapControlsGroup(
+                                onZoomIn = {},
+                                onZoomOut = {},
                                 locationPresentation = KozmosMapControlButtonPresentation.Labelled,
                                 locationLabelPlacement = KozmosMapControlButtonLabelPlacement.Stacked,
                                 onStepFreeChange = {},
@@ -93,5 +97,5 @@ class KozmosMapControlsGroupPaparazziTest {
 
 @Composable
 private fun Location(state: KozmosUserLocationState) {
-    KozmosMapControlsGroup(onMyLocation = {}, locationState = state)
+    KozmosMapControlsGroup(onZoomIn = {}, onZoomOut = {}, onMyLocation = {}, locationState = state)
 }

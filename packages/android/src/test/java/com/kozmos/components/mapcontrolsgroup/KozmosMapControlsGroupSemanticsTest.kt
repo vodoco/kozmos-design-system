@@ -43,6 +43,8 @@ class KozmosMapControlsGroupSemanticsTest {
         // whatever else the product had translated.
         val tree = read {
             KozmosMapControlsGroup(
+                onZoomIn = {},
+                onZoomOut = {},
                 onCompassReset = {},
                 onMyLocation = {},
                 locationLabel = "Mein Standort",
@@ -62,7 +64,7 @@ class KozmosMapControlsGroupSemanticsTest {
 
     @Test
     fun theNamesDefaultToTheEnglishTheyWere() {
-        val tree = read { KozmosMapControlsGroup(onCompassReset = {}, onMyLocation = {}) }
+        val tree = read { KozmosMapControlsGroup(onZoomIn = {}, onZoomOut = {}, onCompassReset = {}, onMyLocation = {}) }
 
         tree.named("Zoom in")
         tree.named("Zoom out")
@@ -183,6 +185,7 @@ class KozmosMapControlsGroupSemanticsTest {
         val tree = read {
             Box(Modifier.width(400.dp), contentAlignment = Alignment.TopEnd) {
                 KozmosMapControlsGroup(
+                    onZoomIn = {},
                     modifier = Modifier.testTag("group"),
                     onCompassReset = {},
                     onMyLocation = {}
@@ -282,7 +285,7 @@ class KozmosMapControlsGroupSemanticsTest {
         val tree = read {
             Column {
                 Box(Modifier.size(100.dp).testTag("ruler"))
-                KozmosMapControlsGroup(onCompassReset = {}, onMyLocation = {}, locationLabel = "Focus")
+                KozmosMapControlsGroup(onZoomIn = {}, onZoomOut = {}, onCompassReset = {}, onMyLocation = {}, locationLabel = "Focus")
             }
         }
         val dp = tree.unmerged.single { it.tag == "ruler" }.bounds.width / 100f

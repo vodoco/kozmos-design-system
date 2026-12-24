@@ -1,14 +1,13 @@
 package com.kozmos.components.radio
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Map
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import com.figma.code.connect.Figma
 import com.figma.code.connect.FigmaConnect
 import com.figma.code.connect.FigmaProperty
 import com.figma.code.connect.FigmaType
 import com.figma.code.connect.FigmaVariant
+import com.kozmos.components.icon.KozmosIcon
+import com.kozmos.components.icon.KozmosIconSize
 
 @FigmaConnect("https://figma.com/design/Yj4O8p6Y9h2Sa9zJVoAiVY?node-id=77-1436")
 @FigmaVariant("Variant", "Default")
@@ -107,7 +106,7 @@ class KozmosRadioCardConnect {
                 description = if (showDescription) description else null,
                 variant = KozmosRadioGroupItemVariant.Card,
                 media = if (showMedia) {
-                    { Icon(Icons.Default.Map, contentDescription = null) }
+                    { KozmosIcon("map-01", size = KozmosIconSize.Lg) }
                 } else {
                     null
                 }
@@ -165,7 +164,7 @@ class KozmosRadioTileConnect {
                 description = if (showDescription) description else null,
                 variant = KozmosRadioGroupItemVariant.Tile,
                 media = if (showMedia) {
-                    { Icon(Icons.Default.Map, contentDescription = null) }
+                    { KozmosIcon("map-01", size = KozmosIconSize.Lg) }
                 } else {
                     null
                 }

@@ -180,7 +180,7 @@ final class KozmosDisabledPairTests: XCTestCase {
     /// no fill (its enabled words are the theme's, so grey already differs);
     /// each draws its words in the disabled foreground.
     @MainActor func testADisabledOutlineOrLinkButtonKeepsItsGroundAndDrawsTheDisabledForegroundInLightAndDark() throws {
-        let outline = KozmosColors.primitivesColorsForeground300
+        let outline = KozmosColors.componentsSecondaryButtonsThemedButtonForegroundContentIdle
         let danger = KozmosColors.componentsSecondaryButtonsDangerButtonForegroundContentIdle
         var problems: [String] = []
         problems += try unfilledProblems("a disabled outline Button", edge: outline) {
@@ -296,7 +296,7 @@ final class KozmosDisabledPairTests: XCTestCase {
         for scheme in Self.schemes {
             let rest = try draw(KozmosButton("Go", variant: .outline, action: {}), scheme)
             let loading = try draw(KozmosButton("Go", variant: .outline, isLoading: true, action: {}), scheme)
-            let edge = try DrawnPixels.resolved(KozmosColors.primitivesColorsForeground300, in: scheme)
+            let edge = try DrawnPixels.resolved(KozmosColors.componentsSecondaryButtonsThemedButtonForegroundContentIdle, in: scheme)
             let step = 1 / rest.scale, y = rest.size.height / 2
             if let x = stride(from: step / 2, to: rest.size.width / 2, by: step)
                 .first(where: { Self.near(rest.pixel(at: CGPoint(x: $0, y: y)), edge, within: 3) }) {
@@ -319,7 +319,7 @@ final class KozmosDisabledPairTests: XCTestCase {
         problems += try filledProblems("a disabled and loading subtle Button",
                                        AnyView(KozmosButton("Go", variant: .subtle, isDisabled: true, isLoading: true, action: {})),
                                        patch: Self.leading)
-        problems += try unfilledProblems("a disabled and loading outline Button", edge: KozmosColors.primitivesColorsForeground300) {
+        problems += try unfilledProblems("a disabled and loading outline Button", edge: KozmosColors.componentsSecondaryButtonsThemedButtonForegroundContentIdle) {
             AnyView(KozmosButton("Go", variant: .outline, isDisabled: $0, isLoading: $0, action: {}))
         }
         problems += try filledProblems("a disabled and loading IconButton",
@@ -346,14 +346,14 @@ final class KozmosDisabledPairTests: XCTestCase {
                                         ground: KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle,
                                         ink: KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle,
                                         patch: inset,
-                                        AnyView(POIDetailActionButton(label: "Go", systemImage: nil, iconName: "navigation-pointer-01",
+                                        AnyView(POIDetailActionButton(label: "Go", iconName: "navigation-pointer-01",
                                                                       primary: true,
                                                                       state: .init(loading: true, loadingLabel: "Finding your location…"),
                                                                       action: {})))
         problems += try loadingProblems("a loading outline action", ground: KozmosColors.primitivesColorsBackground0,
                                         ink: KozmosColors.primitivesColorsForeground100,
                                         patch: { CGRect(x: $0.minX + 4, y: $0.midY - 4, width: 4, height: 8) },
-                                        AnyView(POIDetailActionButton(label: "Book", systemImage: nil,
+                                        AnyView(POIDetailActionButton(label: "Book",
                                                                       state: .init(loading: true), action: {})))
         XCTAssertTrue(problems.isEmpty, problems.joined(separator: "\n"))
     }
@@ -366,19 +366,19 @@ final class KozmosDisabledPairTests: XCTestCase {
     @MainActor func testADisabledPOIDetailActionIsDrawnFromTheDisabledPairInLightAndDark() throws {
         var problems: [String] = []
         problems += try filledProblems("a disabled Go",
-                                       AnyView(POIDetailActionButton(label: "Go", systemImage: nil, iconName: "navigation-pointer-01",
+                                       AnyView(POIDetailActionButton(label: "Go", iconName: "navigation-pointer-01",
                                                                      primary: true, state: .init(disabled: true), action: {})),
                                        patch: Self.leading)
         problems += try filledProblems("a disabled and loading Go",
-                                       AnyView(POIDetailActionButton(label: "Go", systemImage: nil, iconName: "navigation-pointer-01",
+                                       AnyView(POIDetailActionButton(label: "Go", iconName: "navigation-pointer-01",
                                                                      primary: true, state: .init(disabled: true, loading: true),
                                                                      action: {})),
                                        patch: Self.leading)
         problems += try unfilledProblems("a disabled outline action", edge: KozmosColors.semanticsBorderSubtle) {
-            AnyView(POIDetailActionButton(label: "Share", systemImage: nil, state: .init(disabled: $0), action: {}))
+            AnyView(POIDetailActionButton(label: "Share", state: .init(disabled: $0), action: {}))
         }
         problems += try unfilledProblems("an outline action under .disabled", edge: KozmosColors.semanticsBorderSubtle) {
-            AnyView(POIDetailActionButton(label: "Book", systemImage: nil, action: {}).disabled($0))
+            AnyView(POIDetailActionButton(label: "Book", action: {}).disabled($0))
         }
         XCTAssertTrue(problems.isEmpty, problems.joined(separator: "\n"))
     }
@@ -396,7 +396,7 @@ final class KozmosDisabledPairTests: XCTestCase {
         problems += try unfilledProblems("a disabled link IconButton") {
             AnyView(KozmosIconButton(iconName: "plus", variant: .link, isDisabled: $0, action: {}))
         }
-        problems += try unfilledProblems("a disabled outline IconButton", edge: KozmosColors.primitivesColorsForeground300) {
+        problems += try unfilledProblems("a disabled outline IconButton", edge: KozmosColors.componentsSecondaryButtonsThemedButtonForegroundContentIdle) {
             AnyView(KozmosIconButton(iconName: "plus", variant: .outline, isDisabled: $0, action: {}))
         }
         XCTAssertTrue(problems.isEmpty, problems.joined(separator: "\n"))

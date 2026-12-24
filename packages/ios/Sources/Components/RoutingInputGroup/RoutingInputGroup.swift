@@ -90,7 +90,7 @@ public struct KozmosRoutingInputGroup: View {
             VStack(spacing: 0) {
                 let swaps = points.count == 2 && onSwap != nil
                 if swaps, let onSwap {
-                    iconAction(systemName: "arrow.up.arrow.down", label: swapLabel, filled: true) {
+                    iconAction("switch-vertical-01", label: swapLabel, filled: true) {
                         trackEvent(KozmosAnalyticsEvent(eventName: "points_swapped", component: "RoutingInputGroup"))
                         onSwap()
                     }
@@ -98,7 +98,7 @@ public struct KozmosRoutingInputGroup: View {
                 }
 
                 if let onAddPoint {
-                    iconAction(systemName: "plus", label: addPointLabel, filled: false) {
+                    iconAction("plus", label: addPointLabel, filled: false) {
                         trackEvent(KozmosAnalyticsEvent(eventName: "point_added", component: "RoutingInputGroup"))
                         onAddPoint()
                     }
@@ -124,10 +124,8 @@ public struct KozmosRoutingInputGroup: View {
         VStack(spacing: 8) {
             ForEach(Array(points.enumerated()), id: \.element.id) { index, _ in
                 if index == points.count - 1 {
-                    Image(systemName: "mappin")
-                        .font(.system(size: 14, weight: .semibold))
+                    KozmosPartMark("marker-pin-01", size: 16)
                         .foregroundColor(KozmosColors.primitivesColorsTheme600)
-                        .frame(width: 16, height: 16)
                 } else {
                     Circle()
                         .strokeBorder(index == 0 ? KozmosColors.primitivesColorsTheme600 : KozmosColors.primitivesColorsForeground400, lineWidth: 2)
@@ -149,19 +147,11 @@ public struct KozmosRoutingInputGroup: View {
     /// One of the group's 44-point icon actions, with the control radius. `filled`
     /// is the swap's secondary fill with the page ink; the others are ghost in
     /// the muted foreground, as React's are.
-    /// An action at the field's end: an SF Symbol, or with none the remove,
-    /// Pointr's x-close at 16, as the web's (decision 253).
-    private func iconAction(systemName: String? = nil, label: String, filled: Bool, action: @escaping () -> Void) -> some View {
+    /// An action at the field's end, its mark at 16 as the web's: the remove's
+    /// cross unless another is named (decision 253).
+    private func iconAction(_ mark: String = "x-close", label: String, filled: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Group {
-                if let systemName {
-                    Image(systemName: systemName)
-                        .font(.system(size: 13, weight: .semibold))
-                } else {
-                    KozmosCloseMark(size: 16)
-                }
-            }
-                .frame(width: 16, height: 16)
+            KozmosPartMark(mark, size: 16)
                 .foregroundColor(filled ? KozmosInk.default : KozmosColors.primitivesColorsForeground400)
                 .frame(width: 44, height: 44)
                 .background(

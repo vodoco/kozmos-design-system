@@ -108,9 +108,22 @@ final class KozmosFieldStatusRolesTests: XCTestCase {
         return drawn.count(in: CGRect(origin: .zero, size: drawn.size), where: DrawnPixels.matches(ink, tolerance: tolerance))
     }
 
+    #if os(iOS)
+    @MainActor private func hostedCount<V: View>(_ view: V, _ colour: Color, in scheme: ColorScheme) async throws -> Int {
+        let size = CGSize(width: 336, height: 120)
+        let ink = DrawnPixels.matches(try DrawnPixels.resolved(colour, in: scheme))
+        let drawn = try await RenderedPixels.render(
+            view.padding(8).frame(width: size.width, height: size.height)
+                .background(KozmosColors.primitivesColorsBackground0)
+                .environment(\.colorScheme, scheme),
+            size: size)
+        return drawn.count(in: CGRect(origin: .zero, size: size)) { ink($0, $1, $2, 255) }
+    }
+    #endif
+
     /// The label alone, then the message alone, each in the status's text
     /// role; the edge in the status's step.
-    @MainActor func testEveryFieldsLabelAndMessageAreTheTextRoleAndItsEdgeItsStep() throws {
+    @MainActor func testEveryFieldsLabelAndMessageAreTheTextRoleAndItsEdgeItsStep() async throws {
         var wrong: [String] = []
         for scheme in [ColorScheme.light, .dark] {
             let theme = scheme == .dark ? "dark" : "light"
@@ -129,7 +142,16 @@ final class KozmosFieldStatusRolesTests: XCTestCase {
                         }
                     }
                     if field.edged {
-                        let edge = try count(labelled, status.edge, in: scheme, tolerance: 6)
+                        var edge = try count(labelled, status.edge, in: scheme, tolerance: 6)
+                        #if os(iOS)
+                        // OTPInput's one text field lies over its cells, and
+                        // ImageRenderer draws an iOS text field as an opaque
+                        // box: its cells' edges, which are drawn inside them,
+                        // are read from a hosted picture.
+                        if field.name == "OTPInput" {
+                            edge = try await hostedCount(field.draw(status.status, nil, nil), status.edge, in: scheme)
+                        }
+                        #endif
                         if edge <= 10 {
                             wrong.append("\(field.name), \(status.name), \(theme): \(edge) pixels of its edge's step")
                         }

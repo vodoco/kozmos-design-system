@@ -57,11 +57,12 @@ dependencies {
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
-    implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.activity:activity-compose:1.8.2")
     implementation("io.coil-kt:coil-compose:2.5.0")
     compileOnly("com.figma.code.connect:code-connect-lib:1.1.3")
     testImplementation("junit:junit:4.13.2")
+    // The tests that pass an app's own icon to a part pass Material's.
+    testImplementation("androidx.compose.material:material-icons-extended")
     testImplementation("app.cash.paparazzi:paparazzi:1.3.5")
     // Dispatchers.setMain: Paparazzi starts a new main looper for every test,
     // and Dispatchers.Main keeps the first. 1.9.0 is the coroutines version

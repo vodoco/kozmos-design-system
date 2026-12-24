@@ -293,7 +293,7 @@ struct KozmosCubicBezier {
 #Preview("A long answer, with a result") {
     KozmosAIMessage(
         "The nearest pharmacy is Boots, on Level 1 beside gate 12. From here, take the lifts by the information desk down one floor, turn left and walk past the cafés; it is on your right, about 2 minutes away. It is open until 22:00 and has step-free access from the east entrance.",
-        trailing: { KozmosIconButton(iconName: "speaker.wave.2", variant: .ghost, action: {}).accessibilityLabel("Read aloud") },
+        trailing: { KozmosIconButton(mark: KozmosPartMark(part: "VolumeMax", size: 16), action: {}).accessibilityLabel("Read aloud") },
         actionCard: {
             KozmosActionCard(title: "1 result") {
                 KozmosPOIResultCard(

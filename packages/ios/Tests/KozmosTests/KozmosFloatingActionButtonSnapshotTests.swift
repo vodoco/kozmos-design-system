@@ -15,7 +15,7 @@ final class KozmosFloatingActionButtonSnapshotTests: XCTestCase {
         HStack(spacing: 24) {
             KozmosFloatingActionButton(accessibilityLabel: "Add place", action: {})
             KozmosFloatingActionButton(accessibilityLabel: "Add place", size: .sm, action: {})
-            KozmosFloatingActionButton(glyph: "arrow-down", accessibilityLabel: "Jump to latest",
+            KozmosFloatingActionButton(iconName: "arrow-down", accessibilityLabel: "Jump to latest",
                                        variant: .secondary, size: .sm, action: {})
         }
         .padding(24)

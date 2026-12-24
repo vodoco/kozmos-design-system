@@ -46,6 +46,7 @@ public struct KozmosAccordion<Content: View>: View {
 public struct KozmosAccordionItem<Content: View>: View {
     let disabled: Bool
     let content: Content
+    @Environment(\.kozmosAccordionVariant) private var variant
     /// `disabled` takes no tap on the item's trigger, as React's item does: its
     /// content is left alone, so an open item stays open and its fields live.
     public init(disabled: Bool = false, @ViewBuilder content: () -> Content) {
@@ -53,8 +54,27 @@ public struct KozmosAccordionItem<Content: View>: View {
         self.content = content()
     }
     public var body: some View {
-        VStack(spacing: 0) { content }
-            .environment(\.kozmosAccordionItemDisabled, disabled)
+        VStack(spacing: 0) {
+            content
+            // The rule is under the item, its answer included. Decoration,
+            // as React's item border.
+            if variant != .boxed { KozmosSeparator().accessibilityHidden(true) }
+        }
+        .environment(\.kozmosAccordionItemDisabled, disabled)
+        .environment(\.kozmosAccordionItemDrawsRule, true)
+    }
+}
+
+private struct KozmosAccordionItemDrawsRuleKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+private extension EnvironmentValues {
+    /// Set by an item, which draws the rule itself; a trigger with no item
+    /// round it still draws its own.
+    var kozmosAccordionItemDrawsRule: Bool {
+        get { self[KozmosAccordionItemDrawsRuleKey.self] }
+        set { self[KozmosAccordionItemDrawsRuleKey.self] = newValue }
     }
 }
 
@@ -73,6 +93,7 @@ public struct KozmosAccordionTrigger: View {
     @Environment(\.kozmosAnalytics) var trackEvent
     @Environment(\.kozmosAccordionVariant) private var variant
     @Environment(\.kozmosAccordionItemDisabled) private var itemDisabled
+    @Environment(\.kozmosAccordionItemDrawsRule) private var itemDrawsRule
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -151,8 +172,10 @@ public struct KozmosAccordionTrigger: View {
         }
     }
 
+    /// 16 and growing with the title's words; 20 in the boxed form's box of
+    /// that size, as React's.
     private var chevron: some View {
-        Image(systemName: "chevron.down")
+        KozmosPartMark("chevron-down", size: isBoxed ? 20 : 16, growsWith: isBoxed ? nil : .subheadline)
             .rotationEffect(.degrees(isExpanded ? 180 : 0))
     }
 
@@ -225,11 +248,7 @@ public struct KozmosAccordionTrigger: View {
                 KozmosSpinner(diameter: 20, color: ink)
                     .accessibilityHidden(true)
             } else if !isInert {
-                chevron
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundColor(ink)
-                    .frame(width: 20, height: 20)
-                    .accessibilityHidden(true)
+                chevron.foregroundColor(ink)
             }
         }
         .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing100 + 1)
@@ -298,9 +317,9 @@ public struct KozmosAccordionTrigger: View {
         #else
         button.modifier(KozmosAccordionTriggerIdentifier(identifier: identifier, busyLabel: busyLabel))
         #endif
-        if !isBoxed {
+        if !isBoxed && !itemDrawsRule {
             // The rule is decoration, as React's item border.
-            Divider().overlay(KozmosColors.semanticsBorderSubtle)
+            KozmosSeparator()
                 .accessibilityHidden(true)
         }
     }
@@ -407,9 +426,11 @@ public struct KozmosAccordionContent<Content: View>: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.top, KozmosDimensions.primitivesLayoutSpacing100)
             } else {
+                // Level with the title and 16 over the rule, as the web's.
                 content
-                    .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing200)
-                    .padding(.vertical, KozmosDimensions.primitivesLayoutSpacing100)
+                    .font(KozmosTypography.subheadline)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.bottom, KozmosDimensions.primitivesLayoutSpacing200)
             }
         }
     }

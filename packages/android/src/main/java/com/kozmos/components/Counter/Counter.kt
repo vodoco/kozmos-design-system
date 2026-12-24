@@ -19,6 +19,7 @@ import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.components.KozmosEmotion
 import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.tokens.kozmosTextStyle
 
 enum class KozmosCounterTone {
     Neutral,
@@ -84,7 +85,7 @@ fun KozmosCounter(
         Text(
             text = normalizeCounterText(text),
             color = resolvedContent,
-            fontSize = fontSize,
+            style = kozmosTextStyle(fontSize),
             fontWeight = FontWeight.SemiBold,
             maxLines = 1
         )

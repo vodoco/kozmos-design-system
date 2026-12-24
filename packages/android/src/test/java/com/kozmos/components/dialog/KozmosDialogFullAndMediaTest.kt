@@ -73,7 +73,7 @@ class KozmosDialogFullAndMediaTest {
         val read = read()
         val panel = read.panel()
         assertTrue("default: as tall as its content, read ${panel.height / read.density}", panel.height < 400f * read.density)
-        assertEquals("default: as wide as the window allows", 340f * read.density, panel.width, 1f)
+        assertEquals("default: the window's width less 16 each side", 308f * read.density, panel.width, 1f)
     }
 
     @Test fun bledMediaReachesTheEdgesAndTopAndTheCloseSitsInTheCornerOverIt() {

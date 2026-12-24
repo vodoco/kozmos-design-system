@@ -47,7 +47,7 @@ import com.kozmos.components.motion.KozmosTransitions
 import com.kozmos.components.spinner.KozmosSpinner
 import com.kozmos.components.spinner.KozmosSpinnerSize
 import com.kozmos.components.surface.KozmosInk
-import com.kozmos.tokens.KozmosShadows
+import com.kozmos.tokens.KozmosShadowRole
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosDimensions
 
@@ -178,8 +178,7 @@ internal fun accessibleLabel(label: String, stateLabel: String?, stateDescriptio
  * It wears the SDK's Tracking Indicator (decision 40, Figma
  * `ce7phRJR1sCkH6zT8EMH8I`, `434:31572`): a 48 square, the page's own surface
  * with no edge, the Control corner and the map controls' elevation, and its
- * words bold on a 16 line, in the toggle's tone. Compose draws the elevation
- * with Material's light, not the SDK's three layers: see [KozmosShadows].
+ * words bold on a 16 line, in the toggle's tone.
  *
  * [stateDescription] is said after the state and never drawn: what the words
  * on the control leave out. The location control's heading mode shows "On",
@@ -326,7 +325,7 @@ fun KozmosMapControlButton(
         role = null,
         // No edge in any state, and one lift: the words and the mark carry the
         // state.
-        shadowElevation = KozmosShadows.semanticsElevationMapControl
+        shadow = KozmosShadowRole.MapControl
     ) {
         Row(
             modifier = Modifier.padding(

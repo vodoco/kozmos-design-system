@@ -230,7 +230,7 @@ public struct KozmosImageCropper: View {
             if showZoomControls {
                 HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
                     KozmosIconButton(
-                        iconName: "minus.magnifyingglass",
+                        mark: KozmosPartMark(part: "ZoomOut", size: 24),
                         variant: .outline,
                         isDisabled: !isEnabled || atMin,
                         action: zoomOut
@@ -248,7 +248,7 @@ public struct KozmosImageCropper: View {
                     .accessibilityLabel(zoomLabel)
                     .disabled(maxZoom <= 1)
                     KozmosIconButton(
-                        iconName: "plus.magnifyingglass",
+                        mark: KozmosPartMark(part: "ZoomIn", size: 24),
                         variant: .outline,
                         isDisabled: !isEnabled || atMax,
                         action: zoomIn

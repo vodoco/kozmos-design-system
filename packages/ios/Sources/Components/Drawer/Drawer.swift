@@ -261,7 +261,7 @@ public struct KozmosDrawer<Content: View>: View {
         .clipShape(outline)
         .overlay(
             outline
-                .stroke(KozmosColors.semanticsBorderSubtle, lineWidth: 1)
+                .strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1)
         )
         .kozmosElevation(KozmosShadows.semanticsElevationOverlay)
         // A panel beside the page, named by its title, holding what it draws.
@@ -342,27 +342,38 @@ public struct KozmosDrawer<Content: View>: View {
     }
 
     private var drawerSurface: some View {
-        VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing300) {
-            drawerHeader
-            drawerContent
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        Group {
+            if side.horizontal {
+                VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing300) {
+                    drawerHeader
+                    drawerContent
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                }
+                .padding(KozmosDimensions.primitivesLayoutSpacing300)
+                .frame(maxWidth: 384, maxHeight: .infinity, alignment: .topLeading)
+            } else {
+                // As tall as what it holds, up to 80 % of the room; past
+                // that it scrolls.
+                KozmosDrawerHeightCap(fraction: 0.8) {
+                    ViewThatFits(in: .vertical) {
+                        drawerStack
+                        ScrollView { drawerStack }
+                    }
+                }
+            }
         }
-        .padding(KozmosDimensions.primitivesLayoutSpacing300)
-        .frame(
-            maxWidth: side.horizontal ? 384 : .infinity,
-            maxHeight: side.horizontal ? .infinity : 360,
-            alignment: .topLeading
-        )
-        .background(KozmosColors.semanticsSurface0)
-        // A container's corner, 20, as React's rounded-*-container (decision
+        // The words keep to the safe area, clear of the clock and the home
+        // indicator; the surface behind them runs to the screen's edge. A
+        // container's corner, 20, as React's rounded-*-container (decision
         // 156), on the two corners that face the page only (GAP-252).
-        .clipShape(fixedOutline)
-        .overlay(
+        .mask { fixedOutline.ignoresSafeArea() }
+        .background {
             fixedOutline
-                .stroke(KozmosColors.semanticsBorderSubtle, lineWidth: 1)
-        )
-        .kozmosElevation(KozmosShadows.semanticsElevationOverlay)
-        .edgesIgnoringSafeArea(side.horizontal ? .vertical : .horizontal)
+                .fill(KozmosColors.semanticsSurface0)
+                .overlay(fixedOutline.strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1))
+                .kozmosElevation(KozmosShadows.semanticsElevationOverlay)
+                .ignoresSafeArea()
+        }
     }
 
     private var fixedOutline: KozmosDrawerShape {
@@ -408,6 +419,25 @@ public struct KozmosDrawer<Content: View>: View {
             }
             content()
         }
+    }
+}
+
+/// Gives its one child at most `fraction` of the height it is given, and is
+/// as tall as the child then is. A `frame` round it would offer it its own
+/// height again, and cut the child to `fraction` of that.
+private struct KozmosDrawerHeightCap: Layout {
+    let fraction: CGFloat
+
+    private func room(_ proposal: ProposedViewSize) -> ProposedViewSize {
+        ProposedViewSize(width: proposal.width, height: proposal.height.map { $0 * fraction })
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        subviews.first?.sizeThatFits(room(proposal)) ?? .zero
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
     }
 }
 

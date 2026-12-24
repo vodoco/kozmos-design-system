@@ -172,7 +172,7 @@ struct KozmosInputToggleConnect: FigmaConnect {
             readOnly: self.state == "readonly",
             status: self.status,
             helperText: self.showHelperText ? self.helperText : nil,
-            action: .toggle(label: "Featured", icon: Image(systemName: "star"), isPressed: .constant(false))
+            action: .toggle(label: "Featured", icon: KozmosIcon.image("bookmark"), isPressed: .constant(false))
         )
     }
 }
@@ -225,7 +225,7 @@ struct KozmosInputTogglePressedConnect: FigmaConnect {
             readOnly: self.state == "readonly",
             status: self.status,
             helperText: self.showHelperText ? self.helperText : nil,
-            action: .toggle(label: "Featured", icon: Image(systemName: "star"), isPressed: .constant(true))
+            action: .toggle(label: "Featured", icon: KozmosIcon.image("bookmark"), isPressed: .constant(true))
         )
     }
 }

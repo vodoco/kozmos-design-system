@@ -1,5 +1,6 @@
 package com.kozmos.components.categorytile
 
+import com.kozmos.components.KozmosInertAlpha
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +22,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -74,6 +76,9 @@ fun KozmosCategoryTile(
             onSelect(category.id)
         },
         modifier = modifier
+            // Disabled, the whole tile at half, as React's: its icon, its
+            // square and its count said it was available.
+            .alpha(if (isEnabled) 1f else KozmosInertAlpha)
             .fillMaxWidth()
             .semantics {
                 // The count joins the name, as React's hidden span and the
@@ -144,11 +149,7 @@ fun KozmosCategoryTile(
                 // rather than cut (decision 78, GAP-010).
                 maxLines = categoryLabelMaxLines(category.label),
                 overflow = TextOverflow.Ellipsis,
-                color = if (isEnabled) {
-                    KozmosInk.Default
-                } else {
-                    KozmosInk.Default.copy(alpha = 0.5f)
-                },
+                color = KozmosInk.Default,
                 textAlign = TextAlign.Center
             )
         }

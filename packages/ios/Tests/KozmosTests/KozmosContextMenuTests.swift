@@ -60,7 +60,7 @@ final class KozmosMenuItemExternalTests: XCTestCase {
     /// arrow pointing to the row's end: up and right, mirrored right to left.
     func testTheNewTabImageIsPointrsGlyphPointingToTheEnd() throws {
         for mirrored in [false, true] {
-            let image = try XCTUnwrap(KozmosNewTabImage.cgImage(side: 24, scale: 2, mirrored: mirrored))
+            let image = try XCTUnwrap(KozmosGlyphImage.cgImage(KozmosLink.newTabGlyph, side: 24, scale: 2, mirrored: mirrored))
             XCTAssertEqual(image.width, 48)
             let ink = try Self.ink(image)
             let top = try XCTUnwrap(ink.map(\.y).min(), "nothing drawn")

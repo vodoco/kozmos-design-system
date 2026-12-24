@@ -4,9 +4,8 @@
 // node id recorded in figma-icons-2026-12-06-1235Z.json, as React's
 // IconLibrary.figma.tsx maps them. KozmosIcon takes every one of them by its
 // Kozmos name, a Pointr Maps - Express wayfinding glyph too, except the
-// importer's UI glyphs (decision 121): one a native part draws maps to that
-// part's system symbol, and the rest say where they belong; and except the
-// glyphs no name reaches (decision 237's walk cycle and wheelchair), which
+// importer's UI glyphs (decision 121), which say which part draws them; and
+// except the glyphs no name reaches (decision 237's walk cycle and wheelchair), which
 // say so.
 import SwiftUI
 import Figma
@@ -277,7 +276,7 @@ struct KozmosIconLibraryCopy01Connect: FigmaConnect {
     let figmaNodeUrl = "https://figma.com/design/Yj4O8p6Y9h2Sa9zJVoAiVY?node-id=2373-10320"
 
     var body: some View {
-        Image(systemName: "doc.on.doc")
+        EmptyView().help("copy-01: Input's and CodeBlock's copy: KozmosInput and KozmosCodeBlock draw it on SwiftUI and Compose; no part takes it by name.")
     }
 }
 
@@ -655,7 +654,7 @@ struct KozmosIconLibraryPencil01Connect: FigmaConnect {
     let figmaNodeUrl = "https://figma.com/design/Yj4O8p6Y9h2Sa9zJVoAiVY?node-id=2373-10325"
 
     var body: some View {
-        EmptyView().help("pencil-01: A Card header's actions are the product's own (GAP-169): no Kozmos part draws pencil-01 here.")
+        EmptyView().help("pencil-01: Input's edit: KozmosInput draws it on SwiftUI and Compose; no part takes it by name. A Card header's actions are the product's own (GAP-169).")
     }
 }
 
@@ -907,7 +906,7 @@ struct KozmosIconLibraryStar01Connect: FigmaConnect {
     let figmaNodeUrl = "https://figma.com/design/Yj4O8p6Y9h2Sa9zJVoAiVY?node-id=2373-10330"
 
     var body: some View {
-        Image(systemName: "star")
+        EmptyView().help("star-01: Rating's star: KozmosRating draws it on SwiftUI and Compose; no part takes it by name.")
     }
 }
 

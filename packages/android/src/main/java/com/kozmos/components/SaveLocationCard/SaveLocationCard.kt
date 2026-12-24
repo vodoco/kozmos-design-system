@@ -9,10 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DirectionsCar
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -21,16 +17,20 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.button.KozmosButtonVariant
 import com.kozmos.components.button.KozmosButtonEmotion
-import com.kozmos.components.icon.KozmosIcon
+import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.surface.KozmosInk
+import com.kozmos.components.surface.KozmosShadowedSurface
 import com.kozmos.providers.KozmosAnalyticsEvent
 import com.kozmos.providers.LocalKozmosAnalytics
+import com.kozmos.tokens.KozmosShadowRole
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.components.surface.KozmosSurfaceDefaults
@@ -55,16 +55,12 @@ fun KozmosSaveLocationCard(
 ) {
     val trackEvent = LocalKozmosAnalytics.current
 
-    Surface(
+    KozmosShadowedSurface(
+        style = surface,
         modifier = modifier,
         shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusPanel),
-        // The solid surface React's card sits on by default, themed: the
-        // background with the subtle border. It was the background at 90 %
-        // under a near-black hairline at 8 % until 2026-09-22.
-        color = KozmosSurfaceDefaults.tint(surface),
         tonalElevation = 6.dp,
-        shadowElevation = 12.dp,
-        border = KozmosSurfaceDefaults.border(surface)
+        shadow = KozmosShadowRole.Overlay
     ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing200),
@@ -86,7 +82,7 @@ fun KozmosSaveLocationCard(
                 ) {
                     androidx.compose.foundation.layout.Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = Icons.Default.DirectionsCar,
+                            imageVector = KozmosPointrIcons.Car01,
                             contentDescription = null,
                             tint = if (isSaved) KozmosThemeTokens.componentsPrimaryButtonsThemedButtonForegroundContentIdle else KozmosInk.Default
                         )
@@ -104,25 +100,21 @@ fun KozmosSaveLocationCard(
                         onClick = onEditNote,
                         modifier = Modifier.semantics { contentDescription = "Edit location note" }
                     ) {
-                        Icon(Icons.Default.Edit, contentDescription = null, tint = KozmosThemeTokens.primitivesColorsForeground400)
+                        Icon(KozmosPointrIcons.Edit03, contentDescription = null, tint = KozmosThemeTokens.primitivesColorsForeground400, modifier = Modifier.size(16.dp))
                     }
                 }
             }
 
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing150),
-                modifier = Modifier.fillMaxWidth()
-            ) {
+            SaveLocationActions {
                 if (isSaved) {
                     KozmosButton(
                         onClick = {
                             trackEvent(KozmosAnalyticsEvent(component = "SaveLocationCard", eventName = "save_toggled", properties = mapOf("isSaved" to (!isSaved).toString())))
                             onSaveToggle?.invoke()
                         },
-                        modifier = Modifier.weight(1f),
                         variant = KozmosButtonVariant.Outline
                     ) {
-                        Icon(Icons.Default.LocationOn, contentDescription = null)
+                        Icon(KozmosPointrIcons.MarkerPin01, contentDescription = null, modifier = Modifier.size(16.dp))
                         Text("Remove Location")
                     }
                 } else {
@@ -130,10 +122,9 @@ fun KozmosSaveLocationCard(
                         onClick = {
                             trackEvent(KozmosAnalyticsEvent(component = "SaveLocationCard", eventName = "save_toggled", properties = mapOf("isSaved" to (!isSaved).toString())))
                             onSaveToggle?.invoke()
-                        },
-                        modifier = Modifier.weight(1f)
+                        }
                     ) {
-                        Icon(Icons.Default.LocationOn, contentDescription = null)
+                        Icon(KozmosPointrIcons.MarkerPin01, contentDescription = null, modifier = Modifier.size(16.dp))
                         Text("Save Location")
                     }
                 }
@@ -144,14 +135,69 @@ fun KozmosSaveLocationCard(
                             trackEvent(KozmosAnalyticsEvent(component = "SaveLocationCard", eventName = "route_requested"))
                             onRouteToLocation()
                         },
-                        modifier = Modifier.weight(1f),
                         emotion = KozmosButtonEmotion.Success
                     ) {
-                        KozmosIcon("navigation-pointer-01")
+                        Icon(KozmosPointrIcons.NavigationPointer01, contentDescription = null, modifier = Modifier.size(16.dp))
                         Text("Guide Me")
                     }
                 }
             }
         }
+    }
+}
+
+/**
+ * The card's buttons, 12 apart, as React's `flex-wrap` of `flex-1`: each at
+ * least as wide as its words, the room shared evenly past that, and one under
+ * the other only where they do not fit side by side. Halves of the row broke
+ * "Remove Location" in two beside a short "Guide Me".
+ */
+@Composable
+private fun SaveLocationActions(content: @Composable () -> Unit) {
+    Layout(content = content, modifier = Modifier.fillMaxWidth()) { buttons, constraints ->
+        val gap = KozmosDimensions.primitivesLayoutSpacing150.roundToPx()
+        val room = constraints.maxWidth
+        val own = buttons.map { it.maxIntrinsicWidth(Constraints.Infinity) }
+        val sideBySide = own.sum() + gap * (own.size - 1) <= room
+        val widths = if (sideBySide) sharedWidths(own, room - gap * (own.size - 1)) else own.map { room }
+        val placed = buttons.mapIndexed { index, button ->
+            button.measure(Constraints.fixedWidth(widths[index]))
+        }
+        val height = if (sideBySide) placed.maxOfOrNull { it.height } ?: 0 else placed.sumOf { it.height } + gap * (placed.size - 1)
+        layout(room, height) {
+            var along = 0
+            placed.forEach { button ->
+                if (sideBySide) {
+                    button.placeRelative(along, (height - button.height) / 2)
+                    along += button.width + gap
+                } else {
+                    button.placeRelative(0, along)
+                    along += button.height + gap
+                }
+            }
+        }
+    }
+}
+
+/** [room] shared evenly, but no part narrower than its [own] width: the rest share what those leave. */
+internal fun sharedWidths(own: List<Int>, room: Int): List<Int> {
+    val kept = mutableSetOf<Int>()
+    while (true) {
+        val sharing = own.indices - kept
+        if (sharing.isEmpty()) return own
+        val left = room - kept.sumOf { own[it] }
+        val share = left / sharing.size
+        val wide = sharing.filter { own[it] > share }
+        if (wide.isEmpty()) {
+            val last = sharing.last()
+            return own.indices.map { index ->
+                when (index) {
+                    in kept -> own[index]
+                    last -> left - share * (sharing.size - 1)
+                    else -> share
+                }
+            }
+        }
+        kept += wide
     }
 }

@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import com.kozmos.components.surface.KozmosInk
+import com.kozmos.components.surface.KozmosShadowedSurface
 import com.kozmos.contracts.KozmosDirectionKind
 import com.kozmos.components.directionstep.icon
 import com.kozmos.components.surface.KozmosSurfaceDefaults
@@ -63,6 +64,7 @@ import com.kozmos.components.surface.KozmosSurfaceStyle
 import com.kozmos.components.surface.LocalKozmosSurfaceStyle
 import com.kozmos.components.surface.LocalKozmosGuidanceForeground
 import com.kozmos.components.surface.kozmosMutedForeground
+import com.kozmos.tokens.KozmosShadowRole
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.contracts.KozmosInstructionPart
@@ -305,7 +307,8 @@ fun KozmosManoeuvreCard(
     val largeFromPx = with(LocalDensity.current) { ManoeuvreLargeFromWidth.roundToPx() }
     val screenGuess = manoeuvreCardIsLargeOnScreen(LocalConfiguration.current.screenWidthDp)
     var large by remember { mutableStateOf(screenGuess) }
-    Surface(
+    KozmosShadowedSurface(
+        style = if (themed) KozmosSurfaceStyle.Solid else surface,
         // Open, the card has no name of its own: the itinerary inside is the
         // named thing, and two nodes called the same would be read twice.
         modifier = modifier
@@ -315,7 +318,7 @@ fun KozmosManoeuvreCard(
         color = if (themed) KozmosThemeTokens.componentsPrimaryButtonsThemedButtonBackgroundIdle else KozmosSurfaceDefaults.tint(surface),
         contentColor = guidanceForeground ?: contentColorFor(KozmosSurfaceDefaults.tint(surface)),
         border = if (themed) null else KozmosSurfaceDefaults.border(surface),
-        shadowElevation = 8.dp
+        shadow = KozmosShadowRole.Floating
     ) {
         // What the card holds is drawn on its surface: its muted text, and
         // the itinerary's, reads it (decision 48).

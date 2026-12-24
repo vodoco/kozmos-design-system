@@ -38,8 +38,14 @@ public struct KozmosWayfindingCard<Content: View>: View {
                 .padding(.bottom)
         }
         .background(KozmosColors.primitivesColorsBackground0)
-        .cornerRadius(KozmosDimensions.semanticsRadiusContainer)
+        .clipShape(shape)
+        // The edge is all that shows of the card on a dark map.
+        .overlay(shape.strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1))
         .kozmosElevation(KozmosShadows.semanticsElevationFloating)
+    }
+
+    private var shape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusContainer, style: .continuous)
     }
 }
 
@@ -89,10 +95,8 @@ public struct KozmosWayfindingInputRow: View {
                     .fill(KozmosColors.semanticsBorderSubtle)
                     .frame(width: 2)
                     .frame(maxHeight: .infinity)
-                Image(systemName: "mappin")
-                    .font(.system(size: 14, weight: .semibold))
+                KozmosPartMark("marker-pin-01", size: 16)
                     .foregroundColor(KozmosColors.primitivesColorsTheme600)
-                    .frame(width: 16, height: 16)
             }
             .padding(.vertical, 12)
             .frame(width: 16)
@@ -108,8 +112,7 @@ public struct KozmosWayfindingInputRow: View {
                     trackEvent(KozmosAnalyticsEvent(eventName: "wayfinding_route_swapped", component: "WayfindingInputRow"))
                     onSwap()
                 }) {
-                    Image(systemName: "arrow.up.arrow.down")
-                        .font(.system(size: 12, weight: .semibold))
+                    KozmosPartMark("switch-vertical-01", size: 16)
                         .foregroundColor(KozmosInk.default)
                         .frame(width: 44, height: 44)
                         .background(

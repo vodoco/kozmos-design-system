@@ -44,12 +44,13 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.kozmos.components.surface.kozmosShadow
+import com.kozmos.tokens.KozmosShadowRole
 import com.kozmos.tokens.KozmosThemeTokens
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -368,7 +369,7 @@ internal fun KozmosClickableSurface(
     indication: Indication?,
     focusRing: Boolean,
     role: Role? = Role.Button,
-    shadowElevation: Dp = 0.dp,
+    shadow: KozmosShadowRole? = null,
     tonalElevation: Dp = 0.dp,
     border: BorderStroke? = null,
     content: @Composable () -> Unit
@@ -387,18 +388,8 @@ internal fun KozmosClickableSurface(
             modifier = modifier
                 .then(if (role != null) Modifier.semantics { this.role = role } else Modifier)
                 .minimumInteractiveComponentSize()
-                // Material's shadow, as `Modifier.shadow` draws it.
-                .then(
-                    if (shadowElevation > 0.dp) {
-                        Modifier.graphicsLayer {
-                            this.shadowElevation = shadowElevation.toPx()
-                            this.shape = shape
-                            this.clip = false
-                        }
-                    } else {
-                        Modifier
-                    }
-                )
+                // Round the shape, not the touch target round that.
+                .then(if (shadow != null) Modifier.kozmosShadow(shadow, shape) else Modifier)
                 // After the shadow, so the ring is drawn over it.
                 .kozmosFocusRing(focusRing, shape)
                 .then(if (border != null) Modifier.border(border, shape) else Modifier)
@@ -427,7 +418,7 @@ internal fun KozmosFillSurface(
     fill: KozmosFillStates,
     interactionSource: MutableInteractionSource,
     role: Role? = Role.Button,
-    shadowElevation: Dp = 0.dp,
+    shadow: KozmosShadowRole? = null,
     tonalElevation: Dp = 0.dp,
     /** Not [enabled] only because it is loading: it keeps its idle fill. */
     busy: Boolean = false,
@@ -445,7 +436,7 @@ internal fun KozmosFillSurface(
         indication = null,
         focusRing = look.focusRing,
         role = role,
-        shadowElevation = shadowElevation,
+        shadow = shadow,
         tonalElevation = tonalElevation,
         content = content
     )

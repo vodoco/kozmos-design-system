@@ -15,12 +15,10 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -39,8 +37,11 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.kozmos.components.icon.KozmosPartMarks
 import com.kozmos.components.iconbutton.KozmosIconButton
+import com.kozmos.components.iconbutton.LocalKozmosIconButtonGlyphSize
 import com.kozmos.components.surface.kozmosMutedForeground
 import com.kozmos.contracts.KozmosPOIMediaPresentation
 import com.kozmos.tokens.KozmosDimensions
@@ -184,18 +185,20 @@ fun KozmosPOIMediaGallery(
                     ),
                     modifier = Modifier.semantics { contentDescription = "$label controls" }
                 ) {
-                    KozmosIconButton(
-                        icon = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                        onClick = { selectWithButton(currentIndex - 1) },
-                        contentDescription = previousLabel,
-                        enabled = currentIndex > 0
-                    )
-                    KozmosIconButton(
-                        icon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        onClick = { selectWithButton(currentIndex + 1) },
-                        contentDescription = nextLabel,
-                        enabled = currentIndex < media.lastIndex
-                    )
+                    CompositionLocalProvider(LocalKozmosIconButtonGlyphSize provides 20.dp) {
+                        KozmosIconButton(
+                            icon = KozmosPartMarks.ChevronBack,
+                            onClick = { selectWithButton(currentIndex - 1) },
+                            contentDescription = previousLabel,
+                            enabled = currentIndex > 0
+                        )
+                        KozmosIconButton(
+                            icon = KozmosPartMarks.ChevronForward,
+                            onClick = { selectWithButton(currentIndex + 1) },
+                            contentDescription = nextLabel,
+                            enabled = currentIndex < media.lastIndex
+                        )
+                    }
                 }
             }
         }

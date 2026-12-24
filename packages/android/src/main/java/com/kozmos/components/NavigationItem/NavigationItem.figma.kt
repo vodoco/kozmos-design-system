@@ -1,15 +1,13 @@
 package com.kozmos.components.navigationitem
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import com.figma.code.connect.Figma
 import com.figma.code.connect.FigmaConnect
 import com.figma.code.connect.FigmaProperty
 import com.figma.code.connect.FigmaType
+import com.kozmos.components.icon.KozmosIcon
+import com.kozmos.components.icon.KozmosIconSize
 
 @FigmaConnect("https://figma.com/design/Yj4O8p6Y9h2Sa9zJVoAiVY?node-id=861-7297")
 class KozmosNavigationItemConnect {
@@ -54,7 +52,7 @@ class KozmosNavigationItemConnect {
     fun ComponentExample() {
         val iconSlot: (@Composable () -> Unit)? =
             if (content != KozmosNavigationItemContent.Label) {
-                { Icon(Icons.Default.Home, contentDescription = null) }
+                { KozmosIcon("home-line") }
             } else {
                 null
             }
@@ -67,10 +65,7 @@ class KozmosNavigationItemConnect {
         val trailingSlot: (@Composable () -> Unit)? =
             if (content == KozmosNavigationItemContent.Trailing) {
                 {
-                    Icon(
-                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = null
-                    )
+                    KozmosIcon("chevron-right", size = KozmosIconSize.Sm)
                 }
             } else {
                 null

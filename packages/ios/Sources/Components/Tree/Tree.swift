@@ -912,7 +912,9 @@ struct KozmosTreeDividedRow: View {
                 if let checked { KozmosTreeCheckBox(state: checked) }
                 icon
                 text
-                Spacer(minLength: 0)
+                // A note beside the name has its own spacer; two shared the
+                // room, and it stopped half way across.
+                if node.meta == nil || metaPlacement != .inline { Spacer(minLength: 0) }
                 if disclosurePosition == .end { disclosure }
             }
             .padding(.leading, CGFloat(depth) * kozmosTreeIndent)
@@ -965,14 +967,15 @@ struct KozmosTreeDividedRow: View {
     private var disclosure: some View {
         Group {
             if isParent {
-                Image(systemName: "chevron.right")
-                    .font(.caption.weight(.semibold))
+                // It points on, so it is turned round right to left while the
+                // branch is closed, as React's is; open, it points down.
+                KozmosPartMark("chevron-right", size: 16, growsWith: .caption, upTo: 24, mirrored: true)
                     .rotationEffect(.degrees(open ? 90 : 0))
                     .foregroundColor(KozmosColors.primitivesColorsForeground400)
-            } else if checked != nil {
-                // A checkable leaf keeps the chevron's room, so its box lines
-                // up with its parent's, as React's does; an empty Group would
-                // take none.
+            } else {
+                // A leaf keeps the chevron's room, so its icon, or its box,
+                // lines up with its siblings', as React's does; an empty
+                // Group would take none.
                 Color.clear.frame(height: 1)
             }
         }
@@ -984,10 +987,10 @@ struct KozmosTreeDividedRow: View {
         Group {
             if node.children != nil {
                 // A theme-coloured icon: theme 600 (decision 59).
-                Image(systemName: "folder")
+                KozmosPartMark(part: "Folder", size: 16, growsWith: .body)
                     .foregroundColor(KozmosColors.primitivesColorsTheme600)
             } else {
-                Image(systemName: "doc")
+                KozmosPartMark(part: "File01", size: 16, growsWith: .body)
                     .foregroundColor(KozmosColors.primitivesColorsForeground400)
             }
         }
@@ -1178,15 +1181,13 @@ struct KozmosTreeCheckBox: View {
     var body: some View {
         ZStack {
             RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusMarker)
-                .stroke(checked ? KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle
+                .strokeBorder(checked ? KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle
                         : KozmosColors.semanticsBorderInput, lineWidth: 1)
                 .background(checked ? KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle : Color.clear)
                 .frame(width: 20, height: 20)
                 .cornerRadius(KozmosDimensions.semanticsRadiusMarker)
             if state == .checked {
-                Image(systemName: "checkmark")
-                    .font(KozmosTypography.caption)
-                    .bold()
+                KozmosPartMark("check", size: 16)
                     .foregroundColor(KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle)
             } else if state == .indeterminate {
                 // The one mixed dash Checkbox, Switch and ToggleButton draw

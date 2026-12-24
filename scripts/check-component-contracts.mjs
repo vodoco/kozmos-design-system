@@ -2583,7 +2583,7 @@ for (const [folder, parts] of [
     files.androidCategoryField,
     source.androidCategoryField,
     new RegExp(
-      `fontSize = ${field.labelFontSize}\\.sp,\\s*fontWeight = FontWeight\\.SemiBold`,
+      `style = kozmosTextStyle\\(${field.labelFontSize}\\.sp\\),\\s*fontWeight = FontWeight\\.SemiBold`,
     ),
     `Android CategoryField label ${field.labelFontSize} semibold`,
   );
@@ -7583,14 +7583,15 @@ assertContains(
   files.iosPasswordInput,
   source.iosPasswordInput,
   // Through KozmosLimitedText, which hands the field its `maxLength`-held
-  // binding (GAP-471), its hint in Kozmos's colour (GAP-549).
-  'SecureField("", text: typed, prompt: .kozmosHint(placeholder, disabled: disabled))',
+  // binding (GAP-471), its hint in Kozmos's colour (GAP-549), disabled by its
+  // own argument or from outside.
+  'SecureField("", text: typed, prompt: .kozmosHint(placeholder, disabled: drawsDisabled))',
   "iOS PasswordInput uses native secure text entry",
 );
 assertContains(
   files.iosPasswordInput,
   source.iosPasswordInput,
-  'TextField("", text: typed, prompt: .kozmosHint(placeholder, disabled: disabled))',
+  'TextField("", text: typed, prompt: .kozmosHint(placeholder, disabled: drawsDisabled))',
   "iOS PasswordInput can reveal text when visible",
 );
 assertContains(
@@ -10645,8 +10646,8 @@ assertContains(
 assertContains(
   files.iosIcon,
   source.iosIcon,
-  'case "home-line": return "house"',
-  "iOS Icon resolves Kozmos home icon",
+  "return KozmosPointrGlyph.named(name) ?? KozmosPointrGlyph.navigationArtwork(name)",
+  "iOS Icon draws Kozmos's own artwork, by name or alias",
 );
 assertContains(
   files.iosIcon,
@@ -10992,11 +10993,12 @@ if (
     "color = if (presentation == KozmosPOIDetailPanelPresentation.Sheet) Color.Transparent else KozmosThemeTokens.primitivesColorsBackground0",
     "Android POIDetailPanel sheet surface none",
   );
-  assertContains(
+  // It casts none in a sheet or out of one, as React's and iOS's do not.
+  assertNotContains(
     files.androidPOIDetailPanel,
     source.androidPOIDetailPanel,
-    "KozmosPOIDetailPanelPresentation.Sheet -> 0.dp",
-    "Android POIDetailPanel sheet shadow none",
+    /kozmosShadow\(|\.shadow\(|shadowElevation/,
+    "shadow on the Android POIDetailPanel",
   );
 }
 
@@ -11477,8 +11479,8 @@ assertContains(
 assertContains(
   files.androidIcon,
   source.androidIcon,
-  '"home-line" -> Icons.Default.Home',
-  "Android Icon resolves Kozmos home icon",
+  "KozmosPointrIcons.named(KozmosIconAliases.resolve(rawName))",
+  "Android Icon draws Kozmos's own artwork, by name or alias",
 );
 assertContains(
   files.androidIcon,
@@ -12778,33 +12780,44 @@ assertContains(
 }
 
 // Right to left an arrow meaning back or forward points to the start or the
-// end edge. SF Symbols' .backward and .forward mirror by themselves; .left
-// and .right never do (Compose's equivalents are AutoMirrored).
-for (const [file, symbols] of [
-  [
-    "packages/ios/Sources/Components/Pagination/Pagination.swift",
-    ["chevron.backward", "chevron.forward"],
-  ],
-  [
-    "packages/ios/Sources/Components/Breadcrumb/Breadcrumb.swift",
-    ["chevron.forward"],
-  ],
+// end edge. SwiftUI's marks turn round where they are told to (`mirrored:`),
+// and Compose's `KozmosPartMarks` chevrons do; the plain ones, by name or from
+// `KozmosPointrIcons`, never do.
+for (const [part, chevrons] of [
+  ["Pagination", ["left", "right"]],
+  ["Breadcrumb", ["right"]],
 ]) {
-  const content = read(file);
-  for (const physical of ['"chevron.left"', '"chevron.right"'])
-    assertNotContains(
-      file,
-      content,
-      physical,
-      `${file} draws an arrow that never mirrors right to left`,
-    );
-  for (const symbol of symbols)
+  const swift = `packages/ios/Sources/Components/${part}/${part}.swift`;
+  const swiftContent = read(swift);
+  assertNotContains(
+    swift,
+    swiftContent,
+    /"chevron-(?:left|right)"(?![^\n]*mirrored: true)/,
+    `${swift} draws an arrow that never mirrors right to left`,
+  );
+  const kotlin = `packages/android/src/main/java/com/kozmos/components/${part}/${part}.kt`;
+  const kotlinContent = read(kotlin);
+  assertNotContains(
+    kotlin,
+    kotlinContent,
+    /KozmosPointrIcons\.Chevron(?:Left|Right)\b/,
+    `${kotlin} draws an arrow that never mirrors right to left`,
+  );
+  for (const side of chevrons) {
     assertContains(
-      file,
-      content,
-      `"${symbol}"`,
-      `${file} draws ${symbol}, which mirrors right to left`,
+      swift,
+      swiftContent,
+      `"chevron-${side}"`,
+      `${swift} draws chevron-${side}, turned round right to left`,
     );
+    const mark = `KozmosPartMarks.Chevron${side === "left" ? "Back" : "Forward"}`;
+    assertContains(
+      kotlin,
+      kotlinContent,
+      mark,
+      `${kotlin} draws ${mark}, turned round right to left`,
+    );
+  }
 }
 
 // Progress draws React's colours on every platform: bg-primary, theme 600,
@@ -12850,13 +12863,13 @@ for (const [file, symbols] of [
   assertContains(
     kotlin,
     bar,
-    "color = KozmosThemeTokens.primitivesColorsTheme600",
+    "val fill = KozmosThemeTokens.primitivesColorsTheme600",
     "Compose Progress drawing React's primary",
   );
   assertContains(
     kotlin,
     bar,
-    "trackColor = KozmosThemeTokens.primitivesColorsBackground200",
+    "val track = KozmosThemeTokens.primitivesColorsBackground200",
     "Compose Progress drawing React's track",
   );
 

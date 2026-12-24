@@ -42,9 +42,7 @@ public struct KozmosBottomNavigation: View {
         .padding(.bottom, KozmosDimensions.primitivesLayoutSpacing50)
         .background(KozmosColors.primitivesColorsBackground0)
         .overlay(
-            Rectangle()
-                .frame(height: 1)
-                .foregroundColor(KozmosColors.primitivesColorsBackground300),
+            KozmosSeparator(),
             alignment: .top
         )
     }
@@ -63,7 +61,7 @@ private struct KozmosBottomNavigationTile: View {
     var body: some View {
         Button(action: action) {
             VStack(spacing: KozmosDimensions.primitivesLayoutSpacing50) {
-                Image(systemName: icon)
+                KozmosGivenMark(icon, size: 24)
                     .frame(width: 24, height: 24)
 
                 Text(title)

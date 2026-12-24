@@ -55,10 +55,10 @@ public struct KozmosBadge: View {
             .frame(minWidth: size == .icon ? minHeight : nil, minHeight: minHeight)
             .background(backgroundColor)
             .foregroundColor(foregroundColor)
-            .cornerRadius(KozmosDimensions.semanticsRadiusMarker)
+            .cornerRadius(KozmosDimensions.semanticsRadiusControl)
             .overlay(
-                RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusMarker)
-                    .stroke(borderColor, lineWidth: variant == .outline ? 1 : 0)
+                RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
+                    .strokeBorder(borderColor, lineWidth: variant == .outline ? 1 : 0)
             )
     }
 

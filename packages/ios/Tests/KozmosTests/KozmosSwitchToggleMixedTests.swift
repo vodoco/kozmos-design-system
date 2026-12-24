@@ -53,7 +53,7 @@ final class KozmosSwitchToggleMixedTests: XCTestCase {
             let white = try DrawnPixels.resolved(KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle, in: scheme)
             let drawn = try draw(KozmosSwitch(checked: .constant(false), mixed: true), scheme)
             let track = try XCTUnwrap(drawn.boundingBox(where: DrawnPixels.matches(fill)), "\(scheme): no theme fill")
-            XCTAssertEqual(track.width, 46, accuracy: 1, "\(scheme): the track, edge and all")
+            XCTAssertEqual(track.width, 44, accuracy: 0.4, "\(scheme): the track, edge and all")
             let dash = try XCTUnwrap(drawn.cropped(to: track).boundingBox(where: DrawnPixels.matches(white, tolerance: 40)),
                                      "\(scheme): no white in the track")
             // About 9.3 of 16 across and 1.3 tall; a thumb is a 20 disc.

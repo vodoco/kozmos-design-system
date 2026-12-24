@@ -1,12 +1,12 @@
 package com.kozmos.components.togglebutton
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -24,6 +24,8 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.semantics
@@ -176,40 +178,24 @@ private fun KozmosToggleButtonSurface(
             // Mixed, Compose's own mixed state, set outside the surface's
             // toggle so it is the one TalkBack is given.
             .then(if (mixed) Modifier.semantics { toggleableState = ToggleableState.Indeterminate } else Modifier)
-            .defaultMinSize(minHeight = minHeight)
-            .then(
-                if (mixed) {
-                    // A dashed edge in the theme fill, 1 wide, inside the
-                    // shape: dashes of 3 and gaps of 3, as a 1px CSS dashed
-                    // border draws them.
-                    val edge = KozmosThemeTokens.componentsPrimaryButtonsThemedButtonBackgroundIdle
-                    val radius = KozmosDimensions.semanticsRadiusControl
-                    Modifier.drawWithContent {
-                        drawContent()
-                        val width = 1.dp.toPx()
-                        val dash = 3.dp.toPx()
-                        val corner = radius.toPx() - width / 2f
-                        drawRoundRect(
-                            color = edge,
-                            topLeft = androidx.compose.ui.geometry.Offset(width / 2f, width / 2f),
-                            size = androidx.compose.ui.geometry.Size(this.size.width - width, this.size.height - width),
-                            cornerRadius = CornerRadius(corner, corner),
-                            style = Stroke(width = width, pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash)))
-                        )
-                    }
-                } else if (variant == KozmosToggleButtonVariant.Outline) {
-                    Modifier.border(
-                        1.dp,
-                        if (checked) KozmosThemeTokens.primitivesColorsBackground400 else KozmosThemeTokens.primitivesColorsBackground300,
-                        RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
-                    )
-                } else Modifier
+            .defaultMinSize(minHeight = minHeight),
+        // The surface's own border, on its shape: on the modifier it ran round
+        // Material's 48 touch target.
+        border = if (variant == KozmosToggleButtonVariant.Outline && !mixed) {
+            BorderStroke(
+                1.dp,
+                if (checked) KozmosThemeTokens.primitivesColorsBackground400 else KozmosThemeTokens.primitivesColorsBackground300
             )
+        } else {
+            null
+        }
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
-            modifier = Modifier.padding(horizontal = hPadding, vertical = vPadding)
+            modifier = Modifier
+                .then(if (mixed) Modifier.mixedEdge() else Modifier)
+                .padding(horizontal = hPadding, vertical = vPadding)
         ) {
             if (mixed) {
                 // Checkbox's dash, before the label.
@@ -222,6 +208,7 @@ private fun KozmosToggleButtonSurface(
                 Icon(
                     icon,
                     contentDescription = contentDescription,
+                    modifier = Modifier.size(16.dp),
                     tint = contentColor
                 )
                 if (label != null) {
@@ -240,5 +227,30 @@ private fun KozmosToggleButtonSurface(
                 )
             }
         }
+    }
+}
+
+/**
+ * The mixed toggle's dashed edge in the theme fill, 1 wide, inside the shape:
+ * dashes of 3 and gaps of 3, as a 1px CSS dashed border draws them. On the
+ * surface's content, which fills it, so it is on the fill's own edge and not
+ * round the touch target.
+ */
+@Composable
+private fun Modifier.mixedEdge(): Modifier {
+    val edge = KozmosThemeTokens.componentsPrimaryButtonsThemedButtonBackgroundIdle
+    val radius = KozmosDimensions.semanticsRadiusControl
+    return drawWithContent {
+        drawContent()
+        val width = 1.dp.toPx()
+        val dash = 3.dp.toPx()
+        val corner = radius.toPx() - width / 2f
+        drawRoundRect(
+            color = edge,
+            topLeft = Offset(width / 2f, width / 2f),
+            size = Size(size.width - width, size.height - width),
+            cornerRadius = CornerRadius(corner, corner),
+            style = Stroke(width = width, pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash)))
+        )
     }
 }

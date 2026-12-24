@@ -1217,11 +1217,10 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
             .background(GeometryReader { p in
                 Color.clear.preference(key: KozmosSidePanelHeightKey.self, value: p.size.height)
             })
-            .kozmosSurface(
-                RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusPanel, style: .continuous),
+            .modifier(KozmosShellPanelSurface(
+                shape: RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusPanel, style: .continuous),
                 style: panelSurface
-            )
-            .shadow(color: KozmosColors.primitivesColorsForeground900.opacity(0.18), radius: 24, x: 0, y: 12)
+            ))
             .padding(KozmosDimensions.primitivesLayoutSpacing200)
             .padding(EdgeInsets(top: safeArea.top, leading: safeArea.leading, bottom: safeArea.bottom, trailing: safeArea.trailing))
             .frame(
@@ -1246,6 +1245,9 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
                             }
                             sheetHeader(safeArea: safeArea)
                             hostedPanel
+                                // A scrolling part takes what it holds, as in
+                                // the side panel, not all the room there is.
+                                .environment(\.kozmosPanelFitsContent, true)
                                 .environment(\.kozmosPanelScrollEnabled, panelScrollEnabled(in: geometry.size.height, docked: true, safeArea: safeArea))
                                 // Fitted content never scrolls, so the safe
                                 // areas are plain padding here: a safe-area
@@ -1317,11 +1319,10 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
                 }
                 .allowsHitTesting(false)
             }
-            .kozmosSurface(
-                KozmosPanelShape(radius: KozmosDimensions.semanticsRadiusPanel, roundsBottom: false),
+            .modifier(KozmosShellPanelSurface(
+                shape: KozmosPanelShape(radius: KozmosDimensions.semanticsRadiusPanel, roundsBottom: false),
                 style: panelSurface
-            )
-            .shadow(color: KozmosColors.primitivesColorsForeground900.opacity(0.18), radius: 24, x: 0, y: -8)
+            ))
             // The whole sheet drags, not only its handle: the prototype's
             // rule, with the content's scroll handed off by `KozmosPanelDragKind`.
             // On iOS a UIKit pan recogniser, which can fail for a drag the
@@ -1656,6 +1657,25 @@ where TopBar == EmptyView, MapStatusContent == EmptyView, Controls == EmptyView 
     }
 }
 
+/// The panel's surface, beside the map or docked. What it holds is cut to the
+/// panel's shape, as the web's `overflow-hidden` cuts it, inside the edge and
+/// the shadow: content taller than the panel was drawn over the map. Clipping
+/// leaves the touches of what it hides, so the content shape bounds those too,
+/// or the map under the panel took none there. (A UIKit view in the content
+/// keeps its own.)
+private struct KozmosShellPanelSurface<S: InsettableShape>: ViewModifier {
+    let shape: S
+    let style: KozmosSurfaceStyle
+
+    func body(content: Content) -> some View {
+        content
+            .clipShape(shape)
+            .contentShape(shape)
+            .kozmosSurface(shape, style: style)
+            .kozmosElevation(KozmosShadows.semanticsElevationOverlay)
+    }
+}
+
 /// The docked sheet's content keeps the bottom and side safe areas as its own,
 /// and `contentBottom` above the bottom one (GAP-085), so a summary sits 16
 /// above the home indicator while a `KozmosPanelScrollView` runs under it with
@@ -1666,6 +1686,9 @@ private struct KozmosSheetSafeArea: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            // Content shorter than the sheet is at its top: the insets below
+            // centre what does not fill them.
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .modifier(KozmosPanelBottomInset(height: safeArea.bottom + contentBottom))
             .safeAreaInset(edge: .leading, spacing: 0) { Color.clear.frame(width: safeArea.leading) }
             .safeAreaInset(edge: .trailing, spacing: 0) { Color.clear.frame(width: safeArea.trailing) }

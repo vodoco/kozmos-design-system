@@ -325,6 +325,9 @@ public struct KozmosCalendar: View {
                     panelScroller?.scrollTo(KozmosCalendarKeyboardRow())
                 }
         }
+        // Whole, then at half, as CSS's opacity is: the chosen day's number
+        // is not dimmed towards the day's own fill.
+        .compositingGroup()
         .opacity(disabled ? 0.5 : 1)
         .onPreferenceChange(KozmosCalendarMonthButtonFocus.self) { monthButtonFocused = $0 }
         .modifier(KozmosCalendarKeyboard(

@@ -12,7 +12,8 @@
 // class that does not exist, and every check passed.
 //
 // SwiftUI: every snippet's component must be a type or function declared in
-// the iOS sources, as `let component = X.self` names it.
+// the iOS sources, as `let component = X.self` names it, and a Kozmos icon it
+// names one that PointrIcons.generated.swift draws.
 //
 // Without --from it runs the parse itself (scripts/figma-connect-native.mjs),
 // which needs no Figma token.
@@ -25,6 +26,7 @@ import {
   kotlinDeclarations,
   nativeCodeConnectProblems,
   swiftDeclarations,
+  swiftIconNames,
 } from "./lib/native-code-connect.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -68,6 +70,7 @@ const walk = (dir, ext) =>
   });
 
 const declared = new Set();
+let icons;
 if (platform === "android") {
   // The library's own sources and the generated tokens it compiles with.
   for (const dir of [
@@ -84,6 +87,15 @@ if (platform === "android") {
   for (const file of walk(path.join(root, "packages/ios/Sources"), ".swift"))
     for (const name of swiftDeclarations(fs.readFileSync(file, "utf8")))
       declared.add(name);
+  icons = swiftIconNames(
+    fs.readFileSync(
+      path.join(
+        root,
+        "packages/ios/Sources/Components/Icon/PointrIcons.generated.swift",
+      ),
+      "utf8",
+    ),
+  );
 }
 
 // The Figma node, and the file when the parser records it (Compose does,
@@ -95,7 +107,7 @@ const where = (doc) => {
 };
 
 const label = platform === "android" ? "Compose" : "SwiftUI";
-const problems = nativeCodeConnectProblems(platform, docs, declared);
+const problems = nativeCodeConnectProblems(platform, docs, declared, icons);
 if (problems.length) {
   console.error(
     `${problems.length} of ${docs.length} ${label} Code Connect snippets are wrong:`,
@@ -107,5 +119,5 @@ if (problems.length) {
 console.log(
   platform === "android"
     ? `${docs.length} Compose Code Connect snippets: every Kozmos import names a declaration, and every icon-only control its contentDescription`
-    : `${docs.length} SwiftUI Code Connect snippets: every component is declared in packages/ios/Sources`,
+    : `${docs.length} SwiftUI Code Connect snippets: every component is declared in packages/ios/Sources, and every Kozmos icon one it draws`,
 );

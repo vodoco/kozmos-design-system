@@ -1,14 +1,11 @@
 package com.kozmos.components.bottomnavigation
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.runtime.Composable
 import com.figma.code.connect.Figma
 import com.figma.code.connect.FigmaConnect
 import com.figma.code.connect.FigmaProperty
 import com.figma.code.connect.FigmaType
+import com.kozmos.components.icon.kozmosIconVector
 
 @FigmaConnect("https://figma.com/design/Yj4O8p6Y9h2Sa9zJVoAiVY?node-id=728-6447")
 class KozmosBottomNavigationConnect {
@@ -47,11 +44,11 @@ class KozmosBottomNavigationConnect {
     fun ComponentExample() {
         val labels = listOf(item1Label, item2Label, item3Label, item4Label, item5Label)
         val icons = listOf(
-            Icons.Default.Home,
-            Icons.Default.Search,
-            Icons.Default.Settings,
-            Icons.Default.Home,
-            Icons.Default.Settings
+            kozmosIconVector("home-line"),
+            kozmosIconVector("search-md"),
+            kozmosIconVector("settings-01"),
+            kozmosIconVector("home-line"),
+            kozmosIconVector("settings-01")
         )
         val routes = listOf("home", "search", "routes", "alerts", "more")
 

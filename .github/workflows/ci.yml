@@ -1182,11 +1182,14 @@ jobs:
   # desktop clicks and holds every control it reaches to a 44 × 44 tap
   # target; the themes suite reads the densities at the phone's width and
   # fails a story that scrolls the page sideways. Playwright has no mobile
-  # Firefox. One suite to a shard: on a Mac, phone interactions took 14 to
-  # 16 minutes and phone themes 6 to 7, so each shard has room as stories
-  # grow. Not in vue-required: the required checks are the repo's settings,
-  # and these lanes are new. A red phone shard fails the run (GAP-313 to
-  # GAP-315 fixed, 30 Nov).
+  # Firefox. The interactions suite is split by story, as the desktop's is:
+  # whole, it took WebKit's shard 44 minutes on main and then all 45 (24 Dec,
+  # run 51516082190, at 513 stories), and Chromium's 33 to 35. Give a phone
+  # one more part when one of its parts passes 35.
+  # scripts/ci/vue-shards.test.mjs holds each phone's shards to both suites
+  # over every story. Not in vue-required: the required checks are the repo's
+  # settings, and these lanes are new. A red phone shard fails the run
+  # (GAP-313 to GAP-315 fixed, 30 Nov).
   vue-phones:
     name: ${{ matrix.shard.name }}
     runs-on: ubuntu-latest
@@ -1199,15 +1202,25 @@ jobs:
           - name: Vue Phone Suites (webkit, themes)
             browser: webkit
             suites: themes
-          - name: Vue Phone Suites (webkit, interactions)
+          - name: Vue Phone Suites (webkit, interactions, part 1 of 2)
             browser: webkit
             suites: interactions
+            part: 1/2
+          - name: Vue Phone Suites (webkit, interactions, part 2 of 2)
+            browser: webkit
+            suites: interactions
+            part: 2/2
           - name: Vue Phone Suites (chromium, themes)
             browser: chromium
             suites: themes
-          - name: Vue Phone Suites (chromium, interactions)
+          - name: Vue Phone Suites (chromium, interactions, part 1 of 2)
             browser: chromium
             suites: interactions
+            part: 1/2
+          - name: Vue Phone Suites (chromium, interactions, part 2 of 2)
+            browser: chromium
+            suites: interactions
+            part: 2/2
     # The web job's container, fonts and shell: why is written there.
     container:
       image: mcr.microsoft.com/playwright:v1.58.2-noble
@@ -1249,7 +1262,7 @@ jobs:
         run: bash scripts/ci/check-runner-fonts.sh
 
       - name: Vue Phone Suites
-        run: ADAPTIVE_BROWSER=${{ matrix.shard.browser }} ADAPTIVE_DEVICE=phone VUE_SUITES=${{ matrix.shard.suites }} pnpm test:vue-stories
+        run: ADAPTIVE_BROWSER=${{ matrix.shard.browser }} ADAPTIVE_DEVICE=phone VUE_SUITES=${{ matrix.shard.suites }} VUE_PART=${{ matrix.shard.part }} pnpm test:vue-stories
 
   # The required check, by its name: it passes only when the Vue job and
   # every browser shard passed. It runs when either failed too (a skipped

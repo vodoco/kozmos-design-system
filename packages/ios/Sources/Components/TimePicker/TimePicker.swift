@@ -269,7 +269,7 @@ struct KozmosTimeList: View {
         .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
         .overlay(
             RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                .stroke(KozmosColors.semanticsBorderSubtle, lineWidth: 1)
+                .strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1)
         )
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(verbatim: name))
@@ -321,10 +321,9 @@ struct KozmosTimeRows: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if chosen {
                     // An icon on the row: theme 600 (decision 59), as Listbox's.
-                    Image(systemName: "checkmark")
-                        .font(.subheadline.weight(.semibold))
+                    KozmosPartMark("check", size: 16, growsWith: .subheadline)
                         .foregroundColor(KozmosColors.primitivesColorsTheme600)
-                        .frame(width: 20, height: 20)
+                        .frame(minWidth: 20, minHeight: 20)
                 }
             }
             .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing150)

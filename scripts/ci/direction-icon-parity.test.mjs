@@ -30,7 +30,7 @@ function block(source, start, end, file) {
   return source.slice(from, source.indexOf(end, from));
 }
 
-/** Each table as a direction kind (kebab case) -> a glyph's name, or a non-glyph mark. */
+/** Each table as a direction kind (kebab case) -> a wayfinding glyph's name, or a Pointr icon's as `arrow:arrow-up`. */
 function tables() {
   const reactFile =
     "packages/react/src/components/DirectionStep/DirectionStep.tsx";
@@ -41,7 +41,7 @@ function tables() {
       ),
     ].map(([, type, mark]) => [
       type,
-      glyphByName.has(mark) ? mark : `arrow:${mark}`,
+      glyphByName.has(mark) ? mark : `arrow:${kebab(mark)}`,
     ]),
   );
 
@@ -50,7 +50,7 @@ function tables() {
   const swift = new Map(
     [
       ...read(swiftFile).matchAll(
-        /case \.(\w+): return \.(symbol|wayfinding)\("([^"]+)"\)/g,
+        /case \.(\w+): return \.(named|wayfinding)\("([^"]+)"\)/g,
       ),
     ].map(([, type, kind, value]) => [
       kebab(type),
@@ -65,11 +65,11 @@ function tables() {
   const kotlin = new Map(
     [
       ...read(kotlinFile).matchAll(
-        /KozmosDirectionKind\.(\w+) -> (?:KozmosNavigationGlyphs\.(\w+)|Icons\.Default\.(\w+))/g,
+        /KozmosDirectionKind\.(\w+) -> (?:KozmosNavigationGlyphs\.(\w+)|KozmosPointrIcons\.(\w+))/g,
       ),
-    ].map(([, type, glyph, material]) => [
+    ].map(([, type, glyph, icon]) => [
       kebab(type),
-      glyph ?? `arrow:${material}`,
+      glyph ?? `arrow:${kebab(icon)}`,
     ]),
   );
 
@@ -90,22 +90,6 @@ function tables() {
   return { react, swift, kotlin, plugin };
 }
 
-/**
- * Which way a platform's own arrow points, from its name: SF Symbols
- * (arrow.up.to.line), Material (ArrowUpward, ArrowRightAlt) and the Pointr
- * icons (arrow-up). Forward is right in a left-to-right layout.
- */
-function arrowDirection(mark) {
-  const name = String(mark)
-    .replace(/^arrow:/, "")
-    .toLowerCase();
-  if (name.includes("up")) return "up";
-  if (name.includes("down")) return "down";
-  if (name.includes("right") || name.includes("forward")) return "right";
-  if (name.includes("left") || name.includes("back")) return "left";
-  return null;
-}
-
 test("every platform's direction table names the same nineteen types", () => {
   const { react, swift, kotlin, plugin } = tables();
   const types = [...react.keys()].sort();
@@ -114,41 +98,19 @@ test("every platform's direction table names the same nineteen types", () => {
     assert.deepEqual([...table.keys()].sort(), types, `${name}'s types`);
 });
 
-test("a type that draws an Express glyph draws the same one on every platform", () => {
+test("every direction draws the same mark on every platform", () => {
   const { react, swift, kotlin, plugin } = tables();
   let express = 0;
   for (const [type, mark] of react) {
-    const marks = {
-      swift: swift.get(type),
-      kotlin: kotlin.get(type),
-      plugin: plugin.get(type),
-    };
-    if (glyphByName.has(mark)) {
-      express += 1;
-      for (const [name, other] of Object.entries(marks))
-        assert.equal(
-          other,
-          mark,
-          `${type}: React draws ${mark}, ${name} ${other}`,
-        );
-    } else {
-      // Straight on, the level changes and the transition keep each
-      // platform's own arrow: none may draw an Express glyph React does not,
-      // and each points where React's does.
-      const direction = arrowDirection(mark);
-      assert.ok(direction, `${type}: React's ${mark} points nowhere known`);
-      for (const [name, other] of Object.entries(marks)) {
-        assert.ok(
-          other?.startsWith("arrow:"),
-          `${type}: React draws an arrow, ${name} the Express glyph ${other}`,
-        );
-        assert.equal(
-          arrowDirection(other),
-          direction,
-          `${type}: React's arrow points ${direction}, ${name}'s ${other} ${arrowDirection(other)}`,
-        );
-      }
-    }
+    if (glyphByName.has(mark)) express += 1;
+    // Straight on, the level changes and the transition are Pointr's arrows,
+    // and every platform draws those too (decision 299).
+    for (const [name, table] of Object.entries({ swift, kotlin, plugin }))
+      assert.equal(
+        table.get(type),
+        mark,
+        `${type}: React draws ${mark}, ${name} ${table.get(type)}`,
+      );
   }
   assert.equal(express, 15, `${express} types draw Express glyphs`);
 });

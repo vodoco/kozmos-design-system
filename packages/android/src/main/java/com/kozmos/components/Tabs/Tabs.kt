@@ -36,7 +36,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.addOutline
@@ -68,8 +67,9 @@ import kotlin.math.ceil
 import kotlin.math.roundToInt
 import kotlin.math.sign
 import com.kozmos.components.icon.KozmosIconSize
+import com.kozmos.components.surface.kozmosShadow
 import com.kozmos.tokens.KozmosDimensions
-import com.kozmos.tokens.KozmosShadows
+import com.kozmos.tokens.KozmosShadowRole
 import com.kozmos.tokens.KozmosThemeTokens
 
 /**
@@ -435,7 +435,7 @@ fun RowScope.KozmosTabsTrigger(
             .then(
                 if (isSelected) {
                     Modifier
-                        .shadow(KozmosShadows.semanticsElevationRaised, segment)
+                        .kozmosShadow(KozmosShadowRole.Raised, segment)
                         .background(KozmosThemeTokens.primitivesColorsBackground0, segment)
                 } else {
                     Modifier

@@ -55,6 +55,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.motion.KozmosTransitions
 import com.kozmos.components.motion.rememberKozmosAnimationsOn
+import com.kozmos.components.surface.insideShadowRoom
+import com.kozmos.components.surface.reach
+import com.kozmos.components.surface.shadowRoom
 import com.kozmos.tokens.KozmosDimensions
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -393,15 +396,19 @@ private fun KozmosToasterItem(
         KozmosToastLive.Polite
     }) == KozmosToastLive.Assertive
 
+    // The fade's layer has room for the toast's shadow: it cut it at the
+    // toast's edge until the fade ended. A slide is the toast's own size.
+    val room = with(LocalDensity.current) { 2 * ToastShadow.reach.roundToPx() }
     AnimatedVisibility(
         visibleState = visible,
+        modifier = Modifier.shadowRoom(ToastShadow),
         enter = if (animationsOn) {
-            fadeIn(KozmosTransitions.standard()) + slideInVertically(KozmosTransitions.standard()) { it }
+            fadeIn(KozmosTransitions.standard()) + slideInVertically(KozmosTransitions.standard()) { it - room }
         } else {
             EnterTransition.None
         },
         exit = if (animationsOn) {
-            fadeOut(KozmosTransitions.standard()) + slideOutHorizontally(KozmosTransitions.standard()) { it * end }
+            fadeOut(KozmosTransitions.standard()) + slideOutHorizontally(KozmosTransitions.standard()) { (it - room) * end }
         } else {
             ExitTransition.None
         }
@@ -415,6 +422,7 @@ private fun KozmosToasterItem(
                 tone = record.tone
             ),
             modifier = Modifier
+                .insideShadowRoom(ToastShadow)
                 .fillMaxWidth()
                 .onSizeChanged { width = it.width }
                 // Read where it is laid out, before it moves: dragged in its

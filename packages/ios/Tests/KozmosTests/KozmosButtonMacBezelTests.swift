@@ -102,7 +102,7 @@ final class KozmosButtonMacBezelTests: XCTestCase {
         found += try await problems("a link IconButton", KozmosIconButton(iconName: "plus", variant: .link, action: {}),
                                     size: side, height: 44)
         found += try await problems("an outline IconButton", KozmosIconButton(iconName: "plus", variant: .outline, action: {}),
-                                    size: side, height: 44, edge: KozmosColors.primitivesColorsForeground300,
+                                    size: side, height: 44, edge: KozmosColors.componentsSecondaryButtonsThemedButtonForegroundContentIdle,
                                     onEdge: Self.onTheCircle)
         found += try await problems("a close IconButton", KozmosIconButton(closeMarkSize: 16, variant: .ghost, action: {}),
                                     size: side, height: 44)
@@ -114,7 +114,7 @@ final class KozmosButtonMacBezelTests: XCTestCase {
         found += try await problems("a ghost Button", KozmosButton("Skip", variant: .ghost, action: {}), size: nil, height: 44)
         found += try await problems("a link Button", KozmosButton("Skip", variant: .link, action: {}), size: nil, height: 44)
         found += try await problems("an outline Button", KozmosButton("Skip", variant: .outline, action: {}), size: nil, height: 44,
-                                    edge: KozmosColors.primitivesColorsForeground300)
+                                    edge: KozmosColors.componentsSecondaryButtonsThemedButtonForegroundContentIdle)
         found += try await problems("a ghost Button with an icon",
                                     KozmosButton("Share", variant: .ghost, leadingIconName: "share-07", action: {}),
                                     size: nil, height: 44)
@@ -204,7 +204,11 @@ final class KozmosButtonMacBezelTests: XCTestCase {
         let groundColour = try DrawnPixels.resolved(ground, in: .light)
         let markColour = try DrawnPixels.resolved(mark, in: .light)
         var found: [String] = []
-        let marked = drawn.count(in: square, where: DrawnPixels.matches(markColour, tolerance: 8))
+        // At least half way from the ground to the mark's colour: at one pixel
+        // to the point a 1.33 line lies over two rows, two thirds of each, so
+        // no pixel need be the colour itself. The strays below hold the hue.
+        let (from, to) = (Int(groundColour.r), Int(markColour.r))
+        let marked = drawn.count(in: square) { r, _, _, a in a > 240 && 2 * abs(Int(r) - from) >= abs(to - from) }
         if marked < 4 { found.append("\(name): its mark is not drawn in its colour (\(marked) pixels)") }
         let strays = drawn.strays(in: square, ground: groundColour, inks: [markColour])
         if let first = strays.first {

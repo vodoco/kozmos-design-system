@@ -1,5 +1,6 @@
 package com.kozmos.components.routeoptioncard
 
+import com.kozmos.components.KozmosInertAlpha
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -7,11 +8,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Accessible
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -21,6 +19,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -28,6 +27,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.contracts.KozmosRouteOptionPresentation
 import com.kozmos.contracts.KozmosRoutePreference
@@ -59,6 +59,9 @@ fun KozmosRouteOptionCard(
     Surface(
         onClick = { onSelect(option.id) },
         modifier = modifier
+            // An option that cannot be chosen is drawn at half, as React's: a
+            // Surface's `enabled` changes nothing it draws.
+            .alpha(if (isEnabled) 1f else KozmosInertAlpha)
             .fillMaxWidth()
             .defaultMinSize(minHeight = 96.dp)
             .semantics {
@@ -105,12 +108,13 @@ fun KozmosRouteOptionCard(
                 } else {
                     Icon(
                         imageVector = when (option.preference) {
-                            KozmosRoutePreference.Quickest -> Icons.Default.Schedule
-                            KozmosRoutePreference.StepFree -> Icons.AutoMirrored.Filled.Accessible
-                            KozmosRoutePreference.Custom -> Icons.Default.Tune
+                            KozmosRoutePreference.Quickest -> KozmosPointrIcons.Clock
+                            KozmosRoutePreference.StepFree -> KozmosPointrIcons.Accessibility
+                            KozmosRoutePreference.Custom -> KozmosPointrIcons.Sliders01
                         },
                         contentDescription = null,
-                        tint = KozmosThemeTokens.primitivesColorsTheme600
+                        tint = KozmosThemeTokens.primitivesColorsTheme600,
+                        modifier = Modifier.size(16.dp)
                     )
                 }
 

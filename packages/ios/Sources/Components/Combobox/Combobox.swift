@@ -163,8 +163,7 @@ public struct KozmosCombobox: View {
                 }
 
                 Button(action: toggleOpen) {
-                    Image(systemName: "chevron.down")
-                        .font(.subheadline.weight(.semibold))
+                    KozmosPartMark("chevron-down", size: 16, growsWith: .subheadline, upTo: KozmosPartMark.boxLimit)
                         .rotationEffect(.degrees(isOpen ? 180 : 0))
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
@@ -179,7 +178,7 @@ public struct KozmosCombobox: View {
             .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
             .overlay(
                 RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                    .stroke(fieldBorderColor, lineWidth: 1)
+                    .strokeBorder(fieldBorderColor, lineWidth: 1)
             )
 
             if isOpen {
@@ -194,7 +193,7 @@ public struct KozmosCombobox: View {
                             .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
                             .overlay(
                                 RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                                    .stroke(KozmosColors.semanticsBorderInput, lineWidth: 1)
+                                    .strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1)
                             )
                     }
                 } else {

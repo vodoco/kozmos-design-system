@@ -10,11 +10,9 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -31,6 +29,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
+import com.kozmos.components.icon.KozmosPartMarks
+import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.components.kozmosNamedRegion
@@ -176,7 +176,7 @@ fun KozmosPaginationPrevious(
         Row(verticalAlignment = Alignment.CenterVertically) {
             // Decoration, as React's hidden chevron: the word names the
             // control. Described as "Previous" too, TalkBack said it twice.
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = null, tint = KozmosThemeTokens.primitivesColorsForeground100)
+            Icon(KozmosPartMarks.ChevronBack, contentDescription = null, tint = KozmosThemeTokens.primitivesColorsForeground100, modifier = Modifier.size(16.dp))
             Spacer(modifier = Modifier.width(KozmosDimensions.primitivesLayoutSpacing50))
             Text(label, color = KozmosThemeTokens.primitivesColorsForeground100, style = MaterialTheme.typography.bodyMedium)
         }
@@ -208,7 +208,7 @@ fun KozmosPaginationNext(
             Spacer(modifier = Modifier.width(KozmosDimensions.primitivesLayoutSpacing50))
             // Decoration, as React's hidden chevron: the word names the
             // control. Described as "Next" too, TalkBack said it twice.
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = KozmosThemeTokens.primitivesColorsForeground100)
+            Icon(KozmosPartMarks.ChevronForward, contentDescription = null, tint = KozmosThemeTokens.primitivesColorsForeground100, modifier = Modifier.size(16.dp))
         }
     }
 }
@@ -223,6 +223,12 @@ fun KozmosPaginationEllipsis(modifier: Modifier = Modifier) {
         modifier = modifier.defaultMinSize(minWidth = 36.dp, minHeight = 36.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text("...", color = KozmosThemeTokens.primitivesColorsForeground500, style = MaterialTheme.typography.bodyLarge)
+        // The web's three dots; TalkBack reads what it read when they were words.
+        Icon(
+            KozmosPointrIcons.DotsHorizontal,
+            contentDescription = "...",
+            tint = KozmosThemeTokens.primitivesColorsForeground500,
+            modifier = Modifier.size(16.dp)
+        )
     }
 }

@@ -99,14 +99,14 @@ final class KozmosTravelEstimateBreakdownTests: XCTestCase {
 
     func testGoSaysTheBreakdownAfterItsTimeAndWithoutOneAsBefore() {
         XCTAssertEqual(
-            POIDetailActionButton(label: "Go", systemImage: nil, estimate: "12 min · 400 m",
+            POIDetailActionButton(label: "Go", estimate: "12 min · 400 m",
                                   estimateDetail: "Includes security (about 8 min)", action: {}).spokenEstimate,
             "12 min · 400 m, Includes security (about 8 min)"
         )
         XCTAssertEqual(
-            POIDetailActionButton(label: "Go", systemImage: nil, estimate: "12 min · 400 m", action: {}).spokenEstimate,
+            POIDetailActionButton(label: "Go", estimate: "12 min · 400 m", action: {}).spokenEstimate,
             "12 min · 400 m"
         )
-        XCTAssertEqual(POIDetailActionButton(label: "Share", systemImage: nil, action: {}).spokenEstimate, "")
+        XCTAssertEqual(POIDetailActionButton(label: "Share", action: {}).spokenEstimate, "")
     }
 }

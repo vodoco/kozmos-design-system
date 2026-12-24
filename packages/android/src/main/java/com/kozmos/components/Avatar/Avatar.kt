@@ -1,5 +1,6 @@
 package com.kozmos.components.avatar
 
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 
 import androidx.compose.foundation.background
@@ -75,14 +76,14 @@ internal fun KozmosAvatarFace(
         modifier = modifier
             .size(size.dimension)
             .clip(CircleShape)
-            .then(if (loaded) Modifier else Modifier.background(KozmosThemeTokens.primitivesColorsBackground300)),
+            .then(if (loaded) Modifier else Modifier.background(KozmosThemeTokens.primitivesColorsBackground200)),
         contentAlignment = Alignment.Center
     ) {
         if (!loaded) {
             Text(
                 text = fallbackText,
                 style = if (size == KozmosAvatarSize.Sm) MaterialTheme.typography.labelSmall else MaterialTheme.typography.titleMedium,
-                color = KozmosThemeTokens.primitivesColorsForeground500
+                color = KozmosInk.Default
             )
         }
         image()

@@ -116,7 +116,7 @@ public struct KozmosRouteLocationField: View {
                         .accessibilityLabel(onEdit == nil ? clearLabel : "\(changeLabel) \(label)")
                 }
                 .padding(KozmosDimensions.primitivesLayoutSpacing150)
-                .overlay(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl).stroke(KozmosColors.semanticsBorderSubtle, lineWidth: 1))
+                .overlay(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl).strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1))
             } else {
                 KozmosCombobox(value: Binding(get: { "" }, set: { id in
                     if !disabled, let option = suggestions.first(where: { $0.value == id && !$0.disabled }) { onSelect(option) }

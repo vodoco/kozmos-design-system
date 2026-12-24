@@ -7,10 +7,6 @@ package com.kozmos.docsnippets
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Layers
-import androidx.compose.material.icons.filled.Map
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,6 +14,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.kozmos.components.icon.KozmosIcon
+import com.kozmos.components.icon.KozmosIconSize
 import com.kozmos.components.radio.KozmosRadioGroup
 import com.kozmos.components.radio.KozmosRadioGroupItem
 import com.kozmos.components.radio.KozmosRadioGroupItemVariant
@@ -36,7 +34,7 @@ fun MapStyleCards() {
                 label = "Vector",
                 description = "Drawn from the building's plans",
                 variant = KozmosRadioGroupItemVariant.Card,
-                media = { Icon(Icons.Default.Map, contentDescription = null) },
+                media = { KozmosIcon("map-01", size = KozmosIconSize.Lg) },
                 modifier = Modifier.weight(1f)
             )
             KozmosRadioGroupItem(
@@ -46,7 +44,7 @@ fun MapStyleCards() {
                 label = "Satellite",
                 description = "Aerial imagery under the plans",
                 variant = KozmosRadioGroupItemVariant.Card,
-                media = { Icon(Icons.Default.Layers, contentDescription = null) },
+                media = { KozmosIcon("layers-three-01", size = KozmosIconSize.Lg) },
                 modifier = Modifier.weight(1f)
             )
         }

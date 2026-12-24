@@ -14,10 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Place
-import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
@@ -34,9 +30,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.input.KozmosWashedField
 import com.kozmos.components.surface.KozmosInk
+import com.kozmos.components.surface.KozmosShadowedSurface
 import com.kozmos.providers.KozmosAnalyticsEvent
 import com.kozmos.providers.LocalKozmosAnalytics
 import com.kozmos.tokens.KozmosDimensions
+import com.kozmos.tokens.KozmosShadowRole
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.components.surface.KozmosSurfaceDefaults
 import com.kozmos.components.surface.KozmosSurfaceStyle
@@ -86,16 +84,12 @@ fun KozmosRoutingInputGroup(
 ) {
     val trackEvent = LocalKozmosAnalytics.current
 
-    Surface(
+    KozmosShadowedSurface(
+        style = surface,
         modifier = modifier,
         shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusPanel),
-        // The solid surface React's card sits on by default, themed: the
-        // background with the subtle border. It was the background at 90 %
-        // under a near-black hairline at 8 % until 2026-09-22.
-        color = KozmosSurfaceDefaults.tint(surface),
         tonalElevation = 6.dp,
-        shadowElevation = 12.dp,
-        border = KozmosSurfaceDefaults.border(surface)
+        shadow = KozmosShadowRole.Overlay
     ) {
         Row(
             modifier = Modifier
@@ -146,7 +140,7 @@ fun KozmosRoutingInputGroup(
                 val swaps = points.size == 2 && onSwap != null
                 if (swaps) {
                     RoutingAction(
-                        icon = Icons.Default.SwapVert,
+                        icon = KozmosPointrIcons.SwitchVertical01,
                         label = labels.swap,
                         filled = true,
                         modifier = Modifier.padding(top = 24.dp)
@@ -158,7 +152,7 @@ fun KozmosRoutingInputGroup(
 
                 if (onAddPoint != null) {
                     RoutingAction(
-                        icon = Icons.Default.Add,
+                        icon = KozmosPointrIcons.Plus,
                         label = labels.addPoint,
                         filled = false,
                         modifier = Modifier.padding(top = if (points.size == 2) 20.dp + (if (swaps) 8.dp else 0.dp) else 0.dp)
@@ -190,7 +184,7 @@ private fun RouteTimeline(points: List<KozmosRoutePoint>) {
         points.forEachIndexed { index, _ ->
             if (index == points.lastIndex) {
                 Icon(
-                    imageVector = Icons.Default.Place,
+                    imageVector = KozmosPointrIcons.MarkerPin01,
                     contentDescription = null,
                     tint = accent,
                     modifier = Modifier.size(16.dp)

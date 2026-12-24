@@ -124,8 +124,7 @@ public struct KozmosCodeBlock: View {
 
     private var copyButton: some View {
         Button(action: copy) {
-            Image(systemName: copiedCount > 0 ? "checkmark" : "doc.on.doc")
-                .font(.system(size: 16, weight: .medium))
+            KozmosCopyMark(copied: copiedCount > 0)
                 .frame(width: Self.copySize, height: Self.copySize)
                 .contentShape(Rectangle())
         }

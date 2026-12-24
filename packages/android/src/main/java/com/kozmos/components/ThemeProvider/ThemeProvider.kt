@@ -4,6 +4,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -16,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosTypography
@@ -81,20 +83,39 @@ fun KozmosThemeProvider(
  * that derivation. The default ink, foreground/0, on the highlight over the
  * page reads 10.74:1 in light (on `#9FB9F6`) and 11.85:1 in dark (on
  * `#233661`); foreground/100 read 9.01:1 and 9.52:1.
+ *
+ * Words and icons that name no colour take the default ink too (decision
+ * 284). Material sets a content colour in its `Surface`, not in its theme, so
+ * outside one they drew in Compose's own default, black, on a dark page as
+ * well. A host that set a colour of its own keeps it, round this theme as
+ * inside it.
  */
 @Composable
 internal fun KozmosMaterialTheme(
-    typography: Typography = MaterialTheme.typography,
+    typography: Typography = KozmosTypography.typography(),
     content: @Composable () -> Unit
 ) {
     val handle = KozmosThemeTokens.primitivesColorsTheme600
     val selection = remember(handle) {
         TextSelectionColors(handleColor = handle, backgroundColor = handle.copy(alpha = 0.4f))
     }
+    // What no host chose is Compose's own default, or what a Kozmos theme
+    // round this one gave.
+    val own = KozmosInk.Default
+    val around = LocalContentColor.current
+    val ink = if (around == LocalKozmosThemeInk.current) own else around
     MaterialTheme(colorScheme = kozmosColorScheme(), typography = typography) {
-        CompositionLocalProvider(LocalTextSelectionColors provides selection, content = content)
+        CompositionLocalProvider(
+            LocalTextSelectionColors provides selection,
+            LocalContentColor provides ink,
+            LocalKozmosThemeInk provides own,
+            content = content
+        )
     }
 }
+
+/** The ink the Kozmos theme round this point gives; outside one, Compose's own default content colour. */
+private val LocalKozmosThemeInk = compositionLocalOf { Color.Black }
 
 /**
  * Every Material 3 colour role as a Kozmos token, as React's Tailwind roles

@@ -33,10 +33,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -61,6 +57,7 @@ import androidx.compose.ui.text.AnnotatedString
 import com.kozmos.components.fieldwrapper.KozmosMixedReset
 import com.kozmos.components.fieldwrapper.KozmosMixedValue
 import com.kozmos.components.fieldwrapper.kozmosUnsaidWhen
+import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.surface.KozmosInk
 import kotlinx.coroutines.delay
 import com.kozmos.tokens.KozmosDimensions
@@ -128,7 +125,7 @@ sealed interface KozmosInputAction {
     /**
      * A pressed button with its own name, as the reveal is: the Featured star
      * at a field's end. [icon] is the product's, drawn at 16 in the button's
-     * colour, `Icons.Default.Star`. Pressed, it is drawn
+     * colour, `kozmosIconVector("bookmark")`. Pressed, it is drawn
      * as a pressed ToggleButton is, the theme fill under the icon in a shape
      * inside the button (decisions 164 and 165), so pressed is a shape and not
      * a colour alone; TalkBack reads it as a toggle, on or off.
@@ -370,7 +367,7 @@ private fun KozmosInputActionButton(action: KozmosInputAction, value: String, en
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = if (copies > 0) Icons.Default.Check else Icons.Default.ContentCopy,
+                        imageVector = if (copies > 0) KozmosPointrIcons.Check else KozmosPointrIcons.Copy01,
                         contentDescription = null,
                         tint = if (enabled) KozmosThemeTokens.primitivesColorsForeground400 else KozmosThemeTokens.primitivesColorsForeground500,
                         modifier = Modifier.size(16.dp)
@@ -396,7 +393,7 @@ private fun KozmosInputActionButton(action: KozmosInputAction, value: String, en
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = Icons.Default.Edit,
+                    imageVector = KozmosPointrIcons.Pencil01,
                     contentDescription = null,
                     tint = if (enabled) KozmosThemeTokens.primitivesColorsForeground400 else KozmosThemeTokens.primitivesColorsForeground500,
                     modifier = Modifier.size(16.dp)

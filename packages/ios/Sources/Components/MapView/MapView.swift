@@ -54,7 +54,7 @@ public struct KozmosMapView<Content: View>: View {
         .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
         .overlay(
             RoundedRectangle(cornerRadius: cornerRadius)
-                .stroke(edgeColor, lineWidth: 1)
+                .strokeBorder(edgeColor, lineWidth: 1)
         )
         .frame(minHeight: minHeight)
         .kozmosNamedRegion(mapLabel)

@@ -1,12 +1,11 @@
 package com.kozmos.components.iconbutton
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.runtime.Composable
 import com.figma.code.connect.Figma
 import com.figma.code.connect.FigmaConnect
 import com.figma.code.connect.FigmaProperty
 import com.figma.code.connect.FigmaType
+import com.kozmos.components.icon.kozmosIconVector
 
 @FigmaConnect("https://figma.com/design/Yj4O8p6Y9h2Sa9zJVoAiVY?node-id=77-1203")
 class KozmosIconButtonConnect {
@@ -47,7 +46,7 @@ class KozmosIconButtonConnect {
     @Composable
     fun ComponentExample() {
         KozmosIconButton(
-            icon = Icons.Default.Search,
+            icon = kozmosIconVector("search-md"),
             onClick = {},
             contentDescription = "Icon action",
             variant = variant,

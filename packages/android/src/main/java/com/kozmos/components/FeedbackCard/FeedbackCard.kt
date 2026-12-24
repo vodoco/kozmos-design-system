@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -25,11 +23,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.button.KozmosButton
+import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.rating.KozmosRating
 import com.kozmos.components.input.KozmosWashedField
 import com.kozmos.components.surface.KozmosInk
+import com.kozmos.components.surface.KozmosShadowedSurface
 import com.kozmos.providers.KozmosAnalyticsEvent
 import com.kozmos.providers.LocalKozmosAnalytics
+import com.kozmos.tokens.KozmosShadowRole
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.components.surface.KozmosSurfaceDefaults
@@ -58,16 +59,12 @@ fun KozmosFeedbackCard(
     var comment by remember { mutableStateOf("") }
     var submitted by remember { mutableStateOf(false) }
 
-    Surface(
+    KozmosShadowedSurface(
+        style = surface,
         modifier = modifier,
         shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusPanel),
-        // The solid surface React's card sits on by default, themed: the
-        // background with the subtle border. It was the background at 90 %
-        // under a near-black hairline at 8 % until 2026-09-22.
-        color = KozmosSurfaceDefaults.tint(surface),
         tonalElevation = 6.dp,
-        shadowElevation = 12.dp,
-        border = KozmosSurfaceDefaults.border(surface)
+        shadow = KozmosShadowRole.Overlay
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -154,7 +151,7 @@ internal fun KozmosFeedbackMark() {
         contentAlignment = Alignment.Center
     ) {
         Icon(
-            imageVector = Icons.Outlined.CheckCircle,
+            imageVector = KozmosPointrIcons.CheckCircle,
             contentDescription = null,
             tint = KozmosThemeTokens.semanticsEmotionSuccessText,
             modifier = Modifier.size(24.dp)

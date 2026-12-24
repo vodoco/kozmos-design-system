@@ -84,6 +84,22 @@ class KozmosPOIDetailPanelHeaderTest {
         }
     }
 
+    /**
+     * Where the place is starts at the header's edge, under its name, with no
+     * pin before it, as on the web and iOS.
+     */
+    @Test
+    fun theLocationStartsAtTheHeadersEdgeWithNoPin() {
+        for (direction in LayoutDirection.entries) {
+            val tree = read(direction = direction)
+            fun edge(words: String): Float {
+                val bounds = tree.unmerged.single { words in it.texts }.bounds
+                return if (direction == LayoutDirection.Ltr) bounds.left else bounds.right
+            }
+            assertEquals("$direction", edge(poi.name), edge("Level 2"), density)
+        }
+    }
+
     /** What TalkBack calls a control: its description, else its text. */
     private val ReadNode.name: String get() = description ?: texts.joinToString(" ")
 

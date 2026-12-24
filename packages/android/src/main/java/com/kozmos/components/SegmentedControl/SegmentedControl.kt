@@ -58,6 +58,7 @@ import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.tokens.kozmosTextStyle
 import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.sign
@@ -273,7 +274,7 @@ private fun KozmosSegmentedTrack(
                             } else {
                                 KozmosThemeTokens.primitivesColorsForeground400
                             },
-                            fontSize = metrics.fontSize,
+                            style = kozmosTextStyle(metrics.fontSize),
                             fontWeight = FontWeight.Medium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,

@@ -117,7 +117,7 @@ struct KozmosRadioCardConnect: FigmaConnect {
                 error: self.state == "error"
             ) {
                 if self.showMedia {
-                    Image(systemName: "globe")
+                    KozmosIcon("map-01", size: .lg)
                 }
             }
         }
@@ -181,7 +181,7 @@ struct KozmosRadioTileConnect: FigmaConnect {
                 error: self.state == "error"
             ) {
                 if self.showMedia {
-                    Image(systemName: "circle.lefthalf.filled")
+                    KozmosIcon("map-01", size: .lg)
                 }
             }
         }

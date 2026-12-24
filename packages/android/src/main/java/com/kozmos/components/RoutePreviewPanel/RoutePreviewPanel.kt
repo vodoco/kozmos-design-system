@@ -14,13 +14,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Divider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -38,8 +37,10 @@ import com.kozmos.components.adaptivemapshell.LocalKozmosPanelInsetBottom
 import com.kozmos.components.adaptivemapshell.LocalKozmosPanelInsetTop
 import com.kozmos.components.adaptivemapshell.LocalKozmosPanelSurface
 import com.kozmos.components.button.KozmosButton
+import com.kozmos.components.icon.KozmosPartMarks
 import com.kozmos.components.iconbutton.KozmosIconButton
 import com.kozmos.components.iconbutton.KozmosIconButtonVariant
+import com.kozmos.components.iconbutton.LocalKozmosIconButtonGlyphSize
 import com.kozmos.components.routeoptioncard.KozmosRouteOptionCard
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.contracts.KozmosRouteOptionPresentation
@@ -229,9 +230,17 @@ fun KozmosRoutePreviewPanel(
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(KozmosDimensions.semanticsRadiusControl))
                         .background(KozmosThemeTokens.semanticsEmotionAlertSurface)
-                        .padding(KozmosDimensions.primitivesLayoutSpacing150)
+                        // React's `px-3 py-2 text-sm`: with no style, the
+                        // words were body text's 16.
+                        .padding(
+                            horizontal = KozmosDimensions.primitivesLayoutSpacing150,
+                            vertical = KozmosDimensions.primitivesLayoutSpacing100
+                        )
                 ) {
-                    CompositionLocalProvider(LocalContentColor provides KozmosThemeTokens.semanticsEmotionAlertOnsurface) {
+                    CompositionLocalProvider(
+                        LocalContentColor provides KozmosThemeTokens.semanticsEmotionAlertOnsurface,
+                        LocalTextStyle provides MaterialTheme.typography.bodyMedium
+                    ) {
                         alert()
                     }
                 }
@@ -249,12 +258,14 @@ fun KozmosRoutePreviewPanel(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing150)
         ) {
-            KozmosIconButton(
-                icon = Icons.AutoMirrored.Filled.ArrowBack,
-                onClick = onBack,
-                contentDescription = backLabel,
-                variant = KozmosIconButtonVariant.Outline
-            )
+            CompositionLocalProvider(LocalKozmosIconButtonGlyphSize provides 20.dp) {
+                KozmosIconButton(
+                    icon = KozmosPartMarks.ArrowBack,
+                    onClick = onBack,
+                    contentDescription = backLabel,
+                    variant = KozmosIconButtonVariant.Outline
+                )
+            }
 
             KozmosButton(
                 onClick = { selectedOption?.let { onContinue(it.id) } },

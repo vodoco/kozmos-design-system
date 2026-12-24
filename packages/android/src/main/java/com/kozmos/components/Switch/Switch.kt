@@ -204,7 +204,6 @@ private fun KozmosSwitchRow(
                     )
                 }
             )
-            .padding(KozmosDimensions.primitivesLayoutSpacing50)
     ) {
         Box(
             modifier = Modifier

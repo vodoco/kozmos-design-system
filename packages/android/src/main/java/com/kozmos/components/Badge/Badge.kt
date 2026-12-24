@@ -25,6 +25,7 @@ import com.kozmos.components.counter.KozmosInkedFill
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.tokens.kozmosTextStyle
 
 enum class KozmosBadgeVariant {
     Default, Secondary, Destructive, Outline, Ghost, Link
@@ -104,7 +105,7 @@ fun KozmosBadge(
             Text(
                 text = text,
                 color = contentColor,
-                fontSize = 14.sp,
+                style = kozmosTextStyle(14.sp),
                 fontWeight = FontWeight.Medium,
                 textDecoration = if (variant == KozmosBadgeVariant.Link) TextDecoration.Underline else TextDecoration.None
             )

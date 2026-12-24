@@ -18,8 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.Divider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -134,7 +132,7 @@ private fun toneColor(tone: KozmosPOIDetailTone?): Color = when (tone) {
  * never hears it: the label says what it means.
  */
 @Composable
-private fun POIDetailIcon(url: String?, monochrome: Boolean, size: Dp, tint: Color, fallback: ImageVector?) {
+internal fun POIDetailIcon(url: String?, monochrome: Boolean, size: Dp, tint: Color, fallback: ImageVector?) {
     val safe = poiDetailIconUrl(url)
     var failed by remember(safe) { mutableStateOf(false) }
     if (safe != null && !failed) {
@@ -217,7 +215,9 @@ private fun SummaryFact(item: KozmosPOIDetailSummary, modifier: Modifier) {
                 url = item.iconUrl,
                 monochrome = item.iconMonochrome,
                 size = KozmosIconSize.Md.dp,
-                tint = color,
+                // The theme's, as React's `text-primary`; a fact with a tone
+                // keeps its own.
+                tint = if (item.tone == null) KozmosThemeTokens.primitivesColorsTheme600 else color,
                 fallback = summaryIcon(item.kind)
             )
             // The value and its detail on one line where they fit, the detail
@@ -440,7 +440,7 @@ private fun HoursDisclosure(hours: KozmosPOIOpeningHoursPresentation, poiId: Str
         ) {
             Text(text = hours.summary, style = body, color = ink, modifier = Modifier.weight(1f))
             Icon(
-                imageVector = Icons.Default.KeyboardArrowDown,
+                imageVector = KozmosPointrIcons.ChevronDown,
                 contentDescription = null,
                 tint = ink,
                 modifier = Modifier
@@ -517,7 +517,9 @@ private fun Description(
                         expand { expanded = true; true }
                     }
                 },
-                variant = KozmosButtonVariant.Link
+                variant = KozmosButtonVariant.Link,
+                outlineEdge = null,
+                startsWithText = true
             ) {
                 Text(if (expanded) readLessLabel else readMoreLabel)
             }

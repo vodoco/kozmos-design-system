@@ -5,16 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Accessible
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Explore
-import androidx.compose.material.icons.filled.NearMe
-import androidx.compose.material.icons.filled.Navigation
-import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material.icons.outlined.Navigation
-import androidx.compose.material.icons.outlined.NearMe
-import androidx.compose.material.icons.outlined.NearMeDisabled
 import androidx.compose.material3.Divider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -25,7 +15,12 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import com.kozmos.components.icon.KozmosIconSize
+import com.kozmos.components.icon.KozmosLayeredGlyph
+import com.kozmos.components.icon.KozmosLayeredMark
+import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.surface.KozmosInk
+import com.kozmos.components.surface.kozmosShadow
 import com.kozmos.providers.KozmosAnalyticsEvent
 import com.kozmos.providers.LocalKozmosAnalytics
 import com.kozmos.components.mapcontrolbutton.KozmosMapControlButton
@@ -33,7 +28,7 @@ import com.kozmos.components.mapcontrolbutton.KozmosMapControlButtonLabelPlaceme
 import com.kozmos.components.mapcontrolbutton.KozmosMapControlButtonPresentation
 import com.kozmos.contracts.KozmosUserLocationState
 import com.kozmos.tokens.KozmosDimensions
-import com.kozmos.tokens.KozmosShadows
+import com.kozmos.tokens.KozmosShadowRole
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.components.kozmosNamedRegion
 
@@ -85,13 +80,16 @@ import com.kozmos.components.kozmosNamedRegion
  * label placement, so the corner reads the same either way. Set [stepFree]
  * once the route it describes is the one on the map — a control that says
  * "On" over a route with stairs is worse than one that is a moment late.
+ *
+ * Every control is drawn only when the product passes what it does: a product
+ * without zoom passes neither [onZoomIn] nor [onZoomOut] and gets no pair.
  */
 @Composable
 fun KozmosMapControlsGroup(
     modifier: Modifier = Modifier,
     compassBearing: Float = 0f,
-    onZoomIn: () -> Unit = {},
-    onZoomOut: () -> Unit = {},
+    onZoomIn: (() -> Unit)? = null,
+    onZoomOut: (() -> Unit)? = null,
     onCompassReset: (() -> Unit)? = null,
     onMyLocation: (() -> Unit)? = null,
     locationPresentation: KozmosMapControlButtonPresentation =
@@ -121,6 +119,7 @@ fun KozmosMapControlsGroup(
     label: String = "Map controls"
 ) {
     val trackEvent = LocalKozmosAnalytics.current
+    val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
 
     Column(
         modifier = modifier.kozmosNamedRegion(label),
@@ -128,49 +127,60 @@ fun KozmosMapControlsGroup(
     ) {
         // Zoom: one surface, its two controls its segments — the map controls'
         // surface, corner and elevation (decision 40), and no edge round it.
-        Surface(
-            shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl),
-            color = KozmosThemeTokens.primitivesColorsBackground0,
-            shadowElevation = KozmosShadows.semanticsElevationMapControl
-        ) {
-            Column {
-                MapControlIconButton(
-                    icon = Icons.Default.Add,
-                    contentDescription = zoomInLabel,
-                    onClick = {
-                        trackEvent(KozmosAnalyticsEvent(component = "MapControlsGroup", eventName = "zoom_in"))
-                        onZoomIn()
+        // Each drawn only with something to do, as React's: a product that has
+        // no zoom drew two buttons that did nothing.
+        if (onZoomIn != null || onZoomOut != null) {
+            Surface(
+                modifier = Modifier.kozmosShadow(KozmosShadowRole.MapControl, shape),
+                shape = shape,
+                color = KozmosThemeTokens.primitivesColorsBackground0
+            ) {
+                Column {
+                    if (onZoomIn != null) {
+                        MapControlIconButton(
+                            icon = KozmosPointrIcons.Plus,
+                            contentDescription = zoomInLabel,
+                            onClick = {
+                                trackEvent(KozmosAnalyticsEvent(component = "MapControlsGroup", eventName = "zoom_in"))
+                                onZoomIn()
+                            }
+                        )
                     }
-                )
-                // As wide as a control, not the width on offer: a Divider
-                // fills it, and in the shell's corner it is offered the whole
-                // map. SwiftUI's rule is drawn to the control's width for the
-                // same reason.
-                Divider(
-                    modifier = Modifier.width(KozmosDimensions.primitivesLayoutSizing600),
-                    color = KozmosThemeTokens.semanticsBorderSubtle
-                )
-                MapControlIconButton(
-                    icon = Icons.Default.Remove,
-                    contentDescription = zoomOutLabel,
-                    onClick = {
-                        trackEvent(KozmosAnalyticsEvent(component = "MapControlsGroup", eventName = "zoom_out"))
-                        onZoomOut()
+                    // As wide as a control, not the width on offer: a Divider
+                    // fills it, and in the shell's corner it is offered the whole
+                    // map. SwiftUI's rule is drawn to the control's width for the
+                    // same reason.
+                    if (onZoomIn != null && onZoomOut != null) {
+                        Divider(
+                            modifier = Modifier.width(KozmosDimensions.primitivesLayoutSizing600),
+                            color = KozmosThemeTokens.semanticsBorderSubtle
+                        )
                     }
-                )
+                    if (onZoomOut != null) {
+                        MapControlIconButton(
+                            icon = KozmosPointrIcons.Minus,
+                            contentDescription = zoomOutLabel,
+                            onClick = {
+                                trackEvent(KozmosAnalyticsEvent(component = "MapControlsGroup", eventName = "zoom_out"))
+                                onZoomOut()
+                            }
+                        )
+                    }
+                }
             }
         }
 
         onCompassReset?.let { reset ->
             Surface(
-                modifier = Modifier.size(KozmosDimensions.primitivesLayoutSizing600),
-                shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl),
-                color = KozmosThemeTokens.primitivesColorsBackground0,
-                shadowElevation = KozmosShadows.semanticsElevationMapControl
+                modifier = Modifier
+                    .size(KozmosDimensions.primitivesLayoutSizing600)
+                    .kozmosShadow(KozmosShadowRole.MapControl, shape),
+                shape = shape,
+                color = KozmosThemeTokens.primitivesColorsBackground0
             ) {
                 MapControlIconButton(
                     modifier = Modifier.rotate(compassBearing),
-                    icon = Icons.Default.Explore,
+                    icon = KozmosPointrIcons.Compass01,
                     contentDescription = compassResetLabel,
                     onClick = {
                         trackEvent(KozmosAnalyticsEvent(component = "MapControlsGroup", eventName = "compass_reset"))
@@ -196,7 +206,7 @@ fun KozmosMapControlsGroup(
                     )
                     onStepFreeChange(!stepFree)
                 },
-                icon = { Icon(imageVector = stepFreeMark(stepFreeIcon), contentDescription = null) },
+                icon = { MapControlMark(stepFreeMark(stepFreeIcon)) },
                 stateLabel = if (stepFree) stepFreeOnLabel else stepFreeOffLabel,
                 presentation = locationPresentation,
                 labelPlacement = locationLabelPlacement,
@@ -217,10 +227,7 @@ fun KozmosMapControlsGroup(
                         locate()
                     },
                     icon = {
-                        Icon(
-                            imageVector = locationMark(locationState, locationIcons),
-                            contentDescription = null
-                        )
+                        MapControlMark(locationMark(locationState, locationIcons))
                     },
                     stateLabel = locationStateLabel,
                     // Heading reads "On", as following does and as the SDK's
@@ -251,18 +258,32 @@ fun KozmosMapControlsGroup(
 }
 
 /**
- * The location control's mark for each mode, in Material's own glyphs — native
- * draws the platform's icons, as KozmosIcon does, not Pointr's artwork. Each is
- * the nearest material-icons-extended has to the Location Tracking Buttons
- * revamp (Figma `ce7phRJR1sCkH6zT8EMH8I`, `1:237`):
+ * A map control's mark, drawn at the web's 24: a glyph, one of its own or one
+ * the product passed, or a mark with tones of its own.
+ */
+internal sealed interface KozmosMapControlMark {
+    data class Glyph(val vector: ImageVector) : KozmosMapControlMark
+    data class Layered(val glyph: KozmosLayeredGlyph) : KozmosMapControlMark
+}
+
+@Composable
+private fun MapControlMark(mark: KozmosMapControlMark) = when (mark) {
+    is KozmosMapControlMark.Glyph -> Icon(imageVector = mark.vector, contentDescription = null)
+    is KozmosMapControlMark.Layered -> KozmosLayeredMark(mark.glyph, size = KozmosIconSize.Lg.dp)
+}
+
+/**
+ * The location control's mark for each mode, the Location Tracking Buttons
+ * revamp's (Figma `ce7phRJR1sCkH6zT8EMH8I`, `1:237`), as the web draws them
+ * (decision 299):
  *
- * | Mode                          | Mark                            | The revamp's                        |
- * | ----------------------------- | ------------------------------- | ----------------------------------- |
- * | Off, Stale, Locating          | `Icons.Outlined.NearMe`         | outline pointer                     |
- * | Following                     | `Icons.Filled.NearMe`           | solid pointer and its cone          |
- * | Heading                       | `Icons.Filled.Navigation`       | upright pointer and the turning arc |
- * | HeadingPaused                 | `Icons.Outlined.Navigation`     | upright pointer in outline          |
- * | PermissionDenied, Unavailable | `Icons.Outlined.NearMeDisabled` | pointer struck through              |
+ * | Mode                          | Mark                     |
+ * | ----------------------------- | ------------------------ |
+ * | Off, Stale, Locating          | `NavigationPointer01`    |
+ * | Following                     | `LocationFollowing`      |
+ * | Heading                       | `LocationHeading`        |
+ * | HeadingPaused                 | `NavigationPointer02`    |
+ * | PermissionDenied, Unavailable | `NavigationPointerOff01` |
  *
  * Stale keeps the outline because a last-known fix is not following anything;
  * Locating keeps it under the button's spinner. HeadingPaused is heading
@@ -272,20 +293,20 @@ fun KozmosMapControlsGroup(
 internal fun locationMark(
     state: KozmosUserLocationState,
     icons: Map<KozmosUserLocationState, ImageVector>
-): ImageVector = icons[state] ?: when (state) {
-    KozmosUserLocationState.Following -> Icons.Filled.NearMe
-    KozmosUserLocationState.Heading -> Icons.Filled.Navigation
-    KozmosUserLocationState.HeadingPaused -> Icons.Outlined.Navigation
+): KozmosMapControlMark = icons[state]?.let(KozmosMapControlMark::Glyph) ?: when (state) {
+    KozmosUserLocationState.Following -> KozmosMapControlMark.Layered(KozmosPointrIcons.LocationFollowing)
+    KozmosUserLocationState.Heading -> KozmosMapControlMark.Layered(KozmosPointrIcons.LocationHeading)
+    KozmosUserLocationState.HeadingPaused -> KozmosMapControlMark.Glyph(KozmosPointrIcons.NavigationPointer02)
     KozmosUserLocationState.PermissionDenied,
-    KozmosUserLocationState.Unavailable -> Icons.Outlined.NearMeDisabled
+    KozmosUserLocationState.Unavailable -> KozmosMapControlMark.Glyph(KozmosPointrIcons.NavigationPointerOff01)
     KozmosUserLocationState.Off,
     KozmosUserLocationState.Locating,
-    KozmosUserLocationState.Stale -> Icons.Outlined.NearMe
+    KozmosUserLocationState.Stale -> KozmosMapControlMark.Glyph(KozmosPointrIcons.NavigationPointer01)
 }
 
 /** The wheelchair KozmosRouteOptionCard draws for a step-free route, unless [icon] replaces it. */
-internal fun stepFreeMark(icon: ImageVector?): ImageVector =
-    icon ?: Icons.AutoMirrored.Filled.Accessible
+internal fun stepFreeMark(icon: ImageVector?): KozmosMapControlMark =
+    KozmosMapControlMark.Glyph(icon ?: KozmosPointrIcons.Accessibility)
 
 @Composable
 private fun MapControlIconButton(

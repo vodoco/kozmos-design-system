@@ -44,8 +44,9 @@ import com.kozmos.components.surface.KozmosSurfaceDefaults
 import com.kozmos.components.surface.KozmosSurfaceStyle
 import com.kozmos.components.surface.LocalKozmosSurfaceStyle
 import com.kozmos.components.surface.kozmosMutedForeground
+import com.kozmos.components.surface.kozmosShadow
 import com.kozmos.tokens.KozmosDimensions
-import com.kozmos.tokens.KozmosShadows
+import com.kozmos.tokens.KozmosShadowRole
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.components.icon.KozmosPointrIcons
 
@@ -114,18 +115,19 @@ fun KozmosClientAppBanner(
     dismissLabel: String = "Dismiss"
 ) {
     val style = KozmosSurfaceStyle.Solid
+    val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusContainer)
     Surface(
         modifier = modifier
             .fillMaxWidth()
             // One group TalkBack reads together, before what follows it. No
             // paneTitle: a node that gains one sends "pane appeared" with it,
             // and TalkBack would announce the banner as it shows.
-            .semantics { isTraversalGroup = true },
-        shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusContainer),
+            .semantics { isTraversalGroup = true }
+            .kozmosShadow(KozmosShadowRole.Floating, shape),
+        shape = shape,
         color = KozmosSurfaceDefaults.tint(style),
         contentColor = KozmosInk.Default,
-        border = KozmosSurfaceDefaults.border(style),
-        shadowElevation = KozmosShadows.semanticsElevationFloating
+        border = KozmosSurfaceDefaults.border(style)
     ) {
         // What the banner holds is drawn on its surface: its muted text reads it.
         CompositionLocalProvider(LocalKozmosSurfaceStyle provides style) {

@@ -1,16 +1,17 @@
 /**
  * A part of the Vue browser suites' stories, for CI's shards
- * (.github/workflows/ci.yml, vue-browsers): VUE_PART=2/3 has a suite draw
+ * (.github/workflows/ci.yml, vue-browsers and vue-phones): VUE_PART=2/3 has a suite draw
  * the second of three parts. The parts of one count share the stories out in
  * turn, so together they draw every story once, and a component's stories,
  * which sit together in the index and cost much the same, are spread over
  * them. More stories mean more parts, not another balance of suites.
  *
- * Only a suite in SPLIT_SUITES, on the desktop, takes a part. The others end
- * by failing an allowance no story needs any more (themes'
- * SIZED_OVER_DENSITY and FIXED_THEME_ROOTS, owned CSS's FLEX_SIZED, themes'
- * and token references' RAW_COLOURS, and on a phone the interaction suite's
- * TAP_TARGET_EXCEPTIONS), which only a run over every story can tell.
+ * Only a suite in SPLIT_SUITES takes a part. The others end by failing an
+ * allowance no story needs any more (themes' SIZED_OVER_DENSITY and
+ * FIXED_THEME_ROOTS, owned CSS's FLEX_SIZED, themes' and token references'
+ * RAW_COLOURS), which only a run over every story can tell. The interaction
+ * suite's own, a phone's TAP_TARGET_EXCEPTIONS, each name the story that
+ * draws them (tap-targets.mjs), so the part with that story tells.
  */
 
 /** The suites CI may split by story. */

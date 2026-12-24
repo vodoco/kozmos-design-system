@@ -33,9 +33,9 @@ final class KozmosRoutePreviewPanelTests: XCTestCase {
         // The outline button's ink: the secondary tier's themed words, as
         // React's (decision 59; it was theme 500 on iOS alone).
         let ink = DrawnPixels.matches(try DrawnPixels.resolved(KozmosColors.componentsSecondaryButtonsThemedButtonForegroundContentIdle, in: .light))
-        // The footer's start: the back button, 44 wide, 16 in from the edge,
-        // and short of the continue button 12 beyond it.
-        let start = CGRect(x: direction == .leftToRight ? 0 : size.width - 66, y: size.height - 90, width: 66, height: 90)
+        // Inside the back button, which is 44 round, 16 in from the footer's
+        // start and its foot: its edge is in the arrow's colour (GAP-561).
+        let start = CGRect(x: direction == .leftToRight ? 26 : size.width - 50, y: size.height - 50, width: 24, height: 24)
         let arrow = try XCTUnwrap(drawn.boundingBox(in: start, where: ink), "no arrow at the footer's start, \(direction)")
         let quarter = arrow.width / 4
         func height(from x: CGFloat) -> CGFloat {

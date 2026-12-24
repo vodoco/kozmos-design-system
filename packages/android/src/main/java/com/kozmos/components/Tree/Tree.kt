@@ -1,5 +1,9 @@
 package com.kozmos.components.tree
 
+import com.kozmos.components.KozmosInertAlpha
+import com.kozmos.components.icon.KozmosPartMarks
+import com.kozmos.components.icon.KozmosPointrIcons
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 
 import androidx.compose.animation.AnimatedVisibility
@@ -23,10 +27,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -44,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
@@ -108,6 +109,7 @@ import com.kozmos.components.contextmenu.kozmosContextMenuTarget
 import com.kozmos.components.menu.KozmosMenuContent
 import com.kozmos.components.menu.KozmosMenuItem
 import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.tokens.kozmosTextStyle
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.util.Locale
@@ -396,17 +398,17 @@ internal fun KozmosTree(
 }
 
 /**
- * A row's height for [density]: the chevron's 24 and the row's padding above
- * and below, and the 1dp stroke under it when [divided]. A page of PageUp and
+ * A row's height for [density], and the 1dp stroke under it when [divided]. A page of PageUp and
  * PageDown is the rows of this height that fit the list, less one.
  */
-internal fun kozmosTreeRowHeight(density: KozmosTreeDensity, divided: Boolean): Dp {
-    val padding = if (density == KozmosTreeDensity.Compact) {
-        KozmosDimensions.primitivesLayoutSpacing25
-    } else {
-        KozmosDimensions.primitivesLayoutSpacing50
-    }
-    return KozmosDimensions.primitivesLayoutSizing300 + padding * 2 + if (divided) 1.dp else 0.dp
+internal fun kozmosTreeRowHeight(density: KozmosTreeDensity, divided: Boolean): Dp =
+    treeRowMinHeight(density) + if (divided) 1.dp else 0.dp
+
+/** 44 for a finger, as React's row at touch and SwiftUI's (GAP-313); compact, the chevron's 24 and 2 above and below. */
+private fun treeRowMinHeight(density: KozmosTreeDensity): Dp = if (density == KozmosTreeDensity.Compact) {
+    KozmosDimensions.primitivesLayoutSizing300 + KozmosDimensions.primitivesLayoutSpacing25 * 2
+} else {
+    44.dp
 }
 
 /** What TalkBack says of a checkable row's check, as it says a checkbox's. */
@@ -976,7 +978,7 @@ fun KozmosTreeSectionRow(
         Spacer(modifier = Modifier.width((depth * 16).dp))
         Text(
             text = name,
-            fontSize = 11.sp,
+            style = kozmosTextStyle(11.sp),
             fontWeight = FontWeight.Medium,
             color = KozmosThemeTokens.primitivesColorsTheme600,
             modifier = Modifier.weight(1f, fill = false)
@@ -1014,7 +1016,7 @@ internal fun TreeCount(count: Int, modifier: Modifier = Modifier) {
     ) {
         Text(
             text = format.format(count),
-            fontSize = 12.sp,
+            style = kozmosTextStyle(12.sp),
             fontWeight = FontWeight.Medium,
             color = KozmosThemeTokens.primitivesColorsForeground500,
             maxLines = 1
@@ -1142,6 +1144,10 @@ private fun TreeRow(
                     onToggle()
                 }
             }
+            .heightIn(min = treeRowMinHeight(density))
+            // A disabled row's name and marks, faded as React's and SwiftUI's
+            // are; what it sits on is not.
+            .then(if (node.disabled) Modifier.alpha(KozmosInertAlpha) else Modifier)
             .padding(vertical = verticalPadding, horizontal = KozmosDimensions.primitivesLayoutSpacing100)
     ) {
         Spacer(modifier = Modifier.width((depth * 16).dp))
@@ -1150,9 +1156,10 @@ private fun TreeRow(
         val disclosure = @Composable {
             if (hasChildren) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    imageVector = KozmosPartMarks.ChevronForward,
                     // The row says Expanded or Collapsed: the chevron is drawing.
                     contentDescription = null,
+                    tint = KozmosInk.Default,
                     modifier = Modifier
                         .size(KozmosDimensions.primitivesLayoutSizing300)
                         .then(
@@ -1160,6 +1167,8 @@ private fun TreeRow(
                                 tree?.toggleExpanded(node.id) ?: onToggle()
                             } else Modifier
                         )
+                        // The web's 16, in the 24 a press may land on.
+                        .padding(4.dp)
                         .rotate(rotation)
                 )
             } else {
@@ -1185,13 +1194,14 @@ private fun TreeRow(
                     .weight(1f)
                     .padding(start = KozmosDimensions.primitivesLayoutSpacing100)
             ) {
-                Text(text = node.name, style = MaterialTheme.typography.bodyMedium)
+                Text(text = node.name, style = MaterialTheme.typography.bodyMedium, color = KozmosInk.Default)
                 TreeMeta(meta, Modifier)
             }
         } else {
             Text(
                 text = node.name,
                 style = MaterialTheme.typography.bodyMedium,
+                color = KozmosInk.Default,
                 modifier = Modifier
                     .weight(1f)
                     .padding(start = KozmosDimensions.primitivesLayoutSpacing100)
@@ -1235,7 +1245,7 @@ internal fun TreeCheckBox(state: ToggleableState, modifier: Modifier = Modifier)
     ) {
         if (checked) {
             Icon(
-                imageVector = if (state == ToggleableState.Indeterminate) Icons.Filled.Remove else Icons.Filled.Check,
+                imageVector = if (state == ToggleableState.Indeterminate) KozmosPointrIcons.Minus else KozmosPointrIcons.Check,
                 contentDescription = null,
                 tint = KozmosThemeTokens.componentsPrimaryButtonsThemedButtonForegroundContentIdle,
                 modifier = Modifier.size(16.dp)
@@ -1248,7 +1258,7 @@ internal fun TreeCheckBox(state: ToggleableState, modifier: Modifier = Modifier)
 private fun TreeMeta(meta: String, modifier: Modifier) {
     Text(
         text = meta,
-        fontSize = 12.sp,
+        style = kozmosTextStyle(12.sp),
         color = KozmosThemeTokens.primitivesColorsForeground400,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,

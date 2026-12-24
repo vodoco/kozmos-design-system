@@ -1,8 +1,5 @@
 package com.kozmos.components.emptystate
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import com.figma.code.connect.Figma
@@ -13,6 +10,8 @@ import com.figma.code.connect.FigmaVariant
 import com.kozmos.components.KozmosEmotion
 import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.button.KozmosButtonVariant
+import com.kozmos.components.icon.KozmosIcon
+import com.kozmos.components.icon.KozmosIconSize
 
 @FigmaConnect("https://figma.com/design/Yj4O8p6Y9h2Sa9zJVoAiVY?node-id=347-5316")
 @FigmaVariant("Content", "Basic")
@@ -101,7 +100,7 @@ class KozmosEmptyStateIconConnect {
             list = if (showList) listOf(item1, item2, item3) else emptyList(),
             tone = tone,
             icon = {
-                Icon(Icons.Default.Search, contentDescription = null)
+                KozmosIcon("search-md", size = KozmosIconSize.Xl)
             }
         )
     }
@@ -149,7 +148,7 @@ class KozmosEmptyStateActionConnect {
             list = if (showList) listOf(item1, item2, item3) else emptyList(),
             tone = tone,
             icon = {
-                Icon(Icons.Default.Search, contentDescription = null)
+                KozmosIcon("search-md", size = KozmosIconSize.Xl)
             },
             action = {
                 KozmosButton(

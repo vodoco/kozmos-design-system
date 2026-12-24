@@ -1,5 +1,6 @@
 package com.kozmos.components.colorpicker
 
+import com.kozmos.components.KozmosInertAlpha
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -20,8 +21,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -50,6 +50,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.fieldwrapper.KozmosFieldLabel
 import com.kozmos.components.fieldwrapper.KozmosFieldState
@@ -58,8 +60,11 @@ import com.kozmos.components.input.fieldEdge
 import com.kozmos.components.input.fieldWords
 import com.kozmos.components.slider.KozmosSlider
 import com.kozmos.components.surface.KozmosInk
+import com.kozmos.components.surface.kozmosShadow
 import com.kozmos.tokens.KozmosDimensions
+import com.kozmos.tokens.KozmosShadowRole
 import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.tokens.kozmosTextStyle
 
 enum class KozmosColorPickerFormat {
     Hex,
@@ -141,21 +146,23 @@ fun KozmosColorPicker(
                 .padding(start = fieldSwatchInset, end = KozmosDimensions.primitivesLayoutSpacing150),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            FieldSwatch(color)
+            // Disabled, the swatch at half and the value and the arrow in the
+            // disabled words' grey, as Input's: only the fill had changed.
+            FieldSwatch(color, Modifier.alpha(if (enabled) 1f else KozmosInertAlpha))
             Spacer(modifier = Modifier.width(fieldValueInset - fieldSwatchInset - KozmosDimensions.primitivesLayoutSizing300))
             Text(
                 text = normalizedValue,
                 style = MaterialTheme.typography.bodyMedium,
-                color = KozmosInk.Default
+                color = if (enabled) KozmosInk.Default else KozmosThemeTokens.primitivesColorsForeground500
             )
             Spacer(modifier = Modifier.weight(1f))
             androidx.compose.material3.Icon(
-                imageVector = Icons.Default.KeyboardArrowDown,
+                imageVector = KozmosPointrIcons.ChevronDown,
                 contentDescription = if (isExpanded) "Close color picker" else "Open color picker",
-                tint = KozmosThemeTokens.primitivesColorsForeground400,
+                tint = if (enabled) KozmosThemeTokens.primitivesColorsForeground400 else KozmosThemeTokens.primitivesColorsForeground500,
                 modifier = Modifier
                     .padding(start = KozmosDimensions.primitivesLayoutSpacing200)
-                    .size(20.dp)
+                    .size(16.dp)
                     .rotate(if (isExpanded) 180f else 0f)
             )
         }
@@ -164,8 +171,10 @@ fun KozmosColorPicker(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    // A panel, not a field: every picker's subtle edge and shadow.
+                    .kozmosShadow(KozmosShadowRole.Overlay, fieldShape)
                     .background(KozmosThemeTokens.primitivesColorsBackground0, fieldShape)
-                    .border(1.dp, KozmosThemeTokens.semanticsBorderInput, fieldShape)
+                    .border(1.dp, KozmosThemeTokens.semanticsBorderSubtle, fieldShape)
                     .padding(KozmosDimensions.primitivesLayoutSpacing150),
                 verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing150)
             ) {
@@ -228,10 +237,10 @@ private val fieldValueInset = 48.dp
  * a centre, filled with the colour to its one ring.
  */
 @Composable
-private fun FieldSwatch(color: Color) {
+private fun FieldSwatch(color: Color, modifier: Modifier = Modifier) {
     val corner = KozmosDimensions.semanticsRadiusControl - fieldSwatchInset
     Box(
-        modifier = Modifier
+        modifier = modifier
             .size(KozmosDimensions.primitivesLayoutSizing300)
             .background(KozmosThemeTokens.semanticsBorderInput, RoundedCornerShape(corner))
             .padding(1.dp)
@@ -353,6 +362,7 @@ private fun FormatControls(
         CompactValueBox(text = alpha.coerceIn(0f, 100f).toInt().toString())
         Text(
             text = "%",
+            style = kozmosTextStyle(14.sp),
             color = KozmosThemeTokens.primitivesColorsForeground400,
             modifier = Modifier.layoutId(FormatRowUnit)
         )
@@ -548,10 +558,10 @@ private fun PaletteSelector(label: String) {
             )
         }
         androidx.compose.material3.Icon(
-            imageVector = Icons.Default.KeyboardArrowDown,
+            imageVector = KozmosPointrIcons.ChevronDown,
             contentDescription = null,
             tint = KozmosThemeTokens.primitivesColorsForeground500,
-            modifier = Modifier.size(20.dp)
+            modifier = Modifier.size(16.dp)
         )
     }
 }

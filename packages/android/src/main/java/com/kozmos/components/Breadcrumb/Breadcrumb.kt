@@ -1,14 +1,13 @@
 package com.kozmos.components.breadcrumb
 
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.*
+import androidx.compose.foundation.layout.size
+import com.kozmos.components.icon.KozmosPartMarks
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -51,10 +50,11 @@ fun KozmosBreadcrumb(
             
             if (!isLast) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    imageVector = KozmosPartMarks.ChevronForward,
                     contentDescription = null,
                     tint = KozmosThemeTokens.primitivesColorsForeground400,
-                    modifier = Modifier.padding(horizontal = KozmosDimensions.primitivesLayoutSpacing0)
+                    // With the crumb's own 4, the web's 6 either side.
+                    modifier = Modifier.padding(horizontal = KozmosDimensions.primitivesLayoutSpacing25).size(14.dp)
                 )
             }
         }

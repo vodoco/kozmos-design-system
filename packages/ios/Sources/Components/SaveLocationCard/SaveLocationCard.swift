@@ -35,8 +35,7 @@ public struct KozmosSaveLocationCard: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing200) {
             HStack(spacing: KozmosDimensions.primitivesLayoutSpacing200) {
-                Image(systemName: "car.fill")
-                    .font(.system(size: 22, weight: .semibold))
+                KozmosPartMark(part: "Car01", size: 24)
                     .frame(width: 48, height: 48)
                     .foregroundColor(isSaved ? KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle : KozmosInk.default)
                     .background(isSaved ? KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle : KozmosColors.primitivesColorsBackground0)
@@ -66,7 +65,7 @@ public struct KozmosSaveLocationCard: View {
                     // hit only the glyph and SwiftUI's touch tolerance around it. The frame
                     // grows with the glyph at the largest text sizes.
                     Button(action: onEditNote) {
-                        Image(systemName: "pencil")
+                        KozmosPartMark(part: "Edit03", size: 16, growsWith: .body)
                             .foregroundColor(KozmosColors.primitivesColorsForeground400)
                             .frame(minWidth: 44, minHeight: 44)
                             .contentShape(Rectangle())
@@ -76,18 +75,20 @@ public struct KozmosSaveLocationCard: View {
                 }
             }
 
-            HStack(spacing: KozmosDimensions.primitivesLayoutSpacing150) {
+            KozmosSharedRowLayout(spacing: KozmosDimensions.primitivesLayoutSpacing150) {
                 KozmosButton(isSaved ? "Remove Location" : "Save Location", variant: isSaved ? .outline : .default,
-                             fillsWidth: true, leadingIconName: "marker-pin-01") {
+                             fillsWidth: true) {
                     trackEvent(KozmosAnalyticsEvent(eventName: "save_toggled", component: "SaveLocationCard", properties: ["isSaved": String(!isSaved)]))
                     onSaveToggle?()
                 }
+                .leadingMark("marker-pin-01", size: 16)
 
                 if isSaved, let onRouteToLocation {
-                    KozmosButton("Guide Me", emotion: .success, fillsWidth: true, leadingIconName: "navigation-pointer-01") {
+                    KozmosButton("Guide Me", emotion: .success, fillsWidth: true) {
                         trackEvent(KozmosAnalyticsEvent(eventName: "route_requested", component: "SaveLocationCard"))
                         onRouteToLocation()
                     }
+                    .leadingMark("navigation-pointer-01", size: 16)
                 }
             }
         }
@@ -98,5 +99,43 @@ public struct KozmosSaveLocationCard: View {
         // near-black hairline at 8 % until 2026-09-22.
         .kozmosSurface(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusPanel, style: .continuous), style: surface)
         .kozmosElevation(KozmosShadows.semanticsElevationOverlay)
+    }
+}
+
+/// Each view as wide as it needs to be on one line, sharing what is left of
+/// the row equally; where they do not fit they stack, each the full width.
+private struct KozmosSharedRowLayout: Layout {
+    let spacing: CGFloat
+
+    /// The widths side by side, or nil where they do not fit.
+    private func widths(_ room: CGFloat?, _ subviews: Subviews) -> [CGFloat]? {
+        let own = subviews.map { $0.sizeThatFits(.unspecified).width }
+        guard let room, !own.isEmpty else { return own }
+        let left = room - own.reduce(0, +) - spacing * CGFloat(own.count - 1)
+        return left < 0 ? nil : own.map { $0 + left / CGFloat(own.count) }
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let gaps = spacing * CGFloat(max(subviews.count - 1, 0))
+        if let widths = widths(proposal.width, subviews) {
+            let heights = zip(subviews, widths).map { $0.sizeThatFits(.init(width: $1, height: nil)).height }
+            return CGSize(width: widths.reduce(gaps, +), height: heights.max() ?? 0)
+        }
+        let heights = subviews.map { $0.sizeThatFits(.init(width: proposal.width, height: nil)).height }
+        return CGSize(width: proposal.width ?? 0, height: heights.reduce(gaps, +))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var at = bounds.origin
+        let beside = widths(bounds.width, subviews)
+        for (index, view) in subviews.enumerated() {
+            if let beside {
+                view.place(at: CGPoint(x: at.x, y: bounds.midY), anchor: .leading, proposal: .init(width: beside[index], height: nil))
+                at.x += beside[index] + spacing
+            } else {
+                view.place(at: at, proposal: .init(width: bounds.width, height: nil))
+                at.y += view.sizeThatFits(.init(width: bounds.width, height: nil)).height + spacing
+            }
+        }
     }
 }

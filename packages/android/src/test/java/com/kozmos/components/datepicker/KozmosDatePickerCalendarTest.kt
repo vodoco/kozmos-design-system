@@ -80,13 +80,14 @@ class KozmosDatePickerCalendarTest {
             frames(4)
             val window = checkNotNull(panel()) { "the field opened no panel" }
             val tree = readSemanticsOf(window)
-            assertTrue("a pane named by the field", tree.unmerged.any { it.paneTitle == "Visit date" })
+            // The panel, not its window, which has room round it for its shadow.
+            val pane = checkNotNull(tree.unmerged.firstOrNull { it.paneTitle == "Visit date" }) { "no pane named by the field" }
             assertEquals(true, tree.day(25).selected)
             assertTrue("the keyboard is on the calendar", tree.unmerged.any { it.focused == true })
             val at = IntArray(2).also(window::getLocationOnScreen)
             val page = IntArray(2).also(view::getLocationOnScreen)
-            assertEquals("under the field, 6 below it", 6f, (at[1] - page[1] - field.bounds.bottom) / density, 1f)
-            assertEquals("at its start", 0f, (at[0] - page[0] - field.bounds.left) / density, 1f)
+            assertEquals("under the field, 6 below it", 6f, (at[1] + pane.bounds.top - page[1] - field.bounds.bottom) / density, 1f)
+            assertEquals("at its start", 0f, (at[0] + pane.bounds.left - page[0] - field.bounds.left) / density, 1f)
         }
     }
 

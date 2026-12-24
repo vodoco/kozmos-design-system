@@ -78,7 +78,7 @@ struct KozmosNavigationItemConnect: FigmaConnect {
                 disabled: self.state == .disabled,
                 focusVisible: self.focusVisible
             ) {
-                Image(systemName: "house")
+                KozmosIcon("home-line")
             }
         case .badge:
             KozmosNavigationItem(
@@ -90,7 +90,7 @@ struct KozmosNavigationItemConnect: FigmaConnect {
                 disabled: self.state == .disabled,
                 focusVisible: self.focusVisible,
                 icon: {
-                    Image(systemName: "house")
+                    KozmosIcon("home-line")
                 },
                 badge: {
                     Text("3")
@@ -106,10 +106,10 @@ struct KozmosNavigationItemConnect: FigmaConnect {
                 disabled: self.state == .disabled,
                 focusVisible: self.focusVisible,
                 icon: {
-                    Image(systemName: "gearshape")
+                    KozmosIcon("settings-01")
                 },
                 trailing: {
-                    Image(systemName: "chevron.right")
+                    KozmosIcon("chevron-right", size: .sm)
                 }
             )
         case .iconLabel:
@@ -123,7 +123,7 @@ struct KozmosNavigationItemConnect: FigmaConnect {
                 disabled: self.state == .disabled,
                 focusVisible: self.focusVisible
             ) {
-                Image(systemName: "house")
+                KozmosIcon("home-line")
             }
         }
     }

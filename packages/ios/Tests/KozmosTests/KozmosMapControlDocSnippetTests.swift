@@ -17,7 +17,8 @@ final class KozmosMapControlDocSnippetTests: XCTestCase {
             )
             XCTAssertGreaterThan(try DrawnPixels.draw(controls).size.height, 48, "\(state)")
         }
-        XCTAssertGreaterThan(try DrawnPixels.draw(WayfindingControls(stepFree: .constant(true))).size.height, 48)
+        // The step-free toggle alone: no zoom is given, and none is drawn.
+        XCTAssertEqual(try DrawnPixels.draw(WayfindingControls(stepFree: .constant(true))).size.height, 48, accuracy: 0.5)
         XCTAssertEqual(try DrawnPixels.draw(LayersToggle(showsLayers: .constant(false))).size.height, 48, accuracy: 0.5)
     }
 }

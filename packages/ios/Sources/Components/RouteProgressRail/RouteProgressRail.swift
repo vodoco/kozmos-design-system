@@ -229,7 +229,7 @@ public struct KozmosRouteProgressRail: View {
                     .offset(x: max(width - dot, 0))
                 ForEach(Self.visibleWaypoints(waypoints, width: width, progress: progress == nil ? nil : clamped)) { point in
                     Circle().fill(KozmosColors.primitivesColorsBackground300)
-                        .overlay(Circle().stroke(KozmosColors.primitivesColorsBackground400, lineWidth: 1))
+                        .overlay(Circle().strokeBorder(KozmosColors.primitivesColorsBackground400, lineWidth: 1))
                         .frame(width: 24, height: 24)
                         .overlay(KozmosDirectionGlyph(type: point.type, size: 14)
                             .foregroundColor(KozmosInk.default))
@@ -239,7 +239,7 @@ public struct KozmosRouteProgressRail: View {
                     .fill(KozmosColors.primitivesColorsTheme600)
                     .frame(width: disc, height: disc)
                     .overlay(
-                        KozmosDirectionGlyph(type: type, size: min(15, disc * 0.47))
+                        KozmosDirectionGlyph(type: type, size: disc * 16 / Self.disc)
                             .foregroundColor(KozmosColors.primitivesColorsBackground0)
                     )
                     .offset(x: Self.discLeading(progress: clamped, width: width))

@@ -1,7 +1,5 @@
 package com.kozmos.components.pageheader
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import com.figma.code.connect.Figma
@@ -11,6 +9,7 @@ import com.figma.code.connect.FigmaType
 import com.kozmos.components.KozmosEmotion
 import com.kozmos.components.breadcrumb.KozmosBreadcrumb
 import com.kozmos.components.button.KozmosButton
+import com.kozmos.components.icon.kozmosIconVector
 import com.kozmos.components.iconbutton.KozmosIconButton
 import com.kozmos.components.tag.KozmosTag
 
@@ -74,7 +73,7 @@ class KozmosPageHeaderConnect {
                 null
             },
             info = if (showInfo) {
-                { KozmosIconButton(icon = Icons.Outlined.Info, onClick = {}, contentDescription = "About this page") }
+                { KozmosIconButton(icon = kozmosIconVector("info-circle"), onClick = {}, contentDescription = "About this page") }
             } else {
                 null
             },

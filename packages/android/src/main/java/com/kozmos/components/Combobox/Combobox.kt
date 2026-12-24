@@ -21,8 +21,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -384,10 +382,10 @@ fun KozmosCombobox(
                 )
             ) {
                 Icon(
-                    imageVector = Icons.Default.KeyboardArrowDown,
+                    imageVector = KozmosPointrIcons.ChevronDown,
                     contentDescription = if (isExpanded) controlLabels.close else controlLabels.open,
                     modifier = Modifier
-                        .size(20.dp)
+                        .size(16.dp)
                         .rotate(if (isExpanded) 180f else 0f)
                 )
             }
@@ -402,7 +400,7 @@ fun KozmosCombobox(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(KozmosThemeTokens.primitivesColorsBackground0, fieldShape)
-                        .border(1.dp, KozmosThemeTokens.semanticsBorderInput, fieldShape)
+                        .border(1.dp, KozmosThemeTokens.semanticsBorderSubtle, fieldShape)
                         .padding(KozmosDimensions.primitivesLayoutSpacing150)
                 )
             } else {

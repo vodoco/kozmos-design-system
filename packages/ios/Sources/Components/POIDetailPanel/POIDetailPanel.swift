@@ -63,7 +63,8 @@ public struct KozmosPOIActionState: Sendable, Hashable {
 /// points wide — its first row keeps the grabber's clearance
 /// (`kozmosPanelClearanceTop`) too, 20 and 16 (decision 51). The panel and
 /// inline presentations draw their own bordered card and keep their padding
-/// inside it.
+/// inside it. Those two are as tall as what they hold, up to the room they are
+/// given, and scroll past it.
 ///
 /// While Go waits after a tap, the SDK finding a position and then the
 /// route, Go says so on its second line (decision 248): set Go's state to
@@ -188,16 +189,6 @@ public struct KozmosPOIDetailPanel: View {
         poi.actions.filter { $0 != .favourite && $0 != .bookmark }
     }
 
-    private static func systemImage(for action: KozmosPOIAction) -> String {
-        switch action {
-        case .navigate: return "location"
-        case .favourite: return "heart"
-        case .bookmark: return "bookmark"
-        case .share: return "square.and.arrow.up"
-        case .order: return "bag"
-        }
-    }
-
     public var body: some View {
         // Yields to the shell's sheet: scrolls only at its largest detent, and
         // hands a downward drag back to the sheet once at its top.
@@ -273,6 +264,11 @@ public struct KozmosPOIDetailPanel: View {
             }
             .padding(.bottom, hasBody ? 0 : bottomPadding - lastRowPadding)
         }
+        // A card that draws its own surface ends at its last row, up to the
+        // room it gets, and scrolls past that; in a sheet, the sheet decides.
+        .transformEnvironment(\.kozmosPanelFitsContent) { fits in
+            if presentation != .sheet { fits = true }
+        }
         // Reset scroll/disclosure state only when selecting a different place.
         .id(poi.id)
         // What the card holds is on the panel's surface in the sheet
@@ -284,7 +280,7 @@ public struct KozmosPOIDetailPanel: View {
         // sheet's, as the browse panel does, with no border and no card.
         .background(presentation == .sheet ? Color.clear : KozmosColors.primitivesColorsBackground0)
         .clipShape(panelShape)
-        .overlay(panelShape.stroke(presentation == .sheet ? Color.clear : KozmosColors.semanticsBorderSubtle, lineWidth: 1))
+        .overlay(panelShape.strokeBorder(presentation == .sheet ? Color.clear : KozmosColors.semanticsBorderSubtle, lineWidth: 1))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(poi.name)
     }
@@ -439,7 +435,7 @@ public struct KozmosPOIDetailPanel: View {
         HStack(spacing: 6) {
             ForEach(quickActions, id: \.self) { action in
                 POIDetailActionButton(label: actionLabels[action] ?? action.rawValue,
-                                     systemImage: Self.systemImage(for: action), iconOnly: true,
+                                     iconName: action == .bookmark ? "bookmark" : "heart", iconSize: .md, iconGrows: true, iconOnly: true,
                                      loadingLabel: loadingLabel,
                                      state: actionStates[action] ?? .init()) { onAction(action, poi.id) }
                     .modifier(POIDetailWaitAnnouncer(focus: $focusedAction, action: .core(action),
@@ -448,7 +444,7 @@ public struct KozmosPOIDetailPanel: View {
             }
             if let onClose {
                 // Pointr's x-close at 20, as the web's (decision 253).
-                POIDetailActionButton(label: closeLabel, systemImage: nil, iconName: "x-close", iconSize: .md,
+                POIDetailActionButton(label: closeLabel, iconName: "x-close", iconSize: .md,
                                       iconOnly: true, action: onClose)
                     .accessibilityIdentifier("poi-close")
             }
@@ -469,7 +465,6 @@ public struct KozmosPOIDetailPanel: View {
                 ForEach(stripActions, id: \.self) { action in
                     POIDetailActionButton(
                         label: actionLabels[action] ?? action.rawValue,
-                        systemImage: nil,
                         iconName: action == .navigate ? "navigation-pointer-01" : nil,
                         estimate: action == .navigate ? details.travelEstimate.map {
                             [$0.durationLabel, $0.distanceLabel].compactMap { $0 }.joined(separator: " · ")
@@ -484,7 +479,7 @@ public struct KozmosPOIDetailPanel: View {
                     .accessibilityIdentifier("poi-action-\(action.rawValue)")
                 }
                 ForEach(details.supplementaryActions) { item in
-                    POIDetailActionButton(label: item.label, systemImage: nil,
+                    POIDetailActionButton(label: item.label,
                                          loadingLabel: loadingLabel,
                                          state: supplementaryActionStates[item.action] ?? .init(disabled: onSupplementaryAction == nil)) {
                         onSupplementaryAction?(item.action, poi.id)
@@ -497,7 +492,7 @@ public struct KozmosPOIDetailPanel: View {
                 // The product's own, last, with their own words and icons.
                 ForEach(details.hostActions) { item in
                     let state = hostActionStates[item.id] ?? .init()
-                    POIDetailActionButton(label: item.label, systemImage: nil,
+                    POIDetailActionButton(label: item.label,
                                          iconName: item.iconName.flatMap { KozmosIcon.drawsArtwork(for: $0) ? $0 : nil },
                                          loadingLabel: loadingLabel,
                                          state: KozmosPOIActionState(
@@ -541,10 +536,14 @@ public struct KozmosPOIDetailPanel: View {
 
 struct POIDetailActionButton: View {
     let label: String
-    let systemImage: String?
+    /// A name `KozmosIcon` draws, or none.
     var iconName: String? = nil
-    /// The size `iconName` is drawn at: 24, and the close's 20, as the web's.
+    /// The size `iconName` is drawn at: 24, and 20 for the header's favourite,
+    /// bookmark and close, as the web's.
     var iconSize: KozmosIconSize = .lg
+    /// The favourite and the bookmark grow with the text size, and their button
+    /// with them; the close keeps its size (decision 253).
+    var iconGrows = false
     var estimate: String? = nil
     /// Said after the estimate, not drawn in the button: what it includes
     /// (GAP-047), drawn under the strip.
@@ -607,12 +606,7 @@ struct POIDetailActionButton: View {
                     KozmosSpinner(size: .sm, color: foreground)
                         .accessibilityHidden(true)
                 } else if let iconName {
-                    KozmosIcon(iconName, size: iconSize)
-                        .environment(\.kozmosIconHostInk, foreground)
-                } else if let systemImage {
-                    Image(systemName: systemImage)
-                        .font(primary ? .title3 : .body)
-                        .accessibilityHidden(true)
+                    KozmosPartMark(iconName, size: iconSize.pointSize, growsWith: iconGrows ? .body : nil)
                 }
                 if !iconOnly {
                     VStack(alignment: .leading, spacing: 2) {
@@ -773,7 +767,9 @@ struct KozmosPanelShape: InsettableShape {
 
     func path(in outer: CGRect) -> Path {
         let rect = outer.insetBy(dx: insetAmount, dy: insetAmount)
-        let r = min(radius, min(rect.width, rect.height) / 2)
+        // An inset outline keeps the corners' centres, so its line is as thick
+        // round them as down the sides.
+        let r = max(0, min(radius - insetAmount, min(rect.width, rect.height) / 2))
         let bottomR = roundsBottom ? r : 0
 
         var path = Path()
@@ -828,9 +824,12 @@ struct KozmosPanelShape: InsettableShape {
 /// clip when localized labels or Dynamic Type make them wide.
 struct FlowLayout: Layout {
     var spacing: CGFloat
+    /// Between two rows; `spacing` unless given.
+    var lineSpacing: CGFloat
 
-    init(spacing: CGFloat = 8) {
+    init(spacing: CGFloat = 8, lineSpacing: CGFloat? = nil) {
         self.spacing = spacing
+        self.lineSpacing = lineSpacing ?? spacing
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
@@ -838,7 +837,7 @@ struct FlowLayout: Layout {
         let rows = layoutRows(maxWidth: maxWidth, subviews: subviews)
         let height = rows.reduce(into: CGFloat.zero) { total, row in
             total += row.height
-        } + spacing * CGFloat(max(rows.count - 1, 0))
+        } + lineSpacing * CGFloat(max(rows.count - 1, 0))
         let width = rows.map(\.width).max() ?? 0
         return CGSize(width: min(width, maxWidth), height: height)
     }
@@ -857,7 +856,7 @@ struct FlowLayout: Layout {
                 )
                 x += size.width + spacing
             }
-            y += row.height + spacing
+            y += row.height + lineSpacing
         }
     }
 

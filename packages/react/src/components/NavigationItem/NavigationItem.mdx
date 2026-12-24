@@ -49,16 +49,14 @@ label: "Explore",
 placement: .side,
 selected: true
 ) {
-Image(systemName: "magnifyingglass")
+KozmosIcon("search-md")
 }
 `}
     kotlin={`
 package com.kozmos.components.navigationitem
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import com.kozmos.components.icon.KozmosIcon
 
 @Composable
 fun NavigationItemExample() {
@@ -66,7 +64,7 @@ KozmosNavigationItem(
 label = "Explore",
 placement = KozmosNavigationItemPlacement.Side,
 selected = true,
-icon = { Icon(Icons.Default.Search, contentDescription = null) }
+icon = { KozmosIcon("search-md") }
 )
 }
 `}

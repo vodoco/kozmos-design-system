@@ -63,8 +63,7 @@ final class KozmosFileUploadMarkTests: XCTestCase {
 
     /// upload-01 drawn alone at `size` in `ink`.
     @MainActor private func upload01(size: CGFloat, ink: Ink, in scheme: ColorScheme, page: Ink) throws -> Set<[Int]> {
-        let glyph = try XCTUnwrap(KozmosPointrIconPaths.part("Upload01").flatMap { KozmosPointrGlyph.outline($0.joined(separator: " ")) },
-                                  "Upload01 is not among the part glyphs")
+        let glyph = try XCTUnwrap(KozmosPointrGlyph.named("upload-01"), "upload-01 is not a name KozmosIcon draws")
         let colour = Color(.sRGB, red: Double(ink.r) / 255, green: Double(ink.g) / 255, blue: Double(ink.b) / 255)
         let drawn = try draw(glyph.stroke(style: KozmosPointrGlyph.style(size: size)).frame(width: size, height: size).foregroundColor(colour),
                              in: scheme)

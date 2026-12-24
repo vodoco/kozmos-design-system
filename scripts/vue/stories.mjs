@@ -36,9 +36,10 @@ import { installVueProbes } from "./in-page.mjs";
  *   ADAPTIVE_BROWSER=webkit|chromium ADAPTIVE_DEVICE=phone \
  *     node scripts/check-vue-<suite>.mjs
  *
- * VUE_PART=1/2 draws one part of the stories, as CI's desktop shards do for
- * the interaction suite. The register is held to every story first, whatever
- * the part. The other suites and phone mode refuse it (part.mjs says why).
+ * VUE_PART=1/2 draws one part of the stories, as CI's shards do for the
+ * interaction suite, on the desktop and on a phone. The register is held to
+ * every story first, whatever the part. The other suites refuse it (part.mjs
+ * says why).
  */
 const BUILD = "apps/docs/storybook-internal/vue";
 
@@ -83,9 +84,6 @@ export function device() {
   delete options.defaultBrowserType;
   return { name, options };
 }
-
-/** Whether the suites draw on a phone (ADAPTIVE_DEVICE=phone). */
-export const onPhone = () => device() !== null;
 
 /** The engine and, on a phone, the phone: what a suite's result names. */
 export function drawnOn() {
@@ -160,9 +158,9 @@ export async function storiesFor(suite) {
     console.error(error.message);
     process.exit(1);
   }
-  if (part && (onPhone() || !SPLIT_SUITES.includes(suite))) {
+  if (part && !SPLIT_SUITES.includes(suite)) {
     console.error(
-      `VUE_PART is for ${SPLIT_SUITES.join(" and ")} on the desktop: ${suite}${onPhone() ? " on a phone" : ""} also fails an allowance no story needs, so it reads every story`,
+      `VUE_PART is for ${SPLIT_SUITES.join(" and ")}: ${suite} also fails an allowance no story needs, so it reads every story`,
     );
     process.exit(1);
   }

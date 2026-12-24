@@ -9,7 +9,7 @@ import Kozmos
 // a chosen tile its check, and both a heavier edge: never colour alone.
 struct MapStyleChoice: View {
     @State private var style = "vector"
-    @State private var transition = "fade"
+    @State private var transition = "slide"
 
     var body: some View {
         VStack(spacing: 16) {
@@ -25,14 +25,14 @@ struct MapStyleChoice: View {
             }
             KozmosRadioGroup {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 3)) {
-                    KozmosRadioGroupItem(value: "fade", label: "Fade", variant: .tile, selection: $transition) {
-                        Image(systemName: "circle.lefthalf.filled")
-                    }
                     KozmosRadioGroupItem(value: "slide", label: "Slide", variant: .tile, selection: $transition) {
-                        Image(systemName: "arrow.right")
+                        KozmosIcon("arrow-right", size: .lg)
                     }
-                    KozmosRadioGroupItem(value: "zoom", label: "Zoom", variant: .tile, selection: $transition) {
-                        Image(systemName: "plus.magnifyingglass")
+                    KozmosRadioGroupItem(value: "follow", label: "Follow route", variant: .tile, selection: $transition) {
+                        KozmosIcon("route", size: .lg)
+                    }
+                    KozmosRadioGroupItem(value: "sparkle", label: "Sparkle", variant: .tile, selection: $transition) {
+                        KozmosIcon("stars-01", size: .lg)
                     }
                 }
             }

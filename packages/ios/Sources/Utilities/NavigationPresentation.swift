@@ -20,7 +20,7 @@ struct KozmosDestinationImage: View {
     var body: some View {
         AsyncImage(url: URL(string: source)) { phase in
             if let image = phase.image { image.resizable().scaledToFill() } else {
-                Image(systemName: "mappin").font(.system(size: 20))
+                KozmosPartMark("marker-pin-01", size: 20)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }

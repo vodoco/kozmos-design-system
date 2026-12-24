@@ -29,10 +29,9 @@ The surface is owned CSS (`kozmos-map-control`), so it holds in a host without
 `@scope`; a class passed in `className` still wins over it.
 
 SwiftUI and Compose draw no blur: the surface is opaque, so a blur behind it
-would not show, and the control looks the same without one. SwiftUI casts the
-same three shadows. Compose casts one 8dp elevation (`KozmosShadows.kt`),
-Material's key and ambient light, where the web casts three: Compose here has
-no layered shadow.
+would not show, and the control looks the same without one. Both cast the same
+three shadows, from the same tokens; on Android 8 (API 26 and 27) Compose casts
+one 8dp elevation instead.
 
 **In the dark theme it stays borderless** (decision 47): the surface is the
 page's own, `background/0`, and no edge is drawn round it, as in the light. The

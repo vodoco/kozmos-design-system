@@ -1,5 +1,6 @@
 package com.kozmos.components.aisearchbutton
 
+import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.motion.rememberKozmosAnimationsOn
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -14,8 +15,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -86,13 +85,14 @@ fun KozmosAISearchButton(
         Surface(
             modifier = Modifier.size(43.dp),
             shape = CircleShape,
-            color = KozmosThemeTokens.primitivesColorsBackground0
+            // Disabled, the disabled pair, as React's disc and mark.
+            color = if (enabled) KozmosThemeTokens.primitivesColorsBackground0 else KozmosThemeTokens.semanticsDisabledFill
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
-                    imageVector = Icons.Default.AutoAwesome,
+                    imageVector = KozmosPointrIcons.Stars01,
                     contentDescription = null,
-                    tint = KozmosThemeTokens.primitivesColorsTheme600,
+                    tint = if (enabled) KozmosThemeTokens.primitivesColorsTheme600 else KozmosThemeTokens.semanticsDisabledForeground,
                     modifier = Modifier.size(16.dp)
                 )
             }

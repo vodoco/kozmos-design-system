@@ -164,7 +164,7 @@ public struct KozmosTag: View {
         .cornerRadius(KozmosDimensions.primitivesLayoutSpacing150)
         .overlay(
             RoundedRectangle(cornerRadius: KozmosDimensions.primitivesLayoutSpacing150)
-                .stroke(resolvedEdge, lineWidth: variant == .outline ? 1 : 0)
+                .strokeBorder(resolvedEdge, lineWidth: variant == .outline ? 1 : 0)
         )
     }
 }

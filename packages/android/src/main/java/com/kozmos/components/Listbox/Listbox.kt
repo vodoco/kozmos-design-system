@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -31,6 +29,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.avatar.KozmosAvatar
 import com.kozmos.components.avatar.KozmosAvatarSize
+import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
@@ -126,6 +125,8 @@ fun KozmosListbox(
         }
         options.forEach { option ->
             val selected = selectedValues.contains(option.value)
+            // The list's own flag draws every row as a disabled option's.
+            val inert = !enabled || option.disabled
             val rowShape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
             Row(
                 modifier = Modifier
@@ -135,8 +136,8 @@ fun KozmosListbox(
                     // and below a line.
                     .heightIn(min = 44.dp)
                     .clip(rowShape)
-                    .background(listboxRowFill(selected, active = option.value == activeValue && !option.disabled))
-                    .selectable(selected = selected, enabled = enabled && !option.disabled) {
+                    .background(listboxRowFill(selected, active = option.value == activeValue && !inert))
+                    .selectable(selected = selected, enabled = !inert) {
                         val nextValues = if (multiple) {
                             if (selected) {
                                 selectedValues.filterNot { it == option.value }
@@ -171,7 +172,7 @@ fun KozmosListbox(
                         text = option.label,
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium,
-                        color = if (option.disabled) {
+                        color = if (inert) {
                             KozmosThemeTokens.primitivesColorsForeground500
                         } else {
                             KozmosInk.Default
@@ -184,7 +185,7 @@ fun KozmosListbox(
                         Text(
                             text = option.description,
                             style = MaterialTheme.typography.bodySmall,
-                            color = if (option.disabled) {
+                            color = if (inert) {
                                 KozmosThemeTokens.primitivesColorsForeground500
                             } else {
                                 KozmosThemeTokens.primitivesColorsForeground400
@@ -198,7 +199,7 @@ fun KozmosListbox(
                     Text(
                         text = option.trailing,
                         style = MaterialTheme.typography.bodySmall,
-                        color = if (option.disabled) {
+                        color = if (inert) {
                             KozmosThemeTokens.primitivesColorsForeground500
                         } else {
                             KozmosThemeTokens.primitivesColorsForeground400
@@ -209,11 +210,11 @@ fun KozmosListbox(
 
                 if (selected) {
                     Icon(
-                        imageVector = Icons.Default.Check,
+                        imageVector = KozmosPointrIcons.Check,
                         contentDescription = null,
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(16.dp),
                         // An icon on a surface: theme/600 (decision 59).
-                        tint = KozmosThemeTokens.primitivesColorsTheme600
+                        tint = if (inert) KozmosThemeTokens.primitivesColorsForeground500 else KozmosThemeTokens.primitivesColorsTheme600
                     )
                 }
             }

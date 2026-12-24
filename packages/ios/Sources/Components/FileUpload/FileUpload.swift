@@ -254,8 +254,7 @@ public struct KozmosFileUpload: View {
     /// "10 MB", one decimal under 10 of a unit past bytes.
     /// Pointr's `file-01`, as `@kozmos-ds/icons` exports it, `File01`.
     static let fileGlyph: KozmosPointrGlyph = {
-        guard let data = KozmosPointrIconPaths.part("File01"),
-              let glyph = KozmosPointrGlyph.outline(data.joined(separator: " ")) else {
+        guard let glyph = KozmosPointrGlyph.part("File01") else {
             preconditionFailure("File01 is generated into PointrIcons.generated.swift")
         }
         return glyph
@@ -265,9 +264,8 @@ public struct KozmosFileUpload: View {
     /// the drop area's mark at 28 and the button's at 16, as React's
     /// `FILE_UPLOAD_DROPZONE_ICON_CLASS` and `FILE_UPLOAD_BUTTON_ICON_CLASS`.
     static let uploadGlyph: KozmosPointrGlyph = {
-        guard let data = KozmosPointrIconPaths.part("Upload01"),
-              let glyph = KozmosPointrGlyph.outline(data.joined(separator: " ")) else {
-            preconditionFailure("Upload01 is generated into PointrIcons.generated.swift")
+        guard let glyph = KozmosPointrGlyph.named("upload-01") else {
+            preconditionFailure("upload-01 is generated into PointrIcons.generated.swift")
         }
         return glyph
     }()
@@ -505,7 +503,7 @@ public struct KozmosFileUpload: View {
                 // disabled outline wins over the status's.
                 .overlay(
                     RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                        .stroke(isEnabled ? statusEdge ?? .clear : .clear, lineWidth: 1)
+                        .strokeBorder(isEnabled ? statusEdge ?? .clear : .clear, lineWidth: 1)
                 )
                 .accessibilityLabel(Text(verbatim: triggerName))
                 .accessibilityHint(Text(verbatim: triggerHint))
@@ -595,7 +593,7 @@ public struct KozmosFileUpload: View {
         // In a status, edged in the status's colour, as React's preview row.
         .overlay(
             RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                .stroke(statusEdge ?? .clear, lineWidth: 1)
+                .strokeBorder(statusEdge ?? .clear, lineWidth: 1)
         )
     }
 }

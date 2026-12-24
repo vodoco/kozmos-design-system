@@ -96,7 +96,7 @@ struct PublishTargets: View {
             label: "Publish",
             mainAction: { publish("draft") },
             items: [
-                .action("Publish to staging", icon: Image(systemName: "arrow.down.circle"), action: { publish("staging") }),
+                .action("Publish to staging", icon: KozmosIcon.image("download-01"), action: { publish("staging") }),
                 .separator,
                 .action("Publish to production", disabled: true, action: {}),
             ]
@@ -107,12 +107,11 @@ struct PublishTargets: View {
 }
 `}
     kotlin={`
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Download
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.kozmos.components.icon.KozmosIcon
+import com.kozmos.components.icon.KozmosIconSize
 import com.kozmos.components.splitbutton.KozmosSplitButton
 import com.kozmos.components.splitbutton.KozmosSplitContextMenuItem
 import com.kozmos.components.splitbutton.KozmosSplitContextMenuSeparator
@@ -127,7 +126,7 @@ fun PublishTargets(publish: (String) -> Unit) {
         menuItems = listOf(
             KozmosSplitContextMenuItem(
                 label = "Publish to staging",
-                icon = { Icon(Icons.Default.Download, contentDescription = null) }
+                icon = { KozmosIcon("download-01", size = KozmosIconSize.Sm) }
             ) { publish("staging") },
             KozmosSplitContextMenuSeparator,
             KozmosSplitContextMenuItem(label = "Publish to production", enabled = false) {}

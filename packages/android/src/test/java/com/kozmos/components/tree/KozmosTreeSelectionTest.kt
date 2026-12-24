@@ -367,10 +367,10 @@ class KozmosTreeSelectionTest {
 
     /**
      * A page is the rows of the density's height that fit the list, less
-     * one, on every platform: 300 high, a default row is 32 (24 and 4 above
-     * and below), so 9 fit and a page is 8.
+     * one, on every platform: 300 high, a default row is 44, so 6 fit and a
+     * page is 5.
      */
-    @Test fun pageKeysMoveByAPageOfDefaultRows() = pages(KozmosTreeDensity.Default, page = 8)
+    @Test fun pageKeysMoveByAPageOfDefaultRows() = pages(KozmosTreeDensity.Default, page = 5)
 
     /** A compact row is 28 (24 and 2 above and below): 10 fit, a page is 9. */
     @Test fun pageKeysMoveByAPageOfCompactRows() = pages(KozmosTreeDensity.Compact, page = 9)

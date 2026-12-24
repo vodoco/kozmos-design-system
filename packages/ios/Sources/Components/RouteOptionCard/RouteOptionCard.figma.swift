@@ -35,7 +35,7 @@ struct KozmosRouteOptionCardConnect: FigmaConnect {
             ),
             onSelect: { _ in }
         ) {
-            Image(systemName: "figure.roll")
+            KozmosIcon("accessibility", size: .sm)
         }
     }
 }

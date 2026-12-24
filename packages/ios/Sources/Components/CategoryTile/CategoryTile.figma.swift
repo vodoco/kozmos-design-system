@@ -68,7 +68,7 @@ struct KozmosCategoryTileConnect: FigmaConnect {
             isDisabled: self.isDisabled,
             onSelect: { _ in }
         ) {
-            Image(systemName: "bus")
+            KozmosIcon("bus", size: .lg)
         }
     }
 }

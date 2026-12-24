@@ -30,8 +30,8 @@
  * <label> of it, the larger. A control in a sentence (WCAG's inline
  * exception) or under a compact density mark (compact is the desktop's
  * density, touch the phone's) is counted and not held; one TAP_TARGET_EXCEPTIONS
- * names is held to nothing, with its reason, and an exception no story
- * draws fails, so none outlives its part.
+ * names (scripts/vue/tap-targets.mjs) is held to nothing, with its reason,
+ * and an exception its story does not draw fails, so none outlives its part.
  *
  *   ADAPTIVE_BROWSER=chromium|firefox|webkit VUE_STORYBOOK_URL=… \
  *     node scripts/check-vue-interactions.mjs
@@ -53,6 +53,11 @@ import {
   openStory,
   storiesFor,
 } from "./vue/stories.mjs";
+import {
+  TAP_TARGET_EXCEPTIONS,
+  TAP_TARGET_PX,
+  unusedExceptions,
+} from "./vue/tap-targets.mjs";
 
 const SUITE = "interactions";
 
@@ -60,46 +65,6 @@ const SUITE = "interactions";
 const PHONE = device() !== null;
 const ENGINE = process.env.ADAPTIVE_BROWSER ?? "chromium";
 const CHROMIUM = ENGINE === "chromium" || ENGINE === "chrome";
-
-/** The least side of a tap target on a phone, in CSS px (WCAG 2.5.5, Apple's 44 pt). */
-const TAP_TARGET_PX = 44;
-
-/**
- * Controls drawn smaller than TAP_TARGET_PX on a phone that are not held to
- * it, each matched by a selector, with the reason. Any other control under
- * it fails; an exception no story draws fails too, so none outlives its
- * part. Only a control whose real target is 44 belongs here (the field that
- * takes its input's tap), or one the owner ruled smaller, with the ruling:
- * Kozmos holds a 44 target on touch for every control, its look unchanged,
- * and what does not yet is GAP-313's list, failing here until it is fixed.
- */
-const TAP_TARGET_EXCEPTIONS = [
-  {
-    selector: ".kozmos-tag-remove",
-    reason:
-      "Tag's remove is 44 wide and the Tag's own 22 tall on touch, by the owner's ruling of 1 Dec: a 44 square would reach 11 above and below the Tag, and a flush row of removable Tags in a scroller would scroll by it (#277's defect, check-direction-rules.mjs); React's TapTargets.spec.tsx holds the 44 × 22",
-  },
-  {
-    selector: ".kozmos-map-attribution-scroll li > a",
-    reason:
-      "MapAttribution's credit links keep their own box on touch, as React's do (owned-components.css, the rule that gives `.kozmos-map-attribution-scroll li > .kozmos-tap-target` no target): the credits are one line of small text whose links stand a few pixels apart, and a 44 target would lie over its neighbours and stretch the line's scroller past its line, so it scrolled up and down where no key reaches",
-  },
-  {
-    selector: ".kozmos-color-picker-target > select",
-    reason:
-      "ColorPicker's format and palette <select>s open from their own 36 on touch, as React's do, kept by decision 288 (21 Dec; GAP-523, and GAP-525 rebuilds them on Kozmos's Select): they stand over their label's 44 target, a press on whose rest focuses them, and a <select> cannot take more and draw as it did, since it draws the box it is; React's TapTargets.spec.tsx pins the 36",
-  },
-  {
-    selector: ".kozmos-color-picker-target > .kozmos-color-picker-range",
-    reason:
-      "ColorPicker's hue and opacity sliders move from their own 20 on touch, as React's do, kept by decision 288 (21 Dec; GAP-523, and GAP-525 rebuilds them on Kozmos's Slider): they stand over their label's 44 target, a press on whose rest focuses them, and padding round a range changes how Firefox draws its thumb, by 1 level over 26 to 51 px (round 7, 21 Dec); React's TapTargets.spec.tsx pins the 20",
-  },
-  {
-    selector: ".kozmos-multiselect-input",
-    reason:
-      "MultiSelect's and ChipInput's input is the field less its padding (32 of touch's 44, the theme suite's allowance), and the field is its target: a press anywhere on the 44-tall field focuses the input (MultiSelect.ts and ChipInput.ts, the field's onClick)",
-  },
-];
 
 /** The story's drawn controls of a role, in document order. */
 const controls = (page, selector) =>
@@ -7305,9 +7270,9 @@ const failures = [];
 let scans = 0;
 let interactions = 0;
 const held = { targets: 0, inline: 0, compact: 0 };
-const excepted = new Map(
-  TAP_TARGET_EXCEPTIONS.map((exception) => [exception, 0]),
-);
+/** By an exception's selector, the stories that drew it and how many targets. */
+const excepted = new Map();
+const exceptedCounts = new Map();
 
 /**
  * Holds the tap targets a story drew (`targets`) to TAP_TARGET_PX: each
@@ -7319,8 +7284,11 @@ function holdTargets(id) {
     const exception = TAP_TARGET_EXCEPTIONS.find(({ selector }) =>
       target.matches.includes(selector),
     );
-    if (exception) excepted.set(exception, excepted.get(exception) + 1);
-    else if (target.inline) held.inline++;
+    if (exception) {
+      const { selector } = exception;
+      excepted.set(selector, (excepted.get(selector) ?? new Set()).add(id));
+      exceptedCounts.set(selector, (exceptedCounts.get(selector) ?? 0) + 1);
+    } else if (target.inline) held.inline++;
     else if (target.density === "compact") held.compact++;
     else if (Math.min(target.width, target.height) < TAP_TARGET_PX - 0.5)
       failures.push(
@@ -7409,15 +7377,12 @@ console.log(
   `${interactions} interaction(s) run and ${scans} axe scan(s) clean, over ${ids.length} stories light and dark`,
 );
 if (PHONE) {
-  for (const [exception, count] of excepted)
-    if (count)
+  for (const { selector, reason } of TAP_TARGET_EXCEPTIONS)
+    if (exceptedCounts.has(selector))
       console.log(
-        `${count} tap target(s) under ${TAP_TARGET_PX} allowed by an exception (${exception.selector}): ${exception.reason}`,
+        `${exceptedCounts.get(selector)} tap target(s) under ${TAP_TARGET_PX} allowed by an exception (${selector}): ${reason}`,
       );
-    else
-      failures.push(
-        `no story drew ${exception.selector}: remove its exception from TAP_TARGET_EXCEPTIONS`,
-      );
+  failures.push(...unusedExceptions(ids, excepted));
   console.log(
     `${held.targets} tap target(s) at least ${TAP_TARGET_PX}×${TAP_TARGET_PX}; ${held.inline} in a sentence (WCAG 2.5.5's inline exception) and ${held.compact} under a compact mark, not held`,
   );

@@ -3,7 +3,7 @@ package com.kozmos.components.iconbutton
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.FilledIconButton
+import androidx.compose.material.ripple.rememberRipple
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -17,17 +17,16 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
+import com.kozmos.components.KozmosClickableSurface
 import com.kozmos.components.KozmosFillStates
 import com.kozmos.components.KozmosFillSurface
 import com.kozmos.components.spinner.KozmosSpinner
@@ -36,12 +35,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.KozmosSurfaceDefaults
 import com.kozmos.components.surface.KozmosSurfaceStyle
 import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.tokens.kozmosTextStyle
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.unit.Dp
 
@@ -179,7 +178,9 @@ fun KozmosIconButton(
                     contentColor = KozmosThemeTokens.componentsSecondaryButtonsThemedButtonForegroundContentIdle,
                     disabledContentColor = if (disabled) disabledInk else themedInk
                 ),
-                border = if (disabled) BorderStroke(1.dp, disabledInk) else IconButtonDefaults.outlinedIconButtonBorder(enabled = true),
+                // The glyph's ink, as React's: Material's own takes the
+                // content colour round the button.
+                border = BorderStroke(1.dp, if (disabled) disabledInk else themedInk),
                 content = content
             )
         }
@@ -224,22 +225,23 @@ fun KozmosIconButton(
                 }
             } else {
                 // The glass variant is the glass surface, composed from the
-                // token, and keeps Material's ripple.
-                val glass = KozmosSurfaceDefaults.tint(KozmosSurfaceStyle.Glass)
-                val ink = KozmosInk.Default
-                FilledIconButton(
+                // token, and keeps Material's ripple. Drawn on Kozmos's own
+                // surface so its line is on the 44 circle: on the modifier of
+                // Material's button it ran round the 48 touch target.
+                KozmosClickableSurface(
                     onClick = onClick,
-                    modifier = rootModifier.border(KozmosSurfaceDefaults.border(KozmosSurfaceStyle.Glass), CircleShape),
+                    modifier = rootModifier,
                     enabled = enabled && !isLoading,
+                    shape = CircleShape,
+                    color = KozmosSurfaceDefaults.tint(KozmosSurfaceStyle.Glass),
+                    contentColor = if (disabled) disabledInk else KozmosInk.Default,
                     interactionSource = source,
-                    colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = glass,
-                        contentColor = ink,
-                        disabledContainerColor = glass,
-                        disabledContentColor = if (disabled) disabledInk else ink
-                    ),
-                    content = content
-                )
+                    indication = rememberRipple(),
+                    focusRing = false,
+                    border = KozmosSurfaceDefaults.border(KozmosSurfaceStyle.Glass)
+                ) {
+                    Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) { content() }
+                }
             }
         }
     }
@@ -262,9 +264,7 @@ private fun Modifier.iconButtonCounter(count: Int, disabled: Boolean): Modifier 
         else KozmosThemeTokens.componentsPrimaryButtonsThemedButtonBackgroundIdle
     val ink = if (disabled) KozmosThemeTokens.semanticsDisabledFill
         else KozmosThemeTokens.componentsPrimaryButtonsThemedButtonForegroundContentIdle
-    val style = LocalTextStyle.current.merge(
-        TextStyle(fontSize = 11.sp, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum")
-    )
+    val style = kozmosTextStyle(11.sp).copy(fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum")
     val number = remember(count, style) {
         measurer.measure(text = count.toString(), style = style, maxLines = 1, softWrap = false)
     }

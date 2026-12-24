@@ -7,8 +7,8 @@ struct KozmosDirectionGlyph: View {
     var body: some View {
         Group {
             switch type.mark {
-            case .symbol(let name):
-                Image(systemName: name).font(.system(size: size, weight: .semibold))
+            case .named(let name):
+                KozmosPartMark(name, size: size)
             case .wayfinding(let kind):
                 // Solid artwork, filled in the tint at any size.
                 KozmosPointrGlyph.wayfinding(kind).map { $0.painted(size: size).frame(width: size, height: size) }

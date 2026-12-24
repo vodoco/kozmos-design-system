@@ -6,8 +6,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -46,6 +44,7 @@ internal object KozmosMapInfoLayout {
     fun isWide(width: Float) = width >= 720f + panelWidth
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun KozmosMapInfoPanel(content: KozmosMapInfoContent, onClose: () -> Unit, modifier: Modifier = Modifier, brand: (@Composable () -> Unit)? = null, closeLabel: String = "Close information", faqLabel: String = "Frequently asked questions", copyrightLabel: String = "Copyright", expandedFAQ: String? = null, onExpandedFAQChange: ((String?) -> Unit)? = null) {
     var localFAQ by remember { mutableStateOf<String?>(null) }
@@ -64,7 +63,7 @@ fun KozmosMapInfoPanel(content: KozmosMapInfoContent, onClose: () -> Unit, modif
         }
         content.introduction?.takeIf { it.isNotEmpty() }?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = KozmosThemeTokens.primitivesColorsForeground400) }
         if (content.faqs.isNotEmpty()) {
-            Text(faqLabel, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+            Text(faqLabel, style = MaterialTheme.typography.bodyMedium, color = KozmosInk.Default, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
             KozmosAccordion {
                 content.faqs.forEach { faq ->
                     key(faq.id) {
@@ -76,7 +75,7 @@ fun KozmosMapInfoPanel(content: KozmosMapInfoContent, onClose: () -> Unit, modif
                                     onClick { selectFAQ(if (selectedFAQ == faq.id) null else faq.id); true }
                                     if (selectedFAQ == faq.id) collapse { selectFAQ(null); true } else expand { selectFAQ(faq.id); true }
                                 })
-                            KozmosAccordionContent(value = faq.id, selectedValue = selectedFAQ) { Text(faq.answer, style = MaterialTheme.typography.bodyMedium) }
+                            KozmosAccordionContent(value = faq.id, selectedValue = selectedFAQ) { Text(faq.answer, style = MaterialTheme.typography.bodyMedium, color = KozmosThemeTokens.primitivesColorsForeground400) }
                         }
                     }
                 }
@@ -86,10 +85,16 @@ fun KozmosMapInfoPanel(content: KozmosMapInfoContent, onClose: () -> Unit, modif
             Spacer(Modifier.height(KozmosDimensions.primitivesLayoutSpacing400).weight(1f))
             Column(verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)) {
                 if (content.credits.isNotEmpty()) {
-                    Text(copyrightLabel, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+                    Text(copyrightLabel, style = MaterialTheme.typography.bodyMedium, color = KozmosInk.Default, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
                     content.credits.forEach { InfoEntry(it) }
                 }
-                content.links.forEach { InfoEntry(it) }
+                if (content.links.isNotEmpty()) {
+                    // Side by side, wrapping, as the web's.
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing200),
+                        verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)
+                    ) { content.links.forEach { InfoEntry(it) } }
+                }
                 content.versions.forEach { Text("${it.label}: ${it.value}", style = MaterialTheme.typography.bodySmall, color = KozmosThemeTokens.primitivesColorsForeground400) }
             }
         }
@@ -99,6 +104,8 @@ fun KozmosMapInfoPanel(content: KozmosMapInfoContent, onClose: () -> Unit, modif
     val uriHandler = LocalUriHandler.current
     val destination = entry.destination
     Text(entry.label, style = MaterialTheme.typography.bodyMedium, color = if (destination == null) KozmosInk.Default else KozmosThemeTokens.primitivesColorsTheme600,
+        // A link's weight, KozmosLink's own.
+        fontWeight = if (destination == null) null else FontWeight.Medium,
         textDecoration = if (destination == null) null else TextDecoration.Underline,
         modifier = if (destination == null) Modifier else Modifier.clickable { uriHandler.openUri(destination) })
 }
@@ -125,7 +132,7 @@ fun KozmosMapInfo(isOpen: Boolean, onOpenChange: (Boolean) -> Unit, content: Koz
         Row(Modifier.fillMaxSize()) {
             Box(Modifier.weight(1f).fillMaxHeight()) {
                 map()
-                if (available && !shown) KozmosMapControlButton(label = triggerLabel, onClick = { onOpenChange(true) }, icon = { Icon(Icons.Outlined.Info, null) }, modifier = Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.End)).padding(KozmosDimensions.primitivesLayoutSpacing200).focusRequester(triggerFocus))
+                if (available && !shown) KozmosMapControlButton(label = triggerLabel, onClick = { onOpenChange(true) }, icon = { Icon(KozmosPointrIcons.InfoCircle, null) }, modifier = Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.End)).padding(KozmosDimensions.primitivesLayoutSpacing200).focusRequester(triggerFocus))
             }
             if (shown && wide) Box(Modifier.width(KozmosMapInfoLayout.panelWidth.dp).fillMaxHeight().semantics { paneTitle = content.title }) { panel() }
         }

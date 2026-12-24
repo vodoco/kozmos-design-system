@@ -118,9 +118,8 @@ public struct KozmosSearch: View {
 
     private var field: some View {
         HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
-            Image(systemName: "magnifyingglass")
+            KozmosPartMark("search-md", size: 16, growsWith: .body, upTo: KozmosPartMark.boxLimit)
                 .foregroundColor(KozmosColors.primitivesColorsForeground400)
-                .accessibilityHidden(true)
 
             if drawsReadOnly {
                 KozmosReadOnlyValue(
@@ -175,7 +174,7 @@ public struct KozmosSearch: View {
         .cornerRadius(KozmosDimensions.semanticsRadiusControl)
         .overlay(
             RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                .stroke(edgeColor, lineWidth: 1)
+                .strokeBorder(edgeColor, lineWidth: 1)
         )
     }
 

@@ -182,14 +182,17 @@ public struct KozmosMapAttribution: View {
     /// The halo is painted, not extra Text views: SwiftUI's scroll accessibility
     /// bridge can expose background Text copies even when their group is hidden.
     private func creditText(_ label: String, linked: Bool) -> some View {
-        let text = Text(verbatim: label).underline(linked)
+        // Medium where it is a link, as every link is. Set here, so the halo
+        // is drawn from the same letters.
+        let font = linked ? KozmosTypography.caption2.weight(.medium) : KozmosTypography.caption2
+        let text = Text(verbatim: label).font(font).underline(linked)
         let width = KozmosDimensions.semanticsMapAttributionHaloWidth
         return text
             .foregroundColor(appearance == .map ? KozmosColors.semanticsMapAttributionText : KozmosColors.primitivesColorsForeground300)
             .background {
                 if appearance == .map {
                     Canvas { context, size in
-                        let glyphs = context.resolve(text.font(KozmosTypography.caption2)
+                        let glyphs = context.resolve(text
                             .foregroundColor(KozmosColors.semanticsMapAttributionHalo))
                         for index in 0..<8 {
                             context.draw(glyphs, at: CGPoint(

@@ -136,14 +136,13 @@ public struct KozmosPOIMediaGallery: View {
 
             if media.count > 1 {
                 HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
-                    // Backward and forward, not left and right: the symbols
-                    // mirror with the reading direction, as the strip does.
-                    KozmosIconButton(iconName: "chevron.backward", variant: .outline, isDisabled: currentIndex == 0) {
+                    // Turned round right to left, as the strip runs.
+                    KozmosIconButton(mark: KozmosPartMark("chevron-left", size: 20, mirrored: true), variant: .outline, isDisabled: currentIndex == 0) {
                         select(currentIndex - 1, proxy, native: false)
                     }
                     .accessibilityLabel(previousLabel)
 
-                    KozmosIconButton(iconName: "chevron.forward", variant: .outline,
+                    KozmosIconButton(mark: KozmosPartMark("chevron-right", size: 20, mirrored: true), variant: .outline,
                                      isDisabled: currentIndex == media.count - 1) {
                         select(currentIndex + 1, proxy, native: false)
                     }

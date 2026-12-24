@@ -221,7 +221,7 @@ While maintaining consistency, each platform should feel **native**:
 | Aspect     | iOS                       | Android                  | Web                      |
 | ---------- | ------------------------- | ------------------------ | ------------------------ |
 | Navigation | iOS nav bar patterns      | Material top app bar     | Browser-native or custom |
-| Buttons    | SF Symbols + system style | Material buttons         | Custom with CSS vars     |
+| Buttons    | Kozmos icons, system feel | Material buttons         | Custom with CSS vars     |
 | Sheets     | iOS sheet with grabber    | Bottom sheet with handle | Modal or slide-over      |
 | Typography | SF Pro (system)           | Roboto (system)          | System font stack        |
 | Haptics    | UIImpactFeedback          | HapticFeedback           | N/A                      |

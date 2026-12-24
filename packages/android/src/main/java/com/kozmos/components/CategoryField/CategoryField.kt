@@ -38,6 +38,7 @@ import com.kozmos.components.counter.KozmosInkedFill
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.tokens.kozmosTextStyle
 import com.kozmos.components.icon.KozmosPointrIcons
 
 /**
@@ -86,10 +87,9 @@ fun KozmosCategoryField(
         CompositionLocalProvider(LocalContentColor provides categoryTint.accent) {
             if (icon != null) {
                 // Decorative: the name beside it says what it shows.
-                Box(
-                    modifier = Modifier.size(28.dp).clearAndSetSemantics {},
-                    contentAlignment = Alignment.Center
-                ) { icon() }
+                // The icon at the box's 28, whatever size it came in, as
+                // React's `[&_svg]:h-7` draws it: a KozmosIcon is 20.
+                Box(modifier = Modifier.size(28.dp).clearAndSetSemantics {}, propagateMinConstraints = true) { icon() }
                 Spacer(modifier = Modifier.size(KozmosDimensions.primitivesLayoutSpacing100))
             }
             // The name and its count take what the icon and the clear leave:
@@ -104,7 +104,7 @@ fun KozmosCategoryField(
                 Text(
                     text = label,
                     color = KozmosInk.Default,
-                    fontSize = 15.sp,
+                    style = kozmosTextStyle(15.sp),
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -121,7 +121,7 @@ fun KozmosCategoryField(
                             .semantics { contentDescription = countLabel(count) },
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(text = count.toString(), color = categoryTint.fill.ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(text = count.toString(), color = categoryTint.fill.ink, style = kozmosTextStyle(12.sp), fontWeight = FontWeight.SemiBold)
                     }
                 }
             }

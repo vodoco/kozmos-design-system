@@ -102,8 +102,7 @@ class KozmosRoutePreviewFooterTest {
     /**
      * Which way Back's arrow points, drawn in [direction]. An arrow is
      * tallest at the end it points to, where its head spans it; only the
-     * shaft reaches the other end. No options, so nothing at the footer's
-     * start is drawn in the button's ink but the arrow.
+     * shaft reaches the other end.
      */
     private fun backArrowPointsLeft(direction: LayoutDirection): Boolean {
         var root = Rect.Zero
@@ -129,11 +128,13 @@ class KozmosRoutePreviewFooterTest {
         }
         val camera = pixels.width / root.width
         val px = { dp: Float -> (dp * density * camera).toInt() }
-        // The footer's start: Back, 44dp wide and 16 in from the panel's
-        // start edge, short of Continue 12 beyond it.
-        val start = if (direction == LayoutDirection.Ltr) (panel.left * camera).toInt() else (panel.right * camera).toInt() - px(66f)
-        val bottom = (panel.bottom * camera).toInt() - 1
-        val rows = (bottom - px(78f))..bottom
+        // The middle 28 of Back, 44dp square and 16 in from the panel's start
+        // edge, in a 48dp row 16 over its foot: inside its ring, which is the
+        // arrow's ink too.
+        val across = if (direction == LayoutDirection.Ltr) (panel.left * camera).toInt() + px(38f) else (panel.right * camera).toInt() - px(38f)
+        val middle = (panel.bottom * camera).toInt() - px(40f)
+        val columnsInside = (across - px(14f))..(across + px(14f))
+        val rows = (middle - px(14f))..(middle + px(14f))
         fun extent(columns: IntRange): IntRange? {
             var first = Int.MAX_VALUE
             var last = -1
@@ -145,7 +146,7 @@ class KozmosRoutePreviewFooterTest {
         }
         var arrowLeft = Int.MAX_VALUE
         var arrowRight = -1
-        for (x in start until start + px(66f)) if (extent(x..x) != null) {
+        for (x in columnsInside) if (extent(x..x) != null) {
             arrowLeft = minOf(arrowLeft, x)
             arrowRight = maxOf(arrowRight, x)
         }

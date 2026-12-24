@@ -1,5 +1,6 @@
 package com.kozmos.components.stepper
 
+import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 
@@ -11,10 +12,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -38,7 +38,8 @@ fun KozmosStepper(
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+        // By their tops: a name on two lines dropped every other circle.
+        verticalAlignment = Alignment.Top
     ) {
         steps.forEachIndexed { index, step ->
             val isCompleted = index < currentStep
@@ -80,7 +81,7 @@ fun KozmosStepper(
                 ) {
                     if (isCompleted) {
                         Icon(
-                            imageVector = Icons.Default.Check,
+                            imageVector = KozmosPointrIcons.Check,
                             contentDescription = null,
                             tint = KozmosThemeTokens.componentsPrimaryButtonsThemedButtonForegroundContentIdle,
                             modifier = Modifier.size(KozmosDimensions.primitivesLayoutSizing200)
@@ -107,10 +108,12 @@ fun KozmosStepper(
             }
             
             if (index < steps.size - 1) {
-                // The connector is a line, as Progress is: theme/600.
+                // The connector is a line, as Progress is: theme/600. Through
+                // the middle of the circles, not of the circles and names.
                 Box(
                     modifier = Modifier
                         .weight(1f)
+                        .padding(top = (KozmosDimensions.primitivesLayoutSizing400 - KozmosDimensions.primitivesLayoutSpacing25) / 2)
                         .height(KozmosDimensions.primitivesLayoutSpacing25)
                         .background(if (index < currentStep) KozmosThemeTokens.primitivesColorsTheme600 else KozmosThemeTokens.semanticsBorderSubtle)
                 )

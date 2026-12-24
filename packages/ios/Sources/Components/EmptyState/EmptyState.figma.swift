@@ -96,7 +96,7 @@ struct KozmosEmptyStateIconConnect: FigmaConnect {
             list: self.showList ? [self.item1, self.item2, self.item3] : [],
             tone: self.tone
         ) {
-            Image(systemName: "magnifyingglass")
+            KozmosIcon("search-md", size: .xl)
         } action: {
             EmptyView()
         }
@@ -149,7 +149,7 @@ struct KozmosEmptyStateActionConnect: FigmaConnect {
             list: self.showList ? [self.item1, self.item2, self.item3] : [],
             tone: self.tone
         ) {
-            Image(systemName: "magnifyingglass")
+            KozmosIcon("search-md", size: .xl)
         } action: {
             KozmosButton("Clear filters", variant: .outline, action: {})
         }

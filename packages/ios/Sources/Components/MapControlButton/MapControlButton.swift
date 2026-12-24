@@ -397,7 +397,8 @@ private struct KozmosMapControlButtonStyle: ViewModifier {
 }
 
 public extension KozmosMapControlButton where Icon == Image {
-    /// Convenience initializer for SF Symbol artwork.
+    /// The app's own SF Symbol for a mark. For Kozmos's artwork, as the
+    /// web's map controls draw, pass `icon: { KozmosIcon("plus", size: .lg) }`.
     init(
         label: String,
         systemImage: String,

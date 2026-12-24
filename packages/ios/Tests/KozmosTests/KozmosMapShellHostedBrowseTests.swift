@@ -357,11 +357,9 @@ final class KozmosMapShellHostedBrowseTests: XCTestCase {
 
     // MARK: A result list
 
-    /// A result list brings no top padding of its own, yet natively its first
-    /// result already starts well under the grabber's row — measured 51 from
-    /// the sheet's top on this phone at medium — clear of the grabber's
-    /// circle: at least 20 from the top. The web's list started flush under
-    /// the grip, and keeps its clearance now.
+    /// A result list brings no top padding of its own, and keeps the
+    /// grabber's clearance, as the web's does: its first result is 20 from
+    /// the sheet's top, clear of the grabber's circle.
     @MainActor func testUnderAGrabberAHostedResultListKeepsItsFirstResultClear() async throws {
         let items = (1...4).map { index in
             KozmosPOIResultListItem(
@@ -376,7 +374,7 @@ final class KozmosMapShellHostedBrowseTests: XCTestCase {
         XCTAssertTrue(drawsGrabber(pixels, on: panel), "the sheet draws no grabber")
         let down = try firstDrawn(in: pixels, on: panel, from: panel.minY + 16) - panel.minY
         print("Decision 14 iOS, result list under a grabber: the first result \(down) from the top")
-        XCTAssertGreaterThanOrEqual(down, 20 - 0.5, "the first result is \(down) from the sheet's top, inside the grabber's circle")
+        XCTAssertEqual(down, 20, accuracy: 0.5, "the first result is \(down) from the sheet's top, inside the grabber's circle")
     }
 }
 #endif

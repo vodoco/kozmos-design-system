@@ -210,11 +210,11 @@ class KozmosColorPickerFormatRowTest {
                 oneLineProblems(case, boxHeight = 36f) + holdingProblems(case) + readingProblems(case)
         }
         assertTrue(problems.joinToString("\n"), problems.isEmpty())
-        // As measured on main before the change: the default HSL row is
-        // 42.18 + 3 × 44 + 42.18 + a 12.73dp "%", with five 6.18dp gaps.
+        // The default HSL row is 41.09 + 3 × 44 + 41.09 + a 10.18dp "%",
+        // with five 6.18dp gaps.
         val hsl = cases.first { it.value == "#135BEC" && it.row.format == KozmosColorPickerFormat.Hsl }.row
-        assertEquals(listOf(42.18f, 44f, 44f, 44f, 42.18f, 12.73f), hsl.parts.map { Math.round(it.width * 100) / 100f })
-        assertEquals(260f, hsl.parts.last().end - hsl.parts.first().start, 0.01f)
+        assertEquals(listOf(41.09f, 44f, 44f, 44f, 41.09f, 10.18f), hsl.parts.map { Math.round(it.width * 100) / 100f })
+        assertEquals(255.27f, hsl.parts.last().end - hsl.parts.first().start, 0.01f)
     }
 
     /**
@@ -243,12 +243,12 @@ class KozmosColorPickerFormatRowTest {
         assertTrue(problems.joinToString("\n"), problems.isEmpty())
         // At font scale 2 on a 320dp picker: three columns of 94.55dp for
         // HSL, the opacity box and its "%" starting the second line; HEX's
-        // value takes two columns' room, so two.
+        // four parts fit on one.
         fun lines(format: KozmosColorPickerFormat) = all.first {
             it.value == "#135BEC" && it.row.format == format && it.row.fontScale == 2f && it.row.width < 321f && !it.row.rtl
         }.row.lines.map { line -> line.map { it.words } }
         assertEquals(listOf(listOf("HSL", "220", "85"), listOf("50", "100", "%")), lines(KozmosColorPickerFormat.Hsl))
-        assertEquals(listOf(listOf("HEX", "#135BEC"), listOf("100", "%")), lines(KozmosColorPickerFormat.Hex))
+        assertEquals(listOf(listOf("HEX", "#135BEC", "100", "%")), lines(KozmosColorPickerFormat.Hex))
         // Where it wrapped, it wrapped somewhere: the test is not passing on
         // rows that all fit.
         assertTrue(all.count { !it.row.fitsOnOneLine() } > 0)

@@ -71,8 +71,7 @@ public struct KozmosLink: View {
     /// Pointr's `link-external-01`, as `@kozmos-ds/icons` exports it,
     /// `LinkExternal01`.
     static let newTabGlyph: KozmosPointrGlyph = {
-        guard let data = KozmosPointrIconPaths.part("LinkExternal01"),
-              let glyph = KozmosPointrGlyph.outline(data.joined(separator: " ")) else {
+        guard let glyph = KozmosPointrGlyph.part("LinkExternal01") else {
             preconditionFailure("LinkExternal01 is generated into PointrIcons.generated.swift")
         }
         return glyph

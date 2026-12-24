@@ -47,8 +47,10 @@ named exports, for example `import { Heart } from "@kozmos-ds/icons"`.
 A close is `x-close`, by name and as the export `XClose`: the cross Figma
 draws for every close. `X`, Pointr's `x`, is a shorter cross Figma's library
 does not have, so no name reaches it and no Kozmos part draws it (decision 253).
-SwiftUI's and Compose's parts draw `x-close` too, Pointr's own path, at the size
-the web draws each close.
+
+On iOS and Android every icon a Kozmos part draws is this package's artwork too,
+the glyph the web draws in the same place, and `KozmosIcon("bell-01")` is the
+same outline on all of them, never an SF Symbol or a Material icon (decision 299).
 
 No alias is spelled like another Pointr icon: `delete` stood for `trash-01`
 where Pointr's `delete` is a backspace key, and it is gone. Ask for `trash-01`.

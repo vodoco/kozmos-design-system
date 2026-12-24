@@ -1,5 +1,8 @@
 package com.kozmos.components.poiresultlist
 
+import com.kozmos.components.adaptivemapshell.LocalKozmosPanelClearanceTop
+import com.kozmos.components.emptystate.KozmosEmptyStateSlot
+import com.kozmos.components.emptystate.LocalKozmosEmptyStateSlot
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,6 +12,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -130,14 +135,15 @@ fun KozmosPOIResultList(
      */
     onAction: ((KozmosPOIResultAction, String) -> Unit)? = null
 ) {
-    Column(
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .semantics { contentDescription = label },
-        verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing150)
+            .semantics { contentDescription = label }
     ) {
         // Announced by TalkBack without occupying layout space, matching the
-        // web implementation's visually hidden live region.
+        // web implementation's visually hidden live region: beside the
+        // results, not above them, where the list's spacing put every first
+        // result 13 lower.
         Box(
             modifier = Modifier
                 .size(1.dp)
@@ -147,44 +153,54 @@ fun KozmosPOIResultList(
                 }
         )
 
-        if (items.isEmpty()) {
-            // Dashed, in the container edge's role, themed, as React's
-            // (border-dashed border-border) and SwiftUI's are; it was a solid
-            // foreground/300 edge until 2026-09-22.
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .kozmosDashedEdge(KozmosThemeTokens.semanticsBorderSubtle, KozmosDimensions.semanticsRadiusPanel),
-                shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusPanel),
-                color = KozmosThemeTokens.primitivesColorsBackground100.copy(alpha = 0.4f)
-            ) {
-                Box(
-                    modifier = Modifier.padding(KozmosDimensions.primitivesLayoutSpacing300),
-                    contentAlignment = Alignment.Center
+        Column(
+            // Under a sheet's handle, its clearance: the first result stays
+            // out of the circle the handle's target keeps clear.
+            modifier = Modifier.padding(top = LocalKozmosPanelClearanceTop.current),
+            verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing150)
+        ) {
+            if (items.isEmpty()) {
+                // Dashed, in the container edge's role, themed, as React's
+                // (border-dashed border-border) and SwiftUI's are; it was a solid
+                // foreground/300 edge until 2026-09-22.
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .kozmosDashedEdge(KozmosThemeTokens.semanticsBorderSubtle, KozmosDimensions.semanticsRadiusPanel),
+                    shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusPanel),
+                    color = KozmosThemeTokens.primitivesColorsBackground100.copy(alpha = 0.4f)
                 ) {
-                    emptyState?.invoke()
+                    // Words are padded; a KozmosEmptyState pads itself, and with
+                    // both, one line of no results was a tall empty box.
+                    val slot = remember { KozmosEmptyStateSlot() }
+                    Box(
+                        modifier = Modifier.padding(if (slot.held) 0.dp else KozmosDimensions.primitivesLayoutSpacing300),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CompositionLocalProvider(LocalKozmosEmptyStateSlot provides slot) { emptyState?.invoke() }
+                    }
                 }
-            }
-        } else {
-            items.forEach { item ->
-                // An action pressed on the selected result reaches onAction,
-                // as React's list hands its onAction to every card.
-                KozmosPOIResultCard(
-                    currentFloorId = currentFloorId,
-                    poi = item.poi,
-                    result = item.result.selecting(selectedPoiId),
-                    onSelect = onSelect,
-                    featuredLabel = featuredLabel,
-                    languageNotListedLabel = languageNotListedLabel,
-                    actionsLabel = actionsLabel,
-                    travelTimeBandLabels = travelTimeBandLabels,
-                    numbered = numbered,
-                    presentationStyle = presentationStyle,
-                    onOpen = onOpen,
-                    openLabel = openLabel,
-                    onHostAction = onHostAction,
-                    onAction = onAction
-                )
+            } else {
+                items.forEach { item ->
+                    // An action pressed on the selected result reaches onAction,
+                    // as React's list hands its onAction to every card.
+                    KozmosPOIResultCard(
+                        currentFloorId = currentFloorId,
+                        poi = item.poi,
+                        result = item.result.selecting(selectedPoiId),
+                        onSelect = onSelect,
+                        featuredLabel = featuredLabel,
+                        languageNotListedLabel = languageNotListedLabel,
+                        actionsLabel = actionsLabel,
+                        travelTimeBandLabels = travelTimeBandLabels,
+                        numbered = numbered,
+                        presentationStyle = presentationStyle,
+                        onOpen = onOpen,
+                        openLabel = openLabel,
+                        onHostAction = onHostAction,
+                        onAction = onAction
+                    )
+                }
             }
         }
     }

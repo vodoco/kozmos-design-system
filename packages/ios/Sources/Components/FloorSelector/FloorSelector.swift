@@ -81,6 +81,9 @@ public struct KozmosFloorSelector: View {
     /// target scales with the type it has to hold.
     @ScaledMetric(relativeTo: .subheadline)
     private var controlSize: CGFloat = KozmosDimensions.primitivesLayoutSizing500
+    /// A list's level: a target of 44, as the web's.
+    @ScaledMetric(relativeTo: .subheadline)
+    private var levelSize: CGFloat = 44
 
     /// The result marker, React's 16 with a 10pt count and 4 either side of
     /// it, scaling with the button it sits in so that it keeps its share of
@@ -94,6 +97,7 @@ public struct KozmosFloorSelector: View {
 
     @Environment(\.kozmosMapPopupRegion) private var popupRegion
     @Environment(\.layoutDirection) private var layoutDirection
+    @Environment(\.isEnabled) private var isEnabled
     @State private var anchorFrame: CGRect = .zero
     @State private var isExpanded = false
     /// The map control's own size, read off the tile: the column's levels take
@@ -272,6 +276,18 @@ public struct KozmosFloorSelector: View {
     public var body: some View {
         if variant == .collapsible {
             switcher
+        } else if variant != .compactStepper {
+            // The box: an edge, which is all that shows of it on a dark map,
+            // and a corner concentric with its levels', 16 and the 4 between.
+            let shape = RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusContainer, style: .continuous)
+            container
+                .padding(KozmosDimensions.primitivesLayoutSpacing50)
+                .background(KozmosColors.primitivesColorsBackground0)
+                .clipShape(shape)
+                .overlay(shape.strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1))
+                .kozmosElevation(KozmosShadows.semanticsElevationFloating)
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(label)
         } else {
             container
                 .padding(KozmosDimensions.primitivesLayoutSpacing75)
@@ -302,11 +318,11 @@ public struct KozmosFloorSelector: View {
             }
         case .compactStepper:
             VStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
-                stepperButton(systemImage: "chevron.up", step: -1)
+                stepperButton("chevron-up", step: -1)
                 if let selectedPresentation {
                     floorButton(selectedPresentation)
                 }
-                stepperButton(systemImage: "chevron.down", step: 1)
+                stepperButton("chevron-down", step: 1)
             }
         case .collapsible:
             // Drawn by `switcher`, not in a panel of its own.
@@ -314,8 +330,15 @@ public struct KozmosFloorSelector: View {
         }
     }
 
+    /// A level is drawn disabled when it is closed, and every level is when
+    /// the selector is disabled from outside: it has no argument of its own.
+    private func drawsDisabled(_ floor: KozmosFloorPresentation) -> Bool { floor.disabled || !isEnabled }
+
     private func floorButton(_ floor: KozmosFloorPresentation) -> some View {
         let isSelected = floor.id == selectedFloor
+        let stepper = variant == .compactStepper
+        let side = stepper ? controlSize : levelSize
+        let corner = stepper ? KozmosDimensions.semanticsRadiusPanel : KozmosDimensions.semanticsRadiusControl
         return Button {
             select(floor)
         } label: {
@@ -324,7 +347,7 @@ public struct KozmosFloorSelector: View {
                 .bold()
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-                .frame(width: controlSize, height: controlSize)
+                .frame(width: side, height: side)
                 // Decision 59: the selected level is a prominent fill — the
                 // theme fill, with the theme foreground on it, white in both
                 // themes (background/0 turned black on it in the dark).
@@ -334,24 +357,19 @@ public struct KozmosFloorSelector: View {
                         ? KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle
                         : KozmosInk.default
                 )
-                .cornerRadius(KozmosDimensions.semanticsRadiusPanel)
+                .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
                 .overlay(alignment: .topTrailing) { resultMarker(for: floor, onFill: isSelected) }
                 // An unselected button is transparent, so without an explicit
                 // hit shape only the glyph itself would accept a tap.
-                .contentShape(
-                    RoundedRectangle(
-                        cornerRadius: KozmosDimensions.semanticsRadiusPanel,
-                        style: .continuous
-                    )
-                )
+                .contentShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
         }
         // A disabled level is drawn at 0.4, as Compose's is, and only here:
         // the plain style drew it at half again, to 0.2.
         .buttonStyle(KozmosPlainPressButtonStyle(
-            hoverShape: RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusPanel, style: .continuous)
+            hoverShape: RoundedRectangle(cornerRadius: corner, style: .continuous)
         ))
         .disabled(floor.disabled)
-        .opacity(floor.disabled ? 0.4 : 1)
+        .opacity(drawsDisabled(floor) ? 0.4 : 1)
         // The button shows the short label; assistive technology gets the full
         // one, which is the only place the level is spelled out — and the
         // result count with it, where the button marks one.
@@ -444,13 +462,13 @@ public struct KozmosFloorSelector: View {
     private func tile(_ floor: KozmosFloorPresentation) -> some View {
         let control = KozmosMapControlButton(label: tileLabel, action: { setExpanded(!isExpanded) }) {
             VStack(spacing: 0) {
-                directionCue("chevron.up", visible: availableAbove)
+                directionCue("chevron-up", visible: availableAbove)
                 Text(floor.shortLabel)
                     .font(KozmosTypography.subheadline)
                     .bold()
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
-                directionCue("chevron.down", visible: availableBelow)
+                directionCue("chevron-down", visible: availableBelow)
             }
         }
         .overlay(alignment: .topTrailing) {
@@ -495,14 +513,12 @@ public struct KozmosFloorSelector: View {
         #endif
     }
 
-    private func directionCue(_ symbol: String, visible: Bool) -> some View {
-        Image(systemName: symbol)
-            .resizable()
-            .scaledToFit()
-            .frame(width: KozmosDimensions.primitivesLayoutSizing200,
-                   height: KozmosDimensions.primitivesLayoutSpacing75)
+    /// The glyph is 16 square and its line 5 tall in the middle of it: the
+    /// room it is given is the line's, as React's is.
+    private func directionCue(_ mark: String, visible: Bool) -> some View {
+        KozmosPartMark(mark, size: KozmosDimensions.primitivesLayoutSizing200)
+            .frame(height: KozmosDimensions.primitivesLayoutSpacing75)
             .opacity(visible ? 1 : 0)
-            .accessibilityHidden(true)
     }
 
     /// The open state: every level in a column over the tile, top floor first,
@@ -555,7 +571,7 @@ public struct KozmosFloorSelector: View {
     /// theme's primary, its label in the primary; a closed level on the muted
     /// surface in the muted ink. The visitor's dot at the top trailing corner,
     /// a result count at the bottom one, so neither covers the other.
-    private func columnLevel(_ floor: KozmosFloorPresentation) -> some View {
+    func columnLevel(_ floor: KozmosFloorPresentation) -> some View {
         let isCurrent = floor.id == selectedFloor
         let shape = RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl, style: .continuous)
         return Button {
@@ -569,12 +585,12 @@ public struct KozmosFloorSelector: View {
                 .foregroundColor(
                     isCurrent
                         ? KozmosColors.primitivesColorsTheme600
-                        : floor.disabled
+                        : drawsDisabled(floor)
                             ? KozmosColors.primitivesColorsForeground400
                             : KozmosInk.default
                 )
                 .frame(width: tileSize.width, height: tileSize.height)
-                .background(floor.disabled ? KozmosColors.primitivesColorsBackground100 : Color.clear, in: shape)
+                .background(drawsDisabled(floor) ? KozmosColors.primitivesColorsBackground100 : Color.clear, in: shape)
                 .overlay {
                     if isCurrent { shape.strokeBorder(KozmosColors.primitivesColorsTheme600, lineWidth: 1) }
                 }
@@ -584,7 +600,9 @@ public struct KozmosFloorSelector: View {
                 .overlay(alignment: .bottomTrailing) { resultMarker(for: floor) }
                 .contentShape(shape)
         }
-        .buttonStyle(.plain)
+        // A closed level is drawn in the muted colours above: the plain style
+        // drew those at half again.
+        .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: shape))
         .disabled(floor.disabled)
         .accessibilityLabel(spokenLabel(floor))
         // The label starts with this name: as a hint too, VoiceOver read
@@ -691,14 +709,13 @@ public struct KozmosFloorSelector: View {
 
     /// Steps through the floor list. `step` is in list order, so -1 is the
     /// entry above the current one.
-    private func stepperButton(systemImage: String, step: Int) -> some View {
+    private func stepperButton(_ mark: String, step: Int) -> some View {
         let target = reachableIndex(step: step)
 
         return Button {
             if let target { select(floors[target]) }
         } label: {
-            Image(systemName: systemImage)
-                .font(.system(size: 14, weight: .bold))
+            KozmosPartMark(mark, size: 14)
                 .frame(width: controlSize, height: controlSize)
                 .foregroundColor(KozmosColors.primitivesColorsForeground500)
                 .contentShape(Rectangle())
@@ -707,7 +724,7 @@ public struct KozmosFloorSelector: View {
         // here: the plain style drew it at half again, to 0.2.
         .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: Rectangle()))
         .disabled(target == nil)
-        .opacity(target == nil ? 0.4 : 1)
+        .opacity(target == nil || !isEnabled ? 0.4 : 1)
         .accessibilityLabel(stepperLabel(step: step))
     }
 }
@@ -769,6 +786,7 @@ struct KozmosFloorSwitcherElement: UIViewRepresentable {
         anchor.view = view
         view.accessibilityLabel = label
         view.accessibilityHint = isExpanded ? nil : hint
+        view.isEnabled = context.environment.isEnabled
         view.toggle = toggle
         view.escape = escape
         view.tappedOutside = tappedOutside
@@ -795,6 +813,11 @@ struct KozmosFloorSwitcherElement: UIViewRepresentable {
                 watchForTapsOutside()
             }
         }
+        /// Disabled from outside, it is heard dimmed and opens nothing, as the
+        /// map control under it takes no tap.
+        var isEnabled = true {
+            didSet { accessibilityTraits = isEnabled ? .button : [.button, .notEnabled] }
+        }
         private var watch: UITapGestureRecognizer?
 
         init(focusRequest: Int) {
@@ -810,6 +833,7 @@ struct KozmosFloorSwitcherElement: UIViewRepresentable {
         required init?(coder: NSCoder) { nil }
 
         override func accessibilityActivate() -> Bool {
+            guard isEnabled else { return false }
             toggle()
             return true
         }

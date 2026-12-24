@@ -40,6 +40,7 @@ public struct KozmosNavigationItem: View {
     let disabled: Bool
     let focusVisible: Bool
     let action: () -> Void
+    @Environment(\.isEnabled) private var isEnabled
     private let icon: AnyView?
     private let badge: AnyView?
     private let trailing: AnyView?
@@ -220,9 +221,9 @@ public struct KozmosNavigationItem: View {
                     .stroke(focusRingColor, lineWidth: isFocusVisible ? 2 : 0)
             )
         }
-        // The plain style draws a disabled item at half, as React's
-        // `opacity-50`; a second opacity here dimmed it twice, to a quarter.
-        .buttonStyle(.plain)
+        // A disabled item draws its words in the disabled grey: the plain
+        // style drew that at half again.
+        .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: shape))
         .disabled(isDisabled)
         .accessibilityLabel(label ?? "")
         // The selected item has the platform's selected state, which
@@ -258,7 +259,7 @@ public struct KozmosNavigationItem: View {
                     .frame(minHeight: 20)
                     .background(KozmosColors.primitivesColorsBackground0)
                     .clipShape(Capsule())
-                    .overlay(Capsule().stroke(KozmosColors.primitivesColorsBackground200, lineWidth: 1))
+                    .overlay(Capsule().strokeBorder(KozmosColors.primitivesColorsBackground200, lineWidth: 1))
             }
 
             if shouldRenderTrailing, let trailing = trailing {
@@ -297,8 +298,9 @@ public struct KozmosNavigationItem: View {
         selected || state == .selected
     }
 
+    /// By its own argument or state, or from outside it.
     private var isDisabled: Bool {
-        disabled || state == .disabled
+        disabled || state == .disabled || !isEnabled
     }
 
     private var isFocusVisible: Bool {
