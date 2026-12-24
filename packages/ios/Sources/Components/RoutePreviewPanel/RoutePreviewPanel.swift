@@ -186,11 +186,11 @@ public struct KozmosRoutePreviewPanel<StatusContent: View, AlertContent: View>: 
                 KozmosButton(
                     continueLabel,
                     isDisabled: !ready || selectedOption == nil,
-                    isLoading: status == .calculating
+                    isLoading: status == .calculating,
+                    fillsWidth: true
                 ) {
                     if let selectedOption { onContinue(selectedOption.id) }
                 }
-                .frame(maxWidth: .infinity)
             }
             .padding([.horizontal, .top], KozmosDimensions.primitivesLayoutSpacing200)
             .padding(.bottom, lastRowBottomPadding)
