@@ -100,7 +100,7 @@
     padding-inline-end: var(--kozmos-corner-room);
   }
   .kozmos-tour-step .kozmos-tour-step-eyebrow:has(+ .kozmos-tour-step-close) {
-    padding-block-start: var(--kozmos-corner-lead);
+    margin-block-start: var(--kozmos-corner-lead);
   }
   /* At compact, Close ends where a title under the eyebrow starts, so that
      title keeps the card's width instead of wrapping for nothing. */

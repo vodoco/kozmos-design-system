@@ -4455,21 +4455,15 @@ try {
             ["solid", got.edgeColour],
             `${where}: the panel's edge is not the subtle border: ${JSON.stringify(got.edge)}`,
           );
-          // The close, in the panel's top end corner (decision 82): 24 in
-          // on a Dialog, 16 on a Drawer, and on a BottomSheet at its end, 8
-          // down; the icon button's 44, its name never drawn.
-          const [end, top] =
-            part === "dialog"
-              ? [24, 24]
-              : part === "bottom-sheet"
-                ? [0, 8]
-                : [16, 16];
+          // The close, in the panel's top end corner: 8 from the top and the
+          // end on every one, the panel's corner less its own (decision
+          // 313); the icon button's 44, its name never drawn.
           assert.deepEqual(
             got.close,
             {
               position: "absolute",
-              end,
-              top,
+              end: 8,
+              top: 8,
               width: 44,
               height: 44,
               nameDrawn: false,
