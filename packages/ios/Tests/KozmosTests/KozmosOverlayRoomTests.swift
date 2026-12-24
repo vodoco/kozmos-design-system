@@ -62,6 +62,29 @@ final class KozmosOverlayRoomTests: XCTestCase {
         XCTAssertGreaterThan(bottom.surface.minY, Self.screen.height - bottom.safe.bottom - 200, "mostly empty: \(bottom.surface)")
     }
 
+    /// What it holds is drawn whole, 24 in from the safe area on every side:
+    /// a description over two lines and a block, whose foot was cut off.
+    @MainActor func testATopOrBottomDrawerDrawsAllItHolds() async throws {
+        let block: Match = { r, g, b in r < 20 && g > 100 && g < 140 && b < 20 }
+        for side in [KozmosDrawerSide.top, .bottom] {
+            let window = try await window(Color.red.ignoresSafeArea().overlay {
+                KozmosDrawer(isPresented: .constant(true), side: side, title: "Manage venue layers",
+                             description: "Review visibility, routing and publishing for this map.", bodyText: "Nine layers are drawn.") {
+                    Color(red: 0, green: 120 / 255, blue: 0).frame(height: 40)
+                }
+            })
+            defer { window.isHidden = true }
+            let drawn = try pixels(window), whole = CGRect(origin: .zero, size: Self.screen)
+            let surface = try XCTUnwrap(drawn.boundingBox(in: whole, where: surface), "\(side): no surface")
+            let box = try XCTUnwrap(drawn.boundingBox(in: whole, where: block), "\(side): no block")
+            let words = try XCTUnwrap(drawn.boundingBox(in: surface.insetBy(dx: 8, dy: side == .top ? 80 : 8), where: words), "\(side): no title")
+            XCTAssertEqual(box.height, 40, accuracy: 0.7, "\(side): cut")
+            XCTAssertEqual(surface.maxY - box.maxY, side == .top ? 24 : 24 + window.safeAreaInsets.bottom, accuracy: 1.5, "\(side): its foot")
+            // 24, and the room above a capital in the title's 44 row.
+            XCTAssertEqual(words.minY - surface.minY, (side == .top ? window.safeAreaInsets.top : 0) + 30, accuracy: 6, "\(side): its head")
+        }
+    }
+
     /// Up to 80 % of the room; longer than that it scrolls.
     @MainActor func testATopOrBottomDrawerStopsAtFourFifths() async throws {
         for side in [KozmosDrawerSide.top, .bottom] {
@@ -69,6 +92,8 @@ final class KozmosOverlayRoomTests: XCTestCase {
             let room = Self.screen.height - drawn.safe.top - drawn.safe.bottom
             let edge = side == .top ? drawn.safe.top : drawn.safe.bottom
             XCTAssertEqual(drawn.surface.height, room * 0.8 + edge, accuracy: 3, "\(side)")
+            // Its title at the top of that, not of 80 % of it again.
+            XCTAssertEqual(drawn.words.minY - drawn.surface.minY, (side == .top ? drawn.safe.top : 0) + 30, accuracy: 8, "\(side): its head")
         }
     }
 

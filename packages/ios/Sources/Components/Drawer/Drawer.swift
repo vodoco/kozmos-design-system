@@ -360,7 +360,6 @@ public struct KozmosDrawer<Content: View>: View {
                         ScrollView { drawerStack }
                     }
                 }
-                .frame(maxWidth: .infinity)
             }
         }
         // The words keep to the safe area, clear of the clock and the home
@@ -424,7 +423,8 @@ public struct KozmosDrawer<Content: View>: View {
 }
 
 /// Gives its one child at most `fraction` of the height it is given, and is
-/// as tall as the child then is.
+/// as tall as the child then is. A `frame` round it would offer it its own
+/// height again, and cut the child to `fraction` of that.
 private struct KozmosDrawerHeightCap: Layout {
     let fraction: CGFloat
 
