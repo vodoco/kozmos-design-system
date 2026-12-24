@@ -33,9 +33,9 @@ import org.junit.Test
 /**
  * GAP-123 (SDK-UI-002, decision 119): the shell's `status` slot and its two
  * top corners, as React's have been since 0.15.0 (#431). The status sits
- * between the bottom corners, level with them, centred on the map, and the
- * credits rise directly above it; with no room it is not drawn, and it never
- * pads the camera. The top corners sit 16 under the top edge at the logical
+ * between the bottom corners, level with them, centred on the map, over the
+ * credits, which never move for it (decision 296); with no room it is not
+ * drawn, and it never pads the camera. The top corners sit 16 under the top edge at the logical
  * start and end, wrap the end under the start when both do not fit, push the
  * controls column 16 below them, share one named container, and pad the
  * camera's top only when asked. Read from the laid-out bounds, in dp, so
@@ -86,7 +86,7 @@ class KozmosAdaptiveMapShellStatusTopCornersTest {
         androidx.compose.ui.geometry.Rect(it.left / density, it.top / density, it.right / density, it.bottom / density)
     }
 
-    @Test fun theStatusSitsLevelWithTheBottomCornersAndTheCreditsRiseAboveIt() {
+    @Test fun theStatusSitsLevelWithTheBottomCornersOverTheRestingCredits() {
         val tree = read()
         val status = tree.at("Status")
         val corner = tree.at("Bottom start")
@@ -94,7 +94,7 @@ class KozmosAdaptiveMapShellStatusTopCornersTest {
         val map = tree.at("Map")
         assertEquals("level with the corners", corner.bottom, status.bottom, 1f)
         assertEquals("centred on the map", map.center.x, status.center.x, 1f)
-        assertEquals("the credits directly above it", 16f, status.top - credits.bottom, 1f)
+        assertEquals("the credits moved for it", corner.bottom, credits.bottom, 1f)
     }
 
     @Test fun withoutAStatusTheCreditsRestLevelWithTheCorners() {
@@ -103,11 +103,10 @@ class KozmosAdaptiveMapShellStatusTopCornersTest {
     }
 
     @Test fun withNoRoomTheStatusIsNotDrawnAndStillRead() {
-        // 130 tall: under the top corners the band holds the credits, not the
-        // status and the credits, so the credits keep their place 16 above
-        // the bottom edge, unraised.
-        val tree = read(height = 130)
-        assertEquals("the credits were raised by a status with no room", 114f, tree.at("Credits").bottom - tree.at("Map").top, 1f)
+        // 120 tall: the band under the top corners is 28, short of the
+        // status's 32. The credits keep their place 16 above the bottom edge.
+        val tree = read(height = 120)
+        assertEquals("the credits moved for a status with no room", 104f, tree.at("Credits").bottom - tree.at("Map").top, 1f)
         // Still in the tree, so a pill's live region still announces.
         assertTrue(tree.names().contains("Status"))
     }
@@ -116,23 +115,21 @@ class KozmosAdaptiveMapShellStatusTopCornersTest {
      * GAP-338: the status stays between the bottom corners and never goes
      * over them. 120 wide, the corners leave 328 - 2 × 136 = 56 of the map's
      * width, short of the 128 a readable middle slot needs: the status is not
-     * drawn, takes no height (the credits rest where they rest without it,
-     * lifted 16 over the corners) and is still in the tree, so a pill still
-     * announces.
+     * drawn (KozmosAdaptiveMapShellLogoPlaceTest presses where it would be)
+     * and is still in the tree, so a pill still announces. The credits rest
+     * under the corners, as without it.
      */
     @Test fun withNoMiddleSlotTheStatusIsNotDrawnOverTheCornersAndStillRead() {
         val tree = read(cornerWidth = 120)
-        // Lifted over the corners, as they are with no status: 16 above them,
-        // not raised again by a status drawn over the corners.
-        assertEquals("a status with no middle slot raised the credits", 16f,
-            tree.at("Bottom start").top - tree.at("Credits").bottom, 1f)
+        assertEquals("the credits do not rest level with the corners",
+            tree.at("Bottom start").bottom, tree.at("Credits").bottom, 1f)
         assertTrue("the status left the tree: ${tree.names()}", tree.names().contains("Status"))
     }
 
     /**
      * GAP-338: where the corners leave a middle slot, 60 wide leaving
      * 328 - 2 × 76 = 176, the status is drawn in it, level with them and
-     * between them, and the credits rise above it.
+     * between them, over the credits.
      */
     @Test fun withAMiddleSlotTheStatusSitsBetweenTheCorners() {
         val tree = read(cornerWidth = 60)
@@ -142,7 +139,7 @@ class KozmosAdaptiveMapShellStatusTopCornersTest {
         assertEquals("level with the corners", start.bottom, status.bottom, 1f)
         assertTrue("the status overlaps the start corner: $status, $start", status.left >= start.right)
         assertTrue("the status overlaps the end corner: $status, $end", status.right <= end.left)
-        assertEquals("the credits directly above it", 16f, status.top - tree.at("Credits").bottom, 1f)
+        assertEquals("the credits moved for it", start.bottom, tree.at("Credits").bottom, 1f)
     }
 
     /**
@@ -206,7 +203,8 @@ class KozmosAdaptiveMapShellStatusTopCornersTest {
     }
 
     @Test fun withNoRoomTheTopCornersLeave() {
-        val tree = read(height = 100)
+        // 70 tall: 54 above the bottom gap, short of the 16 and the corners' 44.
+        val tree = read(height = 70)
         assertFalse(tree.names().contains("Exit building"))
         assertFalse(tree.names().contains("Map top corner controls"))
     }

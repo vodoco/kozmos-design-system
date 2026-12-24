@@ -16,7 +16,7 @@ struct KozmosWashedField: View {
     var body: some View {
         let radius = KozmosDimensions.semanticsRadiusControl
         let wash = (colorScheme == .dark ? 0.10 : 0.05) * (focused ? 2 : 1)
-        let prompt = Text(placeholder).foregroundColor(KozmosColors.primitivesColorsForeground400)
+        let prompt = Text.kozmosHint(placeholder)
         Group {
             if multiline {
                 TextField("", text: $text, prompt: prompt, axis: .vertical)

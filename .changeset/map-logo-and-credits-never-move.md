@@ -1,0 +1,6 @@
+---
+"@kozmos-ds/react": minor
+"@kozmos-ds/styles": minor
+---
+
+AdaptiveMapShell's logo and credits never move (decision 296). They stand centred at the bottom of the map, or just above the sheet and move with it, in the same box with and without controls and messages. Every control keeps its own place too, as if there were no logo. A status, a toast or a route notice in the `status` slot is drawn over the logo and credits instead of raising them, and on a narrow map, where the two bottom corners leave them no room, the corners are drawn over them, where the credits stood above the corners. What is on top takes the press, on touch too. A keyboard still reaches a covered credit's link: while its focus is in the credits, a status moves off them, and they are drawn in front of a control. Beside a side panel the credits have the map's whole width, so controls no longer cut their line or make it scroll. A press beside what they draw is the map's: their empty row took it before. On a phone the credits belong in the Information panel, as they have since decision 246; `showCredits` is unchanged. `onLayoutChange`'s `occlusions` lists the same rectangles, and `attribution` now spans the map's width, under the `status` and `controls` that reach it; the camera's padding is what it was without a status.

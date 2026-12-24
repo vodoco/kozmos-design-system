@@ -15,7 +15,6 @@ import com.kozmos.components.fieldwrapper.KozmosFieldState
 import com.kozmos.components.fieldwrapper.kozmosCountedMessage
 import com.kozmos.components.fieldwrapper.kozmosFieldMessageLine
 import com.kozmos.components.fieldwrapper.rememberKozmosHeldText
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.draw.alpha
 import com.kozmos.components.fieldwrapper.kozmosFieldModifier
 import com.kozmos.components.fieldwrapper.kozmosFieldState
@@ -132,11 +131,15 @@ fun KozmosTextarea(
                 unfocusedBorderColor = edge ?: KozmosThemeTokens.semanticsBorderInput,
                 cursorColor = KozmosThemeTokens.primitivesColorsTheme600,
                 focusedLabelColor = KozmosThemeTokens.primitivesColorsTheme600,
+                // The hint, foreground/400 as every field's (GAP-549):
+                // Material's own is its theme's `onSurfaceVariant`.
+                focusedPlaceholderColor = KozmosThemeTokens.primitivesColorsForeground400,
+                unfocusedPlaceholderColor = KozmosThemeTokens.primitivesColorsForeground400,
                 // Disabled, drawn as enabled under the half above, as React's
                 // is: Material's own disabled colours would fade it twice.
                 disabledTextColor = words,
                 disabledBorderColor = edge ?: KozmosThemeTokens.semanticsBorderInput,
-                disabledPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant
+                disabledPlaceholderColor = KozmosThemeTokens.primitivesColorsForeground400
             )
         )
     }

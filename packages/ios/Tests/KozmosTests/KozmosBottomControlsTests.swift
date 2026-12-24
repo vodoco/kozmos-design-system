@@ -71,22 +71,27 @@ final class KozmosBottomControlsTests: XCTestCase {
         }
     }
 
-    @MainActor func testFullSheetDoesNotExposeControlsOverAttribution() async throws {
+    // The controls take the attribution's room (decision 296): over a sheet at its largest detent,
+    // which leaves the attribution's 64 and 16 around it, a control of 44 is drawn and read, over
+    // the attribution. One too tall for that room is not (GAP-548 says what one does with none).
+    @MainActor func testControlsShowOverAttributionWhileTheyHaveRoomAboveTheSheet() async throws {
       let old = try XCTUnwrap(setAutomation(1))
       defer { _ = setAutomation(old) }
-      for detent in [KozmosMapPanelDetent.collapsed, .large] {
+      for (detent, tall, shown) in [
+        (KozmosMapPanelDetent.collapsed, CGFloat(44), true), (.large, 44, true), (.collapsed, 100, true), (.large, 100, false),
+      ] {
         let view = KozmosAdaptiveMapShell(
             panelDetent: .constant(detent),
             attribution: AnyView(Self.probe("credits", width: 280, height: 64)),
             map: { Color.clear }, mapStatusContent: { EmptyView() },
-            controls: { Button("Map information") {}.frame(height: 44) },
+            controls: { Button("Map information") {}.frame(height: tall) },
             topBar: { EmptyView() }, panel: { Text("Details") }
         ).frame(width: 390, height: 720).environment(\.horizontalSizeClass, .compact)
         let window = TestWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 720))
         window.rootViewController = UIHostingController(rootView: view)
         window.makeKeyAndVisible()
         try await Task.sleep(nanoseconds: 350_000_000)
-        XCTAssertEqual(elements(in: window).contains { $0.accessibilityLabel == "Map information" }, detent == .collapsed)
+        XCTAssertEqual(elements(in: window).contains { $0.accessibilityLabel == "Map information" }, shown, "\(detent), \(tall) tall")
         window.isHidden = true
       }
     }
@@ -138,18 +143,19 @@ final class KozmosBottomControlsTests: XCTestCase {
         }
     }
 
-    // GAP-135's follow-up (decision 58, extended): two 44-point corners on a phone leave no middle
-    // slot, so the attribution sits above them. However tall an opened direction card grows, the
-    // attribution never reaches into it. Credits drawn alone, with the brand hidden, send the
-    // corners away and keep their full height; the logo with the credits under it never drops the
-    // logo for them (decision 246), and gives way whole, leaving the corners where they are.
-    @MainActor func testLiftedCreditsSendTheCornersAwayRatherThanReachTheTopBar() async throws {
-        try await liftedAttribution(showBrand: false)
+    // GAP-135's follow-up (decision 58, extended), since decision 296: two 120-point corners on a
+    // phone meet the attribution, and stand over it at the bottom of the map, level with it, until
+    // an opened direction card leaves them too little height. However tall the card grows, the
+    // attribution never reaches into it. Credits drawn alone, with the brand hidden, keep their full
+    // height, corners or none; the logo with the credits under it never drops the logo for them
+    // (decision 246), and gives way whole, leaving the corners where they are.
+    @MainActor func testCreditsAloneRestUnderTheCornersAndNeverReachTheTopBar() async throws {
+        try await attributionUnderCorners(showBrand: false)
     }
-    @MainActor func testTheLiftedLogoNeverGivesWayToTheCredits() async throws {
-        try await liftedAttribution(showBrand: true)
+    @MainActor func testTheLogoUnderTheCornersNeverGivesWayToTheCredits() async throws {
+        try await attributionUnderCorners(showBrand: true)
     }
-    @MainActor private func liftedAttribution(showBrand: Bool) async throws {
+    @MainActor private func attributionUnderCorners(showBrand: Bool) async throws {
         let old = try XCTUnwrap(setAutomation(1))
         defer { _ = setAutomation(old) }
         var reached = Set<String>()
@@ -194,14 +200,13 @@ final class KozmosBottomControlsTests: XCTestCase {
             XCTAssertTrue(creditsShown, "the credits never go, \(state)")
             if corners {
                 for id in ["Language", "Floor"] {
-                    XCTAssertFalse(attribution.intersects(try XCTUnwrap(frames[id])), "\(id) overlaps, \(state)")
+                    XCTAssertEqual(try XCTUnwrap(frames[id]).maxY, attribution.maxY, accuracy: 1, "\(id) is not level with the attribution, \(state)")
                 }
             }
-            let lifted = corners && attribution.maxY < (frames["Floor"]?.minY ?? 0)
-            reached.insert("\(logo ? "logo" : "credits") \(corners ? (lifted ? "above corners" : "beside corners") : "without corners")")
+            reached.insert("\(logo ? "logo" : "credits") \(corners ? "under corners" : "without corners")")
         }
-        let expectations = showBrand ? ["logo above corners", "none with corners"]
-            : ["credits above corners", "credits without corners"]
+        let expectations = showBrand ? ["logo under corners", "none with corners"]
+            : ["credits under corners", "credits without corners"]
         for expected in expectations {
             XCTAssertTrue(reached.contains(expected), "the sweep reached \"\(expected)\": \(reached)")
         }
@@ -402,7 +407,7 @@ final class KozmosBottomControlsTests: XCTestCase {
         var body: some View { Color.clear.preference(key: ScrollEnabled.self, value: enabled) }
     }
 
-    @MainActor func testAttributionClearsCornersAndPanelInBothDirections() async throws {
+    @MainActor func testAttributionClearsThePanelAndRestsLevelWithTheCornersInBothDirections() async throws {
         for direction in [LayoutDirection.leftToRight, .rightToLeft] {
             for detent in [KozmosMapPanelDetent.collapsed, .large] {
                 var frames: [String: CGRect] = [:]
@@ -438,7 +443,7 @@ final class KozmosBottomControlsTests: XCTestCase {
                 XCTAssertGreaterThanOrEqual(bottom, 720 - credit.minY - 1)
                 if detent == .collapsed {
                     for id in ["start", "end"] {
-                        XCTAssertFalse(credit.intersects(try XCTUnwrap(frames[id])))
+                        XCTAssertEqual(try XCTUnwrap(frames[id]).maxY, credit.maxY, accuracy: 1, "\(id) moved the attribution")
                         // Probe is the content's frame, 16pt below the sheet edge.
                         XCTAssertEqual(try XCTUnwrap(frames[id]).maxY, panel.minY - 32, accuracy: 1)
                     }

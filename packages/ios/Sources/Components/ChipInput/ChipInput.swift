@@ -198,11 +198,12 @@ public struct KozmosChipInput: View {
             label: fieldName,
             hint: fieldHint,
             textColor: UIColor(textColor),
+            hintColor: UIColor(hintColor),
             onReturn: submit,
             onDeleteInEmptyField: removeLast
         )
         #else
-        TextField(values.isEmpty ? placeholder : "", text: typedText)
+        TextField("", text: typedText, prompt: .kozmosHint(values.isEmpty ? placeholder : "", disabled: disabled))
             .textFieldStyle(.plain)
             .font(KozmosTypography.subheadline)
             .foregroundColor(textColor)
@@ -320,6 +321,11 @@ public struct KozmosChipInput: View {
     var textColor: Color {
         disabled ? KozmosColors.primitivesColorsForeground500 : KozmosInk.default
     }
+
+    /// The empty field's hint, as `Text.kozmosHint` draws the others'.
+    private var hintColor: Color {
+        disabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsForeground400
+    }
 }
 
 #if canImport(UIKit) && !os(watchOS)
@@ -334,6 +340,7 @@ struct KozmosChipInputTextField: UIViewRepresentable {
     let label: String
     let hint: String
     let textColor: UIColor
+    let hintColor: UIColor
     let onReturn: () -> Bool
     let onDeleteInEmptyField: () -> Void
 
@@ -358,7 +365,9 @@ struct KozmosChipInputTextField: UIViewRepresentable {
     func updateUIView(_ field: KozmosChipInputUITextField, context: Context) {
         context.coordinator.parent = self
         if field.markedTextRange == nil, field.text != text { field.text = text }
-        field.placeholder = placeholder
+        // `placeholder` alone is drawn in the system's own grey (GAP-549).
+        // The colour is UIKit's dynamic one, so it follows the theme.
+        field.attributedPlaceholder = NSAttributedString(string: placeholder, attributes: [.foregroundColor: hintColor])
         field.isEnabled = enabled
         field.textColor = textColor
         field.onDeleteInEmptyField = { [weak field] in

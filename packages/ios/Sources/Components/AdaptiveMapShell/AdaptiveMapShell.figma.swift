@@ -15,7 +15,7 @@ struct KozmosAdaptiveMapShellConnect: FigmaConnect {
             "End": KozmosAdaptiveMapShell<EmptyView, EmptyView, EmptyView, EmptyView, EmptyView>.PanelPlacement.end
         ]
     )
-    var panelPlacement: KozmosAdaptiveMapShell<EmptyView, EmptyView, EmptyView, EmptyView, EmptyView>.PanelPlacement = .end
+    var panelPlacement: KozmosAdaptiveMapShell<EmptyView, EmptyView, EmptyView, EmptyView, EmptyView>.PanelPlacement = .start
 
     var body: some View {
         KozmosAdaptiveMapShell(

@@ -9,7 +9,7 @@
    own markers carry the pins. Here the pins sit on MapView at percentages,
    spread from the centre by the zoom.
 
-   The layer keeps clear of the search bar, the controls and the panel with
+   The layer keeps clear of the controls and the panel with
    the insets AdaptiveMapShell measures and publishes — the padding a real
    engine would take as its camera padding. A map does not mirror in a
    right-to-left layout, so these are physical, not logical, offsets. */
@@ -32,9 +32,8 @@
   transform: translate(-50%, -50%);
 }
 
-/* The controls line up on the edge the map shell sets them against
-   (../controls-edge.ts): the location control widens to say its new mode,
-   away from that edge, and the floor selector stays where it was. */
+/* The levels over the zoom, lined up on the inline end, where the map shell
+   sets its controls: across the map from the side panel. */
 .ex-venue-controls {
   display: flex;
   flex-direction: column;
@@ -42,8 +41,9 @@
   gap: calc(var(--primitives-layout-spacing-150) * 1px);
 }
 
-.ex-venue-controls[data-edge="start"] {
-  align-items: start;
+/* The search or the chosen category, at the panel's own 16 from its sides. */
+.ex-venue-search {
+  padding-inline: calc(var(--primitives-layout-spacing-200) * 1px);
 }
 
 /* The panel takes focus when its view changes (../focus.ts); it is where the
@@ -59,8 +59,9 @@
    adding 16 to it, as Kozmos's own parts there do (AdaptiveMapShell, the
    panel's two inset properties; decision 14). The list keeps the grip's 4px
    clearance itself. Its first place then sits as far from the panel's top
-   as from its side, and 4px further under a grip. Outside a shell both
-   properties are unset, and the box pads 16 all round. */
+   as from its side, and 4px further under a grip. The panel leaves 16 under
+   its content too, so the last place ends 16 above its edge. Outside a shell
+   the properties are unset, and the box pads 16 all round. */
 .ex-venue-list {
   padding: calc(var(--primitives-layout-spacing-200) * 1px);
   padding-block-start: max(
@@ -68,6 +69,13 @@
     calc(
       var(--primitives-layout-spacing-200) * 1px -
         var(--kozmos-panel-inset-top, 0px)
+    )
+  );
+  padding-block-end: max(
+    0px,
+    calc(
+      var(--primitives-layout-spacing-200) * 1px -
+        var(--kozmos-panel-inset-bottom, 0px)
     )
   );
 }

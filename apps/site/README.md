@@ -680,9 +680,8 @@ square corners on a rounded screen (GAP-53), the label that cannot wrap
 its own trail in right to left (GAP-61), CardTitle's 1.0 line height (GAP-42), where a touch 20px from the
 slider's thumb lands (GAP-43), the header's white first paint for a
 dark-mode visitor with the scripts blocked (GAP-03), the two-row header at
-320px (GAP-41), brand variant 1's 600, fixed on 2026-10-08 (GAP-45), the map shell's boxes
-cutting the shadows of what they hold (GAP-91) and the level switcher's
-column growing out of the phone's frame (GAP-95). Each measures what a
+320px (GAP-41), brand variant 1's 600, fixed on 2026-10-08 (GAP-45), and the map shell's boxes
+cutting the shadows of what they hold (GAP-91). Each measures what a
 visitor gets, so any honest fix flips it; [`DS-HANDOFF.md`](./DS-HANDOFF.md)
 says what to flip it to. The tests that read a component page's demo — the
 toast with no fill (GAP-58), the island on a black page and without room for

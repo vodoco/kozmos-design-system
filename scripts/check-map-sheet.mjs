@@ -15,6 +15,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { launchFixtureBrowser } from "./lib/built-react-fixture.mjs";
+import { holdMapCredits } from "./lib/map-credits.mjs";
 import { readingSettled } from "./lib/motion-waits.mjs";
 
 const base = process.env.STORYBOOK_URL ?? "http://127.0.0.1:6006";
@@ -228,6 +229,72 @@ try {
     await settle(page, () => page.keyboard.press("Home"), { moves: true }); box = await sheetBox(page);
     near(box.height, Math.max(H * 0.2, 112), 1.5, "Home is not collapsed");
   });
+
+  // Decision 296: over the stories that draw them, at every width and detent,
+  // the logo and credits keep one place, under whatever covers them, on a
+  // coarse pointer too.
+  for (const story of [
+    "registered-attribution",
+    "attribution-with-sheet",
+    "attribution-beside-panel",
+    "status-and-top-corners",
+    "route-notice-on-a-phone",
+    "status-and-top-corners-beside-panel",
+  ])
+    for (const pointer of ["fine", "coarse"]) {
+      const touch = pointer === "coarse";
+      const context = await browser.newContext({
+        viewport: { width: 1300, height: 900 },
+        hasTouch: touch,
+        ...(engine !== "firefox" && { isMobile: touch }),
+      });
+      const page = await context.newPage();
+      const errors = [];
+      page.on("pageerror", (error) => errors.push(error.message));
+      await page.goto(`${base}/iframe.html?id=product-sdk-adaptivemapshell--${story}&viewMode=story&globals=theme:light`);
+      await page.locator("[data-kozmos-attribution]").first().waitFor({ state: "attached" });
+      await finish({ context, page, errors }, `credits-${story}-${pointer}`, async (page) => {
+        const { read, drawn } = await holdMapCredits(page);
+        assert.ok(read >= 8 && drawn >= read * 0.75, `${drawn} of ${read} layouts drew the logo and credits`);
+      });
+    }
+
+  // Decision 298: no story draws a search, a chosen category or an exit over
+  // the map in a phone's layout, a wide story opened on a phone included.
+  {
+    const { entries } = await (await fetch(`${base}/index.json`)).json();
+    const stories = Object.values(entries).filter(
+      ({ id, type }) => type === "story" && /^(product-sdk-|examples-)/.test(id) && /map|shell|navigation|journey|language|poi-detail|client-app|route|attribution|assistant/.test(id),
+    );
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const page = await context.newPage();
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await finish({ context, page, errors }, "phone-map-holds-no-search-or-exit", async (page) => {
+      const phones = [];
+      for (const { id } of stories) {
+        await page.goto(`${base}/iframe.html?id=${id}&viewMode=story&globals=theme:light`);
+        await page.waitForFunction(() => document.body.classList.contains("sb-show-main") && !document.body.classList.contains("sb-show-preparing-story"));
+        await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+        const { shells, over } = await page.evaluate(() => {
+          const shells = [...document.querySelectorAll('[data-panel-presentation="bottom"]')];
+          const seen = (node) => node.checkVisibility({ visibilityProperty: true });
+          return {
+            shells: shells.length,
+            over: shells.flatMap((shell) =>
+              [...shell.querySelectorAll('[role="search"], .kozmos-category-field, .kozmos-routing-input, button')]
+                .filter((node) => seen(node) && !node.closest("aside") && (node.tagName !== "BUTTON" || /^Exit/.test(node.getAttribute("aria-label") ?? node.textContent.trim())))
+                .map((node) => node.getAttribute("aria-label") ?? node.className),
+            ),
+          };
+        });
+        if (shells) phones.push(id);
+        assert.deepEqual(over, [], `${id} draws these over a phone's map`);
+      }
+      for (const id of ["status-and-top-corners", "exit-building", "route-notice-on-a-phone"])
+        assert.ok(phones.includes(`product-sdk-adaptivemapshell--${id}`), `${id} drew a phone's layout: ${phones.length} did`);
+    });
+  }
 
   if (engine === "chromium") {
     // A finger, through Chromium's touch events: below large the sheet takes

@@ -199,7 +199,7 @@ fun KozmosSearchBar(
                 decorationBox = { inner ->
                     Box(contentAlignment = Alignment.CenterStart) {
                         if (value.isEmpty()) {
-                            Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = KozmosThemeTokens.primitivesColorsForeground500)
+                            Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = KozmosThemeTokens.primitivesColorsForeground400)
                         }
                         inner()
                     }

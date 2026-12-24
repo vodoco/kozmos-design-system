@@ -53,7 +53,10 @@ public struct KozmosMapOverlay<Content: View>: View {
                 .padding(.top, position.isTop ? KozmosDimensions.primitivesLayoutSpacing200 : KozmosDimensions.primitivesLayoutSpacing0)
                 // Adds extra structural padding to evade iOS Home Indicator AND MapKit / MapLibre compass icons
                 .padding(.bottom, !position.isTop ? KozmosDimensions.primitivesLayoutSpacing600 : KozmosDimensions.primitivesLayoutSpacing200)
-                .frame(maxWidth: 384) // `md:w-96` analog limits
+                // `md:w-96` analog limits. The frame takes the width it is
+                // offered up to them, so it holds content of its own width in
+                // the overlay's corner, not in its own middle (GAP-553).
+                .frame(maxWidth: 384, alignment: alignment)
         }
     }
 }

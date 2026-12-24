@@ -264,6 +264,12 @@ fun KozmosPOIDetailPanel(
     val rowActions = poi.actions.filterNot { it in HeaderToggleActions }
     val supplementaryActions = details.supplementaryActions
     val hostActions = details.hostActions
+    // With nothing under its header the card ends there (GAP-546): the
+    // header's last row is the card's, 16 from its edge or the panel's. It
+    // drew the header's line and an empty body's padding below that too.
+    val hasBody = poi.description != null || rowActions.isNotEmpty() || supplementaryActions.isNotEmpty() ||
+        hostActions.isNotEmpty() || details.visibleSummary.isNotEmpty() || showsAccessRestrictions ||
+        poi.media.isNotEmpty() || !poi.services.isNullOrEmpty() || details.hasSections || content != null
     // What Navigate's estimate includes (GAP-047): only when Navigate carries
     // the estimate; null otherwise, and then nothing more is drawn.
     val estimateBreakdown = if (KozmosPOIAction.Navigate in rowActions) details.travelEstimate?.breakdownLabel else null
@@ -323,12 +329,13 @@ fun KozmosPOIDetailPanel(
                 closeLabel = closeLabel,
                 loadingLabel = loadingLabel,
                 surface = insetSurface,
-                top = headerTop
+                top = headerTop,
+                bottom = if (hasBody) KozmosDimensions.primitivesLayoutSpacing200 else bodyBottom
             )
 
-            Divider(color = KozmosThemeTokens.semanticsBorderSubtle)
+            if (hasBody) Divider(color = KozmosThemeTokens.semanticsBorderSubtle)
 
-            Column(
+            if (hasBody) Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .then(
@@ -626,7 +633,8 @@ private fun Header(
     closeLabel: String,
     loadingLabel: String,
     surface: Color = KozmosThemeTokens.primitivesColorsBackground100,
-    top: Dp = KozmosDimensions.primitivesLayoutSpacing200
+    top: Dp = KozmosDimensions.primitivesLayoutSpacing200,
+    bottom: Dp = KozmosDimensions.primitivesLayoutSpacing200
 ) {
     Column(
         modifier = Modifier
@@ -635,7 +643,7 @@ private fun Header(
                 start = KozmosDimensions.primitivesLayoutSpacing200,
                 top = top,
                 end = KozmosDimensions.primitivesLayoutSpacing200,
-                bottom = KozmosDimensions.primitivesLayoutSpacing200
+                bottom = bottom
             ),
         verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing150)
     ) {

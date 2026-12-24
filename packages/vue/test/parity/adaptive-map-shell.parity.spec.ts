@@ -606,6 +606,45 @@ describe("what covers the map", () => {
     expect(vue).toEqual(react);
   });
 
+  it("keeps the credits at the bottom: a status and the corners are drawn over them, and stand where they would without them (decision 296)", async () => {
+    const { status, ...rest } = corners;
+    const { react, vue } = await shellBoth(
+      {
+        slots: {
+          ...rest,
+          attribution: [element("div", box(200, 20), ["© Example"])],
+          controlsBottomStart: [button("Step-free", box(48, 48))],
+          controlsBottomEnd: [button("Level", box(48, 48))],
+        },
+      },
+      [
+        { slots: { status } },
+        {
+          slots: { controlsBottomStart: [button("Step-free", box(150, 48))] },
+        },
+        () => void window.dispatchEvent(new Event("resize")),
+      ],
+      {
+        see: () =>
+          ["attribution", "map-status", "bottom-controls"].map((name) => {
+            const slot = $(`[data-kozmos-${name}]`);
+            return (
+              slot && [slot.style.bottom, slot.className.match(/z-\d+/)?.[0]]
+            );
+          }),
+      },
+    );
+    expect(react.seen[0]).toEqual([["16px", "z-20"], null, ["16px", "z-30"]]);
+    const over = [
+      ["16px", "z-20"],
+      ["16px", "z-30"],
+      ["16px", "z-30"],
+    ];
+    expect(react.seen[1]).toEqual(over);
+    expect(last(react).seen).toEqual(over);
+    expect(vue).toEqual(react);
+  });
+
   it.each([
     [
       "keeps everything out of what the app excludes",
@@ -645,6 +684,34 @@ describe("what covers the map", () => {
     const { react, vue } = await shellBoth(shell, [{ props }]);
     // The prop did something, or the two would agree on nothing.
     expect(react.pages[1]).not.toEqual(react.pages[0]);
+    expect(vue).toEqual(react);
+  });
+});
+
+describe("the side its panel opens at (decision 297)", () => {
+  beforeEach(() =>
+    layOut({ clientWidth: () => 1000, clientHeight: () => 600 }),
+  );
+  it.each([
+    ["the start when none is asked for: the left", "ltr", {}, "16px"],
+    ["the start in a right-to-left page: the right", "rtl", {}, "568px"],
+    ["the end when asked for", "ltr", { panelPlacement: "end" }, "568px"],
+    [
+      "the end in a right-to-left page",
+      "rtl",
+      { panelPlacement: "end" },
+      "16px",
+    ],
+  ] as const)("is %s", async (_, direction, props, left) => {
+    const { react, vue } = await shellBoth(
+      {
+        props: { ...props, style: { direction } },
+        slots: { map, panel: [element("p", {}, ["Places"])] },
+      },
+      [],
+      { see: () => [panel().style.left, panel().style.width] },
+    );
+    expect(last(vue).seen).toEqual([left, "416px"]);
     expect(vue).toEqual(react);
   });
 });

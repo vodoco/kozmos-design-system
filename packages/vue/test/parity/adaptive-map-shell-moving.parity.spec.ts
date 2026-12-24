@@ -868,9 +868,10 @@ describe("the frame changing under it", () => {
           [turn("rtl"), turn("ltr")],
           { reset: turn("ltr"), see: () => panel().style.left },
         );
-        // At the end of the line: the right, then the left.
+        // At the start of the line, where a side panel opens (decision 297):
+        // the left, then the right.
         const [ltr, rtl, back] = (react.seen as string[]).map(parseFloat);
-        expect(rtl).toBeLessThan(ltr);
+        expect(rtl).toBeGreaterThan(ltr);
         expect(back).toBe(ltr);
         expect(vue).toEqual(react);
       } finally {

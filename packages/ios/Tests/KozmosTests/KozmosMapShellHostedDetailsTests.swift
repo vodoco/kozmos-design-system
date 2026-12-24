@@ -421,7 +421,7 @@ final class KozmosMapShellHostedDetailsTests: XCTestCase {
                 let name = "\(presentation) card, \(direction)"
                 // Sample inside the header: a short side panel now hugs its
                 // content rather than extending to the map's vertical centre.
-                let panel = try panel(in: pixels, size: wide, through: CGPoint(x: rightToLeft ? 224 : 800, y: 80))
+                let panel = try panel(in: pixels, size: wide, through: CGPoint(x: rightToLeft ? 800 : 224, y: 80))
                 XCTAssertEqual(panel.width, 416, accuracy: 1.5, "\(name): not the side panel: \(panel)")
                 let borderedInset: CGFloat = presentation == .panel ? 16 : 0
                 let close = try closeButton(in: pixels, from: panel.minY + borderedInset + 10, end: rightToLeft ? panel.minX : panel.maxX,

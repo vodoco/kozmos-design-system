@@ -9,7 +9,10 @@ import {
   FloorSelector,
   Icon,
   LocationPin,
+  MapAttribution,
+  MapControlButton,
   MapControlsGroup,
+  MapInfoPanel,
   MapView,
   POIDetailPanel,
   POIResultList,
@@ -32,6 +35,8 @@ import {
   floorLabel,
   floors,
   locationStateLabel,
+  mapCredits,
+  mapInformation,
   nextLocationState,
   places,
   tint,
@@ -81,6 +86,10 @@ export default function PhoneSearch() {
   );
   const [notice, setNotice] = useState<string>();
   const [assistantOpen, setAssistantOpen] = useState(false);
+  const [informationOpen, setInformationOpen] = useState(false);
+  // Focus goes into the map's information as it opens, and back to its button.
+  const informationClose = useFocusOnChange(informationOpen, informationOpen);
+  const informationButton = useFocusOnChange(informationOpen, !informationOpen);
 
   const category = categoryFor(categoryId);
   const browsing = !category && !query.trim();
@@ -148,42 +157,51 @@ export default function PhoneSearch() {
       : {}),
   });
 
-  const topBar = category ? (
-    <CategoryField
-      label={category.label}
-      count={results.length}
-      countLabel={(count) => (count === 1 ? "1 place" : `${count} places`)}
-      tint={tint(category.tint)}
-      icon={<Icon name={category.icon} />}
-      clearLabel={`Clear ${category.label}`}
-      onClear={() => {
-        setCategoryId(undefined);
-        setSelectedId(undefined);
-      }}
-    />
-  ) : (
-    <SearchBar
-      variant="floating"
-      aria-label={`Search ${venueName}`}
-      placeholder={`Search ${venueName}`}
-      value={query}
-      onChange={(value) => {
-        setQuery(value);
-        setSelectedId(undefined);
-      }}
-      onClear={() => {
-        setQuery("");
-        setSelectedId(undefined);
-      }}
-      // The AI search belongs at the end of the search row; the slot keeps
-      // the pair on one line (AISearchButton.mdx).
-      trailing={
-        <AISearchButton
-          label="Ask the assistant"
-          onClick={() => setAssistantOpen(true)}
+  // The first thing in the panel, beside the map and in a phone's sheet, never
+  // over the map (decisions 297 and 298): the search, or the category chosen
+  // in its place. It stays put above what scrolls, so a lowered sheet still
+  // shows it. A place's details take the whole panel.
+  const panelHeader = selected ? undefined : (
+    <Box className="ex-phone-search">
+      {category ? (
+        <CategoryField
+          label={category.label}
+          count={results.length}
+          countLabel={(count) => (count === 1 ? "1 place" : `${count} places`)}
+          tint={tint(category.tint)}
+          icon={<Icon name={category.icon} />}
+          clearLabel={`Clear ${category.label}`}
+          onClear={() => {
+            setCategoryId(undefined);
+            setSelectedId(undefined);
+          }}
         />
-      }
-    />
+      ) : (
+        <SearchBar
+          aria-label={`Search ${venueName}`}
+          placeholder={`Search ${venueName}`}
+          value={query}
+          onChange={(value) => {
+            setQuery(value);
+            setSelectedId(undefined);
+            // What it finds is under it, so a lowered sheet opens to half.
+            if (value.trim() && detent === "collapsed") setDetent("medium");
+          }}
+          onClear={() => {
+            setQuery("");
+            setSelectedId(undefined);
+          }}
+          // The AI search belongs at the end of the search row; the slot keeps
+          // the pair on one line (AISearchButton.mdx).
+          trailing={
+            <AISearchButton
+              label="Ask the assistant"
+              onClick={() => setAssistantOpen(true)}
+            />
+          }
+        />
+      )}
+    </Box>
   );
 
   // A place, the categories or the results replace one another in the
@@ -317,42 +335,44 @@ export default function PhoneSearch() {
     </MapView>
   );
 
-  const controls = (
-    <Box className="ex-phone-controls">
-      {/* The SDK's level switcher (decision 38): one tile with the level on
-          the map, which opens a column of every level, top floor first; the
-          visitor's level carries a dot and "your level". */}
-      <FloorSelector
-        label="Floor"
-        variant="collapsible"
-        floors={floors}
-        selectedFloor={floorId}
-        userFloor={userLocation.floorId}
-        userFloorLabel="your level"
-        onFloorSelect={(id) => {
-          setFloorId(id);
-          if (selected && selected.poi.floorId !== id) setSelectedId(undefined);
-          // Another floor than the visitor's: the map stops following them.
-          if (id !== userLocation.floorId) setLocationState("off");
-        }}
-      />
-      {/* The SDK's location control (decision 40): icon-only over the map,
-          "Focus" over "On" or "Off" for a moment when the mode changes. A
-          phone pinches to zoom, so there are no zoom buttons. */}
-      <MapControlsGroup
-        label="Map controls"
-        onMyLocation={() => {
-          const next = nextLocationState(locationState);
-          setLocationState(next);
-          if (next !== "off") setFloorId(userLocation.floorId);
-        }}
-        locationState={locationState}
-        locationLabel="Focus"
-        locationStateLabel={locationStateLabel(locationState)}
-        locationLabelPlacement="stacked"
-        locationRevealOnChange
-      />
-    </Box>
+  // The SDK's level switcher (decision 38): one tile with the level on the
+  // map, which opens a column of every level, top floor first; the visitor's
+  // level carries a dot and "your level". A phone pinches to zoom, so there
+  // are no zoom buttons under it.
+  const levels = (
+    <FloorSelector
+      label="Floor"
+      variant="collapsible"
+      floors={floors}
+      selectedFloor={floorId}
+      userFloor={userLocation.floorId}
+      userFloorLabel="your level"
+      onFloorSelect={(id) => {
+        setFloorId(id);
+        if (selected && selected.poi.floorId !== id) setSelectedId(undefined);
+        // Another floor than the visitor's: the map stops following them.
+        if (id !== userLocation.floorId) setLocationState("off");
+      }}
+    />
+  );
+
+  // The SDK's location control (decision 40) in the corner it has while the
+  // visitor browses (decision 236): icon-only over the map, "Focus" over "On"
+  // or "Off" for a moment when the mode changes.
+  const location = (
+    <MapControlsGroup
+      label="Map controls"
+      onMyLocation={() => {
+        const next = nextLocationState(locationState);
+        setLocationState(next);
+        if (next !== "off") setFloorId(userLocation.floorId);
+      }}
+      locationState={locationState}
+      locationLabel="Focus"
+      locationStateLabel={locationStateLabel(locationState)}
+      locationLabelPlacement="stacked"
+      locationRevealOnChange
+    />
   );
 
   return (
@@ -373,20 +393,51 @@ export default function PhoneSearch() {
         </Text>
       </Box>
       <Box className="ex-phone">
-        <AdaptiveMapShell
-          mapLabel={`${venueName} map`}
-          map={map}
-          topBar={topBar}
-          controls={controls}
-          panel={panel}
-          panelLabel={selected ? selected.poi.name : "Places"}
-          panelPresentation="bottom"
-          panelDetents={["collapsed", "medium", "large"]}
-          panelDetent={detent}
-          onPanelDetentChange={(next) => {
-            if (isDetent(next as string)) setDetent(next as Detent);
-          }}
-        />
+        <Box className="ex-phone-map" inert={informationOpen}>
+          <AdaptiveMapShell
+            mapLabel={`${venueName} map`}
+            map={map}
+            panelHeader={panelHeader}
+            // All a phone's map holds at the top while the visitor browses.
+            controlsTopEnd={
+              <MapControlButton
+                ref={informationButton}
+                icon={<Icon name="info-circle" size="lg" />}
+                label="Map information"
+                onClick={() => setInformationOpen(true)}
+              />
+            }
+            controlsBottomStart={location}
+            controlsBottomEnd={levels}
+            bottomControlsPadCamera
+            // The logo alone on a phone: the credits are in the information
+            // (decision 296).
+            attribution={<MapAttribution credits={mapCredits} />}
+            panel={panel}
+            panelLabel={selected ? selected.poi.name : "Places"}
+            panelPresentation="bottom"
+            panelDetents={["collapsed", "medium", "large"]}
+            panelDetent={detent}
+            onPanelDetentChange={(next) => {
+              if (isDetent(next as string)) setDetent(next as Detent);
+            }}
+          />
+        </Box>
+        {/* On a phone the information covers the screen. MapInfo does that for
+            a map shell, and over the browser's whole window, so here its
+            panel is laid over the frame instead (MapInfoPanel.mdx). */}
+        {informationOpen ? (
+          <Box className="ex-phone-cover">
+            <MapInfoPanel
+              content={mapInformation}
+              closeButtonRef={informationClose}
+              onClose={() => setInformationOpen(false)}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") setInformationOpen(false);
+              }}
+            />
+          </Box>
+        ) : null}
         {/* Kept mounted and opened with `open`, so it takes focus as it
             opens and hands it back to the AI search button as it closes. It
             covers the frame and leaves the sheet as it was beneath, out of

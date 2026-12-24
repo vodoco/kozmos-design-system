@@ -48,6 +48,10 @@ export const NoLanguages: Story = {
 export const RightToLeft: Story = {
   args: { dir: "rtl", selectedLocale: "ar", label: "اللغة" },
 };
+/**
+ * In a wide map's bottom start corner. On a phone, where the shell reports its
+ * bottom sheet's layout, the map draws none: a phone follows its own language.
+ */
 export const EmbeddedMap: Story = {
   render: (args, { globals }) => ({
     setup() {
@@ -55,6 +59,7 @@ export const EmbeddedMap: Story = {
       // hosts await app/SDK application before committing selectedLocale and
       // direction.
       const locale = ref("en");
+      const wide = ref(false);
       return () =>
         h(
           KozmosThemeProvider,
@@ -65,20 +70,28 @@ export const EmbeddedMap: Story = {
           () =>
             h(
               KozmosAdaptiveMapShell,
-              { style: { width: "360px", maxWidth: "100%", height: "400px" } },
+              {
+                style: { width: "800px", maxWidth: "100%", height: "400px" },
+                onLayoutChange: (layout: { presentation: string }) => {
+                  wide.value = layout.presentation !== "bottom";
+                },
+              },
               {
                 map: () => [h("div")],
-                controlsBottomStart: () => [
-                  h(KozmosLanguageSwitcher, {
-                    ...(args as {
-                      languages: typeof languages;
-                    }),
-                    selectedLocale: locale.value,
-                    onLocaleRequest: (next: string) => {
-                      locale.value = next;
-                    },
-                  }),
-                ],
+                controlsBottomStart: () =>
+                  wide.value
+                    ? [
+                        h(KozmosLanguageSwitcher, {
+                          ...(args as {
+                            languages: typeof languages;
+                          }),
+                          selectedLocale: locale.value,
+                          onLocaleRequest: (next: string) => {
+                            locale.value = next;
+                          },
+                        }),
+                      ]
+                    : [],
               },
             ),
         );

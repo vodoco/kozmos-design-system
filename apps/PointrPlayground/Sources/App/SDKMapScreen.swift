@@ -58,14 +58,14 @@ struct SDKMapScreen: View {
                             // The shell proposes this slot only the height left
                             // between the top bar and the sheet. At a tall detent
                             // the whole cluster no longer fits, and drawn anyway it
-                            // overflowed upward over the search bar. Zoom yields to
+                            // overflowed upward over the top bar. Zoom yields to
                             // pinch first; the levels stay while they fit.
                             ViewThatFits(in: .vertical) {
                                 controls(widget, zoom: true)
                                 controls(widget, zoom: false)
                                 // Not `EmptyView`: it adds no child at all, and
                                 // with nothing fitting `ViewThatFits` falls back to
-                                // its last real child — the levels, over the search.
+                                // its last real child — the levels, over the top bar.
                                 Color.clear.frame(width: 0, height: 0)
                             }
                         },
@@ -108,9 +108,9 @@ struct SDKMapScreen: View {
         .onChange(of: sheet.detent) { detent in if detent != .large { searchFocused = false } }
     }
 
-    /// Browsing and choosing a starting point, the search bar; navigating, the
-    /// current manoeuvre over the map, opening into the whole itinerary — the
-    /// prototype's instruction card.
+    /// Navigating, the current manoeuvre over the map, opening into the whole
+    /// itinerary — the prototype's instruction card. Otherwise nothing: no
+    /// search stands over a phone's map (decision 298).
     @ViewBuilder private var topBar: some View {
         if session.phase == .directions, let step = currentStep {
             KozmosManoeuvreCard(

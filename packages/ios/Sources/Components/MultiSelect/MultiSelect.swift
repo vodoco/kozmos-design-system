@@ -126,7 +126,8 @@ public struct KozmosMultiSelect: View {
                         .font(KozmosTypography.subheadline)
                         .frame(height: 36)
                     } else {
-                        TextField(mixed ? mixedLabel : (shownValues.isEmpty ? placeholder : ""), text: $searchValue)
+                        TextField("", text: $searchValue,
+                                  prompt: .kozmosHint(mixed ? mixedLabel : (shownValues.isEmpty ? placeholder : ""), disabled: disabled))
                             .accessibilityFocused($fieldAccessibilityFocused)
                             .disabled(disabled || readOnly)
                             // Required, read only and in error, said on the

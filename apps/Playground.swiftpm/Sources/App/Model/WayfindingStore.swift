@@ -195,6 +195,9 @@ final class WayfindingStore: ObservableObject {
         selectedRouteOptionId == RouteOptionID.stepFree ? .stepFree : .quickest
     }
 
+    /// Whether a route is on the map: previewed, or being walked.
+    var showsRoute: Bool { phase == .routePreview || phase == .navigating }
+
     private func route(to destination: VenuePOI, preference: KozmosRoutePreference) -> VenueRoute {
         VenueRouter.route(
             in: venue,
@@ -234,7 +237,7 @@ final class WayfindingStore: ObservableObject {
             )
         }
 
-        activeRoute = (phase == .routePreview || phase == .navigating)
+        activeRoute = showsRoute
             ? route(to: destination, preference: routePreference)
             : nil
     }
@@ -413,6 +416,17 @@ final class WayfindingStore: ObservableObject {
         if let option = routeOptions.first(where: { $0.id == id }) {
             announce("\(option.label) route selected, \(option.durationLabel)")
         }
+    }
+
+    /// The map's step-free control. Every route here starts at the entrance,
+    /// so one changed on the way starts again from there.
+    func setStepFree(_ stepFree: Bool) {
+        if phase == .navigating {
+            stepIndex = 0
+            panOffset = .zero
+            selectedFloorId = venue.originFloorId
+        }
+        selectRouteOption(stepFree ? RouteOptionID.stepFree : RouteOptionID.quickest)
     }
 
     func backFromRoutePreview() {

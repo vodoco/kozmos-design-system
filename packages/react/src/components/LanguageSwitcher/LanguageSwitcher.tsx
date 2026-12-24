@@ -85,6 +85,7 @@ export const LanguageSwitcher = React.forwardRef<
     const direction = dir ?? theme?.dir ?? "ltr";
     const [open, setOpen] = React.useState(false);
     const id = React.useId();
+    const box = React.useRef<HTMLDivElement>(null);
     // Unavailable: nothing to choose or nowhere to show it. Pending is not
     // unavailable: the trigger keeps focus while the host applies the choice
     // (recipes/language-switcher.ts).
@@ -104,7 +105,11 @@ export const LanguageSwitcher = React.forwardRef<
     return (
       // The SDK's touch geometry under any density (decision 89).
       <DensityScope density="touch" asChild>
-        <div className={cn(LANGUAGE_SWITCHER_CLASS, className)} dir={direction}>
+        <div
+          ref={box}
+          className={cn(LANGUAGE_SWITCHER_CLASS, className)}
+          dir={direction}
+        >
           <Select
             value={selectedLocale}
             dir={direction}
@@ -157,7 +162,11 @@ export const LanguageSwitcher = React.forwardRef<
               className={LANGUAGE_SWITCHER_CONTENT_CLASS}
               style={LANGUAGE_SWITCHER_CONTENT_STYLE}
               onCloseAutoFocus={(event) => {
-                if (unavailable) {
+                // No trigger to go back to: it is unavailable, or the host
+                // took the control away with its list open, as a map that
+                // shows it on a wide layout only does when a window narrows.
+                // The map takes focus rather than the page.
+                if (unavailable || !box.current) {
                   event.preventDefault();
                   if (document.activeElement === document.body)
                     region?.focusFallback();

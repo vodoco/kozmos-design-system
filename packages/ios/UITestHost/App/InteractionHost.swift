@@ -505,6 +505,55 @@ private struct InteractionFixture: View {
                 controlAccessibilityReport = labels.isEmpty ? "no controls" : labels.joined(separator: "|")
             }
             Text(controlAccessibilityReport).accessibilityIdentifier("control-accessibility-report")
+        case "map-logo-presses", "map-logo-presses-corners":
+            // Decision 296: the status and the corners are drawn over the
+            // map's credits, which span the map's width. Beside a side panel's
+            // layout, so the credits show; each layer says when it is pressed.
+            let corners = scenario == "map-logo-presses-corners"
+            KozmosAdaptiveMapShell(
+                attribution: AnyView(KozmosMapAttribution(
+                    credits: [.init(id: "osm", label: "© OpenStreetMap contributors", href: "https://example.com/osm")])),
+                controlsBottomStart: {
+                    if corners {
+                        Button { events.append("corner") } label: {
+                            Text("Wide corner").frame(width: 150, height: 44).background(Color.yellow)
+                        }
+                    }
+                },
+                controlsBottomEnd: {
+                    if corners {
+                        // A list that scrolls, as a floor selector's does, over
+                        // words that are no control, as a map scale's are.
+                        VStack(alignment: .trailing, spacing: 24) {
+                            ScrollView {
+                                VStack(spacing: 0) {
+                                    ForEach(1..<9, id: \.self) { floor in
+                                        Button("Floor \(floor)") { events.append("floor \(floor)") }.frame(width: 100, height: 44)
+                                    }
+                                }
+                            }
+                            .frame(width: 100, height: 88).background(Color.mint)
+                            Text("50 m").frame(width: 120, height: 44).background(Color.orange).accessibilityIdentifier("scale")
+                        }
+                    }
+                },
+                status: { KozmosMapStatusPill("Ready") },
+                map: { Color.white.contentShape(Rectangle()).onTapGesture { events.append("map") } },
+                panel: { EmptyView() })
+                .environment(\.horizontalSizeClass, .regular)
+                .environment(\.openURL, OpenURLAction { events.append("credit \($0.lastPathComponent)"); return .handled })
+                .frame(height: 320)
+        case "map-overlay-presses":
+            // GAP-553: a control in an overlay's corner, over a map that says
+            // when it is pressed.
+            ZStack {
+                Color.white.contentShape(Rectangle()).onTapGesture { events.append("map") }
+                KozmosMapOverlay(position: .topStart) {
+                    Button { events.append("control") } label: { Color.yellow.frame(width: 48, height: 48) }
+                        .accessibilityLabel("Control")
+                }
+            }
+            .frame(height: 320)
         case "named-regions":
             // Decision 271: each part names the region or group React names,
             // and what it holds keeps its own actions.
@@ -697,6 +746,21 @@ private struct InteractionFixture: View {
             KozmosSearch(text: $searchQuery, placeholder: "Search places", label: "Destination")
             KozmosSearch(text: .constant(""), placeholder: "Search venue")
             KozmosSearch(text: .constant(""), placeholder: "Search gates", label: "Gate")
+        case "field-hint-names":
+            // GAP-549: every field that draws a hint, empty, as a product
+            // draws it.
+            KozmosInput(text: .constant(""), placeholder: "Input hint")
+            KozmosInput(text: .constant(""), label: "Name", placeholder: "Named input hint")
+            KozmosInput(text: .constant(""), placeholder: "Mixed input hint", mixed: true)
+            KozmosPasswordInput(text: .constant(""), placeholder: "Password hint")
+            KozmosPasswordInput(text: .constant(""), placeholder: "Shown password hint", visible: true)
+            KozmosNumberInput(value: .constant(nil), placeholder: "Number hint")
+            KozmosSearch(text: .constant(""), placeholder: "Search hint")
+            KozmosSearch(text: .constant(""), placeholder: "Named search hint", label: "Gate")
+            KozmosSearchBar(text: .constant(""), placeholder: "Search bar hint")
+            KozmosCombobox(options: [KozmosListboxOption(value: "a", label: "Alpha")], placeholder: "Combobox hint")
+            KozmosMultiSelect(options: [KozmosListboxOption(value: "a", label: "Alpha")], placeholder: "Multi-select hint")
+            KozmosChipInput(values: .constant([]), placeholder: "Chip input hint")
         case "field-required":
             // Decision 265 (GAP-469): each text field required, as a form
             // draws them, each saying "Required" first of its hint.

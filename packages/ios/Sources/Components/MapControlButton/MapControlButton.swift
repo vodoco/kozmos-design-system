@@ -98,6 +98,8 @@ struct KozmosMapControlButtonRevealValue: Hashable {
 public struct KozmosMapControlButton<Icon: View>: View {
     /// The SDK's 48 square. 44 stays the floor of every target; this is above it.
     static var size: CGFloat { KozmosDimensions.primitivesLayoutSizing600 }
+    /// The most a labelled control takes across; longer words end in "…".
+    static var maxWidth: CGFloat { 256 }
 
     private let icon: Icon
     private let label: String
@@ -311,36 +313,39 @@ public struct KozmosMapControlButton<Icon: View>: View {
         Button(action: action) {
             KozmosButtonInteractionReader { isPressed, isFocused in
                 let surface = surfaceColor(isPressed: isPressed, isFocused: isFocused)
-                HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
-                    icon
-                        // Kept in place, unseen, under the spinner, so a labelled
-                        // control's text does not move while it waits.
-                        .opacity(isLoading ? 0 : 1)
-                        .overlay {
-                            if isLoading {
-                                // The system's arc, as a loading Button draws it:
-                                // one drawing on all four platforms.
-                                KozmosSpinner(size: .sm, color: color(appearance.icon))
+                // As wide as its mark and its words, in either presentation,
+                // so a reveal grows one surface (GAP-550).
+                KozmosCappedWidthLayout(cap: Self.maxWidth) {
+                    HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
+                        icon
+                            // Kept in place, unseen, under the spinner, so a labelled
+                            // control's text does not move while it waits.
+                            .opacity(isLoading ? 0 : 1)
+                            .overlay {
+                                if isLoading {
+                                    // The system's arc, as a loading Button draws it:
+                                    // one drawing on all four platforms.
+                                    KozmosSpinner(size: .sm, color: color(appearance.icon))
+                                }
                             }
-                        }
-                        .foregroundColor(color(appearance.icon))
-                        // A KozmosIcon takes the mark's tone too, as React's
-                        // mark is currentColor and Compose's follows
-                        // LocalContentColor: it kept its own foreground/100,
-                        // the ink, whether the control was off or on.
-                        .environment(\.kozmosIconHostInk, color(appearance.icon))
-                        .accessibilityHidden(true)
+                            .foregroundColor(color(appearance.icon))
+                            // A KozmosIcon takes the mark's tone too, as React's
+                            // mark is currentColor and Compose's follows
+                            // LocalContentColor: it kept its own foreground/100,
+                            // the ink, whether the control was off or on.
+                            .environment(\.kozmosIconHostInk, color(appearance.icon))
+                            .accessibilityHidden(true)
 
-                    labelContent
+                        labelContent
+                    }
+                    .foregroundColor(color(appearance.label))
+                    // The SDK's padding: 12 at the sides once labelled, 8 above and
+                    // below, round a 48 square that grows with its words.
+                    .padding(.horizontal, shown == .labelled ? KozmosDimensions.primitivesLayoutSpacing150 : 0)
+                    .padding(.vertical, KozmosDimensions.primitivesLayoutSpacing100)
+                    .frame(minWidth: Self.size, minHeight: Self.size)
+                    .frame(width: shown == .iconOnly ? Self.size : nil)
                 }
-                .foregroundColor(color(appearance.label))
-                // The SDK's padding: 12 at the sides once labelled, 8 above and
-                // below, round a 48 square that grows with its words.
-                .padding(.horizontal, shown == .labelled ? KozmosDimensions.primitivesLayoutSpacing150 : 0)
-                .padding(.vertical, KozmosDimensions.primitivesLayoutSpacing100)
-                .frame(minWidth: Self.size, minHeight: Self.size)
-                .frame(width: shown == .iconOnly ? Self.size : nil)
-                .frame(maxWidth: shown == .labelled ? 256 : nil)
                 .background(surface)
                 .clipShape(shape)
                 .contentShape(shape)

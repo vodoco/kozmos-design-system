@@ -121,7 +121,7 @@ public struct KozmosNumberInput: View {
                         .modifier(KozmosSpokenValue(hasUnit: hasUnit, value: spokenValue ?? ""))
                     } else {
                         TextField(
-                            mixed ? mixedLabel : placeholder,
+                            "",
                             text: Binding(
                                 // Mixed, it shows none of its own (GAP-153); the
                                 // unit stays, to say what to type.
@@ -135,7 +135,8 @@ public struct KozmosNumberInput: View {
                                         value = parseValue(nextValue)
                                     }
                                 }
-                            )
+                            ),
+                            prompt: .kozmosHint(mixed ? mixedLabel : placeholder, disabled: disabled)
                         )
                         .focused($fieldFocused)
                         #if os(iOS)

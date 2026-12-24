@@ -235,10 +235,9 @@ public struct KozmosPOIDetailPanel: View {
                 if !details.visibleSummary.isEmpty {
                     POIDetailSummary(items: details.visibleSummary)
                 }
-                VStack(alignment: .leading, spacing: 20) {
-                    if let restriction = poi.accessRestrictions,
-                       restriction != KozmosPOIAccessRestrictions.none,
-                       let label = poi.accessRestrictionsLabel {
+                if hasBody {
+                  VStack(alignment: .leading, spacing: 20) {
+                    if let label = restrictionLabel {
                         Text(label).font(KozmosTypography.subheadline)
                             .padding(12).frame(maxWidth: .infinity, alignment: .leading)
                             .background(insetSurface)
@@ -259,15 +258,20 @@ public struct KozmosPOIDetailPanel: View {
                             POIDetailTags(items: services.map(KozmosPOIDetailTag.init(service:)))
                         }
                     }
-                    POIDetailExtendedContent(details: details, readMoreLabel: readMoreLabel,
-                                             readLessLabel: readLessLabel, tagsLabel: tagsLabel)
+                    // Nothing in it is not nothing: it would space itself.
+                    if details.hasExtendedContent {
+                        POIDetailExtendedContent(details: details, readMoreLabel: readMoreLabel,
+                                                 readLessLabel: readLessLabel, tagsLabel: tagsLabel)
+                    }
                     // The product's own content (GAP-131), a place's QR code:
                     // last in the body, inside its padding and its scroll.
                     if let content { content }
+                  }
+                  .padding([.horizontal, .top], 16)
+                  .padding(.bottom, bottomPadding)
                 }
-                .padding([.horizontal, .top], 16)
-                .padding(.bottom, bottomPadding)
             }
+            .padding(.bottom, hasBody ? 0 : bottomPadding - lastRowPadding)
         }
         // Reset scroll/disclosure state only when selecting a different place.
         .id(poi.id)
@@ -311,6 +315,25 @@ public struct KozmosPOIDetailPanel: View {
         let padding = KozmosDimensions.primitivesLayoutSpacing200
         guard presentation == .sheet else { return padding }
         return max(0, padding - panelInsetBottom)
+    }
+
+    private var restrictionLabel: String? {
+        guard let restriction = poi.accessRestrictions, restriction != KozmosPOIAccessRestrictions.none else { return nil }
+        return poi.accessRestrictionsLabel
+    }
+
+    /// Whether anything stands under the rows. With nothing there the card
+    /// ends at its last row (GAP-546), the level line's included, 16 from its
+    /// own edge or the panel's; it left an empty body's padding there too.
+    private var hasBody: Bool {
+        restrictionLabel != nil || !poi.media.isEmpty || !(poi.services ?? []).isEmpty
+            || details.hasExtendedContent || content != nil
+    }
+
+    /// What the last row over the body leaves below itself already.
+    private var lastRowPadding: CGFloat {
+        if !details.visibleSummary.isEmpty { return 0 }
+        return allMessages.contains { $0.1.message != nil } ? 12 : 16
     }
 
     /// How far from the middle of the header's first row its quick buttons

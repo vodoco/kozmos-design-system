@@ -3002,6 +3002,7 @@ export const PORTS: Port[] = [
     stories: "components/AdaptiveMapShell/AdaptiveMapShell.stories.tsx",
     elsewhere: {
       ExitBuilding: "parity/adaptive-map-shell.parity.spec.ts",
+      PanelAtStart: "parity/adaptive-map-shell.parity.spec.ts",
       PanelAtEnd: "parity/adaptive-map-shell.parity.spec.ts",
       NarrowHost: "parity/adaptive-map-shell.parity.spec.ts",
       LandscapeHost: "parity/adaptive-map-shell.parity.spec.ts",
@@ -3023,7 +3024,6 @@ export const PORTS: Port[] = [
       RegisteredBottomCorners: "parity/adaptive-map-shell.parity.spec.ts",
       RegisteredAttribution: "parity/adaptive-map-shell.parity.spec.ts",
       AttributionWithSheet: "parity/adaptive-map-shell.parity.spec.ts",
-      AttributionCreditsOnPhone: "parity/adaptive-map-shell.parity.spec.ts",
       AttributionBesidePanel: "parity/adaptive-map-shell.parity.spec.ts",
       StatusAndTopCorners: "parity/adaptive-map-shell.parity.spec.ts",
       RouteNoticeOnAPhone: "parity/adaptive-map-shell.parity.spec.ts",

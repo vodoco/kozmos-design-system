@@ -205,6 +205,10 @@ fun KozmosSearch(
             cursorColor = KozmosThemeTokens.primitivesColorsTheme600,
             focusedLeadingIconColor = KozmosThemeTokens.primitivesColorsForeground400,
             unfocusedLeadingIconColor = KozmosThemeTokens.primitivesColorsForeground400,
+            // The hint, foreground/400 as every field's (GAP-549): Material's
+            // own is its theme's `onSurfaceVariant`.
+            focusedPlaceholderColor = KozmosThemeTokens.primitivesColorsForeground400,
+            unfocusedPlaceholderColor = KozmosThemeTokens.primitivesColorsForeground400,
             // Disabled, React's: the edge as enabled, the field filled
             // background/100, its words foreground/400. Material's disabled
             // field was clear, with a grey outline and greyed words.

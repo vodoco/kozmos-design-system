@@ -6,9 +6,9 @@ import XCTest
 
 /// GAP-123 (SDK-UI-002, decision 119): the shell's `status` slot and its two
 /// top corners, as React's have been since 0.15.0 (#431). The status sits
-/// between the bottom corners, level with them, centred on the map, and the
-/// credits rise directly above it; with no room it is not drawn, and it never
-/// pads the camera. The top corners sit 16 under the top bar at the logical
+/// between the bottom corners, level with them, centred on the map and over
+/// the credits, which keep their place (decision 296); with no room it is not
+/// drawn, and it never pads the camera. The top corners sit 16 under the top bar at the logical
 /// start and end, wrap the end under the start when both do not fit, push the
 /// controls column 16 below them, and pad the camera's top only when asked.
 /// Each case is drawn and every slot found where it was drawn, by a colour
@@ -87,27 +87,29 @@ final class KozmosMapShellStatusTopCornersTests: XCTestCase {
 
     // MARK: The status
 
-    /// Level with the bottom corners, between them, centred on the map, and
-    /// the credits directly above it, 16 up. Without a status the credits
-    /// rest where the status is.
-    @MainActor func testTheStatusSitsLevelWithTheBottomCornersAndTheCreditsRiseAboveIt() async throws {
+    /// Level with the bottom corners, between them and centred on the map,
+    /// over the credits, which rest where they do without it: 20 tall, 16
+    /// above the bottom edge, seen beside the status.
+    @MainActor func testTheStatusSitsLevelWithTheBottomCornersOverTheRestingCredits() async throws {
         let pixels = try await render(phoneShell(), size: phone, "gap-123-status")
         let status = try box(pixels, phone, "the status", Self.isMagenta)
         let corners = try box(pixels, phone, "the bottom corners", Self.isYellow)
         let credits = try box(pixels, phone, "the credits", Self.isCyan)
         XCTAssertEqual(status.maxY, corners.maxY, accuracy: 1, "the status is not level with the corners: \(status) \(corners)")
         XCTAssertEqual(status.midX, phone.width / 2, accuracy: 1, "the status is not centred on the map: \(status)")
-        XCTAssertEqual(status.minY - credits.maxY, 16, accuracy: 1, "the credits are not directly above the status: \(credits) \(status)")
+        XCTAssertEqual(credits.maxY, phone.height - 16, accuracy: 1, "the credits are not at the bottom of the map: \(credits)")
+        XCTAssertEqual(credits.height, 20, accuracy: 1, "\(credits)")
 
         let alone = try await render(phoneShell(status: false), size: phone, "gap-123-no-status")
         let resting = try box(alone, phone, "the credits", Self.isCyan)
-        XCTAssertEqual(resting.maxY, status.maxY, accuracy: 1, "without a status the credits rest where it sits")
+        XCTAssertEqual(resting, credits, "a status moved the credits")
+        XCTAssertEqual(resting.maxY, status.maxY, accuracy: 1, "the status is not level with the credits")
     }
 
-    /// With no room under the top corners for it and the credits, the status
-    /// is not drawn, and the credits keep their place.
+    /// With no room under the top corners for its 32, here 28, the status is
+    /// not drawn. The credits under it take none of that room.
     @MainActor func testWithNoRoomTheStatusIsNotDrawn() async throws {
-        let short = CGSize(width: 390, height: 130)
+        let short = CGSize(width: 390, height: 120)
         let pixels = try await render(phoneShell(), size: short, "gap-123-status-no-room")
         XCTAssertNil(pixels.boundingBox(in: CGRect(origin: .zero, size: short), where: Self.isMagenta),
                      "a status with no room is drawn")
@@ -116,16 +118,15 @@ final class KozmosMapShellStatusTopCornersTests: XCTestCase {
     /// GAP-338: the status stays between the bottom corners and never goes
     /// over them. 120 wide, the corners leave 358 - 2 × 136 = 86 of the
     /// phone's width, short of the 128 a readable middle slot needs: the
-    /// status is not drawn, takes no height (the credits rest 16 over the
-    /// corners, as they do with no status), and VoiceOver still finds it.
+    /// status is not drawn and VoiceOver still finds it. The credits rest
+    /// level with the corners, under them where they meet.
     @MainActor func testWithNoMiddleSlotTheStatusIsNotDrawnOverTheCornersAndStillRead() async throws {
         let pixels = try await render(phoneShell(cornerWidth: 120), size: phone, "gap-338-status-no-slot")
         XCTAssertNil(pixels.boundingBox(in: CGRect(origin: .zero, size: phone), where: Self.isMagenta),
                      "a status with no middle slot is drawn")
         let corners = try box(pixels, phone, "the bottom corners", Self.isYellow)
         let credits = try box(pixels, phone, "the credits", Self.isCyan)
-        XCTAssertEqual(corners.minY - credits.maxY, 16, accuracy: 1,
-                       "a status with no middle slot raised the credits: \(credits) over \(corners)")
+        XCTAssertEqual(credits.maxY, corners.maxY, accuracy: 1, "wide corners moved the credits: \(credits) and \(corners)")
         try await inspectAccessibility(phoneShell(cornerWidth: 120), size: phone) { window in
             let named = self.accessibilityElements(window).compactMap { $0.accessibilityLabel }
             XCTAssertTrue(named.contains("Lift out of service"),
@@ -157,7 +158,7 @@ final class KozmosMapShellStatusTopCornersTests: XCTestCase {
         XCTAssertEqual(a, b, "a status moved the camera: \(a) against \(b)")
     }
 
-    /// Beside the map, a side panel the status and the credits do not reach
+    /// Beside the map, a side panel the status does not reach
     /// keeps its height: with no credits, a narrow status centred on the map
     /// is clear of a panel at the edge.
     @MainActor func testASidePanelTheStatusDoesNotReachKeepsItsHeight() async throws {
@@ -175,7 +176,8 @@ final class KozmosMapShellStatusTopCornersTests: XCTestCase {
         }
         let with = try await render(shell(status: true), size: wide, "gap-123-side-status")
         let without = try await render(shell(status: false), size: wide, "gap-123-side-none")
-        let column = CGRect(x: wide.width - 100, y: 0, width: 1, height: wide.height)
+        // The panel stands at the start, the left here.
+        let column = CGRect(x: 100, y: 0, width: 1, height: wide.height)
         let a = try XCTUnwrap(with.boundingBox(in: column, where: Self.isLight)).maxY
         let b = try XCTUnwrap(without.boundingBox(in: column, where: Self.isLight)).maxY
         XCTAssertEqual(a, b, accuracy: 1, "a status the panel is clear of shortened it")
@@ -183,12 +185,12 @@ final class KozmosMapShellStatusTopCornersTests: XCTestCase {
     }
 
     /// With no room for the status, the credits keep their place, level
-    /// with where the status would sit, unraised.
+    /// with where the status would sit.
     @MainActor func testWithNoRoomForTheStatusTheCreditsKeepTheirPlace() async throws {
-        let short = CGSize(width: 390, height: 130)
+        let short = CGSize(width: 390, height: 120)
         let pixels = try await render(phoneShell(), size: short, "gap-123-credits-no-room")
         let credits = try box(pixels, short, "the credits", Self.isCyan)
-        XCTAssertEqual(credits.maxY, short.height - 16, accuracy: 1, "the credits were raised by a status with no room: \(credits)")
+        XCTAssertEqual(credits.maxY, short.height - 16, accuracy: 1, "a status with no room moved the credits: \(credits)")
     }
 
     /// Not drawn for want of room, the status stays in VoiceOver's tree, so
@@ -204,7 +206,8 @@ final class KozmosMapShellStatusTopCornersTests: XCTestCase {
             panel: { EmptyView() }
         )
         .environment(\.horizontalSizeClass, .compact)
-        try await inspectAccessibility(view, size: CGSize(width: 390, height: 130)) { window in
+        // Under the corners 8 of the 100 is left for it.
+        try await inspectAccessibility(view, size: CGSize(width: 390, height: 100)) { window in
             XCTAssertNoThrow(try accessibilityElement(named: "Route updated", in: window))
         }
     }
@@ -246,9 +249,9 @@ final class KozmosMapShellStatusTopCornersTests: XCTestCase {
         XCTAssertEqual(column.minY - start.maxY, 16, accuracy: 1, "the controls are not 16 below the corners: \(start) \(column)")
     }
 
-    /// With no room above the bottom chrome they leave the screen.
+    /// With no room above the map's edge they leave the screen: 38 for 44.
     @MainActor func testWithNoRoomTheTopCornersLeave() async throws {
-        let short = CGSize(width: 390, height: 100)
+        let short = CGSize(width: 390, height: 70)
         let pixels = try await render(phoneShell(), size: short, "gap-123-top-no-room")
         XCTAssertNil(pixels.boundingBox(in: CGRect(origin: .zero, size: short), where: Self.isGreen), "the top start is drawn with no room")
         XCTAssertNil(pixels.boundingBox(in: CGRect(origin: .zero, size: short), where: Self.isBlue), "the top end is drawn with no room")

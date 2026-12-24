@@ -4,6 +4,7 @@ import {
   launchFixtureBrowser,
   settleLayout,
 } from "./lib/built-react-fixture.mjs";
+import { assertCreditsRest, controlBoxes } from "./lib/map-credits.mjs";
 const fixture = await buildReactFixture("shell-attribution.fixture.tsx");
 const browser = await launchFixtureBrowser();
 async function settled(page) {
@@ -22,6 +23,156 @@ try {
   await page.setContent('<div id="root"></div>');
   await page.addStyleTag({ content: fixture.css });
   await page.addScriptTag({ content: fixture.code });
+  // Decision 296: at every width and detent the logo and the credits have one box, the same with
+  // and without controls and messages, and every control has one box, the same with and without
+  // the logo. Where they meet, the control is on top and takes the press. A phone reads them on a
+  // coarse pointer, where the grip's target and the credits' links are raised.
+  let placed = 0;
+  let covered = 0;
+  const holdPlaces = async (page, widths) => {
+    const read = async (config) => {
+      await page.evaluate(
+        (config) => window.renderAttributionShell(config),
+        config,
+      );
+      await settled(page);
+      return assertCreditsRest(page, JSON.stringify(config));
+    };
+    for (const dir of ["ltr", "rtl"])
+      for (const width of widths)
+        for (const detent of [undefined, "collapsed", "large"]) {
+          const map = {
+            dir,
+            width,
+            detent,
+            panel: !!detent,
+            showCredits: true,
+          };
+          const alone = await read({ ...map, corners: false, info: false });
+          for (const beside of [
+            { corners: "start", info: false },
+            { corners: "end", info: false },
+            { corners: "small", info: true },
+            { corners: true, info: false },
+            { corners: "wide", info: false },
+            { corners: false, info: "tall" },
+            { corners: false, info: false, status: true },
+            { corners: "small", info: false, status: true },
+            { corners: "wide", info: true, status: true },
+          ]) {
+            const where = JSON.stringify({ ...map, ...beside });
+            const with_ = await read({ ...map, ...beside });
+            for (const part of ["logo", "line"])
+              assert.deepEqual(
+                with_[part],
+                alone[part],
+                `the ${part === "logo" ? "logo" : "credits"} where they are with no control and no message: ${where}`,
+              );
+            if (with_.logo && with_.line) placed++;
+            covered += with_.covered;
+            // The largest sheet leaves the logo its row, so it is shorter with one: the controls
+            // above it are compared where the sheet is the same.
+            if (detent === "large") continue;
+            await page.evaluate(
+              (config) => window.renderAttributionShell(config),
+              { ...map, ...beside, credits: false },
+            );
+            await settled(page);
+            assert.deepEqual(
+              with_.controls,
+              await page.evaluate(controlBoxes),
+              `the controls where they are with no logo: ${where}`,
+            );
+          }
+        }
+  };
+  await holdPlaces(page, [320, 390, 600, 1200]);
+
+  // Decision 236: the start corner holds the location control, and step-free in its place on a
+  // route. As either changes its words show beside its mark: they open towards the map, from the
+  // edge the control keeps, and the logo and the credits stay where they are.
+  let opened = 0;
+  for (const dir of ["ltr", "rtl"])
+    for (const width of [320, 390, 1200])
+      for (const panel of [false, true])
+        for (const tracking of ["location", "step-free"]) {
+          const config = {
+            dir,
+            width,
+            panel,
+            panelPlacement: "start",
+            tracking,
+            corners: "end",
+            info: false,
+            showCredits: true,
+          };
+          const where = JSON.stringify(config);
+          await page.evaluate(
+            (config) => window.renderAttributionShell(config),
+            config,
+          );
+          await settled(page);
+          const control = page.getByRole("button", {
+            name: tracking === "location" ? /^Focus/ : /^Step-free/,
+          });
+          const box = () =>
+            control.evaluate((node) => {
+              const own = node.getBoundingClientRect();
+              const shell = node
+                .closest('[data-testid="shell"]')
+                .getBoundingClientRect();
+              const rtl = getComputedStyle(node).direction === "rtl";
+              return {
+                start: rtl ? shell.right - own.right : own.left - shell.left,
+                end: rtl ? own.left - shell.left : shell.right - own.right,
+                width: own.width,
+                words: node.getAttribute("data-presentation") === "labelled",
+              };
+            });
+          const rest = await box();
+          const before = await assertCreditsRest(page, where);
+          assert.ok(
+            !rest.words && Math.abs(rest.start - 16) < 1,
+            `the control rests at the map's start edge, its mark alone: ${where} ${JSON.stringify(rest)}`,
+          );
+          await control.click();
+          await settled(page);
+          const open = await box();
+          const during = await assertCreditsRest(page, `${where}, words open`);
+          assert.ok(
+            open.words && open.width > rest.width + 24,
+            `the words show: ${where} ${JSON.stringify(open)}`,
+          );
+          assert.ok(
+            Math.abs(open.start - rest.start) < 1 && open.end >= 16,
+            `the words open towards the map: ${where} ${JSON.stringify({ rest, open })}`,
+          );
+          for (const part of ["logo", "line"])
+            assert.deepEqual(
+              during[part],
+              before[part],
+              `the ${part === "logo" ? "logo" : "credits"} stay while the words show: ${where}`,
+            );
+          opened++;
+        }
+  const phone = await browser.newPage({
+    viewport: { width: 430, height: 800 },
+    reducedMotion: "reduce",
+    hasTouch: true,
+    ...(browser.browserType().name() !== "firefox" && { isMobile: true }),
+  });
+  await phone.setContent(
+    '<!doctype html><meta name="viewport" content="width=device-width"><div id="root"></div>',
+  );
+  await phone.addStyleTag({ content: fixture.css });
+  await phone.addScriptTag({ content: fixture.code });
+  await holdPlaces(phone, [320, 390]);
+  await phone.close();
+  assert.ok(
+    placed > 0 && covered > 0,
+    `the layouts drew the logo and credits, and controls over them: ${placed}, ${covered}`,
+  );
+
   // Decision 246: on a phone, the bottom-sheet layout, the attribution is the Pointr logo alone
   // unless the product turns the credits on; beside a side panel they show unless turned off.
   // With no brand drawn (white label) they show unless turned off, on a phone too. A phone is
@@ -146,18 +297,22 @@ try {
             "map credit text ends at the attribution slot edge, without extra bottom padding",
           );
           if (!panel && !large) {
+            // Decision 296: the credits and the corners each stay at the bottom, level with each
+            // other, whatever room there is beside them.
             const end = await page.getByTestId("end").boundingBox();
             const shell = await page.getByTestId("shell").boundingBox();
+            const under = (node) =>
+              shell.y + shell.height - node.y - node.height;
             assert.ok(
-              Math.abs(shell.y + shell.height - end.y - end.height - 16) < 1,
-              "corner bottom inset stays 16 regardless of attribution",
+              Math.abs(under(box) - 16) < 1,
+              `the credits stay 16 above the map's bottom: ${under(box)}`,
+            );
+            assert.ok(
+              Math.abs(under(end) - 16) < 1,
+              `the corners stand level with the credits: ${JSON.stringify({ end, box, width, dir })}`,
             );
           }
-          for (const selector of [
-            '[data-testid="start"]',
-            '[data-testid="end"]',
-            '[data-slot="map-shell-panel"]',
-          ]) {
+          for (const selector of ['[data-slot="map-shell-panel"]']) {
             const other = page.locator(selector);
             if (!(await other.count()) || !(await other.isVisible())) continue;
             const b = await other.boundingBox();
@@ -273,23 +428,18 @@ try {
           layout.collisionInsets.bottom > 0,
           "attribution reserves camera padding",
         );
-        for (const id of ["start", "end"]) {
-          const node = page.getByTestId(id);
-          if (await node.isVisible()) {
-            const box = await node.boundingBox();
-            assert.ok(
-              box.x + box.width <= footer.x + 1 ||
-                footer.x + footer.width <= box.x + 1 ||
-                footer.y + footer.height <= box.y + 1,
-              "visible controls and credits never overlap",
-            );
-            if (id === "end")
-              assert.ok(
-                Math.abs(box.y + box.height - panel.y + 16) < 1,
-                "bottom-most controls retain the 16px sheet gap",
-              );
-          }
+        const corners = page.locator("[data-kozmos-bottom-controls]");
+        if (await corners.isVisible()) {
+          const box = await corners.boundingBox();
+          assert.ok(
+            Math.abs(box.y + box.height - panel.y + 16) < 1,
+            "the bottom controls stand 16 above the sheet, over the credits",
+          );
         }
+        assert.ok(
+          Math.abs(footer.y + footer.height - panel.y + 16) < 1,
+          "the credits stand 16 above the sheet",
+        );
       }
   await page.evaluate(() => {
     document.documentElement.style.fontSize = "";
@@ -462,13 +612,13 @@ try {
     1,
     "the logo comes back when there is room again",
   );
-  // GAP-135's follow-up (decision 58, extended): two 44-tall corners on a phone leave no middle
-  // slot, so the attribution sits above them. However tall an opened card grows, the attribution
-  // never reaches into it. Credits drawn alone, with the brand hidden, send the corners away and
-  // never clip. The logo with the credits under it never drops the logo for them (decision 246):
-  // they give way together, whole. A layout that has settled stays settled: nothing in the shell
-  // changes over the next frames.
-  const liftStates = new Set();
+  // GAP-135's follow-up (decision 58, extended): two 44-tall corners on a phone, over the ends of
+  // the credits' row (decision 296). However tall an opened card grows, neither the attribution nor
+  // a corner reaches into it: with no room under the card the corners leave, and credits drawn
+  // alone, with the brand hidden, stay and never clip. The logo with the credits under it never
+  // drops the logo for them (decision 246): they give way together, whole. A layout that has
+  // settled stays settled: nothing in the shell changes over the next frames.
+  const cardStates = new Set();
   let swept = 0;
   for (const mode of ["credits alone", "phone"])
     for (const dir of ["ltr", "rtl"])
@@ -557,18 +707,24 @@ try {
                 changes,
                 logo: logoShown,
                 corners: cornersShown,
-                lifted: cornersShown && box.bottom < rect(corners).top,
+                level: Math.abs(rect(corners).bottom - box.bottom),
+                // Over the map's bottom, or the sheet's top edge.
+                rests: Math.abs(
+                  Math.min(
+                    rect(shell).bottom,
+                    rect(
+                      document.querySelector(
+                        '[data-slot="map-shell-panel"]:not([hidden])',
+                      ) ?? document.createElement("i"),
+                    ).top || Infinity,
+                  ) -
+                    16 -
+                    box.bottom,
+                ),
+                cornersIntoBar: cornersShown && meets(rect(corners), barBox),
                 box: box.toJSON(),
                 bar: barBox.toJSON(),
                 intoBar: meets(box, barBox),
-                intoCorners:
-                  cornersShown &&
-                  ["start", "end"].some((id) =>
-                    meets(
-                      box,
-                      rect(document.querySelector(`[data-testid="${id}"]`)),
-                    ),
-                  ),
                 // What a finger finds just above the bar's bottom edge, and on the credits.
                 barOnTop: hits(
                   bar,
@@ -607,7 +763,7 @@ try {
                 !state.creditsShown && !state.logo,
                 `given way whole: ${where}`,
               );
-              liftStates.add(
+              cardStates.add(
                 `${mode} gone ${state.corners ? "with corners" : "without corners"}`,
               );
               swept++;
@@ -627,11 +783,20 @@ try {
               state.barOnTop,
               `the top bar is what a finger finds: ${where}`,
             );
-            assert.equal(
-              state.intoCorners,
-              false,
-              `nor into a corner: ${where}`,
+            assert.ok(
+              state.rests < 1,
+              `the attribution stays at the bottom: ${where}`,
             );
+            assert.equal(
+              state.cornersIntoBar,
+              false,
+              `the corners stay out of the top bar: ${where}`,
+            );
+            if (state.corners)
+              assert.ok(
+                state.level < 1,
+                `the corners stay level with the credits: ${where}`,
+              );
             assert.ok(
               state.creditsReachable,
               `the credits stay reachable: ${where}`,
@@ -641,20 +806,20 @@ try {
               `a shown logo is reachable: ${where}`,
             );
             assert.equal(state.clipped, false, `nothing is clipped: ${where}`);
-            liftStates.add(
-              `${mode} ${state.corners ? (state.lifted ? "above corners" : "beside corners") : "without corners"}`,
+            cardStates.add(
+              `${mode} ${state.corners ? "with corners" : "without corners"}`,
             );
             swept++;
           }
   for (const expected of [
-    "credits alone above corners",
+    "credits alone with corners",
     "credits alone without corners",
-    "phone above corners",
-    "phone gone with corners",
+    "phone with corners",
+    "phone gone without corners",
   ])
     assert.ok(
-      liftStates.has(expected),
-      `the sweep reached "${expected}": ${[...liftStates]}`,
+      cardStates.has(expected),
+      `the sweep reached "${expected}": ${[...cardStates]}`,
     );
   // The logo comes back when it fits again, after the text grows and shrinks back, and after the
   // shell narrows and widens back (a brand of words wraps onto a second line in between), and the
@@ -755,7 +920,7 @@ try {
     false,
   );
   console.log(
-    `PASS shell attribution: ${defaults} layouts by showBrand and showCredits (decision 246: a phone, the bottom-sheet layout and not a landscape phone or a tablet, draws the logo alone unless the credits are on, and marks the whole attribution; with no brand the credits unless turned off), 29 more, 144 squeezed (never clipped; beside a panel the logo first, on a phone the logo and its credits whole or absent, credits alone and white-label credits kept), ${swept} with the attribution above two phone corners (never into the top bar: credits alone send the corners away, a phone's logo and credits give way whole; settled), the logo back after a text and a width round trip with the credits on and a text round trip with them unset, full-map centering, logo clearance, animated detents, RTL, side panels with/without corners, large/capped sheets, keyboard insets, 200% text, long credits, link hit testing and removal`,
+    `PASS shell attribution: the logo and credits in one box with and without controls and messages, and every control in one box with and without the logo, in ${placed} layouts by width, controls and detent, ${covered} times with a control over them that takes the press, on a fine and a coarse pointer (decision 296), ${opened} with the location or step-free control's words opening from the start corner towards the map (decision 236), ${defaults} layouts by showBrand and showCredits (decision 246: a phone, the bottom-sheet layout and not a landscape phone or a tablet, draws the logo alone unless the credits are on, and marks the whole attribution; with no brand the credits unless turned off), 29 more, 144 squeezed (never clipped; beside a panel the logo first, on a phone the logo and its credits whole or absent, credits alone and white-label credits kept), ${swept} with two phone corners under a card of every height (all level at the bottom; nothing into the top bar: the corners leave, credits alone stay, a phone's logo and credits give way whole; settled), the logo back after a text and a width round trip with the credits on and a text round trip with them unset, full-map centering, animated detents, RTL, side panels with/without corners, large/capped sheets, keyboard insets, 200% text, long credits, link hit testing and removal`,
   );
 } finally {
   await browser.close();

@@ -17,7 +17,6 @@ struct WayfindingScreen: View {
             mapLabel: "\(store.venue.name) indoor map",
             mapStatus: .ready,
             panelLabel: panelLabel,
-            panelPlacement: .end,
             controlsPlacement: .bottom,
             panelDetent: $store.panelDetent,
             panelDetents: [.collapsed, .medium, .large],
@@ -120,19 +119,13 @@ struct WayfindingScreen: View {
 
     // MARK: - Controls
 
-    /// Thumb-reachable corners: tracking on the leading side, levels on the
-    /// trailing side. No zoom buttons — the map is pinched and dragged, and
-    /// zoom stays reachable as an accessibility action on the plan itself.
+    /// Thumb-reachable corners: tracking or step-free on the leading side,
+    /// levels on the trailing side. No zoom buttons — the map is pinched and
+    /// dragged, and zoom stays reachable as an accessibility action on the
+    /// plan itself.
     private var controlsLayer: some View {
         HStack(alignment: .bottom, spacing: KozmosDimensions.primitivesLayoutSpacing150) {
-            KozmosMapControlButton(
-                label: "Centre on my location",
-                systemImage: "location.fill",
-                stateLabel: store.locationStateLabel,
-                pressed: store.isTrackingUser
-            ) {
-                store.recentre()
-            }
+            modeControl
 
             Spacer(minLength: 0)
 
@@ -142,6 +135,32 @@ struct WayfindingScreen: View {
                 variant: .collapsible,
                 label: "Floor selector, \(store.venue.buildingLabel)"
             )
+        }
+    }
+
+    /// The bottom-start corner, one control at a time (decision 236): the
+    /// location button while browsing, step-free alone while a route is shown.
+    @ViewBuilder
+    private var modeControl: some View {
+        if store.showsRoute {
+            let stepFree = store.routePreference == .stepFree
+            KozmosMapControlButton(
+                label: "Step-free",
+                systemImage: "figure.roll",
+                stateLabel: stepFree ? "On" : "Off",
+                pressed: stepFree
+            ) {
+                store.setStepFree(!stepFree)
+            }
+        } else {
+            KozmosMapControlButton(
+                label: "Centre on my location",
+                systemImage: "location.fill",
+                stateLabel: store.locationStateLabel,
+                pressed: store.isTrackingUser
+            ) {
+                store.recentre()
+            }
         }
     }
 

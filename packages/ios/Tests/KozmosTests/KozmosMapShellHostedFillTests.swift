@@ -96,7 +96,7 @@ final class KozmosMapShellHostedFillTests: XCTestCase {
     }
 
     private func sidePanel(in pixels: RenderedPixels) throws -> CGRect {
-        let panel = try panel(in: pixels, size: wide, through: CGPoint(x: 800, y: 350))
+        let panel = try panel(in: pixels, size: wide, through: CGPoint(x: 224, y: 350))
         XCTAssertEqual(panel.width, 416, accuracy: 1.5, "not the side panel: \(panel)")
         return panel
     }

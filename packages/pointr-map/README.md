@@ -96,24 +96,41 @@ status as it was.
 ## Exit building
 
 The SDK's own Exit button is hidden, as its other chrome is. Kozmos draws it as a recipe
-(SDK-UI-006): a labelled `MapControlButton` in the shell's top-start corner, shown while the map
-is in a building, that calls `exitBuilding()`.
+(SDK-UI-006): a labelled `MapControlButton` in the shell's top-end corner, above the map's
+information, shown while a wide map is in a building, that calls `exitBuilding()`. The top start is
+where a side panel opens, with the search in it. A phone's map shows no Exit building: the shell's
+`onLayoutChange` reports `"bottom"` for it.
 
 ```tsx
 <AdaptiveMapShell
   map={<PointrMap ref={map} onBuildingChange={setBuilding} /* … */ />}
-  controlsTopStart={
-    building ? (
+  onLayoutChange={({ presentation }) => setWide(presentation !== "bottom")}
+  controlsTopEnd={
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "flex-end",
+        gap: 16,
+      }}
+    >
+      {wide && building && (
+        <MapControlButton
+          icon={<LogOut01 />}
+          label={`Exit ${building.label}`}
+          presentation="labelled"
+          onClick={() => {
+            map.current?.exitBuilding();
+            search.current?.focus();
+          }}
+        />
+      )}
       <MapControlButton
-        icon={<LogOut01 />}
-        label={`Exit ${building.label}`}
-        presentation="labelled"
-        onClick={() => {
-          map.current?.exitBuilding();
-          search.current?.focus();
-        }}
+        icon={<InfoCircle />}
+        label="Map information"
+        onClick={openInformation}
       />
-    ) : null
+    </div>
   }
 />
 ```

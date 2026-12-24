@@ -148,18 +148,18 @@ final class KozmosAdaptiveMapShellTests: XCTestCase {
         )
 
         XCTAssertEqual(insets.bottom, Double(KozmosMapPanelDetent.medium.height(in: shellHeight)), accuracy: 0.001)
-        // The controls sit opposite the panel, so with the panel at the end of
-        // a left-to-right layout they are on the physical left, carrying the
-        // shell's own padding either side.
-        XCTAssertEqual(insets.left, Double(KozmosDimensions.primitivesLayoutSpacing200 * 2), accuracy: 0.001)
-        XCTAssertEqual(insets.right, 0, accuracy: 0.001)
+        // The controls stand across from the panel's side, the start with
+        // none named, so in a left-to-right layout they are on the physical
+        // right, carrying the shell's own padding either side.
+        XCTAssertEqual(insets.right, Double(KozmosDimensions.primitivesLayoutSpacing200 * 2), accuracy: 0.001)
+        XCTAssertEqual(insets.left, 0, accuracy: 0.001)
         // Nothing was passed for the top bar slot, so it reserves nothing.
         XCTAssertEqual(insets.top, 0, accuracy: 0.001)
     }
 
-    /// A map camera pads physical edges, so `.end` has to become a side only
+    /// A map camera pads physical edges, so `.start` has to become a side only
     /// after the reading direction is known. Mirrored, the controls are on the
-    /// right and the inset has to move with them.
+    /// left and the inset has to move with them.
     func testReportedInsetsMirrorInARightToLeftLayout() {
         let view = shell()
         let size = CGSize(width: 400, height: shellHeight)
@@ -170,8 +170,8 @@ final class KozmosAdaptiveMapShellTests: XCTestCase {
         XCTAssertEqual(rtl.left, ltr.right, accuracy: 0.001)
         XCTAssertEqual(rtl.bottom, ltr.bottom, accuracy: 0.001)
         XCTAssertEqual(rtl.top, ltr.top, accuracy: 0.001)
-        XCTAssertEqual(rtl.right, Double(KozmosDimensions.primitivesLayoutSpacing200 * 2), accuracy: 0.001)
-        XCTAssertEqual(rtl.left, 0, accuracy: 0.001)
+        XCTAssertEqual(rtl.left, Double(KozmosDimensions.primitivesLayoutSpacing200 * 2), accuracy: 0.001)
+        XCTAssertEqual(rtl.right, 0, accuracy: 0.001)
     }
 
     func testCallerInsetsWinWhenTheyAreLarger() {
@@ -183,10 +183,11 @@ final class KozmosAdaptiveMapShellTests: XCTestCase {
         )
 
         XCTAssertEqual(insets.top, 90, accuracy: 0.001)
-        XCTAssertEqual(insets.right, 12, accuracy: 0.001)
-        // The panel is taller than the caller's 10pt, so the shell's value wins.
+        XCTAssertEqual(insets.left, 4, accuracy: 0.001)
+        // The panel is taller than the caller's 10pt, and the controls' column
+        // wider than its 12pt, so the shell's values win.
         XCTAssertEqual(insets.bottom, Double(KozmosMapPanelDetent.medium.height(in: shellHeight)), accuracy: 0.001)
-        XCTAssertEqual(insets.left, Double(KozmosDimensions.primitivesLayoutSpacing200 * 2), accuracy: 0.001)
+        XCTAssertEqual(insets.right, Double(KozmosDimensions.primitivesLayoutSpacing200 * 2), accuracy: 0.001)
     }
 
     /// A caller can bind a detent the shell was never offered. The panel has to
@@ -280,7 +281,7 @@ final class KozmosAdaptiveMapShellTests: XCTestCase {
     /// stop at the panel's gutter, on whichever side the panel is.
     @MainActor func testChromeIsNotDrawnUnderAFloatingPanel() async throws {
         let size = CGSize(width: 1024, height: 600)
-        // The panel: 416 wide, 16 in from the trailing edge.
+        // The panel: 416 wide, 16 in from its edge, the left unless mirrored.
         let panelNearEdge: CGFloat = 1024 - 16 - 416
         for direction in [LayoutDirection.leftToRight, .rightToLeft] {
             let view = KozmosAdaptiveMapShell(
@@ -322,7 +323,7 @@ final class KozmosAdaptiveMapShellTests: XCTestCase {
             // The bar's row: 16 below the top edge.
             let green = try XCTUnwrap(try span(of: { r, g, b in g > 120 && r < 110 && b < 110 }, atY: 16 + 22))
             switch direction {
-            case .leftToRight:
+            case .rightToLeft:
                 XCTAssertLessThanOrEqual(red.upperBound, panelNearEdge - 16, "the cluster stops at the panel's gutter")
                 XCTAssertLessThanOrEqual(green.upperBound, panelNearEdge - 16 + 0.5, "the bar stops at the panel's gutter")
                 XCTAssertLessThan(green.lowerBound, 1, "the bar starts at the map's edge, not centred on the shell")
@@ -355,9 +356,9 @@ final class KozmosAdaptiveMapShellTests: XCTestCase {
         let padding = Double(KozmosDimensions.primitivesLayoutSpacing200)
 
         // The panel is min(416, 42% of the width) plus the shell's padding either side.
-        XCTAssertEqual(insets.right, Double(min(416, size.width * 0.42)) + padding * 2, accuracy: 0.001)
+        XCTAssertEqual(insets.left, Double(min(416, size.width * 0.42)) + padding * 2, accuracy: 0.001)
         XCTAssertEqual(insets.bottom, 0, accuracy: 0.001)
-        XCTAssertEqual(insets.left, padding * 2, accuracy: 0.001)
+        XCTAssertEqual(insets.right, padding * 2, accuracy: 0.001)
     }
 }
 
@@ -859,8 +860,8 @@ final class KozmosMapShellPanelHeaderTests: XCTestCase {
     // MARK: Beside the map
 
     /// In a side panel the header is the panel's first row: 416 wide, 16 in
-    /// from the top and from the panel's end — the right, or in a
-    /// right-to-left layout the left — the content under it.
+    /// from the top and from the panel's start — the left, or in a
+    /// right-to-left layout the right (decision 297) — the content under it.
     @MainActor func testInASidePanelTheHeaderIsTheFirstRow() async throws {
         let wide = CGSize(width: 1024, height: 700)
         let region = CGRect(origin: .zero, size: wide)
@@ -875,7 +876,7 @@ final class KozmosMapShellPanelHeaderTests: XCTestCase {
             let header = try XCTUnwrap(pixels.boundingBox(in: region, where: Self.isGreen), "\(direction): the header is not drawn")
             XCTAssertEqual(header.minY, 32, accuracy: 1.5, "\(direction): the header does not keep the panel's top inset: \(header)")
             XCTAssertEqual(header.height, 72, accuracy: 1.5)
-            XCTAssertEqual(header.minX, direction == .leftToRight ? 1024 - 16 - 416 : 16, accuracy: 1.5,
+            XCTAssertEqual(header.minX, direction == .leftToRight ? 16 : 1024 - 16 - 416, accuracy: 1.5,
                            "\(direction): the header is not in the panel: \(header)")
             let content = try XCTUnwrap(pixels.boundingBox(in: region, where: Self.isBlue), "\(direction): no content drawn")
             XCTAssertEqual(content.minY, header.maxY + 16, accuracy: 1.5, "\(direction): the content does not keep the header gap: \(content)")

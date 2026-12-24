@@ -23,6 +23,9 @@ import com.kozmos.components.routepreviewpanel.KozmosRoutePreviewPanel
 import com.kozmos.components.semanticsPaparazzi
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
 import com.kozmos.contracts.KozmosCategoryPresentation
+import com.kozmos.contracts.KozmosPOIAction
+import com.kozmos.contracts.KozmosPOIServicePresentation
+import com.kozmos.contracts.KozmosPOIDetailsPresentation
 import com.kozmos.contracts.KozmosPOIPresentation
 import com.kozmos.contracts.KozmosRouteOptionPresentation
 import com.kozmos.contracts.KozmosRoutePreference
@@ -196,5 +199,39 @@ class KozmosAdaptiveMapShellPanelEndTest {
             println("GAP-085 Android, fitted sheet, ${part.name}: its last row ends $gap above the sheet's bottom edge, the safe inset $safeBottom")
             assertEquals("sheet, ${part.name}: its last row ends $gap above the sheet's edge", part.ends + safeBottom, gap, 0.5f)
         }
+    }
+
+    /**
+     * GAP-546: a place card ends 16 above the side panel's edge whatever its
+     * last row is, the level line of one with nothing else as much as a long
+     * one's body. That card left 49: its header's 16, the line under the
+     * header, and an empty body's 32.
+     */
+    @Test
+    fun aShortPlaceCardEndsSixteenUnderItsLastRow() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_C)
+        val bare = KozmosPOIPresentation(id = "a", name = "Harbour Coffee", floorLabel = "Level 2", actions = emptyList())
+        val rows = listOf(
+            Triple("Level 2", bare, KozmosPOIDetailsPresentation()),
+            Triple("Coffee at the windows", bare.copy(description = "Coffee at the windows"), KozmosPOIDetailsPresentation()),
+            Triple("Go", bare.copy(actions = listOf(KozmosPOIAction.Navigate)), KozmosPOIDetailsPresentation()),
+            Triple("Toilets", bare.copy(services = listOf(KozmosPOIServicePresentation("s", "Toilets"))), KozmosPOIDetailsPresentation()),
+            Triple("Step free", bare, KozmosPOIDetailsPresentation(tags = listOf(KozmosPOIServicePresentation("t", "Step free"))))
+        )
+        val wrong = rows.mapNotNull { (last, place, details) ->
+            val tree = read(panel = {
+                KozmosPOIDetailPanel(
+                    poi = place, actionLabels = mapOf(KozmosPOIAction.Navigate to "Go"), onAction = { _, _ -> },
+                    presentation = KozmosPOIDetailPanelPresentation.Sheet, details = details
+                )
+            })
+            assertEquals("not the side panel", true, tree.isSidePanel())
+            val gap = tree.endGap(tree.merged.last { node -> node.placed && (last in node.texts || node.description == last) }.bounds)
+            println("GAP-546 Android, $last last: it ends $gap above the panel's bottom edge")
+            // A tag keeps 6 under its words, inside its border.
+            val ends = if (last == "Toilets" || last == "Step free") 22f else 16f
+            if (kotlin.math.abs(gap - ends) > 0.5f) "$last ends $gap above the panel's edge" else null
+        }
+        assertEquals("a last row does not end 16 above the panel's edge", emptyList<String>(), wrong)
     }
 }

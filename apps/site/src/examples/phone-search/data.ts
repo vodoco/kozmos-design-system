@@ -16,6 +16,8 @@ export {
   floorLabel,
   floors,
   locationStateLabel,
+  mapCredits,
+  mapInformation,
   nextLocationState,
   tint,
   userLocation,

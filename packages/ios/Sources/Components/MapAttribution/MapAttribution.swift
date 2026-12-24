@@ -118,6 +118,11 @@ public struct KozmosMapAttribution: View {
                     }
                 }
                 if !shownCredits.isEmpty {
+                  // On the map the line is as wide as its credits, so a press
+                  // or a drag beside them is the map's; on a surface it fills
+                  // the box and centres them. Either way it scrolls when they
+                  // are wider than the room there is.
+                  KozmosHuggedWidthLayout(hugs: appearance == .map) {
                     ScrollView(.horizontal, showsIndicators: appearance == .surface) {
                       HStack(spacing: KozmosDimensions.primitivesLayoutSpacing50) {
                         ForEach(shownCredits) { credit in
@@ -143,7 +148,7 @@ public struct KozmosMapAttribution: View {
                       .padding(.top, 2)
                       .padding(.bottom, appearance == .surface ? 2 : 0)
                       .accessibilityElement(children: .contain)
-                      .frame(minWidth: creditViewportWidth)
+                      .frame(minWidth: appearance == .surface ? creditViewportWidth : nil)
                       .background(GeometryReader { proxy in
                           Color.clear.preference(key: AttributionRowHeight.self, value: proxy.size.height)
                       })
@@ -158,6 +163,10 @@ public struct KozmosMapAttribution: View {
                         Color.clear.onAppear { creditViewportWidth = proxy.size.width }
                             .onChange(of: proxy.size.width) { creditViewportWidth = $0 }
                     })
+                  }
+                  // The box keeps the room it had: its rounded corners would
+                  // otherwise cut the first and the last credit's halo.
+                  .frame(maxWidth: .infinity)
                 }
             }
             .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing100)
@@ -195,6 +204,27 @@ public struct KozmosMapAttribution: View {
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(verbatim: label))
+    }
+}
+
+/// Proposes its one child no more than the width it wants, and takes the
+/// child's size: a `ScrollView` otherwise fills whatever it is offered. With
+/// `hugs` false the child is proposed what this is.
+private struct KozmosHuggedWidthLayout: Layout {
+    let hugs: Bool
+
+    private func proposal(_ proposal: ProposedViewSize, _ child: LayoutSubview) -> ProposedViewSize {
+        guard hugs else { return proposal }
+        let wanted = child.sizeThatFits(.unspecified).width
+        return ProposedViewSize(width: min(wanted, proposal.width ?? wanted), height: proposal.height)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        subviews.first.map { $0.sizeThatFits(self.proposal(proposal, $0)) } ?? .zero
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first.map { $0.place(at: bounds.origin, anchor: .topLeading, proposal: self.proposal(proposal, $0)) }
     }
 }
 

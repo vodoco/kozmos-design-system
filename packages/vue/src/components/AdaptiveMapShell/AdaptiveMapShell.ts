@@ -113,7 +113,9 @@ const MapShellSlot = defineComponent({
  * sheet at the bottom that a finger drags between its detents, from anywhere
  * on it, and its handle's keys step it; wider, the panel stands beside the
  * map. The top bar, the corners, the status, the credits and the controls
- * keep clear of it and of each other, and the camera is told what they cover.
+ * keep clear of it and of each other, but the status and the controls are drawn
+ * over the credits where they meet (decision 296), and the camera is told what
+ * they cover.
  * Every rule is the shared recipe's (`recipes/adaptive-map-shell.ts`), so it
  * draws the elements React's draws where React's draws them, under a touch
  * KozmosDensityScope (decision 89).
@@ -162,9 +164,15 @@ export const KozmosAdaptiveMapShell = defineComponent({
     panelLabel: { type: String, default: "Map details" },
     /** The sheet handle's accessible name: it is a slider. Supply translated words. */
     panelHandleLabel: { type: String, default: "Panel height" },
+    /**
+     * The side a side panel stands at: the start, where Pointr's web SDK opens
+     * its search, results and place details — the left in English, the right in
+     * a right-to-left page — or the end. A bottom sheet spans the map either
+     * way.
+     */
     panelPlacement: {
       type: String as PropType<"start" | "end">,
-      default: "end",
+      default: "start",
     },
     panelPresentation: {
       type: String as PropType<MapPanelPresentation>,
@@ -255,9 +263,18 @@ export const KozmosAdaptiveMapShell = defineComponent({
     attribution?: () => VNode[];
     /** The map's status, between the bottom corners: KozmosMapStatusPill. */
     status?: () => VNode[];
-    /** Logical top corners under the top bar, clear of the panel. */
+    /**
+     * Logical top corners under the top bar, clear of the panel: the map's
+     * information at the end, with Exit building above it on a wide map. A
+     * phone's map shows no Exit building (decision 298).
+     */
     controlsTopStart?: () => VNode[];
     controlsTopEnd?: () => VNode[];
+    /**
+     * Across the top of the map, for guidance or the app banner. Not for a
+     * search or a chosen category: those are the first thing in the panel, its
+     * `panelHeader`, beside the map and in a phone's sheet (decision 298).
+     */
     topBar?: () => VNode[];
     panel?: () => VNode[];
     /** Under the sheet's grip and above the panel's content, never scrolled with it. */
