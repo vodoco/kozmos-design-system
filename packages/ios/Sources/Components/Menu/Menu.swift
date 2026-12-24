@@ -154,12 +154,14 @@ struct KozmosMenuRows: View {
             } label: {
                 marked(item.text, item.isChecked ? KozmosIcon.glyph(for: "check") : nil)
             }
+            .accessibilityAddTraits(item.isChecked ? .isSelected : [])
         case .radio:
             Button {
                 onItemSelect(item)
             } label: {
                 marked(item.text, item.isSelected ? Self.chosenGlyph : nil)
             }
+            .accessibilityAddTraits(item.isSelected ? .isSelected : [])
         case .submenu:
             if item.submenuItems.isEmpty {
                 if item.external {
