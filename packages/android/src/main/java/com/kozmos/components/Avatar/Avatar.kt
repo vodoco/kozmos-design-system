@@ -82,7 +82,7 @@ internal fun KozmosAvatarFace(
         if (!loaded) {
             Text(
                 text = fallbackText,
-                style = if (size == KozmosAvatarSize.Sm) MaterialTheme.typography.labelSmall else MaterialTheme.typography.titleMedium,
+                style = if (size == KozmosAvatarSize.Sm) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyLarge,
                 color = KozmosInk.Default
             )
         }

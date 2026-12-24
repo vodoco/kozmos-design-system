@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
@@ -57,7 +56,7 @@ class KozmosCardHeaderActionsTest {
                 LocalLayoutDirection provides direction
             ) {
                 KozmosMaterialTheme(typography = KozmosTypography.typography()) {
-                    line = with(LocalDensity.current) { MaterialTheme.typography.titleLarge.lineHeight.toDp().value }
+                    line = 24f
                     Box(Modifier.fillMaxSize()) {
                         KozmosCard(
                             modifier = Modifier.width(320.dp).onGloballyPositioned { card = it.boundsInRoot() },
@@ -141,12 +140,11 @@ class KozmosCardHeaderActionsTest {
             px = LocalDensity.current.density
             CompositionLocalProvider(LocalKozmosUseDarkTokens provides false) {
                 KozmosMaterialTheme(typography = KozmosTypography.typography()) {
-                    val style = when (size ?: if (tone == KozmosCardHeaderTone.Subtle) KozmosCardTitleSize.Sm else KozmosCardTitleSize.Lg) {
-                        KozmosCardTitleSize.Lg -> MaterialTheme.typography.titleLarge
-                        KozmosCardTitleSize.Md -> MaterialTheme.typography.titleMedium
-                        KozmosCardTitleSize.Sm -> MaterialTheme.typography.titleSmall
+                    line = when (size ?: if (tone == KozmosCardHeaderTone.Subtle) KozmosCardTitleSize.Sm else KozmosCardTitleSize.Lg) {
+                        KozmosCardTitleSize.Lg -> 24f
+                        KozmosCardTitleSize.Md -> 18f
+                        KozmosCardTitleSize.Sm -> 14f
                     }
-                    line = with(LocalDensity.current) { style.lineHeight.toDp().value }
                     Box(Modifier.fillMaxSize()) {
                         KozmosCard(modifier = Modifier.width(320.dp).onGloballyPositioned { card = it.boundsInRoot() }) {
                             val words: @androidx.compose.runtime.Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {

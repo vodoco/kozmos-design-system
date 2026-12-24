@@ -5,9 +5,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,6 +21,7 @@ import com.kozmos.components.counter.KozmosCounterTone
 import com.kozmos.components.counter.KozmosCounter
 import com.kozmos.components.counter.KozmosCounterDefaultHeight
 import com.kozmos.components.counter.KozmosInkedFill
+import com.kozmos.components.counter.kozmosCountPill
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
@@ -81,8 +81,9 @@ fun KozmosBadge(
 
     Box(
         modifier = modifier
-            .height(height)
-            .then(if (size == KozmosBadgeSize.Icon) Modifier.width(height) else Modifier)
+            // As tall as its words where the reader's font size makes them
+            // taller than the scale: a fixed height cut them.
+            .then(if (size == KozmosBadgeSize.Icon) Modifier.kozmosCountPill(height) else Modifier.heightIn(min = height))
             .background(containerColor, RoundedCornerShape(KozmosDimensions.semanticsRadiusControl))
             .border(
                 width = if (variant == KozmosBadgeVariant.Outline) 1.dp else 0.dp,

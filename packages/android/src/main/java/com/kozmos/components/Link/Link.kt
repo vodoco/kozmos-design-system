@@ -13,6 +13,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.em
@@ -45,6 +46,7 @@ fun KozmosLink(
         Text(
             text = text,
             color = color,
+            fontWeight = FontWeight.Medium,
             textDecoration = TextDecoration.Underline,
             modifier = modifier.clickable { onClick() }
         )
@@ -76,6 +78,7 @@ fun KozmosLink(
             }
         ),
         color = color,
+        fontWeight = FontWeight.Medium,
         textDecoration = TextDecoration.Underline,
         modifier = modifier.clickable(onClickLabel = externalLabel.ifEmpty { null }) { onClick() }
     )

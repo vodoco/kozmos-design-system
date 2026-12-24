@@ -2,9 +2,7 @@ package com.kozmos.components.counter
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -12,13 +10,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.components.KozmosEmotion
 import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.tokens.kozmosLineToPx
 import com.kozmos.tokens.kozmosTextStyle
 
 enum class KozmosCounterTone {
@@ -49,7 +53,6 @@ fun KozmosCounter(
     fill: KozmosInkedFill? = null
 ) {
     val height = if (size == KozmosCounterSize.Sm) 18.dp else KozmosCounterDefaultHeight
-    val minWidth = if (size == KozmosCounterSize.Sm) 18.dp else 20.dp
     val horizontalPadding = if (size == KozmosCounterSize.Sm) 5.dp else KozmosDimensions.primitivesLayoutSpacing75
     val fontSize = if (size == KozmosCounterSize.Sm) 11.sp else 12.sp
 
@@ -76,8 +79,7 @@ fun KozmosCounter(
 
     Box(
         modifier = modifier
-            .height(height)
-            .widthIn(min = minWidth)
+            .kozmosCountPill(height)
             .background(resolvedContainer, CircleShape)
             .padding(horizontal = horizontalPadding),
         contentAlignment = Alignment.Center
@@ -102,10 +104,30 @@ private fun normalizeCounterText(value: String): String {
 }
 
 /**
+ * A count's pill: [height] tall, and as tall as its number where the reader's
+ * font size makes that taller. A fixed height cut the number at the largest
+ * sizes. Never narrower than it is tall, so one figure keeps its circle.
+ */
+internal fun Modifier.kozmosCountPill(height: Dp): Modifier = layout { measurable, constraints ->
+    val tall = constraints.constrainHeight(
+        maxOf(height.roundToPx(), measurable.minIntrinsicHeight(Constraints.Infinity))
+    )
+    val placeable = measurable.measure(
+        constraints.copy(minWidth = constraints.constrainWidth(tall), minHeight = tall, maxHeight = tall)
+    )
+    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+}
+
+/**
  * A default counter's height: what a part that holds one, as Badge does,
  * needs to sit it concentric with its own end (decision 238).
  */
 internal val KozmosCounterDefaultHeight: Dp = 20.dp
+
+/** How tall a default counter stands at the reader's font size: 20, or its number's line. */
+@Composable
+internal fun kozmosCounterHeight(): Dp =
+    maxOf(KozmosCounterDefaultHeight, with(LocalDensity.current) { kozmosLineToPx(12.sp).toDp() })
 
 // The names before decision 274 (the owner's ruling of 20 Dec 2026): every
 // public type takes the Kozmos prefix. Kept for one minor release.

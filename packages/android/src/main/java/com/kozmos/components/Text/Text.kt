@@ -14,19 +14,20 @@ import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.kozmosMutedForeground
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosTypography
+import com.kozmos.tokens.kozmosTightLine
 
 /**
  * Which step of the type ramp a piece of text sits on: the steps of SwiftUI's
  * `KozmosTextStyle`, so a caller names a step rather than reaching past the
  * component for a font.
  *
- * Each is the Material role Compose's own parts draw that step in, so a
- * screen's text matches the parts beside it: title3 is Card's title,
- * headline WayfindingCard's and Alert's titles, subheadline the descriptions
- * of Toast, Card and Alert, footnote 13sp on 16sp lines (MapStatusPill's until GAP-338),
- * caption Tag's 12sp, caption2 BottomNavigation's labels, and title2 the step
- * above title3. They scale with the reader's font size, as Material's roles
- * do.
+ * Each is the Material role on Kozmos's step for it, so a screen's text
+ * matches the parts beside it and the same step on the web and iPhone
+ * (decision 300): title2 is 24 on 32, title3 20 on 28, MapInfoPanel's and
+ * ArrivalPanel's title, headline and body 16 on 24, subheadline 14 on 20, the
+ * descriptions of Toast, Card and Alert, footnote 13 on 16, caption 12 on 16,
+ * Tag's, and caption2 11 on 14, BottomNavigation's labels. They scale with
+ * the reader's font size, as Material's roles do.
  */
 enum class KozmosTextStyle {
     /**
@@ -119,7 +120,12 @@ fun KozmosText(
 ) {
     Text(
         text = text,
-        modifier = modifier,
+        // The display step's 54 line is shorter than its font's own.
+        modifier = if (style == KozmosTextStyle.Display) {
+            modifier.kozmosTightLine(KozmosTypography.display.fontSize, KozmosTypography.display.lineHeight)
+        } else {
+            modifier
+        },
         // The default ink, foreground/0, as React's Text draws its default
         // (`.kozmos-text-default`) and SwiftUI's `.default` tone (decision
         // 284). It drew in the content colour around it, which outside a

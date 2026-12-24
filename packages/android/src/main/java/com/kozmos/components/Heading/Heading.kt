@@ -9,7 +9,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.kozmos.components.text.KozmosTextTone
 import com.kozmos.tokens.KozmosTypography
+import com.kozmos.tokens.kozmosLineHeight
 import com.kozmos.tokens.kozmosTextStyle
+import com.kozmos.tokens.kozmosTightLine
 
 /**
  * Heading rank, mirroring the React `Heading.level` prop.
@@ -61,14 +63,14 @@ fun KozmosHeading(
     if (size == KozmosHeadingSize.Display) {
         Text(
             text = text,
-            modifier = modifier.semantics { heading() },
+            modifier = modifier.semantics { heading() }.kozmosTightLine(KozmosTypography.display.fontSize, KozmosTypography.display.lineHeight),
             style = KozmosTypography.display,
             color = tone.color
         )
     } else {
         Text(
             text = text,
-            modifier = modifier.semantics { heading() },
+            modifier = modifier.semantics { heading() }.kozmosTightLine(level.fontSize.sp, kozmosLineHeight(level.fontSize.sp)),
             style = kozmosTextStyle(level.fontSize.sp),
             fontWeight = FontWeight.Bold,
             color = tone.color
