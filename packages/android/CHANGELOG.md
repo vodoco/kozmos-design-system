@@ -6,6 +6,26 @@ Kozmos is consumed from this repository's `packages/android` source as an Androi
 
 Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is tagged yet.
 
+- **Every icon Kozmos draws is Kozmos's own (decision 299, GAP-552), as React's.** The parts and `KozmosIcon` drew
+  Material's. Each now draws the outline React draws in the same place, from the same path and at React's size: 16
+  beside words, in a field and in a row, where many were 18, 20 or 24, 20 in a gallery's and a route preview's buttons,
+  and 24 on a map control, a floating action button, an alert and a star. Rows and buttons that a 24 mark made wider are
+  8 narrower: a page's Previous and Next, and a split button's menu half. The location control draws React's mark for
+  each mode. Marks do not grow with the font size, as they did not. The chevrons and arrows that mean back or on still
+  turn round right to left in the parts.
+- **`KozmosIcon` never turns an icon round right to left,** as React's and SwiftUI's do not: `chevron-left`, `chevron-right`,
+  `arrow-left`, `arrow-right` and `activity` did. An app that draws a back arrow by name turns it itself:
+  `Modifier.scale(scaleX = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f, scaleY = 1f)`.
+- **`kozmosIconVector(name)`, new** (`com.kozmos.components.icon`), is a Kozmos icon as an `ImageVector`, for what takes
+  one: `KozmosIconButton(icon = kozmosIconVector("home-line"), ...)`.
+- **`material-icons-extended` is no longer a dependency.** An app that draws Material's icons names it in its own build.
+- **A name `KozmosIcon` does not know draws nothing and takes no room (decision 299), as React's.** It drew Material's
+  filled Info, at the icon's size.
+- **`KozmosSearchBar` is outlined (GAP-556), as React's,** in the input border's colour, 1 thick. On a dark sheet, where its
+  shadow does not show, it had no edge.
+- **A `KozmosEmptyState`'s description is at most 280 wide (GAP-555), as React's.** It ran the whole width of its card.
+- **`KozmosPOIDetailPanel` draws no pin beside where a place is (decision 299), as React's and SwiftUI's:** the line starts
+  under the place's name.
 - **Breaking default: `KozmosAdaptiveMapShell`'s side panel opens at the start (decision 297), as React's.** The left in
   English, the right in a right-to-left app; it opened at the end. With no side named the `controls` column changes
   sides too, and on a phone as well: over a bottom sheet it moves from the top start to the top end, as it does beside
@@ -34,10 +54,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   foreground/500, 4.2:1 on white, enabled and disabled. `KozmosSearch` and `KozmosTextarea` left it to Material's
   `onSurfaceVariant`, which is foreground/400 inside `KozmosMaterialTheme` alone: inside an app's own `MaterialTheme` it
   was that theme's.
-- **The info mark is outlined (GAP-551), as React's and SwiftUI's:** a ring round an "i", Material's outlined Info, where it
-  was the filled disc. That is `KozmosIcon("info-circle")` and its aliases, so an Info `KozmosNotice` and an Info
-  `KozmosMapStatusPill` too, and `KozmosAlertIcon` in a Default and an Info alert. A name Kozmos does not know still draws
-  the filled one in its place.
+- **The info mark is outlined (GAP-551), as React's and SwiftUI's:** a ring round an "i", where it was the filled disc. That
+  is `KozmosIcon("info-circle")` and its aliases, so an Info `KozmosNotice` and an Info `KozmosMapStatusPill` too, and
+  `KozmosAlertIcon` in a Default and an Info alert.
 - **Every field's label is 14 semibold (decision 291, GAP-396), as React's and SwiftUI's,** from one shared style. It was
   regular. That is Input, PasswordInput, NumberInput, OTPInput, Textarea, Search, Slider, SegmentedControl, FileUpload,
   Combobox, MultiSelect, ChipInput, ColorPicker, the date, time and range pickers, and `KozmosFieldWrapper`, whose label

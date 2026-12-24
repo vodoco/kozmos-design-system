@@ -824,6 +824,25 @@ final class InteractionTests: XCTestCase {
         }
     }
 
+    /// Which row of a menu is on, or chosen, is told to VoiceOver as well as
+    /// drawn, in the system's own menu: UIKit reads what SwiftUI gave it.
+    func testAMenusChosenRowIsToldToVoiceOver() {
+        for scenario in ["menu-checked", "menu-chosen"] {
+            launch(scenario)
+            app.buttons["Show"].tap()
+            let item = app.buttons["Lifts"]
+            XCTAssertTrue(item.waitForExistence(timeout: 5), "\(scenario): the menu opened")
+            let report = app.staticTexts["control-accessibility-report"]
+            let expected = "Lifts=selected=image|Stairs=not selected=no image"
+            let settled = NSPredicate(format: "label == %@", expected)
+            _ = XCTWaiter().wait(for: [expectation(for: settled, evaluatedWith: report)], timeout: 3)
+            XCTAssertEqual(report.label, expected, scenario)
+            app.buttons["Stairs"].tap()
+            received("Stairs")
+            app.terminate()
+        }
+    }
+
     func testMapControlRegionsHaveNamesAndKeepChildActions() {
         launch("map-control-regions")
         for name in ["Map controls", "Map corner controls"] {

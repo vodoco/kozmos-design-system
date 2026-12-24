@@ -122,7 +122,7 @@ import com.kozmos.components.button.KozmosButtonVariant
 import com.kozmos.components.heading.KozmosHeading
 import com.kozmos.components.heading.KozmosHeadingLevel
 import com.kozmos.components.icon.KozmosPointrIcons
-import com.kozmos.components.icon.resolveIconVector
+import com.kozmos.components.icon.kozmosIconVector
 import com.kozmos.components.iconbutton.KozmosIconButton
 import com.kozmos.components.motion.LocalKozmosAnimatorScale
 import com.kozmos.components.motion.rememberKozmosAnimatorScale
@@ -1225,7 +1225,7 @@ private fun KozmosTourStepHeader(
             // and taking no height: the sections' 12 follows the words.
             val line = if (eyebrow.isEmpty()) 28.dp else 16.dp
             KozmosIconButton(
-                icon = resolveIconVector("x-close"),
+                icon = kozmosIconVector("x-close"),
                 onClick = onClose,
                 contentDescription = closeLabel,
                 modifier = Modifier
@@ -1292,13 +1292,13 @@ private fun KozmosTourStepPreviewScreen(
             Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     KozmosIconButton(
-                        icon = resolveIconVector("layers-three-01"),
+                        icon = kozmosIconVector("layers-three-01"),
                         onClick = {},
                         contentDescription = "Layers",
                         modifier = Modifier.kozmosTourTarget(layers)
                     )
                     KozmosIconButton(
-                        icon = resolveIconVector("search-md"),
+                        icon = kozmosIconVector("search-md"),
                         onClick = {},
                         contentDescription = "Search",
                         modifier = Modifier.kozmosTourTarget(search)

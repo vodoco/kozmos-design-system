@@ -67,13 +67,20 @@ extension EnvironmentValues {
     }
 }
 
+/// Kozmos's own icons, by name: the glyph the web draws under the same name,
+/// from the same paths (decision 299), an outline stroked 2 × size / 24 or a
+/// solid shape. A name is one the web's registry knows, `home-line`, or an
+/// alias for one, `home`. A name it does not know draws nothing and takes no
+/// room, as on the web.
+///
+/// None is an SF Symbol, so none thickens under Bold Text, grows with the text
+/// size, or turns round right to left: an arrow points where it is drawn to in
+/// every language. A part that needs one turned turns it round itself.
 public struct KozmosIcon: View {
     let name: String
     let size: KozmosIconSize
     let color: KozmosIconColor
     let accessibilityLabel: String?
-    /// The weight an SF Symbol is drawn at; Pointr's artwork has its own.
-    let symbolWeight: Font.Weight
     @Environment(\.kozmosIconHostInk) private var hostInk
     @Environment(\.kozmosIconHostSize) private var hostSize
     private var pointSize: CGFloat { hostSize ?? size.pointSize }
@@ -84,109 +91,52 @@ public struct KozmosIcon: View {
         color: KozmosIconColor = .default,
         accessibilityLabel: String? = nil
     ) {
-        self.init(name, size: size, color: color, accessibilityLabel: accessibilityLabel, symbolWeight: .medium)
-    }
-
-    /// A part that drew SF Symbols at another weight before it drew
-    /// `KozmosIcon` keeps that weight: a POI detail tag's are regular.
-    init(_ name: String, size: KozmosIconSize, color: KozmosIconColor = .default,
-         accessibilityLabel: String? = nil, symbolWeight: Font.Weight) {
         self.name = name
         self.size = size
         self.color = color
         self.accessibilityLabel = accessibilityLabel
-        self.symbolWeight = symbolWeight
     }
 
-    public var body: some View {
-        Group {
-            if let glyph = Self.pointrArtwork(for: name) {
-                // SF Symbols has nothing for this name: Pointr's own outline,
-                // stroked, or its wayfinding artwork, filled.
-                glyph.painted(size: pointSize)
-                    // These are physical symbols, not logical forward/back arrows.
-                    .environment(\.layoutDirection, .leftToRight)
-            } else {
-                Image(systemName: Self.symbolName(for: name))
-                    .font(.system(size: pointSize, weight: symbolWeight))
-            }
+    @ViewBuilder public var body: some View {
+        if let glyph = Self.glyph(for: name) {
+            glyph.painted(size: pointSize)
+                // These are physical symbols, not logical forward/back arrows.
+                .environment(\.layoutDirection, .leftToRight)
+                .foregroundColor(color == .default ? hostInk ?? color.swiftUIColor : color.swiftUIColor)
+                .frame(width: pointSize, height: pointSize)
+                .accessibilityHidden(accessibilityLabel == nil)
+                .accessibilityLabel(accessibilityLabel ?? "")
         }
-        .foregroundColor(color == .default ? hostInk ?? color.swiftUIColor : color.swiftUIColor)
-        .frame(width: pointSize, height: pointSize)
-        .accessibilityHidden(accessibilityLabel == nil)
-        .accessibilityLabel(accessibilityLabel ?? "")
     }
 
-    /// Whether a name, or an alias for one, draws its own artwork rather
-    /// than the `questionmark.circle` stand-in an unknown name gets. A part
-    /// that draws no icon for a name Kozmos does not know, as the web's do,
-    /// asks this first.
-    static func drawsArtwork(for rawName: String) -> Bool {
-        pointrArtwork(for: rawName) != nil || knownSymbolName(for: rawName) != nil
-    }
+    /// Whether a name, or an alias for one, draws artwork. An unknown one
+    /// draws nothing, so a part that lays out room for an icon asks this first.
+    static func drawsArtwork(for name: String) -> Bool { glyph(for: name) != nil }
 
-    /// Pointr's outline or wayfinding artwork for a name, which `KozmosIcon`
-    /// draws rather than an SF Symbol; nil where it draws a symbol.
-    private static func pointrArtwork(for rawName: String) -> KozmosPointrGlyph? {
-        let name = resolvedIconName(rawName)
+    /// The glyph a name, or an alias for one, draws; nil for a name the web's
+    /// registry does not know. The aliases are generated with the names, so a
+    /// platform cannot keep a list of its own.
+    static func glyph(for rawName: String) -> KozmosPointrGlyph? {
+        let name = KozmosIconAliases.resolve(rawName)
         return KozmosPointrGlyph.named(name) ?? KozmosPointrGlyph.navigationArtwork(name)
     }
 
-    static func symbolName(for rawName: String) -> String {
-        knownSymbolName(for: rawName) ?? "questionmark.circle"
+    /// The glyph a part's public `iconName:` draws: a Kozmos name's, or nil
+    /// where the app names an SF Symbol. `location` stays the symbol: to
+    /// SF Symbols it is the arrow for where you are, and to Kozmos an alias
+    /// for the pin of a place.
+    static func glyph(forIconName name: String) -> KozmosPointrGlyph? {
+        name == "location" ? nil : glyph(for: name)
     }
 
-    /// The SF Symbol for a name, or nil where SF Symbols has none for it.
-    private static func knownSymbolName(for rawName: String) -> String? {
-        let name = resolvedIconName(rawName)
-
-        switch name {
-        case "activity": return "waveform.path.ecg"
-        case "alert-circle": return "exclamationmark.circle"
-        case "alert-triangle": return "exclamationmark.triangle"
-        case "arrow-left": return "arrow.left"
-        case "arrow-right": return "arrow.right"
-        case "bell-01": return "bell"
-        case "building-01": return "building.2"
-        case "bus": return "bus"
-        case "calendar": return "calendar"
-        case "check": return "checkmark"
-        case "chevron-down": return "chevron.down"
-        case "chevron-left": return "chevron.left"
-        case "chevron-right": return "chevron.right"
-        case "chevron-up": return "chevron.up"
-        case "clock": return "clock"
-        case "download-01": return "arrow.down.to.line"
-        case "edit-01": return "pencil"
-        case "home-line": return "house"
-        case "info-circle": return "info.circle"
-        case "lock-01": return "lock"
-        case "map-01": return "map"
-        case "marker-pin-01": return "mappin"
-        case "menu-01": return "line.3.horizontal"
-        case "minus": return "minus"
-        case "navigation-pointer-01": return "location.north"
-        case "plus": return "plus"
-        case "qr-code-01": return "qrcode"
-        case "route": return "point.topleft.down.curvedto.point.bottomright.up"
-        case "scan": return "viewfinder"
-        case "search-md": return "magnifyingglass"
-        case "settings-01": return "gearshape"
-        case "trash-01": return "trash"
-        case "upload-01": return "arrow.up.to.line"
-        case "user-01": return "person"
-        case "users-01": return "person.2"
-        case "wifi": return "wifi"
-        // No x-close: every close draws Pointr's, as Figma and the web do,
-        // not SF Symbols' xmark (decision 253).
-        default: return nil
-        }
-    }
-
-    /// The web registry's aliases are generated, so a platform cannot keep a
-    /// list of its own.
-    private static func resolvedIconName(_ name: String) -> String {
-        KozmosIconAliases.resolve(name)
+    /// A Kozmos icon as an `Image`, for a parameter that takes one:
+    /// `icon: KozmosIcon.image("download-01")`. A template, so it takes the
+    /// colour the part draws its icon in, at `size`, which neither the text
+    /// size nor a font changes. A name Kozmos does not know is an empty image
+    /// of that size: it draws nothing.
+    public static func image(_ name: String, size: KozmosIconSize = .sm) -> Image {
+        // 3 is the finest screen there is; a coarser one draws it down.
+        KozmosGlyphImage.image(glyph(for: name) ?? .empty, side: size.pointSize, scale: 3) ?? KozmosGlyphImage.none
     }
 }
 

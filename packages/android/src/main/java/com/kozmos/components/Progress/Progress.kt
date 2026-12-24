@@ -1,7 +1,5 @@
 package com.kozmos.components.progress
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.animation.core.AnimationSpec
@@ -16,6 +14,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.progressSemantics
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -24,6 +23,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.em
+import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.motion.rememberKozmosAnimationsOn
 import com.kozmos.components.KozmosEmotion
 import com.kozmos.components.surface.KozmosInk
@@ -525,7 +525,7 @@ private fun KozmosProgressRing(
             }
             if (drawsCheck) {
                 Icon(
-                    imageVector = Icons.Default.Check,
+                    imageVector = KozmosPointrIcons.Check,
                     contentDescription = null,
                     tint = fill,
                     modifier = Modifier.size(KozmosDimensions.primitivesLayoutSizing300)

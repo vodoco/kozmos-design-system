@@ -4,17 +4,12 @@
 // node id recorded in figma-icons-2026-12-06-1235Z.json, as React's
 // IconLibrary.figma.tsx maps them. KozmosIcon takes every one of them by its
 // Kozmos name, a Pointr Maps - Express wayfinding glyph too, except the
-// importer's UI glyphs (decision 121): one a native part draws maps to that
-// part's system symbol, and the rest say where they belong; and except the
-// glyphs no name reaches (decision 237's walk cycle and wheelchair), which
+// importer's UI glyphs (decision 121), which say which part draws them; and
+// except the glyphs no name reaches (decision 237's walk cycle and wheelchair), which
 // say so.
 package com.kozmos.components.icon
 
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.figma.code.connect.FigmaConnect
@@ -257,7 +252,8 @@ class KozmosIconLibraryCompass01Connect {
 class KozmosIconLibraryCopy01Connect {
     @Composable
     fun ComponentExample() {
-        Icon(Icons.Default.ContentCopy, contentDescription = null)
+        // copy-01: Input's and CodeBlock's copy: KozmosInput and KozmosCodeBlock draw it on SwiftUI and Compose; no part takes it by name.
+        Spacer(Modifier)
     }
 }
 
@@ -598,7 +594,7 @@ class KozmosIconLibraryPassportConnect {
 class KozmosIconLibraryPencil01Connect {
     @Composable
     fun ComponentExample() {
-        // pencil-01: A Card header's actions are the product's own (GAP-169): no Kozmos part draws pencil-01 here.
+        // pencil-01: Input's edit: KozmosInput draws it on SwiftUI and Compose; no part takes it by name. A Card header's actions are the product's own (GAP-169).
         Spacer(Modifier)
     }
 }
@@ -828,7 +824,8 @@ class KozmosIconLibraryStairsUpConnect {
 class KozmosIconLibraryStar01Connect {
     @Composable
     fun ComponentExample() {
-        Icon(Icons.Default.Star, contentDescription = null)
+        // star-01: Rating's star: KozmosRating draws it on SwiftUI and Compose; no part takes it by name.
+        Spacer(Modifier)
     }
 }
 

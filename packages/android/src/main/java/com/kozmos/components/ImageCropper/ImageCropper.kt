@@ -16,9 +16,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ZoomIn
-import androidx.compose.material.icons.filled.ZoomOut
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
@@ -53,8 +50,10 @@ import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.iconbutton.KozmosIconButton
 import com.kozmos.components.iconbutton.KozmosIconButtonVariant
+import com.kozmos.components.iconbutton.LocalKozmosIconButtonGlyphSize
 import com.kozmos.components.slider.KozmosSlider
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
@@ -306,13 +305,15 @@ fun KozmosImageCropper(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)
             ) {
-                KozmosIconButton(
-                    icon = Icons.Default.ZoomOut,
-                    onClick = zoomOut,
-                    contentDescription = actionLabels.zoomOut,
-                    variant = KozmosIconButtonVariant.Outline,
-                    enabled = enabled && !atMin
-                )
+                CompositionLocalProvider(LocalKozmosIconButtonGlyphSize provides 24.dp) {
+                    KozmosIconButton(
+                        icon = KozmosPointrIcons.ZoomOut,
+                        onClick = zoomOut,
+                        contentDescription = actionLabels.zoomOut,
+                        variant = KozmosIconButtonVariant.Outline,
+                        enabled = enabled && !atMin
+                    )
+                }
                 KozmosSlider(
                     value = (zoom * 100f).roundToInt().toFloat(),
                     // The slider says its own value: the frame says nothing more.
@@ -324,13 +325,15 @@ fun KozmosImageCropper(
                     enabled = enabled && frame.maxZoom > 1f,
                     formatValue = { "${it.roundToInt()}%" }
                 )
-                KozmosIconButton(
-                    icon = Icons.Default.ZoomIn,
-                    onClick = zoomIn,
-                    contentDescription = actionLabels.zoomIn,
-                    variant = KozmosIconButtonVariant.Outline,
-                    enabled = enabled && !atMax
-                )
+                CompositionLocalProvider(LocalKozmosIconButtonGlyphSize provides 24.dp) {
+                    KozmosIconButton(
+                        icon = KozmosPointrIcons.ZoomIn,
+                        onClick = zoomIn,
+                        contentDescription = actionLabels.zoomIn,
+                        variant = KozmosIconButtonVariant.Outline,
+                        enabled = enabled && !atMax
+                    )
+                }
             }
         }
     }

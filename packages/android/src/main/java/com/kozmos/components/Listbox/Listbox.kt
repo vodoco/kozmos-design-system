@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -31,6 +29,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.avatar.KozmosAvatar
 import com.kozmos.components.avatar.KozmosAvatarSize
+import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
@@ -209,9 +208,9 @@ fun KozmosListbox(
 
                 if (selected) {
                     Icon(
-                        imageVector = Icons.Default.Check,
+                        imageVector = KozmosPointrIcons.Check,
                         contentDescription = null,
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(16.dp),
                         // An icon on a surface: theme/600 (decision 59).
                         tint = KozmosThemeTokens.primitivesColorsTheme600
                     )

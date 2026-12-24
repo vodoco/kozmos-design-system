@@ -44,8 +44,8 @@ struct KozmosDescriptionListConnect: FigmaConnect {
             KozmosDescriptionListItem(label: self.label2, value: self.value2)
             if self.showAction {
                 KozmosDescriptionListItem(label: self.label3, value: self.value3) {
-                    KozmosIconButton(iconName: "doc.on.doc") {}
-                        .accessibilityLabel("Copy")
+                    KozmosIconButton(iconName: "edit-01", size: .sm) {}
+                        .accessibilityLabel("Edit")
                 }
             } else {
                 KozmosDescriptionListItem(label: self.label3, value: self.value3)

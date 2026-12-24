@@ -43,7 +43,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.text.KozmosTextStyle
-import com.kozmos.components.icon.resolveIconVector
+import com.kozmos.components.icon.kozmosIconVector
 import com.kozmos.components.spinner.KozmosSpinner
 import com.kozmos.components.spinner.KozmosSpinnerSize
 import com.kozmos.tokens.KozmosDimensions
@@ -367,7 +367,7 @@ fun KozmosNotice(
                         when (appearance.mark) {
                             KozmosNoticeAppearance.Mark.Spinner -> KozmosSpinner(size = KozmosSpinnerSize.Sm, color = ink)
                             KozmosNoticeAppearance.Mark.Custom -> (icon as KozmosNoticeIcon.Custom).content()
-                            else -> Icon(resolveIconVector(kozmosNoticeToneIcon(tone)), contentDescription = null, tint = ink, modifier = Modifier.size(markSize))
+                            else -> Icon(kozmosIconVector(kozmosNoticeToneIcon(tone)), contentDescription = null, tint = ink, modifier = Modifier.size(markSize))
                         }
                     }
                 }
@@ -378,7 +378,7 @@ fun KozmosNotice(
                 }
                 if (appearance.trailingCheck) {
                     Icon(
-                        resolveIconVector("check"),
+                        kozmosIconVector("check"),
                         contentDescription = null,
                         tint = ink,
                         modifier = Modifier
@@ -417,7 +417,7 @@ fun KozmosNotice(
                         ) {
                             Text(expandLabel, style = caption.copy(fontWeight = FontWeight.SemiBold))
                             Icon(
-                                resolveIconVector("chevron-down"),
+                                kozmosIconVector("chevron-down"),
                                 contentDescription = null,
                                 tint = ink,
                                 modifier = Modifier.size(NoticeChevronSize).rotate(if (open) 180f else 0f)
@@ -442,7 +442,7 @@ fun KozmosNotice(
                     ) {
                         // By its name, x-close: KozmosIcon draws Pointr's, at
                         // 16, as the web's (decision 253).
-                        Icon(resolveIconVector("x-close"), contentDescription = null, tint = ink, modifier = Modifier.size(markSize))
+                        Icon(kozmosIconVector("x-close"), contentDescription = null, tint = ink, modifier = Modifier.size(markSize))
                     }
                 }
             }

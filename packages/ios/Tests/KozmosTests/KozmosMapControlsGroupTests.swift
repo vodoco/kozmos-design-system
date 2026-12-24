@@ -52,41 +52,44 @@ final class KozmosMapControlsGroupTests: XCTestCase {
 
     // MARK: - Row 77: the location control
 
-    /// One mark per mode, in the platform's own symbols — the convention
-    /// `KozmosIcon` keeps — standing in for the revamp's artwork: the outline
-    /// arrow at rest, the filled arrow while the map follows, the arrow over a
-    /// line while the map turns with the visitor, and the arrow struck through
-    /// when there is no position to show.
+    /// One mark per mode, the revamp's, as React's group draws them (decision
+    /// 299): the outline pointer at rest, the solid one in a ring of its tint
+    /// while the map follows, the upright one under its arc while the map
+    /// turns with the visitor, and the pointer struck through when there is no
+    /// position to show.
     func testTheLocationControlDrawsAMarkForEachMode() {
-        let expected: [KozmosUserLocationState: String] = [
-            .off: "location",
-            .locating: "location",
-            .stale: "location",
-            .following: "location.fill",
-            .heading: "location.north.line.fill",
+        let expected: [KozmosUserLocationState: Group.ModeControl.Mark] = [
+            .off: .named("navigation-pointer-01"),
+            .locating: .named("navigation-pointer-01"),
+            .stale: .named("navigation-pointer-01"),
+            .following: .following,
+            .heading: .heading,
             // Decision 45: heading remembered while the map is moved away —
-            // the SDK's rotational Off, the upright arrow in outline.
-            .headingPaused: "location.north.line",
-            .permissionDenied: "location.slash",
-            .unavailable: "location.slash",
+            // the SDK's rotational Off, the upright pointer in outline.
+            .headingPaused: .part("NavigationPointer02"),
+            .permissionDenied: .part("NavigationPointerOff01"),
+            .unavailable: .part("NavigationPointerOff01"),
         ]
         XCTAssertEqual(Set(expected.keys), Set(KozmosUserLocationState.allCases))
 
-        for (state, symbol) in expected {
+        for (state, mark) in expected {
             let control = Group(onMyLocation: {}, locationState: state).modeControl
             XCTAssertEqual(control?.kind, .location, "\(state)")
-            XCTAssertEqual(control?.icon, Image(systemName: symbol), "\(state)")
+            XCTAssertEqual(control?.icon, mark, "\(state)")
         }
     }
 
-    /// A symbol name the system does not have draws nothing, and says nothing
-    /// about it.
-    func testEveryMarkIsASymbolTheSystemHas() {
-        for state in KozmosUserLocationState.allCases {
-            let symbol = Group.locationSymbol(for: state)
-            XCTAssertTrue(systemHasSymbol(symbol), "\(state) draws \(symbol), which does not exist")
+    /// Every mark a mode names is artwork Kozmos has: a name it does not have
+    /// would draw nothing.
+    func testEveryMarkIsArtworkKozmosHas() {
+        for mark in KozmosUserLocationState.allCases.map(Group.locationMark) + [Group.stepFreeMark] {
+            switch mark {
+            case .named(let name): XCTAssertNotNil(KozmosIcon.glyph(for: name), name)
+            case .part(let component): XCTAssertNotNil(KozmosPointrGlyph.part(component), component)
+            case .following, .heading: break
+            case .given: XCTFail("the group's own mark is an app's image")
+            }
         }
-        XCTAssertTrue(systemHasSymbol(Group.stepFreeSymbol))
     }
 
     /// Pressed only while the map follows the visitor. It was pressed whatever
@@ -115,10 +118,10 @@ final class KozmosMapControlsGroupTests: XCTestCase {
         let own = Image(systemName: "safari")
 
         let heading = Group(onMyLocation: {}, locationState: .heading, locationIcons: [.heading: own])
-        XCTAssertEqual(heading.modeControl?.icon, own)
+        XCTAssertEqual(heading.modeControl?.icon, .given(own))
 
         let following = Group(onMyLocation: {}, locationState: .following, locationIcons: [.heading: own])
-        XCTAssertEqual(following.modeControl?.icon, Image(systemName: "location.fill"))
+        XCTAssertEqual(following.modeControl?.icon, .following)
     }
 
     /// Pressing it still asks the product to locate, and says so in the name
@@ -211,7 +214,7 @@ final class KozmosMapControlsGroupTests: XCTestCase {
         XCTAssertEqual(paused?.showsLabel, true)
         XCTAssertEqual(paused?.stateLabel, "Off")
         XCTAssertEqual(paused?.stateDescription, "press to turn the map with you again")
-        XCTAssertEqual(paused?.icon, Image(systemName: "location.north.line"))
+        XCTAssertEqual(paused?.icon, .part("NavigationPointer02"))
 
         let translated = Group(
             onMyLocation: {},
@@ -247,7 +250,7 @@ final class KozmosMapControlsGroupTests: XCTestCase {
         XCTAssertEqual(control?.label, "Step-free")
         XCTAssertEqual(control?.stateLabel, "Off")
         XCTAssertEqual(control?.pressed, false)
-        XCTAssertEqual(control?.icon, Image(systemName: "figure.roll"))
+        XCTAssertEqual(control?.icon, .named("accessibility"))
 
         // Called with the setting the visitor asked for, and nothing else.
         control?.action()
@@ -292,7 +295,7 @@ final class KozmosMapControlsGroupTests: XCTestCase {
 
     func testTheProductCanDrawItsOwnStepFreeMark() {
         let own = Image(systemName: "figure.walk")
-        XCTAssertEqual(Group(onStepFreeChange: { _ in }, stepFreeIcon: own).modeControl?.icon, own)
+        XCTAssertEqual(Group(onStepFreeChange: { _ in }, stepFreeIcon: own).modeControl?.icon, .given(own))
     }
 
     /// Leaving the handler out brings the location control back; with neither
@@ -300,15 +303,5 @@ final class KozmosMapControlsGroupTests: XCTestCase {
     func testWithoutItsHandlerTheControlIsNotDrawn() {
         XCTAssertNil(Group().modeControl)
         XCTAssertEqual(Group(onMyLocation: {}).modeControl?.kind, .location)
-    }
-
-    private func systemHasSymbol(_ name: String) -> Bool {
-        #if canImport(UIKit)
-        return UIImage(systemName: name) != nil
-        #elseif canImport(AppKit)
-        return NSImage(systemSymbolName: name, accessibilityDescription: nil) != nil
-        #else
-        return true
-        #endif
     }
 }

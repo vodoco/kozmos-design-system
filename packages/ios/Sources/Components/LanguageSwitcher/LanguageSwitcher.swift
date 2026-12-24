@@ -279,10 +279,8 @@ struct KozmosLanguageSwitcherTrigger: View {
                     .foregroundColor(KozmosInk.default)
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "chevron.down")
-                    .font(.footnote.weight(.semibold))
+                KozmosPartMark("chevron-down", size: 16, growsWith: .footnote)
                     .foregroundColor(KozmosColors.primitivesColorsForeground400)
-                    .accessibilityHidden(true)
             }
             .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing150)
             // 8 above and below, as React's py-2: a larger text size grows the

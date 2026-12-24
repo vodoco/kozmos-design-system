@@ -35,8 +35,7 @@ public struct KozmosSaveLocationCard: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing200) {
             HStack(spacing: KozmosDimensions.primitivesLayoutSpacing200) {
-                Image(systemName: "car.fill")
-                    .font(.system(size: 22, weight: .semibold))
+                KozmosPartMark(part: "Car01", size: 24)
                     .frame(width: 48, height: 48)
                     .foregroundColor(isSaved ? KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle : KozmosInk.default)
                     .background(isSaved ? KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle : KozmosColors.primitivesColorsBackground0)
@@ -66,7 +65,7 @@ public struct KozmosSaveLocationCard: View {
                     // hit only the glyph and SwiftUI's touch tolerance around it. The frame
                     // grows with the glyph at the largest text sizes.
                     Button(action: onEditNote) {
-                        Image(systemName: "pencil")
+                        KozmosPartMark(part: "Edit03", size: 16, growsWith: .body)
                             .foregroundColor(KozmosColors.primitivesColorsForeground400)
                             .frame(minWidth: 44, minHeight: 44)
                             .contentShape(Rectangle())
@@ -78,16 +77,18 @@ public struct KozmosSaveLocationCard: View {
 
             HStack(spacing: KozmosDimensions.primitivesLayoutSpacing150) {
                 KozmosButton(isSaved ? "Remove Location" : "Save Location", variant: isSaved ? .outline : .default,
-                             fillsWidth: true, leadingIconName: "marker-pin-01") {
+                             fillsWidth: true) {
                     trackEvent(KozmosAnalyticsEvent(eventName: "save_toggled", component: "SaveLocationCard", properties: ["isSaved": String(!isSaved)]))
                     onSaveToggle?()
                 }
+                .leadingMark("marker-pin-01", size: 16)
 
                 if isSaved, let onRouteToLocation {
-                    KozmosButton("Guide Me", emotion: .success, fillsWidth: true, leadingIconName: "navigation-pointer-01") {
+                    KozmosButton("Guide Me", emotion: .success, fillsWidth: true) {
                         trackEvent(KozmosAnalyticsEvent(eventName: "route_requested", component: "SaveLocationCard"))
                         onRouteToLocation()
                     }
+                    .leadingMark("navigation-pointer-01", size: 16)
                 }
             }
         }

@@ -22,7 +22,7 @@ public enum KozmosInputAction {
     case copy(label: String = "Copy", copiedLabel: String = "Copied", onCopy: ((String) -> Void)? = nil)
     /// A pressed button with its own name, as the reveal is: the Featured
     /// star at a field's end. `icon` is the product's image, drawn at 16 in the
-    /// button's colour, `Image(systemName: "star")`. Pressed, it is
+    /// button's colour, `KozmosIcon.image("heart")`. Pressed, it is
     /// drawn as a pressed ToggleButton is, the theme fill under the icon in a
     /// shape inside the button (decisions 164 and 165), so pressed is a shape
     /// and not a colour alone; it is selected to VoiceOver.
@@ -223,8 +223,7 @@ public struct KozmosInput: View {
             Button {
                 copy(announcing: copiedLabel, onCopy: onCopy)
             } label: {
-                Image(systemName: copiedCount > 0 ? "checkmark" : "doc.on.doc")
-                    .font(.system(size: 16, weight: .medium))
+                KozmosCopyMark(copied: copiedCount > 0)
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
@@ -261,8 +260,7 @@ public struct KozmosInput: View {
         case .edit(let label, let onEdit):
             // Drawn as the copy is: the field's muted icon in its 44 end.
             Button(action: onEdit) {
-                Image(systemName: "pencil")
-                    .font(.system(size: 16, weight: .medium))
+                KozmosPartMark(part: "Pencil01", size: 16)
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }

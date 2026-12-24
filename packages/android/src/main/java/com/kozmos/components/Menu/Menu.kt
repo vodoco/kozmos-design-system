@@ -4,10 +4,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Divider
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -16,12 +15,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.kozmos.components.icon.KozmosPartMarks
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
@@ -141,13 +138,15 @@ internal fun ColumnScope.KozmosMenuItems(
                 when (content.contentType) {
                     KozmosMenuContentType.Checkbox ->
                         if (item.checked) {
-                            Icon(Icons.Default.Check, contentDescription = null)
+                            // The web's 16, in the 24 the row keeps for it.
+                            Icon(KozmosPointrIcons.Check, contentDescription = null, modifier = Modifier.size(24.dp).padding(4.dp))
                         } else {
                             Spacer(modifier = Modifier.width(24.dp))
                         }
                     KozmosMenuContentType.Radio ->
                         if (item.selected) {
-                            Icon(Icons.Default.Check, contentDescription = null)
+                            // The web's 8 dot, in the same place.
+                            Icon(KozmosPartMarks.CircleFilled, contentDescription = null, modifier = Modifier.size(24.dp).padding(8.dp))
                         } else {
                             Spacer(modifier = Modifier.width(24.dp))
                         }
@@ -157,7 +156,7 @@ internal fun ColumnScope.KozmosMenuItems(
             trailingIcon = {
                 when {
                     content.contentType == KozmosMenuContentType.Submenu && item.submenuItems.isNotEmpty() ->
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
+                        Icon(KozmosPartMarks.ChevronForward, contentDescription = null, modifier = Modifier.size(16.dp))
                     item.external ->
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -186,10 +185,5 @@ internal fun ColumnScope.KozmosMenuItems(
  */
 @Composable
 private fun KozmosMenuNewTabIcon() {
-    val mirrored = LocalLayoutDirection.current == LayoutDirection.Rtl
-    Icon(
-        imageVector = KozmosPointrIcons.LinkExternal01,
-        contentDescription = null,
-        modifier = Modifier.scale(scaleX = if (mirrored) -1f else 1f, scaleY = 1f)
-    )
+    Icon(KozmosPartMarks.LinkExternal, contentDescription = null, modifier = Modifier.size(16.dp))
 }

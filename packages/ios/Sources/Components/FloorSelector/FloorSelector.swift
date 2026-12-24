@@ -302,11 +302,11 @@ public struct KozmosFloorSelector: View {
             }
         case .compactStepper:
             VStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
-                stepperButton(systemImage: "chevron.up", step: -1)
+                stepperButton("chevron-up", step: -1)
                 if let selectedPresentation {
                     floorButton(selectedPresentation)
                 }
-                stepperButton(systemImage: "chevron.down", step: 1)
+                stepperButton("chevron-down", step: 1)
             }
         case .collapsible:
             // Drawn by `switcher`, not in a panel of its own.
@@ -444,13 +444,13 @@ public struct KozmosFloorSelector: View {
     private func tile(_ floor: KozmosFloorPresentation) -> some View {
         let control = KozmosMapControlButton(label: tileLabel, action: { setExpanded(!isExpanded) }) {
             VStack(spacing: 0) {
-                directionCue("chevron.up", visible: availableAbove)
+                directionCue("chevron-up", visible: availableAbove)
                 Text(floor.shortLabel)
                     .font(KozmosTypography.subheadline)
                     .bold()
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
-                directionCue("chevron.down", visible: availableBelow)
+                directionCue("chevron-down", visible: availableBelow)
             }
         }
         .overlay(alignment: .topTrailing) {
@@ -495,14 +495,12 @@ public struct KozmosFloorSelector: View {
         #endif
     }
 
-    private func directionCue(_ symbol: String, visible: Bool) -> some View {
-        Image(systemName: symbol)
-            .resizable()
-            .scaledToFit()
-            .frame(width: KozmosDimensions.primitivesLayoutSizing200,
-                   height: KozmosDimensions.primitivesLayoutSpacing75)
+    /// The glyph is 16 square and its line 5 tall in the middle of it: the
+    /// room it is given is the line's, as React's is.
+    private func directionCue(_ mark: String, visible: Bool) -> some View {
+        KozmosPartMark(mark, size: KozmosDimensions.primitivesLayoutSizing200)
+            .frame(height: KozmosDimensions.primitivesLayoutSpacing75)
             .opacity(visible ? 1 : 0)
-            .accessibilityHidden(true)
     }
 
     /// The open state: every level in a column over the tile, top floor first,
@@ -691,14 +689,13 @@ public struct KozmosFloorSelector: View {
 
     /// Steps through the floor list. `step` is in list order, so -1 is the
     /// entry above the current one.
-    private func stepperButton(systemImage: String, step: Int) -> some View {
+    private func stepperButton(_ mark: String, step: Int) -> some View {
         let target = reachableIndex(step: step)
 
         return Button {
             if let target { select(floors[target]) }
         } label: {
-            Image(systemName: systemImage)
-                .font(.system(size: 14, weight: .bold))
+            KozmosPartMark(mark, size: 14)
                 .frame(width: controlSize, height: controlSize)
                 .foregroundColor(KozmosColors.primitivesColorsForeground500)
                 .contentShape(Rectangle())

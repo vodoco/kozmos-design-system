@@ -33,12 +33,9 @@ public struct KozmosBreadcrumb: View {
                 .accessibilityAddTraits(index == items.count - 1 ? .isSelected : [])
                 
                 if index < items.count - 1 {
-                    // Decoration, as React's aria-hidden separator: VoiceOver
-                    // read the symbol's own "Forward" between the crumbs.
-                    Image(systemName: "chevron.forward")
-                        .font(KozmosTypography.caption)
+                    // Decoration, as React's aria-hidden separator.
+                    KozmosPartMark("chevron-right", size: 14, growsWith: .caption, mirrored: true)
                         .foregroundColor(KozmosColors.primitivesColorsForeground400)
-                        .accessibilityHidden(true)
                 }
             }
         }

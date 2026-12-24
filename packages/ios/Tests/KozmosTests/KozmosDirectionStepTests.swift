@@ -22,12 +22,12 @@ final class KozmosDirectionStepTests: XCTestCase {
 
     // MARK: The direction marks (Express wayfinding artwork, 2026-10-04 and -05)
 
-    /// The marks main drew in SF Symbols, unchanged: straight on, a level
-    /// change by any means, and transition.
-    private static let approvedSymbols: [(KozmosDirectionKind, String)] = [
-        (.straight, "arrow.up"),
-        (.levelUp, "arrow.up.to.line"), (.levelDown, "arrow.down.to.line"),
-        (.transition, "arrow.forward.to.line"),
+    /// Straight on, a level change by any means, and transition: Pointr's
+    /// arrows, as React draws them (decision 299).
+    private static let arrows: [(KozmosDirectionKind, String)] = [
+        (.straight, "arrow-up"),
+        (.levelUp, "arrow-up"), (.levelDown, "arrow-down"),
+        (.transition, "arrow-right"),
     ]
 
     /// Lifts, escalators, stairs, ramps, entry, exit, the turns, turning back,
@@ -45,19 +45,23 @@ final class KozmosDirectionStepTests: XCTestCase {
         (.destination, "wf-arriving"),
     ]
 
-    /// Every direction draws the mark it is given here, pixel for pixel: an
-    /// SF Symbol, or the Express artwork filled with the nonzero rule, as
+    /// Every direction draws the mark it is given here, pixel for pixel: one
+    /// of Pointr's arrows, or the Express artwork filled with the nonzero rule, as
     /// React fills its paths.
     @MainActor func testEveryDefaultIsAnApprovedMark() throws {
-        XCTAssertEqual(Set(Self.approvedSymbols.map(\.0) + Self.expressKinds.map(\.0)), Set(KozmosDirectionKind.allCases),
+        XCTAssertEqual(Set(Self.arrows.map(\.0) + Self.expressKinds.map(\.0)), Set(KozmosDirectionKind.allCases),
                        "a direction has no approved mark")
-        XCTAssertEqual(Self.approvedSymbols.count + Self.expressKinds.count, KozmosDirectionKind.allCases.count,
+        XCTAssertEqual(Self.arrows.count + Self.expressKinds.count, KozmosDirectionKind.allCases.count,
                        "a direction has two marks")
         XCTAssertEqual(Self.expressKinds.count, 15, "fifteen directions draw Express artwork")
-        for (type, symbol) in Self.approvedSymbols {
-            let drawn = try DrawnPixels.draw(KozmosDirectionGlyph(type: type, size: 24), scale: 3)
-            let approved = try DrawnPixels.draw(Image(systemName: symbol).font(.system(size: 24, weight: .semibold)), scale: 3)
-            XCTAssertEqual(drawn.largestDifference(from: approved), 0, "\(type) does not draw \(symbol)")
+        for (type, name) in Self.arrows {
+            let arrow = try XCTUnwrap(KozmosPointrGlyph.named(name), "no artwork for \(name)")
+            let approved = try DrawnPixels.draw(arrow.stroke(style: KozmosPointrGlyph.style(size: 24)).frame(width: 24, height: 24), scale: 3)
+            // The way to go, not the way the words run: the same right to left.
+            for direction in [LayoutDirection.leftToRight, .rightToLeft] {
+                let drawn = try DrawnPixels.draw(KozmosDirectionGlyph(type: type, size: 24).environment(\.layoutDirection, direction), scale: 3)
+                XCTAssertEqual(drawn.largestDifference(from: approved), 0, "\(type) does not draw \(name), \(direction)")
+            }
         }
         for (type, kind) in Self.expressKinds {
             XCTAssertTrue(KozmosNavigationGlyphPaths.filled.contains(kind), "\(kind) is not solid artwork")

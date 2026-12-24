@@ -21,8 +21,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.Divider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -47,6 +45,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.motion.KozmosTransitions
 import com.kozmos.components.motion.rememberKozmosAnimationsOn
 import com.kozmos.components.spinner.KozmosSpinner
@@ -205,9 +204,9 @@ fun KozmosAccordionTrigger(
                 // was described "Expand" or "Collapse", fixed English that named
                 // an action, not the state.
                 Icon(
-                    imageVector = Icons.Default.KeyboardArrowDown,
+                    imageVector = KozmosPointrIcons.ChevronDown,
                     contentDescription = null,
-                    modifier = Modifier.rotate(rotation)
+                    modifier = Modifier.size(16.dp).rotate(rotation)
                 )
             }
         }
@@ -297,7 +296,7 @@ private fun KozmosAccordionBoxedRow(
             )
         } else if (!inert) {
             Icon(
-                imageVector = Icons.Default.KeyboardArrowDown,
+                imageVector = KozmosPointrIcons.ChevronDown,
                 contentDescription = null,
                 tint = ink,
                 modifier = Modifier.size(20.dp).rotate(rotation)

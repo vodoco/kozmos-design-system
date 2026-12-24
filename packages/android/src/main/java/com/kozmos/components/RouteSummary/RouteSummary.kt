@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material3.Icon
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
@@ -152,7 +150,7 @@ fun KozmosRouteSummary(
                     onClick = onStartNavigation,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Icon(Icons.Default.Navigation, contentDescription = null)
+                    Icon(KozmosPointrIcons.NavigationPointer01, contentDescription = null, modifier = Modifier.size(20.dp))
                     Text(startNavigationLabel)
                 }
             }

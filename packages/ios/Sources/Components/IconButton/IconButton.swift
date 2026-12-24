@@ -25,17 +25,16 @@ public struct KozmosIconButton: View {
     let counter: Int?
     let counterLabel: (Int) -> String
     let action: () -> Void
-    /// A part's close, remove or clear (decision 253): Pointr's `x-close` at
-    /// this size, the size its web twin draws, in place of an SF Symbol.
-    var closeMarkSize: CGFloat? = nil
-    /// A part's own mark, a Pointr glyph its web twin draws, in place of an
-    /// SF Symbol: AIInputBar's send (`Send01`, GAP-141), at `partGlyphSize`.
-    var partGlyph: String? = nil
-    var partGlyphSize: CGFloat = 20
+    /// A part's own mark, at the size its web twin draws it, in place of the
+    /// one `iconName` names: a close, AIInputBar's send.
+    private var mark: KozmosPartMark?
     /// False under a `.disabled` set round the button: drawn as `isDisabled` is.
     @Environment(\.isEnabled) private var isEnabled
 
     /// - Parameters:
+    ///   - iconName: A Kozmos icon's name, as `KozmosIcon` takes it:
+    ///     `"settings-01"`. A name Kozmos does not know draws the SF Symbol of
+    ///     that name, for an app's own.
     ///   - counter: A count at the button's top-end corner (GAP-197): the tours
     ///     left on a help button, unread notices. Drawn as `KozmosCounter` is,
     ///     small, in the theme fill (`.brand`), not a `KozmosBadge`, which is a
@@ -77,24 +76,20 @@ public struct KozmosIconButton: View {
         size: KozmosIconButtonSize = .default,
         action: @escaping () -> Void
     ) {
-        self.init(iconName: "x-close", variant: variant, size: size, action: action)
-        self.closeMarkSize = closeMarkSize
+        self.init(mark: KozmosPartMark("x-close", size: closeMarkSize), variant: variant, size: size, action: action)
     }
 
-    /// A part's own mark: the Pointr glyph `component` names in
-    /// `KozmosPointrIconPaths.part`, stroked at `glyphSize`, as its web twin
-    /// draws it. AIInputBar's send is `Send01` at 20.
+    /// A part's own mark, at the size its web twin draws it: AIInputBar's send
+    /// is `Send01` at 20. It names nothing, so the part names the button.
     init(
-        partGlyph component: String,
-        glyphSize: CGFloat,
+        mark: KozmosPartMark,
         variant: KozmosIconButtonVariant = .ghost,
         size: KozmosIconButtonSize = .default,
         isDisabled: Bool = false,
         action: @escaping () -> Void
     ) {
-        self.init(iconName: component, variant: variant, size: size, isDisabled: isDisabled, action: action)
-        self.partGlyph = component
-        self.partGlyphSize = glyphSize
+        self.init(iconName: "", variant: variant, size: size, isDisabled: isDisabled, action: action)
+        self.mark = mark
     }
     
     public var body: some View {
@@ -109,16 +104,10 @@ public struct KozmosIconButton: View {
                         // control is disabled and already named.
                         KozmosSpinner(size: .sm, color: foregroundColor)
                             .accessibilityHidden(true)
-                    } else if let closeMarkSize {
-                        KozmosCloseMark(size: closeMarkSize)
-                    } else if let partGlyph, let glyph = KozmosPointrIconPaths.part(partGlyph)
-                        .flatMap({ KozmosPointrGlyph.outline($0.joined(separator: " ")) }) {
-                        glyph
-                            .stroke(style: KozmosPointrGlyph.style(size: partGlyphSize))
-                            .frame(width: partGlyphSize, height: partGlyphSize)
+                    } else if let mark {
+                        mark
                     } else {
-                        Image(systemName: iconName)
-                            .font(iconFont)
+                        KozmosGivenMark(iconName, size: iconSize, symbolFont: .system(size: iconSize, weight: .medium))
                     }
                 }
                 .foregroundColor(foregroundColor)
@@ -210,11 +199,11 @@ public struct KozmosIconButton: View {
         return KozmosFillStates.foreground(fillEmotion, isPressed: isPressed, isFocused: isFocused)
     }
 
-    private var iconFont: Font {
+    private var iconSize: CGFloat {
         switch size {
-        case .sm: return .system(size: 14, weight: .medium)
-        case .lg: return .system(size: 20, weight: .medium)
-        case .default: return .system(size: 16, weight: .medium)
+        case .sm: return 14
+        case .lg: return 20
+        case .default: return 16
         }
     }
 

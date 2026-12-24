@@ -163,8 +163,7 @@ public struct KozmosCombobox: View {
                 }
 
                 Button(action: toggleOpen) {
-                    Image(systemName: "chevron.down")
-                        .font(.subheadline.weight(.semibold))
+                    KozmosPartMark("chevron-down", size: 16, growsWith: .subheadline, upTo: KozmosPartMark.boxLimit)
                         .rotationEffect(.degrees(isOpen ? 180 : 0))
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())

@@ -72,6 +72,14 @@ public struct KozmosPasswordInput: View {
         self._internalVisible = State(initialValue: defaultVisible)
     }
 
+    /// The reveal's eye, struck through while the password shows: 16, as the
+    /// web's, growing with the field's words.
+    private var revealMark: KozmosPartMark {
+        isVisible
+            ? KozmosPartMark(part: "EyeOff", size: 16, growsWith: .subheadline, upTo: KozmosPartMark.boxLimit)
+            : KozmosPartMark("eye", size: 16, growsWith: .subheadline, upTo: KozmosPartMark.boxLimit)
+    }
+
     public var body: some View {
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing75) {
             if let label = label {
@@ -116,8 +124,7 @@ public struct KozmosPasswordInput: View {
 
                 if showToggle {
                     Button(action: toggleVisibility) {
-                        Image(systemName: isVisible ? "eye.slash" : "eye")
-                            .font(.subheadline.weight(.semibold))
+                        revealMark
                             .frame(width: 44, height: 44)
                     }
                     .kozmosBorderlessButtonStyle()

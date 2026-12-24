@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
@@ -21,6 +19,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.KozmosFillStates
 import com.kozmos.components.KozmosFillSurface
+import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.tokens.KozmosDimensions
 
 /**
@@ -68,7 +67,7 @@ internal val KozmosFloatingActionButtonSize.side: Dp
 fun KozmosFloatingActionButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    icon: ImageVector = Icons.Default.Add,
+    icon: ImageVector = KozmosPointrIcons.Plus,
     // The presses, focus and hover it answers, as Material's own parameter.
     interactionSource: MutableInteractionSource? = null,
     // Last, so a call by position still compiles.

@@ -442,8 +442,8 @@ public struct KozmosProgress: View {
     /// more for every tone, light and dark. It starts at 12 o'clock and runs
     /// clockwise. A progress ring does not mirror, so it is drawn in a
     /// left-to-right environment: right to left SwiftUI turns a rotation, and
-    /// a shape, the other way. The check is `check`'s symbol in the arc's
-    /// colour, 17.5 across as React's, inside the 28.28 square the hole
+    /// a shape, the other way. The check is Kozmos's `check` at 24 in the arc's
+    /// colour, as React's, inside the 28.28 square the hole
     /// holds. It says the percentage rather than its own name, so a ring with
     /// no other name says 100%, and a name of the caller's replaces that.
     private var dial: some View {
@@ -470,9 +470,10 @@ public struct KozmosProgress: View {
                     .frame(maxWidth: (size.diameter - 2 * size.stroke) * 0.7071)
             }
             if drawsCheck {
-                Image(systemName: KozmosIcon.symbolName(for: "check"))
-                    .font(.system(size: KozmosIconSize.md.pointSize, weight: .semibold))
+                KozmosPartMark("check", size: 24)
                     .foregroundColor(tone.text)
+                    .accessibilityElement()
+                    .accessibilityAddTraits(.isImage)
                     .accessibilityLabel(spokenValue)
             }
         }

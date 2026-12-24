@@ -6,10 +6,9 @@ import com.kozmos.tokens.KozmosDimensions
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -147,7 +146,10 @@ fun KozmosSearchBar(
         modifier = modifier.fillMaxWidth(),
         shadowElevation = 8.dp,
         shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl),
-        color = KozmosThemeTokens.primitivesColorsBackground0
+        color = KozmosThemeTokens.primitivesColorsBackground0,
+        // React's `border-input`: on a dark sheet the shadow does not show, so
+        // this is the field's edge (GAP-556).
+        border = BorderStroke(1.dp, KozmosThemeTokens.semanticsBorderInput)
     ) {
         Row(
             modifier = Modifier
@@ -158,7 +160,7 @@ fun KozmosSearchBar(
             horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)
         ) {
             Icon(
-                imageVector = Icons.Default.Search,
+                imageVector = KozmosPointrIcons.SearchMd,
                 contentDescription = null,
                 tint = KozmosThemeTokens.primitivesColorsForeground400,
                 modifier = Modifier.size(18.dp)

@@ -162,8 +162,9 @@ private struct InteractionFixture: View {
     /// so each change is reported, and the poll stops once each item is
     /// there once, after 30 seconds, or when the fixture goes (its `.task`
     /// is cancelled).
-    @MainActor private func reportMenuItems() async {
-        let names = ["Help centre", "Keyboard shortcuts"]
+    @MainActor private func reportMenuItems(
+        _ names: [String] = ["Help centre", "Keyboard shortcuts"], says: (NSObject) -> String = { $0.accessibilityHint ?? "no hint" }
+    ) async {
         var last = ""
         for _ in 0..<300 {
             try? await Task.sleep(nanoseconds: 100_000_000)
@@ -172,7 +173,7 @@ private struct InteractionFixture: View {
             guard Set(found.compactMap(\.accessibilityLabel)) == Set(names) else { continue }
             let report = found.map { node -> String in
                 let image = (node as? UIView).map { Self.showsImage($0) } ?? false
-                return "\(node.accessibilityLabel ?? "")=\(node.accessibilityHint ?? "no hint")=\(image ? "image" : "no image")"
+                return "\(node.accessibilityLabel ?? "")=\(says(node))=\(image ? "image" : "no image")"
             }.sorted().joined(separator: "|")
             if report != last {
                 last = report
@@ -1108,6 +1109,18 @@ private struct InteractionFixture: View {
             Text(controlAccessibilityReport).accessibilityIdentifier("control-accessibility-report")
                 // One poll per appearance, cancelled when the fixture goes.
                 .task { await reportMenuItems() }
+        case "menu-checked", "menu-chosen":
+            // A menu of items that are on or off, and one where one of several
+            // is chosen: what VoiceOver is told, beside the mark drawn.
+            let checked = scenario == "menu-checked"
+            KozmosMenu(title: "Show", content: KozmosMenuContent(items: [
+                KozmosMenuItem(text: "Lifts", isChecked: checked, isSelected: !checked),
+                KozmosMenuItem(text: "Stairs"),
+            ], contentType: checked ? .checkbox : .radio), onItemSelect: { events.append($0.text) })
+            Text(controlAccessibilityReport).accessibilityIdentifier("control-accessibility-report")
+                .task {
+                    await reportMenuItems(["Lifts", "Stairs"]) { $0.accessibilityTraits.contains(.selected) ? "selected" : "not selected" }
+                }
         default:
             Text("Unknown fixture: \(scenario)")
         }

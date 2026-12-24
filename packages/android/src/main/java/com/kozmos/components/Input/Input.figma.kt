@@ -1,13 +1,12 @@
 package com.kozmos.components.input
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.runtime.Composable
 import com.figma.code.connect.Figma
 import com.figma.code.connect.FigmaConnect
 import com.figma.code.connect.FigmaProperty
 import com.figma.code.connect.FigmaType
 import com.figma.code.connect.FigmaVariant
+import com.kozmos.components.icon.kozmosIconVector
 
 // One connect per Action (GAP-154): None, Copy, the toggle at rest and
 // pressed, and Edit (GAP-212). Action Icon is an instance a native snippet
@@ -162,7 +161,7 @@ class KozmosInputToggleConnect {
             readOnly = state == "readonly",
             status = status,
             helperText = if (showHelperText) helperText else null,
-            action = KozmosInputAction.Toggle(label = "Featured", icon = Icons.Default.Star, pressed = false, onPressedChange = {})
+            action = KozmosInputAction.Toggle(label = "Featured", icon = kozmosIconVector("bookmark"), pressed = false, onPressedChange = {})
         )
     }
 }
@@ -209,7 +208,7 @@ class KozmosInputTogglePressedConnect {
             readOnly = state == "readonly",
             status = status,
             helperText = if (showHelperText) helperText else null,
-            action = KozmosInputAction.Toggle(label = "Featured", icon = Icons.Default.Star, pressed = true, onPressedChange = {})
+            action = KozmosInputAction.Toggle(label = "Featured", icon = kozmosIconVector("bookmark"), pressed = true, onPressedChange = {})
         )
     }
 }

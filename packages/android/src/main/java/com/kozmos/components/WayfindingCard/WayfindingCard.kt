@@ -25,9 +25,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Place
-import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -138,7 +135,7 @@ fun KozmosWayfindingInputRow(
                     .background(KozmosThemeTokens.semanticsBorderSubtle, CircleShape)
             )
             Icon(
-                imageVector = Icons.Default.Place,
+                imageVector = KozmosPointrIcons.MarkerPin01,
                 contentDescription = null,
                 tint = accent,
                 modifier = Modifier.size(16.dp)
@@ -167,7 +164,7 @@ fun KozmosWayfindingInputRow(
                     .semantics { contentDescription = swapLabel }
             ) {
                 Icon(
-                    imageVector = Icons.Default.SwapVert,
+                    imageVector = KozmosPointrIcons.SwitchVertical01,
                     contentDescription = null,
                     tint = KozmosInk.Default,
                     modifier = Modifier.size(16.dp)

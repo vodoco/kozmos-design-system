@@ -151,8 +151,10 @@ public struct KozmosAccordionTrigger: View {
         }
     }
 
+    /// 16 and growing with the title's words; 20 in the boxed form's box of
+    /// that size, as React's.
     private var chevron: some View {
-        Image(systemName: "chevron.down")
+        KozmosPartMark("chevron-down", size: isBoxed ? 20 : 16, growsWith: isBoxed ? nil : .subheadline)
             .rotationEffect(.degrees(isExpanded ? 180 : 0))
     }
 
@@ -225,11 +227,7 @@ public struct KozmosAccordionTrigger: View {
                 KozmosSpinner(diameter: 20, color: ink)
                     .accessibilityHidden(true)
             } else if !isInert {
-                chevron
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundColor(ink)
-                    .frame(width: 20, height: 20)
-                    .accessibilityHidden(true)
+                chevron.foregroundColor(ink)
             }
         }
         .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing100 + 1)

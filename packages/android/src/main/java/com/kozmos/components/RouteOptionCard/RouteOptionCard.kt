@@ -7,11 +7,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Accessible
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -28,6 +25,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.contracts.KozmosRouteOptionPresentation
 import com.kozmos.contracts.KozmosRoutePreference
@@ -105,12 +103,13 @@ fun KozmosRouteOptionCard(
                 } else {
                     Icon(
                         imageVector = when (option.preference) {
-                            KozmosRoutePreference.Quickest -> Icons.Default.Schedule
-                            KozmosRoutePreference.StepFree -> Icons.AutoMirrored.Filled.Accessible
-                            KozmosRoutePreference.Custom -> Icons.Default.Tune
+                            KozmosRoutePreference.Quickest -> KozmosPointrIcons.Clock
+                            KozmosRoutePreference.StepFree -> KozmosPointrIcons.Accessibility
+                            KozmosRoutePreference.Custom -> KozmosPointrIcons.Sliders01
                         },
                         contentDescription = null,
-                        tint = KozmosThemeTokens.primitivesColorsTheme600
+                        tint = KozmosThemeTokens.primitivesColorsTheme600,
+                        modifier = Modifier.size(16.dp)
                     )
                 }
 

@@ -9,6 +9,9 @@ public struct KozmosRouteOptionCard<Icon: View>: View {
     private let isDisabled: Bool
     private let onSelect: (String) -> Void
     private let icon: Icon?
+    /// Kozmos's own mark for the preference, in place of `icon`: it grows with
+    /// the name beside it, which an `Image` of it would not.
+    private var mark: KozmosPartMark?
 
     public init(
         option: KozmosRouteOptionPresentation,
@@ -36,7 +39,9 @@ public struct KozmosRouteOptionCard<Icon: View>: View {
         } label: {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
-                    if let icon {
+                    if let mark {
+                        mark.foregroundColor(KozmosColors.primitivesColorsTheme600)
+                    } else if let icon {
                         // Theme 600 on a surface (decision 59), a KozmosIcon
                         // as well: it kept its own foreground/100.
                         icon
@@ -105,21 +110,20 @@ public struct KozmosRouteOptionCard<Icon: View>: View {
 }
 
 public extension KozmosRouteOptionCard where Icon == Image {
-    /// Uses the SF Symbol that matches the option's routing preference.
+    /// Draws Kozmos's mark for the option's routing preference: a clock, the
+    /// wheelchair or the sliders, as React's card does.
     init(
         option: KozmosRouteOptionPresentation,
         isDisabled: Bool = false,
         onSelect: @escaping (String) -> Void
     ) {
-        let systemImage: String
-        switch option.preference {
-        case .quickest: systemImage = "clock"
-        case .stepFree: systemImage = "figure.roll"
-        case .custom: systemImage = "slider.horizontal.3"
-        }
-
         self.init(option: option, isDisabled: isDisabled, onSelect: onSelect) {
-            Image(systemName: systemImage)
+            KozmosIcon.image("route")
+        }
+        switch option.preference {
+        case .quickest: mark = KozmosPartMark("clock", size: 16, growsWith: .subheadline)
+        case .stepFree: mark = KozmosPartMark("accessibility", size: 16, growsWith: .subheadline)
+        case .custom: mark = KozmosPartMark(part: "Sliders01", size: 16, growsWith: .subheadline)
         }
     }
 }

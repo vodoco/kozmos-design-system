@@ -73,17 +73,13 @@ import SwiftUI
 KozmosBottomNavigation(
 selection: .constant(0),
 items: [
-(icon: "house", title: "Home"),
-(icon: "map", title: "Maps"),
-(icon: "bell", title: "Alerts")
+(icon: "home-line", title: "Home"),
+(icon: "map-01", title: "Maps"),
+(icon: "bell-01", title: "Alerts")
 ]
 )
 `}
     kotlin={`
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Place
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -91,18 +87,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.kozmos.components.bottomnavigation.KozmosBottomNavigationItem
 import com.kozmos.components.bottomnavigation.KozmosBottomNavigation
+import com.kozmos.components.icon.kozmosIconVector
 
-// An item's icon is an ImageVector, not a Kozmos icon's name: Home, Place and
-// Notifications are what KozmosIcon draws for "home-line", "marker-pin-01"
-// and "bell-01".
+// An item's icon is an ImageVector: a Kozmos icon's, which kozmosIconVector
+// gives by its name, or your own.
 @Composable
 fun BottomNavigationExample() {
     var route by remember { mutableStateOf("home") }
     KozmosBottomNavigation(
         items = listOf(
-            KozmosBottomNavigationItem(title = "Home", icon = Icons.Default.Home, route = "home"),
-            KozmosBottomNavigationItem(title = "Maps", icon = Icons.Default.Place, route = "maps"),
-            KozmosBottomNavigationItem(title = "Alerts", icon = Icons.Default.Notifications, route = "alerts")
+            KozmosBottomNavigationItem(title = "Home", icon = kozmosIconVector("home-line"), route = "home"),
+            KozmosBottomNavigationItem(title = "Maps", icon = kozmosIconVector("marker-pin-01"), route = "maps"),
+            KozmosBottomNavigationItem(title = "Alerts", icon = kozmosIconVector("bell-01"), route = "alerts")
         ),
         currentRoute = route,
         onNavigate = { route = it }

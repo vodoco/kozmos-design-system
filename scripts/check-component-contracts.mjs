@@ -10636,8 +10636,8 @@ assertContains(
 assertContains(
   files.iosIcon,
   source.iosIcon,
-  'case "home-line": return "house"',
-  "iOS Icon resolves Kozmos home icon",
+  "return KozmosPointrGlyph.named(name) ?? KozmosPointrGlyph.navigationArtwork(name)",
+  "iOS Icon draws Kozmos's own artwork, by name or alias",
 );
 assertContains(
   files.iosIcon,
@@ -11468,8 +11468,8 @@ assertContains(
 assertContains(
   files.androidIcon,
   source.androidIcon,
-  '"home-line" -> Icons.Default.Home',
-  "Android Icon resolves Kozmos home icon",
+  "KozmosPointrIcons.named(KozmosIconAliases.resolve(rawName))",
+  "Android Icon draws Kozmos's own artwork, by name or alias",
 );
 assertContains(
   files.androidIcon,
@@ -12769,33 +12769,44 @@ assertContains(
 }
 
 // Right to left an arrow meaning back or forward points to the start or the
-// end edge. SF Symbols' .backward and .forward mirror by themselves; .left
-// and .right never do (Compose's equivalents are AutoMirrored).
-for (const [file, symbols] of [
-  [
-    "packages/ios/Sources/Components/Pagination/Pagination.swift",
-    ["chevron.backward", "chevron.forward"],
-  ],
-  [
-    "packages/ios/Sources/Components/Breadcrumb/Breadcrumb.swift",
-    ["chevron.forward"],
-  ],
+// end edge. SwiftUI's marks turn round where they are told to (`mirrored:`),
+// and Compose's `KozmosPartMarks` chevrons do; the plain ones, by name or from
+// `KozmosPointrIcons`, never do.
+for (const [part, chevrons] of [
+  ["Pagination", ["left", "right"]],
+  ["Breadcrumb", ["right"]],
 ]) {
-  const content = read(file);
-  for (const physical of ['"chevron.left"', '"chevron.right"'])
-    assertNotContains(
-      file,
-      content,
-      physical,
-      `${file} draws an arrow that never mirrors right to left`,
-    );
-  for (const symbol of symbols)
+  const swift = `packages/ios/Sources/Components/${part}/${part}.swift`;
+  const swiftContent = read(swift);
+  assertNotContains(
+    swift,
+    swiftContent,
+    /"chevron-(?:left|right)"(?![^\n]*mirrored: true)/,
+    `${swift} draws an arrow that never mirrors right to left`,
+  );
+  const kotlin = `packages/android/src/main/java/com/kozmos/components/${part}/${part}.kt`;
+  const kotlinContent = read(kotlin);
+  assertNotContains(
+    kotlin,
+    kotlinContent,
+    /KozmosPointrIcons\.Chevron(?:Left|Right)\b/,
+    `${kotlin} draws an arrow that never mirrors right to left`,
+  );
+  for (const side of chevrons) {
     assertContains(
-      file,
-      content,
-      `"${symbol}"`,
-      `${file} draws ${symbol}, which mirrors right to left`,
+      swift,
+      swiftContent,
+      `"chevron-${side}"`,
+      `${swift} draws chevron-${side}, turned round right to left`,
     );
+    const mark = `KozmosPartMarks.Chevron${side === "left" ? "Back" : "Forward"}`;
+    assertContains(
+      kotlin,
+      kotlinContent,
+      mark,
+      `${kotlin} draws ${mark}, turned round right to left`,
+    );
+  }
 }
 
 // Progress draws React's colours on every platform: bg-primary, theme 600,

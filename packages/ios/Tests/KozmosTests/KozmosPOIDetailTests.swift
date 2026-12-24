@@ -25,7 +25,7 @@ final class KozmosPOIDetailTests: XCTestCase {
     }
 
     func testLoadingLabelCanBeLocalizedWithoutChangingActionIdentity() {
-        let button = POIDetailActionButton(label: "Reservar", systemImage: "calendar", loadingLabel: "Cargando", state: .init(loading: true), action: {})
+        let button = POIDetailActionButton(label: "Reservar", iconName: "calendar", loadingLabel: "Cargando", state: .init(loading: true), action: {})
         XCTAssertEqual(button.loadingLabel, "Cargando")
         XCTAssertEqual(button.label, "Reservar")
         XCTAssertTrue(button.state.loading)
@@ -37,7 +37,7 @@ final class KozmosPOIDetailTests: XCTestCase {
     /// estimate, as before. Any action says its words; only Go draws them.
     func testAWaitingGoDrawsAndSaysWhatItWaitsForInItsEstimatesPlace() {
         let go = { (state: KozmosPOIActionState) in
-            POIDetailActionButton(label: "Go", systemImage: nil, iconName: "navigation-pointer-01",
+            POIDetailActionButton(label: "Go", iconName: "navigation-pointer-01",
                                   estimate: "4 min · 300 m", primary: true, loadingLabel: "Loading",
                                   state: state, action: {})
         }
@@ -52,7 +52,7 @@ final class KozmosPOIDetailTests: XCTestCase {
         let ready = go(.init(loadingLabel: "Finding your location…"))
         XCTAssertEqual(ready.secondLine, "4 min · 300 m")
         XCTAssertEqual(ready.spokenValue, "4 min · 300 m")
-        let book = POIDetailActionButton(label: "Book", systemImage: nil,
+        let book = POIDetailActionButton(label: "Book",
                                          state: .init(loading: true, loadingLabel: "Booking…"), action: {})
         XCTAssertNil(book.secondLine)
         XCTAssertEqual(book.spokenValue, "Booking…")
@@ -62,7 +62,7 @@ final class KozmosPOIDetailTests: XCTestCase {
     /// its estimate or its wait's words, and Share beside it 44.
     @MainActor func testGoIs56TallWithOrWithoutASecondLine() throws {
         let go = { (state: KozmosPOIActionState, estimate: String?) in
-            POIDetailActionButton(label: "Go", systemImage: nil, iconName: "navigation-pointer-01",
+            POIDetailActionButton(label: "Go", iconName: "navigation-pointer-01",
                                   estimate: estimate, primary: true, state: state, action: {}).fixedSize()
         }
         let cases: [(String, KozmosPOIActionState, String?)] = [
@@ -74,7 +74,7 @@ final class KozmosPOIDetailTests: XCTestCase {
         for (name, state, estimate) in cases {
             XCTAssertEqual(try DrawnPixels.draw(go(state, estimate)).size.height, 56, accuracy: 0.5, name)
         }
-        let share = try DrawnPixels.draw(POIDetailActionButton(label: "Share", systemImage: nil, action: {}).fixedSize())
+        let share = try DrawnPixels.draw(POIDetailActionButton(label: "Share", action: {}).fixedSize())
         XCTAssertEqual(share.size.height, 44, accuracy: 0.5)
     }
 
@@ -84,7 +84,7 @@ final class KozmosPOIDetailTests: XCTestCase {
         let phases: [String?] = [nil, "Finding your location…", "Finding your route…", nil]
         let heights = try phases.map { words in
             try DrawnPixels.draw(POIDetailActionButton(
-                label: "Go", systemImage: nil, iconName: "navigation-pointer-01", primary: true,
+                label: "Go", iconName: "navigation-pointer-01", primary: true,
                 state: words.map { KozmosPOIActionState(loading: true, loadingLabel: $0) } ?? .init(),
                 action: {}).fixedSize()).size.height
         }
@@ -96,12 +96,12 @@ final class KozmosPOIDetailTests: XCTestCase {
     /// empty value; with no estimate Go draws no second line at all.
     func testBlankWaitWordsAreNone() {
         for blank in ["", "   "] {
-            let go = POIDetailActionButton(label: "Go", systemImage: nil, iconName: "navigation-pointer-01",
+            let go = POIDetailActionButton(label: "Go", iconName: "navigation-pointer-01",
                                            estimate: "4 min · 300 m", primary: true, loadingLabel: "Loading",
                                            state: .init(loading: true, loadingLabel: blank), action: {})
             XCTAssertEqual(go.secondLine, "4 min · 300 m", "\"\(blank)\"")
             XCTAssertEqual(go.spokenValue, "Loading", "\"\(blank)\"")
-            let alone = POIDetailActionButton(label: "Go", systemImage: nil, primary: true, loadingLabel: "Loading",
+            let alone = POIDetailActionButton(label: "Go", primary: true, loadingLabel: "Loading",
                                               state: .init(loading: true, loadingLabel: blank), action: {})
             XCTAssertNil(alone.secondLine, "\"\(blank)\"")
         }
@@ -112,7 +112,7 @@ final class KozmosPOIDetailTests: XCTestCase {
     /// no second line drawn; without words, the panel's loading label.
     func testAWaitingHeaderToggleSaysWhatItWaitsFor() {
         let toggle = { (state: KozmosPOIActionState) in
-            POIDetailActionButton(label: "Bookmark", systemImage: "bookmark", iconOnly: true,
+            POIDetailActionButton(label: "Bookmark", iconName: "bookmark", iconOnly: true,
                                   loadingLabel: "Loading", state: state, action: {})
         }
         let waiting = toggle(.init(loading: true, loadingLabel: "Saving…"))

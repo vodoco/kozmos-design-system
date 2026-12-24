@@ -135,20 +135,20 @@ KozmosDynamicIsland(
     compactLeadingIcon: "navigation-pointer-01",
     expandedContent: { Text("Turn Right") },
     compactTrailing: { Text("1.2m") },
-    minimalContent: { Image(systemName: "location.fill") }
+    minimalContent: { KozmosIcon("navigation-pointer-01", size: .sm) }
 )
 
 // The expanded regions, through their own initializer. Pass { EmptyView() }
 // for a region you leave out.
 KozmosDynamicIsland(
     state: .expanded,
-    expandedLeading: { Image(systemName: "location.fill") },
+    expandedLeading: { KozmosIcon("navigation-pointer-01", size: .sm) },
     expandedTrailing: { Text("4 min") },
     expandedCenter: { Text("Turn right on Main St") },
     expandedBottom: { Text("Then the lifts to Gate B12") },
-    compactLeading: { Image(systemName: "location.fill") },
+    compactLeading: { KozmosIcon("navigation-pointer-01", size: .sm) },
     compactTrailing: { Text("1.2m") },
-    minimalContent: { Image(systemName: "location.fill") }
+    minimalContent: { KozmosIcon("navigation-pointer-01", size: .sm) }
 )
 ```
 

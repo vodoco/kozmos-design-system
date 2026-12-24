@@ -28,12 +28,22 @@ const browser = await launchFixtureBrowser();
 const near = (actual, expected, tolerance, message) =>
   assert.ok(Math.abs(actual - expected) <= tolerance, `${message}: ${actual} is not within ${tolerance} of ${expected}`);
 
+/**
+ * Collects what a page throws. Not a font stylesheet that Google refused,
+ * which WebKit throws as a page error of its own ("… due to access control
+ * checks"): that is the network's, and it failed main's run of 24 Dec.
+ */
+const holdErrors = (page, errors) =>
+  page.on("pageerror", ({ message }) => {
+    if (!/^\S*\/fonts\.googleapis\.com\/\S* due to access control checks\.$/.test(message)) errors.push(message);
+  });
+
 try {
   const open = async (id) => {
     const context = await browser.newContext({ viewport: { width: 402, height: 874 } });
     const page = await context.newPage();
     const errors = [];
-    page.on("pageerror", (error) => errors.push(error.message));
+    holdErrors(page, errors);
     await page.goto(`${base}/iframe.html?id=${id}&viewMode=story&globals=theme:light`);
     await page.locator("aside").first().waitFor();
     // The sheet takes its first detent at once: an eased first placement
@@ -250,7 +260,7 @@ try {
       });
       const page = await context.newPage();
       const errors = [];
-      page.on("pageerror", (error) => errors.push(error.message));
+      holdErrors(page, errors);
       await page.goto(`${base}/iframe.html?id=product-sdk-adaptivemapshell--${story}&viewMode=story&globals=theme:light`);
       await page.locator("[data-kozmos-attribution]").first().waitFor({ state: "attached" });
       await finish({ context, page, errors }, `credits-${story}-${pointer}`, async (page) => {
@@ -269,7 +279,7 @@ try {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const page = await context.newPage();
     const errors = [];
-    page.on("pageerror", (error) => errors.push(error.message));
+    holdErrors(page, errors);
     await finish({ context, page, errors }, "phone-map-holds-no-search-or-exit", async (page) => {
       const phones = [];
       for (const { id } of stories) {

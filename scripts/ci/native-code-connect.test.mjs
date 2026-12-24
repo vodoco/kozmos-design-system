@@ -4,6 +4,7 @@ import {
   kotlinDeclarations,
   nativeCodeConnectProblems,
   swiftDeclarations,
+  swiftIconNames,
 } from "../lib/native-code-connect.mjs";
 
 const composeDoc = (component, imports) => ({
@@ -121,5 +122,76 @@ test("SwiftUI: a generic component is checked by its name, and an undeclared one
   assert.deepEqual(
     problems.map((p) => p.doc.component),
     ["KozmosIconMissing"],
+  );
+});
+
+test("SwiftUI: a name KozmosIcon does not draw fails, and so does one of Kozmos's where an SF Symbol belongs", () => {
+  const icons = swiftIconNames(`enum KozmosPointrIconPaths {
+    static func data(_ name: String) -> [String]? {
+        switch name {
+        case "info-circle": return ["M1 1"]
+        default: return nil
+    static func symbol(_ name: String) -> Solid? {
+        switch name {
+        case "walking": return (1, 1, 1, ["M1 1"])
+        default: return nil
+    static func wayfinding(_ name: String) -> String? {
+        switch name {
+        case "elevator-up": return "lift-up"
+        default: return nil
+    static func part(_ component: String) -> [String]? {
+        switch component {
+        case "Copy01": return ["M1 1"]
+        default: return nil
+enum KozmosIconAliases {
+    static func resolve(_ name: String) -> String {
+        switch name {
+        case "information": return "info-circle"
+        default: return name
+`);
+  assert.deepEqual([...icons].sort(), [
+    "elevator-up",
+    "info-circle",
+    "information",
+    "walking",
+  ]);
+  const doc = (code) => ({
+    figmaNode: "n?node-id=1-1",
+    component: "KozmosIconButton",
+    template: code,
+  });
+  const problems = nativeCodeConnectProblems(
+    "ios",
+    [
+      doc('KozmosIconButton(iconName: "info-circle") {}'),
+      doc('KozmosIconButton(iconName: "info.circle") {}'),
+      doc('KozmosIcon("information", size: .lg)'),
+      doc('KozmosIconButton(iconName: "info-circel") {}'),
+      doc('KozmosIcon("Copy01", size: .lg)'),
+      doc('KozmosIcon.image("nothing")'),
+      doc('Image(systemName: "info-circle")'),
+      doc('KozmosMetaItem(systemImage: "info-circle")'),
+    ],
+    new Set(["KozmosIconButton"]),
+    icons,
+  );
+  assert.deepEqual(
+    problems.map((p) => [p.doc.template, p.message.split(",")[0]]),
+    [
+      [
+        'KozmosIconButton(iconName: "info-circel") {}',
+        '"info-circel" is no Kozmos icon\'s name',
+      ],
+      ['KozmosIcon("Copy01", size: .lg)', '"Copy01" is no Kozmos icon\'s name'],
+      ['KozmosIcon.image("nothing")', '"nothing" is no Kozmos icon\'s name'],
+      [
+        'Image(systemName: "info-circle")',
+        'systemName: "info-circle" is a Kozmos icon name',
+      ],
+      [
+        'KozmosMetaItem(systemImage: "info-circle")',
+        'systemImage: "info-circle" is a Kozmos icon name',
+      ],
+    ],
   );
 });

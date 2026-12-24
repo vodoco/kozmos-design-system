@@ -159,8 +159,7 @@ public struct KozmosPaginationPrevious: View {
     public var body: some View {
         Button(action: action) {
             HStack(spacing: KozmosDimensions.primitivesLayoutSpacing50) {
-                Image(systemName: "chevron.backward")
-                    .font(KozmosTypography.caption)
+                KozmosPartMark("chevron-left", size: 16, growsWith: .caption, mirrored: true)
                 Text(label)
                     .font(KozmosTypography.subheadline)
             }
@@ -191,8 +190,7 @@ public struct KozmosPaginationNext: View {
             HStack(spacing: KozmosDimensions.primitivesLayoutSpacing50) {
                 Text(label)
                     .font(KozmosTypography.subheadline)
-                Image(systemName: "chevron.forward")
-                    .font(KozmosTypography.caption)
+                KozmosPartMark("chevron-right", size: 16, growsWith: .caption, mirrored: true)
             }
             .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing100)
             .frame(minHeight: 44)
@@ -206,7 +204,10 @@ public struct KozmosPaginationEllipsis: View {
     public init() {}
     
     public var body: some View {
-        Image(systemName: "ellipsis")
+        KozmosPartMark(part: "DotsHorizontal", size: 16, growsWith: .body, upTo: KozmosPartMark.boxLimit)
+            // Never drawn: VoiceOver reads the system's word for it, "More",
+            // in the phone's language, as it did when the dots were a symbol.
+            .accessibilityRepresentation { Image(systemName: "ellipsis") }
             .foregroundColor(KozmosColors.primitivesColorsForeground500)
             .frame(width: 36, height: 36)
     }

@@ -5,11 +5,14 @@ public struct KozmosMapControlsGroup: View {
     /// stays the floor of every target; this is above it.
     private static let controlSize: CGFloat = KozmosDimensions.primitivesLayoutSizing600
 
+    /// A map control's mark, 24 in its 48, as the web's.
+    private static let glyphSize: CGFloat = KozmosDimensions.primitivesLayoutSizing300
+
     @Environment(\.kozmosAnalytics) private var trackEvent
 
     /// One box for every mark the location control can draw, so a labelled
-    /// control's text does not move when the arrow changes its shape. Scaled
-    /// with the type, as the symbols in it are.
+    /// control's text does not move when the pointer changes its shape. Scaled
+    /// with the type, as an app's own symbol in it is.
     @ScaledMetric(relativeTo: .body) private var markSize: CGFloat = KozmosDimensions.primitivesLayoutSizing300
 
     private let compassBearing: Double
@@ -144,7 +147,7 @@ public struct KozmosMapControlsGroup: View {
             // controls' surface, corner and shadows, and no edge round it.
             VStack(spacing: 0) {
                 controlButton(
-                    systemName: "plus",
+                    mark: "plus",
                     accessibilityLabel: zoomInLabel,
                     actionName: "zoom_in",
                     action: onZoomIn
@@ -159,7 +162,7 @@ public struct KozmosMapControlsGroup: View {
                     .frame(width: Self.controlSize, height: 1)
 
                 controlButton(
-                    systemName: "minus",
+                    mark: "minus",
                     accessibilityLabel: zoomOutLabel,
                     actionName: "zoom_out",
                     action: onZoomOut
@@ -171,7 +174,7 @@ public struct KozmosMapControlsGroup: View {
 
             if let onCompassReset {
                 controlButton(
-                    systemName: "safari",
+                    mark: "compass-01",
                     accessibilityLabel: compassResetLabel,
                     actionName: "compass_reset",
                     action: onCompassReset
@@ -207,8 +210,7 @@ public struct KozmosMapControlsGroup: View {
                     )
                     control.action()
                 } icon: {
-                    control.icon
-                        .frame(width: markSize, height: markSize)
+                    modeMark(control.icon)
                 }
                 // Step-free arriving in the location control's place is a new
                 // control, not the old one changing state, so it never reveals
@@ -232,8 +234,30 @@ public struct KozmosMapControlsGroup: View {
         RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl, style: .continuous)
     }
 
+    /// Kozmos's own mark, or the app's image in the same box. Kozmos's grows
+    /// with the text size to 32, 8 clear at each side of the control.
+    @ViewBuilder
+    private func modeMark(_ mark: ModeControl.Mark) -> some View {
+        let side = min(markSize, 32)
+        switch mark {
+        case .given(let image):
+            image.frame(width: markSize, height: markSize)
+        case .named(let name):
+            KozmosPartMark(name, size: side)
+        case .part(let component):
+            KozmosPartMark(part: component, size: side)
+        case .following, .heading:
+            // A pointer the size of the others', on a canvas half as wide
+            // again for the tint behind it: past its box on every side, as on
+            // the web, where it is drawn over the control's padding.
+            (mark == .following ? KozmosLayeredGlyph.locationFollowing : .locationHeading)
+                .painted(size: side * 1.5)
+                .frame(width: side, height: side)
+        }
+    }
+
     private func controlButton(
-        systemName: String,
+        mark: String,
         accessibilityLabel: String,
         actionName: String,
         action: (() -> Void)?
@@ -242,8 +266,7 @@ public struct KozmosMapControlsGroup: View {
             trackEvent(KozmosAnalyticsEvent(eventName: actionName, component: "MapControlsGroup"))
             action?()
         } label: {
-            Image(systemName: systemName)
-                .font(.system(size: 18, weight: .semibold))
+            KozmosPartMark(mark, size: Self.glyphSize)
                 .frame(width: Self.controlSize, height: Self.controlSize)
                 .foregroundColor(KozmosInk.default)
                 .contentShape(Rectangle())
@@ -267,6 +290,17 @@ extension KozmosMapControlsGroup {
             case stepFree
         }
 
+        /// What the control draws: the app's own image, or Kozmos's mark, an
+        /// icon by its name or by its export's, or one of the two pointers
+        /// with a tint behind them.
+        enum Mark: Equatable {
+            case given(Image)
+            case named(String)
+            case part(String)
+            case following
+            case heading
+        }
+
         let kind: Kind
         let label: String
         let stateLabel: String?
@@ -274,7 +308,7 @@ extension KozmosMapControlsGroup {
         let stateDescription: String?
         /// Off with no position: the SDK's "No Location" reads alone.
         let showsLabel: Bool
-        let icon: Image
+        let icon: Mark
         let pressed: Bool
         let isLoading: Bool
         let presentation: KozmosMapControlButtonPresentation
@@ -285,39 +319,30 @@ extension KozmosMapControlsGroup {
         let action: () -> Void
     }
 
-    /// The location control's mark for each mode, in SF Symbols — native
-    /// draws the platform's own glyphs, as `KozmosIcon` does, not Pointr's
-    /// artwork. Each is the nearest to the Location Tracking Buttons revamp
-    /// (Figma `ce7phRJR1sCkH6zT8EMH8I`, `1:237`), and they are Apple's own
-    /// tracking button's:
+    /// The location control's mark for each mode, the ones React's group
+    /// draws, from the Location Tracking Buttons revamp (Figma
+    /// `ce7phRJR1sCkH6zT8EMH8I`, `1:237`):
     ///
-    /// - the outline arrow while the map is not following: off, and stale,
+    /// - the outline pointer while the map is not following: off, and stale,
     ///   whose last-known fix is not following anything. Locating keeps it
     ///   too, under the button's spinner;
-    /// - the filled arrow while the map follows — the revamp's solid pointer
-    ///   and its cone;
-    /// - the arrow pointing north over a line while the map turns with the
-    ///   visitor — the revamp's upright pointer and turning arc — and the same
-    ///   in outline while heading is paused, the revamp's rotational Off
-    ///   (decision 45);
-    /// - the arrow struck through when there is no position to show.
-    static func locationSymbol(for state: KozmosUserLocationState) -> String {
+    /// - the solid pointer in a ring of its own tint while the map follows;
+    /// - the solid pointer, upright under a turning arc, while the map turns
+    ///   with the visitor, and the upright outline while heading is paused,
+    ///   the revamp's rotational Off (decision 45);
+    /// - the pointer struck through when there is no position to show.
+    static func locationMark(for state: KozmosUserLocationState) -> ModeControl.Mark {
         switch state {
-        case .off, .locating, .stale:
-            return "location"
-        case .following:
-            return "location.fill"
-        case .heading:
-            return "location.north.line.fill"
-        case .headingPaused:
-            return "location.north.line"
-        case .permissionDenied, .unavailable:
-            return "location.slash"
+        case .off, .locating, .stale: return .named("navigation-pointer-01")
+        case .following: return .following
+        case .heading: return .heading
+        case .headingPaused: return .part("NavigationPointer02")
+        case .permissionDenied, .unavailable: return .part("NavigationPointerOff01")
         }
     }
 
     /// The wheelchair `KozmosRouteOptionCard` draws for a step-free route.
-    static let stepFreeSymbol = "figure.roll"
+    static let stepFreeMark = ModeControl.Mark.named("accessibility")
 
     var modeControl: ModeControl? {
         if let onStepFreeChange {
@@ -328,7 +353,7 @@ extension KozmosMapControlsGroup {
                 stateLabel: stepFree ? stepFreeOnLabel : stepFreeOffLabel,
                 stateDescription: nil,
                 showsLabel: true,
-                icon: stepFreeIcon ?? Image(systemName: Self.stepFreeSymbol),
+                icon: stepFreeIcon.map(ModeControl.Mark.given) ?? Self.stepFreeMark,
                 pressed: stepFree,
                 isLoading: false,
                 presentation: locationPresentation,
@@ -355,7 +380,7 @@ extension KozmosMapControlsGroup {
                 : locationState == .headingPaused ? locationHeadingPausedDescription : nil,
             // With no position the SDK reads "No Location" alone, on one line.
             showsLabel: !(locationState == .unavailable || locationState == .permissionDenied),
-            icon: locationIcons[locationState] ?? Image(systemName: Self.locationSymbol(for: locationState)),
+            icon: locationIcons[locationState].map(ModeControl.Mark.given) ?? Self.locationMark(for: locationState),
             // It was pressed whatever the state until row 77, so a map that was
             // not following at all drew a control that said it was.
             pressed: locationState == .following || locationState == .heading,

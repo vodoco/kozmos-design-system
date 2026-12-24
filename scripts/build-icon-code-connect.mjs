@@ -12,7 +12,7 @@
 // nodes to KozmosIcon, which takes every name the Icons page draws, the
 // wayfinding glyphs included, on both platforms. A snippet is the call a
 // product writes; whether a platform has artwork for the name is the icon's
-// own concern (on 17 Oct SwiftUI drew its stand-in for 18 of the 80).
+// own concern (on 17 Oct SwiftUI had no artwork for 18 of the 80).
 //
 // Both halves are already committed, so this reads truth rather than the live
 // file: the node ids come from the Icons page baseline under docs/, and the
@@ -115,33 +115,20 @@ for (const [name, component] of uiGlyphs) {
 }
 
 // SwiftUI and Compose draw no UI glyph by name: KozmosIcon would draw its
-// stand-in. A glyph a native part draws maps to the system symbol that part
-// draws, read from the file named here, so the two cannot drift (Olcay, 16 Nov
-// 2026); every other one says which native part, if any, it belongs to.
+// stand-in. So each says which native part, if any, draws it: Kozmos's own
+// artwork, as the web's (decision 299), and none takes it by name.
 // A UI glyph with no entry here is an error: someone decides, nothing guesses.
 const UI_GLYPH_NATIVES = {
   "copy-01": {
-    swift: 'Image(systemName: "doc.on.doc")',
-    swiftFrom: "packages/ios/Sources/Components/Input/Input.swift",
-    kotlin: "Icon(Icons.Default.ContentCopy, contentDescription = null)",
-    kotlinImports: ["androidx.compose.material.icons.filled.ContentCopy"],
-    kotlinFrom:
-      "packages/android/src/main/java/com/kozmos/components/Input/Input.kt",
+    none: "Input's and CodeBlock's copy: KozmosInput and KozmosCodeBlock draw it on SwiftUI and Compose; no part takes it by name.",
   },
   "star-01": {
-    swift: 'Image(systemName: "star")',
-    swiftFrom: "packages/ios/Sources/Components/Input/Input.figma.swift",
-    kotlin: "Icon(Icons.Default.Star, contentDescription = null)",
-    kotlinImports: ["androidx.compose.material.icons.filled.Star"],
-    kotlinFrom:
-      "packages/android/src/main/java/com/kozmos/components/Input/Input.figma.kt",
+    none: "Rating's star: KozmosRating draws it on SwiftUI and Compose; no part takes it by name.",
   },
   "pencil-01": {
-    none: "A Card header's actions are the product's own (GAP-169): no Kozmos part draws pencil-01 here.",
+    none: "Input's edit: KozmosInput draws it on SwiftUI and Compose; no part takes it by name. A Card header's actions are the product's own (GAP-169).",
   },
-  // AIInputBar's (GAP-206). KozmosAIInputBar draws them on SwiftUI and
-  // Compose from Pointr's own paths (GAP-141), not a system symbol, and takes
-  // none of them by name, so there is no snippet to show.
+  // AIInputBar's (GAP-206, GAP-141).
   "send-01": {
     none: "AIInputBar's send (GAP-206): KozmosAIInputBar draws it on SwiftUI and Compose (GAP-141); no part takes it by name.",
   },
@@ -169,21 +156,7 @@ const uiNative = (name) => {
     `UI glyph ${name} has no native snippet: add it to UI_GLYPH_NATIVES`,
   );
 };
-for (const name of uiGlyphs.keys()) {
-  const entry = uiNative(name);
-  for (const [symbol, from] of [
-    [entry.swift, entry.swiftFrom],
-    [entry.kotlin, entry.kotlinFrom],
-  ]) {
-    if (!symbol) continue;
-    // The symbol itself: a part may choose it in an expression
-    // (`copied ? "checkmark" : "doc.on.doc"`).
-    const used = symbol.match(/"[^"]+"|Icons\.Default\.\w+/)[0];
-    if (!fs.readFileSync(path.join(root, from), "utf8").includes(used)) {
-      throw new Error(`${name}: ${from} no longer draws ${used}`);
-    }
-  }
-}
+for (const name of uiGlyphs.keys()) uiNative(name);
 
 const icons = baseline.icons
   .map((icon) => ({ name: icon.name.replace(/^Icon \/ /, ""), id: icon.id }))
@@ -324,47 +297,30 @@ const nativeHeader = (
 
 const nativeNote = `KozmosIcon takes every one of them by its
 // Kozmos name, a Pointr Maps - Express wayfinding glyph too, except the
-// importer's UI glyphs (decision 121): one a native part draws maps to that
-// part's system symbol, and the rest say where they belong; and except the
-// glyphs no name reaches (decision 237's walk cycle and wheelchair), which
+// importer's UI glyphs (decision 121), which say which part draws them; and
+// except the glyphs no name reaches (decision 237's walk cycle and wheelchair), which
 // say so.`;
 const swiftBody = (icon) => {
   if (notByName.has(icon.name))
     return `EmptyView().help(${JSON.stringify(`${icon.name}: ${NOT_BY_NAME}`)})`;
   if (!uiGlyphs.has(icon.name)) return `KozmosIcon("${icon.name}")`;
-  const entry = uiNative(icon.name);
   // SwiftUI's Code Connect parser drops comments, so the note is the
   // snippet's own words: help text on a view that draws nothing.
-  return entry.swift
-    ? entry.swift
-    : `EmptyView().help(${JSON.stringify(`${icon.name}: ${entry.none}`)})`;
+  return `EmptyView().help(${JSON.stringify(`${icon.name}: ${uiNative(icon.name).none}`)})`;
 };
 const kotlinBody = (icon) => {
   if (notByName.has(icon.name))
     return `// ${icon.name}: ${NOT_BY_NAME}\n        Spacer(Modifier)`;
   if (!uiGlyphs.has(icon.name)) return `KozmosIcon(name = "${icon.name}")`;
-  const entry = uiNative(icon.name);
   // Compose's parser keeps comments, but takes a snippet's first call as its
   // component and imports it: with a comment alone it imported the function's
   // own name from another file (`feedbackcard.ComponentExample`, 17 Nov 2026).
   // So the note is followed by a view that draws nothing, as SwiftUI's is.
-  return entry.kotlin
-    ? entry.kotlin
-    : `// ${icon.name}: ${entry.none}\n        Spacer(Modifier)`;
+  return `// ${icon.name}: ${uiNative(icon.name).none}\n        Spacer(Modifier)`;
 };
 const kotlinNotes = icons.some(
-  (icon) =>
-    notByName.has(icon.name) ||
-    (uiGlyphs.has(icon.name) && !uiNative(icon.name).kotlin),
+  (icon) => notByName.has(icon.name) || uiGlyphs.has(icon.name),
 );
-const kotlinImports = [
-  ...new Set(
-    icons.flatMap((icon) =>
-      uiGlyphs.has(icon.name) ? (uiNative(icon.name).kotlinImports ?? []) : [],
-    ),
-  ),
-].sort();
-const kotlinDrawsSymbols = kotlinImports.length > 0;
 
 const swift = `${nativeHeader(nativeNote)}
 import SwiftUI
@@ -389,13 +345,6 @@ package com.kozmos.components.icon
 
 ${[
   ...(kotlinNotes ? ["androidx.compose.foundation.layout.Spacer"] : []),
-  ...(kotlinDrawsSymbols
-    ? [
-        "androidx.compose.material.icons.Icons",
-        ...kotlinImports,
-        "androidx.compose.material3.Icon",
-      ]
-    : []),
   "androidx.compose.runtime.Composable",
   ...(kotlinNotes ? ["androidx.compose.ui.Modifier"] : []),
   "com.figma.code.connect.FigmaConnect",

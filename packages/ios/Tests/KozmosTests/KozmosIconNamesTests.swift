@@ -3,8 +3,8 @@ import SwiftUI
 @testable import Kozmos
 
 /// The names `KozmosIcon` draws, held to the web's registry, as Compose's
-/// `IconNamesTest` holds Compose's. Until 2026-10-17 SwiftUI drew the
-/// question-mark stand-in an unknown name gets for 18 of the 80 names on the
+/// `IconNamesTest` holds Compose's. Until 2026-10-17 SwiftUI drew a
+/// question mark for 18 of the 80 names on the
 /// Icons page, and nothing for compass-01, whose SF Symbol, `compass`, no iOS
 /// has: a chip with `iconName: "phone"` drew a phone on the web and on Android
 /// and a question mark on iOS.
@@ -68,9 +68,8 @@ final class KozmosIconNamesTests: XCTestCase {
     }
 
     /// Every name the web's registry knows draws, and every wayfinding
-    /// glyph's: the Icons page's 80 `Icon / *` components, none of them the
-    /// stand-in and none blank (an SF Symbol name the system does not have
-    /// draws nothing). A name added to the web registry without SwiftUI
+    /// glyph's: the Icons page's 80 `Icon / *` components. A name nobody
+    /// knows draws nothing, so nor would one of these without artwork. A name added to the web registry without SwiftUI
     /// artwork fails here, as it fails Compose's IconNamesTest.
     @MainActor func testEveryNameTheWebRegistryKnowsSwiftUIDraws() throws {
         let names = try Self.webRegistryNames()
@@ -81,19 +80,14 @@ final class KozmosIconNamesTests: XCTestCase {
         XCTAssertEqual(all.count, Set(all).count, "a wayfinding glyph has a registry name")
         XCTAssertGreaterThanOrEqual(all.count, 80, "the Icons page draws 80 names; \(all.count) were read")
 
-        let standIn = try DrawnPixels.draw(KozmosIcon("no-such-kozmos-name", size: .xl), scale: 3)
-        XCTAssertNotNil(standIn.boundingBox(where: { _, _, _, a in a > 128 }), "the stand-in draws nothing to tell a name from")
-        var standIns: [String] = []
         var blanks: [String] = []
         for name in all {
-            let drawn = try DrawnPixels.draw(KozmosIcon(name, size: .xl), scale: 3)
-            if alike(drawn, standIn) {
-                standIns.append(name)
-            } else if drawn.boundingBox(where: { _, _, _, a in a > 128 }) == nil {
+            // In a box of its own: a view that is nothing has no pixels to read.
+            let drawn = try DrawnPixels.draw(KozmosIcon(name, size: .xl).frame(width: 32, height: 32), scale: 3)
+            if drawn.boundingBox(where: { _, _, _, a in a > 128 }) == nil {
                 blanks.append(name)
             }
         }
-        XCTAssertTrue(standIns.isEmpty, "SwiftUI draws the stand-in for \(standIns.count) of the \(all.count) names: \(standIns)")
         XCTAssertTrue(blanks.isEmpty, "SwiftUI draws nothing for \(blanks.count) of the \(all.count) names: \(blanks)")
     }
 
@@ -157,7 +151,6 @@ final class KozmosIconNamesTests: XCTestCase {
         XCTAssertEqual(names.filter(registry.contains), [], "a name beyond the library is in kozmosIconNames")
 
         let kinds = Dictionary(uniqueKeysWithValues: try KozmosIconTests.wayfindingGlyphs().map { ($0.name, $0.kind) })
-        let standIn = try DrawnPixels.draw(KozmosIcon("no-such-kozmos-name", size: .xl), scale: 3)
         let side = KozmosIconSize.xl.pointSize
         var wrong: [String] = []
         for name in names {
@@ -176,8 +169,8 @@ final class KozmosIconNamesTests: XCTestCase {
             }
             let expected = try DrawnPixels.draw(
                 artwork.foregroundColor(KozmosInk.default).frame(width: side, height: side), scale: 3)
-            let drawn = try DrawnPixels.draw(KozmosIcon(name, size: .xl), scale: 3)
-            if alike(drawn, standIn) || !alike(drawn, expected) {
+            let drawn = try DrawnPixels.draw(KozmosIcon(name, size: .xl).frame(width: side, height: side), scale: 3)
+            if !alike(drawn, expected) {
                 wrong.append("\(name) (not \(exportName))")
             }
         }
@@ -207,7 +200,7 @@ final class KozmosIconNamesTests: XCTestCase {
                                  "\(exportName)'s path data does not parse")
         let fitted = path.applying(CGAffineTransform(translationX: -viewBox[0], y: -viewBox[1])
             .concatenating(CGAffineTransform(scaleX: 24 / viewBox[2], y: 24 / viewBox[3])))
-        return KozmosPointrGlyph(runs: [], canonicalPath: fitted, isFilled: true)
+        return KozmosPointrGlyph(canonicalPath: fitted, isFilled: true)
     }
 
     /// The path data `@kozmos-ds/icons` draws an export with, read from
@@ -334,7 +327,7 @@ final class KozmosIconNamesTests: XCTestCase {
     /// @kozmos-ds/icons, are drawn by name. `layers-three-01` is Pointr's
     /// outline, stroked 2 on the 24 grid; `walking` is the SDK's figure, solid,
     /// its own squared viewBox fitted to the icon's box. Neither mirrors, and
-    /// each takes the icon's colour. SwiftUI drew the stand-in for both.
+    /// each takes the icon's colour. SwiftUI drew a question mark for both.
     @MainActor func testTheLayersAndWalkingGlyphsAreDrawnByName() throws {
         let layersData = try Self.pointrPathData("LayersThree01")
         let layers = try XCTUnwrap(KozmosPointrGlyph.outline(layersData.joined(separator: " ")))
@@ -349,7 +342,7 @@ final class KozmosIconNamesTests: XCTestCase {
         let walkingPath = try XCTUnwrap(KozmosPointrGlyph.outline(walkingData)?.canonicalPath)
         let fitted = walkingPath.applying(CGAffineTransform(translationX: -viewBox[0], y: -viewBox[1])
             .concatenating(CGAffineTransform(scaleX: 24 / viewBox[2], y: 24 / viewBox[3])))
-        let walking = KozmosPointrGlyph(runs: [], canonicalPath: fitted, isFilled: true)
+        let walking = KozmosPointrGlyph(canonicalPath: fitted, isFilled: true)
 
         // The figure's own viewBox squares its bounding box so that its longer
         // side spans 20 of 24, the live area (owned/icons.ts): measured, not
@@ -358,7 +351,7 @@ final class KozmosIconNamesTests: XCTestCase {
         XCTAssertEqual(max(figure.width, figure.height), 20 * 32 / 24, accuracy: 1, "walking spans \(figure) of 32")
 
         for (name, glyph) in [("layers-three-01", layers), ("walking", walking)] {
-            XCTAssertTrue(KozmosIcon.drawsArtwork(for: name), "\(name) draws the stand-in")
+            XCTAssertTrue(KozmosIcon.drawsArtwork(for: name), "\(name) draws nothing")
             for size in [KozmosIconSize.sm, .xl] {
                 let side = size.pointSize
                 let expected = try DrawnPixels.draw(

@@ -6,8 +6,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -125,7 +123,7 @@ fun KozmosMapInfo(isOpen: Boolean, onOpenChange: (Boolean) -> Unit, content: Koz
         Row(Modifier.fillMaxSize()) {
             Box(Modifier.weight(1f).fillMaxHeight()) {
                 map()
-                if (available && !shown) KozmosMapControlButton(label = triggerLabel, onClick = { onOpenChange(true) }, icon = { Icon(Icons.Outlined.Info, null) }, modifier = Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.End)).padding(KozmosDimensions.primitivesLayoutSpacing200).focusRequester(triggerFocus))
+                if (available && !shown) KozmosMapControlButton(label = triggerLabel, onClick = { onOpenChange(true) }, icon = { Icon(KozmosPointrIcons.InfoCircle, null) }, modifier = Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.End)).padding(KozmosDimensions.primitivesLayoutSpacing200).focusRequester(triggerFocus))
             }
             if (shown && wide) Box(Modifier.width(KozmosMapInfoLayout.panelWidth.dp).fillMaxHeight().semantics { paneTitle = content.title }) { panel() }
         }

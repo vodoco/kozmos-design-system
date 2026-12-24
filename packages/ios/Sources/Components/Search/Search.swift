@@ -118,9 +118,8 @@ public struct KozmosSearch: View {
 
     private var field: some View {
         HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
-            Image(systemName: "magnifyingglass")
+            KozmosPartMark("search-md", size: 16, growsWith: .body, upTo: KozmosPartMark.boxLimit)
                 .foregroundColor(KozmosColors.primitivesColorsForeground400)
-                .accessibilityHidden(true)
 
             if drawsReadOnly {
                 KozmosReadOnlyValue(

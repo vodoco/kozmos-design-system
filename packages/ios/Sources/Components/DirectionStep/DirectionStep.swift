@@ -7,10 +7,10 @@ import SwiftUI
 @available(*, deprecated, renamed: "KozmosDirectionKind")
 public typealias DirectionType = KozmosDirectionKind
 
-/// A direction's mark: an SF Symbol, or Pointr's wayfinding artwork by its
-/// kind in `KozmosNavigationGlyphPaths`.
+/// A direction's mark: an icon by the name `KozmosIcon` draws it under, or
+/// Pointr's wayfinding artwork by its kind in `KozmosNavigationGlyphPaths`.
 enum KozmosDirectionMark: Equatable {
-    case symbol(String)
+    case named(String)
     case wayfinding(String)
 }
 
@@ -19,11 +19,11 @@ extension KozmosDirectionKind {
     /// escalators, stairs, ramps, entry, exit, the turns, turning back,
     /// walking and the destination are Pointr's wayfinding artwork from
     /// Pointr Maps - Express, filled; walking is its FollowTheLine (Olcay,
-    /// 2026-10-05). Straight on, a level change and transition keep the SF
-    /// Symbols main drew.
+    /// 2026-10-05). Straight on, a level change and transition are the
+    /// arrows React draws, which point the same way in every language.
     var mark: KozmosDirectionMark {
         switch self {
-        case .straight: return .symbol("arrow.up")
+        case .straight: return .named("arrow-up")
         case .left: return .wayfinding("wf-hard-left")
         case .right: return .wayfinding("wf-hard-right")
         case .destination: return .wayfinding("wf-arriving")
@@ -33,9 +33,9 @@ extension KozmosDirectionKind {
         case .escalatorDown: return .wayfinding("escalator-down")
         case .stairsUp: return .wayfinding("stairs-up")
         case .stairsDown: return .wayfinding("stairs-down")
-        case .levelUp: return .symbol("arrow.up.to.line")
-        case .levelDown: return .symbol("arrow.down.to.line")
-        case .transition: return .symbol("arrow.forward.to.line")
+        case .levelUp: return .named("arrow-up")
+        case .levelDown: return .named("arrow-down")
+        case .transition: return .named("arrow-right")
         case .turnBack: return .wayfinding("wf-turn-back")
         case .walking: return .wayfinding("wf-follow-the-line")
         case .enter: return .wayfinding("enter")

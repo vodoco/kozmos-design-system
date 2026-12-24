@@ -82,13 +82,13 @@ public enum KozmosPOIDetailTone: String, Sendable, Hashable, Codable {
 
 /// A tag, or an item of a group: its label, and at most one icon. The tag
 /// draws `iconUrl` where it is a safe HTTPS URL; else `iconName` where
-/// `KozmosIcon` draws it; else `systemImage`; else no icon, never a stand-in.
+/// `KozmosIcon` draws it; else `systemImage`; else no icon.
 public struct KozmosPOIDetailTag: Sendable, Hashable, Identifiable, Codable {
     public let id: String
     public let label: String
     /// A Kozmos icon name, or an alias for one, drawn as `KozmosIcon` draws
     /// it, as the web's and Compose's chips draw the contract's `iconName`. A
-    /// name Kozmos does not know draws no icon of its own, never the stand-in.
+    /// name Kozmos does not know draws no icon of its own.
     public let iconName: String?
     /// An SF Symbol name, drawn where there is no Kozmos `iconName` to draw.
     public let systemImage: String?

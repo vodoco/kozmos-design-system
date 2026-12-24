@@ -63,7 +63,7 @@ private struct KozmosBottomNavigationTile: View {
     var body: some View {
         Button(action: action) {
             VStack(spacing: KozmosDimensions.primitivesLayoutSpacing50) {
-                Image(systemName: icon)
+                KozmosGivenMark(icon, size: 24)
                     .frame(width: 24, height: 24)
 
                 Text(title)

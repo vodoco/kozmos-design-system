@@ -1,7 +1,5 @@
 package com.kozmos.components.datepicker
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -14,6 +12,7 @@ import com.kozmos.components.KozmosPickerField
 import com.kozmos.components.calendar.KozmosCalendar
 import com.kozmos.components.fieldwrapper.KozmosMixedValue
 import com.kozmos.components.fieldwrapper.KozmosFieldState
+import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.pickerInitialValue
 import com.kozmos.components.popover.KozmosPickerPopover
@@ -99,7 +98,7 @@ fun KozmosDatePicker(
         value = date?.format(
             DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(words).withDecimalStyle(DecimalStyle.of(words))
         ),
-        icon = Icons.Default.CalendarToday,
+        icon = KozmosPointrIcons.Calendar,
         onOpen = { setOpen(true) },
         modifier = modifier,
         status = status,

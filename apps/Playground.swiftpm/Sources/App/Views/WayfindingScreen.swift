@@ -146,20 +146,20 @@ struct WayfindingScreen: View {
             let stepFree = store.routePreference == .stepFree
             KozmosMapControlButton(
                 label: "Step-free",
-                systemImage: "figure.roll",
                 stateLabel: stepFree ? "On" : "Off",
-                pressed: stepFree
+                pressed: stepFree,
+                action: { store.setStepFree(!stepFree) }
             ) {
-                store.setStepFree(!stepFree)
+                KozmosIcon("accessibility", size: .lg)
             }
         } else {
             KozmosMapControlButton(
                 label: "Centre on my location",
-                systemImage: "location.fill",
                 stateLabel: store.locationStateLabel,
-                pressed: store.isTrackingUser
+                pressed: store.isTrackingUser,
+                action: { store.recentre() }
             ) {
-                store.recentre()
+                KozmosIcon("navigation-pointer-01", size: .lg)
             }
         }
     }
@@ -400,11 +400,12 @@ struct WayfindingScreen: View {
         VStack(spacing: 0) {
             HStack(spacing: KozmosDimensions.primitivesLayoutSpacing150) {
                 KozmosIconButton(
-                    iconName: "chevron.backward",
+                    iconName: "chevron-left",
                     variant: .outline,
                     isDisabled: store.stepIndex == 0,
                     action: { store.rewindStep() }
                 )
+                .flipsForRightToLeftLayoutDirection(true)
                 .accessibilityLabel("Previous step")
 
                 if store.stepIndex >= store.steps.count - 1 {
@@ -431,7 +432,8 @@ private struct PanelHeader: View {
     var body: some View {
         HStack(spacing: KozmosDimensions.primitivesLayoutSpacing150) {
             if let onBack {
-                KozmosIconButton(iconName: "chevron.backward", variant: .ghost, action: onBack)
+                KozmosIconButton(iconName: "chevron-left", variant: .ghost, action: onBack)
+                    .flipsForRightToLeftLayoutDirection(true)
                     .accessibilityLabel(backLabel)
             }
 

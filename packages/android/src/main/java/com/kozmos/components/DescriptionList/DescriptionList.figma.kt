@@ -1,12 +1,11 @@
 package com.kozmos.components.descriptionlist
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.runtime.Composable
 import com.figma.code.connect.Figma
 import com.figma.code.connect.FigmaConnect
 import com.figma.code.connect.FigmaProperty
 import com.figma.code.connect.FigmaType
+import com.kozmos.components.icon.kozmosIconVector
 import com.kozmos.components.iconbutton.KozmosIconButton
 
 // GAP-221, decision 199: Layout is layout. Each Label N Text and Value N
@@ -50,7 +49,7 @@ class KozmosDescriptionListConnect {
                 label = label3,
                 value = value3,
                 action = if (showAction) {
-                    { KozmosIconButton(icon = Icons.Filled.ContentCopy, onClick = {}, contentDescription = "Copy") }
+                    { KozmosIconButton(icon = kozmosIconVector("edit-01"), onClick = {}, contentDescription = "Edit") }
                 } else {
                     null
                 }

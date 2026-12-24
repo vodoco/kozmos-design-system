@@ -168,10 +168,9 @@ public struct KozmosListbox: View {
 
                             if selectedValues.contains(option.value) {
                                 // An icon on the row: theme 600 (decision 59).
-                                Image(systemName: "checkmark")
-                                    .font(.subheadline.weight(.semibold))
+                                KozmosPartMark("check", size: 16, growsWith: .subheadline)
                                     .foregroundColor(KozmosColors.primitivesColorsTheme600)
-                                    .frame(width: 20, height: 20)
+                                    .frame(minWidth: 20, minHeight: 20)
                             }
                         }
                         .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing150)

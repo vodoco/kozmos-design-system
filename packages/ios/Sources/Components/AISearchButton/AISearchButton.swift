@@ -45,10 +45,8 @@ public struct KozmosAISearchButton: View {
                     .frame(width: Self.disc, height: Self.disc)
                 // A theme-coloured icon on the white disc: theme 600, as
                 // React's (decision 59).
-                Image(systemName: "sparkles")
-                    .font(.system(size: 16, weight: .semibold))
+                KozmosPartMark("stars-01", size: 16)
                     .foregroundColor(KozmosColors.primitivesColorsTheme600)
-                    .accessibilityHidden(true)
             }
             .frame(width: Self.footprint, height: Self.footprint)
             .contentShape(Circle())

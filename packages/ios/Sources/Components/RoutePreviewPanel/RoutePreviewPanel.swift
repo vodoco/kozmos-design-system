@@ -179,10 +179,8 @@ public struct KozmosRoutePreviewPanel<StatusContent: View, AlertContent: View>: 
             Divider().overlay(KozmosColors.semanticsBorderSubtle)
 
             HStack(spacing: KozmosDimensions.primitivesLayoutSpacing150) {
-                // Back points to the start edge: `arrow.backward` mirrors
-                // right to left by itself, where `arrow.left` points left in
-                // either direction. No flip of our own: it would mirror twice.
-                KozmosIconButton(iconName: "arrow.backward", variant: .outline, action: onBack)
+                // Back points to the start edge: turned round right to left.
+                KozmosIconButton(mark: KozmosPartMark("arrow-left", size: 20, mirrored: true), variant: .outline, action: onBack)
                     .accessibilityLabel(backLabel)
 
                 KozmosButton(

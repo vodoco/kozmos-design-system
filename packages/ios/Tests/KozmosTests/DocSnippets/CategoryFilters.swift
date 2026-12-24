@@ -14,7 +14,7 @@ struct CategoryFilters: View {
         KozmosChipGroup {
             KozmosChip(text: "All", selected: category == "all", action: { category = "all" })
             KozmosChip(text: "Coffee", selected: category == "coffee") {
-                Image(systemName: "cup.and.saucer.fill")
+                KozmosIcon("utensils", size: .sm)
             } action: {
                 category = "coffee"
             }

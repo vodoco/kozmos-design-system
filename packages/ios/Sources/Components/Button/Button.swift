@@ -147,6 +147,11 @@ public struct KozmosButton: View {
         return button
     }
 
+    /// The same, by a name `KozmosIcon` draws.
+    func leadingMark(_ name: String, size: CGFloat) -> Self {
+        KozmosPointrGlyph.named(name).map { leadingMark($0, size: size) } ?? self
+    }
+
     /// The emotion whose Primary Buttons tokens fill the button at rest,
     /// pressed and focused, or nil when it is not a fill. A filled variant
     /// takes its emotion; unset, the default variant is the theme fill, the

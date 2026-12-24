@@ -51,8 +51,7 @@ struct POIDetailIcon: View {
     /// The icon's name, else its SF Symbol, else nothing: the label stands alone.
     @ViewBuilder private var fallback: some View {
         if let iconName, KozmosIcon.drawsArtwork(for: iconName) {
-            // Its SF Symbols at the regular weight this part always drew.
-            KozmosIcon(iconName, size: size, symbolWeight: .regular)
+            KozmosIcon(iconName, size: size)
         } else if let systemImage {
             Image(systemName: systemImage)
                 .font(.system(size: size.pointSize))

@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,6 +31,7 @@ import com.kozmos.components.fieldwrapper.KozmosMixedReset
 import com.kozmos.components.fieldwrapper.KozmosMixedValue
 import com.kozmos.components.fieldwrapper.KozmosFieldState
 import com.kozmos.components.fieldwrapper.KozmosFieldLabel
+import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.input.fieldWords
 import com.kozmos.components.pickerInitialValue
@@ -178,7 +177,7 @@ fun KozmosDateRangePicker(
                 KozmosPickerField(
                     label = startLabel,
                     value = value.start?.format(dates),
-                    icon = Icons.Default.CalendarToday,
+                    icon = KozmosPointrIcons.Calendar,
                     onOpen = { setOpen(true, end = false) },
                     modifier = Modifier.weight(1f),
                     chevron = false,
@@ -196,7 +195,7 @@ fun KozmosDateRangePicker(
                 KozmosPickerField(
                     label = endLabel,
                     value = value.end?.format(dates),
-                    icon = Icons.Default.CalendarToday,
+                    icon = KozmosPointrIcons.Calendar,
                     onOpen = { setOpen(true, end = true) },
                     modifier = Modifier.weight(1f),
                     chevron = false,

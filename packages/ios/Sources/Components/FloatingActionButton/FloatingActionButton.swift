@@ -27,17 +27,15 @@ public struct KozmosFloatingActionButton: View {
     let accessibilityLabel: String?
     let variant: KozmosFloatingActionButtonVariant
     let size: KozmosFloatingActionButtonSize
-    /// A Pointr glyph a part draws by its registry name, in place of the SF
-    /// Symbol, as React's part draws it from `@kozmos-ds/icons`: the
-    /// assistant thread's jump to latest draws `arrow-down` (decision 261).
-    var glyph: String? = nil
     @Environment(\.isEnabled) private var isEnabled
 
     /// - Parameters:
-    ///   - iconName: An SF Symbol's name, a plus by default.
+    ///   - iconName: A Kozmos icon's name, a plus by default. A name Kozmos
+    ///     does not know draws the SF Symbol of that name, for an app's own.
     ///   - accessibilityLabel: What VoiceOver calls the button, as React's
-    ///     `aria-label`: "Add place". Unset, the symbol's own name, as before
-    ///     this parameter, and a caller's `.accessibilityLabel` still names it.
+    ///     `aria-label`: "Add place". Unset, the system's word for the icon
+    ///     where it has one, "Add" for a plus, and a caller's
+    ///     `.accessibilityLabel` still names it.
     ///   - variant: The theme fill by default; `.secondary` is the neutral fill.
     ///   - size: 56 by default; `.sm` is 48.
     public init(
@@ -52,20 +50,6 @@ public struct KozmosFloatingActionButton: View {
         self.variant = variant
         self.size = size
         self.action = action
-    }
-
-    /// A part's own mark: the Pointr outline `glyph` names in the web
-    /// registry, stroked at 24, as React's FloatingActionButton draws its
-    /// icon, and the part's IconButton takes its glyph.
-    init(
-        glyph: String,
-        accessibilityLabel: String?,
-        variant: KozmosFloatingActionButtonVariant = .default,
-        size: KozmosFloatingActionButtonSize = .default,
-        action: @escaping () -> Void
-    ) {
-        self.init(iconName: glyph, accessibilityLabel: accessibilityLabel, variant: variant, size: size, action: action)
-        self.glyph = glyph
     }
 
     /// The button's side: React's `h-14 w-14` and `h-12 w-12`.
@@ -85,7 +69,7 @@ public struct KozmosFloatingActionButton: View {
     public var body: some View {
         Button(action: action) {
             KozmosButtonInteractionReader { isPressed, isFocused in
-                mark
+                KozmosGivenMark(iconName, size: Self.glyphSide, growsWith: .title2, upTo: 32, symbolFont: KozmosTypography.title2)
                     .foregroundColor(isEnabled
                         ? KozmosFillStates.foreground(fillEmotion, isPressed: isPressed, isFocused: isFocused)
                         : KozmosColors.semanticsDisabledForeground)
@@ -102,17 +86,6 @@ public struct KozmosFloatingActionButton: View {
         }
         .buttonStyle(KozmosFillButtonStyle(hoverShape: Circle()))
         .modifier(KozmosFloatingActionButtonName(name: accessibilityLabel))
-    }
-
-    @ViewBuilder private var mark: some View {
-        if let glyph, let drawn = KozmosPointrGlyph.named(glyph) {
-            drawn.painted(size: Self.glyphSide)
-                .frame(width: Self.glyphSide, height: Self.glyphSide)
-                .accessibilityHidden(true)
-        } else {
-            Image(systemName: iconName)
-                .font(KozmosTypography.title2)
-        }
     }
 }
 

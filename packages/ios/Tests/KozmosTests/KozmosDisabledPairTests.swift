@@ -346,14 +346,14 @@ final class KozmosDisabledPairTests: XCTestCase {
                                         ground: KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle,
                                         ink: KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle,
                                         patch: inset,
-                                        AnyView(POIDetailActionButton(label: "Go", systemImage: nil, iconName: "navigation-pointer-01",
+                                        AnyView(POIDetailActionButton(label: "Go", iconName: "navigation-pointer-01",
                                                                       primary: true,
                                                                       state: .init(loading: true, loadingLabel: "Finding your location…"),
                                                                       action: {})))
         problems += try loadingProblems("a loading outline action", ground: KozmosColors.primitivesColorsBackground0,
                                         ink: KozmosColors.primitivesColorsForeground100,
                                         patch: { CGRect(x: $0.minX + 4, y: $0.midY - 4, width: 4, height: 8) },
-                                        AnyView(POIDetailActionButton(label: "Book", systemImage: nil,
+                                        AnyView(POIDetailActionButton(label: "Book",
                                                                       state: .init(loading: true), action: {})))
         XCTAssertTrue(problems.isEmpty, problems.joined(separator: "\n"))
     }
@@ -366,19 +366,19 @@ final class KozmosDisabledPairTests: XCTestCase {
     @MainActor func testADisabledPOIDetailActionIsDrawnFromTheDisabledPairInLightAndDark() throws {
         var problems: [String] = []
         problems += try filledProblems("a disabled Go",
-                                       AnyView(POIDetailActionButton(label: "Go", systemImage: nil, iconName: "navigation-pointer-01",
+                                       AnyView(POIDetailActionButton(label: "Go", iconName: "navigation-pointer-01",
                                                                      primary: true, state: .init(disabled: true), action: {})),
                                        patch: Self.leading)
         problems += try filledProblems("a disabled and loading Go",
-                                       AnyView(POIDetailActionButton(label: "Go", systemImage: nil, iconName: "navigation-pointer-01",
+                                       AnyView(POIDetailActionButton(label: "Go", iconName: "navigation-pointer-01",
                                                                      primary: true, state: .init(disabled: true, loading: true),
                                                                      action: {})),
                                        patch: Self.leading)
         problems += try unfilledProblems("a disabled outline action", edge: KozmosColors.semanticsBorderSubtle) {
-            AnyView(POIDetailActionButton(label: "Share", systemImage: nil, state: .init(disabled: $0), action: {}))
+            AnyView(POIDetailActionButton(label: "Share", state: .init(disabled: $0), action: {}))
         }
         problems += try unfilledProblems("an outline action under .disabled", edge: KozmosColors.semanticsBorderSubtle) {
-            AnyView(POIDetailActionButton(label: "Book", systemImage: nil, action: {}).disabled($0))
+            AnyView(POIDetailActionButton(label: "Book", action: {}).disabled($0))
         }
         XCTAssertTrue(problems.isEmpty, problems.joined(separator: "\n"))
     }
