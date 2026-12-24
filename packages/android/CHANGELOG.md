@@ -6,6 +6,36 @@ Kozmos is consumed from this repository's `packages/android` source as an Androi
 
 Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is tagged yet.
 
+- **Every text takes the web's size, line and weight (decision 300), and still grows with the reader's font size.** The
+  parts drew Material's nearest step, and a line was drawn shorter than its style said: a 14 text stood 19 tall where
+  its line is 20, and a 16 text 21.7 where it is 24. The sizes below are at the default font size, as size on line.
+  - **Lines.** Every line is now as tall as its style says, one line or many, so most rows, buttons, fields and cards
+    are 1 to 3 taller for each line of text in them. A row or a button keeps its 44 or 48 at least.
+  - **Labels and rows.** A Checkbox's, a Switch's and a Radio's label is 14 on 20 medium (a Radio's was 16), and the
+    description under it 14 on 20 (12). A row in a Listbox, a TimePicker and a Menu is regular (medium), a Menu's
+    shortcut 12 on 16 (14), and a row in a List 14 on 20 (16). A page in Pagination is medium (regular), and a Link is
+    medium.
+  - **Fields.** The words typed in a Textarea, a Search and a SearchBar are 14 on 20 (16), and an OTP digit 18 on 28 (22).
+  - **Titles.** A Card's is 24, 18 or 14 (22, 16, 14), each on a line as tall as itself. A place's name on its card, the
+    detail, arrival, route setup and map information panels' titles and a route summary's time are 20 on 28 (22). A
+    search result's name is 18 on 22.5 (16), a Navbar's title 20 on 28 bold (16 medium), a feedback card's 18 on 28
+    semibold (16 medium), a WayfindingCard's 14 on 20 (16), an Accordion's 16 on 24 medium (14 regular), an Alert's 16
+    on 16 medium (bold on 24), and a Timeline's 18 on 28 (16 on 24).
+  - **The rest.** A Dialog's and a Drawer's body text is 16 on 24 (14), a Dialog's description 14 on 22.75, a table's
+    header 12 on 16 (14), an itinerary's stops 15 on 22.5 (16), a route option's time 20 on 20 (22), and a map's credits
+    10 on 12 (11 on 14).
+  - **Type scale.** `KozmosTypography.titleLarge` is 20 on 28, the web's step, where it was Material's 22. A text an app
+    draws with `MaterialTheme.typography` inside `KozmosMaterialTheme` changes with it, and stands on its whole line. An
+    app that sets its own `typography` keeps its own sizes where a part draws in one of Material's roles.
+  - **What to check.** A fixed height round a Kozmos part, a screenshot test, and a layout that depended on a title of 22.
+- **At the largest font sizes nothing Kozmos draws in a pill, a tile or a strip is cut.** A Counter's, a Badge's, a tree's and
+  an icon button's count grow with their number; a Stepper's names share the row, and wrap, where the last ones were
+  squeezed to a letter a line; a MetaStrip's names and a folded FloorSelector's level have their whole height; and a
+  category tile's icon stays clear of its count.
+- **A `KozmosListItem` that is only `selected` is the plain row, tinted, as React's.** It took the row with a title and a
+  description's padding and medium title, so selecting a row moved its words.
+- **Pagination's parts are 4 apart, as React's.** They were 8, and its medium words would have sent Next to a second line on
+  a 360 wide phone.
 - **Every icon Kozmos draws is Kozmos's own (decision 299, GAP-552), as React's.** The parts and `KozmosIcon` drew
   Material's. Each now draws the outline React draws in the same place, from the same path and at React's size: 16
   beside words, in a field and in a row, where many were 18, 20 or 24, 20 in a gallery's and a route preview's buttons,
