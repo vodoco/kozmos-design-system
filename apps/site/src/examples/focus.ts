@@ -12,6 +12,9 @@ import { useCallback, useEffect, useRef } from "react";
  * the first render, or when the view is the same; `when` limits it to the
  * changes that lead to this element's view.
  *
+ * A field being typed in keeps its focus: results that replace a list under a
+ * search do not take the visitor out of it after the first letter.
+ *
  * In a map shell's panel the new view starts at the panel's top. The panel's
  * content scrolls in a box AdaptiveMapShell marks `data-kozmos-scroller`
  * (POIResultList.mdx), with the panel's top inset inside it; focus alone
@@ -28,12 +31,10 @@ export function useFocusOnChange(view: unknown, when = true) {
     const node = target.current;
     if (!when || !node) return;
     const scroller = node.closest<HTMLElement>("[data-kozmos-scroller]");
-    if (!scroller) {
-      node.focus();
-      return;
-    }
-    scroller.scrollTop = 0;
-    node.focus({ preventScroll: true });
+    if (scroller) scroller.scrollTop = 0;
+    // A field that left with the old view is not the active element any more.
+    if (document.activeElement?.matches("input, textarea")) return;
+    node.focus({ preventScroll: Boolean(scroller) });
   }, [view, when]);
   return useCallback((node: HTMLElement | null) => {
     target.current = node;

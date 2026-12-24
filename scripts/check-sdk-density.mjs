@@ -179,6 +179,9 @@ let withPortals = 0;
 try {
   const context = await browser.newContext({
     viewport: { width: 1280, height: 900 },
+    // A result brought into view scrolls there smoothly, which no style above
+    // stops: measured on its way, one story differs from itself (Firefox).
+    reducedMotion: "reduce",
   });
   await context.addInitScript((css) => {
     const install = () => {

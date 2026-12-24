@@ -16131,6 +16131,7 @@
             "map",
             "mapLabel",
             "panel",
+            "panelHeader",
             "panelLabel",
             "panelPlacement",
             "topBar"

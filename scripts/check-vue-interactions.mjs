@@ -42,6 +42,7 @@ import assert from "node:assert/strict";
 import AxeBuilder from "@axe-core/playwright";
 import { settleLayout } from "./lib/built-react-fixture.mjs";
 import { measureConcentricEnds } from "./lib/concentric-ends.mjs";
+import { holdMapCredits, holdWidth } from "./lib/map-credits.mjs";
 import { readingSettled } from "./lib/motion-waits.mjs";
 import { VUE_STORIES } from "./vue/coverage.mjs";
 import {
@@ -6431,11 +6432,20 @@ const INTERACTIONS = {
       did.push(`${open.rows} rows by ${how}`);
     }
     // With motion, each way: heights strictly between the ends, one way, and
-    // the members there until the last of them.
+    // the members there until the last of them. At a third of the speed, by the
+    // token, and again while a browser that has just started draws one frame of
+    // the whole move (WebKit on CI, with 250 members), or none. What each frame
+    // draws is held every time.
     const steps = [];
+    const most = { opening: 0, closing: 0 };
+    const eased = () => Math.min(most.opening, most.closing) >= 2;
     try {
       await page.emulateMedia({ reducedMotion: "no-preference" });
-      for (const way of ["opening", "closing"]) {
+      await group.evaluate((el) =>
+        el.style.setProperty("--semantics-motion-duration-scale", "3"),
+      );
+      for (let turn = 0; turn < 8 && (turn % 2 || !eased()); turn += 1) {
+        const way = turn % 2 ? "closing" : "opening";
         await group.evaluate((el) => {
           const drawn = [];
           window.__groupDrawn = drawn;
@@ -6445,7 +6455,7 @@ const INTERACTIONS = {
               el.getBoundingClientRect().height,
               el.children[0].children.length,
             ]);
-            if (performance.now() - began < 900) requestAnimationFrame(read);
+            if (performance.now() - began < 1800) requestAnimationFrame(read);
             else window.__groupDrawn = { drawn };
           };
           requestAnimationFrame(read);
@@ -6461,10 +6471,6 @@ const INTERACTIONS = {
             height < Math.max(first, last) - 1,
         );
         assert(
-          between.length >= 2,
-          `${way}, its height eases (${between.length} steps from ${first} to ${last})`,
-        );
-        assert(
           between.every(
             ([height], index) =>
               !index ||
@@ -6478,11 +6484,16 @@ const INTERACTIONS = {
           `${way}, its members are drawn on the way`,
         );
         assert.equal(drawn.at(-1)[1] > 1, way === "opening");
+        most[way] = Math.max(most[way], between.length);
         steps.push(`${way} in ${between.length} steps`);
       }
+      assert(eased(), `its height eases each way (${steps.join(", ")})`);
     } finally {
       await page.emulateMedia({ reducedMotion: "reduce" });
-      await page.evaluate(() => delete window.__groupDrawn);
+      await group.evaluate((el) => {
+        el.style.removeProperty("--semantics-motion-duration-scale");
+        delete window.__groupDrawn;
+      });
     }
     await away(page);
     return `opened, ${did.join(" and ")} fill the list between its top and Hide; Escape goes to Hide, and Hide leaves it in view; ${steps.join(", ")}`;
@@ -6713,7 +6724,9 @@ const INTERACTIONS = {
    * list or a column (LanguageSwitcher, FloorSelector) opens it inside the
    * map and closes it on Escape, focus back on it; a credit's link fires one
    * click for Enter and for a press; and a field is a stop that draws its
-   * focus, since its host holds its words.
+   * focus, since its host holds its words. Where the shell hosts the logo and
+   * credits, they keep one place and touch nothing but a status, narrow and
+   * wide and at each detent (decision 296).
    */
   async "map-shell"(page) {
     await stayOnPage(page);
@@ -6824,6 +6837,18 @@ const INTERACTIONS = {
       await away(page);
       // Focus back on it, so the next Tab is the next control's.
       await control.focus();
+    }
+    if (
+      (await page.locator("[data-kozmos-attribution]").count()) &&
+      (await page.locator('[data-theme="light"]').count())
+    ) {
+      await away(page);
+      const { read, drawn } = await holdMapCredits(page, {
+        widths: [320, 390, 1000],
+      });
+      did.push(
+        `the logo and credits in one place in ${drawn} of ${read} layouts`,
+      );
     }
     return `${all.length} stop(s), Tab after Tab in reading order: ${did.join("; ")}`;
   },
@@ -7090,19 +7115,48 @@ const INTERACTIONS = {
   },
 
   /**
-   * AdaptiveMapShell's ExitBuilding: Tab reaches the search and then the
-   * exit; Enter on it leaves the building, so the exit, the step-free button
-   * and the floors go, and focus is on the search, never lost with the
-   * button; a press on Enter Main Mall brings them back.
+   * AdaptiveMapShell's ExitBuilding: the exit stands above the map's
+   * information at the top end, across the map from the panel, and Tab
+   * reaches it first; Enter on it leaves the building, so the exit, the
+   * step-free button and the floors go, and focus is on the search in the
+   * panel, never lost with the button; a press on Enter Main Mall brings
+   * them back. In a phone's layout the exit is not drawn.
    */
   async "exit-building"(page) {
     const button = (name) =>
       page.locator(".kozmos-story-surface").getByRole("button", { name });
     const search = controls(page, "input").first();
+    // Decision 298: a phone's map has the information alone.
+    const phone = async () => {
+      assert.equal(
+        await button("Exit Main Mall").count(),
+        0,
+        "a phone's map shows no exit",
+      );
+      assert.equal(
+        await button("Map information").isVisible(),
+        true,
+        "and keeps its information",
+      );
+    };
+    if (PHONE) {
+      await phone();
+      return "no exit on a phone's map, which keeps its information";
+    }
+    const [exit, information] = await Promise.all(
+      ["Exit Main Mall", "Map information"].map((name) =>
+        button(name).boundingBox(),
+      ),
+    );
+    assert.ok(
+      exit.y + exit.height <= information.y &&
+        Math.abs(exit.x + exit.width - information.x - information.width) < 1,
+      `the exit stands above the information, their ends level: ${JSON.stringify({ exit, information })}`,
+    );
     await focusStart(page);
     for (const [what, control] of [
-      ["the search", search],
       ["the exit", button("Exit Main Mall")],
+      ["the map's information", button("Map information")],
     ]) {
       await page.keyboard.press("Tab");
       await settle(page);
@@ -7112,6 +7166,7 @@ const INTERACTIONS = {
         `Tab reaches ${what} (focus is on ${await focused(page)})`,
       );
     }
+    await page.keyboard.press("Shift+Tab");
     await page.keyboard.press("Enter");
     await settle(page);
     assert.equal(
@@ -7129,18 +7184,38 @@ const INTERACTIONS = {
     await settle(page);
     assert.equal(await button("Exit Main Mall").count(), 1, "and it is back");
     assert.equal(await button("Step-free").count(), 1, "step-free too");
-    return "Tab to the search and the exit, Enter on it hands focus to the search, a press on Enter Main Mall brings the building's controls back";
+    // The same map, narrowed into a phone's layout and widened again.
+    const wide = page.viewportSize();
+    await page.setViewportSize({ width: 390, height: wide.height });
+    await settle(page);
+    await phone();
+    await page.setViewportSize(wide);
+    await settle(page);
+    assert.equal(
+      await button("Exit Main Mall").count(),
+      1,
+      "a wide map shows it again",
+    );
+    return "Tab to the exit above the information, Enter on it hands focus to the search in the panel, a press on Enter Main Mall brings the building's controls back, and a phone's layout shows no exit";
   },
 
   /**
    * LanguageSwitcher in the map's corner (its EmbeddedMap): its list opens
    * inside the shell; Arabic, chosen from it, is committed by the host, the
    * page turns right to left, and the switcher is in the other corner, still
-   * focused.
+   * focused. A phone's map draws none, and a window narrowed into a phone's
+   * layout with the list open closes it and leaves focus on the map.
    */
   async "language-switcher-in-map"(page) {
     const trigger = controls(page, "[role=combobox]");
     const shell = controls(page, "[data-panel-presentation]");
+    if (
+      (await shell.getAttribute("data-panel-presentation")) === "bottom" ||
+      PHONE
+    ) {
+      assert.equal(await trigger.count(), 0, "a phone's map draws no switcher");
+      return "none on a phone's map, which follows the phone's language";
+    }
     const side = async () => {
       const [own, map] = await Promise.all([
         trigger.boundingBox(),
@@ -7190,7 +7265,27 @@ const INTERACTIONS = {
       true,
       `the trigger keeps focus (focus is on ${await focused(page)})`,
     );
-    return "Tab to it, its list opened by a press inside the map, Arabic chosen, and the corner turned right to left with focus kept";
+    await press(trigger);
+    await settle(page);
+    assert.equal(await list.count(), 1, "a press opens the list again");
+    await shell.evaluate(holdWidth, 390);
+    await list.waitFor({ state: "detached" });
+    await settle(page);
+    assert.equal(await trigger.count(), 0, "narrowed, the switcher is gone");
+    assert.equal(
+      await shell.evaluate(
+        (el) =>
+          el.contains(document.activeElement) &&
+          !document.activeElement.closest("[aria-hidden=true], [inert]"),
+      ),
+      true,
+      `focus is on the map, not lost (focus is on ${await focused(page)})`,
+    );
+    await shell.evaluate(holdWidth, null);
+    await trigger.waitFor();
+    await settle(page);
+    assert.equal(await list.count(), 0, "widened again, its list is closed");
+    return "Tab to it, its list opened by a press inside the map, Arabic chosen, the corner turned right to left with focus kept; narrowed to a phone's layout with the list open, both go and the map has focus";
   },
 };
 

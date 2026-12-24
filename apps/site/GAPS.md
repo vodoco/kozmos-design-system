@@ -131,10 +131,10 @@ keep the table's four columns and its statuses as they are.
 | GAP-89 | `BrowseCategoriesPanel`'s tiles overlap below about 360px        | Product / SDK          | open         |
 | GAP-90 | The brand family is named but no font is shipped                 | Core                   | composed     |
 | GAP-91 | `AdaptiveMapShell` cuts its top bar's and controls' shadows      | Product / SDK          | fixed        |
-| GAP-92 | `AdaptiveMapShell` does not say which edge its controls sit on   | Product / SDK          | composed     |
+| GAP-92 | `AdaptiveMapShell` does not say which edge its controls sit on   | Product / SDK          | open         |
 | GAP-93 | `AICompanionPanel` leaves what it covers in the tab order        | Core                   | fixed        |
 | GAP-94 | `Text`'s muted colour does not follow a glass surface            | Core                   | fixed        |
-| GAP-95 | `FloorSelector`'s column can grow out of the map it floats on    | Product / SDK          | left visible |
+| GAP-95 | `FloorSelector`'s column can grow out of the map it floats on    | Product / SDK          | open         |
 | GAP-96 | A theme switch fades every part's colours                        | Core                   | composed     |
 | GAP-97 | A date range is two fields; no time range and no closed hours    | Core                   | open         |
 
@@ -669,8 +669,8 @@ keep the table's four columns and its statuses as they are.
 
 - **What:** `SearchBar` wraps its field in `role="search"`, a landmark, and
   gives the landmark no name: `aria-label` goes to the input. Two search bars
-  on one page — a venue search in the top bar and a search inside a browse
-  sheet, or the reference's inline and floating examples — are two search
+  on one page — a venue search in the page's header and a search inside a
+  browse sheet, or the reference's inline and floating examples — are two search
   landmarks a screen reader lists as the same thing (axe `landmark-unique`).
 - **Now:** open. The SearchBar and AdaptiveMapShell pages carried the
   violation (`knownViolations`) until the demos moved to Storybook on
@@ -2057,8 +2057,8 @@ Text"])`) and the Get started page shows — touches it.
   and either side, 48 below, the map controls' heavier shadow being the
   largest), and takes the room back with negative margins, so nothing moves.
   The room takes presses only while the box scrolls. "GAP-91 is fixed: the
-  map shell keeps the shadows in its boxes whole" measures the venue
-  explorer's search and floor selector; `scripts/check-map-shadows.mjs`
+  map shell keeps the shadows in its boxes whole" measures the wayfinding's
+  guidance and the venue explorer's floor selector; `scripts/check-map-shadows.mjs`
   holds every floating map part in the design system.
 - **Was:** left visible in the venue explorer, the wayfinding and the phone
   search examples.
@@ -2070,22 +2070,27 @@ Text"])`) and the Get started page shows — touches it.
 
 ## GAP-92 · `AdaptiveMapShell` does not say which edge its controls sit on
 
-- **What:** the shell sets its `controls` against the inline start beside a
-  side panel at the end, and against the inline end over a sheet
-  (`AdaptiveMapShell.tsx:485`, `controlsOnLeft`), and anchors their box there;
-  but it tells what it holds nothing of it. A column of controls — the floor
+- **What:** the shell sets its `controls` against the inline end beside a
+  side panel at the start, where one opens by default (decision 297), and over
+  a sheet, but against the inline start beside a side panel asked for at the
+  end (`controlsOnLeft`), and anchors their box there; it tells what it holds
+  nothing of it. A column of controls — the floor
   selector over the map controls — has to line up on that edge itself, or a
   control that widens to say its mode (`MapControlsGroup`'s
   `locationRevealOnChange`) moves the others: with the column lined up on
   the inline end beside a side panel, the floor selector jumped 48px to the
   right in the venue explorer, and 77px in the wayfinding while step-free
   said "On", and back 2.5s later.
-- **Now:** composed. The venue explorer and the wayfinding read the
-  presentation from `onLayoutChange` and line their column up on the edge it
-  gives (`src/examples/controls-edge.ts`), which repeats the shell's rule for
-  a panel placed at the end. "The map controls keep their place when one
-  widens to say its mode" measures the floor selector while it does, and the
-  wayfinding's step-free test does the same.
+- **Now:** open, and met by neither example any longer. The controls that
+  widen, the location control and step-free in its place, stand in the
+  shell's bottom start corner (decision 236), which the shell lines up
+  itself. Only the venue explorer keeps a `controls` column, its levels over
+  its zoom on a wide map, and its panel stands at the start, so that column
+  is at the inline end. A product that puts its panel at the end still has to
+  read the presentation from `onLayoutChange` and repeat the shell's rule.
+  "The location control stands in the map's bottom start corner, and opens
+  towards the map" measures both controls while it does, and the wayfinding's
+  step-free test does the same.
 - **Lane:** Product / SDK.
 - **Fix in Kozmos:** publish the edge — a `data-controls-edge` on the
   controls' box, or a property such as `--kozmos-map-controls-align` — or line
@@ -2167,9 +2172,13 @@ Text"])`) and the Get started page shows — touches it.
   search bar, the column rises 28px above the phone's frame, over the page's
   sheet switcher. In the wayfinding, whose map fills its canvas, it stays 52
   to 58px inside the canvas's top.
-- **Now:** left visible in the phone search. "GAP-95: the level switcher's
-  column grows out of the phone's frame" reads the column against the frame,
-  and the same reading on the wayfinding finds it inside.
+- **Now:** open, and met by no example any longer. The tile stands in the
+  shell's bottom end corner, and there the shell is the column's boundary:
+  measured on 2026-12-23 in the three engines, it stays inside the phone's
+  frame at 900, 720 and 640 tall, and shortens to do so at 640. In the
+  shell's `controls` column, and outside a shell, the window is still all it
+  is held in. "The level switcher's column stays in the map from the shell's
+  corner" reads it against the frame.
 - **Lane:** Product / SDK.
 - **Fix in Kozmos:** a collision boundary for the column (Radix's
   `collisionBoundary`), which `AdaptiveMapShell` can fill with its map's

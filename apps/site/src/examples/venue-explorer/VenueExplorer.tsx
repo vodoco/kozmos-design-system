@@ -8,7 +8,9 @@ import {
   FloorSelector,
   Icon,
   LocationPin,
+  MapAttribution,
   MapControlsGroup,
+  MapInfo,
   MapView,
   POIDetailPanel,
   POIResultList,
@@ -16,7 +18,6 @@ import {
   UserLocationMarker,
   type POIActionState,
 } from "@kozmos-ds/react";
-import { useControlsEdge } from "../controls-edge";
 import { useFocusOnChange } from "../focus";
 import type {
   CategoryPresentation,
@@ -29,6 +30,8 @@ import {
   floorLabel,
   floors,
   locationStateLabel,
+  mapCredits,
+  mapInformation,
   nextLocationState,
   places,
   tint,
@@ -68,12 +71,14 @@ export default function VenueExplorer() {
   const [selectedId, setSelectedId] = useState<string>();
   const [floorId, setFloorId] = useState("g");
   const [zoom, setZoom] = useState(MIN_ZOOM);
+  // The shell says which layout it draws: a phone's is the bottom sheet.
+  const [phone, setPhone] = useState(false);
+  const [informationOpen, setInformationOpen] = useState(false);
   const [locationState, setLocationState] = useState<UserLocationState>("off");
   const [favourites, setFavourites] = useState<ReadonlySet<string>>(
     () => new Set(),
   );
   const [notice, setNotice] = useState<{ poiId: string; action: POIAction }>();
-  const controlsEdge = useControlsEdge();
 
   const category = categoryFor(categoryId);
   const browsing = !category && !query.trim();
@@ -158,31 +163,38 @@ export default function VenueExplorer() {
     return states;
   }
 
-  const topBar = category ? (
-    <CategoryField
-      label={category.label}
-      count={results.length}
-      countLabel={(count) => (count === 1 ? "1 place" : `${count} places`)}
-      tint={tint(category.tint)}
-      icon={<Icon name={category.icon} />}
-      clearLabel={`Clear ${category.label}`}
-      onClear={clearCategory}
-    />
-  ) : (
-    <SearchBar
-      variant="floating"
-      aria-label={`Search ${venueName}`}
-      placeholder={`Search ${venueName}`}
-      value={query}
-      onChange={(value) => {
-        setQuery(value);
-        setSelectedId(undefined);
-      }}
-      onClear={() => {
-        setQuery("");
-        setSelectedId(undefined);
-      }}
-    />
+  // The first thing in the panel, beside the map and in a phone's sheet, never
+  // over the map (decisions 297 and 298): the search, or the category chosen
+  // in its place. It stays put above what scrolls, so a lowered sheet still
+  // shows it. A place's details take the whole panel.
+  const panelHeader = selected ? undefined : (
+    <Box className="ex-venue-search">
+      {category ? (
+        <CategoryField
+          label={category.label}
+          count={results.length}
+          countLabel={(count) => (count === 1 ? "1 place" : `${count} places`)}
+          tint={tint(category.tint)}
+          icon={<Icon name={category.icon} />}
+          clearLabel={`Clear ${category.label}`}
+          onClear={clearCategory}
+        />
+      ) : (
+        <SearchBar
+          aria-label={`Search ${venueName}`}
+          placeholder={`Search ${venueName}`}
+          value={query}
+          onChange={(value) => {
+            setQuery(value);
+            setSelectedId(undefined);
+          }}
+          onClear={() => {
+            setQuery("");
+            setSelectedId(undefined);
+          }}
+        />
+      )}
+    </Box>
   );
 
   // A place, the categories or the results replace one another in the
@@ -310,54 +322,87 @@ export default function VenueExplorer() {
     </MapView>
   );
 
-  const controls = (
-    <Box className="ex-venue-controls" data-edge={controlsEdge.edge}>
-      <FloorSelector
-        label="Floor"
-        floors={floors}
-        selectedFloor={floorId}
-        onFloorSelect={(id) => {
-          setFloorId(id);
-          if (selected && selected.poi.floorId !== id) setSelectedId(undefined);
-          // Another floor than the visitor's: the map stops following them.
-          if (id !== userLocation.floorId) setLocationState("off");
-        }}
-      />
-      {/* The SDK's location control (decision 40): icon-only over the map,
-          "Focus" over "On" or "Off" for a moment when the mode changes. */}
+  const levels = (
+    <FloorSelector
+      label="Floor"
+      variant={phone ? "collapsible" : undefined}
+      floors={floors}
+      selectedFloor={floorId}
+      onFloorSelect={(id) => {
+        setFloorId(id);
+        if (selected && selected.poi.floorId !== id) setSelectedId(undefined);
+        // Another floor than the visitor's: the map stops following them.
+        if (id !== userLocation.floorId) setLocationState("off");
+      }}
+    />
+  );
+
+  // Every level and the zoom, down the map's end. Not in the bottom corner:
+  // the side panel ends above the tallest thing there, and this is five
+  // buttons tall. A phone has no room for it over the sheet, so there the
+  // levels are one tile in the bottom end corner; it pinches to zoom.
+  const levelsAndZoom = (
+    <Box className="ex-venue-controls">
+      {levels}
       <MapControlsGroup
-        label="Map controls"
+        label="Zoom"
         onZoomIn={() =>
           setZoom((value) => Math.min(MAX_ZOOM, value + ZOOM_STEP))
         }
         onZoomOut={() =>
           setZoom((value) => Math.max(MIN_ZOOM, value - ZOOM_STEP))
         }
-        onMyLocation={() => {
-          const next = nextLocationState(locationState);
-          setLocationState(next);
-          if (next !== "off") setFloorId(userLocation.floorId);
-        }}
-        locationState={locationState}
-        locationLabel="Focus"
-        locationStateLabel={locationStateLabel(locationState)}
-        locationLabelPlacement="stacked"
-        locationRevealOnChange
       />
     </Box>
   );
 
+  // The SDK's location control (decision 40) in the corner it has while the
+  // visitor browses (decision 236): icon-only over the map, "Focus" over "On"
+  // or "Off" for a moment when the mode changes.
+  const location = (
+    <MapControlsGroup
+      label="Map controls"
+      onMyLocation={() => {
+        const next = nextLocationState(locationState);
+        setLocationState(next);
+        if (next !== "off") setFloorId(userLocation.floorId);
+      }}
+      locationState={locationState}
+      locationLabel="Focus"
+      locationStateLabel={locationStateLabel(locationState)}
+      locationLabelPlacement="stacked"
+      locationRevealOnChange
+    />
+  );
+
   return (
     <Box className="ex-venue">
-      <AdaptiveMapShell
-        mapLabel={`${venueName} map`}
-        map={map}
-        topBar={topBar}
-        controls={controls}
-        panel={panel}
-        panelLabel={selected ? selected.poi.name : "Places"}
-        onLayoutChange={controlsEdge.onLayoutChange}
-      />
+      {/* The map's information, on a phone, where the credits are only there.
+          Its button takes the map's top end, which on a wide map is where the
+          levels and the zoom stand, and the credits are under the logo. */}
+      <MapInfo
+        content={mapInformation}
+        triggerLabel="Map information"
+        available={phone}
+        open={informationOpen}
+        onOpenChange={setInformationOpen}
+      >
+        <AdaptiveMapShell
+          mapLabel={`${venueName} map`}
+          map={map}
+          panelHeader={panelHeader}
+          controls={phone ? undefined : levelsAndZoom}
+          controlsBottomStart={location}
+          controlsBottomEnd={phone ? levels : undefined}
+          bottomControlsPadCamera
+          attribution={<MapAttribution credits={mapCredits} />}
+          onLayoutChange={(layout) =>
+            setPhone(layout.presentation === "bottom")
+          }
+          panel={panel}
+          panelLabel={selected ? selected.poi.name : "Places"}
+        />
+      </MapInfo>
     </Box>
   );
 }

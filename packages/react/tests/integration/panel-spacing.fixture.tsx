@@ -13,6 +13,10 @@ type Config = {
   grip: boolean;
   long: boolean;
   details: boolean;
+  /** The details card's last row: what is there with no actions and no body. */
+  ends?: "location" | "favourite" | "description" | "actions";
+  /** The details card on its own, a bordered card outside any shell. */
+  card?: "inline" | "panel";
   rtl: boolean;
   instance?: string;
   /** The assistant as the panel's content (GAP-121). */
@@ -42,10 +46,42 @@ const assistant = (
     <div style={{ height: 300 }}>Thread</div>
   </AICompanionPanel>
 );
+const details = (
+  presentation: "inline" | "sheet" | "panel",
+  ends: Config["ends"],
+) => (
+  <POIDetailPanel
+    poi={{
+      id: "cafe",
+      name: "Harbour Coffee",
+      ...(ends && { floorId: "G", floorLabel: "Ground floor" }),
+      ...(ends === "description" && { description: "Coffee by the water." }),
+      actions:
+        ends === "actions"
+          ? ["navigate"]
+          : ends === "favourite"
+            ? ["favourite"]
+            : [],
+      media: [],
+    }}
+    actionLabels={{
+      navigate: "Go",
+      favourite: "Favourite",
+      bookmark: "Save",
+      share: "Share",
+      order: "Order",
+    }}
+    onAction={() => {}}
+    onClose={() => {}}
+    presentation={presentation}
+  />
+);
 window.renderPanelSpacing = (config) =>
   root.render(
     <ThemeProvider dir={config.rtl ? "rtl" : "ltr"} defaultTheme="light">
-      {config.standalone ? (
+      {config.card ? (
+        <div style={{ width: 390 }}>{details(config.card, config.ends)}</div>
+      ) : config.standalone ? (
         <div data-standalone style={{ width: 390, height: 500 }}>
           {assistant}
         </div>
@@ -85,24 +121,7 @@ window.renderPanelSpacing = (config) =>
                 renderIcon={() => <span style={{ width: 24, height: 24 }} />}
               />
             ) : config.details ? (
-              <POIDetailPanel
-                poi={{
-                  id: "cafe",
-                  name: "Harbour Coffee",
-                  actions: [],
-                  media: [],
-                }}
-                actionLabels={{
-                  navigate: "Go",
-                  favourite: "Favourite",
-                  bookmark: "Save",
-                  share: "Share",
-                  order: "Order",
-                }}
-                onAction={() => {}}
-                onClose={() => {}}
-                presentation="sheet"
-              />
+              details("sheet", config.ends)
             ) : (
               <div
                 data-spacing-content

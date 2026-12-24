@@ -187,11 +187,7 @@ export const OnTheMap: Story = {
   render: (args) => (
     <div className="relative h-[480px] overflow-hidden rounded-container border bg-muted">
       <MapOverlay position="top-right">
-        <MapControlsGroup
-          onMyLocation={fn()}
-          onZoomIn={fn()}
-          onZoomOut={fn()}
-        />
+        <MapControlsGroup onZoomIn={fn()} onZoomOut={fn()} />
       </MapOverlay>
       <MapOverlay position="bottom-center">
         <MapStatusPill {...args} />

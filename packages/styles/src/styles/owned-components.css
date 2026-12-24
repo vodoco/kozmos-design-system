@@ -943,6 +943,30 @@
           var(--semantics-motion-easing-standard);
     }
   }
+  /* The status and the controls are drawn over the credits, which never move
+     (decision 296). A keyboard still reaches a link in them, so while its
+     focus is there the status moves off, and the credits come in front of a
+     control that covers them, whose presses only the links themselves take:
+     focus is never on a link nobody can see (WCAG 2.4.11). Skipping the link
+     instead would keep the credits from a keyboard for as long as a status
+     shows, and drop the focus of one already there. */
+  .kozmos-map-footer[data-kozmos-attribution]:has(:focus-visible)
+    ~ .kozmos-map-footer[data-kozmos-map-status] {
+    transform: translateY(calc(-1 * var(--kozmos-map-status-clear, 0px)));
+  }
+  .kozmos-map-footer[data-kozmos-attribution]:has(:focus-visible):not(
+      [hidden]
+    ) {
+    z-index: 43;
+  }
+  /* Their row spans the map, so a press beside what it draws is the map's. */
+  .kozmos-map-footer[data-kozmos-attribution] {
+    pointer-events: none;
+  }
+  .kozmos-map-footer[data-kozmos-attribution]:not(:has(:focus-visible)) > * > *,
+  .kozmos-map-footer[data-kozmos-attribution] a {
+    pointer-events: auto;
+  }
   .kozmos-map-sheet-handle {
     display: flex;
     flex: none;
@@ -962,8 +986,8 @@
      where the content's first control may start, 4 under the row (below),
      and so begins 24 above the sheet, over the map: the shell keeps 16 of
      map clear there, and what may stand in the next 8, at the middle of the
-     map, is its status, which takes no press. The credits can, over a sheet
-     with nothing beside them, and their links come first. The sheet lets
+     map, is the credits, whose links come first, and the controls and the
+     status, which are over both (decision 296). The sheet lets
      what it holds past its edge for it: its content is a scroller with an
      edge of its own, square, that starts 16 down corners of radius 20, so
      what can show past their curve is under half a pixel wide. */
@@ -984,6 +1008,13 @@
     }
     .kozmos-map-footer[data-kozmos-attribution]:has(a[href]) {
       z-index: 41;
+    }
+    :is(.kozmos-map-shell-room, .kozmos-map-footer):has(
+        ~ .kozmos-map-footer[data-kozmos-attribution] a[href]
+      ),
+    /* :not() outranks the box's own layer class, as :has() does above. */
+    .kozmos-map-footer[data-kozmos-map-status]:not([hidden]) {
+      z-index: 42;
     }
   }
   /* A focus ring on a surface is theme 600, as every other ring (decision

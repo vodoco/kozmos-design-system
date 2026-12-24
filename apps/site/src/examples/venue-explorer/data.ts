@@ -2,7 +2,12 @@
  * An invented shopping centre: its floors, the categories Kozmos can draw an
  * icon for, and its places. Positions are percentages of the illustrative map.
  */
-import type { CategoryTint, IconProps } from "@kozmos-ds/react";
+import type {
+  CategoryTint,
+  IconProps,
+  MapAttributionCredit,
+  MapInfoContent,
+} from "@kozmos-ds/react";
 import type {
   FloorPresentation,
   POIDetailsPresentation,
@@ -32,6 +37,39 @@ export function tint(name: TintName): CategoryTint {
 }
 
 export const venueName = "Riverside Centre";
+
+/**
+ * The map's credits: under its logo beside a panel, and in the map's
+ * information everywhere. A phone's map draws the logo alone (decision 296).
+ */
+export const mapCredits: readonly MapAttributionCredit[] = [
+  { id: "owner", label: "© Pointr 2026" },
+  {
+    id: "outdoor",
+    label: "© MapTiler © OpenStreetMap contributors",
+    href: "https://www.openstreetmap.org/copyright",
+  },
+];
+
+/** What the map's information button opens. */
+export const mapInformation: MapInfoContent = {
+  title: "About this map",
+  introduction: `Find the shops and services of ${venueName}, floor by floor.`,
+  faqs: [
+    {
+      id: "search",
+      question: "How do I find a place?",
+      answer: "Search by name, or pick one from the list or the map.",
+    },
+    {
+      id: "floors",
+      question: "How do I change floors?",
+      answer: "Open the floor selector and choose a level.",
+    },
+  ],
+  credits: mapCredits,
+  versions: [{ id: "map", label: "Example map", value: "Drawn by hand" }],
+};
 
 export const floors: readonly FloorPresentation[] = [
   { id: "2", label: "Second floor", shortLabel: "2" },

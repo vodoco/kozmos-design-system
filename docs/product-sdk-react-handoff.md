@@ -156,7 +156,9 @@ that draws a status anywhere else.
 <AdaptiveMapShell
   style={{ height: "100dvh" }}
   collisionInsets={hostMinimumInsets}
-  controls={
+  controlsBottomStart={
+    // The location control while the visitor browses; with onStepFreeChange,
+    // step-free alone in its place while they navigate (decision 236).
     <MapControlsGroup
       locationLabel={copy.focus}
       locationPresentation="labelled"

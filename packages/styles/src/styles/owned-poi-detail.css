@@ -193,6 +193,24 @@
     margin: 0;
     padding: 0.75rem 1rem 0;
   }
+  /* A card with no actions, facts or body ends at its level line or its
+     description, and those pad nothing under them: they stood on the card's
+     edge, and on the panel's in the map shell (GAP-546). The last row drawn
+     leaves the 16 the others end with. A quick action's empty live regions
+     follow it and draw nothing, so it is not always the last child. */
+  :is(.kozmos-poi-location:not(:empty), .kozmos-poi-intro):not(
+    :has(
+      ~ :is(
+        .kozmos-poi-intro,
+        .kozmos-poi-actions,
+        .kozmos-poi-summary,
+        .kozmos-poi-body:not(:empty)
+      ),
+      ~ * > .kozmos-poi-action-message
+    )
+  ) {
+    padding-bottom: 1rem;
+  }
   .kozmos-poi-actions {
     display: flex;
     flex-wrap: nowrap;
