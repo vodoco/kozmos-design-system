@@ -141,7 +141,7 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   `KozmosProgressTrack` is 6 tall, was 10, and draws its fill inside its own box, not over what is beside it.
 - **A `KozmosButton`'s words are centred when they wrap, a `KozmosToggleButton`'s icon is 16, and a `KozmosLabel`'s star
   is 4 after its word, on its line,** as React's.
-- **A `KozmosAvatar` with no picture has React's fill and ink,** background/200 under the default ink, where its
+- **A `KozmosAvatar` with no picture has Figma's fill and ink,** background/200 under the default ink, where its
   initials were grey on a paler grey.
 - **The fields' insides are React's.** `KozmosTextarea`'s words start 12 in, as every field's, and were 16;
   `KozmosSearchBar`'s clear button stands inside its end, and its words before it; `KozmosOTPInput`'s next cell is

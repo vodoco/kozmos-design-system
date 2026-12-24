@@ -63,7 +63,7 @@ class KozmosSmallPartLooksTest {
         assertEquals("from the name to its star", 4f, required.boxOf(required.node("*")).left - required.boxOf(required.node("Email")).right, 0.5f)
     }
 
-    /** The initials are the page's ink on background/200, as React's: they were grey on a darker grey. */
+    /** The initials are the page's ink on background/200, as Figma's: they were grey on a darker grey. */
     @Test fun anAvatarsInitialsAreInkOnTheMutedFill() {
         for (dark in listOf(false, true)) {
             var fill = 0
