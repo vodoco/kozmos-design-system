@@ -32,6 +32,9 @@ export function emptyStateClasses(compact: boolean, toned: boolean) {
   ];
 }
 
+// A piece's margin is the room to the next one, so the last has none: the
+// room under it is the box's own, as over the first.
+
 /** The icon's disc. */
 export function emptyStateIconClasses(compact: boolean, toned: boolean) {
   return [
@@ -47,7 +50,7 @@ export function emptyStateIconClasses(compact: boolean, toned: boolean) {
 /** The title's classes, on Text's. */
 export function emptyStateTitleClasses(compact: boolean, toned: boolean) {
   return [
-    "mb-1 text-foreground",
+    "mb-1 last:mb-0 text-foreground",
     compact && "mb-0.5",
     toned && "text-[var(--kz-emotion-on-surface)]",
   ];
@@ -56,7 +59,7 @@ export function emptyStateTitleClasses(compact: boolean, toned: boolean) {
 /** The description's classes, on Text's. */
 export function emptyStateDescriptionClasses(compact: boolean, toned: boolean) {
   return [
-    "mb-4 text-muted-foreground max-w-[280px]",
+    "mb-4 last:mb-0 text-muted-foreground max-w-[280px]",
     compact && "mb-0",
     toned && "text-[var(--kz-emotion-on-surface)]",
   ];
@@ -69,7 +72,7 @@ export function emptyStateListClasses(
   hasDescription: boolean,
 ) {
   return [
-    "kozmos-empty-state-list mb-4 w-full max-w-[280px] text-start text-sm text-muted-foreground",
+    "kozmos-empty-state-list mb-4 last:mb-0 w-full max-w-[280px] text-start text-sm text-muted-foreground",
     !hasDescription && "mt-3",
     compact && (hasDescription ? "mb-0 mt-2" : "mb-0 mt-1.5"),
     toned && "text-[var(--kz-emotion-on-surface)]",
@@ -82,7 +85,7 @@ export function emptyStateProgressClasses(
   hasDescription: boolean,
 ) {
   return [
-    "mb-4 w-full max-w-[280px] text-start",
+    "mb-4 last:mb-0 w-full max-w-[280px] text-start",
     !hasDescription && "mt-3",
     compact && (hasDescription ? "mb-0 mt-2" : "mb-0 mt-1.5"),
   ];
