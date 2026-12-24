@@ -69,4 +69,6 @@ Generated sources ship under `dist/ios` and `dist/android`. The Kozmos iOS and A
 
 ## Licence
 
-MIT
+PolyForm Shield 1.0.0: use, change and share it, in paid products too, except to provide a product that competes with
+Kozmos or with a product its licensor, or the licensor's affiliates, provide using it. `LICENSE` has the terms, and they
+are what counts.
