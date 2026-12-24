@@ -37,7 +37,7 @@ final class KozmosRoutesLookTests: XCTestCase {
 
     /// The notice is one line and 8 above and below it, 12 in.
     @MainActor func testTheRoutePreviewsNoticeIsEightByTwelve() async throws {
-        let words = Text("Lift out of order").font(KozmosTypography.subheadline)
+        let words = Text("Lift out of order").kozmosFont(.small)
         let slot = KozmosRoutePreviewAlertSlot(content: Text("Lift out of order"))
         XCTAssertEqual(height(slot), height(words) + 16, accuracy: 0.5)
         let drawn = try await draw(slot)

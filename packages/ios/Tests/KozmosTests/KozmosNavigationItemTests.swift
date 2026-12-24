@@ -74,14 +74,14 @@ final class KozmosNavigationItemTests: XCTestCase {
     }
 
     /// 16pt above the icon, 6pt from the icon to the label and 16pt below it,
-    /// 8pt at either side: one line of caption2 makes the item 62pt taller
+    /// 8pt at either side: one line, 11 on 14, makes the item 62pt taller
     /// than its label, and a second line adds 14.
     @MainActor func testARailItemIsPadded16By8AndGrowsWithItsLabel() throws {
-        let line = laidOut(Text("Home").font(KozmosTypography.caption2)).height
+        let line = laidOut(Text("Home").kozmosFont(.tiny)).height
         let one = laidOut(item("Home"), in: rail).height
         XCTAssertEqual(one, 16 + 24 + 6 + line + 16, accuracy: 0.5, "a one-line item")
         #if os(iOS)
-        // The 14pt line is iOS's caption2 at 11pt; a Mac's is 10pt.
+        // A Mac's text styles have other sizes, and so other lines.
         let two = laidOut(item("Accessible routes"), in: rail).height
         XCTAssertEqual(two - one, 14, accuracy: 0.5, "a two-line item is \(two), a one-line one \(one)")
         #endif

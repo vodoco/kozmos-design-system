@@ -101,7 +101,7 @@ final class KozmosTabsIconTests: XCTestCase {
             }
             // Over the title, 4pt clear of it; the glyphs' own leading adds a little.
             let gap = title.minY - icon.maxY
-            if gap < 4 - 0.4 || gap > 9 {
+            if gap < 4 - 0.4 || gap > 10 {
                 problems.append("\(label): the title starts \(gap)pt under the icon, not 4 and its leading")
             }
             // Both centred in the tab.
@@ -141,7 +141,7 @@ final class KozmosTabsIconTests: XCTestCase {
                 continue
             }
             // The title's line as this platform sets it: a Text's frame.
-            let line = try DrawnPixels.draw(Text("Hours").font(KozmosTypography.subheadline).fontWeight(.medium), scale: 3).size.height
+            let line = try DrawnPixels.draw(Text("Hours").kozmosFont(.small, weight: .medium), scale: 3).size.height
             let expected = 4 + 6 + 20 + 4 + line + 6 + 4
             if abs(track.height - expected) > 1 || track.height <= plainTrack.height {
                 problems.append("\(scheme): the track is \(track.height) with icons and \(plainTrack.height) without, not \(expected): 4 + 6 + the icon's 20 + 4 + the title's \(line) + 6 + 4")

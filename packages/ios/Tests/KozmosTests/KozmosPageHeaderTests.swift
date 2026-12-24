@@ -46,7 +46,7 @@ final class KozmosPageHeaderTests: XCTestCase {
 
         let header = try draw(KozmosPageHeader("Settings", tone: .default)).size.height
         let title = try DrawnPixels.draw(
-            Text("Settings").font(.system(size: 24, weight: .bold)).fixedSize(), scale: 1).size.height
+            Text("Settings").kozmosFont(.heading3, weight: .bold).fixedSize(), scale: 1).size.height
         XCTAssertEqual(header, 32 + title + 24, accuracy: 0.5, "the header is not 32 + the title + 24")
     }
 
@@ -72,7 +72,8 @@ final class KozmosPageHeaderTests: XCTestCase {
         let explicitMd = try draw(KozmosPageHeader("Home", size: .md)).size.height
         let lg = try draw(KozmosPageHeader("Home", size: .lg)).size.height
         XCTAssertEqual(md, explicitMd, accuracy: 0.5, "unset is not md")
-        XCTAssertGreaterThan(lg, md + 4, "lg's 30 is not taller than md's 24 (\(lg), \(md))")
+        // 30 on 36 and 24 on 32, Heading 2's and Heading 3's.
+        XCTAssertEqual(lg - md, 36 - 32, accuracy: 0.5, "lg's title is not Heading 2's over md's Heading 3 (\(lg), \(md))")
     }
 
     /// The actions sit at the trailing end, the container's side from the
@@ -183,7 +184,7 @@ final class KozmosPageHeaderTests: XCTestCase {
         let info = try XCTUnwrap(drawn.boundingBox { r, g, b, a in a > 200 && r > 200 && g < 60 && b < 60 }, "no info drawn")
         let side = KozmosContainerInset.padding(.window, width: Self.width)
         let title = try DrawnPixels.draw(
-            Text("Settings").font(.system(size: 24, weight: .bold)).fixedSize(), scale: 1).size
+            Text("Settings").kozmosFont(.heading3, weight: .bold).fixedSize(), scale: 1).size
         XCTAssertEqual(info.minX, side + title.width + 8, accuracy: 1)
         XCTAssertGreaterThan(info.midY, 32)
         XCTAssertLessThan(info.midY, 32 + title.height)
