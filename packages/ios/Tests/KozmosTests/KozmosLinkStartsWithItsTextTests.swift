@@ -6,8 +6,8 @@ import SwiftUI
 /// place card's Read more, which was also black and small where the web's is
 /// the theme's ink, and a tour step's dismiss, which stood its padding in.
 ///
-/// These run in `swift test` on a Mac as well as on a simulator. The words over each link begin and end with
-/// the link's own letters, so both edges can be compared.
+/// The words over each link begin and end with the link's own letters, so
+/// both edges can be compared.
 final class KozmosLinkStartsWithItsTextTests: XCTestCase {
     private let directions: [LayoutDirection] = [.leftToRight, .rightToLeft]
 
@@ -33,9 +33,10 @@ final class KozmosLinkStartsWithItsTextTests: XCTestCase {
         }
     }
 
-    /// Where the title's and the dismiss link's ink are. On a simulator the
-    /// step is drawn in a window: it moves VoiceOver's focus, and a view that
-    /// does is blank there without one.
+    #if os(iOS)
+    /// Where the title's and the dismiss link's ink are. The step is drawn in
+    /// a window, on a simulator: its title takes VoiceOver's focus, and an
+    /// ImageRenderer draws a view that does blank, on iOS and on macOS 26.
     @MainActor private func step(_ direction: LayoutDirection, _ ink: (r: UInt8, g: UInt8, b: UInt8, a: UInt8)) async throws
         -> (words: CGRect?, link: CGRect?) {
         // No Back or Next, so the link is the only thing under the words.
@@ -43,15 +44,10 @@ final class KozmosLinkStartsWithItsTextTests: XCTestCase {
             .frame(width: 340).background(Color.white)
             .environment(\.colorScheme, .light).environment(\.layoutDirection, direction)
         let isLink = DrawnPixels.matches(ink, tolerance: 24)
-        #if os(iOS)
         let size = CGSize(width: 340, height: 240)
         let drawn = try await RenderedPixels.render(view, size: size)
         let all = CGRect(origin: .zero, size: size)
         return (drawn.boundingBox(in: all, where: { Self.dark($0, $1, $2, 255) }), drawn.boundingBox(in: all, where: { isLink($0, $1, $2, 255) }))
-        #else
-        let drawn = try DrawnPixels.draw(view, scale: 3)
-        return (drawn.boundingBox(where: Self.dark), drawn.boundingBox(where: isLink))
-        #endif
     }
 
     @MainActor func testATourStepsDismissStartsWithItsWords() async throws {
@@ -64,6 +60,7 @@ final class KozmosLinkStartsWithItsTextTests: XCTestCase {
             XCTAssertEqual(start(link, direction), start(words, direction), accuracy: 1, "\(direction): the dismiss does not start with the title")
         }
     }
+    #endif
 
     /// Its padding gone, a short label keeps a target of 44 by 44; on its own
     /// a link button keeps its padding, which is right beside other buttons.
