@@ -87,12 +87,9 @@ public struct KozmosSearchBar<Trailing: View>: View {
 
     private var field_row: some View {
         HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
-            Image(systemName: "magnifyingglass")
-                .font(.system(size: 16, weight: .medium))
+            // Decoration: the field says what it is.
+            KozmosPartMark("search-md", size: 18)
                 .foregroundColor(KozmosColors.primitivesColorsForeground400)
-                // Decoration: the field says what it is. Left audible, the
-                // symbol read "Search" before it.
-                .accessibilityHidden(true)
             
             field
                 .onSubmit {

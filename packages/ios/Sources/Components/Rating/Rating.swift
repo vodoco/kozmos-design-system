@@ -144,6 +144,13 @@ public struct KozmosRating: View {
         .accessibilityLabel(accessibilityText)
     }
 
+    /// A star, given or not: one outline, its inside filled as well when it
+    /// is given, as React's is.
+    private func star(filled: Bool) -> some View {
+        KozmosPartMark(part: "Star01", size: 24, growsWith: .title2, filled: filled)
+            .foregroundColor(filled ? KozmosColors.semanticsDataYellow : KozmosColors.primitivesColorsForeground400)
+    }
+
     @ViewBuilder private func face(_ item: Int) -> some View {
         switch variant {
         case .stars where isHalf(item):
@@ -151,26 +158,15 @@ public struct KozmosRating: View {
             // half: an HStack lays out in the writing direction, so the mask
             // keeps the left half left to right and the right half right to
             // left. Same glyphs, size and colours as a full and an empty star.
-            Image(systemName: "star")
-                .foregroundColor(KozmosColors.primitivesColorsForeground400)
-                .font(KozmosTypography.title2)
+            star(filled: false)
                 .overlay(
-                    Image(systemName: "star.fill")
-                        .foregroundColor(KozmosColors.semanticsDataYellow)
-                        .font(KozmosTypography.title2)
+                    star(filled: true)
                         .mask(HStack(spacing: 0) { Rectangle(); Color.clear })
                 )
         case .stars:
-            Image(systemName: filled(item) ? "star.fill" : "star")
-                .foregroundColor(
-                    filled(item)
-                        ? KozmosColors.semanticsDataYellow
-                        : KozmosColors.primitivesColorsForeground400
-                )
-                .font(KozmosTypography.title2)
+            star(filled: filled(item))
         case .thumbs:
-            Image(systemName: item == 1 ? "hand.thumbsdown" : "hand.thumbsup")
-                .font(KozmosTypography.title3)
+            KozmosPartMark(part: item == 1 ? "ThumbsDown" : "ThumbsUp", size: 20, growsWith: .title3, upTo: 24)
                 .foregroundColor(
                     filled(item)
                         ? KozmosColors.primitivesColorsTheme600

@@ -270,10 +270,8 @@ public struct KozmosSelectField: View {
                 // A ghost is as wide as its value and chevron; the field
                 // takes the row.
                 .frame(maxWidth: variant == .ghost ? nil : .infinity, alignment: .leading)
-            Image(systemName: "chevron.down")
-                .font(.footnote.weight(.semibold))
+            KozmosPartMark("chevron-down", size: 16, growsWith: .footnote, upTo: KozmosPartMark.boxLimit)
                 .foregroundColor(placeholderColor)
-                .accessibilityHidden(true)
         }
         .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing150)
         .frame(height: 44)

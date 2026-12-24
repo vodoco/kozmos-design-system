@@ -109,7 +109,7 @@ public struct KozmosSplitButton: View {
             Menu {
                 menuRows
             } label: {
-                Image(systemName: "chevron.down")
+                KozmosPartMark("chevron-down", size: 16, growsWith: .body)
                     .padding()
                     .background(fill(isPressed: false, isFocused: false))
                     .foregroundColor(ink(isPressed: false, isFocused: false))
@@ -118,7 +118,6 @@ public struct KozmosSplitButton: View {
             // button inside it, 24 tall with its own chevron.
             .kozmosMenuTriggerStyle(hoverShape: menuShape)
             .clipShape(menuShape)
-            // The chevron's own name was all VoiceOver had for it.
             .accessibilityLabel(Text(verbatim: menuLabel))
         }
     }

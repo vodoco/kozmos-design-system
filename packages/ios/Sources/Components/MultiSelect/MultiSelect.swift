@@ -169,8 +169,7 @@ public struct KozmosMultiSelect: View {
                     }
 
                     Button(action: toggleOpen) {
-                        Image(systemName: "chevron.down")
-                            .font(.subheadline.weight(.semibold))
+                        KozmosPartMark("chevron-down", size: 16, growsWith: .subheadline)
                             .rotationEffect(.degrees(isOpen ? 180 : 0))
                             .frame(minWidth: 44, minHeight: 44)
                             .contentShape(Rectangle())

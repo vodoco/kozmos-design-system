@@ -662,9 +662,7 @@ public struct KozmosPOIResultCard: View {
                 Text(numberText).font(KozmosTypography.caption2).monospacedDigit().fixedSize()
             }
             if tab == .featured {
-                Image(systemName: "star.fill")
-                    .font(KozmosTypography.caption2)
-                    .accessibilityHidden(true)
+                KozmosPartMark(part: "Star01", size: 10, growsWith: .caption2, filled: true)
             }
             Text(words)
                 .font(KozmosTypography.caption2)

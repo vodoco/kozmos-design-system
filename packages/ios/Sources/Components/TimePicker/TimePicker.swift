@@ -321,10 +321,9 @@ struct KozmosTimeRows: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if chosen {
                     // An icon on the row: theme 600 (decision 59), as Listbox's.
-                    Image(systemName: "checkmark")
-                        .font(.subheadline.weight(.semibold))
+                    KozmosPartMark("check", size: 16, growsWith: .subheadline)
                         .foregroundColor(KozmosColors.primitivesColorsTheme600)
-                        .frame(width: 20, height: 20)
+                        .frame(minWidth: 20, minHeight: 20)
                 }
             }
             .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing150)

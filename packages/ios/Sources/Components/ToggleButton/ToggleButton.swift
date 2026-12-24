@@ -87,7 +87,7 @@ public struct KozmosToggleButton: View {
         }) {
             HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
                 if let iconName = iconName {
-                    Image(systemName: iconName)
+                    KozmosGivenMark(iconName, size: 16, growsWith: textStyle)
                 }
                 Text(label)
             }
@@ -140,7 +140,7 @@ public struct KozmosToggleButton: View {
             HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
                 KozmosMixedDash(color: KozmosInk.default)
                 if let iconName = iconName {
-                    Image(systemName: iconName)
+                    KozmosGivenMark(iconName, size: 16, growsWith: textStyle)
                 }
                 Text(label)
             }
@@ -162,6 +162,15 @@ public struct KozmosToggleButton: View {
         // Never selected: said as "Multiple values", its value.
         .accessibilityValue(Text(mixedLabel))
         .kozmosResetFocus($toggleFocused, offered: onResetMixed != nil)
+    }
+
+    /// The words' text style, which the mark grows with.
+    private var textStyle: Font.TextStyle {
+        switch size {
+        case .sm: return .caption
+        case .lg: return .headline
+        default: return .subheadline
+        }
     }
 
     /// The mixed edge's dashes and gaps, 3 and 3, as a 1px CSS dashed border

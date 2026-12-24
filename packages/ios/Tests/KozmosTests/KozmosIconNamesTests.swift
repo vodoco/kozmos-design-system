@@ -207,7 +207,7 @@ final class KozmosIconNamesTests: XCTestCase {
                                  "\(exportName)'s path data does not parse")
         let fitted = path.applying(CGAffineTransform(translationX: -viewBox[0], y: -viewBox[1])
             .concatenating(CGAffineTransform(scaleX: 24 / viewBox[2], y: 24 / viewBox[3])))
-        return KozmosPointrGlyph(runs: [], canonicalPath: fitted, isFilled: true)
+        return KozmosPointrGlyph(canonicalPath: fitted, isFilled: true)
     }
 
     /// The path data `@kozmos-ds/icons` draws an export with, read from
@@ -349,7 +349,7 @@ final class KozmosIconNamesTests: XCTestCase {
         let walkingPath = try XCTUnwrap(KozmosPointrGlyph.outline(walkingData)?.canonicalPath)
         let fitted = walkingPath.applying(CGAffineTransform(translationX: -viewBox[0], y: -viewBox[1])
             .concatenating(CGAffineTransform(scaleX: 24 / viewBox[2], y: 24 / viewBox[3])))
-        let walking = KozmosPointrGlyph(runs: [], canonicalPath: fitted, isFilled: true)
+        let walking = KozmosPointrGlyph(canonicalPath: fitted, isFilled: true)
 
         // The figure's own viewBox squares its bounding box so that its longer
         // side spans 20 of 24, the live area (owned/icons.ts): measured, not

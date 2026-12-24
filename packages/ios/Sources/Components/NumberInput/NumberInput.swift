@@ -95,7 +95,7 @@ public struct KozmosNumberInput: View {
 
             HStack(spacing: 0) {
                 if showSteppers {
-                    stepButton(systemName: "minus", accessibilityLabel: "Decrease value") {
+                    stepButton("minus", accessibilityLabel: "Decrease value") {
                         applyStep(-step)
                     }
                 }
@@ -183,7 +183,7 @@ public struct KozmosNumberInput: View {
                 .font(KozmosTypography.subheadline)
 
                 if showSteppers {
-                    stepButton(systemName: "plus", accessibilityLabel: "Increase value") {
+                    stepButton("plus", accessibilityLabel: "Increase value") {
                         applyStep(step)
                     }
                 }
@@ -206,13 +206,12 @@ public struct KozmosNumberInput: View {
     }
 
     private func stepButton(
-        systemName: String,
+        _ mark: String,
         accessibilityLabel: String,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            Image(systemName: systemName)
-                .font(.subheadline.weight(.semibold))
+            KozmosPartMark(mark, size: 16, growsWith: .subheadline, upTo: KozmosPartMark.boxLimit)
                 .frame(width: 44, height: 44)
         }
         .kozmosBorderlessButtonStyle()

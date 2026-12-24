@@ -203,8 +203,7 @@ public struct KozmosListItemStatus: View {
             switch status {
             case .done:
                 Circle().fill(KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle)
-                Image(systemName: "checkmark")
-                    .font(.system(size: 10, weight: .bold))
+                KozmosPartMark("check", size: 12)
                     .foregroundColor(KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle)
             case .inProgress:
                 Circle().strokeBorder(KozmosColors.primitivesColorsTheme600, lineWidth: 2)

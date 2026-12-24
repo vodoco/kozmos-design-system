@@ -170,7 +170,7 @@ public struct KozmosAICompanionPanel<Banner: View, Content: View>: View {
                 .accessibilityFocused($titleFocused)
             if onClose != nil {
                 // The details card's close, outline, x-close at 20 (decision 73).
-                POIDetailActionButton(label: closeLabel, systemImage: nil, iconName: "x-close", iconSize: .md,
+                POIDetailActionButton(label: closeLabel, iconName: "x-close", iconSize: .md,
                                       iconOnly: true, action: close)
                     .accessibilityIdentifier("ai-companion-close")
             }

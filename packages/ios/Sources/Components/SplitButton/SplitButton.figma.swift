@@ -17,7 +17,7 @@ struct KozmosSplitButtonConnect: FigmaConnect {
             label: self.label,
             mainAction: {},
             items: [
-                .action("Publish to staging", icon: Image(systemName: "arrow.down.to.line"), action: {}),
+                .action("Publish to staging", icon: KozmosIcon.image("download-01"), action: {}),
                 .separator,
                 .action("Publish to production", disabled: true, action: {})
             ]

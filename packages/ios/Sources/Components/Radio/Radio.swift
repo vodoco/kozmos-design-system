@@ -305,8 +305,7 @@ public struct KozmosRadioGroupItem<Media: View>: View {
         ZStack {
             Circle()
                 .fill(badgeColor)
-            Image(systemName: "checkmark")
-                .font(.system(size: 10, weight: .bold))
+            KozmosPartMark("check", size: 14)
                 .foregroundColor(disabled ? KozmosColors.primitivesColorsBackground0 : KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle)
         }
         .frame(width: 20, height: 20)

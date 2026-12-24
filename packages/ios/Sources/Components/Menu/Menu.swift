@@ -118,7 +118,7 @@ struct KozmosMenuRows: View {
 
     @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.displayScale) private var displayScale
-    /// The new-tab icon's side: the body text's size, as a link's icon is.
+    /// A mark's side: the body text's size, as a link's icon is.
     @ScaledMetric(relativeTo: .body) private var iconSide: CGFloat = 17
 
     var body: some View {
@@ -143,7 +143,7 @@ struct KozmosMenuRows: View {
                 onItemSelect(item)
             } label: {
                 if item.external {
-                    Label { title(item) } icon: { newTabIcon }
+                    Label { title(item) } icon: { image(KozmosLink.newTabGlyph, mirrored: isRightToLeft) }
                 } else {
                     title(item)
                 }
@@ -152,13 +152,13 @@ struct KozmosMenuRows: View {
             Button {
                 onItemSelect(item)
             } label: {
-                Label(item.text, systemImage: item.isChecked ? "checkmark" : "square")
+                marked(item.text, item.isChecked ? KozmosIcon.glyph(for: "check") : nil)
             }
         case .radio:
             Button {
                 onItemSelect(item)
             } label: {
-                Label(item.text, systemImage: item.isSelected ? "largecircle.fill.circle" : "circle")
+                marked(item.text, item.isSelected ? Self.chosenGlyph : nil)
             }
         case .submenu:
             if item.submenuItems.isEmpty {
@@ -166,7 +166,7 @@ struct KozmosMenuRows: View {
                     Button {
                         onItemSelect(item)
                     } label: {
-                        Label { Text(item.text) } icon: { newTabIcon }
+                        Label { Text(item.text) } icon: { image(KozmosLink.newTabGlyph, mirrored: isRightToLeft) }
                     }
                 } else {
                     Button(item.text) {
@@ -205,11 +205,35 @@ struct KozmosMenuRows: View {
         }
     }
 
-    /// Pointr's new-tab icon as an image, the one thing besides text a
-    /// system menu row draws: a template the menu tints as its words,
-    /// pointing to the row's end (mirrored right to left).
-    var newTabIcon: Image {
-        KozmosNewTabImage.image(side: iconSide, scale: displayScale, mirrored: layoutDirection == .rightToLeft)
+    /// A row and its mark: `check` for an item that is on, a dot for the one
+    /// chosen of several, as the web's menu draws them, and none for an item
+    /// that is off, where the menu drew SF Symbols' empty square and ring.
+    @ViewBuilder
+    private func marked(_ text: String, _ glyph: KozmosPointrGlyph?) -> some View {
+        if let glyph {
+            Label { Text(text) } icon: { image(glyph) }
+        } else {
+            Text(text)
+        }
+    }
+
+    /// The dot beside the item chosen of several: the web's `Circle` at 8 in
+    /// its 16 box, filled as well as stroked.
+    static let chosenGlyph: KozmosPointrGlyph? = KozmosPointrGlyph.part("Circle").map { circle in
+        var dot = circle.canonicalPath
+        dot.addPath(dot.strokedPath(StrokeStyle(lineWidth: 2)))
+        let half = CGAffineTransform(translationX: -12, y: -12)
+            .concatenating(CGAffineTransform(scaleX: 0.5, y: 0.5))
+            .concatenating(CGAffineTransform(translationX: 12, y: 12))
+        return KozmosPointrGlyph(canonicalPath: dot.applying(half), isFilled: true)
+    }
+
+    private var isRightToLeft: Bool { layoutDirection == .rightToLeft }
+
+    /// A glyph as an image, the one thing besides text a system menu's row
+    /// draws: a template the menu tints as its words.
+    private func image(_ glyph: KozmosPointrGlyph, mirrored: Bool = false) -> Image? {
+        KozmosGlyphImage.image(glyph, side: iconSide, scale: displayScale, mirrored: mirrored)
     }
 }
 
@@ -223,46 +247,5 @@ private struct KozmosMenuExternalHint: ViewModifier {
         } else {
             content
         }
-    }
-}
-
-/// `KozmosLink.newTabGlyph`, Pointr's `link-external-01`, drawn into a
-/// bitmap: a system menu (UIMenu, NSMenu) draws a row's text and image and
-/// nothing else, so a shape there is dropped. Stroked 2 on its 24 grid, as
-/// the link's icon is, and a template, so the menu tints it as its text.
-enum KozmosNewTabImage {
-    static func cgImage(side: CGFloat, scale: CGFloat, mirrored: Bool) -> CGImage? {
-        let pixels = max(1, Int((side * scale).rounded(.up)))
-        guard let context = CGContext(
-            data: nil, width: pixels, height: pixels, bitsPerComponent: 8, bytesPerRow: 0,
-            space: CGColorSpaceCreateDeviceRGB(),
-            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-        ) else { return nil }
-        // Core Graphics counts up from the bottom; the glyph counts down.
-        context.translateBy(x: 0, y: CGFloat(pixels))
-        context.scaleBy(x: scale, y: -scale)
-        if mirrored {
-            context.translateBy(x: side, y: 0)
-            context.scaleBy(x: -1, y: 1)
-        }
-        let outline = KozmosLink.newTabGlyph
-            .path(in: CGRect(x: 0, y: 0, width: side, height: side))
-            .strokedPath(KozmosPointrGlyph.style(size: side))
-        context.addPath(outline.cgPath)
-        context.setFillColor(CGColor(red: 0, green: 0, blue: 0, alpha: 1))
-        context.fillPath()
-        return context.makeImage()
-    }
-
-    static func image(side: CGFloat, scale: CGFloat, mirrored: Bool) -> Image {
-        guard let drawn = cgImage(side: side, scale: max(scale, 1), mirrored: mirrored) else {
-            return Image(systemName: "arrow.up.forward.square")
-        }
-        #if canImport(UIKit)
-        return Image(uiImage: UIImage(cgImage: drawn, scale: max(scale, 1), orientation: .up)
-            .withRenderingMode(.alwaysTemplate))
-        #else
-        return Image(decorative: drawn, scale: max(scale, 1)).renderingMode(.template)
-        #endif
     }
 }

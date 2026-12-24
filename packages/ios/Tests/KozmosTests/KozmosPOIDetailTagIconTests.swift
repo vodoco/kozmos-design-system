@@ -104,9 +104,8 @@ final class KozmosPOIDetailTagIconTests: XCTestCase {
         XCTAssertTrue(faults.isEmpty, "\(faults.count) of \(Self.pointrOutlines.count * Self.appearances.count) tags do not draw KozmosIcon's artwork:\n" + faults.joined(separator: "\n"))
     }
 
-    /// The rest of the artwork `KozmosIcon` draws itself rather than through
-    /// SF Symbols draws in a tag too: bluetooth-off, Go's navigation pointer
-    /// (an SF Symbol's `location.north` before) and the 23 wayfinding glyphs.
+    /// bluetooth-off, Go's navigation pointer and the 23 wayfinding glyphs
+    /// draw in a tag too.
     @MainActor func testATagDrawsEveryOtherPointrArtworkKozmosIconDraws() throws {
         let wayfinding = try KozmosIconTests.wayfindingGlyphs().map { KozmosIconTests.iconName($0.name) }
         XCTAssertGreaterThanOrEqual(wayfinding.count, 23, "\(wayfinding.count) wayfinding glyphs were read")
@@ -122,29 +121,22 @@ final class KozmosPOIDetailTagIconTests: XCTestCase {
         XCTAssertTrue(faults.isEmpty, "\(faults.count) of \(names.count * Self.appearances.count) tags do not draw KozmosIcon's artwork:\n" + faults.joined(separator: "\n"))
     }
 
-    /// A name SF Symbols has a symbol for draws exactly as it did when the
-    /// tag drew the symbol itself: the same size, weight, colour and place.
-    /// Every such name in the web registry, and every alias for one, wifi
-    /// among them, in light and dark and in both directions.
-    @MainActor func testATagDrawsAnSFSymbolNameExactlyAsBefore() throws {
-        let names = try KozmosIconNamesTests.webRegistryNames()
-        let aliases = try KozmosIconNamesTests.webRegistryAliases()
-        let symbolBacked = (names.map { ($0, $0) } + aliases.map { ($0.alias, $0.name) }).filter { key, name in
-            KozmosIcon.symbolName(for: key) != "questionmark.circle"
-                && KozmosPointrGlyph.named(name) == nil && KozmosPointrGlyph.navigationArtwork(name) == nil
-        }.map(\.0)
-        XCTAssertTrue(symbolBacked.contains("wifi"))
-        XCTAssertGreaterThanOrEqual(symbolBacked.count, 50, "\(symbolBacked.count) names and aliases draw an SF Symbol")
-        var changed: [String] = []
-        for key in symbolBacked {
+    /// Every other name the web's registry knows, and every alias for one,
+    /// draws Kozmos's artwork in a tag, wifi among them, in light and dark and
+    /// in both directions. Each drew an SF Symbol until decision 299.
+    @MainActor func testATagDrawsEveryRegistryNameAndAlias() throws {
+        let names = try KozmosIconNamesTests.webRegistryNames() + KozmosIconNamesTests.webRegistryAliases().map(\.alias)
+        XCTAssertTrue(names.contains("wifi"))
+        XCTAssertGreaterThanOrEqual(names.count, 120, "\(names.count) names and aliases were read")
+        var faults: [String] = []
+        for name in names {
             for (scheme, direction) in Self.appearances {
-                let drawn = try draw(serviceTag(key), scheme, direction)
-                let before = try draw(KozmosPOIDetailTag(id: key, label: "Service",
-                                                         systemImage: KozmosIcon.symbolName(for: key)), scheme, direction)
-                if !alike(drawn, before) { changed.append("\(key) (\(Self.describe(scheme, direction)))") }
+                if let fault = try fault(drawing: name, in: serviceTag(name), scheme, direction) {
+                    faults.append("\(name) (\(Self.describe(scheme, direction))): \(fault)")
+                }
             }
         }
-        XCTAssertTrue(changed.isEmpty, "\(changed.count) of \(symbolBacked.count * Self.appearances.count) tags no longer draw their SF Symbol as before: \(changed)")
+        XCTAssertTrue(faults.isEmpty, "\(faults.count) of \(names.count * Self.appearances.count) tags do not draw KozmosIcon's artwork:\n" + faults.joined(separator: "\n"))
     }
 
     /// A name Kozmos does not know draws no icon, only the label, as the

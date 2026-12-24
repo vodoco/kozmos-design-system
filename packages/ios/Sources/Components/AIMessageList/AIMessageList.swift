@@ -541,7 +541,7 @@ struct KozmosThreadJumpControl: View {
 
     var body: some View {
         KozmosFloatingActionButton(
-            glyph: "arrow-down", accessibilityLabel: label, variant: .secondary, size: .sm, action: action)
+            iconName: "arrow-down", accessibilityLabel: label, variant: .secondary, size: .sm, action: action)
             .overlay(alignment: .topTrailing) {
                 if news != nil {
                     Circle()

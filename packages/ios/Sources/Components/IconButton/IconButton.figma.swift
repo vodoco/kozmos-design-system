@@ -43,7 +43,7 @@ struct KozmosIconButtonConnect: FigmaConnect {
 
     var body: some View {
         KozmosIconButton(
-            iconName: "magnifyingglass",
+            iconName: "search-md",
             variant: self.iconVariant,
             size: self.size,
             isDisabled: self.isDisabled,

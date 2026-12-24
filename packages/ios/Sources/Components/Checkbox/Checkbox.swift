@@ -150,11 +150,8 @@ public struct KozmosCheckbox: View {
                     
                     // Drawn, never read: the state is the checkbox's value.
                     if state == .checked {
-                        Image(systemName: "checkmark")
-                            .font(KozmosTypography.caption)
-                            .bold()
+                        KozmosPartMark("check", size: 16)
                             .foregroundColor(markColor)
-                            .accessibilityHidden(true)
                     } else if state == .indeterminate {
                         KozmosMixedDash(color: markColor)
                     }

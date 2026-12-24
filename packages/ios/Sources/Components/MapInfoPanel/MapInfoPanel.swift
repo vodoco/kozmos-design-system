@@ -146,7 +146,8 @@ public struct KozmosMapInfo<MapContent: View>: View {
                 map.frame(maxWidth: .infinity, maxHeight: .infinity)
                     .overlay(alignment: .topTrailing) {
                         if available {
-                            KozmosMapControlButton(label: triggerLabel, systemImage: "info.circle", action: { isOpen.toggle() })
+                            KozmosMapControlButton(label: triggerLabel, action: { isOpen.toggle() },
+                                                   icon: { KozmosPartMark("info-circle", size: 24, growsWith: .body, upTo: 32) })
                                 .accessibilityFocused($triggerFocused)
                                 .padding(KozmosDimensions.primitivesLayoutSpacing200)
                                 .opacity(shown ? 0 : 1)

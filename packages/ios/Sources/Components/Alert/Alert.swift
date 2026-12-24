@@ -48,13 +48,15 @@ public struct KozmosAlert<Content: View>: View {
             }
         }
 
-        var icon: String {
+        /// The mark, 24 and growing with the title: those the web's Notice
+        /// and Toast draw for the same tones.
+        var mark: KozmosPartMark {
+            let size = kozmosAlertIconLine
             switch self {
-            case .default: return "info.circle"
-            case .info: return "info.circle"
-            case .success: return "checkmark.circle"
-            case .warning: return "exclamationmark.triangle"
-            case .destructive: return "xmark.circle"
+            case .default, .info: return KozmosPartMark("info-circle", size: size, growsWith: .title3)
+            case .success: return KozmosPartMark(part: "CheckCircle", size: size, growsWith: .title3)
+            case .warning: return KozmosPartMark("alert-triangle", size: size, growsWith: .title3)
+            case .destructive: return KozmosPartMark("alert-circle", size: size, growsWith: .title3)
             }
         }
     }
@@ -143,7 +145,7 @@ public struct KozmosAlertIcon: View {
     @Environment(\.kozmosAlertVariant) private var alertVariant
     @ScaledMetric(relativeTo: .title3) private var line: CGFloat = kozmosAlertIconLine
 
-    /// `variant` nil, the default, draws the symbol and colour of the alert
+    /// `variant` nil, the default, draws the mark and colour of the alert
     /// the icon is in. It drew the default's info symbol in foreground/0
     /// unless given the alert's variant again, until 2026-10-20.
     public init(variant: KozmosAlert<AnyView>.KozmosAlertVariant? = nil) {
@@ -152,11 +154,10 @@ public struct KozmosAlertIcon: View {
 
     public var body: some View {
         let shown = variant ?? alertVariant
-        Image(systemName: shown.icon)
+        shown.mark
             .foregroundColor(shown.foregroundColor)
-            .font(KozmosTypography.title3)
-            // On a line of its own, every symbol the same height: a line of
-            // words shorter than it is centred on it.
+            // On a line of its own, as tall as it is: a line of words shorter
+            // than it is centred on it.
             .frame(height: line)
     }
 }

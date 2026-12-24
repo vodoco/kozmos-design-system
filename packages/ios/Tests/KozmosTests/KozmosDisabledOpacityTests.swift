@@ -338,7 +338,7 @@ final class KozmosDisabledOpacityTests: XCTestCase {
                 id: "quickest", label: "Quickest", durationSeconds: 60, durationLabel: "1 min",
                 distanceMetres: 80, distanceLabel: "80 m", preference: .quickest), isDisabled: true,
                                                        onSelect: { _ in ran.append("route option") }))),
-            ("Directions", AnyView(POIDetailActionButton(label: "Directions", systemImage: "arrow.turn.up.right", primary: true,
+            ("Directions", AnyView(POIDetailActionButton(label: "Directions", iconName: "arrow-up-right", primary: true,
                                                          state: .init(disabled: true), action: ranAction("detail action")))),
             ("Remove Cafés", AnyView(KozmosChip(text: "Cafés", disabled: true, onRemove: ranAction("chip remove")))),
             ("First floor", AnyView(KozmosFloorSelector(floors: [

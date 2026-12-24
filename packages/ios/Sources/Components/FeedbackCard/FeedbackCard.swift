@@ -109,8 +109,7 @@ struct KozmosFeedbackThanks: View {
 /// was a 44 filled check with no disc.
 struct KozmosFeedbackMark: View {
     var body: some View {
-        Image(systemName: "checkmark.circle")
-            .font(.system(size: 24, weight: .semibold))
+        KozmosPartMark(part: "CheckCircle", size: 24)
             .foregroundColor(KozmosColors.semanticsEmotionSuccessText)
             .frame(width: 48, height: 48)
             .background(Circle().fill(KozmosColors.primitivesColorsEmotionalSuccess800.opacity(0.1)))

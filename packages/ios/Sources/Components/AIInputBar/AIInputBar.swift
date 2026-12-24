@@ -109,7 +109,7 @@ public struct KozmosAIInputBar<Trailing: View>: View {
             if rules.voiceOn {
                 microphone(rules)
             }
-            KozmosIconButton(partGlyph: "Send01", glyphSize: 20, variant: .default,
+            KozmosIconButton(mark: KozmosPartMark(part: "Send01", size: 20), variant: .default,
                              isDisabled: !rules.canSend, action: submit)
                 .accessibilityLabel(Text(sendLabel))
         }
@@ -193,11 +193,8 @@ public struct KozmosAIInputBar<Trailing: View>: View {
                 if look.mark == .spinner {
                     KozmosSpinner(diameter: 20, color: look.ink)
                         .accessibilityHidden(true)
-                } else if let glyph = KozmosPointrIconPaths.part(look.mark.rawValue)
-                    .flatMap({ KozmosPointrGlyph.outline($0.joined(separator: " ")) }) {
-                    glyph
-                        .stroke(style: KozmosPointrGlyph.style(size: 20))
-                        .frame(width: 20, height: 20)
+                } else {
+                    KozmosPartMark(part: look.mark.rawValue, size: 20)
                 }
             }
             .foregroundColor(look.ink)

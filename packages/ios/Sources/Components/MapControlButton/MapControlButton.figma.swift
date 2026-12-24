@@ -49,7 +49,7 @@ struct KozmosMapControlButtonConnect: FigmaConnect {
             isDisabled: self.isDisabled,
             action: {}
         ) {
-            Image(systemName: "plus")
+            KozmosIcon("plus", size: .lg)
         }
     }
 }

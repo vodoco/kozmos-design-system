@@ -47,7 +47,7 @@ final class KozmosFloatingActionButtonTests: XCTestCase {
 
     @MainActor func testItDrawsTheKozmosGlyphItIsGiven() throws {
         let inkColour = try DrawnPixels.resolved(KozmosColors.componentsPrimaryButtonsNeutralButtonForegroundContentIdle, in: .light)
-        let arrow = try draw(KozmosFloatingActionButton(glyph: "arrow-down", accessibilityLabel: "Jump to latest",
+        let arrow = try draw(KozmosFloatingActionButton(iconName: "arrow-down", accessibilityLabel: "Jump to latest",
                                                         variant: .secondary, size: .sm, action: {}))
         // Pointr's arrow-down, M12 5V19 M5 12L12 19L19 12: its two heads.
         XCTAssertTrue(ink(in: arrow, at: 8.5, 15.5, like: inkColour), "no ink on the arrow's left head")
@@ -72,7 +72,7 @@ final class KozmosFloatingActionButtonTests: XCTestCase {
 
     /// The glyph is the button's mark, not an element of its own.
     @MainActor func testTheGlyphIsReadOnlyAsTheButtonsName() async throws {
-        let button = KozmosFloatingActionButton(glyph: "arrow-down", accessibilityLabel: "Jump to latest",
+        let button = KozmosFloatingActionButton(iconName: "arrow-down", accessibilityLabel: "Jump to latest",
                                                 variant: .secondary, size: .sm, action: {})
         try await inspectAccessibility(button) { window in
             XCTAssertEqual(self.accessibilityElements(window).map(\.accessibilityLabel), ["Jump to latest"])

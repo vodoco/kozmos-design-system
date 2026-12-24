@@ -2,9 +2,9 @@ import XCTest
 import SwiftUI
 @testable import Kozmos
 
-/// The names `KozmosIcon` draws. Most are SF Symbols; a name SF Symbols has
-/// no glyph for is drawn from Pointr's own outline or its wayfinding artwork,
-/// the one React draws from `@kozmos-ds/icons`, and never a stand-in.
+/// The names `KozmosIcon` draws, each Kozmos's own artwork, the one React
+/// draws from `@kozmos-ds/icons` (decision 299): Pointr's outline, its
+/// wayfinding artwork or a solid mark, and never a stand-in.
 ///
 /// Drawn without a window by `DrawnPixels`, so these run in `swift test` on a
 /// Mac as well as on a simulator.
@@ -23,12 +23,11 @@ final class KozmosIconTests: XCTestCase {
         CGPoint(x: x * size / 24, y: y * size / 24)
     }
 
-    /// SF Symbols has no Bluetooth glyph: neither `bluetooth` nor
-    /// `bluetooth.slash` exists. So bluetooth-off, which the map status
-    /// pill's No Bluetooth draws, is Pointr's outline: its strike runs corner
+    /// bluetooth-off, which the map status pill's No Bluetooth draws, is
+    /// Pointr's outline: its strike runs corner
     /// to corner and its B stands on the middle line, where the question mark
     /// an unknown name falls back to draws neither.
-    @MainActor func testBluetoothOffIsPointrsOutlineWhereSFSymbolsHasNone() throws {
+    @MainActor func testBluetoothOffIsPointrsOutline() throws {
         let size = KozmosIconSize.xl.pointSize
         let drawn = try DrawnPixels.draw(KozmosIcon("bluetooth-off", size: .xl, color: .destructive), scale: 3)
         let standIn = try DrawnPixels.draw(KozmosIcon("no-such-kozmos-name", size: .xl, color: .destructive), scale: 3)
@@ -131,8 +130,7 @@ final class KozmosIconTests: XCTestCase {
         for glyph in glyphs {
             let name = Self.iconName(glyph.name)
             XCTAssertEqual(glyph.paint, "fill", "\(glyph.name) is not solid artwork")
-            // The name belongs to no other icon: not an SF Symbol, not a Pointr outline.
-            XCTAssertEqual(KozmosIcon.symbolName(for: name), "questionmark.circle", "\(name) is already an SF Symbol's name")
+            // The name belongs to no other icon.
             XCTAssertNil(KozmosPointrGlyph.named(name), "\(name) is already a Pointr outline's name")
 
             let artwork = try XCTUnwrap(KozmosNavigationGlyphPaths.path(glyph.kind), "no artwork for \(glyph.kind)")

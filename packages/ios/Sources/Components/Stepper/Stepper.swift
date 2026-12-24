@@ -29,13 +29,9 @@ public struct KozmosStepper: View {
                             .frame(width: KozmosDimensions.primitivesLayoutSizing400, height: KozmosDimensions.primitivesLayoutSizing400)
                         
                         if index < currentStep {
-                            // Decoration, as React's check: VoiceOver read the
-                            // symbol's own name, "Selected", on every done step.
-                            Image(systemName: "checkmark")
-                                .font(KozmosTypography.caption)
-                                .fontWeight(.bold)
+                            // Decoration, as React's check.
+                            KozmosPartMark("check", size: 16, growsWith: .caption, upTo: 24)
                                 .foregroundColor(KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle)
-                                .accessibilityHidden(true)
                         } else {
                             Text("\(index + 1)")
                                 .font(KozmosTypography.caption)

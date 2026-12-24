@@ -42,7 +42,7 @@ struct KozmosCategoryFieldConnect: FigmaConnect {
             tint: self.tint,
             onClear: {}
         ) {
-            Image(systemName: "bus")
+            KozmosIcon("bus", size: .lg)
         }
     }
 }

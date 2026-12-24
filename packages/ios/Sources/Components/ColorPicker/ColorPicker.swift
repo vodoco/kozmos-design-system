@@ -283,8 +283,7 @@ public struct KozmosColorPicker: View {
                 .foregroundColor(KozmosInk.default)
                 .lineLimit(1)
             Spacer(minLength: KozmosDimensions.primitivesLayoutSpacing100)
-            Image(systemName: "chevron.down")
-                .font(.caption.weight(.semibold))
+            KozmosPartMark("chevron-down", size: 16, growsWith: .caption)
                 .foregroundColor(KozmosColors.primitivesColorsForeground500)
         }
         .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing150)
@@ -420,8 +419,7 @@ public struct KozmosColorPicker: View {
 
             Spacer(minLength: KozmosDimensions.primitivesLayoutSpacing300)
 
-            Image(systemName: "chevron.down")
-                .font(.subheadline.weight(.semibold))
+            KozmosPartMark("chevron-down", size: 16, growsWith: .subheadline, upTo: KozmosPartMark.boxLimit)
                 .rotationEffect(.degrees(isOpen ? 180 : 0))
                 .foregroundColor(KozmosColors.primitivesColorsForeground400)
         }

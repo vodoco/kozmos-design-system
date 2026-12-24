@@ -422,10 +422,8 @@ public struct KozmosNotice<Action: View>: View {
         case .spinner:
             KozmosSpinner(diameter: Self.markSize, color: tone.ink)
         case .toneMark(let name), .named(let name):
-            if let partMark, let glyph = Self.partGlyph(partMark) {
-                glyph
-                    .stroke(style: KozmosPointrGlyph.style(size: Self.markSize))
-                    .frame(width: Self.markSize, height: Self.markSize)
+            if let partMark {
+                KozmosPartMark(part: partMark, size: Self.markSize)
             } else {
                 KozmosIcon(name, size: .sm)
             }
@@ -438,10 +436,6 @@ public struct KozmosNotice<Action: View>: View {
         var notice = self
         notice.partMark = component
         return notice
-    }
-
-    private static func partGlyph(_ component: String) -> KozmosPointrGlyph? {
-        KozmosPointrIconPaths.part(component).flatMap { KozmosPointrGlyph.outline($0.joined(separator: " ")) }
     }
 
     private var summaryRow: some View {
