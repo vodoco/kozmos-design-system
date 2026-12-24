@@ -13,7 +13,7 @@ final class InteractionTests: XCTestCase {
     func testSavedLocationActionsKeepSeparateCallbacksAndTelemetry() {
         launch("save-location-unsaved")
         let save = app.buttons["Save Location"]
-        XCTAssertGreaterThanOrEqual(save.frame.height, 44)
+        assertTouchTarget(save)
         XCTAssertFalse(app.buttons["Guide Me"].exists)
         XCTAssertFalse(app.buttons["Edit location note"].exists)
         save.tap()
@@ -24,7 +24,7 @@ final class InteractionTests: XCTestCase {
             let remove = app.buttons["Remove Location"]
             let guide = app.buttons["Guide Me"]
             for button in [remove, guide] {
-                XCTAssertGreaterThanOrEqual(button.frame.height, 44)
+                assertTouchTarget(button)
                 XCTAssertGreaterThanOrEqual(button.frame.minX, 0)
                 XCTAssertLessThanOrEqual(button.frame.maxX, app.frame.maxX)
                 XCTAssertTrue(button.isHittable)
@@ -53,8 +53,7 @@ final class InteractionTests: XCTestCase {
     func testLegacyRouteSummaryKeepsEndAndStartAsSeparateCoreActions() {
         launch("legacy-route-active")
         let end = app.buttons["End route"]
-        XCTAssertGreaterThanOrEqual(end.frame.width, 44)
-        XCTAssertGreaterThanOrEqual(end.frame.height, 44)
+        assertTouchTarget(end)
         XCTAssertFalse(app.buttons["Start Navigation"].exists)
         end.tap()
         received("end")
@@ -100,7 +99,7 @@ final class InteractionTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Lobby → Gallery"].exists)
         let button = app.buttons["Weiter"]
         XCTAssertGreaterThan(button.frame.width, 300)
-        XCTAssertGreaterThanOrEqual(button.frame.height, 44)
+        assertTouchTarget(button)
         button.tap()
         received("continue")
     }
@@ -109,8 +108,7 @@ final class InteractionTests: XCTestCase {
         launch("combobox-location")
         XCTAssertEqual(app.textFields["From"].value as? String, "Lobby")
         for name in ["Close options", "Clear selection"] {
-            XCTAssertGreaterThanOrEqual(app.buttons[name].frame.width, 44)
-            XCTAssertGreaterThanOrEqual(app.buttons[name].frame.height, 44)
+            assertTouchTarget(app.buttons[name])
         }
     }
 
@@ -364,7 +362,7 @@ final class InteractionTests: XCTestCase {
         launch("poi-host-actions")
         let handOff = app.buttons["Open in app"]
         XCTAssertTrue(handOff.waitForExistence(timeout: 3))
-        XCTAssertGreaterThanOrEqual(handOff.frame.height, 44)
+        assertTouchTarget(handOff)
         XCTAssertGreaterThan(handOff.frame.minX, app.buttons["Call"].frame.maxX)
         XCTAssertGreaterThan(app.buttons["Call"].frame.minX, app.buttons["Share"].frame.maxX)
         let feedback = app.buttons["Report a problem"]
@@ -1114,8 +1112,7 @@ final class InteractionTests: XCTestCase {
         launch("result-action-targets")
         for name in ["Go", "Details", "Order ahead"] {
             let target = app.buttons[name]
-            XCTAssertGreaterThanOrEqual(target.frame.height, 44, name)
-            XCTAssertGreaterThanOrEqual(target.frame.width, 44, name)
+            assertTouchTarget(target)
         }
         XCTAssertFalse(app.buttons["Order ahead"].isEnabled)
         // Tap inside the padded top edge, not just the text at its centre.
@@ -1382,8 +1379,7 @@ final class InteractionTests: XCTestCase {
         launch("pin-open")
         let pin = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Gate 12")).firstMatch
         XCTAssertTrue(pin.waitForExistence(timeout: 3))
-        XCTAssertGreaterThanOrEqual(pin.frame.width, 44, "\(pin.frame)")
-        XCTAssertGreaterThanOrEqual(pin.frame.height, 44, "\(pin.frame)")
+        assertTouchTarget(pin)
         pin.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0)).withOffset(CGVector(dx: 0, dy: 2)).tap()
         received("select")
     }
@@ -2515,7 +2511,7 @@ final class InteractionTests: XCTestCase {
         launch("search-clear")
         let clear = app.buttons["Clear search"]
         XCTAssertTrue(clear.exists)
-        XCTAssertGreaterThanOrEqual(clear.frame.height, 44)
+        assertTouchTarget(clear)
         clear.tap()
         received("clear|search_cleared")
         XCTAssertEqual(app.staticTexts["search-query"].label, "empty")
