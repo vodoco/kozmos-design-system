@@ -256,7 +256,7 @@ public struct KozmosRouteSummary<TransportModeIcon: View>: View {
             }
 
             if state == .preview, let onStartNavigation {
-                KozmosButton(startNavigationLabel, size: .lg, action: onStartNavigation)
+                KozmosButton(startNavigationLabel, size: .lg, leadingIconName: "navigation-pointer-01", action: onStartNavigation)
                     .frame(maxWidth: .infinity)
             }
         }

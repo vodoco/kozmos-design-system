@@ -27,6 +27,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 - **The words under a `KozmosPOIResultCard`'s time are as wide as they are (GAP-554), as React's,** and at most 128. They took
   all 128 whatever they said, so a long name wrapped or was cut with room beside it.
 - **A `KozmosEmptyState`'s description is at most 280 wide (GAP-555), as React's.** It ran the whole width of its card.
+- **`KozmosRouteSummary`'s Start has its arrow (decision 299), as React's and Compose's:** `navigation-pointer-01`, 20,
+  before the word. The button is as much wider.
 - **Breaking default: `KozmosAdaptiveMapShell`'s side panel opens at the start (decision 297), as React's.** The left in
   English, the right in a right-to-left app; it opened at the end. With no side named the `controls` column changes
   sides too, and on a phone as well: over a bottom sheet it moves from the top start to the top end, as it does beside
