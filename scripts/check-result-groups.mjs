@@ -25,6 +25,12 @@ scopeFree.walkAtRules("scope", (rule) => rule.remove());
 
 const PHONE = { viewport: { width: 390, height: 700 }, hasTouch: true };
 const STANDARD = 280;
+/**
+ * How many times as long the traced movements take, by the tokens' own scale:
+ * WebKit on a busy Linux draws too few frames in 280 ms to tell an ease.
+ */
+const PACE = 3;
+const MOTION = STANDARD * PACE;
 const passed = [];
 const near = (actual, expected, message, within = 1.5) =>
   assert.ok(
@@ -564,7 +570,10 @@ for (const [mode, stylesheet, options] of [
       shut,
     });
     await mark();
-    await press(0);
+    // Opened by its key. WebKit on Linux keeps Shift+Tab on any button that
+    // was clicked, a plain one in a plain page too; Safari's does not.
+    await control(0).focus();
+    await page.keyboard.press("Enter");
     await settleLayout(page);
     fills(await read(), 0, `${mode}: ${shut ? "unavailable" : "available"}`);
     if (!shut) {
@@ -798,8 +807,9 @@ for (const [mode, stylesheet, options] of [
     await page.mouse.wheel(0, 240);
     await page.waitForTimeout(60);
     const now = await read();
-    if (now.scrolled > 100) break;
     if (now.scrolled > 0) near(now.groups[0].inner, now.groups[0].range, "end");
+    // A turn may still be on its way: WebKit on Linux glides.
+    if (now.scrolled > 100 && now.groups[1].hide.bottom < now.height) break;
   }
   const now = await read();
   assert.ok(now.scrolled > 100, `the wheel stopped at the group's end`);
@@ -895,6 +905,33 @@ for (const reducedMotion of ["reduce", "no-preference"])
     fillsSheet(now, where, 0);
     await close({ loops: true });
   }
+for (const at of [20, 45]) {
+  // The browser draws the opening's first frame and then none until its time
+  // is up, as a busy phone does: the sheet has grown only as far as that one.
+  const { page, show, read, control, close } = await open({
+    ...PHONE,
+    reducedMotion: "no-preference",
+  });
+  await show({ within: "sheet", fitted: true, groups: phones([30]) });
+  await page.waitForTimeout(300);
+  await page.evaluate((at) => {
+    const times = [0, at, 1000];
+    const real = window.requestAnimationFrame.bind(window);
+    window.cancelAnimationFrame = window.clearTimeout.bind(window);
+    // Each once the sheet has followed the one before.
+    window.requestAnimationFrame = (step) => {
+      const time = times.length > 1 ? times.shift() : times[0];
+      return window.setTimeout(() => real(() => step(time)), 60);
+    };
+  }, at);
+  await control(0).click();
+  await page.waitForTimeout(800);
+  const now = await read();
+  const where = `a fitted sheet, drawn at ${at} ms and then at the end`;
+  assert.ok(now.height > 500, `${where}: it is ${now.height} tall`);
+  fillsSheet(now, where, 0);
+  await close({ loops: true });
+}
 passed.push(
   `a sheet fitted to its content grows with the group, to its tallest`,
 );
@@ -931,8 +968,9 @@ function moves(frames, where) {
   );
   const began = frames[from].at;
   const took = frames[to].at - began;
+  // The curve's last half pixel comes a little before its time is up.
   assert.ok(
-    took > STANDARD - 20 && took < STANDARD + 250,
+    took > MOTION * 0.92 && took < MOTION + 250,
     `${where}: it took ${took} ms`,
   );
   const gap = Math.max(
@@ -949,7 +987,7 @@ function moves(frames, where) {
       (frame.height - first.height) / (last.height - first.height);
     near(
       progress,
-      eased((frame.at - began) / STANDARD),
+      eased((frame.at - began) / MOTION),
       `${where}: ${Math.round(frame.at - began)} ms in, the height's ease`,
       0.03,
     );
@@ -961,8 +999,8 @@ function moves(frames, where) {
     );
     // The browser times the mark's own turn: the same ease, a frame or two off.
     const turned = Math.abs(frame.turn - first.turn) / 180;
-    const early = eased(Math.max(0, frame.at - began - 2 * gap) / STANDARD);
-    const late = eased(Math.min(1, (frame.at - began + 2 * gap) / STANDARD));
+    const early = eased(Math.max(0, frame.at - began - 2 * gap) / MOTION);
+    const late = eased(Math.min(1, (frame.at - began + 2 * gap) / MOTION));
     assert.ok(
       turned >= early - 0.02 && turned <= late + 0.02,
       `${where}: the mark turns with the height (${turned}, not ${early} to ${late})`,
@@ -991,6 +1029,9 @@ for (const [device, options] of [
     ...options,
     reducedMotion: "no-preference",
   });
+  await page.addStyleTag({
+    content: `* { --semantics-motion-duration-scale: ${PACE} !important }`,
+  });
   // With all of the list in a phone's window.
   const show = async (scene) => {
     await draw(scene);
@@ -998,7 +1039,7 @@ for (const [device, options] of [
   };
   const trace = (index) => page.evaluate((index) => window.trace(index), index);
   const traced = () => page.evaluate(() => window.traced());
-  const rest = () => page.waitForTimeout(STANDARD + 220);
+  const rest = () => page.waitForTimeout(MOTION + 220);
   const scene = {
     groups: phones([30, 30, 30, 5, 5, 5, 5, 5, 5]),
     box: { padding: "16px" },
@@ -1199,7 +1240,7 @@ for (const [device, options] of [
       });
       await page.mouse.wheel(0, -40);
     }
-    await page.waitForTimeout(900);
+    await page.waitForTimeout(MOTION + 620);
     const frames = await traced();
     const where = `${device}: the ${who} scrolls on the way`;
     const { top, height } = frames.at(-1);
@@ -1227,7 +1268,7 @@ for (const [device, options] of [
   // The result comes in once the group is open, and both are in view.
   await show({ ...scene, held: "product" });
   await page.evaluate(() => window.hold("g1", true, "g1-22"));
-  await page.waitForTimeout(1500);
+  await page.waitForTimeout(MOTION + 1220);
   fills(await read(), 1, `${device}: opened by a pin, with motion`);
   assert.ok(
     await page.evaluate(() => {

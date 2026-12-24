@@ -94,8 +94,17 @@ for (const [mode, stylesheet] of [
           const root = page.getByTestId(theme);
           const button = root.locator(control.button);
           const paint = async () => {
-            // Past the colour's own transition.
+            // Past the colour's own transition, to its end: WebKit on Linux may
+            // draw nothing for a second when it starts, and holds it at 0.
             await page.waitForTimeout(250);
+            await page.evaluate(() =>
+              Promise.allSettled(
+                document
+                  .getAnimations()
+                  .filter((animation) => animation instanceof CSSTransition)
+                  .map((transition) => transition.finished),
+              ),
+            );
             const fill = await root
               .locator(control.on ?? control.button)
               .evaluate((node) => getComputedStyle(node).backgroundColor);
