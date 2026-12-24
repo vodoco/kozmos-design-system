@@ -103,11 +103,11 @@ public struct KozmosRouteLocationField: View {
             if let location {
                 HStack(alignment: .center, spacing: KozmosDimensions.primitivesLayoutSpacing150) {
                     VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing100) {
-                        Text(label).font(KozmosTypography.subheadline).kozmosMutedText()
+                        Text(label).kozmosFont(.small).kozmosMutedText()
                         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing25) {
-                            Text(location.label).font(KozmosTypography.body.weight(.semibold))
+                            Text(location.label).kozmosFont(.body, weight: .semibold)
                             if let description = location.description, !description.isEmpty {
-                                Text(description).font(KozmosTypography.subheadline).kozmosMutedText()
+                                Text(description).kozmosFont(.small).kozmosMutedText()
                             }
                         }
                     }.fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
@@ -125,6 +125,7 @@ public struct KozmosRouteLocationField: View {
                     helperText: message, emptyText: message ?? emptyText, clearable: false,
                     openLabel: openLabel, closeLabel: closeLabel, filterLocally: filterMode == .local,
                     popupActions: popupActions)
+                    .labelled(weight: .regular)
                 if !query.isEmpty { KozmosButton(clearLabel, variant: .outline, isDisabled: disabled, fillsWidth: true, action: onClear) }
                 if let onCancelEdit { KozmosButton(cancelEditLabel, variant: .ghost, isDisabled: disabled, action: onCancelEdit) }
             }

@@ -51,26 +51,26 @@ public struct KozmosRouteOptionCard<Icon: View>: View {
                     }
 
                     Text(option.label)
-                        .font(.subheadline.weight(.semibold))
-                        .lineLimit(1)
+                        .kozmosFont(.small, weight: .semibold)
+                        .kozmosLines()
                         .truncationMode(.tail)
                 }
 
                 HStack(alignment: .bottom) {
                     Text(option.durationLabel)
-                        .font(.title3.weight(.semibold))
+                        .kozmosFont(.titleTight, weight: .semibold)
 
                     Spacer(minLength: KozmosDimensions.primitivesLayoutSpacing150)
 
                     Text(option.distanceLabel)
-                        .font(KozmosTypography.caption)
+                        .kozmosFont(.caption)
                         .foregroundColor(KozmosColors.primitivesColorsForeground400)
                 }
                 .padding(.top, KozmosDimensions.primitivesLayoutSpacing150)
 
                 if let warning = option.warning {
                     Text(warning)
-                        .font(KozmosTypography.caption)
+                        .kozmosFont(.caption)
                         // The alert text role, as React's is (decision 250).
                         .foregroundColor(KozmosColors.semanticsEmotionAlertText)
                         .fixedSize(horizontal: false, vertical: true)

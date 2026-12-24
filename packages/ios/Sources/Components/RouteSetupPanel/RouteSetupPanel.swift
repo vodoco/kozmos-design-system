@@ -27,12 +27,12 @@ public struct KozmosRouteSetupPanel<Content: View>: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing200) {
             HStack(alignment: .top, spacing: KozmosDimensions.primitivesLayoutSpacing150) {
-                Text(title).font(KozmosTypography.title3.weight(.semibold)).accessibilityAddTraits(.isHeader)
+                Text(title).kozmosFont(.title, weight: .semibold).accessibilityAddTraits(.isHeader)
                     .fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
                 // Pointr's x-close at 24, as the web's (decision 253).
                 KozmosIconButton(closeMarkSize: 24, variant: .outline, action: onClose).accessibilityLabel(closeLabel)
             }
-            if let description, !description.isEmpty { Text(description).font(KozmosTypography.subheadline).kozmosMutedText() }
+            if let description, !description.isEmpty { Text(description).kozmosFont(.small).kozmosMutedText() }
             content
             KozmosButton(continueLabel, isDisabled: !ready || pending, fillsWidth: true) {
                 if ready && !pending { onContinue() }

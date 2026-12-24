@@ -150,15 +150,14 @@ public struct KozmosRouteSummary<TransportModeIcon: View>: View {
                     VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing25) {
                         title(destination)
                         if let destinationStatus, destinationStatus.text != nil {
-                            KozmosLiveStatusText(status: destinationStatus,
-                                                 font: KozmosTypography.subheadline.weight(.semibold))
+                            KozmosLiveStatusText(status: destinationStatus, step: .small)
                                 .fixedSize(horizontal: false, vertical: true)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         if let locationText, !locationText.isEmpty {
                             // Muted, and on glass the foreground colour (decision 48).
                             Text(locationText)
-                                .font(KozmosTypography.subheadline)
+                                .kozmosFont(.small)
                                 .kozmosMutedText()
                                 .fixedSize(horizontal: false, vertical: true)
                                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -177,12 +176,12 @@ public struct KozmosRouteSummary<TransportModeIcon: View>: View {
                         navigationMetrics
                         if let arrivalText, !arrivalText.isEmpty {
                             Spacer(minLength: KozmosDimensions.primitivesLayoutSpacing150)
-                            Text(arrivalText).font(KozmosTypography.subheadline).fixedSize()
+                            Text(arrivalText).kozmosFont(.route).fixedSize()
                         }
                     }
                     VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing50) {
                         navigationMetrics
-                        if let arrivalText, !arrivalText.isEmpty { Text(arrivalText).font(KozmosTypography.subheadline) }
+                        if let arrivalText, !arrivalText.isEmpty { Text(arrivalText).kozmosFont(.route) }
                     }
                 }
                 .foregroundColor(KozmosInk.default)
@@ -202,7 +201,7 @@ public struct KozmosRouteSummary<TransportModeIcon: View>: View {
 
     private func title(_ destination: String) -> some View {
         Text(destination)
-            .font(KozmosTypography.title3.weight(.semibold))
+            .kozmosFont(.compactInstruction, weight: .semibold)
             .foregroundColor(KozmosInk.default)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -211,11 +210,11 @@ public struct KozmosRouteSummary<TransportModeIcon: View>: View {
 
     @ViewBuilder private var navigationMetrics: some View {
         if let durationText, !durationText.isEmpty {
-            Text(durationText).font(KozmosTypography.subheadline.weight(.semibold))
+            Text(durationText).kozmosFont(.route, weight: .semibold)
                 .foregroundColor(KozmosInk.default)
         }
         if let distanceText, !distanceText.isEmpty {
-            Text(distanceText).font(KozmosTypography.subheadline).foregroundColor(KozmosInk.default)
+            Text(distanceText).kozmosFont(.route).foregroundColor(KozmosInk.default)
         }
     }
 
@@ -236,13 +235,13 @@ public struct KozmosRouteSummary<TransportModeIcon: View>: View {
 
                 VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing25) {
                     Text(etaText)
-                        .font(.title3.weight(.bold))
+                        .kozmosFont(.title, weight: .bold)
                         .foregroundColor(KozmosInk.default)
 
                     // Muted, and on glass the foreground colour (decision
                     // 48): the card's surface says which.
                     Text(distanceText ?? "")
-                        .font(.subheadline.weight(.medium))
+                        .kozmosFont(.small, weight: .medium)
                         .kozmosMutedText()
                 }
 
@@ -257,6 +256,7 @@ public struct KozmosRouteSummary<TransportModeIcon: View>: View {
 
             if state == .preview, let onStartNavigation {
                 KozmosButton(startNavigationLabel, size: .lg, fillsWidth: true, leadingIconName: "navigation-pointer-01", action: onStartNavigation)
+                    .labelled(.body, weight: .semibold)
             }
         }
         .padding(KozmosDimensions.primitivesLayoutSpacing200)

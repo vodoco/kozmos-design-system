@@ -113,13 +113,13 @@ public struct KozmosRoutePreviewPanel<StatusContent: View, AlertContent: View>: 
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing50) {
                 Text(destinationLabel.uppercased())
-                    .font(.caption.weight(.semibold))
+                    .kozmosFont(.caption, weight: .semibold)
                     .kozmosMutedText()
 
                 Text(destinationName)
-                    .font(.title3.weight(.semibold))
+                    .kozmosFont(.title, weight: .semibold)
                     .foregroundColor(KozmosInk.default)
-                    .lineLimit(1)
+                    .kozmosLines()
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding([.horizontal, .bottom], KozmosDimensions.primitivesLayoutSpacing200)
@@ -164,7 +164,7 @@ public struct KozmosRoutePreviewPanel<StatusContent: View, AlertContent: View>: 
 
                         if options.count > 1, let optionsCountLabel {
                             Text(optionsCountLabel)
-                                .font(KozmosTypography.caption)
+                                .kozmosFont(.caption)
                                 .kozmosMutedText()
                         }
                     }
@@ -286,7 +286,7 @@ struct KozmosRoutePreviewAlertSlot<Content: View>: View {
 
     var body: some View {
         content
-            .font(KozmosTypography.subheadline)
+            .kozmosFont(.small)
             .foregroundColor(KozmosColors.semanticsEmotionAlertOnsurface)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing150)
