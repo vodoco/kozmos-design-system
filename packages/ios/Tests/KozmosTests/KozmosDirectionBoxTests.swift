@@ -118,4 +118,26 @@ final class KozmosDirectionBoxTests: XCTestCase {
             }
         }
     }
+
+    /// An icon inside an app's own view is part of that view: a badge's 16 is
+    /// 16 there, as it is anywhere else. Only an icon passed by itself is sized.
+    @MainActor func testAnIconInsideAnAppsOwnViewKeepsItsSize() throws {
+        let small = KozmosIcon("bus", size: .sm, color: .destructive)
+        let ink = try DrawnPixels.resolved(KozmosIconColor.destructive.swiftUIColor, in: .light)
+        let red = DrawnPixels.matches(ink, tolerance: 40)
+        let alone = try DrawnPixels.draw(small.environment(\.colorScheme, .light), scale: 2)
+        let expected = try XCTUnwrap(alone.boundingBox(where: red))
+        let badges: [(String, [Case])] = [
+            ("in a stack", cases(ZStack { Circle().stroke(Color.gray); small }.frame(width: 24, height: 24))),
+            ("with a ground of its own", cases(small.padding(4).background(Color.gray.opacity(0.2)))),
+        ]
+        for (name, estimates) in badges {
+            for one in estimates {
+                let drawn = try draw(one.view, .light)
+                let symbol = try XCTUnwrap(drawn.boundingBox(in: CGRect(x: 0, y: 0, width: 60, height: drawn.size.height), where: red), one.name)
+                XCTAssertEqual(symbol.width, expected.width, accuracy: 0.75, "\(name), \(one.name)")
+                XCTAssertEqual(symbol.height, expected.height, accuracy: 0.75, "\(name), \(one.name)")
+            }
+        }
+    }
 }

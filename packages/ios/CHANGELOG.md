@@ -36,9 +36,10 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 - **A direction symbol has no circle behind it (decision 315).** `KozmosRouteSummary`'s estimate and `KozmosDirectionStep`
   drew a tinted circle of 40 behind it; the symbol now stands on the card, 24 in the middle of a box of 32, in the theme's
   colour, 12 before the words.
-  - `transportModeIcon` is drawn at 24: pass `KozmosIcon("bus", size: .lg)`. A `KozmosIcon` of another size is drawn at 24
-    all the same, and one with no colour of its own in the theme's, where it was black. A view of your own is centred at
-    the size it has, and no longer cut to a circle: give it 24. One that fills its room fills 24, where it filled 40.
+  - `transportModeIcon` is drawn at 24: pass `KozmosIcon("bus", size: .lg)`. A `KozmosIcon` of another size, passed by itself, is
+    drawn at 24 all the same, and one with no colour of its own in the theme's, where it was black. A view of your own,
+    and an icon with a modifier or a condition round it, is centred at the size it has, and no longer cut to a circle:
+    give it 24. One that fills its room fills 24, where it filled 40.
   - A step is 12 inside its edge, as the web's, where it was 16: 66 tall and not 74, and 58, not 72, with no distance or
     duration. The estimate's height is the same.
 

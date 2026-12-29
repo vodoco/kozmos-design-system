@@ -48,8 +48,8 @@ public struct KozmosRouteSummary<TransportModeIcon: View>: View {
     ///
     /// The transport mode's icon is drawn at 24, in the theme's colour, with
     /// nothing behind it (decision 315): pass `KozmosIcon("bus", size: .lg)`.
-    /// A `KozmosIcon` of another size is drawn at 24 all the same; a view of
-    /// your own is centred at the size it has, so give it 24.
+    /// A `KozmosIcon` of another size, passed by itself, is drawn at 24 all the
+    /// same; a view of your own is centred at the size it has, so give it 24.
     public init(
         etaText: String,
         distanceText: String,

@@ -30,11 +30,12 @@ enum KozmosDirectionBox {
 }
 
 extension View {
-    /// The symbol in its box, in the theme's colour. A `KozmosIcon` is drawn at
-    /// 24 whatever size it was given, and one with no colour of its own in the
-    /// theme's. Another view keeps its size, or fills the 24 if it fills.
+    /// The symbol in its box, in the theme's colour. A `KozmosIcon` by itself is
+    /// drawn at 24 whatever size it was given; one with no colour of its own
+    /// takes the theme's. Another view keeps its size, and so does an icon
+    /// inside it, a badge's; one that fills its room fills the 24.
     func kozmosDirectionBox() -> some View {
-        environment(\.kozmosIconHostSize, KozmosDirectionBox.symbol)
+        environment(\.kozmosIconHostSize, self is KozmosIcon ? KozmosDirectionBox.symbol : nil)
             .environment(\.kozmosIconHostInk, KozmosColors.primitivesColorsTheme600)
             .foregroundColor(KozmosColors.primitivesColorsTheme600)
             .frame(width: KozmosDirectionBox.symbol, height: KozmosDirectionBox.symbol)
