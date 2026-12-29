@@ -22,6 +22,7 @@ import {
   Menu,
   MenuContent,
   MenuItem,
+  MenuShortcut,
   MenuTrigger,
 } from "../src/components/Menu";
 import { MultiSelect } from "../src/components/MultiSelect";
@@ -277,6 +278,16 @@ const DRAW: Record<string, (look: Look) => React.ReactNode> = {
       placement="rail"
       disabled={look.disabled}
     />
+  ),
+  "Menu shortcut": (look) => (
+    <Menu open modal={false}>
+      <MenuTrigger>Open</MenuTrigger>
+      <MenuContent>
+        <MenuItem disabled={look.disabled}>
+          Rename <MenuShortcut>F2</MenuShortcut>
+        </MenuItem>
+      </MenuContent>
+    </Menu>
   ),
   "Menu item": (look) => (
     <Menu open modal={false}>

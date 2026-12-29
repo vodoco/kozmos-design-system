@@ -140,6 +140,7 @@ const WHERE: Record<string, Where | ((state: string) => Where)> = {
     mark: "button svg",
   },
   "Menu item": { box: "[role=menuitem]", words: "[role=menuitem]" },
+  "Menu shortcut": { box: "[role=menuitem]", words: "[role=menuitem] > span" },
   "Tree row": {
     box: "[role=treeitem]",
     words: "[role=treeitem] .truncate",

@@ -954,6 +954,9 @@
       "rest": { "words": "primitives-colors-foreground-0" },
       "disabled": { "words": "semantics-disabled-foreground" }
     },
+    "Menu shortcut": {
+      "disabled": { "words": "semantics-disabled-foreground" }
+    },
     "Tree row": {
       "rest": {
         "words": "primitives-colors-foreground-0",
