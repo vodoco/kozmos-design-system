@@ -35,7 +35,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
@@ -755,9 +754,10 @@ private fun CalendarDay(
 }
 
 /**
- * A month button: a 32 square, its chevron in ink 400, ink 0 under the
- * pointer or the finger; disabled at half; the days' ring while the keyboard
- * has it.
+ * A month button: a 32 square, its chevron in full ink, on the hover fill under
+ * the pointer or the finger, as React's. At its limit, or in a disabled
+ * calendar, the chevron alone is in the grey of a day that cannot be chosen,
+ * with no plate; the days' ring while the keyboard has it.
  */
 @Composable
 private fun CalendarMonthButton(icon: ImageVector, label: String, metrics: CalendarMetrics, enabled: Boolean, onClick: () -> Unit) {
@@ -774,7 +774,7 @@ private fun CalendarMonthButton(icon: ImageVector, label: String, metrics: Calen
             // while the button has the keyboard's focus.
             .kozmosFocusRing(focused && keyboard, shape)
             .clip(shape)
-            .alpha(if (enabled) 1f else 0.5f)
+            .background(if (enabled && (pressed || hovered)) KozmosThemeTokens.semanticsHoverFill else Color.Transparent)
             .hoverable(interaction, enabled = enabled)
             .clickable(interactionSource = interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label },
@@ -783,11 +783,7 @@ private fun CalendarMonthButton(icon: ImageVector, label: String, metrics: Calen
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = if (enabled && (pressed || hovered)) {
-                KozmosInk.Default
-            } else {
-                KozmosThemeTokens.primitivesColorsForeground400
-            },
+            tint = if (enabled) KozmosInk.Default else KozmosDisabled.Ink,
             modifier = Modifier.size(metrics.navIcon)
         )
     }

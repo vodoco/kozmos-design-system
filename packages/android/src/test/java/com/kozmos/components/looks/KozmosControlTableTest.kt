@@ -49,10 +49,7 @@ class KozmosControlTableTest {
         "Menu item: disabled" to "a menu's item takes no `enabled`; a split button's does: aSplitButtonsDisabledItemIsTheTables",
         "Menu shortcut: disabled" to "a menu on a phone draws no shortcut",
         "Toast action: disabled" to "a toast's action is there to be pressed: Compose's takes no `enabled`",
-        "Calendar month button: rest" to WAITS,
-        "Calendar month button: disabled" to WAITS,
-        "Calendar month button at its limit: disabled" to WAITS,
-        "DateRangePicker month button at its limit: disabled" to WAITS
+        "DateRangePicker month button at its limit: disabled" to "the range opens the calendar drawn here, in a window of its own"
     )
 
     /** What of a row is drawn another way here, each with why. */
@@ -233,7 +230,6 @@ class KozmosControlTableTest {
 
     private companion object {
         const val STEP = 0.125f
-        const val WAITS = "the month's arrows wait for a ruling of their own"
     }
 }
 

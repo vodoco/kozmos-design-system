@@ -44,6 +44,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   each in a target of 44, and the chosen one is ringed in the theme. A value stands in the middle of its box, in the text's
   own face, and was at the top in a code face. "Hue" and "Opacity" are in full ink, 6 above their sliders, and TalkBack
   names each slider by them. A disabled field keeps the colour's swatch whole.
+- **A calendar's month arrows are in full ink,** where they were the muted one; at its limit, or in a disabled calendar, an
+  arrow is the disabled foreground, and was that at half. In `KozmosCalendar`, and what the date pickers open.
 - **`KozmosRouteOptionCard`'s corner is 20,** the container's, and was 24.
   - **What to check in all of these.** Screenshot tests; a layout that counts on a field of 48 or 56 or on five stars in
     160; and an app that dims a disabled Kozmos part itself, which now does so over the grey.

@@ -309,6 +309,10 @@ internal val controlTableParts: List<ControlPart> = listOf(
     },
     ControlPart("Tree row", box = { node { "Gate 1" in it.texts } ?: drawing.extent() }, words = { text("Gate 1") }, mark = { text("3") }) { Places(it) },
     ControlPart("Tree check", box = { text("Gate 1")?.let { drawnIn(Rect(it.left - 34, it.top - 12, it.left - 4, it.bottom + 12)) } }, mark = { it.deflate(3f) }) { Places(it) },
+    ControlPart("Calendar month button", box = { monthButton("Next month") }, mark = { it.deflate(6f) }, zoom = 1f) { KozmosCalendar(LocalDate.of(2026, 12, 10), {}, locale = us, disabled = !it.enabled) },
+    ControlPart("Calendar month button at its limit", box = { monthButton("Previous month") }, mark = { it.deflate(6f) }, zoom = 1f) {
+        KozmosCalendar(LocalDate.of(2026, 12, 10), {}, min = LocalDate.of(2026, 12, 3), locale = us)
+    },
     ControlPart(
         "Calendar day",
         box = { day(if (state.on) "December 10" else "December 22") }, words = { it.deflate(8f) }
@@ -360,6 +364,9 @@ private fun atAChipsEnd(at: ControlDrawing, chip: Rect): Rect? = Rect(chip.right
 
 /** A day's own disc, 36 across, in the cell that says its date. */
 private fun ControlDrawing.day(name: String): Rect? = node { name in it.description.orEmpty() }?.center?.let { Rect(it.x - 18, it.y - 18, it.x + 18, it.y + 18) }
+
+/** A month's button, 32 across: it has no edge and no fill to be found by. */
+private fun ControlDrawing.monthButton(label: String): Rect? = node { it.description == label }?.center?.let { Rect(it.x - 16, it.y - 16, it.x + 16, it.y + 16) }
 
 /** A slider's own box, without the ring round it in error. */
 private fun ControlDrawing.slider(): Rect? = drawing.extent()?.let { if (state.error) it.deflate(1f) else it }
