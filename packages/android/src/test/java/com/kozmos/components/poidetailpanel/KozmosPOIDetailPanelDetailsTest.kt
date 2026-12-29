@@ -224,9 +224,9 @@ class KozmosPOIDetailPanelDetailsTest {
         assertTrue("the columns do not share a height: $heights", heights.all { kotlin.math.abs(it - heights.first()) <= 1f })
         val tops = facts.map { it.frame.top }
         assertTrue("the facts are not one row: $tops", tops.all { kotlin.math.abs(it - tops.first()) <= 1f })
-        // The row runs the card's whole width, as iOS's does.
+        // The row runs the card's whole width inside its line, as iOS's does.
         val card = tree.named("Il Forno").frame
-        assertEquals(card.width / density, (facts.last().frame.right - facts.first().frame.left) / density, 1f)
+        assertEquals(card.width / density - 2f, (facts.last().frame.right - facts.first().frame.left) / density, 1f)
     }
 
     @Test

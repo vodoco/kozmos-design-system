@@ -99,18 +99,18 @@ class KozmosTitleAndCloseTest {
         assertEquals(emptyList<String>(), off.filter { (_, by) -> Math.abs(by) > 1.5f }.map { (name, by) -> "$name: the cross is %.1f under the title's line".format(by) })
     }
 
-    /** React's: 10 over the title, 36 at least with it, and 8 to the description; the same with no close. */
+    /** React's: its line and 16, 2 over the title, 28 at least with it, and 8 to the description; the same with no close. */
     @Test fun aDialogsWordsStandWhereTheWebsDo() {
         for ((name, close) in listOf("with a close" to true, "without one" to false)) {
             val drawn = draw { Dialog(close) }
             val top = drawn.tagged("part").top
-            assertEquals("$name: the title's first line", 24f + 10f + 12f, drawn.firstLine("Delete this level?") - top, 0.75f)
-            assertEquals("$name: the description's top", 68f, drawn.words("Its places go with it.").top - top, 0.75f)
+            assertEquals("$name: the title's first line", 17f + 2f + 12f, drawn.firstLine("Delete this level?") - top, 0.75f)
+            assertEquals("$name: the description's top", 53f, drawn.words("Its places go with it.").top - top, 0.75f)
         }
         val long = draw { Dialog(title = "Delete this level and every one of the places on it?") }
         val lines = long.tree.unmerged.first { it.texts == listOf("Delete this level and every one of the places on it?") }.textLayout!!.lineCount
         assertTrue("the title wraps", lines > 1)
-        assertEquals("$lines lines and the description 8 under them", 24f + 10f + 24f * lines + 8f, long.words("Its places go with it.").top - long.tagged("part").top, 0.75f)
+        assertEquals("$lines lines and the description 8 under them", 17f + 2f + 24f * lines + 8f, long.words("Its places go with it.").top - long.tagged("part").top, 0.75f)
     }
 
     private val drawnToast = @Composable { KozmosToast("Location saved", Modifier.testTag("part").fillMaxWidth(), "Find it in your saved places.", "Undo", onAction = {}, onDismiss = {}) }
@@ -187,16 +187,16 @@ class KozmosTitleAndCloseTest {
         assertEquals("the card", 100f, card.height, 0.75f)
     }
 
-    /** React's place for a drawer's close, on every side and in the header an app lays out itself: 38 under the panel's top, 2 under the title's line. */
+    /** React's place for a drawer's close, on every side and in the header an app lays out itself: level with the title's line. */
     @Test fun aDrawersCloseIsWhereReactsIsBesideItsTitle() {
         val header = draw { KozmosDrawerHeader("Layers", "What to show.", onDismissRequest = {}) }
-        assertEquals("the header's own", 2f, header.cross("Close drawer").center.y - header.firstLine("Layers"), 0.75f)
+        assertEquals("the header's own", 0f, header.cross("Close drawer").center.y - header.firstLine("Layers"), 0.75f)
         val drawn = draw {
             Box(Modifier.height(400.dp)) {
                 KozmosFixedDrawerLayer(KozmosDrawerSide.Right, true, "Layers", "Close drawer", {}) { KozmosDrawerWords(KozmosDrawerContent("Layers", "What to show.")) {} }
             }
         }
         val close = drawn.boxOf(drawn.tree.merged.first { it.description == "Close drawer" && it.click != null && it.bounds.width < 200f })
-        assertEquals("a fixed drawer's", 2f, close.center.y - drawn.firstLine("Layers"), 0.75f)
+        assertEquals("a fixed drawer's", 0f, close.center.y - drawn.firstLine("Layers"), 0.75f)
     }
 }

@@ -198,8 +198,11 @@ class KozmosTextTableTest {
                 val text = drawn.modifier.read("text")
                 // kozmosTightLine's box, just outside the text's layer, where
                 // the part gives the words one; else the line they stand on.
+                // Not another file's layout: a card's title also has the space
+                // that brings it level with the button in the card's corner.
                 val tight = modifiers.getOrNull(modifiers.indexOf(drawn) - 2)
-                    ?.takeIf { it.modifier.javaClass.simpleName == "LayoutElement" }?.coordinates
+                    ?.takeIf { it.modifier.javaClass.simpleName == "LayoutElement" }
+                    ?.takeIf { "KozmosTypographyKt" in it.modifier.read("measure").javaClass.name }?.coordinates
                 val line = tight?.size?.height ?: field?.lineHeight() ?: drawn.coordinates.size.height
                 out += LaidOut(
                     text as? AnnotatedString ?: AnnotatedString(text as String),

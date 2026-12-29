@@ -1,6 +1,8 @@
 package com.kozmos.components.dialog
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,8 +12,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -20,7 +22,6 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -38,13 +39,17 @@ import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.button.KozmosButtonSize
 import com.kozmos.components.button.KozmosButtonVariant
 import com.kozmos.components.drawer.KozmosModalCloseButton
-import com.kozmos.components.drawer.takingNoHeight
+import com.kozmos.components.surface.KozmosCorner
 import com.kozmos.components.surface.KozmosInk
+import com.kozmos.components.surface.kozmosCornerClose
+import com.kozmos.components.surface.kozmosCornerEnd
+import com.kozmos.components.surface.kozmosCornerTitle
+import com.kozmos.components.surface.kozmosDrawnHeight
+import com.kozmos.components.surface.kozmosInsideEdge
 import com.kozmos.components.surface.kozmosShadow
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosShadowRole
 import com.kozmos.tokens.KozmosThemeTokens
-import com.kozmos.tokens.kozmosLineToPx
 import com.kozmos.tokens.kozmosTextStyle
 
 /** How large a dialog is, as React's `DialogContent size`. */
@@ -65,7 +70,7 @@ enum class KozmosDialogSize {
  *
  * @param label its name, read as an image; null, the media is decorative and
  *   TalkBack skips it.
- * @param bleed true reaches the dialog's edges and top corners, past its 24
+ * @param bleed true reaches the dialog's edges and top corners, past its 16
  *   of padding, clipped by the dialog's corner; false keeps it inside. The
  *   close button stays in the dialog's top corner, on its own surface, over
  *   the media.
@@ -121,7 +126,7 @@ fun KozmosDialog(
     dismissible: Boolean = true,
     content: @Composable () -> Unit
 ) {
-    val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusContainer)
+    val shape = RoundedCornerShape(KozmosCorner.Radius)
     if (size == KozmosDialogSize.Full) {
         Dialog(
             onDismissRequest = onDismissRequest,
@@ -138,7 +143,7 @@ fun KozmosDialog(
                     .fillMaxSize()
                     .kozmosShadow(KozmosShadowRole.Overlay, shape)
             ) {
-                Box(modifier = Modifier.padding(KozmosDimensions.primitivesLayoutSpacing300)) {
+                Box(modifier = Modifier.kozmosInsideEdge().padding(KozmosCorner.Pad)) {
                     content()
                 }
             }
@@ -156,7 +161,7 @@ fun KozmosDialog(
             border = BorderStroke(1.dp, KozmosThemeTokens.semanticsBorderSubtle),
             modifier = modifier.kozmosShadow(KozmosShadowRole.Overlay, shape)
         ) {
-            Box(modifier = Modifier.padding(KozmosDimensions.primitivesLayoutSpacing300)) {
+            Box(modifier = Modifier.kozmosInsideEdge().padding(KozmosCorner.Pad)) {
                 content()
             }
         }
@@ -276,8 +281,8 @@ internal fun KozmosDialogPanel(
     media: KozmosDialogMedia? = null
 ) {
     val full = size == KozmosDialogSize.Full
-    val padding = KozmosDimensions.primitivesLayoutSpacing300
-    val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusContainer)
+    val padding = KozmosCorner.Pad
+    val shape = RoundedCornerShape(KozmosCorner.Radius)
     Surface(
         modifier = if (full) {
             // The window less 16 each side (decision 202).
@@ -291,24 +296,27 @@ internal fun KozmosDialogPanel(
         color = KozmosThemeTokens.semanticsSurface0,
         border = BorderStroke(1.dp, KozmosThemeTokens.semanticsBorderSubtle)
     ) {
-        Box(modifier = if (full) Modifier.fillMaxSize() else Modifier) {
+        Box(modifier = (if (full) Modifier.fillMaxSize() else Modifier).kozmosInsideEdge()) {
             Column(
                 modifier = (if (full) Modifier.fillMaxSize() else Modifier).padding(padding)
             ) {
-                media?.let { KozmosDialogMediaBox(it, padding) }
-                val titleLine = with(LocalDensity.current) { kozmosLineToPx(18.sp, 24.sp).toDp() }
-                Row(verticalAlignment = Alignment.Top) {
-                    Box(modifier = Modifier.weight(1f).heightIn(min = DialogTitleHeight).padding(top = DialogTitleInset)) {
-                        Text(
-                            text = content.title,
-                            style = kozmosTextStyle(18.sp, line = 24.sp),
-                            fontWeight = FontWeight.SemiBold,
-                            color = KozmosInk.Default
-                        )
-                    }
+                // Bled, it runs under the dialog's line too, which is drawn over it.
+                media?.let { KozmosDialogMediaBox(it, padding + KozmosCorner.Edge) }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(KozmosCorner.Before),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    val titleStyle = kozmosTextStyle(18.sp, line = 24.sp)
+                    Text(
+                        text = content.title,
+                        style = titleStyle,
+                        fontWeight = FontWeight.SemiBold,
+                        color = KozmosInk.Default,
+                        modifier = Modifier.weight(1f).heightIn(min = DialogTitleHeight).kozmosCornerTitle(titleStyle)
+                    )
 
                     if (content.showCloseButton && media == null) {
-                        KozmosModalCloseButton(onDismissRequest, content.closeLabel, Modifier.takingNoHeight(DialogTitleInset + titleLine / 2))
+                        KozmosDialogCloseButton(onDismissRequest, content.closeLabel, Modifier.kozmosCornerEnd(takesHeight = false))
                     }
                 }
 
@@ -341,7 +349,7 @@ internal fun KozmosDialogPanel(
                     (content.secondaryActionText != null && onSecondaryAction != null)
                 ) {
                     Spacer(modifier = Modifier.defaultMinSize(minHeight = KozmosDimensions.primitivesLayoutSpacing300))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(modifier = Modifier.kozmosDrawnHeight(), verticalAlignment = Alignment.CenterVertically) {
                         Spacer(modifier = Modifier.weight(1f))
 
                         if (content.secondaryActionText != null && onSecondaryAction != null) {
@@ -368,16 +376,16 @@ internal fun KozmosDialogPanel(
                 }
             }
             if (content.showCloseButton && media != null) {
-                // Over media the close keeps the dialog's top corner, 24 in,
-                // on the dialog's surface so it reads over any picture;
-                // borderless, as everywhere (decision 245).
-                Surface(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(padding),
-                    shape = CircleShape,
-                    color = KozmosThemeTokens.semanticsSurface0
-                ) {
+                // Over media the close keeps the dialog's top corner, on the
+                // dialog's surface so it reads over any picture: a button's
+                // own shape, whose curve the corner's follows (decision 313),
+                // and borderless, as everywhere (decision 245).
+                Box(Modifier.align(Alignment.TopEnd).kozmosCornerClose(), contentAlignment = Alignment.Center) {
+                    Box(
+                        Modifier
+                            .size(KozmosCorner.Button)
+                            .background(KozmosThemeTokens.semanticsSurface0, RoundedCornerShape(KozmosCorner.ButtonRadius))
+                    )
                     KozmosDialogCloseButton(onDismissRequest, content.closeLabel)
                 }
             }
@@ -386,12 +394,10 @@ internal fun KozmosDialogPanel(
 }
 
 /**
- * React's title: 10 over its words, so its first line of 24 is level with the
- * close's cross, and 36 at least, so a description under one line starts 68
- * from the dialog's top. The same with no close.
+ * React's title is 28 tall at least, so a description under one line starts
+ * where the close's 44 ends, 52 under the dialog's top. The same with no close.
  */
-private val DialogTitleInset = 10.dp
-private val DialogTitleHeight = 36.dp
+private val DialogTitleHeight = 28.dp
 
 /**
  * Drawer's close (decision 245, GAP-360): borderless, its glyph muted grey,
@@ -400,11 +406,11 @@ private val DialogTitleHeight = 36.dp
  * dialog's own actions still close it.
  */
 @Composable
-private fun KozmosDialogCloseButton(onDismissRequest: () -> Unit, label: String) =
-    KozmosModalCloseButton(onDismissRequest, label)
+private fun KozmosDialogCloseButton(onDismissRequest: () -> Unit, label: String, modifier: Modifier = Modifier) =
+    KozmosModalCloseButton(onDismissRequest, label, modifier)
 
 /**
- * The media above the title, 16 over it: inside the padding, or bleeding past
+ * The media above the title, 24 over it: inside the padding, or bleeding past
  * it to the dialog's edges and top corners, where the Surface's shape clips
  * it. Named, it is one image to TalkBack; unnamed, it is hidden.
  */
@@ -442,5 +448,5 @@ private fun KozmosDialogMediaBox(media: KozmosDialogMedia, padding: Dp) {
     ) {
         media.content()
     }
-    Spacer(modifier = Modifier.defaultMinSize(minHeight = KozmosDimensions.primitivesLayoutSpacing200))
+    Spacer(modifier = Modifier.defaultMinSize(minHeight = KozmosDimensions.primitivesLayoutSpacing300))
 }

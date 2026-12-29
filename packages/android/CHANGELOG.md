@@ -37,10 +37,33 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 - **A Toast has React's room and its action is a small outlined button (decision 306).** 24 over the words and under them
   (16), so a title alone is 68 tall (76) and a title with a description 92. The action's words are the ink colour in a
   pale outline, 32 tall, where they were the theme's blue alone, and its target is 48 (44).
-- **A Dialog's title is level with its close, as React's.** The cross stood 12 under the title's line. The title now starts
-  10 lower, with a close and without, and the description runs the dialog's whole width under both; a dialog is 12
-  taller. The cross in `KozmosDrawerHeader` stood 12 under its title too, and `KozmosMapInfoPanel`'s 8: a drawer header's
-  is now where a fixed drawer's is, 2 under the line's middle, and the map information panel's level with it.
+- **A button in a card's corner follows the card's curve (decision 313), as React's.** It is drawn 8 from the top and 8 from
+  the end, measured inside the card's line; the card's corner is 24, its contents stand 16 in, and its title's first
+  line is level with the button. Every target is 48, as it was, and reaches past what is drawn.
+  - **`KozmosDialog`** and **`KozmosDrawer`**: the corner is 24 (20) and the contents 16 in (24), so both are narrower round
+    their words and shorter. The close was 24 in on a dialog and 16 on a drawer. An open drawer's edge and an app's own
+    content in either start 7 further out. `KozmosDrawerHeader`'s close reaches 8 past the header's top and end, into the
+    16 a drawer keeps round its content: a header in a box that clips needs that much round it.
+  - **`KozmosWayfindingCard`**'s corner is 24 (20), and **`KozmosSaveLocationCard`**'s contents are 16 in (24). The saved place's
+    title is at its row's top, with the note's button beside it, saved or not.
+  - **`KozmosPOIDetailPanel`**'s buttons are in the corner, 8 and 8 (16), inline and in a panel. On a sheet nothing moved.
+  - **`KozmosRouteSetupPanel`**'s close is a rounded square of 44 (a circle of 48), and **`KozmosRouteSummary`**'s End is at the
+    top end beside a destination. On a card of their own both are in its corner; hosted, the host's padding is as it was.
+  - **`KozmosTourStep`**: the corner is 24 (16), and Close 8 and 8 (7 from the top and 1 from the end with no tour's name).
+    A step whose arrow is near a corner may stand up to 8 further along.
+- **`KozmosRouteSummary`'s estimate draws End only when asked, in the middle of the card's height (decision 314), as
+  React's.** End is a rounded square of 48, 8 from the top, the foot and the end, where it was a circle of 44, 18 and
+  16; the card is 66 tall with it (80) and 82 without. New: an overload with every word named,
+  `KozmosRouteSummary(etaText = "6 min", distanceText = "320 m")`, has no End, and its `onEndRoute` may be null. A call
+  that compiled before takes the layout it took: with no names, two words alone are still a destination and its time.
+- **A direction's symbol has no circle behind it (decision 315), as React's.** `KozmosDirectionStep`'s and the symbol in
+  `KozmosRouteSummary`'s estimate stand on the card itself, 24 in the middle of a space of 32, where a tinted circle of 40 was;
+  the words start 8 sooner and the cards are as tall as they were. `transportModeIcon` is drawn at 24, in the theme's
+  colour where it names none (it took the ink's): a `KozmosIcon` is 24 there whatever its `size`, and an `Icon` of your own
+  that names a size keeps it, so give it `Modifier.size(24.dp)`. Content larger than 32 is held to 32 (40).
+- **A `KozmosListItem`'s mark is level with its title beside a tag or a button.** It was 2 high beside a tag and 12 beside a
+  button of 44 or more, and is on the first line of a title that wraps.
+- **`KozmosMapInfoPanel`'s cross is level with its title.** It stood 8 under it.
 - **A RouteOptionCard's name is at its top and its time at its foot, as React's.** Both stood at the top, over the room a
   short card has left. A warning is 8 under the time (12).
 - **Pagination's parts are 4 apart, as React's.** They were 8, and its medium words would have sent Next to a second line on

@@ -79,7 +79,6 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.findRootCoordinates
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalContext
@@ -130,6 +129,11 @@ import com.kozmos.components.notice.KozmosNoticeIcon
 import com.kozmos.components.notice.KozmosNoticeIconAlign
 import com.kozmos.components.notice.KozmosNoticeLive
 import com.kozmos.components.notice.KozmosNoticeTone
+import com.kozmos.components.surface.KozmosCorner
+import com.kozmos.components.surface.kozmosCornerEnd
+import com.kozmos.components.surface.kozmosCornerTitle
+import com.kozmos.components.surface.kozmosDrawnHeight
+import com.kozmos.components.surface.kozmosInsideEdge
 import com.kozmos.components.surface.kozmosShadow
 import com.kozmos.components.text.KozmosText
 import com.kozmos.components.text.KozmosTextStyle
@@ -874,7 +878,7 @@ fun KozmosTourStep(
                 layoutDirection = direction,
                 edge = edge,
                 offset = KozmosTourStepPlacement.Offset.toPx(),
-                corner = KozmosDimensions.semanticsRadiusControl.toPx(),
+                corner = KozmosCorner.Radius.toPx(),
                 arrowWidth = KozmosTourStepPlacement.ArrowWidth.toPx()
             )
             val litHole = lit?.let {
@@ -1012,7 +1016,8 @@ private fun KozmosTourStepCard(
     modifier: Modifier,
     content: (@Composable ColumnScope.() -> Unit)?
 ) {
-    val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
+    // The panel's corner, 24, as React's: Close stands in it (decision 313).
+    val shape = RoundedCornerShape(KozmosCorner.Radius)
     val cardFocus = remember { FocusRequester() }
     val nextFocus = remember { FocusRequester() }
     val close by rememberUpdatedState(onClose)
@@ -1065,9 +1070,10 @@ private fun KozmosTourStepCard(
             }
             .focusRequester(cardFocus)
             .focusable()
+            .kozmosInsideEdge()
             // The sections scroll inside the card when the box is shorter.
             .verticalScroll(rememberScrollState())
-            .padding(KozmosDimensions.primitivesLayoutSpacing200)
+            .padding(KozmosCorner.Pad)
     ) {
         KozmosTourStepHeader(title, tourLabel, position, onClose, closeLabel)
         if (body != null) {
@@ -1194,9 +1200,9 @@ private fun KozmosTourStepCard(
 }
 
 /**
- * The tour's name and position, 8 over the title, and Close in the top end
- * corner, out of the flow: the words wrap 8 before it, its icon ends 16 in, on
- * the words' first line.
+ * The tour's name and position, 8 over the title, and Close in the card's
+ * corner (decision 313), out of the flow: the words wrap 12 before it, and
+ * their first line is level with it.
  */
 @Composable
 private fun KozmosTourStepHeader(
@@ -1207,50 +1213,42 @@ private fun KozmosTourStepHeader(
     closeLabel: String
 ) {
     val eyebrow = listOfNotNull(tourLabel, position)
-    Box(Modifier.fillMaxWidth()) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(KozmosCorner.Before),
+        verticalAlignment = Alignment.Top
+    ) {
         Column(
-            Modifier
-                .fillMaxWidth()
-                .padding(end = if (onClose != null) CloseRoom else 0.dp),
+            Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)
         ) {
             if (eyebrow.isNotEmpty()) {
+                val eyebrowStyle = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp)
                 Text(
                     eyebrow.joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp),
+                    style = eyebrowStyle,
                     fontWeight = FontWeight.SemiBold,
                     color = KozmosThemeTokens.primitivesColorsTheme600,
-                    // The dot is not read: "Map tour, 2 of 5".
-                    modifier = Modifier.semantics { contentDescription = eyebrow.joinToString(", ") }
+                    modifier = Modifier
+                        .then(if (onClose != null) Modifier.kozmosCornerTitle(eyebrowStyle) else Modifier)
+                        // The dot is not read: "Map tour, 2 of 5".
+                        .semantics { contentDescription = eyebrow.joinToString(", ") }
                 )
             }
+            // With no name over it the title's 28 is level with Close as it is.
             KozmosHeading(text = title, level = KozmosHeadingLevel.H4)
         }
         if (onClose != null) {
-            // Centred on the first line, the title's 28 or the eyebrow's 16,
-            // and taking no height: the sections' 12 follows the words.
-            val line = if (eyebrow.isEmpty()) 28.dp else 16.dp
+            // Taking no height: the sections' 12 follows the words.
             KozmosIconButton(
                 icon = kozmosIconVector("x-close"),
                 onClick = onClose,
                 contentDescription = closeLabel,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .layout { measurable, constraints ->
-                        val close = measurable.measure(constraints.copy(minHeight = 0))
-                        layout(close.width, 0) {
-                            close.placeRelative(CloseOutset.roundToPx(), (line.roundToPx() - close.height) / 2)
-                        }
-                    }
+                modifier = Modifier.kozmosCornerEnd(takesHeight = false)
             )
         }
     }
 }
-
-/** Close's 44 ends 2 inside the card's edge, its icon on the sections' 16. */
-private val CloseOutset = 14.dp
-/** The words end 8 before Close's 44: 2 + 44 + 8, less the sections' 16. */
-private val CloseRoom = 38.dp
 
 /**
  * The dismiss link at the start and the actions at the end, on one line where
@@ -1263,7 +1261,7 @@ private fun KozmosTourStepFooter(dismiss: (@Composable () -> Unit)?, actions: (@
             Box { dismiss?.invoke() }
             Box { actions?.invoke() }
         },
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth().kozmosDrawnHeight()
     ) { measurables, constraints ->
         val width = constraints.maxWidth
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
