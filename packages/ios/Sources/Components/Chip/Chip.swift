@@ -52,7 +52,9 @@ public struct KozmosChip<Icon: View>: View {
         self.selected = active ?? selected
         self.disabled = disabled
         self.removeLabel = removeLabel ?? "Remove \(text)"
-        self.icon = icon()
+        // An empty slot is no icon, and leaves no room for one.
+        let icon = icon()
+        self.icon = icon is EmptyView ? nil : icon
         self.onRemove = onRemove
         self.action = action
     }
