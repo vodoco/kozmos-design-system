@@ -13,9 +13,10 @@ import {
   defaultRatingItemLabel,
   defaultRatingValueLabel,
   RATING_CLASS,
+  RATING_ITEM_CLASS,
+  RATING_STARS_CLASS,
   RATING_HALF_CLASSES,
   RATING_THUMB_ICON_CLASS,
-  ratingItemClass,
   ratingStarClass,
   ratingThumbClass,
   roundRatingToHalf,
@@ -194,7 +195,10 @@ export const KozmosRating = defineComponent({
           ref: group,
           role: "radiogroup",
           "aria-label": props.label,
-          class: cn(RATING_CLASS, normalizeClass(className)),
+          class: cn(
+            thumbs ? RATING_CLASS : RATING_STARS_CLASS,
+            normalizeClass(className),
+          ),
           ...rest,
         },
         Array.from({ length: max }, (_, index) => {
@@ -209,7 +213,7 @@ export const KozmosRating = defineComponent({
               "aria-checked": item === value,
               "aria-label": props.itemLabel(item, max, variant),
               tabindex: item === tabStop ? 0 : -1,
-              class: ratingItemClass(thumbs),
+              class: RATING_ITEM_CLASS,
               onClick: () => select(item),
               onKeydown: (event: KeyboardEvent) => onKeydown(event, item),
               onMouseenter: () => {

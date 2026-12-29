@@ -9,7 +9,7 @@
 
 /** The box holding the label and its description. */
 export const CONTROL_TEXT_CLASS =
-  "flex min-w-0 flex-col gap-0.5 peer-disabled:cursor-not-allowed peer-disabled:opacity-50";
+  "flex min-w-0 flex-col gap-0.5 peer-disabled:cursor-not-allowed peer-disabled:text-disabled-foreground";
 
 /** The label, over its description. */
 export const CONTROL_TEXT_LABEL_CLASS = "text-sm font-medium leading-5";

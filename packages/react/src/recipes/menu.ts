@@ -16,11 +16,11 @@ export const menuSubTriggerClass =
   "kozmos-menu-row flex cursor-default select-none items-center rounded-marker px-2 py-1.5 text-sm outline-none focus:bg-accent data-[state=open]:bg-accent";
 
 export const menuItemClass =
-  "kozmos-menu-row relative flex cursor-default select-none items-center rounded-marker px-2 py-1.5 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50";
+  "kozmos-menu-row relative flex cursor-default select-none items-center rounded-marker px-2 py-1.5 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:text-disabled-foreground";
 
 /** A checkbox or radio item: its indicator sits in the inset at its start. */
 export const menuIndicatorItemClass =
-  "kozmos-menu-row relative flex cursor-default select-none items-center rounded-marker py-1.5 ps-8 pe-2 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50";
+  "kozmos-menu-row relative flex cursor-default select-none items-center rounded-marker py-1.5 ps-8 pe-2 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:text-disabled-foreground";
 
 export const menuIndicatorClass =
   "absolute start-2 flex h-3.5 w-3.5 items-center justify-center";

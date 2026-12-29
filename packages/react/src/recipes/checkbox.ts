@@ -24,7 +24,7 @@ export function checkboxRowClass(described: boolean) {
  * Only the mark inside differs.
  */
 export const CHECKBOX_CLASS =
-  "kozmos-tap-target peer h-5 w-5 shrink-0 rounded-marker border border-input ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 aria-checked:border-theme-fill aria-checked:bg-theme-fill aria-checked:text-theme-fill-foreground aria-[checked=mixed]:border-theme-fill aria-[checked=mixed]:bg-theme-fill aria-[checked=mixed]:text-theme-fill-foreground";
+  "kozmos-tap-target peer h-5 w-5 shrink-0 rounded-marker border border-input ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:border-border aria-checked:border-theme-fill aria-checked:bg-theme-fill aria-checked:text-theme-fill-foreground aria-[checked=mixed]:border-theme-fill aria-[checked=mixed]:bg-theme-fill aria-[checked=mixed]:text-theme-fill-foreground disabled:aria-checked:border-border disabled:aria-checked:bg-disabled disabled:aria-checked:text-disabled-foreground disabled:aria-[checked=mixed]:border-border disabled:aria-[checked=mixed]:bg-disabled disabled:aria-[checked=mixed]:text-disabled-foreground";
 
 /** The box in error, over `CHECKBOX_CLASS`. */
 export const CHECKBOX_ERROR_CLASS =
@@ -39,7 +39,7 @@ export const CHECKBOX_MARK_CLASS = "h-4 w-4";
 
 /** The label alone, with no description under it. */
 export const CHECKBOX_LABEL_CLASS =
-  "text-sm font-medium peer-disabled:cursor-not-allowed peer-disabled:opacity-50";
+  "text-sm font-medium peer-disabled:cursor-not-allowed peer-disabled:text-disabled-foreground";
 
 /**
  * The label in error, with or without a description: the danger text role,

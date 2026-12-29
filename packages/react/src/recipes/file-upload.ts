@@ -106,7 +106,7 @@ export function fileUploadDropzoneClass(
     "border-input hover:bg-hover-fill/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
     dragActive && FILE_UPLOAD_DRAG_CLASS,
     disabled &&
-      "cursor-not-allowed bg-muted text-muted-foreground opacity-80 hover:bg-muted",
+      "cursor-not-allowed bg-disabled text-disabled-foreground hover:bg-disabled",
     ...fileUploadStatusClasses(status),
   );
 }
@@ -121,10 +121,10 @@ export function fileUploadButtonClass(dragActive: boolean, status: Status) {
 
 /** The drop area's upload mark and words. */
 export const FILE_UPLOAD_DROPZONE_ICON_CLASS =
-  "mb-3 h-7 w-7 text-muted-foreground";
+  "mb-3 h-7 w-7 text-muted-foreground [:disabled>&]:text-disabled-foreground";
 export const FILE_UPLOAD_DROPZONE_TEXT_CLASS = "text-sm text-muted-foreground";
 export const FILE_UPLOAD_DROPZONE_BROWSE_CLASS =
-  "font-semibold text-foreground";
+  "font-semibold text-foreground [:disabled_&]:text-disabled-foreground";
 export const FILE_UPLOAD_DROPZONE_HINT_CLASS =
   "mt-1 text-xs leading-5 text-muted-foreground";
 /** The button's upload mark. */

@@ -312,7 +312,8 @@ export const COLOR_PICKER_PRESET_COLUMNS =
   "repeat(auto-fit, minmax(2rem, 1fr))";
 
 /** The field and its panel. */
-export const COLOR_PICKER_CLASS = "w-full min-w-0 space-y-2";
+export const COLOR_PICKER_CLASS =
+  "kozmos-color-picker w-full min-w-0 space-y-2";
 /** The row the swatch, the field and the toggle sit in. */
 export const COLOR_PICKER_ROW_CLASS =
   "relative flex w-full min-w-0 items-center";
@@ -335,7 +336,7 @@ export const COLOR_PICKER_INPUT_CLASS =
 export const COLOR_PICKER_INPUT_ROOM_CLASS =
   "min-w-0 uppercase tabular-nums pl-12 pr-12";
 export const COLOR_PICKER_TOGGLE_CLASS =
-  "kozmos-color-picker-toggle inline-flex h-9 w-9 items-center justify-center rounded-control text-muted-foreground ring-offset-background transition hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50";
+  "kozmos-color-picker-toggle inline-flex h-9 w-9 items-center justify-center rounded-control text-muted-foreground ring-offset-background transition hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:text-disabled-foreground";
 export const COLOR_PICKER_TOGGLE_ICON_CLASS = "h-4 w-4";
 export const COLOR_PICKER_PANEL_CLASS =
   "w-full min-w-0 space-y-3 rounded-control border bg-popover p-3 text-popover-foreground shadow-overlay";
@@ -345,7 +346,7 @@ export const COLOR_PICKER_PANEL_CLASS =
  * docs/nested-radius.md. Figma derives the same number.
  */
 export const COLOR_PICKER_AREA_CLASS =
-  "relative h-36 w-full overflow-hidden rounded-[calc(var(--semantics-radius-control)*1px_-_13px)] border ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60";
+  "relative h-36 w-full overflow-hidden rounded-[calc(var(--semantics-radius-control)*1px_-_13px)] border ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed";
 /**
  * The colour area's thumb: a ring of the page's own surface over the colour
  * and a 1px outline of the input border role around it (GAP-317), each a
@@ -383,7 +384,7 @@ export const COLOR_PICKER_PRESETS_CLASS = "kozmos-color-picker-presets";
 /** A preset swatch, ringed while it is the colour chosen. */
 export function colorPickerPresetClass(selected: boolean) {
   return cn(
-    "h-8 w-full min-w-8 rounded-control border border-input ring-offset-background transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
+    "h-8 w-full min-w-8 rounded-control border border-input ring-offset-background transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed",
     selected && "ring-2 ring-ring ring-offset-2",
   );
 }

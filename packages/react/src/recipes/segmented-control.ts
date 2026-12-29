@@ -14,7 +14,7 @@ export type SegmentedControlSize = "sm" | "default" | "lg";
 // the segments. A line comment: React's declarations name this recipe, and a
 // doc comment here would be written into them.
 export const segmentedControlVariants = cva(
-  "inline-flex max-w-full overflow-x-auto items-center justify-start rounded-[16px] border bg-muted p-[3px] text-muted-foreground transition-colors aria-[invalid=true]:border-destructive aria-[invalid=true]:ring-1 aria-[invalid=true]:ring-destructive data-[disabled=true]:opacity-50",
+  "inline-flex max-w-full overflow-x-auto items-center justify-start rounded-[16px] border bg-muted p-[3px] text-muted-foreground transition-colors aria-[invalid=true]:border-destructive aria-[invalid=true]:ring-1 aria-[invalid=true]:ring-destructive data-[disabled=true]:bg-disabled data-[disabled=true]:text-disabled-foreground",
   {
     variants: {
       fullWidth: {
@@ -48,7 +48,7 @@ export const segmentedControlItemVariants = cva(
   // max-content did the same in Chromium and Firefox, but WebKit counted
   // the width alone in the track's, and scrolled German options with room.
   // The grid centres the label in the option, as the flex box did.
-  "inline-grid min-w-min items-center justify-center justify-items-center whitespace-nowrap rounded-[12px] font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=on]:bg-background data-[state=on]:text-foreground",
+  "inline-grid min-w-min items-center justify-center justify-items-center whitespace-nowrap rounded-[12px] font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:text-[color:var(--primitives-colors-foreground-500)] data-[state=on]:bg-background data-[state=on]:text-foreground disabled:data-[state=on]:text-[color:var(--primitives-colors-foreground-500)]",
   {
     variants: {
       fullWidth: {
@@ -95,9 +95,10 @@ export const SEGMENTED_CONTROL_FOCUS_CLASS =
 
 /**
  * A segment's class: the recipe's, the error's words on the chosen one, and
- * a disabled control's segments left at full: the group is drawn at half,
- * and its segments must not halve themselves again (they drew at 25%). A
- * segment disabled on its own still dims itself.
+ * in a disabled control the greys (decision 301): the chosen segment a step
+ * darker than its track, every word in the disabled foreground. A segment
+ * disabled on its own takes foreground 500: at rest its words are already
+ * the disabled foreground's grey.
  */
 export function segmentedControlItemClass({
   fullWidth,
@@ -113,7 +114,8 @@ export function segmentedControlItemClass({
   return cn(
     segmentedControlItemVariants({ fullWidth, size }),
     hasError && "data-[state=on]:text-destructive-text",
-    disabled && "disabled:opacity-100",
+    disabled &&
+      "disabled:text-disabled-foreground disabled:data-[state=on]:bg-secondary disabled:data-[state=on]:text-disabled-foreground",
   );
 }
 

@@ -524,7 +524,7 @@
      draws a disabled field at 0.4 (Safari 26.5, measured 20 Dec 2026), which
      the Mac's does not. */
   .kozmos-searchbar-input {
-    @apply min-w-0 flex-1 bg-transparent border-none outline-none text-sm placeholder:text-muted-foreground disabled:text-muted-foreground disabled:opacity-100;
+    @apply min-w-0 flex-1 bg-transparent border-none outline-none text-sm placeholder:text-muted-foreground disabled:text-disabled-foreground disabled:opacity-100;
     -webkit-appearance: textfield;
     /* The bar's full height, its 1px edges too (GAP-313): a tap anywhere
        across the 44 bar's line reaches the field, whose words stay centred
@@ -549,7 +549,15 @@
     appearance: none;
   }
   .kozmos-input {
-    @apply flex h-field w-full rounded-control border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-[color:var(--primitives-colors-foreground-400)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground disabled:placeholder:text-muted-foreground disabled:opacity-100;
+    @apply flex h-field w-full rounded-control border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-[color:var(--primitives-colors-foreground-400)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-disabled disabled:text-disabled-foreground disabled:placeholder:text-disabled-foreground disabled:opacity-100;
+  }
+  /* Read only, a field is grey as a disabled one is, and its value stays in
+     full ink: it cannot be typed in, and it is there to be read (decision
+     310). By the attribute: a date, time, range or file field matches
+     :read-only at rest. */
+  .kozmos-input[readonly],
+  .kozmos-textarea[readonly] {
+    background-color: var(--primitives-colors-background-100);
   }
   /* Core Search's text clears its magnifier at the inline start, 36 in,
      left or right as the field reads. Owned, after the recipe above, for the
@@ -558,6 +566,9 @@
      text ran under the icon. */
   .kozmos-input.kozmos-search-input {
     padding-inline-start: 2.25rem;
+  }
+  :has(> .kozmos-search-input:disabled) > svg {
+    color: var(--semantics-disabled-foreground);
   }
   /* A field in a status: its edge and ring in the status's step; its typed
      value stays plain, as at rest (decision 255, Material's convention). The
@@ -574,7 +585,7 @@
     @apply border-destructive focus-visible:ring-destructive;
   }
   .kozmos-textarea {
-    @apply flex min-h-20 w-full rounded-control border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply flex min-h-20 w-full rounded-control border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-disabled disabled:text-disabled-foreground disabled:placeholder:text-disabled-foreground disabled:opacity-100;
     resize: vertical;
   }
   /* The old placeholder:text-destructive/60 compiled to nothing. Do not invent
@@ -585,7 +596,7 @@
   /* Two lines of a label stand 20 apart, as Figma's and the phones' do; a
      line height of 1 set them 14 apart, nearly touching. */
   .kozmos-label {
-    @apply text-sm font-medium peer-disabled:cursor-not-allowed peer-disabled:opacity-50;
+    @apply text-sm font-medium peer-disabled:cursor-not-allowed peer-disabled:text-disabled-foreground;
   }
   .kozmos-field {
     @apply relative flex w-full flex-col gap-1.5;
@@ -831,7 +842,7 @@
     max-inline-size: 15rem;
   }
   .kozmos-settings-row[data-disabled] .kozmos-list-item-title {
-    @apply text-muted-foreground;
+    @apply text-disabled-foreground;
   }
   .kozmos-field-default {
     @apply text-muted-foreground;
@@ -1426,6 +1437,64 @@
   .kozmos-radio-card[aria-checked="true"][data-error] {
     --tw-shadow: inset 0 0 0 1px var(--primitives-colors-emotional-danger-600);
   }
+  /* Disabled, a card, a tile or a route option is drawn as a Chip is
+     (decision 301): the pale edge, chosen on the disabled fill, every word
+     and icon in the disabled foreground. A picture in one is dimmed: it has
+     no grey of ours. The element and the attribute, to outweigh the box's
+     own scoped edge, hover and heavier chosen edge. */
+  button:is(
+      .kozmos-radio-card[aria-checked],
+      .kozmos-route-option[aria-pressed]
+    ):disabled {
+    border-color: var(--semantics-border-subtle);
+    box-shadow: none;
+    background-color: transparent;
+    color: var(--semantics-disabled-foreground);
+  }
+  button.kozmos-route-option[aria-pressed]:disabled {
+    background-color: var(--primitives-colors-background-0);
+  }
+  button:is(
+      .kozmos-radio-card[aria-checked="true"],
+      .kozmos-route-option[aria-pressed="true"]
+    ):disabled {
+    background-color: var(--semantics-disabled-fill);
+  }
+  button.kozmos-route-option[aria-pressed]:disabled span,
+  button.kozmos-radio-card[aria-checked]:disabled [data-slot="media"] {
+    color: var(--semantics-disabled-foreground);
+  }
+  button.kozmos-radio-card[aria-checked]:disabled [data-slot="mark"] {
+    border-color: var(--semantics-border-subtle);
+    color: var(--primitives-colors-foreground-500);
+  }
+  button.kozmos-radio-card[aria-checked]:disabled [data-slot="check"] {
+    background-color: var(--primitives-colors-background-200);
+    color: var(--semantics-disabled-foreground);
+  }
+  button:is(
+      .kozmos-radio-card,
+      .kozmos-route-option,
+      .kozmos-category-tile
+    ):disabled
+    img {
+    opacity: 0.5;
+  }
+  /* A category tile's icon takes its category's colour on the element
+     itself, and so does its count, hence !important. */
+  .kozmos-category-tile:disabled > .kozmos-category-tile-square {
+    border-color: var(--semantics-border-subtle) !important;
+    box-shadow: none;
+    color: var(--semantics-disabled-foreground) !important;
+  }
+  .kozmos-category-tile[aria-pressed="true"]:disabled
+    > .kozmos-category-tile-square {
+    background-color: var(--semantics-disabled-fill) !important;
+  }
+  .kozmos-category-tile:disabled .kozmos-category-tile-count {
+    background-color: var(--semantics-disabled-foreground) !important;
+    color: var(--semantics-disabled-fill) !important;
+  }
   /* A card's image sits 12 in from its edge, so its corners are the card's
      less those 12, concentric with it (docs/nested-radius.md): 20 - 12 = 8. */
   .kozmos-radio-card-media {
@@ -1777,7 +1846,7 @@
      @scope too, where the browser's own button border and padding pushed the
      SDK tab inside it 3px off the card's top. */
   .kozmos-poi-result-select {
-    @apply block min-h-20 w-full rounded-[inherit] bg-transparent text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-60;
+    @apply block min-h-20 w-full rounded-[inherit] bg-transparent text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background;
     cursor: pointer;
     text-transform: none;
     -webkit-appearance: button;
@@ -1786,8 +1855,27 @@
        zoom the page on a mobile browser instead (GAP-144). Pinch zoom stays. */
     touch-action: manipulation;
   }
+  /* A result that cannot be chosen: every word in the disabled foreground,
+     its statuses' and its time's too, and its number, its attributes and its
+     floor's dot in the greys (decision 301). Its pictures, the place's own
+     logo and an attribute's icon, are dimmed: they have no grey of ours. Both
+     classes, to outweigh the words' own scoped colours. */
   .kozmos-poi-result-select:disabled {
     cursor: not-allowed;
+  }
+  .kozmos-reset.kozmos-poi-result-select:disabled :is(span, li) {
+    color: var(--semantics-disabled-foreground);
+  }
+  .kozmos-reset.kozmos-poi-result-select:disabled
+    :is(li, .kozmos-poi-result-tab[data-tab]) {
+    border-color: var(--semantics-border-subtle);
+    background-color: var(--semantics-disabled-fill);
+  }
+  .kozmos-reset.kozmos-poi-result-select:disabled .kozmos-poi-result-dot {
+    background-color: var(--semantics-disabled-foreground);
+  }
+  .kozmos-poi-result-select:disabled img {
+    opacity: 0.6;
   }
   /* The number, said at the start of the result's name while its tab is
      decorative: hidden here too, so it is never drawn twice. */
@@ -2954,7 +3042,7 @@
       var(--primitives-typography-font-size-paragraph-small) * 1rem / 16
     );
     line-height: calc(var(--primitives-typography-line-height-100) * 1rem / 16);
-    @apply flex w-full cursor-pointer items-center gap-2 rounded-control border bg-background px-2 py-0.5 text-start font-normal text-foreground ring-offset-background hover:bg-hover-fill focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground;
+    @apply flex w-full cursor-pointer items-center gap-2 rounded-control border bg-background px-2 py-0.5 text-start font-normal text-foreground ring-offset-background hover:bg-hover-fill focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-disabled disabled:text-disabled-foreground;
   }
   .kozmos-accordion-trigger[aria-expanded="true"]:enabled {
     border-color: transparent;
@@ -3229,17 +3317,14 @@
   }
   /* Where controls stand closer than 44 apart, no invisible target fits
      between them, and touch spaces them instead (GAP-313): a menu's rows, a
-     Tree's rows, Rating's stars and a Slider are 44, and a ChipGroup's
-     wrapped rows and a Tree row's actions 16 apart. By the owner's ruling
+     Tree's rows and a Slider are 44, and a ChipGroup's wrapped rows and a
+     Tree row's actions 16 apart. Rating's stars are 44 under any pointer
+     (decision 311), in its recipe. By the owner's ruling
      (30 Nov) that look is a real touch device's alone: a coarse pointer
      under the touch density. A fine pointer, and the compact mark, draw
      each as before. */
   .kozmos-menu-row,
   .kozmos-slider {
-    min-block-size: auto;
-  }
-  .kozmos-rating-option {
-    min-inline-size: auto;
     min-block-size: auto;
   }
   .kozmos-tree-row {
@@ -3257,10 +3342,6 @@
     }
     .kozmos-tree-row {
       min-block-size: max(2.5rem, var(--kozmos-tap-target, 2.75rem));
-    }
-    .kozmos-rating-option {
-      min-inline-size: var(--kozmos-tap-target, 2.75rem);
-      min-block-size: var(--kozmos-tap-target, 2.75rem);
     }
     .kozmos-chip-group {
       row-gap: max(0.5rem, calc(var(--kozmos-tap-target, 2.75rem) - 1.75rem));
@@ -3517,11 +3598,9 @@
     height: max(100%, 44px);
     transform: translate(-50%, -50%);
   }
-  /* Disabled: dimmed, and it takes no pointer (no data-interactive), so a
-     press goes through to the map; no cursor of its own to show. */
-  .kozmos-location-pin[data-disabled] {
-    opacity: 0.5;
-  }
+  /* Disabled, it takes no pointer (no data-interactive), so a press goes
+     through to the map; no cursor of its own to show. Its greys are after its
+     parts, below. */
   .kozmos-location-pin:focus-visible {
     @apply outline outline-2 outline-offset-2 outline-ring;
   }
@@ -3655,8 +3734,42 @@
     margin-top: -3px;
     background-color: var(--primitives-colors-emotional-success-800);
   }
+  /* Disabled, each is drawn in the greys (decision 301), as a Chip is: the
+     pale edge on the page's colour, selected on the disabled fill, its number
+     and its words in the disabled foreground. The place's logo is a third
+     party's mark, so it is dimmed and not recoloured. */
+  .kozmos-location-pin[data-disabled]
+    :is(.kozmos-location-pin-pill, .kozmos-location-pin-tile) {
+    border-color: var(--semantics-border-subtle);
+    color: var(--semantics-disabled-foreground);
+  }
+  .kozmos-location-pin[data-disabled][data-selected] .kozmos-location-pin-pill {
+    background-color: var(--semantics-disabled-fill);
+    color: var(--semantics-disabled-foreground);
+  }
+  .kozmos-location-pin[data-disabled]
+    :is(.kozmos-location-pin-pointer, .kozmos-location-pin-teardrop > path) {
+    fill: var(--semantics-border-subtle);
+  }
+  .kozmos-location-pin[data-disabled][data-kind] .kozmos-location-pin-dot {
+    background-color: var(--semantics-border-subtle);
+  }
+  .kozmos-location-pin[data-disabled] .kozmos-location-pin-logo {
+    opacity: 0.5;
+  }
+  .kozmos-location-pin[data-disabled] > .kozmos-location-pin-label {
+    color: var(--semantics-disabled-foreground);
+  }
+  @media (forced-colors: active) {
+    .kozmos-location-pin[data-disabled][data-kind] .kozmos-location-pin-pill {
+      forced-color-adjust: none;
+      border-color: GrayText;
+      background-color: Canvas;
+      color: GrayText;
+    }
+  }
   /* ToggleButton (GAP-262): owned, so its pressed fill, its focus ring and
-     its half-strength disabled look hold where no @scope rule applies, as
+     its disabled look hold where no @scope rule applies, as
      the Button's do. GAP-75: eight between an icon and its label, the
      spacing scale's 100, as SwiftUI and Compose draw it. Pressed is read
      from aria-pressed, which Radix Toggle sets and no trigger touches
@@ -3672,7 +3785,7 @@
      holds over the outline's hover; a caller's aria-pressed: or
      data-[state=on]: utility outweighs it, as a plain one does the rest. */
   .kozmos-toggle-button {
-    @apply inline-flex items-center justify-center gap-2 rounded-control bg-transparent text-sm font-medium transition-colors hover:bg-hover-fill hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-control bg-transparent text-sm font-medium transition-colors hover:bg-hover-fill hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none;
   }
   .kozmos-toggle-button.kozmos-toggle-button-outline {
     @apply border border-input shadow-raised hover:bg-accent hover:text-accent-foreground;
@@ -3690,6 +3803,24 @@
      border reset. */
   .kozmos-toggle-button.kozmos-toggle-button[aria-pressed="mixed"] {
     @apply border border-dashed border-theme-fill bg-muted text-foreground hover:bg-hover-fill hover:text-foreground;
+  }
+  /* Disabled (decision 301): the palest grey, and pressed or mixed the
+     disabled fill; an outline keeps the page and its edge goes pale. */
+  .kozmos-toggle-button.kozmos-toggle-button:disabled {
+    background-color: var(--primitives-colors-background-50);
+    color: var(--semantics-disabled-foreground);
+  }
+  .kozmos-toggle-button.kozmos-toggle-button-outline:disabled {
+    border-color: var(--semantics-border-subtle);
+    background-color: var(--primitives-colors-background-0);
+  }
+  .kozmos-toggle-button.kozmos-toggle-button:is(
+      [aria-pressed="true"],
+      [aria-pressed="mixed"]
+    ):disabled {
+    border-color: var(--semantics-border-subtle);
+    background-color: var(--semantics-disabled-fill);
+    color: var(--semantics-disabled-foreground);
   }
   /* Backdrop's place and its scrim (GAP-262), owned so they hold where no
      @scope rule applies: fixed over the window, or absolute over its box
