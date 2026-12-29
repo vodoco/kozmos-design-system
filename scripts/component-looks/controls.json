@@ -1073,6 +1073,13 @@
         "words": "semantics-disabled-foreground"
       }
     },
+    "LocationPin featured": {
+      "disabled": {
+        "edge": { "width": 3, "role": "semantics-border-subtle" },
+        "fill": "primitives-colors-background-0",
+        "mark": "semantics-disabled-foreground"
+      }
+    },
     "LocationPin": {
       "rest": {
         "height": 32,

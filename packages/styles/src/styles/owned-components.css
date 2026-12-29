@@ -1457,18 +1457,19 @@
   /* Disabled, a card, a tile or a route option is drawn as a Chip is
      (decision 301): the pale edge, chosen on the disabled fill, every word
      and icon in the disabled foreground. A picture in one is dimmed: it has
-     no grey of ours. The element and the attribute, to outweigh the box's
-     own scoped edge, hover and heavier chosen edge. */
+     no grey of ours. The element and the class twice, to outweigh the box's
+     own scoped edge, hover and heavier chosen edge; never the state's
+     attribute, which a route option not said to be chosen does not have. */
   button:is(
-      .kozmos-radio-card[aria-checked],
-      .kozmos-route-option[aria-pressed]
+      .kozmos-radio-card.kozmos-radio-card,
+      .kozmos-route-option.kozmos-route-option
     ):disabled {
     border-color: var(--semantics-border-subtle);
     box-shadow: none;
     background-color: transparent;
     color: var(--semantics-disabled-foreground);
   }
-  button.kozmos-route-option[aria-pressed]:disabled {
+  button.kozmos-route-option.kozmos-route-option:disabled {
     background-color: var(--primitives-colors-background-0);
   }
   button:is(
@@ -1477,15 +1478,15 @@
     ):disabled {
     background-color: var(--semantics-disabled-fill);
   }
-  button.kozmos-route-option[aria-pressed]:disabled span,
-  button.kozmos-radio-card[aria-checked]:disabled [data-slot="media"] {
+  button.kozmos-route-option.kozmos-route-option:disabled span,
+  button.kozmos-radio-card.kozmos-radio-card:disabled [data-slot="media"] {
     color: var(--semantics-disabled-foreground);
   }
-  button.kozmos-radio-card[aria-checked]:disabled [data-slot="mark"] {
+  button.kozmos-radio-card.kozmos-radio-card:disabled [data-slot="mark"] {
     border-color: var(--semantics-border-subtle);
     color: var(--primitives-colors-foreground-500);
   }
-  button.kozmos-radio-card[aria-checked]:disabled [data-slot="check"] {
+  button.kozmos-radio-card.kozmos-radio-card:disabled [data-slot="check"] {
     background-color: var(--primitives-colors-background-200);
     color: var(--semantics-disabled-foreground);
   }
@@ -3752,9 +3753,9 @@
     background-color: var(--primitives-colors-emotional-success-800);
   }
   /* Disabled, each is drawn in the greys (decision 301), as a Chip is: the
-     pale edge on the page's colour, selected on the disabled fill, its number
-     and its words in the disabled foreground. The place's logo is a third
-     party's mark, so it is dimmed and not recoloured. */
+     pale edge on the page's colour, selected on the disabled fill, its number,
+     its icon and its words in the disabled foreground. The place's logo is a
+     third party's mark, so a picture of it is dimmed and not recoloured. */
   .kozmos-location-pin[data-disabled]
     :is(.kozmos-location-pin-pill, .kozmos-location-pin-tile) {
     border-color: var(--semantics-border-subtle);
@@ -3771,7 +3772,7 @@
   .kozmos-location-pin[data-disabled][data-kind] .kozmos-location-pin-dot {
     background-color: var(--semantics-border-subtle);
   }
-  .kozmos-location-pin[data-disabled] .kozmos-location-pin-logo {
+  .kozmos-location-pin[data-disabled] .kozmos-location-pin-logo img {
     opacity: 0.5;
   }
   .kozmos-location-pin[data-disabled] > .kozmos-location-pin-label {

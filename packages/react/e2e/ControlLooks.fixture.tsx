@@ -307,7 +307,9 @@ const DRAW: Record<string, (look: Look) => React.ReactNode> = {
         durationLabel: "4 min",
         distanceLabel: "300 m",
         available: true,
-        selected: look.on,
+        // Left out when it is not chosen, as an app may in plain JavaScript:
+        // the card then has no aria-pressed to be found by.
+        selected: (look.on || undefined) as boolean,
       }}
       disabled={look.disabled}
       onSelect={noop}
@@ -332,6 +334,18 @@ const DRAW: Record<string, (look: Look) => React.ReactNode> = {
         number={4}
         onClick={noop}
         selected={look.on}
+        disabled={look.disabled}
+      />
+    </div>
+  ),
+  "LocationPin featured": (look) => (
+    <div style={{ height: 70, position: "relative" }}>
+      <LocationPin
+        label="Gate 1"
+        style={{ left: 60, top: 60 }}
+        featured
+        markerContent={<Pin />}
+        onClick={noop}
         disabled={look.disabled}
       />
     </div>

@@ -170,6 +170,7 @@ const WHERE: Record<string, Where | ((state: string) => Where)> = {
     box: ".kozmos-location-pin-pill",
     words: ".kozmos-location-pin-pill",
   },
+  "LocationPin featured": { box: ".kozmos-location-pin-tile", mark: "svg" },
   "Accordion trigger": { box: "button", words: "button" },
 };
 

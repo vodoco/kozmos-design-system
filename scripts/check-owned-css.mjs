@@ -2867,7 +2867,7 @@ try {
         );
       }
       console.log(
-        `PASS GAP-262, ${theme}, ${mode}: a pressed ToggleButton is ${fill} under ${ink} (outline too; disabled at 0.5), clear unpressed, with the theme 600 ring from the keyboard; a Backdrop with and without a target covers its box in ${scrim}`,
+        `PASS GAP-262, ${theme}, ${mode}: a pressed ToggleButton is ${fill} under ${ink} (outline too; disabled, the disabled pair), clear unpressed, with the theme 600 ring from the keyboard; a Backdrop with and without a target covers its box in ${scrim}`,
       );
     }
     // Rotate/reflow a narrow host and switch direction without remounting. This
