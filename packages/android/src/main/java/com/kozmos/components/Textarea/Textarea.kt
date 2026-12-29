@@ -26,8 +26,8 @@ import com.kozmos.components.fieldwrapper.kozmosFieldModifier
 import com.kozmos.components.fieldwrapper.kozmosFieldState
 import com.kozmos.components.fieldwrapper.kozmosInError
 import com.kozmos.components.input.KozmosInputStatus
-import com.kozmos.components.surface.kozmosFieldEdge
-import com.kozmos.components.surface.kozmosFieldLook
+import com.kozmos.components.fieldwrapper.kozmosFieldEdge
+import com.kozmos.components.fieldwrapper.kozmosFieldLook
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import androidx.compose.foundation.layout.Arrangement

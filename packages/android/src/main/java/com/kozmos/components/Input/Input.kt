@@ -57,7 +57,7 @@ import com.kozmos.components.fieldwrapper.KozmosMixedValue
 import com.kozmos.components.fieldwrapper.kozmosUnsaidWhen
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.surface.KozmosDisabled
-import com.kozmos.components.surface.kozmosFieldLook
+import com.kozmos.components.fieldwrapper.kozmosFieldLook
 import kotlinx.coroutines.delay
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens

@@ -50,7 +50,7 @@ import androidx.compose.ui.unit.dp
 import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.input.fieldEdge
 import com.kozmos.components.input.fieldWords
-import com.kozmos.components.surface.kozmosFieldLook
+import com.kozmos.components.fieldwrapper.kozmosFieldLook
 import com.kozmos.providers.KozmosAnalyticsEvent
 import com.kozmos.providers.LocalKozmosAnalytics
 import com.kozmos.tokens.KozmosDimensions

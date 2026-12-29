@@ -45,7 +45,7 @@ import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.input.fieldWords
 import com.kozmos.components.surface.KozmosInk
-import com.kozmos.components.surface.kozmosFieldLook
+import com.kozmos.components.fieldwrapper.kozmosFieldLook
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 

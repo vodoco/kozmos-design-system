@@ -57,9 +57,9 @@ import com.kozmos.components.fieldwrapper.KozmosFieldState
 import com.kozmos.components.fieldwrapper.kozmosFieldState
 import com.kozmos.components.input.fieldWords
 import com.kozmos.components.slider.KozmosSlider
-import com.kozmos.components.surface.KozmosFieldLook
+import com.kozmos.components.fieldwrapper.KozmosFieldLook
 import com.kozmos.components.surface.KozmosInk
-import com.kozmos.components.surface.kozmosFieldLook
+import com.kozmos.components.fieldwrapper.kozmosFieldLook
 import com.kozmos.components.surface.kozmosShadow
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosShadowRole
