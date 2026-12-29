@@ -123,7 +123,10 @@ class KozmosModalCloseLookTest {
             val ink = distance(muted(dark), surface(dark))
             var minX = Int.MAX_VALUE; var maxX = Int.MIN_VALUE; var minY = Int.MAX_VALUE; var maxY = Int.MIN_VALUE
             var darkest = surface(dark)
-            for (y in target.top.toInt() until target.bottom.toInt()) for (x in target.left.toInt() until target.right.toInt()) {
+            // The middle 28: the target's own corners reach past the curve of
+            // the panel's, whose corner it stands in.
+            val drawnAs = target.deflate(10 * dp)
+            for (y in drawnAs.top.toInt() until drawnAs.bottom.toInt()) for (x in drawnAs.left.toInt() until drawnAs.right.toInt()) {
                 val read = drawn.argb(x, y)
                 if (distance(read, surface(dark)) * 4 >= ink) {
                     minX = minOf(minX, x); maxX = maxOf(maxX, x); minY = minOf(minY, y); maxY = maxOf(maxY, y)

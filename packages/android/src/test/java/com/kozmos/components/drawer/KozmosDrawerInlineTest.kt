@@ -101,7 +101,7 @@ class KozmosDrawerInlineTest {
         assertEquals("16 from the right", 16f, region.right - panel.right, 1f)
         assertEquals("16 from the top", 16f, panel.top - region.top, 1f)
         assertEquals("420 wide", 420f, panel.width, 1f)
-        assertEquals("as tall as its content and its 24 padding", 24f, panel.bottom - body.bottom, 1f)
+        assertEquals("as tall as its content, its 16 of padding and its line", 17f, panel.bottom - body.bottom, 0.75f)
     }
 
     @Test fun inANarrowRegionItIsTheRegionLessSixteenEachSide() {
@@ -161,17 +161,17 @@ class KozmosDrawerInlineTest {
 
     /**
      * The fixed side drawer is 88% of its window, at most 384: in an 800 one
-     * its body, inside the 24 padding, is 336. `fillMaxWidth(0.88f)` before
+     * its body, inside its line and the 16 of padding, is 350. `fillMaxWidth(0.88f)` before
      * `widthIn(max = 384)` never capped it: it was 704.
      */
     @Test fun aFixedSideDrawerIsAtMost384Wide() {
         val body = read(placement = KozmosDrawerPlacement.Fixed).named("Body").dp()
-        assertEquals(384f - 48f, body.width, 1f)
+        assertEquals(384f - 34f, body.width, 1f)
     }
 
     /** On a phone it is still 88% of the window. */
     @Test fun aFixedSideDrawerOnAPhoneIs88Percent() {
         val body = read(width = 360, placement = KozmosDrawerPlacement.Fixed).named("Body").dp()
-        assertEquals(360f * 0.88f - 48f, body.width, 1.5f)
+        assertEquals(360f * 0.88f - 34f, body.width, 1.5f)
     }
 }
