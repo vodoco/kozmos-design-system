@@ -8,10 +8,11 @@
 import { cn } from "../utils";
 
 /**
- * The slider, at half while it is disabled: Radix and Reka mark it, not its
- * thumbs, which are spans that `disabled:` never matches. With a readout,
- * the caller's class sizes the row, and the slider takes what the readout
- * leaves; without one, it is the slider's.
+ * The slider. With a readout, the caller's class sizes the row, and the
+ * slider takes what the readout leaves; without one, it is the slider's.
+ * Disabled, its parts are drawn in the greys (decision 301), by the
+ * `data-disabled` Radix and Reka put on each: they are spans, which
+ * `disabled:` never matches.
  */
 export function sliderClass({
   hasError,
@@ -23,7 +24,7 @@ export function sliderClass({
   className?: string;
 }) {
   return cn(
-    "kozmos-slider relative flex w-full touch-none select-none items-center data-[disabled]:opacity-50",
+    "kozmos-slider relative flex w-full touch-none select-none items-center",
     hasError && "ring-1 ring-destructive rounded-pill",
     showValue ? "min-w-0 flex-1" : className,
   );
@@ -46,17 +47,20 @@ export const SLIDER_READOUT_SEPARATOR = " – ";
 
 /** The track the range fills. */
 export const SLIDER_TRACK_CLASS =
-  "relative h-2 w-full grow overflow-hidden rounded-pill border border-input bg-secondary";
+  "relative h-2 w-full grow overflow-hidden rounded-pill border border-input bg-secondary data-[disabled]:border-border data-[disabled]:bg-disabled";
 
 /** The range: the track filled from the start, or between a range's thumbs. */
 export function sliderRangeClass(hasError: boolean) {
-  return cn("absolute h-full bg-primary", hasError && "bg-destructive");
+  return cn(
+    "absolute h-full bg-primary data-[disabled]:bg-secondary",
+    hasError && "bg-destructive",
+  );
 }
 
 /** A thumb. */
 export function sliderThumbClass(hasError: boolean) {
   return cn(
-    "kozmos-tap-target relative block h-5 w-5 rounded-pill border-2 border-primary bg-background ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+    "kozmos-tap-target relative block h-5 w-5 rounded-pill border-2 border-primary bg-background ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 data-[disabled]:border-input",
     hasError && "border-destructive",
   );
 }

@@ -119,7 +119,9 @@ const DirectionStep = React.forwardRef<HTMLDivElement, DirectionStepProps>(
           )}
           {...props}
         >
-          <div className="flex shrink-0 items-center justify-center w-10 h-10 me-3 text-primary bg-primary/10 rounded-pill">
+          {/* 4 over and under it, so a step of one line is as tall as one
+              with its distance. */}
+          <div className="kozmos-direction-symbol my-1 me-3">
             <DirectionIcon type={type} className="w-6 h-6" />
           </div>
           <div className="min-w-0 flex-1">

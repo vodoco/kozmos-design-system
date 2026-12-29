@@ -17,9 +17,6 @@
   .kozmos-calendar[data-mode="range"] {
     --kozmos-calendar-day: 2.5rem;
   }
-  .kozmos-calendar[data-disabled] {
-    opacity: var(--primitives-opacity-50);
-  }
   .kozmos-calendar-month {
     display: flex;
     flex-direction: column;
@@ -48,14 +45,17 @@
     width: 2rem;
     height: 2rem;
     background-color: transparent;
-    color: var(--primitives-colors-foreground-400);
-  }
-  .kozmos-calendar-nav-button:hover {
     color: var(--primitives-colors-foreground-0);
   }
+  .kozmos-calendar-nav-button:enabled:hover {
+    background-color: var(--semantics-hover-fill);
+  }
+  /* At its limit, or in a disabled calendar: the arrow alone, in the grey of
+     a day that cannot be chosen, where a working one is in full ink. A
+     disabled ghost Button's plate would weigh more than the arrow beside it. */
   .kozmos-calendar-nav-button:disabled {
     cursor: not-allowed;
-    opacity: var(--primitives-opacity-50);
+    color: var(--semantics-disabled-foreground);
   }
   .kozmos-calendar-nav-icon {
     display: block;
@@ -120,13 +120,30 @@
       --components-primary-buttons-themed-button-foreground-content-idle
     );
   }
-  .kozmos-calendar-day[data-outside],
-  .kozmos-calendar-day[aria-disabled] {
+  .kozmos-calendar-day[data-outside] {
     cursor: default;
     color: var(--primitives-colors-foreground-400);
   }
+  .kozmos-calendar-day[aria-disabled] {
+    cursor: default;
+    color: var(--semantics-disabled-foreground);
+  }
+  /* Disabled, everything in it is grey (decision 301): what is chosen on the
+     disabled fill, what is between a range's ends a step paler. Today's own
+     fill is that same grey, so here today is a day as any other. */
+  .kozmos-calendar[data-disabled]
+    :is(.kozmos-calendar-title, .kozmos-calendar-day) {
+    color: var(--semantics-disabled-foreground);
+  }
   .kozmos-calendar[data-disabled] .kozmos-calendar-day {
     cursor: not-allowed;
+    background-color: transparent;
+  }
+  .kozmos-calendar[data-disabled] .kozmos-calendar-day[data-in-range] {
+    background-color: var(--primitives-colors-background-50);
+  }
+  .kozmos-calendar[data-disabled] .kozmos-calendar-day[data-selected] {
+    background-color: var(--semantics-disabled-fill);
   }
   /* On touch (GAP-313) every day and both month buttons hold a 44 target,
      their look unchanged: each keeps its drawn size, a 44 hit area centred on

@@ -32,7 +32,7 @@
   .kozmos-password-toggle,
   .kozmos-input-action,
   .kozmos-date-picker-trigger {
-    @apply absolute end-0 rounded-e-control bg-transparent text-muted-foreground hover:text-foreground disabled:text-muted-foreground;
+    @apply absolute end-0 rounded-e-control bg-transparent text-muted-foreground hover:text-foreground disabled:text-disabled-foreground;
   }
   /* The buttons at a field's end (decision 164): Input's action,
      PasswordInput's reveal, DatePicker's and TimePicker's trigger, and
@@ -95,14 +95,13 @@
      fill's foreground, as a pressed ToggleButton is drawn and the MAP-64
      design draws its Featured star (decisions 139 and 165), so pressed is a
      shape and not a colour alone (WCAG 1.4.1), whatever the icon. Hovered,
-     the fill is the themed Button's hover; disabled, the fill and icon are
-     dimmed. */
+     the fill is the themed Button's hover; disabled, it is the next grey
+     under the disabled foreground, a shape still on the field's own grey. */
   .kozmos-input-action > svg {
     @apply h-4 w-4;
   }
   .kozmos-input-action[aria-pressed="true"],
-  .kozmos-input-action[aria-pressed="true"]:hover,
-  .kozmos-input-action[aria-pressed="true"]:disabled {
+  .kozmos-input-action[aria-pressed="true"]:hover {
     @apply text-theme-fill-foreground;
   }
   .kozmos-input-action[aria-pressed="true"]::before {
@@ -114,7 +113,10 @@
     );
   }
   .kozmos-input-action[aria-pressed="true"]:disabled {
-    opacity: var(--primitives-opacity-50);
+    @apply text-disabled-foreground;
+  }
+  .kozmos-input-action[aria-pressed="true"]:disabled::before {
+    @apply bg-secondary;
   }
   /* Forced colours (Windows' high contrast) repaint a fill in the page's
      Canvas: hovered, there is none. Pressed is a Highlight fill with the
@@ -174,8 +176,17 @@
   .kozmos-number-with-steppers {
     @apply rounded-none text-center;
   }
+  /* The steppers and the number are one field, on one fill: white while the
+     number is mixed and a step waits for one, the field's grey when it is
+     disabled or read only. */
   .kozmos-number-step {
-    @apply border border-input bg-background text-foreground hover:bg-hover-fill disabled:bg-muted disabled:text-muted-foreground;
+    @apply border border-input bg-background text-foreground enabled:hover:bg-hover-fill disabled:text-disabled-foreground;
+  }
+  .kozmos-number-field:has(input:disabled) > .kozmos-number-step {
+    @apply bg-disabled;
+  }
+  .kozmos-number-field:has(input[readonly]:enabled) > .kozmos-number-step {
+    background-color: var(--primitives-colors-background-100);
   }
   .kozmos-number-decrement {
     @apply rounded-s-control border-e-0;
@@ -230,7 +241,7 @@
      ring's inner ones. Each pseudo-element has a rule of its own, because an
      engine drops every selector listed beside one it does not know. */
   .kozmos-color-picker-swatch {
-    @apply cursor-pointer border border-input bg-transparent p-0 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply cursor-pointer border border-input bg-transparent p-0 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed;
     width: calc(var(--primitives-layout-sizing-300) * 1rem / 16);
     height: calc(var(--primitives-layout-sizing-300) * 1rem / 16);
     border-radius: calc(var(--semantics-radius-control) * 1px - 10px);
@@ -257,7 +268,7 @@
   /* The panel's hue and opacity sliders, and its format, value and palette
      controls. */
   .kozmos-color-picker-range {
-    @apply block h-5 w-full min-w-0 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60;
+    @apply block h-5 w-full min-w-0 cursor-pointer disabled:cursor-not-allowed;
   }
   .kozmos-color-picker-control {
     @apply h-9 min-w-0 rounded-control border border-input bg-background px-2 text-sm;
@@ -281,6 +292,12 @@
   }
   .kozmos-color-picker-control:disabled {
     cursor: default;
+    @apply bg-disabled text-disabled-foreground opacity-100;
+  }
+  /* A read-only colour's parts are there to be read. */
+  .kozmos-color-picker:has(> * > .kozmos-color-picker-input[readonly]:enabled)
+    .kozmos-color-picker-control:disabled {
+    color: var(--primitives-colors-foreground-0);
   }
   /* On touch (GAP-523) every control of the field and its panel holds a 44
      target, its look unchanged, as Calendar's days do (GAP-313): each keeps
@@ -342,7 +359,7 @@
   /* AIInputBar: the bare field inside its pill, which draws the edge, the
      fill and the focus ring. */
   .kozmos-ai-input {
-    @apply min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:text-muted-foreground;
+    @apply min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:text-disabled-foreground;
   }
   /* RoutingInputGroup's and FeedbackCard's fields: no edge, on the field
      wash, black at 5 % on light and white at 10 % on dark, 10 and 20
@@ -392,7 +409,7 @@
      track, at rest as well as while it moves. Tabular figures, so the track
      does not shift as the digits change width; it never wraps or shrinks,
      and the slider takes the rest. Drawn for the eye only (aria-hidden): the
-     thumb says the value. Disabled, it dims as the thumb does. */
+     thumb says the value. Disabled, it takes the disabled foreground. */
   .kozmos-slider-row {
     @apply flex w-full min-w-0 items-center gap-3;
   }
@@ -401,6 +418,6 @@
     font-variant-numeric: tabular-nums;
   }
   .kozmos-slider-readout[data-disabled] {
-    opacity: var(--primitives-opacity-50);
+    @apply text-disabled-foreground;
   }
 }

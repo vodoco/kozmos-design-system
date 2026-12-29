@@ -44,7 +44,7 @@ export const TREE_VIRTUALIZED_CLASS = "relative flex flex-col";
 export const TREE_SCROLLER_CLASS = "relative min-h-0 flex-auto overflow-y-auto";
 /** A row's or a heading's count. */
 export const TREE_COUNT_PILL_CLASS =
-  "inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-pill border border-border bg-muted px-1.5 text-xs font-medium leading-none text-foreground";
+  "inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-pill border border-border bg-muted px-1.5 text-xs font-medium leading-none text-foreground group-data-[disabled]/treeitem:text-disabled-foreground";
 
 /** A row's own classes, before a caller's, in the order React's `cn` takes them. */
 export const treeItemRowClasses = ({
@@ -82,7 +82,7 @@ export const treeItemRowClasses = ({
     (ringInside
       ? "ring-2 ring-inset ring-ring"
       : "ring-2 ring-ring ring-offset-2 ring-offset-background"),
-  disabled && "cursor-not-allowed opacity-50",
+  disabled && "cursor-not-allowed text-disabled-foreground",
 ];
 
 /**
@@ -127,16 +127,19 @@ export const TREE_GLYPH_CLASS = "h-4 w-4";
 /** The closed disclosure's chevron, mirrored right to left. */
 export const TREE_CHEVRON_CLOSED_CLASS = "kozmos-rtl-mirror h-4 w-4";
 
-/** A checkable row's box (GAP-277): mixed is painted as checked (#566). */
+/**
+ * A checkable row's box (GAP-277): mixed is painted as checked (#566). In a
+ * disabled row it is drawn as a disabled Checkbox (decision 301).
+ */
 export const treeCheckClasses = (checked: boolean | "mixed" | undefined) => [
-  "flex h-5 w-5 shrink-0 items-center justify-center rounded-marker border",
+  "flex h-5 w-5 shrink-0 items-center justify-center rounded-marker border group-data-[disabled]/treeitem:border-border",
   checked
-    ? "border-theme-fill bg-theme-fill text-theme-fill-foreground"
+    ? "border-theme-fill bg-theme-fill text-theme-fill-foreground group-data-[disabled]/treeitem:bg-disabled group-data-[disabled]/treeitem:text-disabled-foreground"
     : "border-input",
 ];
 
 export const TREE_ICON_CLASS =
-  "flex h-4 w-4 shrink-0 items-center justify-center text-muted-foreground";
+  "flex h-4 w-4 shrink-0 items-center justify-center text-muted-foreground group-data-[disabled]/treeitem:text-disabled-foreground";
 /** The name and count; the name truncates. */
 export const TREE_NAME_ROW_CLASS = "flex min-w-0 flex-1 items-center gap-1.5";
 export const TREE_NAME_CLASS = "min-w-0 truncate";

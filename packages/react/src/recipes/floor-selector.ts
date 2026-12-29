@@ -176,7 +176,7 @@ export const FLOOR_COLUMN_SCROLL_CLASS = "kozmos-floor-selector-scroll";
  */
 export const floorColumnLevelClass = (isCurrent: boolean): string =>
   cn(
-    "relative border border-transparent p-0 text-sm font-semibold text-foreground hover:bg-transparent active:border-primary active:text-primary disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100",
+    "relative border border-transparent p-0 text-sm font-semibold text-foreground hover:bg-transparent active:border-primary active:text-primary disabled:bg-disabled disabled:text-disabled-foreground disabled:opacity-100",
     isCurrent
       ? "border-primary text-primary"
       : "hover:border-primary/40 hover:text-primary",

@@ -193,7 +193,7 @@ It forwards its ref to `HTMLDivElement`. Its props are `TreeChildItemRowProps`, 
 - `meta`: `React.ReactNode`, optional.
 - `disabled`: `boolean`, optional.
 
-  Dims the row, and is its `aria-disabled`.
+  Draws the row in the disabled grey, and is its `aria-disabled`.
 
 - `name`: `React.ReactNode`, **required**.
 - `checked`: `TreeItemChecked`, optional.
@@ -274,7 +274,7 @@ It forwards its ref to `HTMLDivElement`. Its props are `TreeItemRowProps`, which
 
 - `disabled`: `boolean`, optional, default `false`.
 
-  Dims the row, and is its `aria-disabled`.
+  Draws the row in the disabled grey, and is its `aria-disabled`.
 
 - `divided`: `boolean`, optional.
 
@@ -338,7 +338,7 @@ It forwards its ref to `HTMLDivElement`. Its props are `TreeParentItemRowProps`,
 - `meta`: `React.ReactNode`, optional.
 - `disabled`: `boolean`, optional.
 
-  Dims the row, and is its `aria-disabled`.
+  Draws the row in the disabled grey, and is its `aria-disabled`.
 
 - `name`: `React.ReactNode`, **required**.
 - `checked`: `TreeItemChecked`, optional.

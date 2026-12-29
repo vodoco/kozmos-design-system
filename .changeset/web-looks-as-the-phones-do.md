@@ -17,7 +17,7 @@ The rest are small:
 - Select's chevron has the colour of every other field's.
 - DateRangePicker's dates are regular, not medium. One drawn open, or opened by your code, shows one month on a phone; it showed two.
 - ColorPicker's value is in the field's own face, not monospaced, and Hue and Opacity are named as fields are.
-- A disabled Slider is drawn at half, and ImageCropper draws the line round its frame.
+- ImageCropper draws the line round its frame.
 - A neutral Counter shows in the dark theme, where it was the page's colour.
 - An Avatar crops a photo that is not square. It squashed it.
 - A Progress bar's fill ends round.

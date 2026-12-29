@@ -17,7 +17,10 @@ function chipFieldState(status: ChipFieldStatus, disabled?: boolean) {
     status === "error" && "border-destructive focus-within:ring-destructive",
     status === "warning" && "border-warning focus-within:ring-warning",
     status === "success" && "border-success focus-within:ring-success",
-    disabled && "cursor-not-allowed bg-muted text-muted-foreground opacity-80",
+    // Read only, by the input's own attribute: the field's grey, and its
+    // value in full ink (decision 310).
+    "has-[input[readonly]:enabled]:bg-muted",
+    disabled && "cursor-not-allowed bg-disabled text-disabled-foreground",
   ];
 }
 

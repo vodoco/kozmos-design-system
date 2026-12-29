@@ -42,7 +42,7 @@ test("a control's label, or a Label alone, has its lines 20 apart", async ({
 
 // Select's chevron was the value's black at half strength, and a quarter
 // disabled, where every other field's is the muted foreground.
-test("Select's chevron is the muted foreground, at half only when disabled", async ({
+test("Select's chevron is the muted foreground, at full strength disabled too", async ({
   mount,
 }) => {
   const strength = (element: Element) => {
@@ -57,9 +57,10 @@ test("Select's chevron is the muted foreground, at half only when disabled", asy
   expect(await chevron.evaluate(strength)).toBe(1);
   await component.unmount();
   const off = await mount(<SelectChevron disabled />);
-  expect(
-    await off.getByRole("combobox").locator("svg").evaluate(strength),
-  ).toBe(0.5);
+  const grey = off.getByRole("combobox").locator("svg");
+  // The disabled foreground, which is the same grey (decision 301).
+  await expect(grey).toHaveCSS("color", MUTED);
+  expect(await grey.evaluate(strength)).toBe(1);
 });
 
 // The list opened 4 under the field; the date and time fields' panels, Figma
@@ -110,8 +111,9 @@ for (const part of [
   });
 
 // Disabled, the range and the thumb kept their full theme colour: the thumb
-// is a span, which `disabled:` never matches.
-test("a disabled Slider is drawn at half", async ({ mount }) => {
+// is a span, which `disabled:` never matches. Then they were at half; now
+// each is a grey (decision 301).
+test("a disabled Slider is painted in the greys", async ({ mount }) => {
   const read = async (disabled: boolean) => {
     const component = await mount(<SliderLooks disabled={disabled} />);
     const slider = component.getByTestId("slider");
@@ -127,14 +129,13 @@ test("a disabled Slider is drawn at half", async ({ mount }) => {
   };
   const [range, edge] = await read(false);
   const [offRange, offEdge] = await read(true);
-  // Half way to the white page, within the edge's own blending.
-  for (const [on, off, name] of [
-    [range, offRange, "range"],
-    [edge, offEdge, "thumb"],
+  // background/200 and foreground/500, within the edge's own blending.
+  for (const [on, off, grey, name] of [
+    [range, offRange, [199, 202, 209], "range"],
+    [edge, offEdge, [116, 123, 139], "thumb"],
   ] as const) {
     expect(apart(on, [255, 255, 255]), `${name}, enabled`).toBeGreaterThan(300);
-    const half = on.map((c) => Math.round((c + 255) / 2)) as typeof on;
-    expect(apart(off, half), `${name}, disabled`).toBeLessThan(12);
+    expect(apart(off, [...grey]), `${name}, disabled`).toBeLessThan(12);
   }
 });
 

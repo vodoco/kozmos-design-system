@@ -21,7 +21,7 @@ export const Active: Story = {
     etaText: "12 min",
     distanceText: "1.8 km remaining",
     state: "active",
-    transportModeIcon: <Bike className="h-5 w-5" />,
+    transportModeIcon: <Bike className="h-6 w-6" />,
   },
   render: (args) => (
     <div className="relative min-h-[280px] bg-muted/40">
@@ -47,7 +47,7 @@ export const Preview: Story = {
     etaText: "18 min",
     distanceText: "2 stops",
     state: "preview",
-    transportModeIcon: <Navigation className="h-5 w-5" />,
+    transportModeIcon: <Navigation className="h-6 w-6" />,
     onStartNavigation: () => console.log("start navigation"),
   },
   render: Active.render,

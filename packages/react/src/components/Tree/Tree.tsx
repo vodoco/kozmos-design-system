@@ -265,7 +265,7 @@ export interface TreeItemRowProps extends React.HTMLAttributes<HTMLDivElement> {
   density?: TreeDensity;
   /** How deep the row is, 0 at the top: its indent, and its `aria-level`, one more. */
   depth?: number;
-  /** Dims the row, and is its `aria-disabled`. */
+  /** Draws the row in the disabled grey, and is its `aria-disabled`. */
   disabled?: boolean;
   /**
    * As Tree's `divided`: a stroke under the row, and an open parent row on a

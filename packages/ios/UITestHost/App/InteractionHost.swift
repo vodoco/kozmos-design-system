@@ -342,6 +342,11 @@ private struct InteractionFixture: View {
                         events.append("\(event.eventName)\(saved.map { " \($0)" } ?? "")")
                     }
                 })
+        case "late-callback":
+            // A touch the app is slow to handle, for the tests' own reading of the list below.
+            KozmosButton("Report later") {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1) { events.append("late") }
+            }
         case "legacy-route-active", "legacy-route-preview":
             KozmosRouteSummary(etaText: "4 min", distanceText: "201 m",
                 state: scenario == "legacy-route-active" ? .active : .preview,

@@ -17,9 +17,13 @@ export function switchRowClass(described: boolean) {
   return cn("flex min-h-11 gap-2", described ? "items-start" : "items-center");
 }
 
-/** The track, 44 by 24: the muted fill off, the theme fill on. */
+/**
+ * The track, 44 by 24: the muted fill off, the theme fill on. Disabled, the
+ * disabled fill off and the next grey on, each with a pale edge of 1, and
+ * padding of 1 so the thumb keeps its place (decision 301).
+ */
 export const SWITCH_CLASS =
-  "kozmos-tap-target peer inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-pill border-2 border-muted-foreground bg-muted-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 aria-checked:border-theme-fill aria-checked:bg-theme-fill";
+  "kozmos-tap-target peer inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-pill border-2 border-muted-foreground bg-muted-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:border disabled:border-border disabled:bg-disabled disabled:p-px aria-checked:border-theme-fill aria-checked:bg-theme-fill disabled:aria-checked:border-border disabled:aria-checked:bg-secondary";
 
 /** The track in error, over `SWITCH_CLASS`. */
 export const SWITCH_ERROR_CLASS =
@@ -31,7 +35,7 @@ export const SWITCH_ERROR_CLASS =
  */
 export function switchMixedClass(hasError: boolean) {
   return cn(
-    "justify-center",
+    "justify-center disabled:bg-secondary",
     hasError
       ? "border-destructive bg-destructive"
       : "border-theme-fill bg-theme-fill",
@@ -45,7 +49,7 @@ export function switchMixedClass(hasError: boolean) {
  */
 export function switchMixedDashClass(hasError: boolean) {
   return cn(
-    "pointer-events-none h-4 w-4",
+    "pointer-events-none h-4 w-4 [:disabled>&]:text-disabled-foreground",
     hasError ? "text-background" : "text-theme-fill-foreground",
   );
 }
@@ -57,7 +61,7 @@ export function switchMixedDashClass(hasError: boolean) {
  * right-to-left track.
  */
 export const SWITCH_THUMB_CLASS =
-  "pointer-events-none block h-5 w-5 rounded-pill bg-background shadow-raised ring-0 transition-transform data-[state=checked]:translate-x-[calc(1.25rem_*_(1_-_2_*_var(--kozmos-rtl,0)))] data-[state=unchecked]:translate-x-0";
+  "pointer-events-none block h-5 w-5 rounded-pill bg-background shadow-raised ring-0 transition-transform data-[state=checked]:translate-x-[calc(1.25rem_*_(1_-_2_*_var(--kozmos-rtl,0)))] data-[state=unchecked]:translate-x-0 [:disabled>&]:bg-background";
 
 /**
  * The thumb on the checked track is a mark on the theme fill: the theme
@@ -72,7 +76,7 @@ export const SWITCH_THUMB_CHECKED_CLASS =
  * on it with a description too.
  */
 export const SWITCH_STATE_LABEL_CLASS =
-  "flex h-6 shrink-0 items-center text-sm leading-5 text-muted-foreground peer-disabled:opacity-50";
+  "flex h-6 shrink-0 items-center text-sm leading-5 text-muted-foreground peer-disabled:text-disabled-foreground";
 
 /**
  * The label and its description beside the track, over ControlText's own
@@ -83,7 +87,7 @@ export const SWITCH_CONTROL_TEXT_CLASS = "pt-0.5";
 
 /** The label alone, with no description under it. */
 export const SWITCH_LABEL_CLASS =
-  "text-sm font-medium peer-disabled:cursor-not-allowed peer-disabled:opacity-50";
+  "text-sm font-medium peer-disabled:cursor-not-allowed peer-disabled:text-disabled-foreground";
 
 /** A label's words in error. */
 export const SWITCH_LABEL_ERROR_CLASS = "text-destructive-text";

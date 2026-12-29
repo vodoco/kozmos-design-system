@@ -8,6 +8,10 @@
   .kozmos-temporal-icon {
     @apply pointer-events-none absolute start-3 top-1/2 z-10 block h-4 w-4 -translate-y-1/2 text-muted-foreground;
   }
+  .kozmos-temporal-field:has(> .kozmos-temporal-input:disabled)
+    > .kozmos-temporal-icon {
+    @apply text-disabled-foreground;
+  }
   .kozmos-temporal-input {
     @apply block min-w-0 w-full ps-9;
   }
@@ -50,7 +54,7 @@
     color: var(--primitives-colors-foreground-400);
   }
   .kozmos-temporal-input:disabled ~ .kozmos-temporal-mixed {
-    @apply text-muted-foreground;
+    @apply text-disabled-foreground;
   }
   .kozmos-temporal-input:focus ~ .kozmos-temporal-mixed {
     visibility: hidden;

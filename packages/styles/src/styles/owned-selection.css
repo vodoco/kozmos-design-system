@@ -33,6 +33,22 @@
     box-shadow: none;
     outline-style: none;
   }
+  /* A read-only field's chips cannot be removed, so they are drawn as
+     disabled ones, but they are its value: their words stay in full ink
+     (decision 310), their removes grey. */
+  :is(.kozmos-multiselect-field, .kozmos-chip-input):has(
+      input[readonly]:enabled
+    )
+    .kozmos-chip-group
+    > span {
+    color: var(--primitives-colors-foreground-0);
+  }
+  :is(.kozmos-multiselect-field, .kozmos-chip-input):has(
+      input[readonly]:enabled
+    )
+    .kozmos-chip-remove {
+    color: var(--semantics-disabled-foreground);
+  }
   /* One column, the list's width: a grid's implicit column is as wide as
      its widest option, so a long label or description widened every option
      past the list, which scrolled sideways with no ellipsis (site GAP-55).
@@ -42,7 +58,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .kozmos-listbox[aria-disabled="true"] {
-    @apply cursor-not-allowed opacity-60;
+    @apply cursor-not-allowed;
   }
   /* A list row as Figma's painters draw Combobox's, MultiSelect's,
      TimePicker's and Select's (owner, 21 Oct 2026): 44 tall
@@ -130,11 +146,20 @@
   }
   .kozmos-option[aria-disabled="true"],
   .kozmos-option[data-disabled] {
-    @apply cursor-not-allowed text-muted-foreground opacity-60;
+    background-color: transparent;
+    @apply cursor-not-allowed text-disabled-foreground;
+  }
+  .kozmos-option[aria-selected="true"][aria-disabled="true"],
+  .kozmos-option[data-state="checked"][data-disabled] {
+    @apply bg-disabled;
   }
   .kozmos-option-check {
     @apply block h-4 w-4 shrink-0;
     color: var(--primitives-colors-theme-600);
+  }
+  .kozmos-option:is([aria-disabled="true"], [data-disabled])
+    .kozmos-option-check {
+    @apply text-disabled-foreground;
   }
   /* An option's leading Avatar (decision 215, GAP-282), the Avatar's sm,
      24 (decision 221), before the label, so a row with a logo keeps the
@@ -166,7 +191,7 @@
     }
   }
   .kozmos-multiselect-input {
-    @apply min-w-0 flex-1 bg-transparent px-1 text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:text-muted-foreground;
+    @apply min-w-0 flex-1 bg-transparent px-1 text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:text-disabled-foreground disabled:opacity-100;
     /* The field less its padding and border, so the field keeps its density's
        height: 32 in touch (44), 28 in compact (40). */
     height: calc(var(--density-field-height-md, 2.75rem) - 0.75rem);

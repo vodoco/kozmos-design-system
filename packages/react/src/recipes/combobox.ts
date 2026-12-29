@@ -29,7 +29,7 @@ export const FIELD_ACTIONS_ROW =
   "kozmos-combobox-actions pointer-events-none absolute inset-y-0 end-0 flex items-center";
 
 export const FIELD_ACTION =
-  "kozmos-combobox-action pointer-events-auto inline-flex h-field w-field items-center justify-center rounded-control text-muted-foreground ring-offset-background hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50";
+  "kozmos-combobox-action pointer-events-auto inline-flex h-field w-field items-center justify-center rounded-control text-muted-foreground ring-offset-background hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:text-disabled-foreground";
 
 /** Room for the open button, and the clear beside it when there is one. */
 export function fieldActionsRoom(withClear: boolean) {

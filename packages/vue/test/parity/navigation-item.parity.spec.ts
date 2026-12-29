@@ -158,13 +158,14 @@ describe("KozmosNavigationItem draws what React's NavigationItem draws", () => {
     ["disabled", { disabled: true }],
     ["disabled and selected", { disabled: true, selected: true }],
   ] as const)(
-    "%s, on a rail, is drawn dimmed with no bar (GAP-303)",
+    "%s, on a rail, is drawn grey with no bar (GAP-303, decision 301)",
     async (_name, props) => {
       const { react, vue } = await item(
         { placement: "rail", ...props },
         { default: "Settings" },
       );
-      expect(react).toContain("opacity-50");
+      expect(react).toContain("--primitives-colors-foreground-500");
+      expect(react).not.toContain("opacity-");
       expect(react).not.toContain("bg-muted");
       expect(react).not.toContain("navigation-item-indicator");
       expect(vue).toBe(react);

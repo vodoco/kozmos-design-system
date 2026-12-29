@@ -324,8 +324,14 @@ describe("a disabled item's look (GAP-303)", () => {
       </NavigationItem>,
     );
     const item = screen.getByRole("button", { name: "Settings" });
-    expect(item).toHaveClass("opacity-50", "text-muted-foreground");
-    expect(item).not.toHaveClass("bg-muted", "text-primary");
+    // Grey, never faded (decision 301), and a rail's paler than its rest.
+    expect(item).toHaveClass(
+      "text-[color:var(--primitives-colors-foreground-500)]",
+    );
+    expect(item).not.toHaveClass("text-muted-foreground");
+    expect(item).not.toHaveClass("bg-muted");
+    expect(item).not.toHaveClass("text-primary");
+    expect(item.className).not.toMatch(/opacity-/);
     expect(
       item.querySelector('[data-slot="navigation-item-indicator"]'),
     ).toBeNull();

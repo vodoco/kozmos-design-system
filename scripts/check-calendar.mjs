@@ -219,7 +219,7 @@ for (const [mode, stylesheet] of [
           "another month's days are ink 400",
         );
         assert.equal(m.weekday.color, t.muted, "the weekdays are ink 400");
-        assert.equal(m.nav[0].icon.color, t.muted, "the chevrons are ink 400");
+        assert.equal(m.nav[0].icon.color, t.ink, "the chevrons are ink 0");
       },
     );
   }

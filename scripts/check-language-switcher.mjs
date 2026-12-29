@@ -124,10 +124,27 @@ try {
       () => document.activeElement?.getAttribute("role") === "combobox",
     );
     assert.equal(await trigger.getAttribute("aria-disabled"), "true");
-    assert.equal(
-      await trigger.evaluate((node) => getComputedStyle(node).opacity),
-      "0.5",
-      "pending looks unavailable, as disabled did",
+    // Grey and never faded, as everything disabled is (decision 301).
+    assert.deepEqual(
+      await trigger.evaluate((node) => {
+        const drawn = getComputedStyle(node);
+        const probe = document.createElement("i");
+        node.append(probe);
+        const role = (name) => {
+          probe.style.color = `var(--semantics-disabled-${name})`;
+          return getComputedStyle(probe).color;
+        };
+        const wrong = [];
+        if (drawn.opacity !== "1") wrong.push(`opacity ${drawn.opacity}`);
+        if (drawn.backgroundColor !== role("fill"))
+          wrong.push(`fill ${drawn.backgroundColor}, not ${role("fill")}`);
+        if (drawn.color !== role("foreground"))
+          wrong.push(`words ${drawn.color}, not ${role("foreground")}`);
+        probe.remove();
+        return wrong;
+      }),
+      [],
+      "pending looks unavailable, as disabled does",
     );
     assert.match(await trigger.textContent(), /English/);
     // The switcher's own status, the one its trigger is described by. The

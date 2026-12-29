@@ -26,6 +26,8 @@ import { NavigationPointer01 } from '@kozmos-ds/icons';
 />
 ```
 
+`transportModeIcon` is drawn 24 in the theme's primary, in the middle of a 32 box with no circle behind it (decision 315). An `svg` in it is 24 whatever its own classes say, so a product passes its icon with no size of its own.
+
 The estimate layout draws End only when `onEndRoute` is passed, and only while `state` is `active`, on every platform. It is an icon button in the middle of the card's height, 8 from the top, the foot and the side, so that its corner runs along the card's (decision 314). Without it the card is 16 in all round. On Compose, name the words when you leave `onEndRoute` out: `KozmosRouteSummary(etaText = "6 min", distanceText = "320 m")`.
 
 <Canvas of={RouteSummaryStories.ActiveWithEnd} />

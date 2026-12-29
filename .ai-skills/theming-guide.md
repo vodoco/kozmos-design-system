@@ -145,7 +145,7 @@ the pointer: background/100 in light and background/200 (#2E3138) in dark, 1.61:
 where background/100 is 1.19:1. A hover, a press, a highlighted option (Listbox, Combobox,
 MultiSelect, Select) and a selected Tree or Table row take it, the selection at full strength and a
 hover at its own step (`/50`, `/70`). `muted` stays for fills at rest: a placeholder, a track,
-today in a calendar, a disabled field. Two named exceptions keep `muted`, listed in
+today in a calendar, a read-only field; what is disabled takes `disabled` (decision 301). Two named exceptions keep `muted`, listed in
 `packages/tokens/src/contrast-contract.json` under `hoverFillExceptions`: Button's emotion outline
 and text treatments hovered (their themed and danger hover inks read 3.83:1 and 3.84:1 on the dark
 step), and a selected NavigationItem or BottomNavigation item (its theme 600 label reads 3.83:1

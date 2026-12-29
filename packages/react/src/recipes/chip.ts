@@ -150,11 +150,15 @@ export function chipClass(state: ChipState, className?: string) {
     selected && !emotion && selectedChipClasses(variant),
     emotion && (selected ? EMOTION_CHIP_SELECTED : EMOTION_CHIP_REST),
     interactive && !disabled && "cursor-pointer",
-    disabled && "pointer-events-none opacity-50",
     removable && chipRemovableEnd[size ?? "default"],
     removable &&
       !state.choice &&
       restWhileRemoveHovered(variant, emotion, selected),
+    // Last of its own, over every variant's, emotion's and choice's colours
+    // (decision 301): a disabled chip is one grey, chosen on the fill.
+    disabled &&
+      "pointer-events-none border-border bg-background text-disabled-foreground",
+    disabled && selected && "bg-disabled",
     className,
   );
 }

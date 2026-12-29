@@ -46,17 +46,19 @@ export const defaultRatingValueLabel: RatingLabel = (value, max, variant) => {
     : `Rated ${value} out of ${max} stars`;
 };
 
-/** The group, read-only or a radiogroup. */
+/** The group, read-only or a radiogroup of thumbs: 4 between its faces. */
 export const RATING_CLASS = "flex items-center gap-1";
 
-/** An option: a radio, 44 square on the thumbs. */
-export function ratingItemClass(thumbs: boolean) {
-  return cn(
-    "kozmos-reset kozmos-rating-option flex cursor-pointer items-center justify-center rounded-pill bg-transparent p-0 transition-colors duration-200",
-    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-    thumbs && "h-11 w-11",
-  );
-}
+/**
+ * The radiogroup of stars: each star's own 44 is all the room between them
+ * (decision 311), so no press falls between two. More of them than the room
+ * holds, ten on a phone, go on to a second row.
+ */
+export const RATING_STARS_CLASS = "flex flex-wrap items-center";
+
+/** An option: a radio, 44 square (owned), its star or its thumb's disc centred. */
+export const RATING_ITEM_CLASS =
+  "kozmos-reset kozmos-rating-option flex cursor-pointer items-center justify-center rounded-pill bg-transparent p-0 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 /** A star, filled or empty. */
 export function ratingStarClass(filled: boolean) {

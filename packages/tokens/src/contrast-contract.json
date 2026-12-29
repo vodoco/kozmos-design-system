@@ -302,6 +302,24 @@
       "minimum": 3
     },
     {
+      "name": "a read-only field's value on its grey fill (decision 310)",
+      "background": "primitives-colors-background-100",
+      "foreground": "primitives-colors-foreground-0",
+      "minimum": 4.5
+    },
+    {
+      "name": "a disabled SegmentedControl's chosen words, and a disabled mixed Switch's dash, on the next grey (decision 301: at least 3:1)",
+      "background": "primitives-colors-background-200",
+      "foreground": "semantics-disabled-foreground",
+      "minimum": 3
+    },
+    {
+      "name": "a disabled Radio's dot, and one disabled tab or segment of an available control, on the disabled fill's grey (decision 301: at least 3:1)",
+      "background": "semantics-disabled-fill",
+      "foreground": "primitives-colors-foreground-500",
+      "minimum": 3
+    },
+    {
       "name": "an inverse tooltip's words on the inverse surface (decision 192, GAP-210)",
       "background": "semantics-inverse-surface",
       "foreground": "semantics-inverse-on-surface",
@@ -882,11 +900,6 @@
       "name": "Button's emotion outline and text hover, a named exception (hoverFillExceptions)",
       "file": "packages/styles/src/styles/owned-components.css",
       "count": 2
-    },
-    {
-      "name": "FileUpload's disabled zone holds its muted fill under the pointer: not a hover",
-      "file": "packages/react/src/recipes/file-upload.ts",
-      "count": 1
     }
   ]
 }

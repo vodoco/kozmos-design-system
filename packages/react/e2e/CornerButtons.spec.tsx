@@ -320,8 +320,8 @@ for (const [host, dir] of [
       expect.soft(button!.under, "under the button").toBeCloseTo(8, 1);
       expect.soft(button!.side, "beside the button").toBeCloseTo(8, 1);
       expect.soft(inner.bottom - inner.top, "the card").toBeCloseTo(64, 1);
-      // The words start 16 in; a mark, a 40 circle, as far from the side as
-      // from the top.
+      // The words start 16 in; a direction's symbol 12, in a box of 32 in the
+      // card's middle, and the words 12 after it (decision 315).
       const lead = await page
         .getByTestId("card")
         .locator("> div > div > *")
@@ -332,8 +332,17 @@ for (const [host, dir] of [
           ? inner.right - lead!.x - lead!.width
           : lead!.x - inner.left;
       expect.soft(start, "the contents").toBeCloseTo(mark ? 12 : 16, 1);
-      if (mark && host !== "without @scope")
-        expect.soft(lead!.y - inner.top, "over the mark").toBeCloseTo(12, 1);
+      if (mark)
+        expect.soft(lead!.y - inner.top, "over the mark").toBeCloseTo(16, 1);
+      const [words] = await wordLines(
+        page.getByTestId("card").getByText("6 min"),
+      );
+      const first =
+        dir === "rtl" ? inner.right - words.right : words.left - inner.left;
+      // A digit is drawn a little inside its own box, never before it.
+      expect
+        .soft(Math.abs(first - (mark ? 56 : 16)), "the words")
+        .toBeLessThan(1);
       expect(button!.whole, "nothing lies over the button").toBe(true);
     });
 

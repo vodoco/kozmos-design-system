@@ -30,7 +30,7 @@ export interface SplitButtonMenuAction {
   onClick?: () => void;
   /** An icon before the words, at 16, hidden from the item's name. */
   icon?: React.ReactNode;
-  /** Said disabled, drawn at half and skipped by the arrow keys. */
+  /** Said disabled, drawn in the disabled grey and skipped by the arrow keys. */
   disabled?: boolean;
   /**
    * The words type-ahead matches when `label` is not a string: Menu's
