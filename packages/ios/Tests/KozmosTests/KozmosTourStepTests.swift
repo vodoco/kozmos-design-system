@@ -520,8 +520,9 @@ final class KozmosTourStepTests: XCTestCase {
             // target's start: from its left left to right, from its right right
             // to left. Just inside its top, 20 in from its start and in its
             // middle, is the card, which calls nothing; 20 past either end, the
-            // dim. Close is its own 44 in the top end corner, 2 in from the end
-            // and 2 down beside the eyebrow: its middle is 24 in and 24 down.
+            // dim. Close is its own 44 in the top end corner, 8 inside the
+            // card's 1 edge from the end and the top (decision 313): its middle
+            // is 31 in and 31 down.
             // 60 in from the end, beside it, is the card, where a Mac's bezel
             // round Close took the click until 15 Dec 2026.
             let cardTop = Self.targetInset.y + 44 + 24
@@ -533,9 +534,9 @@ final class KozmosTourStepTests: XCTestCase {
                 click(window, CGPoint(x: start + into * along, y: cardTop + 4))
                 XCTAssertEqual(events(), expected, "\(direction): \(along) along the card from its start")
             }
-            click(window, CGPoint(x: start + into * 348, y: cardTop + 24))
+            click(window, CGPoint(x: start + into * 341, y: cardTop + 31))
             XCTAssertEqual(events(), ["close"], "\(direction): Close is in the card's top end corner")
-            click(window, CGPoint(x: start + into * 312, y: cardTop + 24))
+            click(window, CGPoint(x: start + into * 312, y: cardTop + 31))
             XCTAssertEqual(events(), [], "\(direction): beside Close's own 44 is the card")
             click(window, CGPoint(x: start + into * 186, y: cardTop - 14))
             XCTAssertEqual(events(), ["outside"], "\(direction): above the card is dim")
@@ -872,7 +873,7 @@ final class KozmosTourStepTests: XCTestCase {
             hosting.layoutSubtreeIfNeeded()
             try await Task.sleep(nanoseconds: 50_000_000)
         }
-        let close = CGPoint(x: card.maxX - 24, y: card.minY + 24)
+        let close = CGPoint(x: card.maxX - 31, y: card.minY + 31)
         for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
             if let event = NSEvent.mouseEvent(
                 with: type, location: CGPoint(x: close.x, y: region.height - close.y), modifierFlags: [],
@@ -955,8 +956,8 @@ final class KozmosTourStepTests: XCTestCase {
             XCTAssertEqual(events(), ["outside"], "\(direction): the dim covers the bar")
             let start = direction == .rightToLeft ? Self.window.width - Self.targetInset.x : Self.targetInset.x
             let into: CGFloat = direction == .rightToLeft ? -1 : 1
-            // Close's middle: 24 in from the card's end and 24 down.
-            click(window, CGPoint(x: start + into * 348, y: bar + Self.targetInset.y + 44 + 24 + 24))
+            // Close's middle: 31 in from the card's end and 31 down.
+            click(window, CGPoint(x: start + into * 341, y: bar + Self.targetInset.y + 44 + 24 + 31))
             XCTAssertEqual(events(), ["close"], "\(direction): Close is in the card's top end corner")
         }
     }
