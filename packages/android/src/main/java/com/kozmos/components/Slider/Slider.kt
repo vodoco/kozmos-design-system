@@ -1,5 +1,8 @@
 package com.kozmos.components.slider
 
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.layout.layout
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -105,7 +108,8 @@ fun KozmosSlider(
             onValueChangeFinished = {
                 trackEvent(com.kozmos.providers.KozmosAnalyticsEvent(component = "Slider", eventName = "slider_value_changed", properties = mapOf("value" to value.toString())))
             },
-            modifier = parts.semantics
+            modifier = Modifier.asTallAsItsThumb()
+                .then(parts.semantics)
                 .then(sliderModifier)
                 .then(if (inError) Modifier.drawBehind {
                     // React's ring: 1dp outside the 20dp root, a pill, the
@@ -154,6 +158,22 @@ fun KozmosSlider(
 private val ThumbSize = 20.dp
 private val TrackHeight = 8.dp
 
+/** What answers a press, centred on the thumb. */
+private val SliderTarget = 48.dp
+
+/**
+ * Laid out as tall as its thumb, 20, so a label over it and a message under it
+ * stand 6 from what is drawn, as every field's do. What answers a press keeps
+ * its 48, 14 past the layout above and below: over the label, which takes no
+ * press, and into the room below. A taller height the caller sets is kept.
+ */
+private fun Modifier.asTallAsItsThumb(): Modifier = layout { slider, constraints ->
+    val target = SliderTarget.roundToPx()
+    val drawn = slider.measure(constraints.copy(maxHeight = constraints.maxHeight.coerceAtLeast(target)))
+    val height = constraints.constrainHeight(ThumbSize.roundToPx())
+    layout(drawn.width, height) { drawn.place(0, (height - drawn.height) / 2) }
+}
+
 /** The page's own, 20, ringed 2 in the range's colour; off, in an input's edge. */
 @Composable
 private fun SliderThumb(range: Color, enabled: Boolean, interaction: MutableInteractionSource) {
@@ -171,14 +191,15 @@ private fun SliderThumb(range: Color, enabled: Boolean, interaction: MutableInte
 /**
  * The track: 8 thick, its line 1, filled with [range] from the start to the
  * thumb. Material lays it out between the thumb's two middles; it is drawn to
- * the slider's ends, half a thumb past each, as React's is.
+ * the slider's ends, half a thumb past each, as React's is. It is what gives
+ * Material's slider its height, and so what answers a press: [SliderTarget].
  */
 @Composable
 private fun SliderTrack(fraction: Float, range: Color, enabled: Boolean) {
     val rest = if (enabled) KozmosThemeTokens.primitivesColorsBackground200 else KozmosDisabled.Fill
     val edge = if (enabled) KozmosThemeTokens.semanticsBorderInput else KozmosDisabled.Edge
     val filled = if (enabled) range else KozmosDisabled.FillOnFill
-    Canvas(Modifier.fillMaxWidth().height(TrackHeight)) {
+    Canvas(Modifier.fillMaxWidth().height(SliderTarget).wrapContentHeight().height(TrackHeight)) {
         val past = ThumbSize.toPx() / 2
         val line = 1.dp.toPx()
         val whole = Size(size.width + 2 * past, size.height)

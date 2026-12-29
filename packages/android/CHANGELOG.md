@@ -21,13 +21,17 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   `KozmosOTPInput`'s cells 50. A `KozmosTextarea` is 80 at least, and was 92. The clear and the chevron of a Combobox and a
   Search's clear are still pressed in 48. `KozmosNumberInput` has a line between each button and the number.
 - **What is chosen and what is typed share a line in `KozmosMultiSelect` and `KozmosChipInput`.** With one line of chips
-  both are 44 tall, and were 82. The hint starts 12 in, and was 8.
+  both are 44 tall, and were 82. A chip stands 8 from the field's top, start and foot, in one row or in several. The hint
+  starts 12 in, and was 8.
 - **`KozmosChip`'s words stand 12, 16 and 20 from its ends, by size,** and were 8, 12 and 16; its icon is 6 from them (4).
   A chip is 8 wider.
 - **`KozmosCheckbox` is Kozmos's own box:** 20, its corner 4 and its line 1, where Material's was squarer with a line of 2.
   A table and a tree draw the same one. A radio's ring is 1 too.
 - **`KozmosSlider` is a track of 8 with a line round it, and a thumb of 20 ringed in the theme,** where it was Material's
   thin track and filled thumb. It answers and says what it did.
+- **`KozmosSlider` is 20 tall in a layout, its thumb's height, and was 48,** so its label and its message stand 6 from the
+  thumb, as every field's do; the label was 20 away. What answers a finger is 48 still, 14 past the slider above and
+  below: keep a button you put right over or under one that far away. A height you set yourself is kept.
 - **A list of options stands 12 inside its panel, each row's corner 4,** where they were 4 and 16, and its panel casts the
   overlay's shadow: `KozmosListbox`, and what `KozmosCombobox`, `KozmosMultiSelect` and `KozmosTimePicker` open.
 - **An empty `KozmosDatePicker` and `KozmosTimePicker` say "Choose date" and "Choose time",** in the hint's colour, where the
@@ -35,8 +39,11 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   so an app that translates those has it translated. TalkBack says it as the field's words.
 - **`KozmosDateRangePicker` writes its dates as `KozmosDatePicker` does,** "May 25, 2026", where it wrote "5/25/26". Where
   one does not fit, at a large font size, both take the short date.
-- **`KozmosColorPicker`'s presets are circles of 32, 44 apart,** the chosen one ringed in the theme, where they were squares
-  eight to a row. "Hue" and "Opacity" are in full ink. A disabled field keeps the colour's swatch whole.
+- **`KozmosColorPicker`'s presets are rounded squares of 32, corner 8,** as its swatch is at 24 (decision 318), where they
+  were 4 at the corner and eight to a row: the first and the last column stand on the panel's edges, 12 or more between,
+  each in a target of 44, and the chosen one is ringed in the theme. A value stands in the middle of its box, in the text's
+  own face, and was at the top in a code face. "Hue" and "Opacity" are in full ink, 6 above their sliders, and TalkBack
+  names each slider by them. A disabled field keeps the colour's swatch whole.
 - **`KozmosRouteOptionCard`'s corner is 20,** the container's, and was 24.
   - **What to check in all of these.** Screenshot tests; a layout that counts on a field of 48 or 56 or on five stars in
     160; and an app that dims a disabled Kozmos part itself, which now does so over the grey.

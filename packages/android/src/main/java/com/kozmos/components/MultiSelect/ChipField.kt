@@ -21,8 +21,8 @@ import com.kozmos.tokens.KozmosDimensions
 /**
  * The field MultiSelect and ChipInput type into: its [chips], then [typing]
  * after the last of them, wrapping together as the web's do, so a field with
- * one row of chips is as tall as an empty one, 44. It had a row of its own
- * under the chips. [actions], the clear and the chevron, stand at the field's
+ * one row of chips is as tall as an empty one, 44: a chip's 28 and 8 all round
+ * it, whatever else is on its row. [actions], the clear and the chevron, stand at the field's
  * end, half way down.
  */
 @Composable
@@ -47,8 +47,8 @@ internal fun KozmosChipField(
             Modifier
                 .weight(1f)
                 .padding(
-                    start = KozmosDimensions.primitivesLayoutSpacing100,
-                    end = if (actions == null) KozmosDimensions.primitivesLayoutSpacing100 else KozmosDimensions.primitivesLayoutSpacing50,
+                    start = ChipFieldPad,
+                    end = if (actions == null) ChipFieldPad else KozmosDimensions.primitivesLayoutSpacing50,
                     top = ChipFieldPad,
                     bottom = ChipFieldPad
                 ),
@@ -83,7 +83,8 @@ private fun ChipFieldLines(modifier: Modifier, typingWidth: Dp, chips: @Composab
         }
         for (line in typingLines) {
             val least = if (bounded) typingWidth.roundToPx().coerceAtMost(constraints.maxWidth) else typingWidth.roundToPx()
-            if (taken > 0 && bounded && taken + least > constraints.maxWidth) {
+            // Where nothing is typed the line needs no room, so no row of its own.
+            if (least > 0 && taken > 0 && bounded && taken + least > constraints.maxWidth) {
                 rows += mutableListOf<Placeable>()
                 taken = 0
             }
@@ -110,7 +111,9 @@ private fun ChipFieldLines(modifier: Modifier, typingWidth: Dp, chips: @Composab
 /** A field's height, and what each button at its end is across. */
 internal val ChipFieldHeight = 44.dp
 
-/** The typing line: 32 tall, so one row of it stands in the field's 44, and room for a short word. The web's may have none. */
-internal val TypingHeight = 32.dp
+/** The typing line: a chip's 28, so it makes no row taller, and room for a short word. A finger still has 48 of it. */
+internal val TypingHeight = 28.dp
 private val TypingWidth = 48.dp
-private val ChipFieldPad = 5.dp
+
+/** From the field's outer edge to a chip, on every side. */
+private val ChipFieldPad = KozmosDimensions.primitivesLayoutSpacing100
