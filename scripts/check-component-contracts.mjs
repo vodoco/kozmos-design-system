@@ -10731,7 +10731,7 @@ assertContains(
     source.reactCategoryTileRecipe,
     // An absolute offset counts from inside the square's 1px border.
     new RegExp(
-      `CATEGORY_TILE_COUNTER_CLASS = "absolute -right-\\[${overhang + 1}px\\] -top-\\[${overhang + 1}px\\]";\\s*export const CATEGORY_TILE_COUNTER_TONE = "${tone}"`,
+      `CATEGORY_TILE_COUNTER_CLASS =\\s*"kozmos-category-tile-count absolute -right-\\[${overhang + 1}px\\] -top-\\[${overhang + 1}px\\]";\\s*export const CATEGORY_TILE_COUNTER_TONE = "${tone}"`,
     ),
     `React CategoryTile counter at the square's top-right, ${overhang} beyond its edges, ${tone} tone`,
   );

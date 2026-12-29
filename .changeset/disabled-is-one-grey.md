@@ -7,7 +7,7 @@ Everything disabled is drawn in one grey and never faded, every read-only field 
 
 - **Rating's stars are 44 apart, under a mouse as on touch.** Each star to choose is a target of 44 by 44 with the star, still 24, in its middle, so five are 220 wide and 44 tall; under a mouse they were 136 by 24. A read-only rating is as it was, and so are the thumbs.
 - **A read-only field is filled grey**, the disabled field's fill, with its value in full ink: Input, PasswordInput, Textarea, NumberInput, OTPInput, Search, Combobox, MultiSelect, ChipInput, ColorPicker and the date and time fields. It was white, as a field you can type in is. SearchBar stays white.
-- **A disabled part shows no colour of its own.** A chosen Checkbox, Radio, Switch, Chip, ToggleButton, tab or day was a pale blue; it is grey. A chip or a tile with a category's or an emotion's colour is grey too.
+- **A disabled part shows no colour of its own.** A chosen Checkbox, Radio, Switch, Chip, ToggleButton or day was a pale blue; it is grey. A chip or a tile with a category's or an emotion's colour is grey too.
 
 What a disabled part is drawn with: the fill, the words and the icons of a disabled Button, `--semantics-disabled-fill` and `--semantics-disabled-foreground`, with the subtle border. A field keeps its own border. If you theme those two tokens, every control follows. By part:
 

@@ -25,7 +25,7 @@ export function RouteSummaryExample() {
           etaText="12 min"
           distanceText="1.8 km remaining"
           state="active"
-          transportModeIcon={<Bike className="h-5 w-5" />}
+          transportModeIcon={<Bike className="h-6 w-6" />}
         />
       </div>
     </ThemeProvider>
@@ -62,6 +62,10 @@ It forwards its ref to `HTMLDivElement`. Its props are `RouteSummaryProps`, whic
 - `transportModeIcon`: `React.ReactNode`, optional.
 
   Only in `RouteSummaryEstimateProps`.
+
+  How the route is travelled, before the time: drawn 24 in the theme's
+  primary, in the middle of a 32 box with nothing behind it (decision 315).
+  An `svg` in it is 24 whatever its own classes say.
 
 - `state`: `"preview" | "active"`, optional, default `"active"`.
 
@@ -230,6 +234,11 @@ type LiveStatusState = "available" | "busy" | "unknown";
     /** Ends the route. End is drawn only when it is passed, and only while `state` is `active` (decision 314). */
     onEndRoute?: () => void;
     onStartNavigation?: () => void;
+    /**
+     * How the route is travelled, before the time: drawn 24 in the theme's
+     * primary, in the middle of a 32 box with nothing behind it (decision 315).
+     * An `svg` in it is 24 whatever its own classes say.
+     */
     transportModeIcon?: React.ReactNode;
     state?: "preview" | "active";
     endRouteLabel?: string;
