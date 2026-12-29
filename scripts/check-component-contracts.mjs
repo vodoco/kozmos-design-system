@@ -9430,7 +9430,7 @@ assertContains(
 assertContains(
   files.reactColorPickerRecipe,
   source.reactColorPickerRecipe,
-  '"h-8 w-8 rounded-[calc(var(--primitives-layout-radius-100)*1px)]',
+  '"h-8 w-8 rounded-[calc(var(--semantics-radius-control)*0.5px)]',
   "React ColorPicker presets are rounded squares of 32 (decision 318)",
 );
 assertContains(

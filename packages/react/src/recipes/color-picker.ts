@@ -387,11 +387,12 @@ export const COLOR_PICKER_PRESETS_CLASS = "kozmos-color-picker-presets";
 /**
  * A preset swatch, ringed while it is the colour chosen. A rounded square,
  * as the field's is (decision 318), its corner the same quarter of its side:
- * 8 of 32, where the field's is 6 of 24. On the control's 16 it drew a circle.
+ * 8 of 32, half a control's, where the field's is 6 of 24. On the control's
+ * whole 16 it drew a circle.
  */
 export function colorPickerPresetClass(selected: boolean) {
   return cn(
-    "h-8 w-8 rounded-[calc(var(--primitives-layout-radius-100)*1px)] border border-input ring-offset-background transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed",
+    "h-8 w-8 rounded-[calc(var(--semantics-radius-control)*0.5px)] border border-input ring-offset-background transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed",
     selected && "ring-2 ring-ring ring-offset-2",
   );
 }
