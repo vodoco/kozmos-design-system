@@ -18,6 +18,7 @@ public enum KozmosRatingVariant: Sendable, Hashable, CaseIterable {
 /// VoiceOver cannot activate and does not announce: the rating was invisible
 /// to it, and unreachable by Switch Control and a keyboard.
 public struct KozmosRating: View {
+    @Environment(\.isEnabled) private var isEnabled
     @Binding var value: Int
     let variant: KozmosRatingVariant
     let max: Int
@@ -119,7 +120,7 @@ public struct KozmosRating: View {
     }
 
     public var body: some View {
-        HStack(spacing: KozmosDimensions.primitivesLayoutSpacing50) {
+        HStack(spacing: choosesStars ? 0 : KozmosDimensions.primitivesLayoutSpacing50) {
             ForEach(1...max, id: \.self) { item in
                 if readOnly {
                     face(item)
@@ -131,8 +132,13 @@ public struct KozmosRating: View {
                         withAnimation { value = (item == value) ? 0 : item }
                     } label: {
                         face(item)
+                            // A star to choose is a 44 target, and the next
+                            // starts where it ends (decision 311). A thumb's
+                            // face is its own 44.
+                            .frame(minWidth: KozmosRating.target, minHeight: KozmosRating.target)
+                            .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: Rectangle()))
                     .accessibilityLabel(itemLabel(item, max, variant))
                     .accessibilityAddTraits(item == value ? [.isButton, .isSelected] : .isButton)
                 }
@@ -144,11 +150,21 @@ public struct KozmosRating: View {
         .accessibilityLabel(accessibilityText)
     }
 
+    private static var target: CGFloat { 44 }
+
+    /// Stars to choose stand 44 apart, target by target; stars to read, and
+    /// the two thumbs, keep 4 between them.
+    private var choosesStars: Bool { variant == .stars && !readOnly }
+
+    /// Disabled from outside, a rating to choose is grey, chosen or not; one
+    /// to read is no control and keeps its colours.
+    private var drawsDisabled: Bool { !readOnly && !isEnabled }
+
     /// A star, given or not: one outline, its inside filled as well when it
     /// is given, as React's is.
     private func star(filled: Bool) -> some View {
         KozmosPartMark(part: "Star01", size: 24, growsWith: .title2, filled: filled)
-            .foregroundColor(filled ? KozmosColors.semanticsDataYellow : KozmosColors.primitivesColorsForeground400)
+            .foregroundColor(drawsDisabled ? KozmosDisabledLook.ink : filled ? KozmosColors.semanticsDataYellow : KozmosColors.primitivesColorsForeground400)
     }
 
     @ViewBuilder private func face(_ item: Int) -> some View {
@@ -168,22 +184,22 @@ public struct KozmosRating: View {
         case .thumbs:
             KozmosPartMark(part: item == 1 ? "ThumbsDown" : "ThumbsUp", size: 20, growsWith: .title3, upTo: 24)
                 .foregroundColor(
-                    filled(item)
+                    drawsDisabled ? KozmosDisabledLook.ink : filled(item)
                         ? KozmosColors.primitivesColorsTheme600
                         : KozmosColors.primitivesColorsForeground400
                 )
                 .frame(width: 40, height: 40)
                 .background(
                     Circle().fill(
-                        filled(item)
+                        drawsDisabled ? KozmosDisabledLook.fill : filled(item)
                             ? KozmosColors.primitivesColorsTheme0
                             : KozmosColors.primitivesColorsBackground100
                     )
                 )
                 .overlay(
                     Circle().strokeBorder(
-                        filled(item) ? KozmosColors.primitivesColorsTheme600 : .clear,
-                        lineWidth: 2
+                        filled(item) ? (drawsDisabled ? KozmosDisabledLook.edge : KozmosColors.primitivesColorsTheme600) : .clear,
+                        lineWidth: drawsDisabled ? 1 : 2
                     )
                 )
                 // 44 is the target even though the circle is 40, as React's
