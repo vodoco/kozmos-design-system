@@ -143,7 +143,7 @@ public struct KozmosChipInput: View {
 
             // MultiSelect's field, with no clear and no chevron: the typing
             // line follows the last chip and wraps with them.
-            KozmosChipFieldLayout {
+            KozmosChipFieldLayout(typingWraps: !(drawsDisabled || readOnly) || !text.isEmpty) {
                 ForEach(values, id: \.self) { entry in
                     KozmosChip(
                         text: entry,

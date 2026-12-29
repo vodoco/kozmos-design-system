@@ -69,6 +69,23 @@ final class KozmosFieldMeasuresTests: XCTestCase {
         XCTAssertEqual(wrong, [])
     }
 
+    /// A field nothing can be typed in keeps no empty row for typing: one chip
+    /// in a narrow field is one row of 44, as it is on the web.
+    @MainActor func testALockedFieldKeepsNoEmptyRowForTyping() async throws {
+        let options = [KozmosListboxOption(value: "1", label: "Level 1")]
+        for (state, off, read) in [("disabled", true, false), ("read only", false, true)] {
+            let fields: [(String, CGFloat, AnyView)] = [
+                ("MultiSelect", 167, AnyView(KozmosMultiSelect(selectedValues: .constant(["1"]), options: options, disabled: off, readOnly: read))),
+                ("ChipInput", 120, AnyView(KozmosChipInput(values: .constant(["Level 1"]), disabled: off, readOnly: read))),
+            ]
+            for (part, width, view) in fields {
+                let drawn = try await draw(view, width: width, height: 160)
+                let field = try XCTUnwrap(drawn.boundingBox(in: CGRect(x: 0, y: 0, width: width + 40, height: 160)) { !Self.isPage($0, $1, $2) })
+                XCTAssertEqual(field.height, 44, accuracy: 0.34, "\(part), \(state)")
+            }
+        }
+    }
+
     // MARK: A slider's label
 
     /// The system's sliders in `view`, each with its frame and its thumb's in

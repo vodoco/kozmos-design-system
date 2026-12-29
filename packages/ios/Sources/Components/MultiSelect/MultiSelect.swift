@@ -98,7 +98,7 @@ public struct KozmosMultiSelect: View {
 
             HStack(spacing: 0) {
                 // The typing line follows the last chip and wraps with them.
-                KozmosChipFieldLayout {
+                KozmosChipFieldLayout(typingWraps: !(drawsDisabled || readOnly) || !searchValue.isEmpty) {
                     ForEach(selectedOptions) { option in
                         KozmosChip(
                             text: option.label,

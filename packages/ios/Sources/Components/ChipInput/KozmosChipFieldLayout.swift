@@ -14,6 +14,11 @@ struct KozmosChipFieldLayout: Layout {
     var spacing: CGFloat = KozmosDimensions.primitivesLayoutSpacing75
     var leastTyping: CGFloat = 48
     var reach: CGFloat = Self.padding
+    /// Off where nothing can be typed: the typing line then stays beside the
+    /// last chip, however little is left there, as a row of its own would
+    /// stand empty. It keeps `leastLocked`, so VoiceOver still finds it.
+    var typingWraps = true
+    private static var leastLocked: CGFloat { 8 }
 
     /// The chips from the field's edge, over, under and beside them.
     static var padding: CGFloat { KozmosDimensions.primitivesLayoutSpacing100 }
@@ -35,9 +40,10 @@ struct KozmosChipFieldLayout: Layout {
             var size = subviews[index].sizeThatFits(ProposedViewSize(width: width, height: nil))
             size.width = min(size.width, width)
             let start = rows[rows.count - 1].width == 0 ? 0 : rows[rows.count - 1].width + spacing
-            let fits = start + (typing ? leastTyping : size.width) <= width
+            let stays = typing && !typingWraps
+            let fits = stays || start + (typing ? leastTyping : size.width) <= width
             if !fits, rows[rows.count - 1].width > 0 { rows.append(Row()) }
-            let x = fits ? start : 0
+            let x = stays ? min(start, max(0, width - Self.leastLocked)) : fits ? start : 0
             if typing {
                 size.width = width - x
                 rows[rows.count - 1].height = max(rows[rows.count - 1].height, size.height - 2 * reach)
