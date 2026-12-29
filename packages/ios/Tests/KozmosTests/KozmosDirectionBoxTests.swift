@@ -28,6 +28,12 @@ final class KozmosDirectionBoxTests: XCTestCase {
              view: AnyView(KozmosDirectionStep(type: .straight, instruction: "Head north", distance: "100 m")))
     }
 
+    /// Its words are one line: as tall as one with its distance, as the web's.
+    @MainActor private var shortStep: Case {
+        Case(name: "step of one line", inset: 12, height: 66,
+             view: AnyView(KozmosDirectionStep(type: .straight, instruction: "Head north")))
+    }
+
     /// `view` in a card as wide as a phone leaves it, alone on nothing.
     @MainActor private func draw(_ view: some View, _ scheme: ColorScheme, rightToLeft: Bool = false) throws -> DrawnPixels {
         try DrawnPixels.draw(view.frame(width: 370)
@@ -68,7 +74,7 @@ final class KozmosDirectionBoxTests: XCTestCase {
         for scheme in [ColorScheme.light, .dark] {
             let theme = try DrawnPixels.resolved(KozmosColors.primitivesColorsTheme600, in: scheme)
             // An icon the app sized for the old circle, in no colour of its own.
-            for (icon, one) in cases(KozmosIcon("bus")).map({ ("bus", $0) }) + [("arrow-up", step)] {
+            for (icon, one) in cases(KozmosIcon("bus")).map({ ("bus", $0) }) + [("arrow-up", step), ("arrow-up", shortStep)] {
                 for rightToLeft in [false, true] {
                     let what = "\(one.name), \(scheme)\(rightToLeft ? ", right to left" : "")"
                     let drawn = try draw(one.view, scheme, rightToLeft: rightToLeft)
@@ -92,7 +98,7 @@ final class KozmosDirectionBoxTests: XCTestCase {
     /// The words start 12 after the box, and the card's height is its words'
     /// and its padding's.
     @MainActor func testTheWordsStart12AfterTheBoxAndTheHeightsHold() throws {
-        for one in cases(KozmosIcon("bus", size: .lg)) + [step] {
+        for one in cases(KozmosIcon("bus", size: .lg)) + [step, shortStep] {
             let drawn = try draw(one.view, .light)
             XCTAssertEqual(drawn.size.height, one.height, accuracy: 1, one.name)
             let from = 1 + one.inset + 32

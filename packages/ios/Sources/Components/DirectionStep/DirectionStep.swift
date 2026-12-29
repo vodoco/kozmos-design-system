@@ -76,6 +76,9 @@ public struct KozmosDirectionStep: View {
         HStack(spacing: KozmosDirectionBox.gap) {
             KozmosDirectionGlyph(type: type, size: KozmosDirectionBox.symbol)
                 .kozmosDirectionBox()
+                // 4 over and under it, so a step of one line is as tall as one
+                // with its distance, as the web's.
+                .padding(.vertical, KozmosDimensions.primitivesLayoutSpacing50)
 
             VStack(alignment: .leading, spacing: 0) {
                 KozmosInstructionText(parts: instructionParts)
