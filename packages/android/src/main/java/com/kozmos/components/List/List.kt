@@ -32,16 +32,26 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.AlignmentLine
+import androidx.compose.ui.layout.HorizontalAlignmentLine
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
 import com.kozmos.components.spinner.KozmosSpinner
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosTypography
+import com.kozmos.tokens.kozmosLineToPx
 import com.kozmos.tokens.onItsLine
+import kotlin.math.min
+import kotlin.math.roundToInt
 
 @Composable
 fun KozmosList(
@@ -205,22 +215,13 @@ private fun KozmosListItemSlots(
     ) {
         // The words and the mark on their title's line, together: shorter than
         // the row, or than the control at its end, they stand in its middle.
-        Row(
+        MarkAndWords(
             modifier = Modifier.weight(1f),
-            horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing150)
-        ) {
-            if (leading != null) {
-                // Centred on the title's 20 line.
-                Box(modifier = Modifier.heightIn(min = 20.dp), contentAlignment = Alignment.Center) {
-                    CompositionLocalProvider(LocalKozmosListItemStatusSink provides statusSink) {
-                        leading()
-                    }
-                }
+            mark = leading?.let {
+                { CompositionLocalProvider(LocalKozmosListItemStatusSink provides statusSink) { it() } }
             }
-            Column(
-                modifier = Modifier.weight(1f).align(Alignment.CenterVertically),
-                verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing25)
-            ) {
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing25)) {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100),
                     verticalAlignment = Alignment.CenterVertically
@@ -229,7 +230,7 @@ private fun KozmosListItemSlots(
                         text = text,
                         style = titleStyle.copy(fontWeight = listItemTitleWeight(statusSink.running)),
                         color = ink,
-                        modifier = Modifier.weight(1f, fill = false)
+                        modifier = Modifier.weight(1f, fill = false).firstLineMiddle(titleStyle)
                     )
                     if (titleAddon != null) titleAddon()
                 }
@@ -253,6 +254,42 @@ private fun KozmosListItemSlots(
         }
         if (trailing != null) {
             Box { trailing() }
+        }
+    }
+}
+
+/** The middle of a title's first line, which what stands beside the title moves down. */
+private val FirstLineMiddle = HorizontalAlignmentLine(::min)
+
+private fun Modifier.firstLineMiddle(style: TextStyle): Modifier = layout { measurable, constraints ->
+    val title = measurable.measure(constraints)
+    val middle = (kozmosLineToPx(style.fontSize, style.lineHeight) / 2).roundToInt()
+    layout(title.width, title.height, mapOf(FirstLineMiddle to middle)) { title.place(0, 0) }
+}
+
+/**
+ * A row's [mark], centred on its title's first line, and its [words], 12
+ * after it. A tag or a button beside the title is taller than the line and
+ * moves it down, and the mark with it. A mark taller than the line starts no
+ * higher than the row's contents, and fewer words than it stand in its middle.
+ */
+@Composable
+private fun MarkAndWords(modifier: Modifier, mark: (@Composable () -> Unit)?, words: @Composable () -> Unit) {
+    Layout(listOf({ if (mark != null) Box { mark() } }, words), modifier) { (marks, texts), constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val drawn = marks.firstOrNull()?.measure(loose)
+        val before = if (drawn == null) 0 else drawn.width + KozmosDimensions.primitivesLayoutSpacing150.roundToPx()
+        val room = loose.offset(horizontal = -before)
+        val text = texts.first().measure(if (room.hasBoundedWidth) room.copy(minWidth = room.maxWidth) else room)
+        val height = constraints.constrainHeight(maxOf(text.height, drawn?.height ?: 0))
+        layout(constraints.constrainWidth(before + text.width), height) {
+            val top = (height - text.height) / 2
+            // The mark first: TalkBack reads in the order these are placed.
+            if (drawn != null) {
+                val middle = text[FirstLineMiddle].takeIf { it != AlignmentLine.Unspecified } ?: (text.height / 2)
+                drawn.placeRelative(0, (top + middle - drawn.height / 2).coerceAtLeast(0))
+            }
+            text.placeRelative(before, top)
         }
     }
 }
