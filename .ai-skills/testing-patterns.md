@@ -465,11 +465,12 @@ There is no `test.yml`: the tests run in `.github/workflows/ci.yml`
 ([ci-cd-configuration.md](./ci-cd-configuration.md)).
 
 - **`Web Build & Test`:** `pnpm test` (Vitest, React's suite with its `vitest-axe` checks), and the
-  built-library checks in Chromium, Firefox and WebKit.
+  built-library checks in Chromium, Firefox and WebKit, in four parts at once.
 - **Twelve browser shards:** the Storybook suites against the built Storybook, one browser each.
 - **`Core Pipeline & POI Gallery`:** React's Playwright tests and the Storybook regressions.
-- **`iOS Build`:** `swift test` in `packages/ios`, then the whole test target on the pinned
-  simulator (`node scripts/check-ios-poi.mjs`).
+- **`iOS Build`:** `swift test` in `packages/ios`; and on the pinned simulator the whole test target
+  (`node scripts/check-ios-poi.mjs --only components`) and the touch tests, in two halves
+  (`--only interactions --part 1/2`), at once. With no option the script runs all of it.
 - **`Android Build`:** `./gradlew verifyPaparazziDebug` in `packages/android`.
 
 Nothing uploads coverage, and there is no React Native package to test.

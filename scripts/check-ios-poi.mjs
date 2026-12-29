@@ -13,6 +13,10 @@
 // runner image drops this runtime, the run fails here rather than picking
 // another device: record those images again on the new device (the test's
 // header says how) and move the pin in the same change.
+//
+// CI runs it in parts, each a job (`--only`, `--part`: iosTestRun says what
+// each covers). The package's test target is one of them, whole, so it still
+// cannot leave a class out.
 // KOZMOS_IOS_TEST_DESTINATION overrides the pin for a local run; on another
 // device, expect the button's image snapshots to fail.
 import { spawnSync } from "node:child_process";
@@ -20,8 +24,9 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { checkIOSInteractions } from "./check-ios-interactions.mjs";
+import { checkIOSInteractions, iosTestRun } from "./check-ios-interactions.mjs";
 
+const { components, interactions, part } = iosTestRun(process.argv.slice(2));
 const root = fileURLToPath(new URL("../", import.meta.url));
 const discovery = spawnSync(
   "xcrun",
@@ -48,22 +53,36 @@ const output = mkdtempSync(
   join(process.env.RUNNER_TEMP || tmpdir(), "kozmos-ios-poi-"),
 );
 console.log(`Simulator test destination: ${destination}\nResults: ${output}`);
-const run = spawnSync(
-  "xcodebuild",
-  [
-    "-scheme",
-    "Kozmos",
-    "-destination",
-    destination,
-    "-derivedDataPath",
-    join(output, "DerivedData"),
-    "-resultBundlePath",
-    join(output, "TestResults.xcresult"),
-    "CODE_SIGNING_ALLOWED=NO",
-    "test",
-  ],
-  { cwd: join(root, "packages/ios"), stdio: "inherit" },
-);
-if (run.error) throw run.error;
-process.exitCode = run.status ?? 1;
-if (run.status === 0) checkIOSInteractions({ root, destination, output });
+if (components) {
+  const run = spawnSync(
+    "xcodebuild",
+    [
+      "-scheme",
+      "Kozmos",
+      "-destination",
+      destination,
+      "-derivedDataPath",
+      join(output, "DerivedData"),
+      "-resultBundlePath",
+      join(output, "TestResults.xcresult"),
+      "CODE_SIGNING_ALLOWED=NO",
+      "test",
+    ],
+    { cwd: join(root, "packages/ios"), stdio: "inherit" },
+  );
+  if (run.error) throw run.error;
+  process.exitCode = run.status ?? 1;
+}
+if (interactions && !process.exitCode) {
+  // The package's tests leave the simulator started. Alone, the touch tests
+  // would meet one still starting, so wait until it has: a first launch into
+  // a half-started one is a lost tap, not a fault in a part.
+  const udid = /\bid=([\w-]+)/.exec(destination)?.[1];
+  if (!components && udid) {
+    const boot = spawnSync("xcrun", ["simctl", "bootstatus", udid, "-b"], {
+      stdio: "inherit",
+    });
+    if (boot.status !== 0) throw new Error(`Simulator ${udid} did not start`);
+  }
+  checkIOSInteractions({ root, destination, output, part });
+}
