@@ -92,7 +92,6 @@ export const KozmosSidebar = defineComponent({
                   "data-slot": "sidebar-navigation",
                   class: sidebarNavigationClass({
                     hasHeader: Boolean(slots.header),
-                    inset: props.inset,
                     variant,
                   }),
                 },

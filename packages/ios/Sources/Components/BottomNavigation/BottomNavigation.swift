@@ -57,6 +57,7 @@ private struct KozmosBottomNavigationTile: View {
     let icon: String
     let selected: Bool
     let action: () -> Void
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         Button(action: action) {
@@ -65,16 +66,16 @@ private struct KozmosBottomNavigationTile: View {
                     .frame(width: 24, height: 24)
 
                 Text(title)
-                    .font(KozmosTypography.caption2)
-                    .fontWeight(.semibold)
-                    .lineSpacing(KozmosTypography.caption2On14ptLineSpacing)
-                    .lineLimit(2)
+                    .kozmosFont(.tiny, weight: .medium)
+                    .kozmosLines(2)
                     .truncationMode(.tail)
                     .multilineTextAlignment(.center)
             }
             .frame(maxWidth: .infinity)
             .padding(8)
-            .frame(width: 64)
+            // At the accessibility text sizes as wide as its share of the
+            // bar: 64 holds a letter or two of a label there.
+            .frame(minWidth: 64, maxWidth: dynamicTypeSize.isAccessibilitySize ? .infinity : 64)
             .frame(minHeight: 64)
             .background(selected ? KozmosColors.primitivesColorsBackground100 : Color.clear)
             // Selected, theme 600, the theme's text role (decision 59).

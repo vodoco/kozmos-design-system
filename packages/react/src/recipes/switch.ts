@@ -83,7 +83,7 @@ export const SWITCH_CONTROL_TEXT_CLASS = "pt-0.5";
 
 /** The label alone, with no description under it. */
 export const SWITCH_LABEL_CLASS =
-  "text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-50";
+  "text-sm font-medium peer-disabled:cursor-not-allowed peer-disabled:opacity-50";
 
 /** A label's words in error. */
 export const SWITCH_LABEL_ERROR_CLASS = "text-destructive-text";

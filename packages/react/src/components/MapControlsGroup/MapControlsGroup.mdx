@@ -43,7 +43,7 @@ Tracking Buttons revamp:
 | State                                   | Mark                                                      |
 | --------------------------------------- | --------------------------------------------------------- |
 | `off`, `stale`                          | the outline pointer                                       |
-| `locating`                              | the outline pointer, with the button's spinner            |
+| `locating`                              | the button's spinner, in the pointer's place              |
 | `following`                             | `LocationFollowing` — the solid pointer and its cone      |
 | `heading`                               | `LocationHeading` — the upright pointer and the turn arc  |
 | `heading-paused`                        | `NavigationPointer02` — the upright pointer in outline    |
@@ -71,7 +71,7 @@ The control reads as the SDK's Tracking Indicator (Figma
   control draws `locationStateLabel` alone — the SDK's "No Location" — and its
   name still starts what a screen reader hears ("Focus, No Location").
 - `locating`, `stale` and `permission-denied` keep their meaning in the same
-  style: the spinner beside the outline for "Focus / Locating", the outline for
+  style: the spinner alone for "Focus / Locating", the outline for
   "Focus / Last known", the struck pointer for a state the product names.
 
 It is icon-only over the map and widens to say its new mode for a moment when

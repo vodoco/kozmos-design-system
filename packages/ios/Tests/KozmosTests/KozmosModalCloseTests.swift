@@ -23,13 +23,13 @@ final class KozmosModalCloseTests: XCTestCase {
         )
     }
 
-    /// The close's 44 target, 24 inside the surface's top and end edges, and
-    /// the box of what is drawn in it that is not the surface: the glyph,
+    /// The close's 44 target, 8 inside the surface's end edge and its top
+    /// (decision 313), and the box of what is drawn in it that is not the surface: the glyph,
     /// counting a pixel at a quarter of the glyph's ink or more.
     @MainActor private func close(in drawn: DrawnPixels, _ name: String) throws -> (glyph: CGRect, target: CGRect) {
         let fill = try DrawnPixels.resolved(KozmosColors.semanticsSurface0, in: .light)
         let surface = try XCTUnwrap(drawn.boundingBox(where: DrawnPixels.matches(fill)), "\(name): no surface drawn")
-        let target = CGRect(x: surface.maxX - 24 - 44, y: surface.minY + 24, width: 44, height: 44)
+        let target = CGRect(x: surface.maxX - 8 - 44, y: surface.minY + 8, width: 44, height: 44)
         let glyph = try XCTUnwrap(
             drawn.boundingBox(in: target) { r, g, b, a in !DrawnPixels.matches(fill, tolerance: 40)(r, g, b, a) },
             "\(name): no close drawn in \(target) of \(surface)"
@@ -41,8 +41,8 @@ final class KozmosModalCloseTests: XCTestCase {
     static let across: CGFloat = 12 * 16 / 24 + 2 * 16 / 24
 
     /// The cross is about 9.3 across and 9.3 tall, x-close's and not `x`'s 8,
-    /// centred in the 44 target, and muted grey, Foreground/400, as decision
-    /// 245 made it.
+    /// centred in the 44 target, which is centred on the title's 24 line, and
+    /// muted grey, Foreground/400, as decision 245 made it.
     @MainActor private func assertXCloseAtSixteen(_ view: some View, _ name: String) throws {
         let drawn = try draw(view)
         let (glyph, target) = try close(in: drawn, name)

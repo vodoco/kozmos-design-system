@@ -393,7 +393,7 @@ public struct KozmosLocationPin: View {
                 // guide set inside a conditional view is lost.
                 content.overlay(alignment: alignment) {
                     Text(label)
-                        .font(.caption.weight(.semibold))
+                        .kozmosFont(.caption, weight: .semibold)
                         .foregroundStyle(KozmosInk.default)
                         .lineLimit(1)
                         .fixedSize()

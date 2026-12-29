@@ -1,5 +1,19 @@
 import SwiftUI
 
+/// A link's words: medium, in the type of the text the link is in, as React's
+/// `font-medium` alone, or 16 on 24 where nothing round it says otherwise.
+private struct KozmosLinkType: ViewModifier {
+    @Environment(\.font) private var font
+
+    func body(content: Content) -> some View {
+        if font == nil {
+            content.kozmosFont(.body, weight: .medium)
+        } else {
+            content.fontWeight(.medium)
+        }
+    }
+}
+
 public struct KozmosLink: View {
     let label: String
     let destination: URL
@@ -44,11 +58,12 @@ public struct KozmosLink: View {
                     Text(verbatim: "\u{00A0}").hidden()
                     Text(verbatim: "\u{2003}").hidden().overlay { newTabIcon }
                 }
+                .modifier(KozmosLinkType())
             }
             .foregroundColor(KozmosColors.primitivesColorsTheme600)
             .accessibilityHint(externalLabel)
         } else {
-            Link(label, destination: destination)
+            Link(destination: destination) { Text(label).modifier(KozmosLinkType()) }
                 .foregroundColor(KozmosColors.primitivesColorsTheme600)
         }
     }

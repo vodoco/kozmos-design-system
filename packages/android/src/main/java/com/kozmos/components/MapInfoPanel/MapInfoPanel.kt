@@ -14,19 +14,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.kozmos.components.accordion.*
+import com.kozmos.components.drawer.takingNoHeight
 import com.kozmos.components.iconbutton.KozmosIconButton
 import com.kozmos.components.mapcontrolbutton.KozmosMapControlButton
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.tokens.kozmosLineToPx
 import com.kozmos.utils.kozmosSafeLink
 import com.kozmos.components.icon.KozmosPointrIcons
 import androidx.compose.runtime.CompositionLocalProvider
@@ -54,17 +58,20 @@ fun KozmosMapInfoPanel(content: KozmosMapInfoContent, onClose: () -> Unit, modif
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing200)) {
                 if (brand != null) Box(Modifier.widthIn(max = 160.dp).heightIn(max = 48.dp)) { brand() }
-                Text(content.title, style = MaterialTheme.typography.titleLarge, color = KozmosInk.Default, modifier = Modifier.semantics { heading() })
+                Text(content.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = KozmosInk.Default, modifier = Modifier.semantics { heading() })
             }
             // Pointr's x-close at 24, as the web's (decision 253).
             CompositionLocalProvider(LocalKozmosIconButtonGlyphSize provides 24.dp) {
-                KozmosIconButton(KozmosPointrIcons.XClose, onClick = onClose, contentDescription = closeLabel)
+                // Level with the title's line, as React's; it hung 8 under it
+                // and held the row 44 tall.
+                val line = with(LocalDensity.current) { MaterialTheme.typography.titleLarge.run { kozmosLineToPx(fontSize, lineHeight) }.toDp() }
+                KozmosIconButton(KozmosPointrIcons.XClose, onClick = onClose, contentDescription = closeLabel, modifier = Modifier.takingNoHeight(line / 2))
             }
         }
         content.introduction?.takeIf { it.isNotEmpty() }?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = KozmosThemeTokens.primitivesColorsForeground400) }
         if (content.faqs.isNotEmpty()) {
             Text(faqLabel, style = MaterialTheme.typography.bodyMedium, color = KozmosInk.Default, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
-            KozmosAccordion {
+            CompositionLocalProvider(LocalKozmosAccordionTitleSize provides 14.sp) { KozmosAccordion {
                 content.faqs.forEach { faq ->
                     key(faq.id) {
                         KozmosAccordionItem {
@@ -79,7 +86,7 @@ fun KozmosMapInfoPanel(content: KozmosMapInfoContent, onClose: () -> Unit, modif
                         }
                     }
                 }
-            }
+            } }
         }
         if (content.credits.isNotEmpty() || content.links.isNotEmpty() || content.versions.isNotEmpty()) {
             Spacer(Modifier.height(KozmosDimensions.primitivesLayoutSpacing400).weight(1f))

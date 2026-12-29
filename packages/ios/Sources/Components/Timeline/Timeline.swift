@@ -13,6 +13,10 @@ public enum KozmosTimelineDensity {
         }
     }
 
+    /// An entry's title and its description, a step smaller in the compact one.
+    var titleStep: KozmosTextStep { self == .compact ? .body : .large }
+    var descriptionStep: KozmosTextStep { self == .compact ? .small : .body }
+
     var itemBottomPadding: CGFloat {
         switch self {
         case .default:
@@ -121,12 +125,13 @@ public struct KozmosTimelineTime: View {
     
     public var body: some View {
         Text(time)
-            .font(KozmosTypography.caption)
+            .kozmosFont(.smallTight)
             .foregroundColor(KozmosColors.primitivesColorsForeground400)
     }
 }
 
 public struct KozmosTimelineTitle: View {
+    @Environment(\.kozmosTimelineDensity) private var density
     let title: String
     
     public init(_ title: String) {
@@ -135,12 +140,13 @@ public struct KozmosTimelineTitle: View {
     
     public var body: some View {
         Text(title)
-            .font(KozmosTypography.headline)
+            .kozmosFont(density.titleStep, weight: .semibold)
             .foregroundColor(KozmosInk.default)
     }
 }
 
 public struct KozmosTimelineDescription: View {
+    @Environment(\.kozmosTimelineDensity) private var density
     let description: String
     
     public init(_ description: String) {
@@ -149,7 +155,7 @@ public struct KozmosTimelineDescription: View {
     
     public var body: some View {
         Text(description)
-            .font(KozmosTypography.body)
+            .kozmosFont(density.descriptionStep)
             .foregroundColor(KozmosColors.primitivesColorsForeground400)
             .fixedSize(horizontal: false, vertical: true)
     }

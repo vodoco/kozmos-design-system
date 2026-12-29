@@ -181,7 +181,15 @@ const EXPECTED = {
   // MultiSelect's input is the field less its padding and border.
   "multi-select input": { owned: true, height: [32, 28] },
   "dialog close": { height: [44, 32], width: [44, 32], overlay: "dialog" },
-  "dialog title": { padEnd: [56, 44], overlay: "dialog" },
+  // Room for the close in the panel's corner, and 12 before it, from the
+  // contents' 16 (decision 313). Its 8 is the panel's corner less the
+  // close's, which no root scales, as no corner is.
+  "dialog title": {
+    owned: true,
+    padEnd: [48, 42],
+    unscaled: 8,
+    overlay: "dialog",
+  },
   "dialog footer button": { owned: true, height: [44, 40], overlay: "dialog" },
   "dialog footer button-sm": {
     owned: true,
@@ -199,7 +207,12 @@ const EXPECTED = {
     overlay: "dialog",
   },
   "drawer close": { height: [44, 32], width: [44, 32], overlay: "drawer" },
-  "drawer header": { padEnd: [48, 36], overlay: "drawer" },
+  "drawer header": {
+    owned: true,
+    padEnd: [48, 42],
+    unscaled: 8,
+    overlay: "drawer",
+  },
 };
 // Each board: its column in EXPECTED, and the overlays it opens. Outside a
 // provider only the owned rules apply, and nothing marks a density.
@@ -346,9 +359,7 @@ try {
           multiSelect("multi-select"),
         );
         parts["multi-select padding"] = parts["multi-select chosen field"];
-        parts["multi-select-plain padding"] = size(
-          multiSelect("multi-select"),
-        );
+        parts["multi-select-plain padding"] = size(multiSelect("multi-select"));
         parts["multi-select px padding"] = size(
           multiSelect("multi-select-chosen-px"),
         );
@@ -525,12 +536,16 @@ try {
           reads += 1;
           // "border less 1": the field's own border width, which no root
           // scales, less the 1px edge the row lies over.
+          const fixed = expected.unscaled ?? 0;
           const want =
             expected[axis] === "border less 1"
               ? box.border - 1
-              : (engine === "webkit" && expected.webkit?.[axis]
+              : ((engine === "webkit" && expected.webkit?.[axis]
                   ? expected.webkit[axis]
-                  : expected[axis])[column] * scale;
+                  : expected[axis])[column] -
+                  fixed) *
+                  scale +
+                fixed;
           if (typeof box[axis] !== "number" || typeof want !== "number") {
             failures.push(`${mode} ${board} ${part} ${axis}: not measured`);
             continue;

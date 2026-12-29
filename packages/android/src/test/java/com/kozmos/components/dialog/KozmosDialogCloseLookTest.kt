@@ -103,12 +103,12 @@ class KozmosDialogCloseLookTest {
         val wrong = mutableListOf<String>()
         for (dark in listOf(false, true)) {
             val d = draw(dark, media = false)
-            // The close's target, 24 in from the panel's top and end, 48 at
-            // most: its glyph is what is drawn farthest from the surface.
-            val right = d.panel.right - 24 * d.dp
-            val top = d.panel.top + 24 * d.dp
+            // The close's 44, 8 in from the panel's top and end, inside its
+            // line: its glyph is what is drawn farthest from the surface.
+            val right = d.panel.right - 9 * d.dp
+            val top = d.panel.top + 9 * d.dp
             var glyph = surface(dark)
-            for (y in top.toInt() until (top + 48 * d.dp).toInt()) for (x in (right - 48 * d.dp).toInt() until right.toInt()) {
+            for (y in top.toInt() until (top + 44 * d.dp).toInt()) for (x in (right - 44 * d.dp).toInt() until right.toInt()) {
                 val read = d.drawn.argb(x, y)
                 if (distance(read, surface(dark)) > distance(glyph, surface(dark))) glyph = read
             }
@@ -125,21 +125,21 @@ class KozmosDialogCloseLookTest {
         val wrong = mutableListOf<String>()
         for (dark in listOf(false, true)) {
             val d = draw(dark, media = true)
-            // The close is inscribed in the media's top end corner, both 24
-            // in, so it touches the media's end and top edges; the media is
-            // round it toward the start and the bottom. Read the circle's
-            // start edge, the first not red along its rows, and its bottom
-            // edge, the last not red down its columns.
-            val right = d.panel.right - 24 * d.dp
-            val top = d.panel.top + 24 * d.dp
+            // The close is 8 in from the dialog's top and end, inside its
+            // line, and the media 16, so the close is over the media's corner
+            // and the media is round it toward the start and the bottom. Read
+            // its start edge, the first not red along its rows, and its
+            // bottom edge, the last not red down its columns.
+            val right = d.panel.right - 9 * d.dp
+            val top = d.panel.top + 9 * d.dp
             var start = Int.MAX_VALUE
-            for (y in (top + 8 * d.dp).toInt() until (top + 40 * d.dp).toInt()) {
+            for (y in (top + 12 * d.dp).toInt() until (top + 40 * d.dp).toInt()) {
                 for (x in (right - 64 * d.dp).toInt() until (right - 24 * d.dp).toInt()) {
                     if (!DrawnPixels.matches(d.drawn.argb(x, y), red, 40)) { start = minOf(start, x); break }
                 }
             }
             var bottom = Int.MIN_VALUE
-            for (x in (right - 40 * d.dp).toInt() until (right - 8 * d.dp).toInt()) {
+            for (x in (right - 40 * d.dp).toInt() until (right - 12 * d.dp).toInt()) {
                 for (y in (top + 64 * d.dp).toInt() downTo (top + 24 * d.dp).toInt()) {
                     if (!DrawnPixels.matches(d.drawn.argb(x, y), red, 40)) { bottom = maxOf(bottom, y); break }
                 }
@@ -151,22 +151,23 @@ class KozmosDialogCloseLookTest {
             val wide = right - start
             val tall = bottom + 1 - top
             println("Decision 245 Android: ${mode(dark)} close over media ${wide / d.dp}dp wide, ${tall / d.dp}dp tall")
-            if (kotlin.math.abs(wide - tall) > 2 * d.dp) {
-                wrong += "${mode(dark)}: the close is not a circle in the media's corner: ${wide / d.dp}dp wide, ${tall / d.dp}dp tall"
+            if (kotlin.math.abs(wide - 44 * d.dp) > 1.5f * d.dp || kotlin.math.abs(tall - 44 * d.dp) > 1.5f * d.dp) {
+                wrong += "${mode(dark)}: the close is no 44 square in the dialog's corner: ${wide / d.dp}dp wide, ${tall / d.dp}dp tall"
                 continue
             }
-            val radius = (wide + tall) / 4
-            val cx = right - radius
-            val cy = top + radius
-            // Four directions toward the start and the bottom, clear of the
-            // glyph: 1.25dp inside the circle reads the surface, where a 1dp
-            // edge would read Border/Subtle, and 1.5dp outside it the media.
-            for (step in listOf(3, 5, 7, 9)) {
+            // Round its own bottom start corner, a button's 16, from its start
+            // edge to its bottom one: 1.25dp inside it reads the surface,
+            // where a 1dp edge would read Border/Subtle, and 1.5dp outside it
+            // the media.
+            val radius = 16 * d.dp
+            val cx = start + radius
+            val cy = bottom + 1 - radius
+            for (step in listOf(4, 5, 6, 7, 8)) {
                 val angle = step * Math.PI / 8
                 fun at(r: Float) = d.at(cx + r * cos(angle).toFloat(), cy + r * sin(angle).toFloat())
                 val inside = at(radius - 1.25f * d.dp)
                 if (!DrawnPixels.matches(inside, surface(dark), 6)) {
-                    wrong += "${mode(dark)}: just inside the close's circle at ${step}π/8 reads ${DrawnPixels.hex(inside)}, not the surface ${DrawnPixels.hex(surface(dark))}"
+                    wrong += "${mode(dark)}: just inside the close's corner at ${step}π/8 reads ${DrawnPixels.hex(inside)}, not the surface ${DrawnPixels.hex(surface(dark))}"
                 }
                 val outside = at(radius + 1.5f * d.dp)
                 if (!DrawnPixels.matches(outside, red, 6)) {

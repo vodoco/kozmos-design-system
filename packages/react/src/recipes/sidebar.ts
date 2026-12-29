@@ -41,22 +41,21 @@ export const SIDEBAR_HEADER_CLASS = "shrink-0";
 /** The navigation's `<nav>`, the region that scrolls. */
 export const sidebarNavigationClass = ({
   hasHeader,
-  inset,
   variant,
 }: {
   hasHeader: boolean;
-  inset: SidebarInsetValue;
   variant: SidebarVariantValue;
 }) =>
   cn(
     "min-h-0 flex-1 overflow-y-auto py-4",
-    // A flush rail's first item at the edge: rail items ring their
-    // focus inside themselves, where this scroller cannot clip it.
-    // An expanded sidebar's items ring outside, so it keeps 16.
-    inset === "flush" && !hasHeader && variant === "rail" && "pt-0",
+    // A rail whose navigation is first has the rail's own room over it,
+    // 24, or none when it is flush: rail items ring their focus inside
+    // themselves, where this scroller cannot clip it. An expanded
+    // sidebar's items ring outside, so it keeps 16.
+    !hasHeader && variant === "rail" && "pt-0",
     variant === "rail" && "self-stretch",
   );
 
 export const SIDEBAR_TOOLS_CLASS = "shrink-0 border-t py-3";
 
-export const SIDEBAR_FOOTER_CLASS = "shrink-0 border-t pt-3";
+export const SIDEBAR_FOOTER_CLASS = "shrink-0 pt-3";

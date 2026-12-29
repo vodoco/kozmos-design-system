@@ -26,8 +26,14 @@ final class KozmosCodeBlockTests: XCTestCase {
 
     /// The mono family is the platform's monospaced design (Semantics /
     /// Typography / Family / Mono), as Compose's `KozmosTypography.mono`.
-    func testTheMonoFamily() {
-        XCTAssertEqual(KozmosTypography.mono(.subheadline), Font.system(.subheadline, design: .monospaced))
+    @MainActor func testTheMonoFamily() {
+        #if os(iOS)
+        let code = DrawnTexts.read(Text("fid").font(KozmosTypography.mono(.subheadline)))
+        XCTAssertEqual(code.map(\.mono), [true], "\(code)")
+        XCTAssertEqual(code.first?.size ?? 0, 14, accuracy: 0.01)
+        #endif
+        // Where Apple has the size, Apple's own style.
+        XCTAssertEqual(KozmosTypography.mono(.caption), Font.system(.caption, design: .monospaced))
     }
 
     #if os(iOS)

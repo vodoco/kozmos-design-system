@@ -186,7 +186,7 @@ fun KozmosPOIResultGroup(
                         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
                         verticalAlignment = Alignment.CenterVertically) {
                         Text(if (open) hideLabel else showMoreLabel(hidden), color = KozmosThemeTokens.primitivesColorsForeground400,
-                            style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f, fill = false))
+                            style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f, fill = false))
                         Icon(KozmosPointrIcons.ChevronDown, contentDescription = null,
                             modifier = Modifier.size(16.dp).graphicsLayer { rotationZ = 180f * scroll.turned },
                             tint = KozmosThemeTokens.primitivesColorsForeground400)

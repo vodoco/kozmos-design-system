@@ -107,8 +107,8 @@ final class KozmosEmptyStateAppearanceTests: XCTestCase {
             let drawn = try DrawnPixels.draw(empty.frame(width: 300).background(Color.white).environment(\.colorScheme, .light), scale: 3)
             let found = lines(drawn, on: (255, 255, 255, 255))
             guard let first = found.first, let last = found.last else { wrong.append("\(size): nothing drawn"); continue }
-            // Text's own line box sits a point or two outside its ink.
-            if first.minY < pad || first.minY > pad + 4 { wrong.append("\(size): the title's ink starts \(first.minY) down, not \(pad)") }
+            // The title's line, 24 for its 16, starts nearly 6 over its ink.
+            if first.minY < pad || first.minY > pad + 6 { wrong.append("\(size): the title's ink starts \(first.minY) down, not \(pad)") }
             let bottom = drawn.size.height - last.maxY
             if bottom < pad || bottom > pad + 6 { wrong.append("\(size): the last line's ink ends \(bottom) up, not \(pad)") }
             let widest = found.map(\.width).max() ?? 0

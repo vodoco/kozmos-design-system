@@ -168,7 +168,7 @@ public struct KozmosChipInput: View {
 
             if let supportingText, !supportingText.isEmpty {
                 Text(supportingText)
-                    .font(KozmosTypography.subheadline)
+                    .kozmosFont(.small)
                     .foregroundColor(supportingTextColor)
             }
         }
@@ -205,7 +205,7 @@ public struct KozmosChipInput: View {
         #else
         TextField("", text: typedText, prompt: .kozmosHint(values.isEmpty ? placeholder : "", disabled: disabled))
             .textFieldStyle(.plain)
-            .font(KozmosTypography.subheadline)
+            .kozmosFont(.small, lineBox: false)
             .foregroundColor(textColor)
             .disabled(disabled)
             .onSubmit { _ = submit() }
@@ -350,8 +350,6 @@ struct KozmosChipInputTextField: UIViewRepresentable {
         let field = KozmosChipInputUITextField()
         field.delegate = context.coordinator
         field.addTarget(context.coordinator, action: #selector(Coordinator.edited(_:)), for: .editingChanged)
-        field.font = UIFont.preferredFont(forTextStyle: .subheadline)
-        field.adjustsFontForContentSizeCategory = true
         field.borderStyle = .none
         field.backgroundColor = .clear
         field.autocorrectionType = .no
@@ -370,6 +368,8 @@ struct KozmosChipInputTextField: UIViewRepresentable {
         field.attributedPlaceholder = NSAttributedString(string: placeholder, attributes: [.foregroundColor: hintColor])
         field.isEnabled = enabled
         field.textColor = textColor
+        // The size of the fields drawn in SwiftUI, at the reader's text size.
+        field.font = .systemFont(ofSize: KozmosTextStep.small.size(at: context.environment.dynamicTypeSize))
         field.onDeleteInEmptyField = { [weak field] in
             guard field?.isReadOnly == false else { return }
             onDeleteInEmptyField()
@@ -383,10 +383,10 @@ struct KozmosChipInputTextField: UIViewRepresentable {
         field.accessibilityHint = hint.isEmpty ? nil : hint
     }
 
-    /// As wide as it is offered, one line tall: a text field otherwise takes
-    /// every point of height it is offered.
+    /// As wide as it is offered, one line tall, 36 at least: a text field
+    /// otherwise takes every point of height it is offered.
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: KozmosChipInputUITextField, context: Context) -> CGSize? {
-        CGSize(width: proposal.width ?? 0, height: 36)
+        CGSize(width: proposal.width ?? 0, height: max(36, (uiView.font?.lineHeight ?? 0).rounded(.up)))
     }
 
     final class Coordinator: NSObject, UITextFieldDelegate {

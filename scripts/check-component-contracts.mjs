@@ -68,6 +68,21 @@ function assertOccurrenceCount(filePath, content, pattern, expected, label) {
   }
 }
 
+/**
+ * A SwiftUI part names one of KozmosTextStep's steps, which carries its text's
+ * size and line (decision 300), and never a number: the step is held to the
+ * contract here, and the part to the step where it draws.
+ */
+function assertSwiftTextStep(step, size, line, label, curve = "") {
+  const file = "packages/ios/Sources/KozmosTypography.swift";
+  assertContains(
+    file,
+    read(file),
+    `static let ${step} = KozmosTextStep("${step}", ${size}, ${line}, ${curve}`,
+    label,
+  );
+}
+
 function assertMissing(filePath, label) {
   if (fs.existsSync(path.join(root, filePath))) {
     fail(`${filePath}: unexpected ${label}`);
@@ -916,29 +931,38 @@ const ownedCss = read(ownedCssPath);
 // Decision 82: the sizes read ThemeProvider's density. The recipes name the
 // density's keys, and the touch tokens hold the native platforms' 44 and 48,
 // so a product's touch Button is the SwiftUI and Compose one.
-for (const [size, classes] of [
-  ["default", "h-control px-4 py-2"],
-  ["sm", "h-control-sm rounded-control px-3"],
-  ["lg", "h-control-lg rounded-control px-8"],
-  ["icon", "h-icon-control w-icon-control"],
+// A size is the least a Button is tall: a label with no room for one line
+// wraps inside it, as SwiftUI's and Compose's do.
+for (const [size, classes, height] of [
+  ["default", "px-4 py-2", "md"],
+  ["sm", "rounded-control px-3 py-1", "sm"],
+  ["lg", "rounded-control px-8 py-2", "lg"],
 ]) {
   assertContains(
     ownedCssPath,
     ownedCss,
-    new RegExp(`\\.kozmos-button-size-${size}\\s*\\{\\s*@apply ${classes};`),
+    new RegExp(
+      `\\.kozmos-button-size-${size}\\s*\\{\\s*@apply ${classes};\\s*height: fit-content;\\s*min-height: var\\(--density-control-height-${height}, 2\\.75rem\\);`,
+    ),
     `density ${size} Button recipe`,
   );
 }
 assertContains(
+  ownedCssPath,
+  ownedCss,
+  /\.kozmos-button-size-icon\s*\{\s*@apply h-icon-control w-icon-control;/,
+  "density icon Button recipe",
+);
+assertContains(
   files.reactIconButtonRecipe,
   source.reactIconButtonRecipe,
-  'return "h-icon-control w-icon-control px-0"',
+  'return "h-icon-control w-icon-control px-0 min-h-0"',
   "IconButton root class at the density's size",
 );
 assertContains(
   files.reactIconButtonRecipe,
   source.reactIconButtonRecipe,
-  '"h-icon-control-lg w-icon-control-lg px-0',
+  '"h-icon-control-lg w-icon-control-lg px-0 min-h-0',
   "IconButton large size at the density's size",
 );
 const densityTokens = (density) =>
@@ -2549,8 +2573,14 @@ for (const [folder, parts] of [
   assertContains(
     files.iosCategoryField,
     source.iosCategoryField,
-    `.font(.system(size: ${field.labelFontSize}, weight: .${field.labelWeight}))`,
+    `.kozmosFont(.route, weight: .${field.labelWeight})`,
     `iOS CategoryField label ${field.labelFontSize} ${field.labelWeight}`,
+  );
+  assertSwiftTextStep(
+    "route",
+    field.labelFontSize,
+    field.labelFontSize * 1.5,
+    `iOS CategoryField label's step, ${field.labelFontSize}`,
   );
   assertContains(
     files.iosCategoryField,
@@ -2648,7 +2678,7 @@ for (const [folder, parts] of [
     assertContains(
       files.iosCategoryField,
       source.iosCategoryField,
-      `.font(.system(size: ${field.labelFontSize}, weight: .${field.labelWeight}))\n                .foregroundColor(KozmosInk.default)`,
+      `.kozmosFont(.route, weight: .${field.labelWeight})\n                .foregroundColor(KozmosInk.default)`,
       "iOS CategoryField label in foreground/0, the default ink (decision 284)",
     );
     assertContains(
@@ -2701,7 +2731,7 @@ for (const [folder, parts] of [
     assertContains(
       files.reactIconButtonRecipe,
       source.reactIconButtonRecipe,
-      'return "h-icon-control w-icon-control px-0"',
+      'return "h-icon-control w-icon-control px-0 min-h-0"',
       "Core IconButton supplies CategoryField clear target at the density's size",
     );
     assertContains(
@@ -4308,13 +4338,13 @@ assertContains(
   "kozmos-reset kozmos-label",
   "React Label owned recipe",
 );
-// text-sm's size and leading-none's line height, written as the size alone
-// so no line height is set for another to overwrite.
+// text-sm's size and its 20 line height: two lines of a label stand 20 apart,
+// as Figma's and the phones' do.
 const labelRecipe = ownedCss.match(/\.kozmos-label\s*\{([^}]*)\}/)?.[1] ?? "";
 assertContains(
   ownedCssPath,
   labelRecipe,
-  /font-size:\s*theme\(fontSize\.sm\);[\s\S]*@apply font-medium leading-none\b/,
+  /@apply text-sm font-medium\b(?![^;]*\bleading-)/,
   "React Label typography",
 );
 assertContains(
@@ -11027,9 +11057,11 @@ assertContains(
 assertContains(
   files.iosCounter,
   source.iosCounter,
-  "size == .sm ? 11 : 12",
+  ".kozmosFont(size == .sm ? .tiny : .caption, weight: .semibold)",
   "iOS Counter 11px/12px font sizes",
 );
+assertSwiftTextStep("tiny", 11, 14, "iOS Counter's small step, 11");
+assertSwiftTextStep("caption", 12, 16, "iOS Counter's step, 12");
 assertContains(
   files.iosCounter,
   source.iosCounter,
@@ -11305,8 +11337,8 @@ assertContains(
 assertContains(
   files.iosInput,
   source.iosInput,
-  ".frame(height: 44",
-  "iOS Input 44px field height",
+  ".frame(minHeight: 44",
+  "iOS Input 44px field height, taller where the reader's text is",
 );
 assertContains(
   files.iosInput,
@@ -11550,8 +11582,14 @@ assertContains(
 assertContains(
   files.androidCounter,
   source.androidCounter,
-  "if (size == KozmosCounterSize.Sm) 18.dp else 20.dp",
-  "Android Counter 18dp/20dp dimensions",
+  "if (size == KozmosCounterSize.Sm) 18.dp else KozmosCounterDefaultHeight",
+  "Android Counter 18dp height at Sm",
+);
+assertContains(
+  files.androidCounter,
+  source.androidCounter,
+  "val KozmosCounterDefaultHeight: Dp = 20.dp",
+  "Android Counter 20dp default height",
 );
 assertContains(
   files.androidCounter,
@@ -11568,8 +11606,8 @@ assertContains(
 assertContains(
   files.androidCounter,
   source.androidCounter,
-  ".widthIn(min = minWidth)",
-  "Android Counter minimum width",
+  "minWidth = constraints.constrainWidth(tall)",
+  "Android Counter never narrower than it is tall",
 );
 assertContains(
   files.androidCounter,
@@ -11624,8 +11662,8 @@ assertAllVariants(
 assertContains(
   files.androidBadge,
   source.androidBadge,
-  ".height(height)",
-  "Android Badge height by size, Chip's scale (decision 93)",
+  "Modifier.heightIn(min = height)",
+  "Android Badge height by size, Chip's scale (decision 93), and taller with its words",
 );
 assertContains(
   files.androidBadge,
@@ -11636,7 +11674,7 @@ assertContains(
 assertContains(
   files.androidBadge,
   source.androidBadge,
-  "Modifier.width(height)",
+  "Modifier.kozmosCountPill(height)",
   "Android Badge icon square (decision 93)",
 );
 assertContains(
@@ -13060,14 +13098,20 @@ for (const [part, chevrons] of [
   assertContains(
     reactPath,
     react,
-    /export interface RouteSummaryEstimateProps[\s\S]*?onEndRoute: \(\) => void;[\s\S]*?export interface RouteSummaryNavigationProps[\s\S]*?locationText\?: string;[\s\S]*?onEndRoute\?: \(\) => void;/,
-    "React RouteSummary End required for the estimate, optional for navigation, with locationText",
+    /export interface RouteSummaryEstimateProps[\s\S]*?onEndRoute\?: \(\) => void;[\s\S]*?export interface RouteSummaryNavigationProps[\s\S]*?locationText\?: string;[\s\S]*?onEndRoute\?: \(\) => void;/,
+    "React RouteSummary End optional in both layouts (decision 314), with locationText",
   );
   assertContains(
     reactPath,
     react,
     "{onEndRoute && (",
     "React RouteSummary draws End only when onEndRoute is passed",
+  );
+  assertContains(
+    reactPath,
+    react,
+    'const ends = state === "active" && Boolean(onEndRoute);',
+    "React RouteSummary's estimate draws End only when onEndRoute is passed and the route is active",
   );
   for (const rule of [
     ".kozmos-route-summary-actions {",
@@ -13169,7 +13213,7 @@ for (const [part, chevrons] of [
         // draw, named by its label (the status-colour audit's item 7).
         "contentDescription = endRouteLabel,",
         "variant = KozmosIconButtonVariant.Destructive",
-        "Text(startNavigationLabel)",
+        "Text(startNavigationLabel,",
       ],
     ],
   ])
@@ -13321,14 +13365,19 @@ for (const filePath of [
     "packages/ios/Sources/Components/MapStatusPill/MapStatusPill.swift";
   const swiftSource = read(swift);
   for (const [line, label] of [
-    [`static let fontSize: CGFloat = ${fontSize}`, "font size"],
-    [`static let lineHeight: CGFloat = ${lineHeight}`, "line height"],
+    [".kozmosFont(.pill)", "words' step"],
     [`static let markSize: CGFloat = ${markSize}`, "mark size"],
     [`static let lineLimit = ${maxLines}`, "line limit"],
     [`public static let maxCharacters = ${maxCharacters}`, "most characters"],
   ]) {
     assertContains(swift, swiftSource, line, `SwiftUI MapStatusPill ${label}`);
   }
+  assertSwiftTextStep(
+    "pill",
+    fontSize,
+    lineHeight,
+    "SwiftUI MapStatusPill's font size and line",
+  );
   for (const tone of pill.tones) {
     assertContains(
       swift,
@@ -13522,58 +13571,20 @@ for (const filePath of [
     }
   }
   const sizing = (px) => `KozmosDimensions.primitivesLayoutSizing${px / 8}00`;
-  const typography = "packages/ios/Sources/KozmosTypography.swift";
-  const typographySource = read(typography);
-  assertContains(
-    typography,
-    typographySource,
-    `static let manoeuvreLargeInstructionSize: CGFloat = ${card.large.instructionSize}`,
-    "SwiftUI large instruction size",
-  );
-  assertContains(
-    typography,
-    typographySource,
-    `return ${card.large.instructionLineHeight} - (font.lineHeight + font.leading)`,
-    "SwiftUI large instruction line",
-  );
-  // A line spacing's closure, from its declaration to its call.
-  const swiftBlock = (name) => {
-    const start = typographySource.indexOf(`static let ${name}: CGFloat = {`);
-    if (start < 0) fail(`${typography}: missing ${name}`);
-    return typographySource.slice(
-      start,
-      typographySource.indexOf("}()", start) + 3,
-    );
-  };
-  for (const [part, words] of [
-    ["Instruction", "instruction"],
-    ["Detail", "detail"],
+  // Each of the card's texts is one of KozmosTextStep's steps, growing along
+  // the text style it stands beside.
+  for (const [step, size, words, style] of [
+    ["instruction", "large", "instruction", ".title3"],
+    ["manoeuvreDetail", "large", "detail", ".body"],
+    ["compactInstruction", "compact", "instruction", ".title3"],
+    ["small", "compact", "detail", ".subheadline"],
   ]) {
-    const compact = card.compact;
-    const weight =
-      part === "Instruction"
-        ? swiftWeight[compact.instructionWeight]
-        : ".regular";
-    assertContains(
-      typography,
-      typographySource,
-      `static let manoeuvreCompact${part}Size: CGFloat = ${compact[`${words}Size`]}`,
-      `SwiftUI compact ${words} size`,
-    );
-    const block = swiftBlock(`manoeuvreCompact${part}LineSpacing`);
-    for (const font of ["UIFont", "NSFont"]) {
-      assertContains(
-        typography,
-        block,
-        `${font}.systemFont(ofSize: manoeuvreCompact${part}Size, weight: ${weight})`,
-        `SwiftUI compact ${words} font (${font})`,
-      );
-    }
-    assertContains(
-      typography,
-      block,
-      `return ${compact[`${words}LineHeight`]} - (font.lineHeight + font.leading)`,
-      `SwiftUI compact ${words} line`,
+    assertSwiftTextStep(
+      step,
+      card[size][`${words}Size`],
+      card[size][`${words}LineHeight`],
+      `SwiftUI ${size} ${words}'s size, line and growth`,
+      style,
     );
   }
   const swiftCard =
@@ -13593,48 +13604,6 @@ for (const filePath of [
     [
       `large ? ${sizing(card.large.glyph)} : ${sizing(card.compact.glyph)}`,
       "glyphs",
-    ],
-    [
-      `.font(.system(size: compactInstructionSize, weight: ${swiftWeight[card.compact.instructionWeight]}))`,
-      "compact instruction weight",
-    ],
-    [
-      `.lineSpacing(KozmosTypography.manoeuvreCompactInstructionLineSpacing)`,
-      "compact instruction line",
-    ],
-    [
-      `.font(.system(size: largeInstructionSize, weight: ${swiftWeight[card.large.instructionWeight]}))`,
-      "large instruction weight",
-    ],
-    [
-      `.lineSpacing(KozmosTypography.manoeuvreCompactDetailLineSpacing)`,
-      "compact detail line",
-    ],
-  ]) {
-    assertContains(
-      swiftCard,
-      swiftSource,
-      line,
-      `SwiftUI ManoeuvreCard ${label}`,
-    );
-  }
-  // What the view draws with, not only the constants: each size scales from
-  // its typography constant, relative to the text style it stands beside,
-  // and the compact instruction and detail are drawn in those sizes, each in
-  // its compact branch. A size written in the view, or the detail drawn in a
-  // text style, passed the constants' pins (GAP-339).
-  for (const [line, label] of [
-    [
-      "@ScaledMetric(relativeTo: .title3) private var largeInstructionSize = KozmosTypography.manoeuvreLargeInstructionSize",
-      "large instruction's scaled size",
-    ],
-    [
-      "@ScaledMetric(relativeTo: .title3) private var compactInstructionSize = KozmosTypography.manoeuvreCompactInstructionSize",
-      "compact instruction's scaled size",
-    ],
-    [
-      "@ScaledMetric(relativeTo: .subheadline) private var compactDetailSize = KozmosTypography.manoeuvreCompactDetailSize",
-      "compact detail's scaled size",
     ],
   ]) {
     assertContains(
@@ -13657,19 +13626,30 @@ for (const filePath of [
   const detailText = swiftMember(
     "@ViewBuilder private func detailText(_ detail: String) -> some View {",
   );
+  // What the view draws with, not only the steps: a size written in the view,
+  // or the detail drawn in another text style, passed the steps' pins
+  // (GAP-339).
   assertContains(
     swiftCard,
     instructionText,
     new RegExp(
-      `\\} else \\{\\s*KozmosInstructionText\\(parts: instructionParts\\)\\s*\\.font\\(\\.system\\(size: compactInstructionSize, weight: \\${swiftWeight[card.compact.instructionWeight]}\\)\\)\\s*\\.lineSpacing\\(KozmosTypography\\.manoeuvreCompactInstructionLineSpacing\\)`,
+      `if isLarge \\{\\s*KozmosInstructionText\\(parts: instructionParts\\)\\s*\\.kozmosFont\\(\\.instruction, weight: \\${swiftWeight[card.large.instructionWeight]}\\)`,
     ),
-    "SwiftUI ManoeuvreCard compact instruction drawn in its scaled size",
+    "SwiftUI ManoeuvreCard large instruction drawn in its step",
+  );
+  assertContains(
+    swiftCard,
+    instructionText,
+    new RegExp(
+      `\\} else \\{\\s*KozmosInstructionText\\(parts: instructionParts\\)\\s*\\.kozmosFont\\(\\.compactInstruction, weight: \\${swiftWeight[card.compact.instructionWeight]}\\)`,
+    ),
+    "SwiftUI ManoeuvreCard compact instruction drawn in its step",
   );
   assertContains(
     swiftCard,
     detailText,
-    /\} else \{\s*Text\(detail\)\s*\.font\(\.system\(size: compactDetailSize\)\)\s*\.lineSpacing\(KozmosTypography\.manoeuvreCompactDetailLineSpacing\)/,
-    "SwiftUI ManoeuvreCard compact detail drawn in its scaled size",
+    /\} else \{\s*Text\(detail\)\s*\.kozmosFont\(\.small\)/,
+    "SwiftUI ManoeuvreCard compact detail drawn in its step",
   );
   const kotlinCard =
     "packages/android/src/main/java/com/kozmos/components/ManoeuvreCard/ManoeuvreCard.kt";

@@ -63,10 +63,10 @@ public struct KozmosDescriptionListItem<Value: View, Action: View>: View {
         HStack(alignment: .center, spacing: KozmosDimensions.primitivesLayoutSpacing100) {
             VStack(alignment: .leading, spacing: Self.labelSpacing) {
                 Text(label)
-                    .font(KozmosTypography.caption)
+                    .kozmosFont(.caption)
                     .foregroundColor(KozmosColors.primitivesColorsForeground400)
                 value
-                    .font(KozmosTypography.subheadline)
+                    .kozmosFont(.small)
                     .foregroundColor(KozmosInk.default)
             }
             .frame(maxWidth: .infinity, alignment: .leading)

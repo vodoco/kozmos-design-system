@@ -1,5 +1,6 @@
 package com.kozmos.components.categorytile
 
+import androidx.compose.ui.text.font.FontWeight
 import com.kozmos.components.KozmosInertAlpha
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,7 +31,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.kozmos.components.counter.KozmosCounterDefaultHeight
 import com.kozmos.components.counter.KozmosCounterTone
+import com.kozmos.components.counter.kozmosCounterHeight
 import com.kozmos.components.counter.KozmosCounter
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.contracts.KozmosCategoryPresentation
@@ -99,6 +102,9 @@ fun KozmosCategoryTile(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing75)
         ) {
+            // The icon goes down by what a large font size adds to the count,
+            // which would cover its top.
+            val iconDrop = if (category.resultCount == null) 0.dp else kozmosCounterHeight() - KozmosCounterDefaultHeight
             // The icon's square: 64, radius Control, the container edge; the
             // selection shows on it. The label sits under it, two lines at most.
             Box {
@@ -123,7 +129,7 @@ fun KozmosCategoryTile(
                         // The icon in the theme colour, as on the other platforms;
                         // decorative, as there: the label names what it shows.
                         CompositionLocalProvider(LocalContentColor provides (tint?.accent ?: KozmosThemeTokens.primitivesColorsTheme600)) {
-                            Box(modifier = Modifier.size(KozmosDimensions.primitivesLayoutSizing300).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
+                            Box(modifier = Modifier.offset(y = iconDrop).size(KozmosDimensions.primitivesLayoutSizing300).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
                                 icon()
                             }
                         }
@@ -145,6 +151,7 @@ fun KozmosCategoryTile(
             Text(
                 text = category.label,
                 style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Normal,
                 // A CJK name gets a third line, so a long word shows whole
                 // rather than cut (decision 78, GAP-010).
                 maxLines = categoryLabelMaxLines(category.label),

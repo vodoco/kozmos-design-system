@@ -47,11 +47,11 @@ public struct KozmosPOICard<ImageContent: View, DescriptionContent: View, Action
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing50) {
                         Text(title)
-                            .font(KozmosTypography.headline)
+                            .kozmosFont(.title, weight: .bold)
                         
                         if let category = category {
                             Text(category)
-                                .font(KozmosTypography.subheadline)
+                                .kozmosFont(.small, weight: .medium)
                                 .foregroundColor(KozmosColors.primitivesColorsForeground400)
                         }
                     }
@@ -70,6 +70,7 @@ public struct KozmosPOICard<ImageContent: View, DescriptionContent: View, Action
                 
                 if let descriptionContent = descriptionContent {
                     descriptionContent
+                        .kozmosFont(.relaxed)
                 }
                 
                 if let actionsContent = actionsContent {

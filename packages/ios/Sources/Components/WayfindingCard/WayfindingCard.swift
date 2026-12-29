@@ -15,10 +15,12 @@ public struct KozmosWayfindingCard<Content: View>: View {
     
     public var body: some View {
         VStack(spacing: KozmosDimensions.primitivesLayoutSpacing0) {
-            HStack {
+            HStack(alignment: .top, spacing: KozmosCorner.spacing) {
                 Text(title)
-                    .font(KozmosTypography.headline)
-                Spacer()
+                    .kozmosFont(.small, weight: .medium)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .kozmosCornerTitle(.small, level: onClose != nil)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 if let onClose = onClose {
                     Button(action: onClose) {
                         // Pointr's x-close at 16, as the web's (decision 253).
@@ -29,14 +31,15 @@ public struct KozmosWayfindingCard<Content: View>: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(closeLabel)
+                    .kozmosCornerButton(beside: .small)
                 }
             }
-            .padding()
+            .padding(KozmosCorner.inset)
             
             content
-                .padding(.horizontal)
-                .padding(.bottom)
+                .padding([.horizontal, .bottom], KozmosCorner.inset)
         }
+        .padding(KozmosCorner.edge)
         .background(KozmosColors.primitivesColorsBackground0)
         .clipShape(shape)
         // The edge is all that shows of the card on a dark map.
@@ -45,7 +48,7 @@ public struct KozmosWayfindingCard<Content: View>: View {
     }
 
     private var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusContainer, style: .continuous)
+        RoundedRectangle(cornerRadius: KozmosCorner.card, style: .continuous)
     }
 }
 
@@ -153,14 +156,14 @@ private struct KozmosWayfindingField: View {
             text: $text,
             prompt: .kozmosHint(placeholder)
         )
-        .font(KozmosTypography.subheadline)
+        .kozmosFont(.small, lineBox: false)
         .foregroundColor(KozmosInk.default)
         .tint(KozmosColors.primitivesColorsTheme600)
         .focused($focused)
         .accessibilityLabel(label)
         .padding(.leading, 12)
         .padding(.trailing, 64)
-        .frame(height: 40)
+        .frame(minHeight: 40)
         .background(
             RoundedRectangle(cornerRadius: radius)
                 .fill(KozmosColors.primitivesColorsBackground50)

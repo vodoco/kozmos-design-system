@@ -159,8 +159,8 @@ final class KozmosPartIconInkTests: XCTestCase {
             KozmosIcon("clock", size: .sm)
         }
         // The 16pt icon, 12pt in from the leading edge of a 120pt card, on
-        // the first line of the content it centres: 36pt down.
-        let fault = try fault("route option", card.frame(width: 300), icon: CGRect(x: 10, y: 34, width: 20, height: 20),
+        // the name's line at its top: 14 to 30 down.
+        let fault = try fault("route option", card.frame(width: 300), icon: CGRect(x: 10, y: 12, width: 20, height: 20),
                               fill: CGPoint(x: 6, y: 60), expected: KozmosColors.primitivesColorsTheme600)
         XCTAssertNil(fault)
     }

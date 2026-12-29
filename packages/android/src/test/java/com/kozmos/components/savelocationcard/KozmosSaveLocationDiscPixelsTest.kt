@@ -48,14 +48,14 @@ class KozmosSaveLocationDiscPixelsTest {
                     KozmosMaterialTheme { KozmosSaveLocationCard(modifier = Modifier.width(300.dp), isSaved = saved) }
                 }
             }
-            // Three pixels to the dp. The disc is 48, the card's padding, 24, in and down.
+            // Three pixels to the dp. The disc is 48, the card's line and its padding, 17, in and down.
             for ((dx, dy) in listOf(-1 to 0, 1 to 0, 0 to -1, 0 to 1)) {
                 for ((from, want, what) in listOf(
                     Triple(73, card, "the card"), Triple(70, ring, "the subtle ring"),
                     Triple(67, fill, "the disc's fill"), Triple(57, fill, "the disc's fill")
                 )) {
-                    val x = 3 * 48 + dx * from
-                    val y = 3 * 48 + dy * from
+                    val x = 3 * 41 + dx * from
+                    val y = 3 * 41 + dy * from
                     val got = pixels.argb(x, y)
                     if (!DrawnPixels.matches(got, want, 3)) {
                         wrong += "dark=$dark saved=$saved: ${DrawnPixels.hex(got)} $from px from the disc's centre ($dx, $dy), not $what, ${DrawnPixels.hex(want)}"

@@ -2,6 +2,7 @@ package com.kozmos.components.search
 
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.text.input.ImeAction
 import com.kozmos.components.fieldwrapper.KozmosFieldState
 import com.kozmos.components.fieldwrapper.rememberKozmosHeldText
@@ -140,7 +141,9 @@ fun KozmosSearch(
         // A caller's keyboard that names no key keeps the search's.
         keyboardOptions = keyboardOptions.searchingByDefault(),
         keyboardActions = keyboardActions,
-        placeholder = { Text(placeholder) },
+        // 14 on 20, as every field's words; Material's own are its bodyLarge.
+        textStyle = MaterialTheme.typography.bodyMedium,
+        placeholder = { Text(placeholder, style = MaterialTheme.typography.bodyMedium) },
         leadingIcon = { Icon(KozmosPointrIcons.SearchMd, contentDescription = null, modifier = Modifier.size(16.dp)) },
         trailingIcon = if (canClear) {
             {

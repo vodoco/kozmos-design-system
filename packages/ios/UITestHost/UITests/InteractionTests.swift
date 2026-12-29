@@ -2333,7 +2333,9 @@ final class InteractionTests: XCTestCase {
         let at = "the list at \(l), the field at \(f), the screen \(screen)"
         XCTAssertGreaterThanOrEqual(l.minY, screen.minY, "\(at): above the screen")
         XCTAssertLessThanOrEqual(l.maxY, screen.maxY, "\(at): below the screen")
-        XCTAssertTrue(l.maxY <= f.minY || l.minY >= f.maxY, "\(at): over its field")
+        // The system stands a popover on the nearest whole point, so beside a
+        // field that ends between two points it is up to a third of one over it.
+        XCTAssertTrue(l.maxY <= f.minY + 0.5 || l.minY >= f.maxY - 0.5, "\(at): over its field")
         XCTAssertTrue(within(3) { chosen.isHittable && l.contains(chosen.frame) }, "\(at): the chosen time at \(chosen.frame), out of view")
     }
 

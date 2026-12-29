@@ -315,7 +315,7 @@ struct KozmosTimeRows: View {
         return Button { choose(option.minutes) } label: {
             HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
                 Text(option.label)
-                    .font(.subheadline.weight(.medium))
+                    .kozmosFont(.small)
                     .foregroundColor(KozmosInk.default)
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)

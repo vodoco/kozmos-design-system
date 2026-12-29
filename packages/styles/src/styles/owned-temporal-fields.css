@@ -94,6 +94,11 @@
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
   }
   .kozmos-date-range-label {
-    @apply grid min-w-0 gap-1.5 text-sm font-medium;
+    @apply grid min-w-0 gap-1.5 text-sm;
+  }
+  /* The end's words are medium; the date under them is the field's own
+     weight, as a single date is. */
+  .kozmos-date-range-label > :first-child {
+    @apply font-medium;
   }
 }

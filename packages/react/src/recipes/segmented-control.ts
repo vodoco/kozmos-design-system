@@ -10,10 +10,11 @@ import { cn } from "../utils";
 /** A control's size: `sm` and `default` are 52 tall, `lg` 56. */
 export type SegmentedControlSize = "sm" | "default" | "lg";
 
-// The track. A line comment: React's declarations name this recipe, and a
+// The track, its edge inside its 52 or 56: 1 of edge and 3 of room round
+// the segments. A line comment: React's declarations name this recipe, and a
 // doc comment here would be written into them.
 export const segmentedControlVariants = cva(
-  "inline-flex max-w-full overflow-x-auto items-center justify-start rounded-[16px] border border-transparent bg-muted p-1 text-muted-foreground transition-colors aria-[invalid=true]:border-destructive aria-[invalid=true]:ring-1 aria-[invalid=true]:ring-destructive data-[disabled=true]:opacity-50",
+  "inline-flex max-w-full overflow-x-auto items-center justify-start rounded-[16px] border bg-muted p-[3px] text-muted-foreground transition-colors aria-[invalid=true]:border-destructive aria-[invalid=true]:ring-1 aria-[invalid=true]:ring-destructive data-[disabled=true]:opacity-50",
   {
     variants: {
       fullWidth: {
@@ -47,7 +48,7 @@ export const segmentedControlItemVariants = cva(
   // max-content did the same in Chromium and Firefox, but WebKit counted
   // the width alone in the track's, and scrolled German options with room.
   // The grid centres the label in the option, as the flex box did.
-  "inline-grid min-w-min items-center justify-center justify-items-center whitespace-nowrap rounded-[12px] font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=on]:bg-background data-[state=on]:text-foreground data-[state=on]:shadow-raised",
+  "inline-grid min-w-min items-center justify-center justify-items-center whitespace-nowrap rounded-[12px] font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=on]:bg-background data-[state=on]:text-foreground",
   {
     variants: {
       fullWidth: {

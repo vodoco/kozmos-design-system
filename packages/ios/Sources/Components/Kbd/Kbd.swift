@@ -40,7 +40,7 @@ public struct KozmosKbd: View {
             ForEach(Array(keys.enumerated()), id: \.offset) { index, key in
                 if index > 0 {
                     Text(verbatim: "+")
-                        .font(KozmosTypography.caption.weight(.medium))
+                        .kozmosFont(.caption)
                         .foregroundColor(KozmosColors.primitivesColorsForeground400)
                 }
                 cap(key)
@@ -55,9 +55,8 @@ public struct KozmosKbd: View {
     private func cap(_ key: String) -> some View {
         let shape = RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusMarker, style: .continuous)
         return Text(verbatim: key)
-            // React's text-xs font-medium: 12 on a 16 line, the caption style,
-            // which grows with Dynamic Type.
-            .font(KozmosTypography.caption.weight(.medium))
+            // React's text-xs font-medium: 12 on a 16 line.
+            .kozmosFont(.caption, weight: .medium)
             .foregroundColor(KozmosInk.default)
             .lineLimit(1)
             .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing50)

@@ -1,5 +1,6 @@
 package com.kozmos.components.fieldwrapper
 
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.semantics.semantics
 
 import androidx.compose.foundation.layout.Box
@@ -248,7 +249,10 @@ private fun joins(before: String, after: String): Boolean {
  */
 internal val kozmosFieldLabelStyle: TextStyle
     @Composable @ReadOnlyComposable
-    get() = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
+    get() = MaterialTheme.typography.bodyMedium.copy(fontWeight = LocalKozmosFieldLabelWeight.current)
+
+/** Semibold, but in a part that draws its field's label as a caption: RouteLocationField's is regular. */
+internal val LocalKozmosFieldLabelWeight = staticCompositionLocalOf { FontWeight.SemiBold }
 
 /**
  * A field's label and, required, FieldWrapper's mark after it, 2 apart

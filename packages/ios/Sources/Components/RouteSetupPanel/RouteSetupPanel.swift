@@ -27,12 +27,13 @@ public struct KozmosRouteSetupPanel<Content: View>: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing200) {
             HStack(alignment: .top, spacing: KozmosDimensions.primitivesLayoutSpacing150) {
-                Text(title).font(KozmosTypography.title3.weight(.semibold)).accessibilityAddTraits(.isHeader)
-                    .fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
-                // Pointr's x-close at 24, as the web's (decision 253).
-                KozmosIconButton(closeMarkSize: 24, variant: .outline, action: onClose).accessibilityLabel(closeLabel)
+                Text(title).kozmosFont(.title, weight: .semibold).accessibilityAddTraits(.isHeader)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .kozmosCornerTitle(.title, level: presentation == .standalone)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                close
             }
-            if let description, !description.isEmpty { Text(description).font(KozmosTypography.subheadline).kozmosMutedText() }
+            if let description, !description.isEmpty { Text(description).kozmosFont(.small).kozmosMutedText() }
             content
             KozmosButton(continueLabel, isDisabled: !ready || pending, fillsWidth: true) {
                 if ready && !pending { onContinue() }
@@ -40,6 +41,18 @@ public struct KozmosRouteSetupPanel<Content: View>: View {
         }
         .foregroundColor(KozmosInk.default)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .modifier(KozmosRoutePanelSurface(presentation: presentation, surface: surface))
+        .modifier(KozmosRoutePanelSurface(presentation: presentation, surface: surface, cornerButton: true))
+    }
+
+    /// Pointr's x-close at 24, as the web's (decision 253). On its own the
+    /// panel is the card, and its close is in the corner, level with the title
+    /// (decision 313); hosted, the corner is the host's.
+    @ViewBuilder private var close: some View {
+        let button = KozmosIconButton(closeMarkSize: 24, variant: .outline, action: onClose)
+        if presentation == .standalone {
+            button.followingCardCorner().accessibilityLabel(closeLabel).kozmosCornerButton(beside: .title)
+        } else {
+            button.accessibilityLabel(closeLabel)
+        }
     }
 }

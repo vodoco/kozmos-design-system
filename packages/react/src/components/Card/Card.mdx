@@ -65,10 +65,10 @@ theme 0 in both themes (`tokens:contrast:check`). On SwiftUI it is `KozmosCardHe
 default, the title as it always was; `md` is 18, for a compact card on a phone or a dashboard's
 section card; `sm` is 14, the subtle strip's title, as `sm` is 14 on `Text`. The weight, the tight tracking and the one-line leading stay at every size, and the
 heading level stays `as`'s. With `actions`, they are centred on the smaller title's line. SwiftUI
-and Compose draw the platform's own steps: `.title3`, `.headline` and `.subheadline` on SwiftUI,
-and `titleLarge`, `titleMedium` and `titleSmall` on Compose, and their actions are centred on
-that style's own line: 24, 20 and 18 at the default text size on SwiftUI, Material's 28, 24 and 20
-on Compose.
+draws the same three sizes (decision 300), growing with Dynamic Type, and centres the actions on a
+line as tall as the letters' size, as here; a title that wraps has SF Pro's own lines, 28.4 apart at
+24 (SwiftUI sets none tighter than the font's). Compose draws them too, each on a line as tall as
+its size, growing with the reader's font size, and centres its actions on the title's first line.
 
 <Canvas of={CardStories.TitleSize} />
 

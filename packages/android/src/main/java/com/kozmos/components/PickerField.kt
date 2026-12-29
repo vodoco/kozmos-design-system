@@ -1,5 +1,7 @@
 package com.kozmos.components
 
+import androidx.compose.ui.text.TextStyle
+import com.kozmos.components.fieldwrapper.kozmosFieldLabelStyle
 import com.kozmos.components.fieldwrapper.kozmosFieldMessageColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -97,6 +99,8 @@ internal fun KozmosPickerField(
     // Whether the mark is drawn after this field's own label: a range's two
     // fields say it, and its one label above them is marked.
     marked: Boolean = required,
+    // A range's two fields' labels are medium, under its own semibold one.
+    labelStyle: TextStyle = kozmosFieldLabelStyle,
     panel: @Composable () -> Unit = {}
 ) {
     val statusColor = status.fieldWords
@@ -125,6 +129,7 @@ internal fun KozmosPickerField(
             KozmosFieldLabel(
                 text = label,
                 required = required && marked,
+                style = labelStyle,
                 // The status's text role, or the default ink at rest (decision
                 // 284), disabled or not, as React's label (decision 255).
                 color = statusColor ?: KozmosInk.Default,

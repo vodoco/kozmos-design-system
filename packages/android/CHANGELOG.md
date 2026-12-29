@@ -6,6 +6,68 @@ Kozmos is consumed from this repository's `packages/android` source as an Androi
 
 Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is tagged yet.
 
+- **Every text takes the web's size, line and weight (decision 300), and still grows with the reader's font size.** The
+  parts drew Material's nearest step, and a line was drawn shorter than its style said: a 14 text stood 19 tall where
+  its line is 20, and a 16 text 21.7 where it is 24. The sizes below are at the default font size, as size on line.
+  - **Lines.** Every line is now as tall as its style says, one line or many, so most rows, buttons, fields and cards
+    are 1 to 3 taller for each line of text in them. A row or a button keeps its 44 or 48 at least.
+  - **Labels and rows.** A Checkbox's, a Switch's and a Radio's label is 14 on 20 medium (a Radio's was 16), and the
+    description under it 14 on 20 (12). A row in a Listbox, a TimePicker and a Menu is regular (medium), a Menu's
+    shortcut 12 on 16 (14), and a row in a List 14 on 20 (16). A page in Pagination is medium (regular), and a Link is
+    medium.
+  - **Fields.** The words typed in a Textarea, a Search and a SearchBar are 14 on 20 (16), and an OTP digit 18 on 28 (22).
+  - **Titles.** A Card's is 24, 18 or 14 (22, 16, 14), each on a line as tall as itself. A place's name on its card, the
+    detail, arrival, route setup and map information panels' titles and a route summary's time are 20 on 28 (22). A
+    search result's name is 18 on 22.5 (16), a Navbar's title 20 on 28 bold (16 medium), a feedback card's 18 on 28
+    semibold (16 medium), a WayfindingCard's 14 on 20 (16), an Accordion's 16 on 24 medium (14 regular), an Alert's 16
+    on 16 medium (bold on 24), and a Timeline's 18 on 28 (16 on 24).
+  - **The rest.** A Dialog's and a Drawer's body text is 16 on 24 (14), a Dialog's description 14 on 22.75, a table's
+    header 12 on 16 (14), an itinerary's stops 15 on 22.5 (16), a route option's time 20 on 20 (22), and a map's credits
+    10 on 12 (11 on 14).
+  - **Type scale.** `KozmosTypography.titleLarge` is 20 on 28, the web's step, where it was Material's 22. A text an app
+    draws with `MaterialTheme.typography` inside `KozmosMaterialTheme` changes with it, and stands on its whole line. An
+    app that sets its own `typography` keeps its own sizes where a part draws in one of Material's roles.
+  - **What to check.** A fixed height round a Kozmos part, a screenshot test, and a layout that depended on a title of 22.
+- **At the largest font sizes nothing Kozmos draws in a pill, a tile or a strip is cut.** A Counter's, a Badge's, a tree's and
+  an icon button's count grow with their number; a Stepper's names share the row, and wrap, where the last ones were
+  squeezed to a letter a line; a MetaStrip's names and a folded FloorSelector's level have their whole height; and a
+  category tile's icon stays clear of its count.
+- **A `KozmosListItem` that is only `selected` is the plain row, tinted, as React's.** It took the row with a title and a
+  description's padding and medium title, so selecting a row moved its words.
+- **A Toast has React's room and its action is a small outlined button (decision 306).** 24 over the words and under them
+  (16), so a title alone is 68 tall (76) and a title with a description 92. The action's words are the ink colour in a
+  pale outline, 32 tall, where they were the theme's blue alone, and its target is 48 (44).
+- **A button in a card's corner follows the card's curve (decision 313), as React's.** It is drawn 8 from the top and 8 from
+  the end, measured inside the card's line; the card's corner is 24, its contents stand 16 in, and its title's first
+  line is level with the button. Every target is 48, as it was, and reaches past what is drawn.
+  - **`KozmosDialog`** and **`KozmosDrawer`**: the corner is 24 (20) and the contents 16 in (24), so both are narrower round
+    their words and shorter. The close was 24 in on a dialog and 16 on a drawer. An open drawer's edge and an app's own
+    content in either start 7 further out. `KozmosDrawerHeader`'s close reaches 8 past the header's top and end, into the
+    16 a drawer keeps round its content: a header in a box that clips needs that much round it.
+  - **`KozmosWayfindingCard`**'s corner is 24 (20), and **`KozmosSaveLocationCard`**'s contents are 16 in (24). The saved place's
+    title is at its row's top, with the note's button beside it, saved or not.
+  - **`KozmosPOIDetailPanel`**'s buttons are in the corner, 8 and 8 (16), inline and in a panel. On a sheet nothing moved.
+  - **`KozmosRouteSetupPanel`**'s close is a rounded square of 44 (a circle of 48), and **`KozmosRouteSummary`**'s End is at the
+    top end beside a destination. On a card of their own both are in its corner; hosted, the host's padding is as it was.
+  - **`KozmosTourStep`**: the corner is 24 (16), and Close 8 and 8 (7 from the top and 1 from the end with no tour's name).
+    A step whose arrow is near a corner may stand up to 8 further along.
+- **`KozmosRouteSummary`'s estimate draws End only when asked, in the middle of the card's height (decision 314), as
+  React's.** End is a rounded square of 48, 8 from the top, the foot and the end, where it was a circle of 44, 18 and
+  16; the card is 66 tall with it (80) and 82 without. New: an overload with every word named,
+  `KozmosRouteSummary(etaText = "6 min", distanceText = "320 m")`, has no End, and its `onEndRoute` may be null. A call
+  that compiled before takes the layout it took: with no names, two words alone are still a destination and its time.
+- **A direction's symbol has no circle behind it (decision 315), as React's.** `KozmosDirectionStep`'s and the symbol in
+  `KozmosRouteSummary`'s estimate stand on the card itself, 24 in the middle of a space of 32, where a tinted circle of 40 was;
+  the words start 8 sooner and the cards are as tall as they were. `transportModeIcon` is drawn at 24, in the theme's
+  colour where it names none (it took the ink's): a `KozmosIcon` is 24 there whatever its `size`, and an `Icon` of your own
+  that names a size keeps it, so give it `Modifier.size(24.dp)`. Content larger than 32 is held to 32 (40).
+- **A `KozmosListItem`'s mark is level with its title beside a tag or a button.** It was 2 high beside a tag and 12 beside a
+  button of 44 or more, and is on the first line of a title that wraps.
+- **`KozmosMapInfoPanel`'s cross is level with its title.** It stood 8 under it.
+- **A RouteOptionCard's name is at its top and its time at its foot, as React's.** Both stood at the top, over the room a
+  short card has left. A warning is 8 under the time (12).
+- **Pagination's parts are 4 apart, as React's.** They were 8, and its medium words would have sent Next to a second line on
+  a 360 wide phone.
 - **Every icon Kozmos draws is Kozmos's own (decision 299, GAP-552), as React's.** The parts and `KozmosIcon` drew
   Material's. Each now draws the outline React draws in the same place, from the same path and at React's size: 16
   beside words, in a field and in a row, where many were 18, 20 or 24, 20 in a gallery's and a route preview's buttons,

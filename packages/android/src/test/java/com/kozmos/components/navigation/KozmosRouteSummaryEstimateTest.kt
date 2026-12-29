@@ -91,8 +91,7 @@ class KozmosRouteSummaryEstimateTest {
     /**
      * Real finger presses across End's target, from its centre: 1dp inside
      * each edge of a 48dp square, which must reach it, and 1dp outside,
-     * which must not. Material's minimum interactive size gives the 48;
-     * a size(40.dp) on the button took it away.
+     * which must not.
      */
     @Test fun theEstimateEndTakesAFingerAcross48dp() {
         var density = 1f
@@ -145,11 +144,10 @@ class KozmosRouteSummaryEstimateTest {
     }
 
     /**
-     * Material's minimum interactive size reserves End's 48dp square in the
-     * row, as it does every Kozmos Button's (D7): its centre sits 24dp in
-     * from the card's 16dp of padding. A size(40.dp) on the button forced a
-     * 40dp box, centred 20dp in, and left the rest of the target to
-     * Compose's touch-only widening, which yields to anything nearer.
+     * End is drawn 48 square and takes that much of the row, so its centre is
+     * 24dp in from the 8 it keeps to the card's line (decision 314). A
+     * smaller box would leave the rest of the target to Compose's touch-only
+     * widening, which yields to anything nearer.
      */
     @Test fun theEstimateEndReservesA48dpTarget() {
         var density = 1f
@@ -168,7 +166,7 @@ class KozmosRouteSummaryEstimateTest {
         }
         val end = tree.named("End route").bounds
         val card = tree.named("Summary").bounds
-        assertEquals("End's centre from the card's end", 16f + 24f, (card.right - end.center.x) / density, 0.5f)
+        assertEquals("End's centre from the card's end", 1f + 8f + 24f, (card.right - end.center.x) / density, 0.5f)
         assertTrue("the trailing lambda is not the transport mode", tree.names().contains("Walking"))
     }
 }

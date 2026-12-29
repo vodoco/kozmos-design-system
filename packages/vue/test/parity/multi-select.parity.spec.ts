@@ -227,17 +227,17 @@ describe("KozmosMultiSelect, mounted, as React's", () => {
     [
       "room below",
       { x: 100, y: 100 },
-      { transform: "translate(100px, 148px)", side: "bottom" },
+      { transform: "translate(100px, 150px)", side: "bottom" },
     ],
     [
       "at the window's foot: flipped above",
       { x: 100, y: 650 },
-      { transform: "translate(100px, 446px)", side: "top" },
+      { transform: "translate(100px, 444px)", side: "top" },
     ],
     [
       "at its end: shifted back to 8 from the edge",
       { x: 900, y: 100 },
-      { transform: "translate(776px, 148px)", side: "bottom" },
+      { transform: "translate(776px, 150px)", side: "bottom" },
     ],
   ] as const)(
     "places the popup as React's: %s",

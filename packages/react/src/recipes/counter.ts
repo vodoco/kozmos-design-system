@@ -11,7 +11,10 @@ export const counterVariants = cva(
   {
     variants: {
       tone: {
-        neutral: "bg-secondary text-secondary-foreground",
+        // The neutral Button's fill, as SwiftUI's and Compose's: in the dark
+        // `secondary` is a secondary Badge's own, and no pill showed in one.
+        neutral:
+          "bg-[var(--components-primary-buttons-neutral-button-background-idle)] text-[var(--components-primary-buttons-neutral-button-foreground-content-idle)]",
         // The theme fill and the theme foreground, white in both themes:
         // foreground/1000 turned black on it in the dark (decision 59).
         brand: "bg-theme-fill text-theme-fill-foreground",

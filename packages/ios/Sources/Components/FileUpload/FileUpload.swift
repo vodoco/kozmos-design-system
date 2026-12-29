@@ -453,13 +453,13 @@ public struct KozmosFileUpload: View {
             // (`FILE_UPLOAD_FILE_NAME_CLASS`, `FILE_UPLOAD_FILE_SIZE_CLASS`).
             VStack(alignment: .leading, spacing: 0) {
                 Text(file.lastPathComponent)
-                    .font(KozmosTypography.subheadline.weight(.medium))
+                    .kozmosFont(.small, weight: .medium)
                     .foregroundColor(KozmosInk.default)
                     .lineLimit(1)
                     .truncationMode(.tail)
                 if let size = sizes[file] {
                     Text(Self.formatBytes(size))
-                        .font(KozmosTypography.caption)
+                        .kozmosFont(.caption)
                         .foregroundColor(KozmosColors.primitivesColorsForeground400)
                 }
             }
@@ -524,7 +524,7 @@ public struct KozmosFileUpload: View {
                     // words: semibold, foreground 0, at subheadline, as a
                     // field's label draws React's `text-sm font-semibold`.
                     Text(browseLabel)
-                        .font(KozmosTypography.subheadline.weight(.semibold))
+                        .kozmosFont(.small, weight: .semibold)
                         .foregroundColor(KozmosInk.default)
                         .multilineTextAlignment(.center)
                 }
@@ -576,8 +576,8 @@ public struct KozmosFileUpload: View {
             .frame(width: KozmosDimensions.primitivesLayoutSizing500, height: KozmosDimensions.primitivesLayoutSizing500)
             .clipShape(Circle())
             Text(file.lastPathComponent)
-                .font(KozmosTypography.body)
-                .lineLimit(1)
+                .kozmosFont(.small, weight: .medium)
+                .kozmosLines()
                 .truncationMode(.middle)
             Spacer(minLength: 0)
             KozmosButton(changeLabel, variant: .outline, size: .sm) { isImporting = true }

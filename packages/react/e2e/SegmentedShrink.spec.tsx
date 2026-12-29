@@ -130,8 +130,8 @@ for (const face of [undefined, "wide"] as const) {
     expect(drawn.track.width).toBeLessThanOrEqual(296);
     expectWordsWhole(drawn);
     const words = drawn.options.reduce((sum, o) => sum + o.words, 0);
-    // The track's 4 of padding and 1 of edge each side.
-    if (words + 10 <= 296)
+    // The track's 3 of padding and 1 of edge each side.
+    if (words + 8 <= 296)
       expect(drawn.track.scrollWidth).toBeLessThanOrEqual(
         drawn.track.clientWidth,
       );

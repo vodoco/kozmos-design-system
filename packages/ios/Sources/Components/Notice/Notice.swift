@@ -450,7 +450,7 @@ public struct KozmosNotice<Action: View>: View {
                     .accessibilityHidden(true)
             }
             summaryContent
-                .font(KozmosTypography.subheadline.weight(.semibold))
+                .kozmosFont(.notice, weight: .semibold)
                 .foregroundColor(tone.ink)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
@@ -476,12 +476,12 @@ public struct KozmosNotice<Action: View>: View {
                         // testNoticeMoreAndCloseTake44PointTargets taps it.
                         ZStack {
                             Text(verbatim: " ")
-                                .font(KozmosTypography.subheadline.weight(.semibold))
+                                .kozmosFont(.notice, weight: .semibold)
                                 .hidden()
                                 .accessibilityHidden(true)
                             HStack(spacing: KozmosDimensions.primitivesLayoutSpacing50) {
                                 Text(expandLabel)
-                                    .font(KozmosTypography.caption.weight(.semibold))
+                                    .kozmosFont(.caption, weight: .semibold)
                                 KozmosIcon("chevron-down", size: .xs)
                                     .rotationEffect(.degrees(open ? 180 : 0))
                             }
@@ -533,7 +533,7 @@ public struct KozmosNotice<Action: View>: View {
             summaryRow
             if detailVisible, let detail {
                 Text(detail)
-                    .font(KozmosTypography.subheadline)
+                    .kozmosFont(.notice)
                     .foregroundColor(tone.ink)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)

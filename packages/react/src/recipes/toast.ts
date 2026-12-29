@@ -36,14 +36,13 @@ export function toastTone(tone: ToastToneName | undefined) {
 export const TOAST_VIEWPORT_CLASS =
   "fixed top-0 z-toast flex max-h-screen w-full flex-col-reverse p-4 sm:bottom-0 sm:end-0 sm:top-auto sm:flex-col md:max-w-[420px]";
 
-// The room for the close and the space between the words and the action
-// follow the reading direction. In a right-to-left toast, pr-8 and the
-// close's right-2 put both at the inline start, where the words begin, and
-// space-x-4's left margin put the space outside the action, which then
-// touched the words. It leaves the way it is swiped: the provider's
-// `swipeDirection`, the inline end by default.
+// The same room at both ends, and with a close the room for it, its cross 16
+// from what is before it, as a tone's icon has at the start. Both, and the
+// space between the words and the action, follow the reading direction. It
+// leaves the way it is swiped: the provider's `swipeDirection`, the inline
+// end by default.
 export const TOAST_CLASS =
-  "group pointer-events-auto relative flex w-full items-center justify-between gap-4 overflow-hidden rounded-control border bg-background p-6 pe-8 text-foreground shadow-floating transition-all data-[swipe=cancel]:translate-x-0 data-[swipe=end]:translate-x-[var(--radix-toast-swipe-end-x)] data-[swipe=move]:translate-x-[var(--radix-toast-swipe-move-x)] data-[swipe=move]:transition-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[swipe=end]:animate-out data-[state=closed]:fade-out-80 data-[state=closed]:slide-out-to-right-full data-[swipe-direction=left]:data-[state=closed]:slide-out-to-left-full data-[state=open]:slide-in-from-top-full data-[state=open]:sm:slide-in-from-bottom-full";
+  "group pointer-events-auto relative flex w-full items-center justify-between gap-4 overflow-hidden rounded-control border bg-background p-6 has-[>.kozmos-toast-close]:pe-14 text-foreground shadow-floating transition-all data-[swipe=cancel]:translate-x-0 data-[swipe=end]:translate-x-[var(--radix-toast-swipe-end-x)] data-[swipe=move]:translate-x-[var(--radix-toast-swipe-move-x)] data-[swipe=move]:transition-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[swipe=end]:animate-out data-[state=closed]:fade-out-80 data-[state=closed]:slide-out-to-right-full data-[swipe-direction=left]:data-[state=closed]:slide-out-to-left-full data-[state=open]:slide-in-from-top-full data-[state=open]:sm:slide-in-from-bottom-full";
 /**
  * With a tone's icon: the icon sits in the start padding, 16 from the words,
  * so a toast's own layout is the same with a tone and without.
@@ -54,16 +53,17 @@ export const TOAST_ICON_CLASS =
   "absolute start-6 top-1/2 h-4 w-4 -translate-y-1/2";
 
 export const TOAST_ACTION_CLASS =
-  "kozmos-tap-target kozmos-toast-action inline-flex h-8 shrink-0 items-center justify-center rounded-control border bg-transparent px-3 text-sm font-medium ring-offset-background transition-colors hover:bg-secondary focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 group-[.destructive]:border-muted/40 group-[.destructive]:hover:border-destructive/30 group-[.destructive]:hover:bg-destructive group-[.destructive]:hover:text-destructive-foreground group-[.destructive]:focus:ring-destructive";
+  "kozmos-tap-target inline-flex h-8 shrink-0 items-center justify-center rounded-control border bg-transparent px-3 text-sm font-medium ring-offset-background transition-colors hover:bg-secondary focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 group-[.destructive]:border-muted/40 group-[.destructive]:hover:border-destructive/30 group-[.destructive]:hover:bg-destructive group-[.destructive]:hover:text-destructive-foreground group-[.destructive]:focus:ring-destructive";
 
 /**
- * At the inline end, and on a toast the caller marks `destructive` (and
- * paints with the destructive fill, as the action's hooks assume), the
+ * In the toast's row, centred at its inline end, its cross as far in as a
+ * tone's icon is at the start. On a toast the caller marks `destructive`
+ * (and paints with the destructive fill, as the action's hooks assume), the
  * fill's own ink and the fill, never Tailwind's red-300 to red-600 — fixed
  * colours a re-themed product never reached.
  */
 export const TOAST_CLOSE_CLASS =
-  "kozmos-toast-close absolute end-2 top-2 rounded-control p-1 text-foreground/50 transition-opacity hover:text-foreground focus:outline-none focus:ring-2 group-[.destructive]:text-destructive-foreground/70 group-[.destructive]:hover:text-destructive-foreground group-[.destructive]:focus:ring-destructive-foreground group-[.destructive]:focus:ring-offset-destructive";
+  "kozmos-tap-target kozmos-toast-close absolute end-5 top-1/2 -translate-y-1/2 rounded-control p-1 text-foreground/50 transition-opacity hover:text-foreground focus:outline-none focus:ring-2 group-[.destructive]:text-destructive-foreground/70 group-[.destructive]:hover:text-destructive-foreground group-[.destructive]:focus:ring-destructive-foreground group-[.destructive]:focus:ring-offset-destructive";
 /**
  * Hidden at rest only where the primary input can hover, Kozmos's hover
  * query: on a phone nothing hovers it, so it shows as "always".

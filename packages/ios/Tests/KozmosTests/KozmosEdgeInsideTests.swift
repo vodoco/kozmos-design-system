@@ -64,7 +64,7 @@ final class KozmosEdgeInsideTests: XCTestCase {
                 KozmosTimeList(options: [], selected: nil, name: "Time", choose: { _ in }, close: {}).frame(minHeight: 60)
             },
             Part("Card", line: KozmosColors.primitivesColorsBackground200) { KozmosCard { KozmosText("Lunch nearby").frame(maxWidth: .infinity) } },
-            Part("Toast", line: subtle, start: 24) { KozmosToast(isPresented: .constant(true), title: "Location saved", autoDismissAfter: nil) },
+            Part("Toast", line: subtle, start: 16) { KozmosToast(isPresented: .constant(true), title: "Location saved", autoDismissAfter: nil) },
             Part("MapView", line: KozmosColors.primitivesColorsBackground300, height: 440) { KozmosMapView { Color.white } },
             Part("Tooltip", line: subtle) { KozmosTooltipBubble(text: "Hours", side: .top) },
             Part("CategoryTile", line: subtle, start: 4) {

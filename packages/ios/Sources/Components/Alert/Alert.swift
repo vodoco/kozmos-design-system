@@ -196,8 +196,7 @@ public struct KozmosAlertTitle: View {
 
     public var body: some View {
         Text(title)
-            .font(KozmosTypography.headline)
-            .bold()
+            .kozmosFont(.bodyTight, weight: .medium)
             .foregroundColor(color ?? alertVariant.foregroundColor)
     }
 }
@@ -219,7 +218,7 @@ public struct KozmosAlertDescription: View {
 
     public var body: some View {
         Text(description)
-            .font(KozmosTypography.subheadline)
+            .kozmosFont(.small)
             .foregroundColor(color ?? alertVariant.foregroundColor)
             .kozmosAlertCentredOnIcon(line: line, in: inAlert)
     }

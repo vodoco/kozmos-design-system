@@ -221,11 +221,18 @@ export function poiResultCardClasses({
   return [
     "kozmos-poi-result-card relative bg-card text-card-foreground",
     appearance === "card" && "rounded-control border",
-    !sdk && appearance === "card" && selected && "ring-2 ring-primary/20",
+    // Selected, the legacy card's edge is 2 in the theme's colour, as
+    // SwiftUI's and Compose's: its border and 1 more inside it, so nothing
+    // moves. A featured one keeps its own edge, below, with a ring round it.
+    !sdk &&
+      appearance === "card" &&
+      selected &&
+      (featuredTab
+        ? "ring-2 ring-primary/20"
+        : "ring-1 ring-inset ring-primary"),
     // Only Featured recolours the card's edge, in its tab's amber (an
-    // owned rule), selected or not. Legacy uses a selection ring; SDK
-    // uses the neutral selection surface. A
-    // number keeps the grey edge, so it never reads as the selected
+    // owned rule), selected or not. SDK uses the neutral selection
+    // surface. A number keeps the grey edge, so it never reads as the selected
     // card, and a badge is quiet: it must not read as featured
     // (GAP-054).
     appearance === "card" &&

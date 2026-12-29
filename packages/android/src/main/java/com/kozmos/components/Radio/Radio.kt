@@ -265,9 +265,7 @@ fun KozmosRadioGroupItem(
             KozmosControlText(
                 label = label,
                 labelColor = labelColor,
-                description = description,
-                labelStyle = MaterialTheme.typography.bodyLarge,
-                topInset = 0.dp
+                description = description
             )
         }
         // Required, said after its name; nothing is drawn (GAP-469).
@@ -357,13 +355,13 @@ private fun KozmosRadioBox(
                     Spacer(Modifier.width(KozmosDimensions.primitivesLayoutSpacing100))
                     Column(
                         modifier = Modifier.padding(top = KozmosDimensions.primitivesLayoutSpacing25),
-                        verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing50)
+                        verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing25)
                     ) {
                         if (label != null) {
                             Text(text = label, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = titleColor)
                         }
                         if (description != null) {
-                            Text(text = description, style = MaterialTheme.typography.bodySmall, color = mutedColor)
+                            Text(text = description, style = MaterialTheme.typography.bodyMedium, color = mutedColor)
                         }
                     }
                 }
@@ -386,7 +384,7 @@ private fun KozmosRadioBox(
                     Text(text = label, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = titleColor, textAlign = TextAlign.Center)
                 }
                 if (description != null) {
-                    Text(text = description, style = MaterialTheme.typography.labelSmall, color = mutedColor, textAlign = TextAlign.Center)
+                    Text(text = description, style = MaterialTheme.typography.bodySmall, color = mutedColor, textAlign = TextAlign.Center)
                 }
             }
             if (selected) {

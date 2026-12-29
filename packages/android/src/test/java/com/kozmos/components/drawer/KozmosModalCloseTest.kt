@@ -28,8 +28,9 @@ import org.junit.Test
  * close, a 48 target, Compose's minimum touch target (the web's and SwiftUI's
  * are 44), named by `closeLabel`. A fixed drawer's close and an inline
  * drawer's own were 44; the header's and Dialog's were 48 already. The
- * drawer's close keeps its place: its centre 38 from the panel's top and
- * end, where a 44 target 16 in put it, as the web's.
+ * drawer's close is in its panel's corner, as the web's (decision 313): its
+ * 44 as drawn 8 from the top and the end inside the panel's line, so its
+ * centre 31 from both.
  *
  * [KozmosModalCloseLookTest] reads its glyph.
  */
@@ -51,7 +52,7 @@ class KozmosModalCloseTest {
     private fun ReadNode.dp() = Rect(frame.left / density, frame.top / density, frame.right / density, frame.bottom / density)
     private fun ReadSemantics.panel(name: String) = merged.first { it.paneTitle == name }.dp()
 
-    @Test fun everyOverlayCloseIsA48TargetAndTheDrawersKeepItsPlace() {
+    @Test fun everyOverlayCloseIsA48TargetAndTheDrawersIsInTheCorner() {
         val wrong = mutableListOf<String>()
         fun check(part: String, tree: ReadSemantics, name: String, pane: String?) {
             // The close, not the fixed drawer's scrim, which is named as it is.
@@ -68,8 +69,8 @@ class KozmosModalCloseTest {
                 val panel = tree.panel(pane)
                 val fromTop = target.center.y - panel.top
                 val fromEnd = panel.right - target.center.x
-                if (kotlin.math.abs(fromTop - 38f) > 0.5f || kotlin.math.abs(fromEnd - 38f) > 0.5f) {
-                    wrong += "$part: the close's centre is $fromTop from the panel's top and $fromEnd from its end, not 38"
+                if (kotlin.math.abs(fromTop - 31f) > 0.5f || kotlin.math.abs(fromEnd - 31f) > 0.5f) {
+                    wrong += "$part: the close's centre is $fromTop from the panel's top and $fromEnd from its end, not 31"
                 }
             }
         }

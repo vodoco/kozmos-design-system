@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -32,6 +33,7 @@ import com.kozmos.components.KozmosFillSurface
 import com.kozmos.components.spinner.KozmosSpinner
 import com.kozmos.components.spinner.KozmosSpinnerSize
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.BorderStroke
@@ -66,6 +68,13 @@ enum class KozmosIconButtonSize {
  * at 24, as the web's (decision 253). Null, the button's size's.
  */
 internal val LocalKozmosIconButtonGlyphSize = compositionLocalOf<Dp?> { null }
+
+/**
+ * The shape a [KozmosIconButton] with an edge or a fill is drawn in: a circle,
+ * but where a part puts one in its card's corner, whose curve a button's own
+ * 16 follows (decision 313): RouteSetupPanel's close and RouteSummary's End.
+ */
+internal val LocalKozmosIconButtonShape = compositionLocalOf<Shape> { CircleShape }
 
 /**
  * @param counter A count at the button's top-end corner (GAP-197): the tours
@@ -105,6 +114,7 @@ fun KozmosIconButton(
     loadingLabel: String = "Loading"
 ) {
     val source = interactionSource ?: remember { MutableInteractionSource() }
+    val shape = LocalKozmosIconButtonShape.current
     // The count is read with the button's name, as React's "Help, 3".
     val said = counter?.let(counterLabel)
     val description = when {
@@ -173,7 +183,7 @@ fun KozmosIconButton(
                 modifier = rootModifier,
                 enabled = enabled && !isLoading,
                 interactionSource = source,
-                shape = CircleShape,
+                shape = shape,
                 colors = IconButtonDefaults.outlinedIconButtonColors(
                     contentColor = KozmosThemeTokens.componentsSecondaryButtonsThemedButtonForegroundContentIdle,
                     disabledContentColor = if (disabled) disabledInk else themedInk
@@ -216,7 +226,7 @@ fun KozmosIconButton(
                     onClick = onClick,
                     modifier = rootModifier,
                     enabled = enabled && !isLoading,
-                    shape = CircleShape,
+                    shape = shape,
                     fill = fill,
                     interactionSource = source,
                     busy = busy
@@ -232,7 +242,7 @@ fun KozmosIconButton(
                     onClick = onClick,
                     modifier = rootModifier,
                     enabled = enabled && !isLoading,
-                    shape = CircleShape,
+                    shape = shape,
                     color = KozmosSurfaceDefaults.tint(KozmosSurfaceStyle.Glass),
                     contentColor = if (disabled) disabledInk else KozmosInk.Default,
                     interactionSource = source,
@@ -249,7 +259,8 @@ fun KozmosIconButton(
 
 /**
  * The counter (GAP-197), as React's `.kozmos-icon-button-counter`: Counter's
- * Brand recipe at Sm (18 tall, at least 18 wide, 5 each side, 11 semibold in
+ * Brand recipe at Sm (18 tall, or as tall as its number at a large font
+ * size, never narrower than tall, 5 each side, 11 semibold in
  * tabular figures, a pill in the theme fill), drawn over the button with its
  * bottom edge on the centre line and its start edge 2 past it, at every size.
  * On a [disabled] button it is the disabled pair inverted (decision 197): a
@@ -264,13 +275,13 @@ private fun Modifier.iconButtonCounter(count: Int, disabled: Boolean): Modifier 
         else KozmosThemeTokens.componentsPrimaryButtonsThemedButtonBackgroundIdle
     val ink = if (disabled) KozmosThemeTokens.semanticsDisabledFill
         else KozmosThemeTokens.componentsPrimaryButtonsThemedButtonForegroundContentIdle
-    val style = kozmosTextStyle(11.sp).copy(fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum")
+    val style = iconButtonCounterStyle()
     val number = remember(count, style) {
         measurer.measure(text = count.toString(), style = style, maxLines = 1, softWrap = false)
     }
     return drawWithContent {
         drawContent()
-        val height = 18.dp.toPx()
+        val height = maxOf(18.dp.toPx(), number.size.height.toFloat())
         val width = maxOf(height, number.size.width + 2 * 5.dp.toPx())
         val gap = 2.dp.toPx()
         val left = if (layoutDirection == LayoutDirection.Ltr) center.x + gap else center.x - gap - width
@@ -283,3 +294,8 @@ private fun Modifier.iconButtonCounter(count: Int, disabled: Boolean): Modifier 
         )
     }
 }
+
+/** The counter's number: Counter's at Sm, 11 semibold in tabular figures. */
+@Composable
+internal fun iconButtonCounterStyle(): TextStyle =
+    kozmosTextStyle(11.sp, weight = FontWeight.SemiBold).copy(fontFeatureSettings = "tnum")

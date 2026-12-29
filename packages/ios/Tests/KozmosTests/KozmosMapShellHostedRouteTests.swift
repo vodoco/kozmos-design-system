@@ -124,7 +124,7 @@ final class KozmosMapShellHostedRouteTests: XCTestCase {
     @MainActor private func inkInset(_ direction: LayoutDirection = .leftToRight) async throws -> (top: CGFloat, side: CGFloat) {
         let size = CGSize(width: 200, height: 60)
         let view = Text("TO")
-            .font(.caption.weight(.semibold))
+            .kozmosFont(.caption, weight: .semibold)
             .foregroundColor(KozmosColors.primitivesColorsForeground400)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(16)

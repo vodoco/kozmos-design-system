@@ -389,7 +389,9 @@ to the example's opener. The application owns focus restoration in real use.
 
 ### Intentional differences from the screenshots
 
-- POI surfaces, chips, media and controls use the shared 16px control-radius token.
+- POI chips, media and controls use the shared 16px control-radius token. A card of its
+  own takes the panel's 24, and its close sits in that corner, 8 from the top and the side, level
+  with the name (decision 313).
   Icon buttons are rounded squares, not circles. Edge-attached sheets retain
   square bottom corners.
 - The actions under the header are one strip that scrolls sideways, on the web, iOS and
@@ -517,7 +519,7 @@ as the actions strip draws its own: flush against the card's top, in a side pane
 a ring drawn outside lost its top edge to the card's and the panel's scrolling boxes.
 
 `presentation="panel"` and `"inline"` draw a bordered card of their own; the space above that border
-is not the card's, so the header keeps its 16 inside it. A card placed lower in the panel than its
+is not the card's, so the header keeps its 16 inside it, and its buttons sit in the card's corner. A card placed lower in the panel than its
 top should use `"inline"`.
 
 The shell says what it leaves through two custom properties on its panel's content,

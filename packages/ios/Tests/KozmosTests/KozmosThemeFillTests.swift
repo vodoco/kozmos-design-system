@@ -166,18 +166,19 @@ final class KozmosThemeFillTests: XCTestCase {
                 let sum = Int(p.r) + Int(p.g) + Int(p.b)
                 return p.a > 240 && sum < 420 && abs(Int(p.r) - Int(p.g)) < 24 && abs(Int(p.g) - Int(p.b)) < 24
             }
-            var labelRows: [Int] = []
+            // The label's ink alone is near black: a Switch's "On", muted, is
+            // on the same line and nearer the track.
+            var labelRows: [Int] = [], labelRight = 0
             var inkRight: [Int: Int] = [:]
             for y in 0..<drawn.height {
                 for x in 0..<drawn.width {
                     let p = drawn.pixel(at: CGPoint(x: CGFloat(x) / drawn.scale, y: CGFloat(y) / drawn.scale))
                     guard isInk(p) else { continue }
                     inkRight[y] = max(inkRight[y] ?? 0, x)
-                    if p.r < 40, p.g < 40, p.b < 40 { labelRows.append(y) }
+                    if p.r < 40, p.g < 40, p.b < 40 { labelRows.append(y); labelRight = max(labelRight, x) }
                 }
             }
             let lastLabelRow = try XCTUnwrap(labelRows.max(), "\(name): no label ink")
-            let labelRight = labelRows.compactMap { inkRight[$0] }.max() ?? 0
             let descriptionRight = inkRight.filter { $0.key > lastLabelRow + 2 }.map(\.value).max() ?? 0
             XCTAssertGreaterThan(descriptionRight, 0, "\(name): no description ink")
             XCTAssertLessThanOrEqual(abs(descriptionRight - labelRight), Int(3 * drawn.scale),

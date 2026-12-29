@@ -124,10 +124,6 @@ public struct KozmosMapControlButton<Icon: View>: View {
     /// `isDisabled` is.
     @Environment(\.isEnabled) private var isEnabled
 
-    /// The SDK's words sit on a 16 line: the callout's 16 at the default size,
-    /// scaled with it.
-    @ScaledMetric(relativeTo: .callout) private var lineHeight: CGFloat = 16
-
     @StateObject private var reveal = KozmosRevealOnChange()
 
     /// - Parameters:
@@ -297,13 +293,12 @@ public struct KozmosMapControlButton<Icon: View>: View {
         }
     }
 
-    /// One line of the SDK's words: bold, the callout's 16, on a 16 line.
+    /// One line of the SDK's words: 16 bold on a 16 line.
     private func line(_ text: String) -> some View {
         Text(text)
-            .font(KozmosTypography.font(.callout).weight(.bold))
+            .kozmosFont(.bodyTight, weight: .bold)
             .lineLimit(1)
             .truncationMode(.tail)
-            .frame(height: lineHeight)
     }
 
     public var body: some View {

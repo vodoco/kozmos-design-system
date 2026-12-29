@@ -23,9 +23,10 @@ export const LIST_ITEM_CLASS = "flex items-center border-b last:border-b-0";
 
 /**
  * A row's slots (GAP-195, decision 135), owned by the stylesheet: the row
- * that has any, the tint of a selected row, and each slot's box.
+ * that has any, a grid in place of the row's flex box, the tint of a
+ * selected row, and each slot's box.
  */
-export const LIST_ITEM_SLOTTED_CLASS = "kozmos-list-item-slotted";
+export const LIST_ITEM_SLOTTED_CLASS = "kozmos-list-item-slotted grid";
 export const LIST_ITEM_SELECTED_CLASS = "kozmos-list-item-selected";
 export const LIST_ITEM_LEADING_CLASS = "kozmos-list-item-leading";
 

@@ -459,12 +459,20 @@ const DateRangePicker = React.forwardRef<HTMLDivElement, DateRangePickerProps>(
     const [roomy, setRoomy] = React.useState(true);
     const locked = disabled || readOnly;
     const open = kozmos && !locked && (openProp ?? uncontrolledOpen);
-    const setOpen = (next: boolean) => {
-      if (next)
+    // Whether the window has room for two months, read each time the
+    // calendar opens, whoever opens it: its own button, `open`, or
+    // `defaultOpen`, before the fields are drawn. It is never open on a
+    // server, so there is a window to read.
+    const [wasOpen, setWasOpen] = React.useState(false);
+    if (wasOpen !== open) {
+      setWasOpen(open);
+      if (open)
         setRoomy(
-          (group.current?.ownerDocument.defaultView?.innerWidth ?? Infinity) >=
+          (group.current?.ownerDocument.defaultView ?? window).innerWidth >=
             TWO_MONTHS_WIDTH + 16,
         );
+    }
+    const setOpen = (next: boolean) => {
       if (openProp === undefined) setUncontrolledOpen(next);
       onOpenChange?.(next);
     };

@@ -75,8 +75,8 @@ class KozmosColorPickerPaletteFieldTest {
                 "the label is at ${field.text.start}, not ${box.start + 12}".takeUnless { near(box.start + 12f, field.text.start) },
                 "the label is ${field.text.width}dp, its text is ${field.textOneLineWidth}"
                     .takeUnless { near(field.textOneLineWidth, field.text.width) },
-                "the label is ${field.text.top - box.top}dp under the field's top, not 10.55"
-                    .takeUnless { near(10.55f, field.text.top - box.top) },
+                "the label is ${field.text.top - box.top}dp under the field's top, not 10.18"
+                    .takeUnless { near(10.18f, field.text.top - box.top) },
                 "the label shows \"${field.shown}\"".takeUnless { field.shown == label && field.lines == 1 && !field.cut },
                 "the caret is ${field.caret}, not 16dp at ${box.end - 28}, 12 under the field's top"
                     .takeUnless {

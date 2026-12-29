@@ -6,19 +6,19 @@
  *
  * - DialogContent `size="full"` (decision 202, GAP-259): the window less 16
  *   on each side; the header keeps its height and the next child takes the
- *   rest, the gap between them the dialog's 24.
+ *   rest, 24 apart, both 16 inside the dialog (decision 313).
  * - ImageField's preview (CLOUD-UI-004), with dashboard.css: the same full
  *   Dialog, its image as large as it fits inside, with no class of its own.
- * - DialogHeader's media (decision 195, GAP-214): inside the 24 of padding,
- *   16 over the title; bled, to the dialog's edges and top corners inside its
+ * - DialogHeader's media (decision 195, GAP-214): inside the 16 of padding,
+ *   24 over the title; bled, to the dialog's edges and top corners inside its
  *   1 edge, rounded by the dialog's corner, with the close still in its
  *   place and above it. Unnamed media is hidden; named, it is one image.
  * - Text and Heading's display size (decision 203, GAP-272): 48 on 54 lines,
  *   bold, no added tracking, in rem (60 on 67.5 at a 20px root); a weight
  *   given beside it wins.
- * - DialogTitle's spacing (GAP-275): 8 over a one-line title and none under
- *   it, 36 tall at least, so its description sits 8 under the title's line
- *   and starts where the close's 44 target ends. The title's box is
+ * - DialogTitle's spacing (GAP-275): a one-line title level with the close
+ *   (decision 313), 28 tall at least, so its description sits 10 under the
+ *   title's line and starts where the close's 44 target ends. The title's box is
  *   utilities, which a host without @scope drops, so this holds with style.css
  *   as built.
  *
@@ -131,20 +131,20 @@ function assertFullWindow(dialog, label) {
 }
 
 /**
- * The title 16 under the media: the header's 8 and the media's own 8. The
+ * The title 24 under the media: the header's 8 and the media's own 16. The
  * header's gap and the title's box are utilities, which a host without
- * @scope drops (and the h2's margin with them), so there the media's own 8
+ * @scope drops (and the h2's margin with them), so there the media's own 16
  * is what is promised.
  */
 async function assertUnderMedia(page, mode, media, title) {
   if (mode === "full") {
-    near(title.top - media.bottom, 16, "the title 16 under the media");
+    near(title.top - media.bottom, 24, "the title 24 under the media");
     return;
   }
   const margin = await page
     .locator(".kozmos-dialog-media")
     .evaluate((node) => getComputedStyle(node).marginBottom);
-  assert.equal(margin, "8px", "the media keeps its own 8 under it");
+  assert.equal(margin, "16px", "the media keeps its own 16 under it");
 }
 
 for (const mode of ["full", "without-scope"]) {
@@ -157,17 +157,17 @@ for (const mode of ["full", "without-scope"]) {
       const header = await boxOf(page, '[data-testid="header"]');
       const body = await boxOf(page, '[data-testid="body"]');
       assertFullWindow(dialog, "the full dialog");
-      // 1 edge and 24 inside; the body 24 under the header, to the bottom.
-      near(header.top, dialog.top + 25, "the header 24 inside the edge");
+      // 1 edge and 16 inside; the body 24 under the header, to the bottom.
+      near(header.top, dialog.top + 17, "the header 16 inside the edge");
       near(body.top, header.bottom + 24, "the body 24 under the header");
       near(
         body.bottom,
-        dialog.bottom - 25,
+        dialog.bottom - 17,
         "the body reaches the padding's end",
       );
       near(
         body.width,
-        dialog.width - 50,
+        dialog.width - 34,
         "the body as wide as the padding allows",
       );
       // The header keeps its own height: a title and one line of description.
@@ -243,12 +243,12 @@ for (const mode of ["full", "without-scope"]) {
       );
       near(
         read.image.bottom,
-        read.dialog.bottom - 25,
+        read.dialog.bottom - 17,
         "the image takes the rest",
       );
       near(
         read.image.width,
-        read.dialog.width - 50,
+        read.dialog.width - 34,
         "the image as wide as the padding allows",
       );
       assert.equal(read.fit, "contain", "the picture fits inside, whole");
@@ -272,24 +272,24 @@ for (const mode of ["full", "without-scope"]) {
   );
 
   await scenario(
-    "DialogHeader's media inside the padding, 16 over the title, decorative",
+    "DialogHeader's media inside the padding, 24 over the title, decorative",
     { mode },
     async (page) => {
       await mount(page, "media");
       const dialog = await boxOf(page, '[data-testid="dialog"]');
       const media = await boxOf(page, ".kozmos-dialog-media");
       const title = await boxOf(page, '[role="dialog"] h2');
-      near(media.left, dialog.left + 25, "the media 24 inside the edge");
-      near(media.top, dialog.top + 25, "the media 24 under the top edge");
-      near(media.width, dialog.width - 50, "the media across the padding");
+      near(media.left, dialog.left + 17, "the media 16 inside the edge");
+      near(media.top, dialog.top + 17, "the media 16 under the top edge");
+      near(media.width, dialog.width - 34, "the media across the padding");
       await assertUnderMedia(page, mode, media, title);
       assert.equal(
         await page.locator(".kozmos-dialog-media").getAttribute("aria-hidden"),
         "true",
         "unnamed media is hidden",
       );
-      // The close, 24 in from the top and the end, lies over media that
-      // starts 24 under the top and spans the padding: on the dialog's
+      // The close, 8 in from the top and the end, lies over media that
+      // starts 16 under the top and spans the padding: on the dialog's
       // surface, as over bled media and as SwiftUI and Compose draw it over
       // any media, so its grey × never sits on the picture.
       const over = await page.evaluate(() => {
@@ -341,7 +341,7 @@ for (const mode of ["full", "without-scope"]) {
       near(media.right, dialog.right - 1, "to the end edge");
       near(media.top, dialog.top + 1, "from the top edge");
       await assertUnderMedia(page, mode, media, title);
-      near(title.left, dialog.left + 25, "the title keeps the padding");
+      near(title.left, dialog.left + 17, "the title keeps the padding");
       const read = await page.evaluate(() => {
         const dialog = document.querySelector('[role="dialog"]');
         const media = dialog.querySelector(".kozmos-dialog-media");
@@ -370,9 +370,9 @@ for (const mode of ["full", "without-scope"]) {
           hidden: media.getAttribute("aria-hidden"),
         };
       });
-      // 24 inside the 1 edge, as in any Dialog.
-      near(read.close.top, 25, "the close 24 inside the top edge");
-      near(read.close.end, 25, "and 24 inside the end edge");
+      // 8 inside the 1 edge, as in any Dialog (decision 313).
+      near(read.close.top, 9, "the close 8 inside the top edge");
+      near(read.close.end, 9, "and 8 inside the end edge");
       near(read.close.width, 44, "its 44 target");
       assert.ok(
         read.closeOnTop,
@@ -395,7 +395,7 @@ for (const mode of ["full", "without-scope"]) {
 
   if (mode === "full")
     await scenario(
-      "DialogTitle: a one-line title's description 8 under it, where the close's 44 ends",
+      "DialogTitle: a one-line title's description 10 under it, where the close's 44 ends",
       { mode },
       async (page) => {
         await mount(page, "title");
@@ -427,8 +427,8 @@ for (const mode of ["full", "without-scope"]) {
         assert.equal(read.lines, 1, "the title is one line");
         near(
           read.descriptionTop - read.lineBottom,
-          8,
-          "the description 8 under the title's line",
+          10,
+          "the description 10 under the title's line",
           1,
         );
         near(read.close.width, 44, "the close's 44 target, wide");
@@ -488,7 +488,11 @@ for (const mode of ["full", "without-scope"]) {
       near(dialog.width, 44, "its 44 target, wide");
       near(dialog.height, 44, "and tall");
       assert.deepEqual(dialog.glyph, [16, 16], "a 16 glyph");
-      assert.equal(dialog.name, "Close dialog", "named as Drawer's is, by its words");
+      assert.equal(
+        dialog.name,
+        "Close dialog",
+        "named as Drawer's is, by its words",
+      );
 
       await mount(page, "no-close");
       const none = await page.evaluate(() => ({

@@ -89,11 +89,12 @@ them, as Material's snackbars do. The web's `label`, `toastLabel` and `hotkey` n
 the F8 key, which Compose has none of; an action's `altText` is not needed there, where TalkBack
 reaches the action's button. `KozmosToast(tone = …)` draws one toast in place with a tone, and
 `KozmosToast(hostState)` still draws Material's snackbars, one at a time and with no tone; it stays, as
-the adapter for a Material `SnackbarHostState`, and `toast()` is the one to use (decision 185). Two things differ from the web: a Compose toast's action is a text
-button, where the web's is an outline Button, and a Compose Dialog or bottom sheet is a window of its
-own, so it draws over the toasts, where the web's toasts cover an open Dialog or Drawer.
+the adapter for a Material `SnackbarHostState`, and `toast()` is the one to use (decision 185). Its
+action is the web's small outline button, in a 48 target. One thing differs from the web: a Compose
+Dialog or bottom sheet is a window of its own, so it draws over the toasts, where the web's toasts
+cover an open Dialog or Drawer.
 
-SwiftUI has no `toast()` and no tones yet: its `KozmosToast` shows one toast from a binding. Its tab
+SwiftUI has no `toast()` yet: its `KozmosToast` shows one toast from a binding, with a `tone`. Its tab
 under Implementation shows it.
 
 <PlatformSnippets

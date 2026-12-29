@@ -45,10 +45,10 @@ microphone stays where VoiceOver and TalkBack find it and reads as dimmed, as
 React's `aria-disabled` does; on SwiftUI it is a disabled button, which a
 hardware keyboard's Tab passes over, where React's and Compose's stay Tab stops.
 
-Two differences on SwiftUI are recorded, and kept: the ring rounds the pill
+One difference on SwiftUI is recorded, and kept: the ring rounds the pill
 only while the field has focus, where React's and Compose's ring it while
-anything in the pill has focus; and the words are Dynamic Type's subheadline,
-15 at the default size, where React's are 14.
+anything in the pill has focus. The words are 14, as React's (decision 300),
+and grow with Dynamic Type.
 
 <div className="subheading">Code</div>
 

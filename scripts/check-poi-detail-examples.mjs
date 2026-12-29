@@ -180,7 +180,11 @@ try {
             (await panel.getAttribute("data-presentation")) === "sheet";
           assert.deepEqual(
             corners,
-            ["16px", "16px", sheet ? "0px" : "16px", sheet ? "0px" : "16px"],
+            // A card of its own takes the panel's corner, which its close
+            // follows (decision 313); in a sheet the corner is the sheet's.
+            sheet
+              ? ["16px", "16px", "0px", "0px"]
+              : ["24px", "24px", "24px", "24px"],
             "POI surface radius",
           );
           for (const radius of await panel

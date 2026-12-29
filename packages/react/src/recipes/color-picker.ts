@@ -333,7 +333,7 @@ export const COLOR_PICKER_SWATCH_LABEL_CLASS =
 export const COLOR_PICKER_INPUT_CLASS =
   "kozmos-color-picker-input kozmos-color-picker-value";
 export const COLOR_PICKER_INPUT_ROOM_CLASS =
-  "min-w-0 font-mono uppercase pl-12 pr-12";
+  "min-w-0 uppercase tabular-nums pl-12 pr-12";
 export const COLOR_PICKER_TOGGLE_CLASS =
   "kozmos-color-picker-toggle inline-flex h-9 w-9 items-center justify-center rounded-control text-muted-foreground ring-offset-background transition hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50";
 export const COLOR_PICKER_TOGGLE_ICON_CLASS = "h-4 w-4";
@@ -362,9 +362,12 @@ export const COLOR_PICKER_AREA_THUMB_CLASS =
  */
 export const COLOR_PICKER_TARGET_CLASS =
   "kozmos-color-picker-target flex min-w-0";
-/** The hue and opacity sliders' label, which holds its words and its range. */
+/**
+ * The hue and opacity sliders' label, which holds its words, drawn as a
+ * field's label is, and its range.
+ */
 export const COLOR_PICKER_RANGE_LABEL_CLASS =
-  "kozmos-color-picker-target block space-y-1 text-sm text-muted-foreground";
+  "kozmos-color-picker-target block space-y-1 text-sm font-semibold text-foreground";
 /**
  * The panel's controls, its sliders, the swatch and the field's room are
  * owned CSS: WebKit applies no scoped utility to an <input> (GAP-174).

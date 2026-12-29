@@ -27,13 +27,16 @@ final class KozmosDisplaySizeTests: XCTestCase {
         return host.sizeThatFits(in: CGSize(width: 390, height: 10_000)).height
     }
 
-    /// At the default text size, one line is 48pt bold, as React's; Text and
-    /// Heading draw it alike, and Heading 1 is smaller.
-    @MainActor func testTextAndHeadingDrawTheDisplaySizeAt48ptBold() {
-        let reference = height(Text("Gate").font(.system(size: 48, weight: .bold)))
-        XCTAssertEqual(height(KozmosText("Gate", style: .display)), reference, accuracy: 0.5)
-        XCTAssertEqual(height(KozmosHeading("Gate", level: .h2, size: .display)), reference, accuracy: 0.5)
-        XCTAssertLessThan(height(KozmosHeading("Gate", level: .h1)), reference - 8)
+    /// At the default text size, one line is 48pt bold in a box of React's
+    /// 54; Text and Heading draw it alike, and Heading 1 is smaller.
+    @MainActor func testTextAndHeadingDrawTheDisplaySizeAt48ptBold() throws {
+        for view in [AnyView(KozmosText("Gate", style: .display)), AnyView(KozmosHeading("Gate", level: .h2, size: .display))] {
+            XCTAssertEqual(height(view), 54, accuracy: 0.5)
+            let drawn = try XCTUnwrap(DrawnTexts.read(view).first)
+            XCTAssertEqual(drawn.size, 48, accuracy: 0.1)
+            XCTAssertEqual(drawn.weight, 700)
+        }
+        XCTAssertLessThan(height(KozmosHeading("Gate", level: .h1)), 54 - 8)
     }
 
     /// Wrapped, its lines are SF Pro's own at 48pt bold: SwiftUI sets no

@@ -7,7 +7,6 @@ import {
   SwitchVertical01 as ArrowDownUp,
   Plus,
   XClose,
-  Circle,
   MarkerPin01 as MapPin,
 } from "@kozmos-ds/icons";
 import { useKozmosAnalytics } from "../../utils/analytics";
@@ -95,12 +94,12 @@ const RoutingInputGroup = React.forwardRef<
                   {isLast ? (
                     <MapPin className="w-4 h-4 text-primary shrink-0" />
                   ) : (
-                    <Circle
+                    <span
                       className={cn(
                         "w-3.5 h-3.5 shrink-0 border-2 rounded-pill",
                         isFirst
-                          ? "text-primary border-primary bg-primary/20"
-                          : "text-muted-foreground border-current",
+                          ? "border-primary bg-primary/20"
+                          : "border-muted-foreground",
                       )}
                     />
                   )}

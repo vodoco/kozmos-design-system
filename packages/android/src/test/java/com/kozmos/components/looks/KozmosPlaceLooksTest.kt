@@ -129,6 +129,6 @@ class KozmosPlaceLooksTest {
         }
         val (first, second) = buttons.map { drawn.boxOf(it) }
         assertEquals("one line of actions", first.center.y, second.center.y, 0.6f)
-        assertEquals("they fill the card, 24 in at each side", 322f, maxOf(first.right, second.right) - minOf(first.left, second.left), 1f)
+        assertEquals("they fill the card, 16 inside its line at each side", 336f, maxOf(first.right, second.right) - minOf(first.left, second.left), 1f)
     }
 }

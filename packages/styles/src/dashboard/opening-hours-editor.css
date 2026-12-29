@@ -51,7 +51,13 @@
   .kozmos-opening-hours-times > span {
     flex: none;
   }
-  .kozmos-opening-hours-reset {
+  /* Under the day's name, its words start where the name does. Its least
+     width keeps a short word a full target. */
+  .kozmos-opening-hours .kozmos-opening-hours-reset {
     align-self: flex-start;
+    justify-content: flex-start;
+    min-inline-size: 2.75rem;
+    padding-inline: 0;
+    text-align: start;
   }
 }

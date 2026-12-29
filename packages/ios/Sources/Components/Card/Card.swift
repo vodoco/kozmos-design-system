@@ -39,18 +39,18 @@ public enum KozmosCardHeaderTone: Sendable, Hashable, CaseIterable {
 /// How large a card's title is drawn (GAP-035, decision 132; the owner's
 /// ruling of 9 Nov): `lg` is the title as it always was and the default,
 /// `md` a compact card's or a dashboard section card's (React's 18), and `sm`
-/// the subtle strip's (React's 14). Each is the platform's own text style, so
-/// it follows Dynamic Type: `.title3`, `.headline` and `.subheadline`.
+/// the subtle strip's (React's 14). Each is the web's size, semibold, on a line
+/// as tall as itself (decision 300), and grows with the reader's text size.
 public enum KozmosCardTitleSize: Sendable, Hashable, CaseIterable {
     case lg
     case md
     case sm
 
-    var font: Font {
+    var step: KozmosTextStep {
         switch self {
-        case .lg: return KozmosTypography.title3
-        case .md: return KozmosTypography.headline
-        case .sm: return KozmosTypography.subheadline
+        case .lg: return .heading3Tight
+        case .md: return .largeTight
+        case .sm: return .smallTight
         }
     }
 }
@@ -248,7 +248,7 @@ public struct KozmosCardHeader<Content: View>: View {
     /// The title's line when the header holds no `KozmosCardTitle`: an `.lg`
     /// title's, 24 at the default text size, as React's 24px title sits on a
     /// 24px line, and growing as Dynamic Type grows it.
-    @ScaledMetric(relativeTo: .title3) private var titleLine: CGFloat = 24
+    @ScaledMetric(relativeTo: KozmosTextStep.heading3Tight.curve) private var titleLine = KozmosTextStep.heading3Tight.line
     /// The subtle strip's line, 28, as React's: its actions are centred on
     /// it, so a 44 icon button spills into the 12 above and below and a lone
     /// title's strip stays 52.
@@ -370,13 +370,11 @@ extension VerticalAlignment {
 /// React's `as` sets one on the web.
 public struct KozmosCardTitle: View {
     @Environment(\.kozmosCardHeaderTone) private var tone
-    // Each size's line, the height its text style draws one line at the
-    // default text size (`.title3` 24, `.headline` 20, `.subheadline` 18),
-    // growing with Dynamic Type: a header's actions are centred on it, as
-    // React centres them on its 24, 18 and 14 lines.
-    @ScaledMetric(relativeTo: .title3) private var lgLine: CGFloat = 24
-    @ScaledMetric(relativeTo: .headline) private var mdLine: CGFloat = 20
-    @ScaledMetric(relativeTo: .subheadline) private var smLine: CGFloat = 18
+    // Each size's line, growing with Dynamic Type: a header's actions are
+    // centred on it, as React centres them on its 24, 18 and 14 lines.
+    @ScaledMetric(relativeTo: KozmosTextStep.heading3Tight.curve) private var lgLine = KozmosTextStep.heading3Tight.line
+    @ScaledMetric(relativeTo: KozmosTextStep.largeTight.curve) private var mdLine = KozmosTextStep.largeTight.line
+    @ScaledMetric(relativeTo: KozmosTextStep.smallTight.curve) private var smLine = KozmosTextStep.smallTight.line
     let title: String
     let size: KozmosCardTitleSize?
 
@@ -394,9 +392,9 @@ public struct KozmosCardTitle: View {
 
     public var body: some View {
         Text(title)
-            .font(drawnSize.font)
-            .fontWeight(.semibold)
+            .kozmosFont(drawnSize.step, weight: .semibold)
             .foregroundColor(KozmosInk.default)
+            .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)
             .alignmentGuide(.kozmosCardTitleLine) { _ in line / 2 }
     }
@@ -420,8 +418,10 @@ public struct KozmosCardDescription: View {
     
     public var body: some View {
         Text(description)
-            .font(KozmosTypography.subheadline)
+            .kozmosFont(.small)
             .foregroundColor(KozmosColors.primitivesColorsForeground400)
+            // Every line of it: at the largest text sizes it was cut at one.
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 

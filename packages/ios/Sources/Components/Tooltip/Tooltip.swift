@@ -226,6 +226,11 @@ struct KozmosTooltipBubble: View {
     let side: KozmosTooltipSide
     var tone: KozmosTooltipTone = .default
     @Environment(\.layoutDirection) private var layoutDirection
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    /// One line at the default text size, as the web's. Its words grow with
+    /// the reader's, and there they wrap: a line of them ran off the screen.
+    static func maxWidth(at textSize: DynamicTypeSize) -> CGFloat { textSize > .large ? 280 : .infinity }
 
     var body: some View {
         let edge = side.edge(in: layoutDirection)
@@ -257,11 +262,13 @@ struct KozmosTooltipBubble: View {
     }
 
     private var content: some View {
-        Text(text)
-            .environment(\.layoutDirection, layoutDirection)
-            .font(.system(size: 14, weight: .regular))
-            .lineLimit(1)
-            .foregroundColor(tone.words)
+        KozmosCappedWidthLayout(cap: Self.maxWidth(at: textSize)) {
+            Text(text)
+                .environment(\.layoutDirection, layoutDirection)
+                .kozmosFont(.small)
+                .lineLimit(textSize > .large ? nil : 1)
+                .foregroundColor(tone.words)
+        }
             .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing150)
             .padding(.vertical, KozmosDimensions.primitivesLayoutSpacing75)
             .background(

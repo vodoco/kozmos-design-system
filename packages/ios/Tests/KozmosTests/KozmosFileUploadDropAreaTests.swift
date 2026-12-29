@@ -111,7 +111,7 @@ final class KozmosFileUploadDropAreaTests: XCTestCase {
 
     private func browseWords(_ words: String) -> some View {
         Text(verbatim: words)
-            .font(KozmosTypography.subheadline.weight(.semibold))
+            .kozmosFont(.small, weight: .semibold)
             .foregroundColor(KozmosColors.primitivesColorsForeground0)
     }
 

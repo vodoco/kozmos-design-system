@@ -1,73 +1,27 @@
 import SwiftUI
 import XCTest
-#if os(iOS)
-import UIKit
-#endif
 @testable import Kozmos
 
-/// Every line spacing Kozmos gives SwiftUI is one SwiftUI draws.
+/// How far apart a wrapped text's lines fall, step by step.
 ///
-/// SwiftUI sets no line tighter than the font's own: a negative
-/// `lineSpacing` can take away a text style's leading, and nothing more. Past
-/// that it is ignored without a word, and the lines fall at the platform's
-/// limit, as a wrapped display headline's do (decision 203, #575: 57.3pt
-/// apart at 48pt bold where the web's are 54). So each spacing below is
-/// checked twice at the default text size: it takes away no more than its
-/// style's leading, and drawn, it moves two lines apart by all of it.
+/// SwiftUI sets no line tighter than the font's own: a negative `lineSpacing`
+/// is ignored without a word, and the lines fall at the platform's limit, as a
+/// wrapped display headline's do (decision 203, #575: 56.7pt apart at 48pt
+/// bold where the web's are 54). So every step is drawn on two lines here and
+/// measured, and the steps whose line is out of SwiftUI's reach are named: a
+/// new one is noticed as it lands, and nobody takes its line for drawn.
 ///
-/// `pnpm ios:line-spacing:check` fails when a `.lineSpacing` in the package
-/// passes anything but one of KozmosTypography's spacings, or when one of
-/// them is missing from `spacings` here, so a new one is checked as it lands.
+/// `pnpm ios:line-spacing:check` fails when a part sets a size, a text style or
+/// a `lineSpacing` of its own, so every text of Kozmos's is on one of these.
 final class KozmosLineSpacingTests: XCTestCase {
     #if os(iOS)
-    private struct Spacing {
-        let name: String
-        let style: UIFont.TextStyle
-        let font: Font
-        let value: CGFloat
-    }
-
-    private static let spacings: [Spacing] = [
-        Spacing(
-            name: "caption2On14ptLineSpacing",
-            style: .caption2,
-            font: KozmosTypography.caption2,
-            value: KozmosTypography.caption2On14ptLineSpacing
-        ),
-        Spacing(
-            name: "captionOn15ptLineSpacing",
-            style: .caption1,
-            font: KozmosTypography.caption,
-            value: KozmosTypography.captionOn15ptLineSpacing
-        ),
-        Spacing(
-            name: "manoeuvreLargeInstructionLineSpacing",
-            // The style the card scales it along; the font has no leading.
-            style: .title3,
-            font: KozmosTypography.manoeuvreLargeInstruction,
-            value: KozmosTypography.manoeuvreLargeInstructionLineSpacing
-        ),
-        Spacing(
-            name: "manoeuvreCompactInstructionLineSpacing",
-            // The style the card scales it along (GAP-339).
-            style: .title3,
-            font: .system(size: KozmosTypography.manoeuvreCompactInstructionSize, weight: .semibold),
-            value: KozmosTypography.manoeuvreCompactInstructionLineSpacing
-        ),
-        Spacing(
-            name: "manoeuvreCompactDetailLineSpacing",
-            style: .subheadline,
-            font: .system(size: KozmosTypography.manoeuvreCompactDetailSize),
-            value: KozmosTypography.manoeuvreCompactDetailLineSpacing
-        ),
+    /// The steps whose line is shorter than the system font's own: a wrapped
+    /// text's lines are the font's own apart, wider than the web's by this
+    /// much. One line of each is still as tall as its step's line.
+    private static let tighterThanTheFont: [String: CGFloat] = [
+        "sectionCount": 2.2, "smallTight": 2.5, "marker": 0.5, "bodyTight": 2.9, "largeTight": 3.3,
+        "titleTight": 3.6, "heading3Tight": 4.4, "heading1": 2.5, "display": 2.7,
     ]
-
-    private func preferred(_ style: UIFont.TextStyle) -> UIFont {
-        UIFont.preferredFont(
-            forTextStyle: style,
-            compatibleWith: UITraitCollection(preferredContentSizeCategory: .large)
-        )
-    }
 
     /// The height a view needs on a 390pt-wide screen at the default text size.
     @MainActor private func height<V: View>(_ view: V) -> CGFloat {
@@ -75,39 +29,19 @@ final class KozmosLineSpacingTests: XCTestCase {
         return host.sizeThatFits(in: CGSize(width: 390, height: 10_000)).height
     }
 
-    /// The distance between two lines of a style, at a spacing.
-    @MainActor private func pitch(_ font: Font, spacing: CGFloat) -> CGFloat {
-        let one = height(Text("Gate").font(font).lineSpacing(spacing))
-        let two = height(Text("Gate\nGate").font(font).lineSpacing(spacing))
-        return two - one
-    }
-
-    /// No spacing takes away more than its style's own leading.
-    func testNoSpacingIsTighterThanItsStylesOwnLine() {
-        for spacing in Self.spacings {
-            // caption2's leading is negative (-0.13pt): there is nothing to take away.
-            let leading = max(0, preferred(spacing.style).leading)
-            XCTAssertGreaterThanOrEqual(
-                spacing.value,
-                -leading - 0.01,
-                "\(spacing.name) is \(spacing.value), past \(spacing.style.rawValue)'s own leading of \(leading): SwiftUI cannot set its lines that close"
-            )
+    /// Drawn on three lines, each step's lines are as far apart as it says,
+    /// apart from those named above, which are the font's own apart.
+    @MainActor func testEveryStepsLinesAreAsFarApartAsItSays() {
+        for step in KozmosTextStep.all {
+            let pitch = (height(Text("Gate\nGate\nGate").kozmosFont(step)) - height(Text("Gate").kozmosFont(step))) / 2
+            XCTAssertEqual(pitch, step.line + (Self.tighterThanTheFont[step.name] ?? 0), accuracy: 0.35, step.name)
         }
     }
 
-    /// Drawn, each spacing moves two lines apart by all of itself: SwiftUI
-    /// ignored none of it.
-    @MainActor func testSwiftUIDrawsEverySpacing() {
-        for spacing in Self.spacings {
-            let natural = pitch(spacing.font, spacing: 0)
-            let drawn = pitch(spacing.font, spacing: spacing.value)
-            XCTAssertEqual(
-                drawn - natural,
-                spacing.value,
-                accuracy: 0.5,
-                "\(spacing.name): lines \(natural) apart, \(drawn) at a spacing of \(spacing.value)"
-            )
-        }
+    /// The named steps are the ones whose line the font's own is taller than.
+    func testTheStepsOutOfSwiftUIsReachAreNamed() {
+        let tight = KozmosTextStep.all.filter { KozmosTypography.ownLine(at: $0.size) > $0.line + 0.01 }
+        XCTAssertEqual(Set(tight.map(\.name)), Set(Self.tighterThanTheFont.keys))
     }
     #endif
 }

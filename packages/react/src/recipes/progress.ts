@@ -148,8 +148,9 @@ export const PROGRESS_RING_LABEL_CLASS = "kozmos-progress-ring-label";
 export const PROGRESS_RING_DONE_CLASS = "kozmos-progress-ring-done";
 
 /**
- * The bar's box (inline, 8 tall and round, or the page's loading bar), its
- * fill or its sweep while it waits (GAP-159), and its name while it waits if
+ * The bar's box (inline, 8 tall and round, or the page's loading bar, square),
+ * its fill, whose moving end is round where the bar is, or its sweep while it
+ * waits (GAP-159), and its name while it waits if
  * the product gave it none: a text label, else "Loading". One call, so
  * React's bundle pays for one.
  */
@@ -158,9 +159,12 @@ export function progressBar(
   waiting: boolean,
   label: unknown,
 ): [className: string, indicatorClassName: string, waitName: string] {
+  const top = placement === "top";
   return [
-    `${placement === "top" ? "kozmos-progress-top" : "relative h-2 w-full rounded-pill"} overflow-hidden bg-secondary`,
-    waiting ? "kozmos-progress-sweep" : "h-full bg-primary transition-all",
+    `${top ? "kozmos-progress-top" : "relative h-2 w-full rounded-pill"} overflow-hidden bg-secondary`,
+    waiting
+      ? "kozmos-progress-sweep"
+      : `h-full bg-primary transition-all${top ? "" : " rounded-e-pill"}`,
     (typeof label === "string" && label) || "Loading",
   ];
 }

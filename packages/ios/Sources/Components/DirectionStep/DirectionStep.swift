@@ -73,33 +73,28 @@ public struct KozmosDirectionStep: View {
     }
     
     public var body: some View {
-        HStack(spacing: KozmosDimensions.primitivesLayoutSpacing150) {
-            // The glyph is a theme-coloured icon on a surface, theme 600, and
-            // its quiet tint takes the same base, as React's (decision 59).
-            Circle()
-                .fill(KozmosColors.primitivesColorsTheme600.opacity(0.1))
-                .frame(width: KozmosDimensions.primitivesLayoutSizing500, height: KozmosDimensions.primitivesLayoutSizing500)
-                .overlay(
-                    KozmosDirectionGlyph(type: type, size: 24)
-                        .foregroundColor(KozmosColors.primitivesColorsTheme600)
-                )
-                .accessibilityHidden(true)
-            
-            VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing25) {
+        HStack(spacing: KozmosDirectionBox.gap) {
+            KozmosDirectionGlyph(type: type, size: KozmosDirectionBox.symbol)
+                .kozmosDirectionBox()
+                // 4 over and under it, so a step of one line is as tall as one
+                // with its distance, as the web's.
+                .padding(.vertical, KozmosDimensions.primitivesLayoutSpacing50)
+
+            VStack(alignment: .leading, spacing: 0) {
                 KozmosInstructionText(parts: instructionParts)
-                    .font(KozmosTypography.body)
-                    .fontWeight(.medium)
+                    .kozmosFont(.body, weight: .medium)
                 
                 let metrics = [distance, duration].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " • ")
                 if !metrics.isEmpty {
                     Text(metrics)
-                        .font(KozmosTypography.caption)
+                        .kozmosFont(.caption)
                         .foregroundColor(KozmosColors.primitivesColorsForeground400)
                 }
             }
             Spacer()
         }
-        .padding()
+        // 12 inside the card's 1 edge, as the web's and Figma's.
+        .padding(KozmosCorner.edge + KozmosDimensions.primitivesLayoutSpacing150)
         .background(KozmosColors.primitivesColorsBackground0)
         .cornerRadius(KozmosDimensions.primitivesLayoutSpacing150)
         .overlay(

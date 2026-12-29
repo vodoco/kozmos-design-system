@@ -52,7 +52,9 @@ public struct KozmosChip<Icon: View>: View {
         self.selected = active ?? selected
         self.disabled = disabled
         self.removeLabel = removeLabel ?? "Remove \(text)"
-        self.icon = icon()
+        // An empty slot is no icon, and leaves no room for one.
+        let icon = icon()
+        self.icon = icon is EmptyView ? nil : icon
         self.onRemove = onRemove
         self.action = action
     }
@@ -68,7 +70,7 @@ public struct KozmosChip<Icon: View>: View {
                 }
 
                 Text(text)
-                    .font(.system(size: fontSize, weight: .medium))
+                    .kozmosFont(size == .sm ? .caption : .small, weight: .medium, shrinksToFit: true)
                     .lineLimit(1)
             }
             .modifier(ChipSemantics(text: text, selected: selected, disabled: drawsDisabled, action: action,
@@ -206,15 +208,6 @@ public struct KozmosChip<Icon: View>: View {
 
     private var verticalPadding: CGFloat {
         return KozmosDimensions.primitivesLayoutSpacing0
-    }
-
-    private var fontSize: CGFloat {
-        switch size {
-        case .sm:
-            return 12
-        case .default, .lg:
-            return 14
-        }
     }
 
     private var minHeight: CGFloat {

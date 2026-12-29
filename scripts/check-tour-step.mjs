@@ -559,13 +559,13 @@ for (const [mode, stylesheet] of [
 ]) {
   for (const theme of ["light", "dark"]) {
     await scenario(
-      `the card, ${theme}, ${mode}: 372 wide, its edge all round, the Control corner, 16 inside, 12 apart, the design's type`,
+      `the card, ${theme}, ${mode}: 372 wide, its edge all round, the panel corner, 16 inside, 12 apart, the design's type`,
       { stylesheet, mount: { theme, density: "compact" } },
       async (page) => {
         await placement(page);
         const m = await measure(page);
         assert.equal(m.card.w, 23.25 * m.rootFont, "372 wide, as 23.25rem");
-        assert.equal(m.radius, "16px", "the Control corner (decision 118)");
+        assert.equal(m.radius, "24px", "the panel corner (decision 313)");
         assert.deepEqual(
           m.padding,
           ["16px", "16px", "16px", "16px"],
@@ -741,8 +741,10 @@ await scenario(
     );
     assert.equal(m.progress.row.h, 16, "the progress row is its words' 16");
     assert.equal(m.footer.h, 32, "the footer is its buttons' 32");
-    // Padding, rows and gaps add up to the card, as the design's do.
+    // Padding, rows and gaps add up to the card, as the design's do, with 6
+    // over the eyebrow, which is level with Close in the corner.
     const rows = [
+      6,
       m.eyebrow.h,
       8,
       m.title.h,
@@ -892,14 +894,17 @@ function assertCorner(h, { size, pretitle, label }) {
     [size, size],
     `${label}: Close keeps its ${size}`,
   );
-  // The icon ends on the sections' padding, on the line it sits beside.
+  // In the card's corner (decision 313): 8 from its top and its end at 44,
+  // the panel's corner less its own, and at 32 on the same middle.
+  const corner = 8 + (44 - size) / 2;
   const fromEnd =
     h.dir === "rtl"
-      ? h.close.icon.left - h.sections.left
-      : h.sections.right - h.close.icon.right;
+      ? h.close.left - h.sections.left
+      : h.sections.right - h.close.right;
+  const fromTop = h.close.top - h.sections.top;
   assert.ok(
-    Math.abs(fromEnd - 16) <= 0.5,
-    `${label}: its icon 16 from the card's end, read ${fromEnd}`,
+    Math.abs(fromEnd - corner) <= 0.5 && Math.abs(fromTop - corner) <= 0.5,
+    `${label}: ${corner} from the card's end and its top, read ${fromEnd} and ${fromTop}`,
   );
   const line = pretitle ? h.eyebrow : h.title;
   const offLine =
@@ -916,7 +921,7 @@ for (const [density, size] of [
 ]) {
   for (const dir of ["ltr", "rtl"]) {
     await scenario(
-      `${density}, ${dir}: the eyebrow hugs its line 16 from the top and 8 over the title, and Close's icon sits on it, 16 from the end`,
+      `${density}, ${dir}: the eyebrow hugs its line 8 over the title, and Close, in the card's corner, is level with it`,
       { mount: { density, dir } },
       async (page) => {
         await placement(page);
@@ -924,7 +929,7 @@ for (const [density, size] of [
         assertCorner(h, { size, pretitle: true, label: "eyebrow" });
         const { eyebrow, title, sections } = h;
         assert.equal(eyebrow.height, eyebrow.line, "one line, and no more");
-        assert.equal(eyebrow.top - sections.top, 16, "16 from the top");
+        assert.equal(eyebrow.top - sections.top, 22, "its middle 30 down");
         assert.equal(title.top - eyebrow.bottom, 8, "8 over the title");
       },
     );
@@ -2082,8 +2087,9 @@ await scenario(
     await placement(page);
     const m = await measure(page);
     const card = m.card;
+    // Its icon in the middle of its 32, which is 14 in from the 1 edge.
     assert.ok(
-      Math.abs(m.close.icon.x - card.x - 17) <= TOLERANCE,
+      Math.abs(m.close.icon.x - card.x - 23) <= TOLERANCE,
       `Close's icon at the left, read ${m.close.icon.x - card.x}`,
     );
     assert.ok(

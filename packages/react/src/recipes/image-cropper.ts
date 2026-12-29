@@ -317,9 +317,13 @@ export const imageCropperPlaceOf = (
 });
 
 export const IMAGE_CROPPER_CLASS = "kozmos-image-cropper";
-/** The frame draws the focus ring every Kozmos control draws, from its utilities. */
+/**
+ * The frame draws the focus ring every Kozmos control draws, from its
+ * utilities. kozmos-reset, or the provider's preflight takes the line its
+ * `::after` draws round it.
+ */
 export const IMAGE_CROPPER_FRAME_CLASS =
-  "kozmos-image-cropper-frame ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
+  "kozmos-reset kozmos-image-cropper-frame ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
 export const IMAGE_CROPPER_IMAGE_CLASS = "kozmos-image-cropper-image";
 export const IMAGE_CROPPER_ZOOM_CLASS = "kozmos-image-cropper-zoom";
 export const IMAGE_CROPPER_SLIDER_CLASS = "kozmos-image-cropper-slider";

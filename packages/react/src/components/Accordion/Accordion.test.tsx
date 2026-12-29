@@ -25,7 +25,8 @@ describe("Accordion", () => {
   });
 
   // Every existing use renders as it did: the classes are the ones Accordion
-  // has always carried, and neither the form's DOM nor its marks are added.
+  // has always carried, but text-start (a title of two lines was centred,
+  // until 24 Dec 2026), and neither the form's DOM nor its marks are added.
   it("draws the default form as it always has", () => {
     const { container } = render(
       <Accordion type="single" defaultValue="one">
@@ -45,7 +46,7 @@ describe("Accordion", () => {
     expect(item.className).toBe("border-b");
     expect(header.className).toBe("flex");
     expect(trigger.className).toBe(
-      "flex flex-1 items-center justify-between py-4 font-medium transition-all hover:underline [&[aria-expanded=true]>svg]:rotate-180",
+      "flex flex-1 items-center justify-between py-4 text-start font-medium transition-all hover:underline [&[aria-expanded=true]>svg]:rotate-180",
     );
     expect(Array.from(trigger.childNodes, (node) => node.nodeName)).toEqual([
       "#text",

@@ -411,8 +411,9 @@ try {
     }
     checked += 1;
   }
-  // Toast: the close sits 8 from the inline end, the toast keeps 32 there
-  // for it and 24 at the start, and its words and action are 16 apart. A
+  // Toast: the close sits 20 from the inline end, its cross 24 in, the
+  // toast keeps 56 there for it and 24 at the start, and its words and
+  // action are 16 apart. A
   // physical pr-8 / right-2 put the close and its room at the inline start
   // of a right-to-left toast, and space-x-4's left margin put the space
   // outside the action, which touched the words.
@@ -430,7 +431,7 @@ try {
         .find((button) => button.textContent === "Undo")
         .getBoundingClientRect();
       const style = getComputedStyle(root);
-      // From the padding edge, which `end-2` is measured from, inside the
+      // From the padding edge, which `end-5` is measured from, inside the
       // toast's 1px border.
       return {
         closeLeft: close.left - box.left - parseFloat(style.borderLeftWidth),
@@ -448,12 +449,12 @@ try {
     const where = `Toast ${dir}: ${JSON.stringify(toast)}`;
     const [start, end] = dir === "rtl" ? ["Right", "Left"] : ["Left", "Right"];
     assert.ok(
-      Math.abs(toast[`close${end}`] - 8) < 0.5,
-      `${where}: the close is not 8 from the inline end (${end.toLowerCase()})`,
+      Math.abs(toast[`close${end}`] - 20) < 0.5,
+      `${where}: the close is not 20 from the inline end (${end.toLowerCase()})`,
     );
     assert.equal(
       toast[`padding${end}`],
-      32,
+      56,
       `${where}: the toast keeps no room for its close at the inline end`,
     );
     assert.equal(

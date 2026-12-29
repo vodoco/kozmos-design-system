@@ -46,13 +46,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import com.kozmos.components.icon.KozmosPointrIcons
+import com.kozmos.components.surface.KozmosCorner
 import com.kozmos.components.surface.KozmosInk
+import com.kozmos.components.surface.kozmosCornerClose
+import com.kozmos.components.surface.kozmosCornerEnd
+import com.kozmos.components.surface.kozmosCornerTitle
+import com.kozmos.components.surface.kozmosInsideEdge
 import com.kozmos.components.surface.kozmosShadow
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosShadowRole
@@ -98,13 +105,6 @@ internal val KozmosModalCloseTarget = 48.dp
 
 /** The close's icon, 16, `Drawer/close/icon/size` in Figma (decision 251). */
 internal val KozmosModalCloseIconSize = 16.dp
-
-/**
- * How far in a drawer's own close sits: its centre 38 from the panel's top
- * and end, where a 44 target 16 in put it and where the web's sits.
- */
-private val KozmosDrawerCloseInset =
-    KozmosDimensions.primitivesLayoutSpacing200 - (KozmosModalCloseTarget - 44.dp) / 2
 
 /**
  * A drawer's words and its close.
@@ -257,7 +257,7 @@ internal fun KozmosFixedDrawerLayer(
                 // Its shadow is the modifier's, one, from the role.
                 border = BorderStroke(1.dp, KozmosThemeTokens.semanticsBorderSubtle)
             ) {
-                Box {
+                Box(Modifier.kozmosInsideEdge()) {
                     Column(
                         // As wide as the panel, and a side one's as tall: the
                         // box beside the close leaves both to it.
@@ -270,7 +270,7 @@ internal fun KozmosFixedDrawerLayer(
                                     Modifier
                                 }
                             )
-                            .padding(KozmosDimensions.primitivesLayoutSpacing300),
+                            .padding(KozmosCorner.Pad),
                         verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing300),
                         content = {
                             drawerContent()
@@ -284,9 +284,8 @@ internal fun KozmosFixedDrawerLayer(
                             // At the panel's top end on every side, as the
                             // inline drawer's and React's: a left drawer's lay
                             // over its title, and a bottom one's over its last
-                            // words. The 48 target's centre where a 44 one 16
-                            // in put it (decision 251).
-                            Modifier.align(Alignment.TopEnd).padding(KozmosDrawerCloseInset)
+                            // words.
+                            Modifier.align(Alignment.TopEnd).kozmosCornerClose()
                         )
                     }
                 }
@@ -359,7 +358,7 @@ fun KozmosDrawer(
 
 /**
  * A drawer's title, description and body. A fixed drawer's close is laid over
- * the panel's corner, so the title and description end where it starts, as
+ * the panel's corner, so the title and description end 12 before it, as
  * React's do; an inline one's is in their row.
  */
 @Composable
@@ -367,11 +366,7 @@ internal fun KozmosDrawerWords(content: KozmosDrawerContent, onDismissRequest: (
     val inline = content.placement == KozmosDrawerPlacement.Inline
     Box(
         Modifier.padding(
-            end = if (content.showCloseButton && !inline) {
-                KozmosDrawerCloseInset + KozmosModalCloseTarget - KozmosDimensions.primitivesLayoutSpacing300
-            } else {
-                0.dp
-            }
+            end = if (content.showCloseButton && !inline) KozmosCorner.Room else 0.dp
         )
     ) {
         KozmosDrawerHeader(
@@ -386,7 +381,7 @@ internal fun KozmosDrawerWords(content: KozmosDrawerContent, onDismissRequest: (
     content.bodyText?.let { bodyText ->
         Text(
             text = bodyText,
-            style = kozmosTextStyle(14.sp),
+            style = kozmosTextStyle(16.sp, weight = FontWeight.Normal),
             color = KozmosInk.Default
         )
     }
@@ -568,13 +563,18 @@ fun KozmosDrawerHeader(
     /** The close's name: "Close drawer" by default (GAP-372). */
     closeLabel: String = KozmosDrawerCloseLabel
 ) {
-    Row(verticalAlignment = Alignment.Top) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(KozmosCorner.Before),
+        verticalAlignment = Alignment.Top
+    ) {
         Column(modifier = Modifier.weight(1f)) {
+            val titleStyle = kozmosTextStyle(18.sp, line = 24.sp)
             Text(
                 text = title,
-                style = kozmosTextStyle(18.sp, line = 24.sp),
+                style = titleStyle,
                 fontWeight = FontWeight.SemiBold,
-                color = KozmosInk.Default
+                color = KozmosInk.Default,
+                modifier = Modifier.kozmosCornerTitle(titleStyle)
             )
 
             description?.let {
@@ -588,7 +588,10 @@ fun KozmosDrawerHeader(
         }
 
         if (showCloseButton && onDismissRequest != null) {
-            KozmosModalCloseButton(onDismissRequest, closeLabel)
+            // In the panel's corner, where a fixed drawer's is beside the
+            // same title: past the header's end and top by 8, into the 16 a
+            // drawer has round its content.
+            KozmosModalCloseButton(onDismissRequest, closeLabel, Modifier.kozmosCornerEnd(takesHeight = false))
         }
     }
 }
@@ -629,6 +632,16 @@ internal fun KozmosModalCloseButton(onClick: () -> Unit, label: String, modifier
     }
 }
 
+/**
+ * Lays its node out with no height, its middle [middle] under where it is
+ * put: a close beside a title takes its width from the row and is level with
+ * a line, and its target, taller than the words, never makes the row taller.
+ */
+internal fun Modifier.takingNoHeight(middle: Dp = 0.dp): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
+    layout(placeable.width, 0) { placeable.place(0, middle.roundToPx() - placeable.height / 2) }
+}
+
 @Composable
 fun KozmosDrawer(
     drawerContent: @Composable ColumnScope.() -> Unit,
@@ -655,7 +668,7 @@ fun KozmosDrawer(
  * nothing outside it closes it. A left or right one floats (decisions 139 and
  * 148): 16 from every edge of its region, 420 wide or the region less 16 each
  * side, as tall as its content up to the region less 16 above and below, and
- * then it scrolls, with the container's corners and its border all the way
+ * then it scrolls, with the panel's corners and its border all the way
  * round. A top or bottom one stays at its edge, across the region.
  */
 @Composable
@@ -668,7 +681,7 @@ private fun androidx.compose.foundation.layout.BoxScope.InlineDrawer(
     drawerContent: @Composable ColumnScope.() -> Unit
 ) {
     val floats = side == KozmosDrawerSide.Left || side == KozmosDrawerSide.Right
-    val shape = if (floats) RoundedCornerShape(KozmosDimensions.semanticsRadiusContainer) else drawerShape(side)
+    val shape = if (floats) RoundedCornerShape(KozmosCorner.Radius) else drawerShape(side)
     Surface(
         modifier = inlineDrawerModifier(side)
             .kozmosShadow(KozmosShadowRole.Overlay, shape)
@@ -682,22 +695,16 @@ private fun androidx.compose.foundation.layout.BoxScope.InlineDrawer(
         color = KozmosThemeTokens.semanticsSurface0,
         border = BorderStroke(1.dp, KozmosThemeTokens.semanticsBorderSubtle)
     ) {
-        Box {
+        Box(Modifier.kozmosInsideEdge()) {
             Column(
                 modifier = Modifier
                     .verticalScroll(rememberScrollState())
-                    .padding(KozmosDimensions.primitivesLayoutSpacing300),
+                    .padding(KozmosCorner.Pad),
                 verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing300),
                 content = drawerContent
             )
             if (showCloseButton) {
-                KozmosModalCloseButton(
-                    onDismissRequest,
-                    closeLabel,
-                    Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(KozmosDrawerCloseInset)
-                )
+                KozmosModalCloseButton(onDismissRequest, closeLabel, Modifier.align(Alignment.TopEnd).kozmosCornerClose())
             }
         }
     }
@@ -765,27 +772,12 @@ private fun Modifier.kozmosFixedDrawerWidth(): Modifier = layout { measurable, c
     layout(placeable.width, placeable.height) { placeable.placeRelative(0, 0) }
 }
 
-// A container's corner, 20, on the two corners that face the page, as React's
-// rounded-*-container (decision 156).
+// A panel's corner, 24, on the two corners that face the page, as React's
+// rounded-*-panel: its close stands in one (decision 313).
 internal fun drawerShape(side: KozmosDrawerSide): RoundedCornerShape =
     when (side) {
-        KozmosDrawerSide.Left -> RoundedCornerShape(
-            topEnd = KozmosDimensions.semanticsRadiusContainer,
-            bottomEnd = KozmosDimensions.semanticsRadiusContainer
-        )
-
-        KozmosDrawerSide.Right -> RoundedCornerShape(
-            topStart = KozmosDimensions.semanticsRadiusContainer,
-            bottomStart = KozmosDimensions.semanticsRadiusContainer
-        )
-
-        KozmosDrawerSide.Top -> RoundedCornerShape(
-            bottomStart = KozmosDimensions.semanticsRadiusContainer,
-            bottomEnd = KozmosDimensions.semanticsRadiusContainer
-        )
-
-        KozmosDrawerSide.Bottom -> RoundedCornerShape(
-            topStart = KozmosDimensions.semanticsRadiusContainer,
-            topEnd = KozmosDimensions.semanticsRadiusContainer
-        )
+        KozmosDrawerSide.Left -> RoundedCornerShape(topEnd = KozmosCorner.Radius, bottomEnd = KozmosCorner.Radius)
+        KozmosDrawerSide.Right -> RoundedCornerShape(topStart = KozmosCorner.Radius, bottomStart = KozmosCorner.Radius)
+        KozmosDrawerSide.Top -> RoundedCornerShape(bottomStart = KozmosCorner.Radius, bottomEnd = KozmosCorner.Radius)
+        KozmosDrawerSide.Bottom -> RoundedCornerShape(topStart = KozmosCorner.Radius, topEnd = KozmosCorner.Radius)
     }

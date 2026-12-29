@@ -127,7 +127,7 @@ public struct KozmosPOIMediaGallery: View {
             // Muted, and on glass the foreground colour (decision 48),
             // wherever the gallery sits: a details card says which surface.
             Text(positionLabel(currentIndex + 1, media.count))
-                .font(KozmosTypography.caption)
+                .kozmosFont(.caption)
                 .kozmosMutedText()
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.updatesFrequently)
@@ -367,7 +367,7 @@ struct POIMediaTile: View {
     @ViewBuilder
     private func unavailable(retryable: Bool) -> some View {
         let content = Text(unavailableLabel)
-            .font(KozmosTypography.subheadline)
+            .kozmosFont(.small)
             .foregroundColor(KozmosColors.primitivesColorsForeground400)
             .multilineTextAlignment(.center)
             .padding(KozmosDimensions.primitivesLayoutSpacing200)

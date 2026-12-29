@@ -129,17 +129,16 @@ final class KozmosMapShellHostedDetailsTests: XCTestCase {
         return border.midY
     }
 
-    /// The close button's frame: everything drawn in the panel's top trailing
-    /// corner, from `top` down, is its outline and its cross. The outline is
-    /// a 1-point border inside the frame, as the web's is.
-    /// Callers start 10 below the panel's top edge — or 2 below a card's own
-    /// top border — and the search stops 12 short of the end edge: that clears
-    /// the edge's border and the rounded corners of the panel, where the map
-    /// shows through, and of a bordered card.
+    /// The close button's frame: its outline, a 1-point border inside the
+    /// frame as the web's is, in the panel's top trailing corner from `top`
+    /// down. It is the shape there nearest 44 square: a bordered card's own
+    /// round corner runs beside it, 8 away (decision 313), and the map shows
+    /// past the panel's.
     private func closeButton(in pixels: RenderedPixels, from top: CGFloat, end: CGFloat,
                              rightToLeft: Bool = false) throws -> CGRect {
-        let region = CGRect(x: rightToLeft ? end + 12 : end - 62, y: top, width: 50, height: 70)
-        let frame = try XCTUnwrap(pixels.boundingBox(in: region, where: RenderedPixels.isInk),
+        let region = CGRect(x: rightToLeft ? end : end - 62, y: top, width: 62, height: 70)
+        func off(_ box: CGRect) -> CGFloat { abs(box.width - 44) + abs(box.height - 44) }
+        let frame = try XCTUnwrap(pixels.shapes(in: region, where: RenderedPixels.isInk).min { off($0) < off($1) },
                                   "nothing drawn in the panel's top \(rightToLeft ? "left" : "right") corner")
         XCTAssertEqual(frame.width, 44, accuracy: 1, "not the close button's 44-point outline: \(frame)")
         XCTAssertEqual(frame.height, 44, accuracy: 1, "not the close button's 44-point outline: \(frame)")
@@ -366,27 +365,29 @@ final class KozmosMapShellHostedDetailsTests: XCTestCase {
         XCTAssertEqual(inward, 16, accuracy: 1, "the close button is \(inward) from the sheet's side")
     }
 
-    /// An inline card keeps its own padding wherever it is placed: in the
-    /// sheet, under the grabber, its button still sits 32 down — the
-    /// presentation for a card lower in the panel than its top.
+    /// An inline card keeps its own corner wherever it is placed: in the
+    /// sheet, its button is 8 inside the card's 1 edge at the top and the side
+    /// (decision 313), under the grabber's 16 — the presentation for a card
+    /// lower in the panel than its top.
     @MainActor func testAnInlineCardKeepsItsOwnPaddingUnderTheGrabber() async throws {
         let pixels = try await RenderedPixels.render(sheet(presentation: .inline), size: phone)
         let panel = try sheetPanel(in: pixels, size: phone)
         XCTAssertTrue(drawsInGrabberRow(pixels, on: panel), "the sheet draws no grabber")
         // Below the inline card's own top border, 16 down.
-        let close = try closeButton(in: pixels, from: panel.minY + 20, end: panel.maxX)
+        let close = try closeButton(in: pixels, from: panel.minY + 18, end: panel.maxX)
         let down = close.minY - panel.minY, inward = panel.maxX - close.maxX
         print("GAP-083 iOS, inline card under a grabber: the close button \(down) from the top, \(inward) from the side")
-        XCTAssertEqual(down, 32, accuracy: 1, "the inline card's close button is \(down) from the sheet's top")
-        XCTAssertEqual(inward, 16, accuracy: 1, "the inline card's close button is \(inward) from the sheet's side")
+        XCTAssertEqual(down, 16 + 1 + 8, accuracy: 1, "the inline card's close button is \(down) from the sheet's top")
+        XCTAssertEqual(inward, 1 + 8, accuracy: 1, "the inline card's close button is \(inward) from the sheet's side")
     }
 
     /// A card in its panel presentation draws its own bordered surface, so
     /// the grabber's row lies outside its border, not inside it. Topped up
     /// to the row, its header met its own top border — the buttons 4 under
     /// the line; the web's visual review caught the same at 0, in a side
-    /// panel. It keeps its 16 inside the border, as the inline card does:
-    /// the button 16 under the card's top edge, which is under the row.
+    /// panel. It keeps its own room inside the border, as the inline card does:
+    /// the button 8 under the card's top edge, which is under the row, and 8
+    /// from its side (decision 313).
     @MainActor func testUnderAGrabberABorderedPanelCardKeepsItsPaddingInsideItsBorder() async throws {
         let pixels = try await RenderedPixels.render(sheet(presentation: .panel), size: phone)
         let attachment = XCTAttachment(image: pixels.image)
@@ -400,14 +401,15 @@ final class KozmosMapShellHostedDetailsTests: XCTestCase {
         let close = try closeButton(in: pixels, from: border + 2, end: panel.maxX)
         let down = close.minY - border, inward = panel.maxX - close.maxX
         print("GAP-083 iOS, panel card under a grabber: the close button \(down) under the card's top border, \(inward) from the side")
-        XCTAssertEqual(down, 16, accuracy: 1, "the panel card's close button is \(down) under its own top border")
-        XCTAssertEqual(inward, 16, accuracy: 1, "the panel card's close button is \(inward) from the sheet's side")
+        XCTAssertEqual(down, 8, accuracy: 1, "the panel card's close button is \(down) under its own top border")
+        XCTAssertEqual(inward, 1 + 8, accuracy: 1, "the panel card's close button is \(inward) from the sheet's side")
     }
 
     // MARK: Beside the map
 
-    /// Surfaceless cards consume the shell's 16; bordered cards retain their
-    /// own 16 inside the border, below that shell inset, in both directions.
+    /// Surfaceless cards consume the shell's 16; a bordered card keeps its
+    /// button 8 inside its own border (decision 313), below that shell inset,
+    /// in both directions.
     @MainActor func testInASidePanelCardsRespectShellAndInternalInsets() async throws {
         let wide = CGSize(width: 1024, height: 700)
         for presentation in [KozmosPOIDetailPanel.Presentation.panel, .sheet] {
@@ -424,13 +426,13 @@ final class KozmosMapShellHostedDetailsTests: XCTestCase {
                 let panel = try panel(in: pixels, size: wide, through: CGPoint(x: rightToLeft ? 800 : 224, y: 80))
                 XCTAssertEqual(panel.width, 416, accuracy: 1.5, "\(name): not the side panel: \(panel)")
                 let borderedInset: CGFloat = presentation == .panel ? 16 : 0
-                let close = try closeButton(in: pixels, from: panel.minY + borderedInset + 10, end: rightToLeft ? panel.minX : panel.maxX,
+                let close = try closeButton(in: pixels, from: panel.minY + (presentation == .panel ? borderedInset + 2 : 10), end: rightToLeft ? panel.minX : panel.maxX,
                                             rightToLeft: rightToLeft)
                 let down = close.minY - panel.minY
                 let inward = rightToLeft ? close.minX - panel.minX : panel.maxX - close.maxX
                 print("GAP-083 iOS, side panel, \(name): the close button \(down) from the top, \(inward) from the end")
                 XCTAssertEqual(down, inward + borderedInset, accuracy: 1, "\(name): shell and internal card insets must not be conflated")
-                XCTAssertEqual(inward, 16, accuracy: 1, "\(name): the close button is \(inward) from the panel's end")
+                XCTAssertEqual(inward, presentation == .panel ? 1 + 8 : 16, accuracy: 1, "\(name): the close button is \(inward) from the panel's end")
             }
         }
     }

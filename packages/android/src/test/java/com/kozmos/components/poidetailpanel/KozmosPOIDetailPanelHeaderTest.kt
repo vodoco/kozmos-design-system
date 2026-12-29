@@ -214,11 +214,12 @@ class KozmosPOIDetailPanelHeaderTest {
 
     /**
      * With no logo the header draws none, as the web and iOS do, and the
-     * name starts at the header's edge. At a 312dp card it is 124dp wide:
-     * 312 less the header's 16 on each side, the buttons' 144 and the 12
-     * between them and the name, the width the web gives it (iOS, spacing
-     * 8, gives 128). Android drew the name's initial in a 48dp box instead,
-     * which left the name 64dp and broke it mid-word.
+     * name starts at the header's edge. At a 312dp card it is 130dp wide:
+     * 312 less the card's line and the header's 16 on each side, the buttons'
+     * 144, 8 of it in the card's corner (decision 313), and the 12 between
+     * them and the name, the width the web gives it. Android drew the name's
+     * initial in a 48dp box instead, which left the name 64dp and broke it
+     * mid-word.
      */
     @Test
     fun withNoLogoTheNameTakesItsPlace() {
@@ -229,8 +230,8 @@ class KozmosPOIDetailPanelHeaderTest {
         val card = tree.named(place.name).bounds
         val name = tree.merged.single { it.texts == listOf(place.name) }.bounds
 
-        assertEquals("the name's start, from the card's", 16f, dp(name.left - card.left), 0.5f)
-        assertEquals("the name's width", 124f, dp(name.width), 0.5f)
+        assertEquals("the name's start, from the card's", 17f, dp(name.left - card.left), 0.5f)
+        assertEquals("the name's width", 130f, dp(name.width), 0.5f)
         assertEquals(
             "nodes that draw the name's initial",
             emptyList<String>(),

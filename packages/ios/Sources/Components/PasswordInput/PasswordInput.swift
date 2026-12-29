@@ -122,8 +122,9 @@ public struct KozmosPasswordInput: View {
                 .accessibilityHint(fieldHint)
                 .padding(.leading, KozmosDimensions.primitivesLayoutSpacing150)
                 .padding(.trailing, showToggle ? 0 : KozmosDimensions.primitivesLayoutSpacing150)
-                .frame(height: 44, alignment: .center)
-                .font(KozmosTypography.subheadline)
+                // 44 tall, and taller where the reader's text is.
+                .frame(minHeight: 44, alignment: .center)
+                .kozmosFont(.small, lineBox: false)
                 .foregroundColor(textColor)
 
                 if showToggle {
@@ -138,7 +139,7 @@ public struct KozmosPasswordInput: View {
                     .accessibilityAddTraits(isVisible ? .isSelected : [])
                 }
             }
-            .frame(maxWidth: .infinity, minHeight: 44, maxHeight: 44, alignment: .center)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .center)
             .background(fieldBackgroundColor)
             .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
             .overlay(
@@ -148,7 +149,7 @@ public struct KozmosPasswordInput: View {
 
             if let supportingText = supportingText, !supportingText.isEmpty {
                 Text(supportingText)
-                    .font(KozmosTypography.subheadline)
+                    .kozmosFont(.small)
                     .foregroundColor(supportingTextColor)
             }
         }

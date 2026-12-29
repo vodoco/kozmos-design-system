@@ -245,10 +245,10 @@ public struct KozmosDrawer<Content: View>: View {
     static var inlineEdge: CGFloat { KozmosDimensions.primitivesLayoutSpacing200 }
 
     private var inlineSurface: some View {
-        // A container's corner, 20 (decision 156): on every side of a
+        // The corner its close follows, 24 (decision 313): on every side of a
         // floating side drawer; on the two that face the page of a top or
         // bottom one, which stays at its edge (GAP-252).
-        let radius = KozmosDimensions.semanticsRadiusContainer
+        let radius = KozmosCorner.card
         let outline = KozmosDrawerShape(side: side, layoutDirection: layoutDirection, radius: radius,
                                         floats: side.horizontal)
         // As tall as its content, and scrolling only past the region: the
@@ -302,12 +302,12 @@ public struct KozmosDrawer<Content: View>: View {
     }
 
     private var drawerStack: some View {
-        VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing300) {
+        VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing200) {
             drawerHeader
             drawerContent
                 .frame(maxWidth: .infinity, alignment: .topLeading)
         }
-        .padding(KozmosDimensions.primitivesLayoutSpacing300)
+        .padding(KozmosCorner.padding)
     }
 
     // MARK: - Fixed
@@ -344,12 +344,15 @@ public struct KozmosDrawer<Content: View>: View {
     private var drawerSurface: some View {
         Group {
             if side.horizontal {
-                VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing300) {
+                VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing200) {
+                    // All its words first: sharing the height with the
+                    // content, large ones were cut over an empty panel.
                     drawerHeader
+                        .layoutPriority(1)
                     drawerContent
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 }
-                .padding(KozmosDimensions.primitivesLayoutSpacing300)
+                .padding(KozmosCorner.padding)
                 .frame(maxWidth: 384, maxHeight: .infinity, alignment: .topLeading)
             } else {
                 // As tall as what it holds, up to 80 % of the room; past
@@ -363,9 +366,9 @@ public struct KozmosDrawer<Content: View>: View {
             }
         }
         // The words keep to the safe area, clear of the clock and the home
-        // indicator; the surface behind them runs to the screen's edge. A
-        // container's corner, 20, as React's rounded-*-container (decision
-        // 156), on the two corners that face the page only (GAP-252).
+        // indicator; the surface behind them runs to the screen's edge. The
+        // corner its close follows, 24, as React's (decision 313), on the two
+        // corners that face the page only (GAP-252).
         .mask { fixedOutline.ignoresSafeArea() }
         .background {
             fixedOutline
@@ -378,22 +381,22 @@ public struct KozmosDrawer<Content: View>: View {
 
     private var fixedOutline: KozmosDrawerShape {
         KozmosDrawerShape(side: side, layoutDirection: layoutDirection,
-                          radius: KozmosDimensions.semanticsRadiusContainer)
+                          radius: KozmosCorner.card)
     }
 
     private var drawerHeader: some View {
-        HStack(alignment: .top, spacing: KozmosDimensions.primitivesLayoutSpacing200) {
+        HStack(alignment: .top, spacing: KozmosCorner.spacing) {
             VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing100) {
                 if let title {
                     Text(title)
-                        .font(KozmosTypography.title3)
-                        .fontWeight(.semibold)
+                        .kozmosFont(.overlayTitle, weight: .semibold)
                         .foregroundColor(KozmosInk.default)
+                        .kozmosCornerTitle(.overlayTitle)
                 }
 
                 if let description {
                     Text(description)
-                        .font(KozmosTypography.subheadline)
+                        .kozmosFont(.small)
                         .foregroundColor(KozmosColors.primitivesColorsForeground400)
                 }
             }
@@ -405,6 +408,7 @@ public struct KozmosDrawer<Content: View>: View {
                         isPresented = false
                     }
                 }
+                .kozmosCornerButton(beside: title == nil ? nil : .overlayTitle)
             }
         }
     }
@@ -414,7 +418,7 @@ public struct KozmosDrawer<Content: View>: View {
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing200) {
             if let bodyText {
                 Text(bodyText)
-                    .font(KozmosTypography.body)
+                    .kozmosFont(.body)
                     .foregroundColor(KozmosInk.default)
             }
             content()
@@ -438,6 +442,30 @@ private struct KozmosDrawerHeightCap: Layout {
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
+    }
+}
+
+extension View {
+    /// A close beside a title of this step: its cross is on the middle of the
+    /// title's first line, at every text size. The row counts it as tall as
+    /// that line, and the rest of its 44 target reaches into the part's own
+    /// room above and below. With no title, nil, it keeps its 44.
+    func kozmosOnFirstLine(of step: KozmosTextStep?) -> some View {
+        modifier(KozmosOnFirstLine(step))
+    }
+}
+
+private struct KozmosOnFirstLine: ViewModifier {
+    private let besideTitle: Bool
+    @ScaledMetric private var line: CGFloat
+
+    init(_ step: KozmosTextStep?) {
+        besideTitle = step != nil
+        _line = ScaledMetric(wrappedValue: step?.line ?? 0, relativeTo: step?.curve ?? .body)
+    }
+
+    func body(content: Content) -> some View {
+        content.padding(.vertical, besideTitle ? (line - KozmosModalCloseButton.targetSize) / 2 : 0)
     }
 }
 
@@ -465,7 +493,7 @@ struct KozmosModalCloseButton: View {
                 // The whole target takes the tap, not the glyph's strokes.
                 .contentShape(Rectangle())
         }
-        .kozmosBorderlessButtonStyle(hoverShape: Circle())
+        .kozmosBorderlessButtonStyle(hoverShape: RoundedRectangle(cornerRadius: KozmosCorner.button))
         .accessibilityLabel(label)
     }
 }

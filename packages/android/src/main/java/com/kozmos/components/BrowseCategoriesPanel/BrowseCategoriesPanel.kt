@@ -13,6 +13,8 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Divider
 import androidx.compose.material3.Surface
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -136,7 +138,8 @@ fun KozmosBrowseCategoriesPanel(
                     modifier = Modifier.padding(KozmosDimensions.primitivesLayoutSpacing300),
                     contentAlignment = Alignment.Center
                 ) {
-                    emptyState?.invoke()
+                    // 14 on 20, as React's box sets its words.
+                    ProvideTextStyle(MaterialTheme.typography.bodyMedium) { emptyState?.invoke() }
                 }
             }
         } else {

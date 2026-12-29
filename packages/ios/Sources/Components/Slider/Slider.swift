@@ -99,8 +99,8 @@ public struct KozmosSlider: View {
 
             if showValue {
                 Text(readout)
-                    .font(KozmosTypography.subheadline)
                     .monospacedDigit()
+                    .kozmosFont(.small)
                     // Dimmed with the slider when it is disabled, as
                     // NumberInput's unit and React's readout are.
                     .foregroundColor(isEnabled ? KozmosColors.primitivesColorsForeground400

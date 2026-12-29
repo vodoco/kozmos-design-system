@@ -11,11 +11,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.input.fieldWords
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.tokens.kozmosTextStyle
 
 @Composable
 fun KozmosFieldWrapper(
@@ -70,7 +73,8 @@ fun KozmosFieldWrapper(
                 if (optionalDisplayText != null) {
                     Text(
                         text = optionalDisplayText,
-                        style = MaterialTheme.typography.labelSmall,
+                        // 12 on the label's own 20 line, as React's.
+                        style = kozmosTextStyle(12.sp, line = 20.sp, weight = FontWeight.Normal),
                         color = metaColor
                     )
                 }

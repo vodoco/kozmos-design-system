@@ -64,6 +64,7 @@ public struct KozmosDateRangePicker: View {
     @Environment(\.calendar) private var calendar
     @Environment(\.timeZone) private var timeZone
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     #endif
@@ -174,7 +175,7 @@ public struct KozmosDateRangePicker: View {
                 KozmosFieldLabel(text: label, required: required, color: labelColor)
             }
 
-            HStack(alignment: .top, spacing: KozmosDimensions.primitivesLayoutSpacing150) {
+            ends {
                 end(startLabel, written(startDate), fromEnd: false, shown: shown)
                     .kozmosResetFocus($startAccessibilityFocused, offered: resets)
                 end(endLabel, written(endDate), fromEnd: true, shown: shown)
@@ -205,18 +206,27 @@ public struct KozmosDateRangePicker: View {
 
             if let helperText = helperText, !helperText.isEmpty {
                 Text(helperText)
-                    .font(KozmosTypography.subheadline)
+                    .kozmosFont(.small)
                     .foregroundColor(helperTextColor)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    /// The two ends, side by side; one above the other at the accessibility
+    /// text sizes, where half the width holds two letters of a date.
+    private func ends<Fields: View>(@ViewBuilder _ fields: () -> Fields) -> some View {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing150))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: KozmosDimensions.primitivesLayoutSpacing150))
+        return layout(fields)
+    }
+
     /// One end: its label above its field.
     private func end(_ name: String, _ value: String, fromEnd: Bool, shown: Binding<Bool>) -> some View {
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing75) {
             Text(name)
-                .font(.subheadline.weight(.semibold))
+                .kozmosFont(.small, weight: .medium)
                 .foregroundColor(KozmosTemporalFieldColors.label(status: status, disabled: drawsDisabled))
                 .accessibilityHidden(true)
             KozmosTemporalFieldBox(
@@ -276,7 +286,7 @@ public struct KozmosDateRangePicker: View {
     private var rangePreview: some View {
         // Mixed, there is no one range to sum up.
         Text(mixed ? mixedLabel : summary)
-            .font(.caption.weight(.semibold))
+            .kozmosFont(.small)
             .foregroundColor(drawsDisabled ? KozmosColors.primitivesColorsForeground500 : KozmosInk.default)
             .padding(KozmosDimensions.primitivesLayoutSpacing150)
             .frame(maxWidth: .infinity, alignment: .leading)

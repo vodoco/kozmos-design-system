@@ -51,7 +51,7 @@ class KozmosContentLooksTest {
 
     private fun PartDrawing.words(text: String): Rect = boxOf(tree.unmerged.first { it.texts == listOf(text) })
 
-    /** An open answer: level with its title and 14 on 20, 16 over the line, and the line under both. */
+    /** An open answer: from its title's edge, 14 on 20, 16 over the line, and the line under both. */
     @Test fun anAnswerIsUnderItsTitleAndOverTheLine() {
         var line = 0
         val drawn = paparazzi.drawPart(frames, zoom = 1f) {
@@ -67,7 +67,7 @@ class KozmosContentLooksTest {
         val answer = drawn.words("By the entrance.")
         assertEquals("the title's start", 0f, title.left, 0.5f)
         assertEquals("the answer's start", title.left, answer.left, 0.5f)
-        assertEquals("the answer's line, its title's 20", title.height, answer.height, 0.1f)
+        assertEquals("the answer's line", 20f, answer.height, 0.6f)
         val lines = checkNotNull(drawn.extent { DrawnPixels.matches(it, line, 3) })
         assertEquals("the line's place", answer.bottom + 16f, lines.top, 1f)
         assertTrue("a second line: $lines", lines.height < 2f)
@@ -82,7 +82,7 @@ class KozmosContentLooksTest {
         assertEquals("in a tablet's 640", 512f, width(640), 1f)
     }
 
-    /** Every side's close is on the panel, its centre 38 from the panel's top and end, and its words stop at it. */
+    /** Every side's close is in the panel's corner, 8 from its top and end inside its line, and its words stop 12 before it. */
     @Test fun aDrawersCloseIsAtItsTitlesEnd() {
         val wrong = mutableListOf<String>()
         for (side in KozmosDrawerSide.values()) {
@@ -96,12 +96,14 @@ class KozmosContentLooksTest {
             val window = drawn.boxOf(drawn.tree.merged.first { it.description == "Close drawer" && it.bounds.width > 300f })
             val close = drawn.boxOf(drawn.tree.merged.first { it.description == "Close drawer" && it.click != null && it.bounds.width < 200f })
             val words = drawn.boxOf(drawn.tree.unmerged.first { node -> node.texts.any { it.startsWith("Review") } })
-            // The panel starts 24 before its title, and a left one ends short of the window.
-            val top = drawn.words("Layers").top - 24f
+            // The panel starts 19 over its title, its line, its 16 and the
+            // title's own 2, and a left one ends short of the window.
+            val top = drawn.words("Layers").top - 19f
             val end = if (side == KozmosDrawerSide.Left) window.left + minOf(window.width * 0.88f, 384f) else window.right
             val off = listOf(end - close.center.x, close.center.y - top).map { Math.round(it) }
-            if (off != listOf(38, 38)) wrong += "$side: the close's centre is $off from the panel's end and top"
-            if (words.right > close.left + 0.6f) wrong += "$side: the words end at ${words.right}, under the close at ${close.left}"
+            if (off != listOf(31, 31)) wrong += "$side: the close's centre is $off from the panel's end and top"
+            // Its 44 as drawn starts 2 inside its 48 target.
+            if (words.right > close.left + 2f - 12f + 0.6f) wrong += "$side: the words end at ${words.right}, not 12 before the close at ${close.left + 2f}"
         }
         assertEquals(emptyList<String>(), wrong)
     }
@@ -115,10 +117,10 @@ class KozmosContentLooksTest {
         assertEquals(KozmosMenuContentType.values().associateWith { if (it in marked) 48f else 12f }, KozmosMenuContentType.values().associateWith { Math.round(start(it)).toFloat() })
     }
 
-    /** A count in the badge is 12 on 16. */
+    /** A count in the badge is 12 on the item's own 20 line, as React's. */
     @Test fun anItemsBadgeIsSmallType() {
         val drawn = paparazzi.drawPart(frames, zoom = 1f) { KozmosNavigationItem(label = "Alerts", content = KozmosNavigationItemContent.Badge, badge = { Text("3") }) }
-        assertEquals("the count's line", 16f, drawn.words("3").height, 0.6f)
+        assertEquals("the count's line", 20f, drawn.words("3").height, 0.6f)
     }
 
     /** The edge that faces the page has its line, expanded as on the rail. */

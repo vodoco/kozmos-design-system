@@ -95,7 +95,7 @@ struct KozmosTemporalField<Panel: View>: View {
             }
             if let helperText, !helperText.isEmpty {
                 Text(helperText)
-                    .font(KozmosTypography.subheadline)
+                    .kozmosFont(.small)
                     .foregroundColor(KozmosTemporalFieldColors.helper(status: status, disabled: drawsDisabled))
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityHidden(true)
@@ -163,7 +163,7 @@ struct KozmosTemporalFieldBox: View {
                     accessibilityName: name,
                     hint: fieldHint(readOnly: true)
                 )
-                .font(KozmosTypography.subheadline)
+                .kozmosFont(.small, lineBox: false)
             }
         } else {
             Button(action: onOpen) {
@@ -171,9 +171,9 @@ struct KozmosTemporalFieldBox: View {
                     iconName: iconName, status: status, disabled: drawsDisabled, filled: drawsDisabled || readOnly, open: open
                 ) {
                     Text(mixed ? mixedLabel : value)
-                        .font(KozmosTypography.subheadline)
+                        .kozmosFont(.small)
                         .foregroundColor(KozmosTemporalFieldColors.words(mixed: mixed, disabled: drawsDisabled))
-                        .lineLimit(1)
+                        .kozmosLines()
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }

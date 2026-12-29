@@ -18,8 +18,8 @@ final class KozmosMainButtonWidthTests: XCTestCase {
             ("RoutePreviewPanel", Self.width - 32 - 44 - 12, AnyView(
                 KozmosRoutePreviewPanel(destinationName: "Gate 12", options: [option], status: .ready, backLabel: "Back", continueLabel: "Start",
                                         onOptionSelect: { _ in }, onBack: {}, onContinue: { _ in }))),
-            // 16 a side.
-            ("RouteSummary", Self.width - 32, AnyView(
+            // 16 a side, inside the card's 1 edge.
+            ("RouteSummary", Self.width - 34, AnyView(
                 KozmosRouteSummary(etaText: "4 min", distanceText: "201 m", state: .preview, onEndRoute: {}, onStartNavigation: {}))),
         ]
         var problems: [String] = []

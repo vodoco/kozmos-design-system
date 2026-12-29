@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Divider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.LocalContentColor
@@ -131,7 +132,7 @@ fun KozmosRoutePreviewPanel(
         ) {
             Text(
                 text = destinationLabel.uppercase(),
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.SemiBold,
                 color = kozmosMutedForeground()
             )
@@ -188,7 +189,8 @@ fun KozmosRoutePreviewPanel(
                         modifier = Modifier.padding(KozmosDimensions.primitivesLayoutSpacing300),
                         contentAlignment = Alignment.Center
                     ) {
-                        statusContent()
+                        // 14 on 20, as React's box sets its words.
+                        ProvideTextStyle(MaterialTheme.typography.bodyMedium) { statusContent() }
                     }
                 }
             } else {

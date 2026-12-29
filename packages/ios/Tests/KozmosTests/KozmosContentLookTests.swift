@@ -56,7 +56,9 @@ final class KozmosContentLookTests: XCTestCase {
         let column = CGRect(x: 200, y: 0, width: 4, height: Self.size.height)
         let rule = try XCTUnwrap(open.boundingBox(in: column, where: line), "no rule")
         XCTAssertEqual(rule.height, 1, accuracy: 0.1, "one rule, not one either side of the answer")
-        XCTAssertEqual(rule.minY - answer.maxY, 16, accuracy: 0.7, "the rule is under the answer")
+        // The room a line of 20 has under its letters' own is the answer's too.
+        let room = (20 - UIFont.systemFont(ofSize: 14).lineHeight) / 2
+        XCTAssertEqual(rule.minY - answer.maxY, 16 + room, accuracy: 0.7, "the rule is under the answer")
         XCTAssertNotNil(closed.boundingBox(in: column, where: line), "a closed item keeps its rule")
     }
 

@@ -10,6 +10,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
@@ -20,6 +21,7 @@ import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.button.KozmosButtonVariant
 import com.kozmos.components.combobox.KozmosCombobox
 import com.kozmos.components.combobox.KozmosComboboxLabels
+import com.kozmos.components.fieldwrapper.LocalKozmosFieldLabelWeight
 import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.listbox.KozmosListboxOption
 import com.kozmos.components.listbox.KozmosPickerAction
@@ -74,7 +76,7 @@ fun KozmosRouteLocationField(
                 }
             }
         } else {
-            KozmosCombobox("", { _, option -> if (enabled && allowed && option != null && !option.disabled) onSelect(option) }, query, onQueryChange, suggestions,
+            CompositionLocalProvider(LocalKozmosFieldLabelWeight provides FontWeight.Normal) { KozmosCombobox("", { _, option -> if (enabled && allowed && option != null && !option.disabled) onSelect(option) }, query, onQueryChange, suggestions,
                 controlLabels = KozmosComboboxLabels(clearLabel, openLabel, closeLabel),
                 filterLocally = filterMode == KozmosRouteLocationFilterMode.Local,
                 popupActions = buildList {
@@ -83,7 +85,7 @@ fun KozmosRouteLocationField(
                     if (onChooseMap != null) add(KozmosPickerAction("choose-map", mapLabel, onAction = onChooseMap))
                 },
                 label = label, placeholder = placeholder, enabled = enabled, status = if (status == KozmosRouteLocationStatus.Error) KozmosInputStatus.Error else KozmosInputStatus.Default,
-                helperText = message, emptyText = message ?: emptyText, clearable = false)
+                helperText = message, emptyText = message ?: emptyText, clearable = false) }
             if (query.isNotEmpty()) KozmosButton(onClear, modifier = Modifier.fillMaxWidth(), variant = KozmosButtonVariant.Outline, enabled = enabled) { Text(clearLabel) }
             if (onCancelEdit != null) KozmosButton(onCancelEdit, variant = KozmosButtonVariant.Ghost, enabled = enabled) { Text(cancelEditLabel) }
         }

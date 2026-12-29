@@ -465,28 +465,28 @@ describe("KozmosCombobox, mounted, as React's", () => {
    */
   it.each([
     [
-      "room below: under the field from its start, 4 down",
+      "room below: under the field from its start, 6 down",
       { x: 100, y: 100 },
       { height: 200 },
-      { transform: "translate(100px, 148px)", side: "bottom", align: "start" },
+      { transform: "translate(100px, 150px)", side: "bottom", align: "start" },
     ],
     [
       "at the window's foot: flipped above",
       { x: 100, y: 650 },
       { height: 200 },
-      { transform: "translate(100px, 446px)", side: "top", align: "start" },
+      { transform: "translate(100px, 444px)", side: "top", align: "start" },
     ],
     [
       "at its end: shifted back to 8 from the edge",
       { x: 900, y: 100 },
       { height: 200 },
-      { transform: "translate(776px, 148px)", side: "bottom", align: "start" },
+      { transform: "translate(776px, 150px)", side: "bottom", align: "start" },
     ],
     [
       "taller than either side: stays below, the room left written",
       { x: 100, y: 300 },
       { height: 600 },
-      { side: "bottom", availableHeight: "412px" },
+      { side: "bottom", availableHeight: "410px" },
     ],
   ] as const)(
     "places the popup as React's: %s",

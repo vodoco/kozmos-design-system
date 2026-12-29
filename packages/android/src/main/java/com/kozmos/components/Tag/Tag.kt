@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -21,14 +20,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kozmos.components.KozmosEmotion
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.components.icon.KozmosPointrIcons
+import com.kozmos.tokens.kozmosTextStyle
 
 enum class KozmosTagVariant {
     Default,
@@ -122,19 +120,10 @@ fun KozmosTag(
         Text(
             text = text,
             color = resolvedForeground,
-            fontSize = 12.sp,
             // The web's 16 line (text-xs), and no font padding round it:
             // left to the font, the line came out a third of a point over 16,
             // and the Tag 24.33 tall (decision 239).
-            lineHeight = 16.sp,
-            fontWeight = FontWeight.SemiBold,
-            style = LocalTextStyle.current.copy(
-                platformStyle = PlatformTextStyle(includeFontPadding = false),
-                lineHeightStyle = LineHeightStyle(
-                    alignment = LineHeightStyle.Alignment.Center,
-                    trim = LineHeightStyle.Trim.None
-                )
-            )
+            style = kozmosTextStyle(12.sp, weight = FontWeight.SemiBold)
         )
         if (onRemove != null) {
             // A button TalkBack names in the product's words; it was a

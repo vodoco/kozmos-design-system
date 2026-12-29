@@ -29,6 +29,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.button.KozmosButtonSize
 import com.kozmos.components.button.KozmosButtonVariant
@@ -40,6 +41,7 @@ import com.kozmos.components.surface.LocalKozmosGuidanceForeground
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.contracts.KozmosInstructionPart
+import com.kozmos.tokens.kozmosTextStyle
 import com.kozmos.utils.instructionAnnotatedText
 import com.kozmos.utils.hasSpeechLanguage
 
@@ -177,13 +179,13 @@ private fun EndpointText(label: String, name: String, emphasised: Boolean, modif
         // manoeuvre card, the foreground colour (decision 48).
         Text(
             text = label.uppercase(),
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.bodySmall,
             color = kozmosMutedForeground(),
             modifier = Modifier.widthIn(min = KozmosDimensions.primitivesLayoutSizing500).padding(top = 3.dp)
         )
         Text(
             text = name,
-            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = if (emphasised) FontWeight.SemiBold else FontWeight.Normal),
+            style = kozmosTextStyle(15.sp, weight = if (emphasised) FontWeight.SemiBold else FontWeight.Normal),
             color = LocalKozmosGuidanceForeground.current ?: if (emphasised) KozmosInk.Default else kozmosMutedForeground(),
             modifier = Modifier.widthIn(min = 80.dp).weight(1f).layout { measurable, constraints ->
                 val placeable = measurable.measure(constraints)
@@ -227,7 +229,7 @@ private fun StepRow(step: KozmosItineraryStep, isCurrent: Boolean) {
             .then(if (hasLanguage) Modifier.clearAndSetSemantics {} else Modifier)) {
             Text(
                 text = instruction,
-                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Normal),
+                style = kozmosTextStyle(15.sp, weight = if (isCurrent) FontWeight.SemiBold else FontWeight.Normal),
                 color = colour
             )
             if (metrics.isNotEmpty()) {

@@ -43,7 +43,7 @@ final class KozmosDrawerInlineTests: XCTestCase {
     }
 
     /// Right: 16 from the region's right and top, 420 wide, and as tall as
-    /// its content, which ends 24 above the panel's bottom edge.
+    /// its content, which ends 16 above the panel's bottom edge.
     @MainActor func testARightInlineDrawerFloatsSixteenFromItsEdgesAsTallAsItsContent() async throws {
         let pixels = try await render(stage(), size: region, "gap-198-right")
         let box = try panel(pixels, region)
@@ -51,7 +51,7 @@ final class KozmosDrawerInlineTests: XCTestCase {
         XCTAssertEqual(region.width - box.maxX, 16, accuracy: 1.5, "not 16 from the right: \(box)")
         XCTAssertEqual(box.minY, 16, accuracy: 1.5, "not 16 from the top: \(box)")
         XCTAssertEqual(box.width, 420, accuracy: 2, "not 420 wide: \(box)")
-        XCTAssertEqual(box.maxY - content.maxY, 24, accuracy: 1.5, "not as tall as its content: \(box) \(content)")
+        XCTAssertEqual(box.maxY - content.maxY, 16, accuracy: 1.5, "not as tall as its content: \(box) \(content)")
     }
 
     /// No scrim: the region beside the panel is drawn as it is.
@@ -87,7 +87,9 @@ final class KozmosDrawerInlineTests: XCTestCase {
     @MainActor func testTallContentStopsSixteenAboveTheRegionsBottom() async throws {
         let box = try panel(try await render(stage(contentHeight: 2000), size: region, "gap-198-tall"), region)
         XCTAssertEqual(box.minY, 16, accuracy: 1.5, "not 16 from the top: \(box)")
-        XCTAssertEqual(region.height - box.maxY, 16, accuracy: 1.5, "not 16 from the bottom: \(box)")
+        // Its white ends inside its 1 edge, and 1 more up where the content
+        // fills all but the 16 beside it, which the corner's curve crosses.
+        XCTAssertEqual(region.height - box.maxY, 16 + 2, accuracy: 1, "not 16 from the bottom: \(box)")
     }
 
     /// A panel, named by its title, its close still there; not a modal.

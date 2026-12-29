@@ -46,8 +46,9 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.isSpecified
+import androidx.compose.ui.unit.sp
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.KozmosSurfaceStyle
 import com.kozmos.components.surface.LocalKozmosGuidanceForeground
@@ -56,6 +57,8 @@ import com.kozmos.components.surface.kozmosShadow
 import com.kozmos.tokens.KozmosShadowRole
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosDimensions
+import com.kozmos.tokens.kozmosTextStyle
+import com.kozmos.tokens.kozmosTightLine
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -112,16 +115,16 @@ enum class KozmosCardHeaderTone {
 }
 
 /**
- * How large a card's title is drawn (GAP-035, decision 132; the owner's ruling
- * of 9 Nov): [Lg] is the title as it always was and the default, [Md] a
- * compact card's or a dashboard section card's (React's 18), and [Sm] the
- * subtle strip's (React's 14). Each is Material's own title style:
- * `titleLarge`, `titleMedium` and `titleSmall`.
+ * How large a card's title is drawn (GAP-035), as React's `size` and iPhone's
+ * (decision 300; decision 132 took Material's nearest title styles): [Lg],
+ * the default, is 24, [Md], a compact card's or a dashboard section card's,
+ * 18, and [Sm], the subtle strip's, 14. In sp, so each grows with the
+ * reader's font size.
  */
-enum class KozmosCardTitleSize {
-    Lg,
-    Md,
-    Sm
+enum class KozmosCardTitleSize(internal val text: TextUnit) {
+    Lg(24.sp),
+    Md(18.sp),
+    Sm(14.sp)
 }
 
 private val LocalKozmosCardHeaderTone = compositionLocalOf { KozmosCardHeaderTone.Default }
@@ -478,12 +481,8 @@ fun KozmosCardHeader(
     when (tone) {
         KozmosCardHeaderTone.Default -> {
             // With no KozmosCardTitle, the line is an Lg title's, as React's
-            // 24px box is its 24px title's: titleLarge's line height, which
-            // grows with the font scale.
-            val titleLine = with(LocalDensity.current) {
-                MaterialTheme.typography.titleLarge.lineHeight
-                    .takeIf { it.isSpecified }?.toDp() ?: KozmosDimensions.primitivesLayoutSpacing300
-            }
+            // 24px box is its 24px title's; it grows with the font scale.
+            val titleLine = with(LocalDensity.current) { KozmosCardTitleSize.Lg.text.toDp() }
             Row(
                 modifier = modifier.padding(padding),
                 horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing200)
@@ -569,11 +568,9 @@ fun KozmosCardTitle(
     } else {
         KozmosCardTitleSize.Lg
     }
-    val style = when (drawn) {
-        KozmosCardTitleSize.Lg -> MaterialTheme.typography.titleLarge
-        KozmosCardTitleSize.Md -> MaterialTheme.typography.titleMedium
-        KozmosCardTitleSize.Sm -> MaterialTheme.typography.titleSmall
-    }
+    // As tall as it is large, the web's `leading-none` (decision 300, which
+    // turned round decision 132's nearest Material steps).
+    val style = kozmosTextStyle(drawn.text, line = drawn.text)
     Text(
         text = title,
         style = style,
@@ -586,11 +583,12 @@ fun KozmosCardTitle(
             // it, as React centres them on its 24, 18 and 14 lines.
             .layout { measurable, constraints ->
                 val placeable = measurable.measure(constraints)
-                val line = if (style.lineHeight.isSpecified) style.lineHeight.roundToPx() else placeable.height
+                val line = drawn.text.roundToPx()
                 layout(placeable.width, placeable.height, mapOf(KozmosCardTitleLine to line / 2)) {
                     placeable.place(0, 0)
                 }
             }
+            .kozmosTightLine(drawn.text)
     )
 }
 

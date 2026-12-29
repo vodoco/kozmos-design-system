@@ -92,13 +92,13 @@ class KozmosDialogFullAndMediaTest {
         assertEquals("as tall as the media", 120f * d, media.frame.height, 1f)
         // The button TalkBack reads, its icon's name merged into it.
         val close = read.tree.merged.first { it.description == "Close dialog" }
-        // Its 48 surface 24 in from the end and the top; the 44 target centred in it.
-        assertEquals("the close 24 in from the end edge", panel.right - 48f * d, close.frame.center.x, 1.5f)
-        assertEquals("and 24 under the top edge, over the media", panel.top + 48f * d, close.frame.center.y, 1.5f)
+        // Its 44 square 8 in from the end and the top, inside the dialog's line of 1 (decision 313).
+        assertEquals("the close 8 in from the end edge", panel.right - 31f * d, close.frame.center.x, 1.5f)
+        assertEquals("and 8 under the top edge, over the media", panel.top + 31f * d, close.frame.center.y, 1.5f)
         assertTrue("its target is 44 at least, read ${close.frame.width / d}", close.frame.width >= 44f * d - 1f)
         assertTrue("one close", read.tree.merged.count { it.description == "Close dialog" } == 1)
         val title = read.tree.unmerged.first { it.texts.contains("Interested in Analytics?") }
-        assertEquals("the title 16 under the media", media.frame.bottom + 16f * d, title.frame.top, 1.5f)
+        assertEquals("the title 24 under the media, with its own 2", media.frame.bottom + 26f * d, title.frame.top, 1.5f)
     }
 
     @Test fun mediaInsideThePaddingIsDecorativeUnlessNamed() {
@@ -114,7 +114,7 @@ class KozmosDialogFullAndMediaTest {
             read.tree.merged.any { it.texts.contains("Illustration") }
         )
         val title = read.tree.unmerged.first { it.texts.contains("Interested in Analytics?") }
-        assertEquals("the title keeps the 24 of padding", panel.left + 24f * d, title.frame.left, 1.5f)
-        assertEquals("under the 80 of media and 16, inside the 24", panel.top + (24f + 80f + 16f) * d, title.frame.top, 1.5f)
+        assertEquals("the title keeps the line's 1 and the 16 of padding", panel.left + 17f * d, title.frame.left, 1.5f)
+        assertEquals("under the 80 of media, 24 and its own 2, inside the 17", panel.top + (17f + 80f + 24f + 2f) * d, title.frame.top, 1.5f)
     }
 }

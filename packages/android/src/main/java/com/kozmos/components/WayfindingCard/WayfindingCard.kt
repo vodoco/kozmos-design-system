@@ -2,7 +2,11 @@ package com.kozmos.components.wayfindingcard
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.draw.clip
+import com.kozmos.components.surface.KozmosCorner
 import com.kozmos.components.surface.KozmosInk
+import com.kozmos.components.surface.kozmosCornerEnd
+import com.kozmos.components.surface.kozmosCornerTitle
+import com.kozmos.components.surface.kozmosInsideEdge
 import com.kozmos.components.surface.kozmosShadow
 import com.kozmos.tokens.KozmosDimensions
 
@@ -67,9 +71,8 @@ fun KozmosWayfindingCard(
     closeLabel: String = "Close navigation",
     content: @Composable () -> Unit
 ) {
-    // The container radius, 20, as React's Card and SwiftUI's card: given no
-    // shape, Material's Card took its medium shape, 12.
-    val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusContainer)
+    // The panel's corner, 24, as React's: its close stands in it (decision 313).
+    val shape = RoundedCornerShape(KozmosCorner.Radius)
     Card(
         modifier = modifier.fillMaxWidth().kozmosShadow(KozmosShadowRole.Floating, shape),
         shape = shape,
@@ -77,18 +80,21 @@ fun KozmosWayfindingCard(
         border = BorderStroke(1.dp, KozmosThemeTokens.semanticsBorderSubtle),
         colors = CardDefaults.cardColors(containerColor = KozmosThemeTokens.primitivesColorsBackground0)
     ) {
-        Column(modifier = Modifier.padding(KozmosDimensions.primitivesLayoutSpacing200)) {
+        Column(modifier = Modifier.kozmosInsideEdge().padding(KozmosCorner.Pad)) {
             Row(
-                verticalAlignment = Alignment.CenterVertically
+                horizontalArrangement = Arrangement.spacedBy(KozmosCorner.Before),
+                verticalAlignment = Alignment.Top
             ) {
+                val titleStyle = MaterialTheme.typography.labelLarge
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = titleStyle,
                     color = KozmosInk.Default,
-                    modifier = Modifier.weight(1f)
+                    // With no close the title starts 16 down, as React's.
+                    modifier = Modifier.weight(1f).then(if (onClose != null) Modifier.kozmosCornerTitle(titleStyle) else Modifier)
                 )
                 if (onClose != null) {
-                    IconButton(onClick = onClose) {
+                    IconButton(onClick = onClose, modifier = Modifier.kozmosCornerEnd()) {
                         // Pointr's x-close at 16, as the web's (decision 253).
                         Icon(KozmosPointrIcons.XClose, contentDescription = closeLabel, modifier = Modifier.size(16.dp))
                     }

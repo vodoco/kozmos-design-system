@@ -3,32 +3,49 @@ import SwiftUI
 /// Which step of the type ramp a piece of text sits on.
 ///
 /// Mirrors `KozmosTypography`, so a caller picks a named step rather than
-/// reaching past the component for `.font(...)`.
+/// reaching past the component for `.font(...)`. Each is the web's size on the
+/// web's line at the default text size, and grows with the reader's.
 public enum KozmosTextStyle: String, CaseIterable, Sendable {
     /// The one display size, 48pt bold (decision 203), for a
     /// marketing-style headline such as a sign-in hero; above every heading
     /// level. `KozmosText` grows it with Dynamic Type as Heading 1 grows.
     case display
+    /// 24 on 32.
     case title2
+    /// 20 on 28.
     case title3
+    /// 16 on 24, semibold.
     case headline
+    /// 16 on 24.
     case body
+    /// 14 on 20.
     case subheadline
+    /// 13 on 17.5.
     case footnote
+    /// 12 on 16.
     case caption
+    /// 11 on 14.
     case caption2
 
-    var font: Font {
+    /// The step it draws, and its weight unless the caller gives one.
+    var step: KozmosTextStep {
         switch self {
-        case .display: return KozmosTypography.display
-        case .title2: return KozmosTypography.title2
-        case .title3: return KozmosTypography.title3
-        case .headline: return KozmosTypography.headline
-        case .body: return KozmosTypography.body
-        case .subheadline: return KozmosTypography.subheadline
-        case .footnote: return KozmosTypography.footnote
-        case .caption: return KozmosTypography.caption
-        case .caption2: return KozmosTypography.caption2
+        case .display: return .display
+        case .title2: return .heading3
+        case .title3: return .title
+        case .headline, .body: return .body
+        case .subheadline: return .small
+        case .footnote: return .footnote
+        case .caption: return .caption
+        case .caption2: return .tiny
+        }
+    }
+
+    var weight: Font.Weight {
+        switch self {
+        case .display: return .bold
+        case .headline: return .semibold
+        default: return .regular
         }
     }
 }
@@ -89,9 +106,6 @@ public struct KozmosText: View {
     let tone: KozmosTextTone
     let weight: Font.Weight?
     let lineLimit: Int?
-    /// The display size at the reader's text size: 48pt at the default, along
-    /// the large title's curve, as Heading 1's 36 grows.
-    @ScaledMetric(relativeTo: .largeTitle) private var displaySize = KozmosTypography.displaySize
 
     public init(
         _ text: String,
@@ -109,11 +123,7 @@ public struct KozmosText: View {
 
     @ViewBuilder
     public var body: some View {
-        // The display size is drawn at the reader's text size, bold unless a
-        // weight is given; every other style as before.
-        let drawn = style == .display
-            ? Text(text).font(.system(size: displaySize, weight: weight ?? .bold))
-            : Text(text).font(style.font).fontWeight(weight)
+        let drawn = Text(text).kozmosFont(style.step, weight: weight ?? style.weight)
         if tone == .muted {
             // Muted words read the surface they sit on, as the parts' muted
             // lines do: on glass the foreground colour, so they read at 4.5:1
