@@ -93,7 +93,7 @@ public struct KozmosDialog<Content: View>: View {
     ///   - label: Its name, read as an image. Left out, the media is
     ///     decorative and VoiceOver skips it.
     ///   - bleeds: True reaches the dialog's edges and top corners, past its
-    ///     24 of padding; false keeps it inside the padding. The close button
+    ///     16 of padding; false keeps it inside the padding. The close button
     ///     stays in the dialog's top corner, on its own surface, over the
     ///     media.
     public func media<Media: View>(
@@ -137,24 +137,27 @@ public struct KozmosDialog<Content: View>: View {
 
     private var dialogSurface: some View {
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing300) {
-            VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing200) {
+            // The words under the media are 26 below it, as the web's.
+            VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing300) {
             if let media {
                 mediaView(media)
             }
-            HStack(alignment: .top, spacing: KozmosDimensions.primitivesLayoutSpacing200) {
+            HStack(alignment: .top, spacing: KozmosCorner.spacing) {
                 VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing100) {
                     if let title {
-                        // 10 over the words and 36 at least, as the web's:
+                        // Level with the close, and 28 at least, as the web's:
                         // a description under one line starts where the
-                        // close's target ends, 68 from the dialog's top, and
+                        // close's target ends, 52 from the dialog's top, and
                         // with no close the words stay where they are.
                         Text(title)
                             .kozmosFont(.overlayTitle, weight: .semibold)
                             .foregroundColor(KozmosInk.default)
-                            // Whole: in a least height a text is cut to it.
+                            .kozmosCornerTitle(.overlayTitle)
+                            .frame(minHeight: Self.titleHeight, alignment: .top)
+                            // Whole, and never offered as less: with a least
+                            // height alone a text is cut to it, and the words
+                            // under it are cut to what it was thought to take.
                             .fixedSize(horizontal: false, vertical: true)
-                            .padding(.top, Self.titleTop)
-                            .frame(minHeight: 36, alignment: .top)
                     }
 
                     if let description {
@@ -167,8 +170,7 @@ public struct KozmosDialog<Content: View>: View {
 
                 if showsCloseButton && media == nil {
                     closeButton
-                        .kozmosOnFirstLine(of: title == nil ? nil : .overlayTitle)
-                        .padding(.top, title == nil ? 0 : Self.titleTop)
+                        .kozmosCornerButton(beside: title == nil ? nil : .overlayTitle)
                 }
             }
             }
@@ -205,33 +207,36 @@ public struct KozmosDialog<Content: View>: View {
                 }
             }
         }
-        .padding(KozmosDimensions.primitivesLayoutSpacing300)
+        .padding(KozmosCorner.padding)
         .frame(
             maxWidth: size == .full ? .infinity : 512,
             maxHeight: size == .full ? .infinity : nil,
             alignment: .topLeading
         )
         .background(KozmosColors.semanticsSurface0)
-        .cornerRadius(KozmosDimensions.semanticsRadiusContainer)
+        .cornerRadius(KozmosCorner.card)
         .overlay(
-            RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusContainer)
+            RoundedRectangle(cornerRadius: KozmosCorner.card)
                 .strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1)
         )
         .overlay(alignment: .topTrailing) {
-            // Over media the close keeps the dialog's top corner, 24 in, on
-            // the dialog's surface so it reads over any picture; borderless,
-            // as everywhere (decision 245).
+            // Over media the close keeps the dialog's top corner, on the
+            // dialog's surface so it reads over any picture; borderless, as
+            // everywhere (decision 245).
             if showsCloseButton && media != nil {
                 closeButton
-                    .background(Circle().fill(KozmosColors.semanticsSurface0))
-                    .padding(KozmosDimensions.primitivesLayoutSpacing300)
+                    .background(RoundedRectangle(cornerRadius: KozmosCorner.button).fill(KozmosColors.semanticsSurface0))
+                    .padding(KozmosCorner.edge + KozmosCorner.gap)
             }
         }
         .kozmosElevation(KozmosShadows.semanticsElevationOverlay)
     }
 
-    /// The room over the title's words, as the web's.
-    private static var titleTop: CGFloat { 10 }
+    /// The least a title takes, so what is 8 under one line of it is under the
+    /// close's target too.
+    private static var titleHeight: CGFloat {
+        KozmosCorner.gap + KozmosCorner.target - KozmosCorner.inset - KozmosDimensions.primitivesLayoutSpacing100
+    }
 
     /// Drawer's close (decision 245, GAP-360): borderless, its glyph muted
     /// grey, Figma's 16 `x-close` in a 44 target (decisions 251 and 253),
@@ -252,8 +257,8 @@ public struct KozmosDialog<Content: View>: View {
     private func mediaView(_ media: AnyView) -> some View {
         let placed = media
             .frame(maxWidth: .infinity)
-            .padding(.horizontal, mediaBleeds ? -KozmosDimensions.primitivesLayoutSpacing300 : 0)
-            .padding(.top, mediaBleeds ? -KozmosDimensions.primitivesLayoutSpacing300 : 0)
+            .padding(.horizontal, mediaBleeds ? -KozmosCorner.padding : 0)
+            .padding(.top, mediaBleeds ? -KozmosCorner.padding : 0)
         if let mediaLabel {
             placed
                 .accessibilityElement(children: .ignore)
