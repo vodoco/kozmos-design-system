@@ -63,9 +63,9 @@ final class KozmosDialogFullAndMediaTests: XCTestCase {
         // The top corners are the dialog's: its very corner is not red.
         XCTAssertFalse(isRed(drawn.pixel(at: CGPoint(x: red.minX + 0.5, y: red.minY + 0.5))), "the top start corner is rounded")
         XCTAssertFalse(isRed(drawn.pixel(at: CGPoint(x: red.maxX - 0.5, y: red.minY + 0.5))), "the top end corner is rounded")
-        // The close: in the corner, 24 in, on its own surface over the media,
+        // The close: in the corner, 8 in, on its own surface over the media,
         // so the media does not show where it is; and only there.
-        let close = CGPoint(x: red.maxX - 24 - 22, y: red.minY + 24 + 22)
+        let close = CGPoint(x: red.maxX - 8 - 22, y: red.minY + 8 + 22)
         for dx in [-12.0, 0, 12] {
             let p = drawn.pixel(at: CGPoint(x: close.x + dx, y: close.y))
             XCTAssertFalse(isRed(p), "the close covers the media at \(close.x + dx), \(close.y): \(p)")
@@ -73,16 +73,16 @@ final class KozmosDialogFullAndMediaTests: XCTestCase {
         XCTAssertTrue(isRed(drawn.pixel(at: CGPoint(x: close.x - 40, y: close.y))), "the media shows beside the close")
     }
 
-    @MainActor func testMediaInsideThePaddingKeepsTheDialogsTwentyFour() throws {
+    @MainActor func testMediaInsideThePaddingKeepsTheDialogsSixteen() throws {
         let drawn = try draw(
             KozmosDialog(isPresented: .constant(true), title: "Interested in Analytics?")
                 .media { Color(red: 1, green: 0, blue: 0).frame(height: 80) }
         )
         let dialog = try surface(drawn)
         let red = try XCTUnwrap(drawn.boundingBox { r, g, b, a in self.isRed((r, g, b, a)) }, "no media drawn")
-        XCTAssertEqual(red.minX, dialog.minX + 24, accuracy: 1.5, "24 inside the start edge: \(red) in \(dialog)")
-        XCTAssertEqual(red.maxX, dialog.maxX - 24, accuracy: 1.5, "24 inside the end edge: \(red) in \(dialog)")
-        XCTAssertEqual(red.minY, dialog.minY + 24, accuracy: 1.5, "24 under the top edge: \(red) in \(dialog)")
+        XCTAssertEqual(red.minX, dialog.minX + 16, accuracy: 1.5, "16 inside the start edge: \(red) in \(dialog)")
+        XCTAssertEqual(red.maxX, dialog.maxX - 16, accuracy: 1.5, "16 inside the end edge: \(red) in \(dialog)")
+        XCTAssertEqual(red.minY, dialog.minY + 16, accuracy: 1.5, "16 under the top edge: \(red) in \(dialog)")
     }
 
     /// Unnamed media is hidden from VoiceOver; named, it is one image.

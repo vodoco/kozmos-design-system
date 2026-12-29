@@ -222,11 +222,11 @@ final class KozmosPlacesLookTests: XCTestCase {
         let green = try near(KozmosColors.componentsPrimaryButtonsSuccessButtonBackgroundIdle)
         let wide = try await draw(card), tight = try await draw(card, width: 240)
         let guide = try XCTUnwrap(wide.boundingBox(in: CGRect(x: 0, y: 0, width: 370, height: 300), where: green), "no button")
-        XCTAssertEqual(guide.maxX, 370 - 24, accuracy: 0.7, "the row is filled")
+        XCTAssertEqual(guide.maxX, 370 - 17, accuracy: 0.7, "the row is filled")
         XCTAssertLessThan(guide.width, 150, "half the row, whatever its words are")
         XCTAssertEqual(height(card), height(KozmosSaveLocationCard(isSaved: true, onSaveToggle: {})), accuracy: 0.5, "a button of two lines")
         let narrow = try XCTUnwrap(tight.boundingBox(in: CGRect(x: 0, y: 0, width: 240, height: 300), where: green), "no button")
-        XCTAssertEqual(narrow.width, 240 - 48, accuracy: 0.7, "stacked, full width")
+        XCTAssertEqual(narrow.width, 240 - 34, accuracy: 0.7, "stacked, full width")
         XCTAssertEqual(narrow.height, 44, accuracy: 0.7)
     }
 }

@@ -2,24 +2,26 @@ import SwiftUI
 import XCTest
 @testable import Kozmos
 
-/// Decision 156: containers are 20 everywhere. Alert and Drawer took the
-/// control's 16; they take the container's 20, as React's rounded-container
-/// draws them, and as Card already did.
+/// Decision 156: containers are 20 everywhere. Alert took the control's 16; it
+/// takes the container's 20, as React's rounded-container draws it, and as
+/// Card already did. A Drawer has a button in its corner, so it takes the
+/// panel's 24, which that button follows (decision 313).
 ///
 /// A corner is read by how far in its curve is 2 below the top, against the
 /// straight side further down. The edge is a 1 stroke centred on the shape's
 /// outline, so its outer edge is a circle of r + 0.5 and its inner one r −
-/// 0.5: 2 down, the outer edge is 10.69 in for 20 and 7.77 for 16, and the
-/// inner one 12.0 for 20 and 8.85 for 16.
+/// 0.5: 2 down, the outer edge is 10.69 in for 20 and 7.77 for 16. A drawer's
+/// stroke is inside its outline, and its fill 16.3 in for 24 and 12.9 for 20.
 final class KozmosContainerCornerTests: XCTestCase {
     /// How far in, 2 below the top, the stroke's outer edge is from the side's.
     private func outer(_ r: CGFloat, at y: CGFloat = 2) -> CGFloat {
         r - ((r + 0.5) * (r + 0.5) - (r - y) * (r - y)).squareRoot() + 0.5
     }
 
-    /// The same for the stroke's inner edge, where the fill shows.
+    /// How far in a drawer's fill shows, from where it shows at the side: its
+    /// edge is a 1 stroke inside the outline, a circle of r - 1.
     private func inner(_ r: CGFloat, at y: CGFloat = 2) -> CGFloat {
-        r - ((r - 0.5) * (r - 0.5) - (r - y) * (r - y)).squareRoot() - 0.5
+        r - ((r - 1) * (r - 1) - (r - y) * (r - y)).squareRoot() - 1
     }
 
     /// Where the first pixel that matches is, along a row from `x`, in points.
@@ -48,7 +50,7 @@ final class KozmosContainerCornerTests: XCTestCase {
         XCTAssertEqual(top - side, outer(20), accuracy: 1, "a 16 corner is \(outer(16)) in")
     }
 
-    @MainActor func testADrawersCornerIsTheContainers() throws {
+    @MainActor func testADrawersCornerIsThePanels() throws {
         let surface = try DrawnPixels.resolved(KozmosColors.semanticsSurface0, in: .light)
         let drawer = KozmosDrawer(isPresented: .constant(true), side: .right, showsCloseButton: false) {
             Color.clear.frame(width: 10, height: 10)
@@ -60,6 +62,6 @@ final class KozmosContainerCornerTests: XCTestCase {
         let isSurface = DrawnPixels.matches(surface, tolerance: 10)
         let top = try XCTUnwrap(edge(drawn, row: 2, from: 150, step: 0.25, where: isSurface), "no surface on the second row")
         let side = try XCTUnwrap(edge(drawn, row: 200, from: 150, step: 0.25, where: isSurface), "no surface")
-        XCTAssertEqual(top - side, inner(20), accuracy: 1, "a 16 corner is \(inner(16)) in")
+        XCTAssertEqual(top - side, inner(24), accuracy: 1, "a 20 corner is \(inner(20)) in")
     }
 }

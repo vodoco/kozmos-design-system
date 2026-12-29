@@ -26,14 +26,14 @@ final class KozmosDialogCloseTests: XCTestCase {
         return try XCTUnwrap(drawn.boundingBox(where: DrawnPixels.matches(fill)), "no surface drawn")
     }
 
-    /// The close's 44 target, 24 inside the surface's top and end edges,
-    /// no lower than the 24 of padding over the dialog's bottom edge.
+    /// The close's 44 target, 8 inside the surface's top and end edges
+    /// (decision 313), no lower than the 16 of padding over the bottom one.
     private func closeRegion(in dialog: CGRect) -> CGRect {
         CGRect(
-            x: dialog.maxX - 24 - 44,
-            y: dialog.minY + 24,
+            x: dialog.maxX - 8 - 44,
+            y: dialog.minY + 8,
             width: 44,
-            height: max(0, min(44, dialog.height - 48))
+            height: max(0, min(44, dialog.height - 24))
         )
     }
 
@@ -58,33 +58,27 @@ final class KozmosDialogCloseTests: XCTestCase {
         )
         let dialog = try surface(drawn)
         let fill = try DrawnPixels.resolved(KozmosColors.semanticsSurface0, in: .light)
-        // The close is inscribed in the media's top end corner, both 24 in:
-        // the media is round it toward the start and the bottom. The circle
-        // is what is not media there.
-        let region = closeRegion(in: dialog)
-        let around = CGRect(x: region.minX - 6, y: region.minY, width: region.width + 6, height: region.height + 6)
-        let circle = try XCTUnwrap(
-            drawn.boundingBox(in: around) { r, g, b, a in !(a > 240 && r > 220 && g < 40 && b < 40) },
-            "no close drawn over the media"
-        )
-        XCTAssertEqual(circle.width, 44, accuracy: 1.5, "the close is a 44 circle: \(circle)")
-        XCTAssertEqual(circle.height, 44, accuracy: 1.5, "the close is a 44 circle: \(circle)")
-        let centre = CGPoint(x: circle.midX, y: circle.midY)
-        let radius = circle.width / 2
-        // Four directions toward the start and the bottom, clear of the glyph:
-        // 1.25 inside the circle reads the surface, where a 1 edge would read
-        // Border/Subtle, and 1.5 outside it the media.
-        for step in [3.0, 5, 7, 9] {
-            let angle = step * .pi / 8
-            func at(_ r: Double) -> CGPoint {
-                CGPoint(x: centre.x + r * cos(angle), y: centre.y + r * sin(angle))
+        // The close is in the dialog's corner and the media 16 in, so it lies
+        // half over the media's top end corner, on the surface there: a 44
+        // square of 16 corners, read where the media is round it, toward the
+        // start and the bottom.
+        let close = closeRegion(in: dialog)
+        func at(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: close.minX + x, y: close.minY + y) }
+        // Its start side, its foot and the corner between them, where a 16
+        // corner's curve is 4.7 in along the diagonal: 1.25 inside reads the
+        // surface, where a 1 edge would read Border/Subtle, and 1.5 outside
+        // the media.
+        let curve = 16 * (1 - 0.5.squareRoot())
+        for (inside, outside) in [
+            (at(1.25, 22), at(-1.5, 22)), (at(20, 44 - 1.25), at(20, 44 + 1.5)),
+            (at(curve + 1.25, 44 - curve - 1.25), at(curve - 1.5, 44 - curve + 1.5)),
+        ] {
+            let on = drawn.pixel(at: inside)
+            for (read, token) in [(on.r, fill.r), (on.g, fill.g), (on.b, fill.b)] {
+                XCTAssertEqual(Int(read), Int(token), accuracy: 8, "just inside the close at \(inside) reads the surface, no edge: \(on)")
             }
-            let inside = drawn.pixel(at: at(radius - 1.25))
-            for (read, token) in [(inside.r, fill.r), (inside.g, fill.g), (inside.b, fill.b)] {
-                XCTAssertEqual(Int(read), Int(token), accuracy: 8, "just inside the close's circle at \(at(radius - 1.25)) reads the surface, no edge: \(inside)")
-            }
-            let outside = drawn.pixel(at: at(radius + 1.5))
-            XCTAssertTrue(outside.r > 220 && outside.g < 40 && outside.b < 40, "the media shows just outside the close at \(at(radius + 1.5)): \(outside)")
+            let off = drawn.pixel(at: outside)
+            XCTAssertTrue(off.r > 220 && off.g < 40 && off.b < 40, "the media shows just outside the close at \(outside): \(off)")
         }
     }
 

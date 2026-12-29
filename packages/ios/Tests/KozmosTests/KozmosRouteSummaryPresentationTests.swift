@@ -45,8 +45,12 @@ final class KozmosRouteSummaryPresentationTests: XCTestCase {
         let standalone = try DrawnPixels.draw(summary(.standalone))
         let hosted = try DrawnPixels.draw(summary(.hosted))
         assertAlike(automatic, standalone, "standing alone the summary is not standalone")
-        // The card's 16 of padding on each side, and its fill at its edge.
-        XCTAssertEqual(standalone.size.height - hosted.size.height, 2 * KozmosDimensions.primitivesLayoutSpacing200, accuracy: 0.5)
+        // The card's 16 of padding on each side, inside its 1 edge, and its
+        // fill at that edge. Its End is in its corner, 8 out of the 16, and
+        // its title 1.5 down to be level with it (decision 313): the row is
+        // the title's line and not End's 44.
+        let row = (hosted: CGFloat(44), standalone: max(44 - 8, 1.5 + 25))
+        XCTAssertEqual(standalone.size.height - hosted.size.height, 2 * 17 - (row.hosted - row.standalone), accuracy: 0.5)
         XCTAssertTrue(standalone.isDrawn(at: CGPoint(x: 160, y: 4)), "the standalone card paints no fill")
         XCTAssertFalse(hosted.isDrawn(at: CGPoint(x: 160, y: 1)), "the hosted summary paints a fill")
     }
