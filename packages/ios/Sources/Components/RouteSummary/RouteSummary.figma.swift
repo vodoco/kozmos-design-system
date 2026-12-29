@@ -20,12 +20,17 @@ struct KozmosRouteSummaryConnect: FigmaConnect {
     )
     var state: KozmosRouteSummaryState = .preview
 
+    // Off by default: the estimate has no End until the handler is passed
+    // (decision 314).
+    @FigmaBoolean("End Route")
+    var endsRoute: Bool = false
+
     var body: some View {
         KozmosRouteSummary(
             etaText: self.etaText,
             distanceText: self.distanceText,
             state: self.state,
-            onEndRoute: {},
+            onEndRoute: self.endsRoute ? {} : nil,
             onStartNavigation: {}
         ) {
             KozmosIcon("walking", size: .lg)

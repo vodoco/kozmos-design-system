@@ -17,15 +17,21 @@ figma.connect(RouteSummary, routeSummaryUrl, {
     state: figma.enum("State", { Preview: "preview", Active: "active" }),
     etaText: figma.string("ETA Text"),
     distanceText: figma.string("Distance Text"),
+    // Off by default: the estimate has no End until the handler is passed
+    // (decision 314).
+    onEndRoute: figma.boolean("End Route", {
+      true: () => endRoute(),
+      false: undefined,
+    }),
   },
-  example: ({ state, etaText, distanceText }) => (
+  example: ({ state, etaText, distanceText, onEndRoute }) => (
     <RouteSummary
       state={state}
       etaText={etaText}
       distanceText={distanceText}
       transportModeIcon={transportModeIcon}
       onStartNavigation={() => startNavigation()}
-      onEndRoute={() => endRoute()}
+      onEndRoute={onEndRoute}
     />
   ),
 });

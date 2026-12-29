@@ -20,12 +20,17 @@ class KozmosRouteSummaryConnect {
         "Active" to KozmosRouteSummaryState.Active
     )
 
+    // Off by default: the estimate has no End until the handler is passed
+    // (decision 314).
+    @FigmaProperty(FigmaType.Boolean, "End Route")
+    val endsRoute: Boolean = false
+
     @Composable
     fun ComponentExample() {
         KozmosRouteSummary(
             etaText = etaText,
             distanceText = distanceText,
-            onEndRoute = {},
+            onEndRoute = if (endsRoute) ({}) else null,
             state = state,
             onStartNavigation = {}
         )
