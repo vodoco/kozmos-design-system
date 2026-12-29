@@ -127,7 +127,7 @@ const DirectionStep = React.forwardRef<HTMLDivElement, DirectionStepProps>(
               <InstructionText instruction={instruction} />
             </p>
             {(distance || duration) && (
-              <p className="text-sm text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 {[distance, duration].filter(Boolean).join(" • ")}
               </p>
             )}

@@ -10,7 +10,7 @@ declare const transportModeIcon: RouteSummaryEstimateProps["transportModeIcon"];
 declare const startNavigation: NonNullable<
   RouteSummaryEstimateProps["onStartNavigation"]
 >;
-declare const endRoute: RouteSummaryEstimateProps["onEndRoute"];
+declare const endRoute: NonNullable<RouteSummaryEstimateProps["onEndRoute"]>;
 
 figma.connect(RouteSummary, routeSummaryUrl, {
   props: {

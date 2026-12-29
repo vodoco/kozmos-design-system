@@ -19,11 +19,11 @@ export const ACCORDION_ITEM_CLASS = "border-b";
 export const accordionHeaderClass = (boxed: boolean) =>
   boxed ? "kozmos-reset" : "flex";
 
-/** The trigger, before the app's class. */
+/** The trigger, its words from the start, before the app's class. */
 export const accordionTriggerClass = (boxed: boolean) =>
   boxed
     ? "kozmos-reset kozmos-accordion-trigger"
-    : "flex flex-1 items-center justify-between py-4 font-medium transition-all hover:underline [&[aria-expanded=true]>svg]:rotate-180";
+    : "flex flex-1 items-center justify-between py-4 text-start font-medium transition-all hover:underline [&[aria-expanded=true]>svg]:rotate-180";
 
 /** The boxed trigger's two lines: its small label over the title. */
 export const ACCORDION_TEXT_CLASS = "kozmos-accordion-text";

@@ -39,7 +39,7 @@ export const CHECKBOX_MARK_CLASS = "h-4 w-4";
 
 /** The label alone, with no description under it. */
 export const CHECKBOX_LABEL_CLASS =
-  "text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-50";
+  "text-sm font-medium peer-disabled:cursor-not-allowed peer-disabled:opacity-50";
 
 /**
  * The label in error, with or without a description: the danger text role,

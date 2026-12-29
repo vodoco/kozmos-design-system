@@ -234,7 +234,14 @@ const POIDetailPanel = React.forwardRef<HTMLElement, POIDetailPanelProps>(
                 {poi.name}
               </Heading>
             </div>
-            <div className="kozmos-poi-header-actions">
+            {/* On a card of its own they are in its corner (decision 313);
+                in a sheet the corner is the sheet's. */}
+            <div
+              className={cn(
+                "kozmos-poi-header-actions",
+                presentation !== "sheet" && "kozmos-corner-end",
+              )}
+            >
               {poi.actions.filter(isToggle).map((action) => {
                 const Icon = actionIcons[action];
                 const state = actionStates[action];

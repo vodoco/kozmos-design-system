@@ -2,7 +2,7 @@
    no action disappears at a viewport breakpoint and no stateful slot is cloned. */
 @kozmos-owned {
   .kozmos-navbar {
-    @apply sticky top-0 z-50 w-full border-b bg-background px-4 shadow-raised;
+    @apply sticky top-0 z-50 w-full border-b bg-background px-4;
     display: flex;
     flex-wrap: wrap;
     align-items: center;

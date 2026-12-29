@@ -96,7 +96,7 @@ keep the table's four columns and its statuses as they are.
 | GAP-54 | No light: glow, gradient, blur or ambient motion                 | Core                   | composed     |
 | GAP-55 | A `Listbox`'s column is as wide as its widest option             | Core                   | fixed        |
 | GAP-56 | `Button` puts no space between an icon and its label             | Core                   | fixed        |
-| GAP-57 | A `Button`'s label cannot wrap                                   | Core                   | composed     |
+| GAP-57 | A `Button`'s label cannot wrap                                   | Core                   | fixed        |
 | GAP-58 | `Toast` draws no background of its own                           | Core                   | fixed        |
 | GAP-59 | `DynamicIsland` is its own dark theme, so a dark page hides it   | Platform / form factor | open         |
 | GAP-60 | `DynamicIsland` keeps no room for the camera it wraps            | Platform / form factor | open         |
@@ -1277,10 +1277,11 @@ Text"])`) and the Get started page shows — touches it.
   inside a 288px button and scrolled a phone sideways. The icon set has since
   lost its taxonomy names — 56 icons, the longest 21 characters — so that page
   no longer shows the defect, which is itself unchanged.
-- **Now:** composed on the icons page: the name takes `site-icon-name`
-  (`white-space: normal; overflow-wrap: anywhere`), properties `Text` does
-  not set. `anywhere` also lets the box shrink below its longest word, so the
-  copy button fits a phone.
+- **Now:** fixed on 2026-12-24. A label wider than its button wraps inside
+  it, its lines centred, and the button grows, as SwiftUI's and Compose's do;
+  one that fits keeps its line and its 44. The check is flipped. The icons
+  page's `site-icon-name` keeps `overflow-wrap: anywhere` alone, which breaks
+  a name with no hyphen in it on a phone.
 - **Lane:** Core.
 - **Fix in Kozmos:** let a label that cannot fit wrap — `white-space: normal`
   with `overflow-wrap: anywhere` on `.kozmos-button`, or a `wrap` prop for

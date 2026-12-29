@@ -524,7 +524,7 @@
      draws a disabled field at 0.4 (Safari 26.5, measured 20 Dec 2026), which
      the Mac's does not. */
   .kozmos-searchbar-input {
-    @apply min-w-0 flex-1 bg-transparent border-none outline-none text-[15px] placeholder:text-muted-foreground disabled:text-muted-foreground disabled:opacity-100;
+    @apply min-w-0 flex-1 bg-transparent border-none outline-none text-sm placeholder:text-muted-foreground disabled:text-muted-foreground disabled:opacity-100;
     -webkit-appearance: textfield;
     /* The bar's full height, its 1px edges too (GAP-313): a tap anywhere
        across the 44 bar's line reaches the field, whose words stay centred
@@ -582,11 +582,10 @@
   .kozmos-textarea-error {
     @apply border-destructive focus-visible:ring-destructive;
   }
-  /* text-sm's size with leading-none's line height: `text-sm` would set a
-     line height of its own for leading-none to overwrite. */
+  /* Two lines of a label stand 20 apart, as Figma's and the phones' do; a
+     line height of 1 set them 14 apart, nearly touching. */
   .kozmos-label {
-    font-size: theme(fontSize.sm);
-    @apply font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-50;
+    @apply text-sm font-medium peer-disabled:cursor-not-allowed peer-disabled:opacity-50;
   }
   .kozmos-field {
     @apply relative flex w-full flex-col gap-1.5;
@@ -612,7 +611,7 @@
      trigger with data-placeholder, draws it in foreground/400, as every
      other field's placeholder is, at rest and in every status; mixed, its
      mixed label is in the placeholder's colour, as SwiftUI's is. Its
-     chevron keeps the trigger's colour. (`placeholder:` reaches an input's
+     chevron is in it always. (`placeholder:` reaches an input's
      placeholder only, so a Select's read foreground/0, as a chosen value.) */
   .kozmos-select-trigger[data-placeholder] > span {
     color: var(--primitives-colors-foreground-400);
@@ -650,10 +649,15 @@
      on the title's 20 line; the title, its addon beside it, the description
      and the meta under it, taking the rest of the row; one control at the
      end, centred on the row. 12 between the three. The list's density
-     still pads the row. */
+     still pads the row.
+     The mark and the words share the middle of three rows, so where the
+     row or its control is the taller, the two are centred in it together,
+     and where the words are, the mark stays on their first line. Margins,
+     not a gap: a row with no mark or no control has none beside it. */
   .kozmos-list-item-slotted {
-    align-items: flex-start;
-    column-gap: 0.75rem;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr);
   }
   /* A ticked row: theme 0, CardHeader's subtle strip. */
   .kozmos-list-item-selected {
@@ -661,14 +665,36 @@
   }
   .kozmos-list-item-leading {
     display: flex;
-    flex-shrink: 0;
+    grid-area: 2 / 1;
+    align-self: start;
     align-items: center;
     justify-content: center;
     min-block-size: 1.25rem;
+    margin-inline-end: 0.75rem;
+  }
+  /* What stands beside the title makes its line taller, a Tag 24 and a
+     button its target: the mark is centred on that line too. */
+  .kozmos-list-item-slotted:has(
+      > .kozmos-list-item-body
+        > .kozmos-list-item-heading
+        > .kozmos-list-item-title-addon
+    )
+    > .kozmos-list-item-leading {
+    min-block-size: 1.5rem;
+  }
+  .kozmos-list-item-slotted:has(
+      > .kozmos-list-item-body
+        > .kozmos-list-item-heading
+        > .kozmos-list-item-title-addon
+        :is(button, a)
+    )
+    > .kozmos-list-item-leading {
+    min-block-size: var(--density-icon-control-size-sm, 2.75rem);
   }
   .kozmos-list-item-body {
     display: flex;
-    flex: 1 1 0%;
+    grid-area: 2 / 2;
+    align-self: center;
     flex-direction: column;
     row-gap: 0.125rem;
     min-inline-size: 0;
@@ -706,10 +732,11 @@
   }
   .kozmos-list-item-trailing {
     display: flex;
-    flex-shrink: 0;
+    grid-area: 1 / 3 / -1;
     align-self: center;
     align-items: center;
     column-gap: 0.5rem;
+    margin-inline-start: 0.75rem;
   }
   /* A step's status: Stepper's step marks at 20. Done, the theme fill with
      a 12 check; in progress, a 2 theme ring round an 8 dot; not started, a
@@ -1370,7 +1397,8 @@
       var(--primitives-colors-background-0)
     );
   }
-  /* A radio card or tile (GAP-158): chosen, its 1px edge turns theme 600 and
+  /* A radio card or tile (GAP-158), and a route option as SwiftUI and
+     Compose draw one: chosen, its 1px edge turns theme 600 and
      a second pixel inside it draws it heavier, so the choice is told by
      weight and by the ring's dot or the tile's check, never by colour alone.
      The second pixel is an inset shadow held in --tw-shadow, the slot the
@@ -1383,11 +1411,13 @@
      preflight's and utilities' alone, so where @scope does not reach a form
      field (Safari 26.0–26.3) the chosen edge vanished (GAP-292). The
      preflight's own button reset, owned, so the box is never native. */
-  .kozmos-radio-card {
+  .kozmos-radio-card,
+  .kozmos-route-option {
     -webkit-appearance: button;
     background-image: none;
   }
-  .kozmos-radio-card[aria-checked="true"] {
+  .kozmos-radio-card[aria-checked="true"],
+  .kozmos-route-option[aria-pressed="true"] {
     --tw-shadow: inset 0 0 0 1px var(--primitives-colors-theme-600);
     box-shadow:
       var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000),
@@ -1408,7 +1438,8 @@
      edge is a 2px outline inside it in Highlight: the choice still shows
      by weight, as well as by the dot or the check. */
   @media (forced-colors: active) {
-    .kozmos-radio-card[aria-checked="true"] {
+    .kozmos-radio-card[aria-checked="true"],
+    .kozmos-route-option[aria-pressed="true"] {
       outline: 2px solid Highlight;
       outline-offset: -2px;
     }
@@ -2186,7 +2217,7 @@
   }
   .kozmos-ai-search-ring {
     background: conic-gradient(
-      from 0deg,
+      from 90deg,
       var(--semantics-data-red),
       var(--semantics-data-yellow),
       var(--primitives-colors-emotional-success-500),
@@ -2255,7 +2286,7 @@
     animation-delay: 300ms;
   }
   .kozmos-button {
-    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-control bg-transparent text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none active:scale-[0.98];
+    @apply inline-flex items-center justify-center gap-2 rounded-control bg-transparent text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none active:scale-[0.98];
     cursor: pointer;
     text-transform: none;
     -webkit-appearance: button;
@@ -2267,6 +2298,7 @@
        scoped `underline` outweighs this; a host's utility in a cascade
        layer never does, and an unlayered one only when it comes later. */
     text-decoration-line: none;
+    text-align: center;
   }
   /* A filled Button reads its tier's four backgrounds: idle, hover, focus
      from the keyboard, and pressed while the pointer holds it, which wins
@@ -2352,15 +2384,47 @@
      element also carries kozmos-reset, or the scoped legacy preflight keeps
      its border reset over the edge. */
   /* The density's sizes (decision 82): 44 in touch; 40, 32 and 48 in
-     compact, and the icon size 32. */
+     compact, and the icon size 32. A size is the least a Button is tall: a
+     label with no room for one line wraps inside the button, its lines
+     centred, as SwiftUI's and Compose's do. It ran past both ends in the
+     button's own ink until 2026-12-24. `fit-content`, not `auto`, so a row
+     taller than the button still does not stretch it. */
   .kozmos-button-size-default {
-    @apply h-control px-4 py-2;
+    @apply px-4 py-2;
+    height: fit-content;
+    min-height: var(--density-control-height-md, 2.75rem);
   }
   .kozmos-button-size-sm {
-    @apply h-control-sm rounded-control px-3;
+    @apply rounded-control px-3 py-1;
+    height: fit-content;
+    min-height: var(--density-control-height-sm, 2.75rem);
   }
   .kozmos-button-size-lg {
-    @apply h-control-lg rounded-control px-8;
+    @apply rounded-control px-8 py-2;
+    height: fit-content;
+    min-height: var(--density-control-height-lg, 2.75rem);
+  }
+  /* In a row, what stands beside a Button gives way first, as it did while a
+     label could not wrap: the label keeps its one line until the button is as
+     wide as the row, and two that share a row (`flex-1`) are never narrower
+     than their words while both fit. A button its caller lets shrink
+     (`min-width: 0`, to cut its own words) still does. The icon keeps its
+     size beside a wrapped label. */
+  :is(
+    .kozmos-button-size-default,
+    .kozmos-button-size-sm,
+    .kozmos-button-size-lg
+  ) {
+    min-width: fit-content;
+    max-width: 100%;
+  }
+  :is(
+      .kozmos-button-size-default,
+      .kozmos-button-size-sm,
+      .kozmos-button-size-lg
+    )
+    > svg {
+    flex-shrink: 0;
   }
   .kozmos-button-size-icon {
     @apply h-icon-control w-icon-control;
@@ -3162,22 +3226,6 @@
     inset-block: 0;
     inset-inline-start: 0;
     width: max(100%, var(--kozmos-tap-target, 2.75rem));
-  }
-  /* Toast's close, 24 drawn, 8 in from the toast's top and inline end: its
-     target is the toast's 44 square corner, held inside the toast (which
-     clips what passes it). An action under it keeps its own box where the
-     two meet (a short toast's action reaches 4 into the corner): the
-     action is drawn over the close's target. */
-  .kozmos-toast-close::after {
-    content: "";
-    position: absolute;
-    top: calc(-1 * min(0.5rem, var(--kozmos-tap-target, 2.75rem)));
-    inset-inline-end: calc(-1 * min(0.5rem, var(--kozmos-tap-target, 2.75rem)));
-    width: max(100%, var(--kozmos-tap-target, 2.75rem));
-    height: max(100%, var(--kozmos-tap-target, 2.75rem));
-  }
-  .kozmos-toast-action {
-    z-index: 1;
   }
   /* Where controls stand closer than 44 apart, no invisible target fits
      between them, and touch spaces them instead (GAP-313): a menu's rows, a

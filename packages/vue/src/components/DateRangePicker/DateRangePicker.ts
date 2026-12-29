@@ -234,11 +234,21 @@ export const KozmosDateRangePicker = defineComponent({
     const locked = () => !!props.disabled || !!props.readOnly;
     const isOpen = () =>
       kozmos.value && !locked() && (props.open ?? uncontrolledOpen.value);
+    // Whether the window has room for two months, read each time the
+    // calendar opens, whoever opens it: its own button, `open`, or
+    // `defaultOpen`, before the fields are drawn. It is never open on a
+    // server, so there is a window to read.
+    watch(
+      isOpen,
+      (open) => {
+        if (open)
+          roomy.value =
+            (group.value?.ownerDocument.defaultView ?? window).innerWidth >=
+            TWO_MONTHS_WIDTH + 16;
+      },
+      { immediate: true },
+    );
     const setOpen = (next: boolean) => {
-      if (next)
-        roomy.value =
-          (group.value?.ownerDocument.defaultView?.innerWidth ?? Infinity) >=
-          TWO_MONTHS_WIDTH + 16;
       if (props.open === undefined) uncontrolledOpen.value = next;
       emit("update:open", next);
     };

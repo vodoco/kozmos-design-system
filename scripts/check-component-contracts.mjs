@@ -931,29 +931,38 @@ const ownedCss = read(ownedCssPath);
 // Decision 82: the sizes read ThemeProvider's density. The recipes name the
 // density's keys, and the touch tokens hold the native platforms' 44 and 48,
 // so a product's touch Button is the SwiftUI and Compose one.
-for (const [size, classes] of [
-  ["default", "h-control px-4 py-2"],
-  ["sm", "h-control-sm rounded-control px-3"],
-  ["lg", "h-control-lg rounded-control px-8"],
-  ["icon", "h-icon-control w-icon-control"],
+// A size is the least a Button is tall: a label with no room for one line
+// wraps inside it, as SwiftUI's and Compose's do.
+for (const [size, classes, height] of [
+  ["default", "px-4 py-2", "md"],
+  ["sm", "rounded-control px-3 py-1", "sm"],
+  ["lg", "rounded-control px-8 py-2", "lg"],
 ]) {
   assertContains(
     ownedCssPath,
     ownedCss,
-    new RegExp(`\\.kozmos-button-size-${size}\\s*\\{\\s*@apply ${classes};`),
+    new RegExp(
+      `\\.kozmos-button-size-${size}\\s*\\{\\s*@apply ${classes};\\s*height: fit-content;\\s*min-height: var\\(--density-control-height-${height}, 2\\.75rem\\);`,
+    ),
     `density ${size} Button recipe`,
   );
 }
 assertContains(
+  ownedCssPath,
+  ownedCss,
+  /\.kozmos-button-size-icon\s*\{\s*@apply h-icon-control w-icon-control;/,
+  "density icon Button recipe",
+);
+assertContains(
   files.reactIconButtonRecipe,
   source.reactIconButtonRecipe,
-  'return "h-icon-control w-icon-control px-0"',
+  'return "h-icon-control w-icon-control px-0 min-h-0"',
   "IconButton root class at the density's size",
 );
 assertContains(
   files.reactIconButtonRecipe,
   source.reactIconButtonRecipe,
-  '"h-icon-control-lg w-icon-control-lg px-0',
+  '"h-icon-control-lg w-icon-control-lg px-0 min-h-0',
   "IconButton large size at the density's size",
 );
 const densityTokens = (density) =>
@@ -2722,7 +2731,7 @@ for (const [folder, parts] of [
     assertContains(
       files.reactIconButtonRecipe,
       source.reactIconButtonRecipe,
-      'return "h-icon-control w-icon-control px-0"',
+      'return "h-icon-control w-icon-control px-0 min-h-0"',
       "Core IconButton supplies CategoryField clear target at the density's size",
     );
     assertContains(
@@ -4329,13 +4338,13 @@ assertContains(
   "kozmos-reset kozmos-label",
   "React Label owned recipe",
 );
-// text-sm's size and leading-none's line height, written as the size alone
-// so no line height is set for another to overwrite.
+// text-sm's size and its 20 line height: two lines of a label stand 20 apart,
+// as Figma's and the phones' do.
 const labelRecipe = ownedCss.match(/\.kozmos-label\s*\{([^}]*)\}/)?.[1] ?? "";
 assertContains(
   ownedCssPath,
   labelRecipe,
-  /font-size:\s*theme\(fontSize\.sm\);[\s\S]*@apply font-medium leading-none\b/,
+  /@apply text-sm font-medium\b(?![^;]*\bleading-)/,
   "React Label typography",
 );
 assertContains(
@@ -13089,14 +13098,20 @@ for (const [part, chevrons] of [
   assertContains(
     reactPath,
     react,
-    /export interface RouteSummaryEstimateProps[\s\S]*?onEndRoute: \(\) => void;[\s\S]*?export interface RouteSummaryNavigationProps[\s\S]*?locationText\?: string;[\s\S]*?onEndRoute\?: \(\) => void;/,
-    "React RouteSummary End required for the estimate, optional for navigation, with locationText",
+    /export interface RouteSummaryEstimateProps[\s\S]*?onEndRoute\?: \(\) => void;[\s\S]*?export interface RouteSummaryNavigationProps[\s\S]*?locationText\?: string;[\s\S]*?onEndRoute\?: \(\) => void;/,
+    "React RouteSummary End optional in both layouts (decision 314), with locationText",
   );
   assertContains(
     reactPath,
     react,
     "{onEndRoute && (",
     "React RouteSummary draws End only when onEndRoute is passed",
+  );
+  assertContains(
+    reactPath,
+    react,
+    'const ends = state === "active" && Boolean(onEndRoute);',
+    "React RouteSummary's estimate draws End only when onEndRoute is passed and the route is active",
   );
   for (const rule of [
     ".kozmos-route-summary-actions {",

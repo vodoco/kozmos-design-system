@@ -25,7 +25,8 @@
     align-items: center;
     justify-content: center;
     gap: 0.125rem;
-    padding: 0.75rem 1rem;
+    /* A value over its label is 42, so 10 above and below is the strip's 64. */
+    padding: 0.625rem 1rem;
     overflow-wrap: normal;
   }
   .kozmos-meta-item + .kozmos-meta-item {

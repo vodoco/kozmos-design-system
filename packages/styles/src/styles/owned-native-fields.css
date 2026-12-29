@@ -250,8 +250,9 @@
     @apply min-w-0;
     padding-inline: 3rem;
   }
+  /* The value, in the field's own face, its digits all one width. */
   .kozmos-color-picker-value {
-    @apply font-mono uppercase;
+    @apply uppercase tabular-nums;
   }
   /* The panel's hue and opacity sliders, and its format, value and palette
      controls. */

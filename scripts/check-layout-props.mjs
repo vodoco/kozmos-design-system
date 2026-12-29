@@ -11,7 +11,8 @@
  *   top edge, and its focus ring, drawn inside it, whole there (read as
  *   pixels); with a header, the header at the edge and the item 16 under it;
  *   an expanded sidebar's first item 16 under the edge, its outer ring drawn
- *   above it, not cut by the scrolling navigation.
+ *   above it, not cut by the scrolling navigation. By default, a rail's
+ *   first item 24 under the edge, as on SwiftUI and Compose.
  * - Navbar `logoInset` (GAP-208): the logo in a column as wide as the rail
  *   under it, from the bar's edge, its tile over the rail's, and a 424 site
  *   block ending where the 440 panel beside the rail does; mirrored right to
@@ -19,7 +20,7 @@
  * - Drawer `placement="inline"` (GAP-198, decisions 139 and 148): floating in
  *   the region under the header, 16 from each edge it reaches (420 wide, as
  *   tall as its content up to 16 above the region's bottom, then it scrolls),
- *   its border all the way round, the container's corners all round; the
+ *   its border all the way round, the panel's corners all round; the
  *   header uncovered, not hidden from readers, not inert and pressable. Not
  *   modal, it is a panel: its trigger moves focus in, the page's code does
  *   not; Tab and Shift+Tab leave it and come back; a press or Escape on the
@@ -399,16 +400,20 @@ for (const m of MATRIX) {
       );
     },
   );
-  await scenario({ ...m, part: "sidebar" }, async (page, read) => {
-    await read(
-      "guard: sidebar default, the first item 40 under the edge",
-      async () => {
-        const sidebar = await box(page, "#sidebar");
-        const first = await box(page, "#item-Home");
-        near(first.top - sidebar.top, 40, "first item", 0.5);
-      },
-    );
-  });
+  for (const [variant, top] of [
+    ["rail", 24],
+    ["expanded", 40],
+  ])
+    await scenario({ ...m, part: "sidebar", variant }, async (page, read) => {
+      await read(
+        `sidebar default ${variant}: the first item ${top} under the edge`,
+        async () => {
+          const sidebar = await box(page, "#sidebar");
+          const first = await box(page, "#item-Home");
+          near(first.top - sidebar.top, top, "first item", 0.5);
+        },
+      );
+    });
 }
 
 // --- Drawer: placement="inline" (GAP-198) -----------------------------------
@@ -506,7 +511,7 @@ for (const m of MATRIX) {
       await settled(page);
       await settleLayout(page);
       await read(
-        "drawer inline: floats in the region, 16 from the top and its side, 420 wide, as tall as its content, the container's corners and its border all round",
+        "drawer inline: floats in the region, 16 from the top and its side, 420 wide, as tall as its content, the panel's corners and its border all round",
         async () => {
           const region = await box(page, "#region");
           const header = await box(page, "#header-bar");
@@ -537,7 +542,7 @@ for (const m of MATRIX) {
             shape.box.bottom < region.bottom - 16,
             "short of the region's bottom",
           );
-          assert.deepEqual(shape.corners, ["20px", "20px", "20px", "20px"]);
+          assert.deepEqual(shape.corners, ["24px", "24px", "24px", "24px"]);
           assert.deepEqual(
             shape.borders,
             ["1px", "1px", "1px", "1px"],
@@ -685,8 +690,8 @@ for (const m of MATRIX) {
             .then(({ x, width }) => ({ left: x, right: x + width }));
           near(
             rtl ? close.left - drawerBox.left : drawerBox.right - close.right,
-            17,
-            "the close, 16 inside the border",
+            m.density === "compact" ? 15 : 9,
+            "the close in the panel's corner, 8 inside the border, 14 at compact (decision 313)",
             0.5,
           );
           const header = await page.evaluate(() => {

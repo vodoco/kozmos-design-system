@@ -100,10 +100,11 @@ describe("Sidebar", () => {
     expect(aside()).toHaveClass("pt-0");
     expect(navigation()).not.toHaveClass("pt-0");
 
-    // The default is the sidebar as it was.
+    // The default rail has its own 24 over the first item, and no 16 more:
+    // SameLookContent.spec.tsx measures it.
     rerender(<Sidebar variant="rail" navigation={<span>Explore</span>} />);
     expect(aside()).toHaveClass("py-6");
     expect(aside()).not.toHaveClass("pt-0");
-    expect(navigation()).not.toHaveClass("pt-0");
+    expect(navigation()).toHaveClass("pt-0");
   });
 });

@@ -659,7 +659,8 @@ try {
         rowTops.every((top) => Math.abs(top - rowTops[0]) < 1),
         "single metadata row without scope",
       );
-      assert.equal((await measure(poi)).borderRadius, "16px");
+      // A card of its own takes the panel's corner (decision 313).
+      assert.equal((await measure(poi)).borderRadius, "24px");
       for (const selector of [
         ".kozmos-poi-header-actions button",
         ".kozmos-poi-chips li",
@@ -1492,8 +1493,10 @@ try {
                   text: el.textContent.trim(),
                   font: [t.fontSize, t.lineHeight, t.fontWeight],
                   colour: t.color,
-                  top: r.top,
-                  bottom: r.bottom,
+                  // The line itself: its box has room above and below that
+                  // takes no space, for a letter's tail.
+                  top: r.top + parseFloat(t.paddingTop),
+                  bottom: r.bottom - parseFloat(t.paddingBottom),
                   left: r.left,
                   right: r.right,
                 };
@@ -4453,21 +4456,15 @@ try {
             ["solid", got.edgeColour],
             `${where}: the panel's edge is not the subtle border: ${JSON.stringify(got.edge)}`,
           );
-          // The close, in the panel's top end corner (decision 82): 24 in
-          // on a Dialog, 16 on a Drawer, and on a BottomSheet at its end, 8
-          // down; the icon button's 44, its name never drawn.
-          const [end, top] =
-            part === "dialog"
-              ? [24, 24]
-              : part === "bottom-sheet"
-                ? [0, 8]
-                : [16, 16];
+          // The close, in the panel's top end corner: 8 from the top and the
+          // end on every one, the panel's corner less its own (decision
+          // 313); the icon button's 44, its name never drawn.
           assert.deepEqual(
             got.close,
             {
               position: "absolute",
-              end,
-              top,
+              end: 8,
+              top: 8,
               width: 44,
               height: 44,
               nameDrawn: false,

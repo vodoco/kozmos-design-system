@@ -196,7 +196,9 @@ export const TOUR_STEP_ARROW_CLASS = "kozmos-tour-step-arrow";
 export const TOUR_STEP_SECTIONS_CLASS = "kozmos-tour-step-sections";
 export const TOUR_STEP_HEADER_CLASS = "kozmos-tour-step-header";
 export const TOUR_STEP_EYEBROW_CLASS = "kozmos-tour-step-eyebrow";
-export const TOUR_STEP_CLOSE_CLASS = "kozmos-tour-step-close";
+/** In the card's corner (decision 313, owned-corner.css). */
+export const TOUR_STEP_CLOSE_CLASS =
+  "kozmos-tour-step-close kozmos-corner-close";
 export const TOUR_STEP_TITLE_CLASS = "kozmos-tour-step-title";
 export const TOUR_STEP_BODY_CLASS = "kozmos-tour-step-body";
 export const TOUR_STEP_STATUS_CLASS = "kozmos-tour-step-status";

@@ -135,13 +135,13 @@ describe("Drawer", () => {
       "top-4",
       "w-[min(26.25rem,calc(100%-2rem))]",
       "max-h-[calc(100%-2rem)]",
-      "rounded-container",
+      "rounded-panel",
       "border",
     );
     expect(dialog).not.toHaveClass(
       "h-full",
       "inset-y-0",
-      "rounded-l-container",
+      "rounded-l-panel",
       "border-l",
     );
     // Not modal by default: no scrim, nothing outside hidden from readers,
@@ -366,12 +366,12 @@ describe("Drawer", () => {
       </AnalyticsProvider>,
     );
     const close = screen.getByRole("button", { name: "Kapat" });
-    expect(close).toHaveClass("end-4");
+    expect(close).toHaveClass("kozmos-corner-close");
     expect(close).not.toHaveClass("right-4");
     const header = screen.getByTestId("header");
     expect(header).toHaveClass("text-start");
     expect(header).not.toHaveClass("text-left");
-    expect(header.className).toMatch(/\bpe-\[/);
+    expect(header).toHaveClass("kozmos-corner-room");
     expect(header.className).not.toMatch(/\bpr-\[/);
   });
 
@@ -950,7 +950,7 @@ describe("Drawer", () => {
     expect(screen.getByRole("complementary")).toHaveClass(
       "left-4",
       "top-4",
-      "rounded-container",
+      "rounded-panel",
       "border",
     );
     rerender(
@@ -966,7 +966,7 @@ describe("Drawer", () => {
     expect(screen.getByRole("complementary")).toHaveClass(
       "inset-x-0",
       "bottom-0",
-      "rounded-t-container",
+      "rounded-t-panel",
     );
   });
 

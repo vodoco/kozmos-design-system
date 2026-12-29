@@ -6,8 +6,8 @@
  * (`recipes.framework-free.test.ts`).
  */
 
-/** The numbered stepper's row. */
-export const STEPPER_CLASS = "flex w-full items-center";
+/** The numbered stepper's row: its circles level, whatever their labels take. */
+export const STEPPER_CLASS = "flex w-full items-start";
 
 /**
  * A step: it can shrink below its label, which then truncates, so the row
@@ -46,11 +46,12 @@ export const STEPPER_LABEL_STATE_CLASSES = {
 } as const;
 
 /**
- * The connector to the next step: 8 a side on a phone, 16 from sm (three
+ * The connector to the next step, through the middle of the 32 circles: 8 a side on a phone, 16 from sm (three
  * connectors at 16 took 96 of a 288-wide row); the theme's once the step
  * is done.
  */
-export const STEPPER_CONNECTOR_CLASS = "mx-2 h-[1px] flex-1 sm:mx-4";
+export const STEPPER_CONNECTOR_CLASS =
+  "mx-2 mt-[calc(1rem_-_0.5px)] h-[1px] flex-1 sm:mx-4";
 export const STEPPER_CONNECTOR_STATE_CLASSES = {
   done: "bg-primary",
   pending: "bg-border",

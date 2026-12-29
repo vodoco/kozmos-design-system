@@ -22,11 +22,11 @@ export interface SidebarProps extends Omit<
   footer?: React.ReactNode;
   /**
    * The room above the first slot (GAP-199). `"default"` pads the top as the
-   * bottom is padded: 24, and 16 more above the navigation. `"flush"` drops
-   * the 24, and on a rail with no header the 16 too: its first item flush
-   * under a fixed header, as Pointr Cloud draws its side menu.
-   * An expanded sidebar keeps the 16, room for the ring its items draw
-   * outside themselves. The bottom keeps its room either way.
+   * bottom is padded, 24; `"flush"` drops it: a rail with no header has its
+   * first item flush under a fixed header, as Pointr Cloud draws its side
+   * menu. The navigation keeps 16 more above it under a header, and in an
+   * expanded sidebar, room for the ring its items draw outside themselves.
+   * The bottom keeps its room either way.
    */
   inset?: "default" | "flush";
   variant?: "expanded" | "rail";
@@ -71,7 +71,6 @@ const Sidebar = React.forwardRef<HTMLElement, SidebarProps>(
             data-slot="sidebar-navigation"
             className={sidebarNavigationClass({
               hasHeader: Boolean(header),
-              inset,
               variant,
             })}
           >

@@ -92,8 +92,7 @@ describe("Dialog", () => {
     expect(trigger).toHaveFocus();
   });
   it("gives the title the full width with showClose={false}, and room for the close only when it is drawn (decision 245)", () => {
-    const room =
-      "pe-[calc(var(--density-icon-control-size-md,2.75rem)_+_0.75rem)]";
+    const room = "kozmos-corner-room";
     const { unmount } = render(
       <Dialog open>
         <DialogContent>
@@ -116,7 +115,12 @@ describe("Dialog", () => {
     // As SwiftUI, Compose and Figma draw it: no close, so no room kept for it.
     expect(title).not.toHaveClass(room);
     expect(title.className).not.toMatch(/(^|\s)pe-/);
-    expect(title).toHaveClass("min-w-0", "pt-2", "text-xl", "font-semibold");
+    expect(title).toHaveClass(
+      "kozmos-corner-title",
+      "min-w-0",
+      "text-lg",
+      "font-semibold",
+    );
   });
   it("offers a stacked action layout without reversing reading or keyboard order", () => {
     render(

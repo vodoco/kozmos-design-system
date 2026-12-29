@@ -53,11 +53,11 @@ export const FIELD_POPUP_MAX_HEIGHT =
   "min(16rem, var(--radix-popper-available-height, 16rem))";
 /** The popper's box in the theme's portal, under the field. */
 export const FIELD_POPUP_CONTENT_CLASS = "kozmos-reset z-50";
-/** Where the popper places it: under the field, from its start, 4 below, 8 from the window's edge. */
+/** Where the popper places it: under the field, from its start, 6 below, as the date and time fields' panels are, 8 from the window's edge. */
 export const FIELD_POPUP_PLACEMENT = {
   side: "bottom",
   align: "start",
-  sideOffset: 4,
+  sideOffset: 6,
   collisionPadding: 8,
 } as const;
 
@@ -105,7 +105,7 @@ export const COMBOBOX_INPUT_CLASS = "kozmos-combobox-input";
 export const COMBOBOX_POPUP_CLASS =
   "flex max-h-64 flex-col rounded-control border bg-popover p-3 text-popover-foreground shadow-overlay";
 /** Inline, it takes its place in the flow under the field. */
-export const COMBOBOX_POPUP_INLINE_CLASS = "mt-1 w-full";
+export const COMBOBOX_POPUP_INLINE_CLASS = "mt-1.5 w-full";
 /** The scroll region the listbox is. */
 export const COMBOBOX_LIST_CLASS = "min-h-0 overflow-y-auto";
 /** The empty text, plain: the field's status says it aloud. */

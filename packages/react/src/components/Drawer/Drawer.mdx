@@ -27,7 +27,7 @@ not the header.
 - **It floats** (decisions 139 and 148). A right or left drawer sits 16 from every edge of the region
   it reaches. It is 420 wide, or the region less 16 on each side when that is narrower, and as tall
   as its content, up to the region less 16 at the top and the bottom, and then it scrolls. Its
-  border goes all the way round, and its four corners are the container's. `side` is physical, as
+  border goes all the way round, and its four corners are the panel's. `side` is physical, as
   it is for a fixed drawer: right to left, pass `side="left"` for a panel at the inline end. A top
   or bottom drawer (BottomSheet's) stays at its edge, across the region, and stops at the region's
   far edge, so it can't grow over the header.
@@ -81,13 +81,14 @@ The close sits at the inline end and the header's room for it with it, so they m
 whichever `side` the drawer is on. `closeLabel` names the close, "Close drawer" by default, on every
 platform, as Dialog's does. Drawer's close and Dialog's are one on every platform: Figma's 16
 `x-close` in muted grey, in a 44 target on the web and SwiftUI and a 48 one on Compose, its minimum
-touch target (decisions 251 and 253).
+touch target (decisions 251 and 253). On the web the close follows the drawer's corner (decision
+313): 8 from the top and the side, the title level with it, and the drawer's contents 16 in.
 
 <Canvas of={DrawerStories.Inline} />
 
 ## Corners
 
-A drawer at an edge rounds only the two corners that face the page, the container's 20, and keeps
+A drawer at an edge rounds only the two corners that face the page, the panel's 24 on the web, and keeps
 its corners at the screen's edge square, on logical sides: right to left, a left drawer sits on the
 right and rounds its left corners. SwiftUI's drawer drew all four round until 0.17.0 (GAP-252). A
 floating inline side drawer rounds all four on every platform.
