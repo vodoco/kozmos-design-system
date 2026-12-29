@@ -1567,10 +1567,10 @@ test.describe("GAP-523's press table", () => {
   });
 });
 
-// The owner's ruling (30 Nov): the spacing that changes the look (a 44-tall
-// Slider, ChipGroup's rows 16 apart) is a real touch device's alone. A fine
-// pointer at the touch density draws them as before, while the invisible
-// targets stay. Rating's stars are 44 under any pointer (decision 311).
+// The owner's ruling (30 Nov): the spacing that changes the look (ChipGroup's
+// rows 16 apart) is a real touch device's alone. A fine pointer at the touch
+// density draws them as before, while the invisible targets stay. A Slider is
+// as tall as its thumb under any pointer, so its label stands as a field's. Rating's stars are 44 under any pointer (decision 311).
 test.describe("under a fine pointer at the touch density", () => {
   test.use({
     hasTouch: false,
@@ -1608,7 +1608,7 @@ test.describe("under a fine pointer at the touch density", () => {
     expect(read).toEqual({
       coarse: false,
       star: 44,
-      slider: 8,
+      slider: 20,
       rowGap: "8px",
       checkboxTarget: "44px",
       colorPresetGap: "8px",

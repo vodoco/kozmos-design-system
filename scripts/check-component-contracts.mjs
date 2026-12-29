@@ -9402,8 +9402,8 @@ assertContains(
 assertContains(
   files.reactColorPickerRecipe,
   source.reactColorPickerRecipe,
-  '"repeat(auto-fit, minmax(2rem, 1fr))"',
-  "React ColorPicker preset grid is width-responsive",
+  '"repeat(auto-fill, 2rem)"',
+  "React ColorPicker preset grid fits as many swatches as its width holds",
 );
 assertContains(
   files.reactColorPicker,
@@ -9426,8 +9426,8 @@ assertContains(
 assertContains(
   files.reactColorPickerRecipe,
   source.reactColorPickerRecipe,
-  '"h-8 w-full min-w-8 rounded-control',
-  "React ColorPicker preset swatches fill their responsive grid cells",
+  '"h-8 w-8 rounded-[calc(var(--primitives-layout-radius-100)*1px)]',
+  "React ColorPicker presets are rounded squares of 32 (decision 318)",
 );
 assertContains(
   files.iosColorPicker,
