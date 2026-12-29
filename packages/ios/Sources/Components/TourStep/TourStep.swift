@@ -772,9 +772,11 @@ public struct KozmosTourStep<Content: View>: View {
     /// link, still at the end, and then one under another.
     private var footer: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
+            HStack(spacing: 0) {
                 dismiss
-                Spacer(minLength: 0)
+                // 8 at the least, as the web's gap: spacing round a spacer
+                // counts twice.
+                Spacer(minLength: KozmosDimensions.primitivesLayoutSpacing100)
                 actions(HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) { actionButtons })
             }
             VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing100) {

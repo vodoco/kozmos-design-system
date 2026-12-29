@@ -392,6 +392,25 @@ final class KozmosTourStepTests: XCTestCase {
         XCTAssertTrue(strays.isEmpty, "\(strays.count) pixels in Close are neither the card's surface nor its mark, as \(strays.prefix(3))")
     }
 
+    /// Don't show again, Back, Not now and Next stand on one line in a card as
+    /// wide as a 402 phone leaves it, 370, as on the web: 8 is the least
+    /// between the link and the actions, not 8 on each side of the room there.
+    @MainActor func testAllFourActionsFitOnOneLineOnAPhone() {
+        let step = KozmosTourStep(title: "Open a site", step: 2, stepCount: 5, secondaryLabel: "Not now",
+                                  onBack: {}, onNext: {}, onSecondary: {}, onDismiss: {}, onClose: {})
+            .environment(\.kozmosTourMotion, false)
+        func height(_ width: CGFloat) -> CGFloat {
+            #if os(iOS)
+            let host = UIHostingController(rootView: step)
+            #else
+            let host = NSHostingController(rootView: step)
+            #endif
+            return host.sizeThatFits(in: CGSize(width: width, height: 2000)).height
+        }
+        XCTAssertEqual(height(370), height(520), accuracy: 0.5, "the actions go under the link at 370")
+        XCTAssertGreaterThan(height(280), height(520) + 20, "and at 280 they do")
+    }
+
     // MARK: - Clicked for real, in a window on a Mac
 
     #if os(macOS)
