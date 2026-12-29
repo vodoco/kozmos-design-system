@@ -971,6 +971,20 @@ export class MockNode {
     for (const [key, value] of Object.entries(properties)) {
       const base = key.split("#")[0];
       this.componentProperties[key] = value;
+      // A BOOLEAN shows or hides every layer bound to it, and the instance
+      // lays itself out again. Not modelled until decision 314, RouteSummary's
+      // End, whose four rooms change the card's own height.
+      if (typeof value === "boolean") {
+        for (const node of this.findAll(
+          (candidate) =>
+            candidate.componentPropertyReferences &&
+            candidate.componentPropertyReferences.visible === key,
+        )) {
+          node.visible = value;
+        }
+        settleAutoLayout(this);
+        continue;
+      }
       // An instance swap puts the chosen component's layers in the nested
       // instance, at the nested instance's size and name. What the layers it
       // replaced carried — a tint — goes with them.

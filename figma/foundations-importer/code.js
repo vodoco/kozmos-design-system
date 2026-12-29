@@ -19,7 +19,7 @@ const RUN_NAMESPACE = "kozmos_ds_importer";
  * Derived from a hash of this file by `pnpm figma:stamp`, and held current by
  * `pnpm figma:stamp --check`. Never edit it by hand.
  */
-const PLUGIN_BUILD = "c9cef6038eba";
+const PLUGIN_BUILD = "071435daea9f";
 const EXAMPLE_CHILD_SIZING_DATA_KEY = "exampleChildSizing";
 // Inter, because Figma takes one real family and the System role is a stack.
 // `ui-sans-serif, system-ui, -apple-system, ... Roboto ...` resolves to SF Pro
@@ -1070,6 +1070,13 @@ const FLOOR_SELECTOR_VARIANTS = [
   "HorizontalList",
   "CompactStepper",
 ];
+// Variants kept for the designs that hold them and for nothing new (decision
+// 304), each with what its own description says. A deprecated variant keeps
+// its name and its node id until it is removed.
+const FLOOR_SELECTOR_DEPRECATED = {
+  CompactStepper:
+    "Deprecated (decision 304). Kept so that designs already using it still draw; it will be removed. Use VerticalList or HorizontalList.",
+};
 // The SDK's map result markers (decision 71): Kind is the marker, State its
 // selection, Content whether a result shows its number or a dot. A featured
 // tile and a place have no Content; a place has no Selected.
@@ -1812,6 +1819,35 @@ const KOZMOS_RADIUS = {
   panel: 24,
   pill: 9999,
 };
+
+/**
+ * A button in a card's corner follows the card's curve (decision 313): as far
+ * from the card's top as from its side, by the card's corner less the button's,
+ * so the two curves run parallel. The card takes the panel corner, its contents
+ * stand 16 in, and its title's first line is level with the button's middle.
+ *
+ * - `gap`: from the card's edge to the button, over it and beside it.
+ * - `button`: the button's box, IconButton's default size.
+ * - `padding`: from the card's edge to its contents.
+ * - `room`: what the words before the button leave at the contents' end: the
+ *   button, and 12 before it.
+ */
+const CARD_CORNER = {
+  gap: KOZMOS_RADIUS.panel - KOZMOS_RADIUS.control,
+  button: 44,
+  padding: 16,
+  room: KOZMOS_RADIUS.panel - KOZMOS_RADIUS.control + 44 + 12 - 16,
+};
+
+/** Over a first line that starts 16 down, so its middle is the button's. */
+function cardCornerLead(lineHeight) {
+  return Math.max(
+    0,
+    CARD_CORNER.gap +
+      (CARD_CORNER.button - lineHeight) / 2 -
+      CARD_CORNER.padding,
+  );
+}
 
 /**
  * How far a Product / SDK slot sits inside its card: 12px of padding plus the
@@ -3011,10 +3047,15 @@ const COMPONENT_DOCS = [
     api: [
       "State maps to RouteSummary.state (preview, active).",
       "ETA Text maps to etaText; Distance Text maps to distanceText.",
-      "Start Navigation Button maps to onStartNavigation, End Route Button to onEndRoute.",
-      "transportModeIcon fills the mode slot.",
+      "Start Navigation Button maps to onStartNavigation, End Route to onEndRoute.",
+      "End Route is off by default, as End is drawn only when the app passes onEndRoute; it shows on Active only.",
+      "transportModeIcon is the symbol before the words: 24, with nothing behind it.",
     ],
-    properties: ["State: Preview, Active", "ETA Text, Distance Text"],
+    properties: [
+      "State: Preview, Active",
+      "ETA Text, Distance Text",
+      "End Route",
+    ],
     accessibility: [
       "Preview and Active never show both actions, so there is no ambiguous control.",
       "Both strings arrive already localized from product code.",
@@ -3553,7 +3594,7 @@ const COMPONENT_DOCS = [
     usage: [
       "Use VerticalList beside a map on tall surfaces.",
       "Use HorizontalList when vertical space is constrained.",
-      "Use CompactStepper when only the current level and stepping matter.",
+      "CompactStepper is deprecated (decision 304) and will be removed: keep it only where a design already uses it, and use VerticalList or HorizontalList instead.",
     ],
     api: [
       "Variant maps to FloorSelector.variant.",
@@ -3562,7 +3603,7 @@ const COMPONENT_DOCS = [
       "Floor identity and ordering remain product data.",
     ],
     properties: [
-      "Variant: VerticalList, HorizontalList, CompactStepper",
+      "Variant: VerticalList, HorizontalList, CompactStepper (deprecated)",
       "Selected Floor Text, Floor 2 Text, Floor 3 Text",
     ],
     accessibility: [
@@ -3586,6 +3627,7 @@ const COMPONENT_DOCS = [
     api: [
       "Kind maps to featured and place; State maps to selected; Content to number.",
       "Label Text maps to LocationPin.label or externalLabel.",
+      "The name is the Pin Label layer, hidden until a design shows it: words with a thin outline of the ground, as the map writes its own names, and no pill.",
       "Number Text maps to LocationPin.number.",
       "Placement and collision handling stay with the map renderer.",
     ],
@@ -4376,6 +4418,7 @@ const COMPONENT_DOCS = [
     api: [
       "Variant maps to IconButton.variant.",
       "Size maps to IconButton.size: Default to icon, Small to sm, Large to lg.",
+      "Every size is a rounded square on the control radius; FloatingActionButton is the round one.",
       "State maps to disabled and isLoading in Code Connect.",
       "Icon is an instance-swap slot with curated preferred values.",
       "Counter shows IconButton.counter, a brand Counter over the icon's top-end corner; Counter Text is its count.",
@@ -5059,6 +5102,7 @@ const COMPONENT_DOCS = [
       "Content maps to Basic and Detailed event examples.",
       "Density maps to vertical row rhythm.",
       "Item time, title, and description text map to composed Timeline children.",
+      "Every event draws the same blue dot; the set has no current event of its own.",
       "Timeline is non-interactive by default; product code owns links, actions, and live updates.",
     ],
     properties: [
@@ -7361,9 +7405,11 @@ const COMPONENT_FLOAT_TOKENS = [
     scopes: ["WIDTH_HEIGHT"],
   },
   {
+    // A rounded square (decision 302); FloatingActionButton/radius keeps the
+    // round one.
     name: "IconButton/radius",
-    value: 9999,
-    alias: "Radius/full",
+    value: 16,
+    alias: "Radius/Control",
     scopes: ["CORNER_RADIUS"],
   },
   {
@@ -8076,10 +8122,11 @@ const COMPONENT_FLOAT_TOKENS = [
   // Product / SDK geometry. Aliases reuse Core primitives wherever the value
   // already exists so the lane cannot drift from Core spacing and radii.
   { name: "DirectionStep/width/default", value: 360, scopes: ["WIDTH_HEIGHT"] },
-  { name: "DirectionStep/height/default", value: 72, scopes: ["WIDTH_HEIGHT"] },
+  { name: "DirectionStep/height/default", value: 66, scopes: ["WIDTH_HEIGHT"] },
+  // The symbol's box: 32 with nothing behind it (decision 315).
   {
     name: "DirectionStep/icon/container/size",
-    value: 40,
+    value: 32,
     scopes: ["WIDTH_HEIGHT"],
   },
   { name: "DirectionStep/icon/size", value: 24, scopes: ["WIDTH_HEIGHT"] },
@@ -8440,8 +8487,8 @@ const COMPONENT_FLOAT_TOKENS = [
   },
   {
     name: "WayfindingCard/radius",
-    value: 20,
-    alias: "Radius/Container",
+    value: 24,
+    alias: "Radius/Panel",
     scopes: ["CORNER_RADIUS"],
   },
   {
@@ -9442,8 +9489,8 @@ const COMPONENT_FLOAT_TOKENS = [
   { name: "Dialog/media/height", value: 160, scopes: ["WIDTH_HEIGHT"] },
   {
     name: "Dialog/padding",
-    value: 24,
-    alias: "Layout/spacing/300",
+    value: 16,
+    alias: "Layout/spacing/200",
     scopes: ["GAP"],
   },
   // React's gap-6 (Dialog.tsx).
@@ -9478,11 +9525,12 @@ const COMPONENT_FLOAT_TOKENS = [
     alias: "Button/height/default",
     scopes: ["WIDTH_HEIGHT"],
   },
-  // A container's corner, 20 (decision 118): React's rounded-container.
+  // A panel's corner, 24, which its close follows (decision 313): React's
+  // rounded-panel.
   {
     name: "Dialog/radius",
-    value: 20,
-    alias: "Radius/Container",
+    value: 24,
+    alias: "Radius/Panel",
     scopes: ["CORNER_RADIUS"],
   },
   {
@@ -9537,8 +9585,8 @@ const COMPONENT_FLOAT_TOKENS = [
   { name: "Drawer/sheet/height", value: 320, scopes: ["WIDTH_HEIGHT"] },
   {
     name: "Drawer/padding",
-    value: 24,
-    alias: "Layout/spacing/300",
+    value: 16,
+    alias: "Layout/spacing/200",
     scopes: ["GAP"],
   },
   {
@@ -9566,18 +9614,18 @@ const COMPONENT_FLOAT_TOKENS = [
     alias: "Dialog/footer/height",
     scopes: ["WIDTH_HEIGHT"],
   },
-  // A container's corner, 20, on the edge that faces the page: React rounds
-  // only those two corners of a drawer at its edge (Drawer.tsx).
+  // A panel's corner, 24 (decision 313), on the edge that faces the page: React
+  // rounds only those two corners of a drawer at its edge (Drawer.tsx).
   {
     name: "Drawer/radius",
-    value: 20,
-    alias: "Radius/Container",
+    value: 24,
+    alias: "Radius/Panel",
     scopes: ["CORNER_RADIUS"],
   },
   {
     name: "Drawer/radius/inline",
-    value: 20,
-    alias: "Radius/Container",
+    value: 24,
+    alias: "Radius/Panel",
     scopes: ["CORNER_RADIUS"],
   },
   {
@@ -9593,10 +9641,12 @@ const COMPONENT_FLOAT_TOKENS = [
     alias: "Layout/spacing/200",
     scopes: ["GAP"],
   },
+  // The header starts 16 down, as in any other panel (decision 313): the grip
+  // is out of the flow, in the sheet's middle, over the words' space.
   {
     name: "BottomSheet/padding/top",
-    value: 8,
-    alias: "Layout/spacing/100",
+    value: 16,
+    alias: "Layout/spacing/200",
     scopes: ["GAP"],
   },
   {
@@ -9633,11 +9683,11 @@ const COMPONENT_FLOAT_TOKENS = [
   },
   { name: "BottomSheet/handle/width", value: 48, scopes: ["WIDTH_HEIGHT"] },
   { name: "BottomSheet/handle/height", value: 5, scopes: ["WIDTH_HEIGHT"] },
-  // A container's corner, 20 (decision 118): React's rounded-t-container.
+  // A panel's corner, 24 (decision 313): React's rounded-t-panel.
   {
     name: "BottomSheet/radius",
-    value: 20,
-    alias: "Radius/Container",
+    value: 24,
+    alias: "Radius/Panel",
     scopes: ["CORNER_RADIUS"],
   },
   {
@@ -9731,6 +9781,10 @@ const COMPONENT_FLOAT_TOKENS = [
     alias: "Layout/spacing/50",
     scopes: ["GAP"],
   },
+  // Timeline's title, 16 on 24 semibold (decision 309). Its time and its
+  // description are the list's 14 on 20.
+  { name: "Timeline/title/font-size", value: 16, scopes: ["FONT_SIZE"] },
+  { name: "Timeline/title/line-height", value: 24, scopes: ["LINE_HEIGHT"] },
   {
     name: "Popover/title/font-size",
     value: 14,
@@ -13719,6 +13773,7 @@ const SETS_THAT_OVERRIDE_INSIDE = {
   // GAP-206: ClientAppBanner's Dismiss, MapInfoPanel's and RouteSetupPanel's
   // close (x-close), and the assistant's send (send-01) and close (x-close),
   // each tinted again after the swap.
+  // RouteSummary's End (x-close), the same.
   IconButton: [
     "TourStep",
     "Card",
@@ -13726,6 +13781,7 @@ const SETS_THAT_OVERRIDE_INSIDE = {
     "ClientAppBanner",
     "MapInfoPanel",
     "RouteSetupPanel",
+    "RouteSummary",
     "AIInputBar",
     "AICompanionPanel",
   ],
@@ -28051,6 +28107,14 @@ function addComponentTextStyleSpecs(specs, fonts) {
     "Typography contract for a tour step's instruction, Notice's summary: 14 semibold at 19.25 (leading-snug).",
   );
   addTextStyleSpec(specs, "listItem", "List / Item", fonts.regular, 14, 20);
+  addTextStyleSpec(
+    specs,
+    "timelineTitle",
+    "Timeline / Title",
+    semibold,
+    16,
+    24,
+  );
   addTextStyleSpec(specs, "treeItem", "Tree / Item", fonts.regular, 14, 20);
   addTextStyleSpec(
     specs,
@@ -28223,13 +28287,13 @@ function addComponentTextStyleSpecs(specs, fonts) {
   addTextStyleSpec(specs, "fieldLabel", "Field / Label", semibold, 14, 20);
   addTextStyleSpec(specs, "fieldText", "Field / Text", fonts.regular, 14, 20);
   addTextStyleSpec(specs, "fieldMeta", "Field / Meta", fonts.regular, 12, 16);
-  // A pin's side label: code draws it 12/16 semibold on every platform
-  // (Olcay, 16 Oct), Semi Bold here (GAP-374).
+  // A pin's name: 12/16 medium, as the map writes its own names (decision
+  // 305).
   addTextStyleSpec(
     specs,
     "locationPinLabel",
     "LocationPin / Label",
-    semibold,
+    fonts.medium,
     12,
     16,
   );
@@ -28853,7 +28917,7 @@ function inferTextStyleKeyForComponentText(text, componentSet) {
     return "tableCell";
   }
   if (setName === "Timeline") {
-    if (/^Item \d+ Time$/.test(textName)) return "fieldMeta";
+    if (/^Item \d+ Title$/.test(textName)) return "timelineTitle";
     return "listItem";
   }
   if (setName === "Dialog") {
@@ -29485,7 +29549,26 @@ async function applyTimelineTitleTypography(
   variableByName,
   stats,
 ) {
-  await applyListItemTypography(text, fonts, variableByName, stats);
+  text.fontName = textFontForWeight("Semibold", fonts);
+  text.fontSize = 16;
+  text.lineHeight = { unit: "PIXELS", value: 24 };
+  text.textAutoResize = "TRUNCATE";
+  await applyTextStyleToNodeAsync(text, "timelineTitle", stats);
+
+  bindFloatVariable(
+    text,
+    "fontSize",
+    "Timeline/title/font-size",
+    variableByName,
+    stats,
+  );
+  bindFloatVariable(
+    text,
+    "lineHeight",
+    "Timeline/title/line-height",
+    variableByName,
+    stats,
+  );
 }
 
 async function applyTimelineDescriptionTypography(
@@ -29498,7 +29581,7 @@ async function applyTimelineDescriptionTypography(
 }
 
 async function applyTimelineTimeTypography(text, fonts, variableByName, stats) {
-  await applyFormFieldMetaTypography(text, fonts, variableByName, stats);
+  await applyListItemTypography(text, fonts, variableByName, stats);
 }
 
 async function applyTableHeaderTypography(text, fonts, variableByName, stats) {
@@ -35134,7 +35217,7 @@ async function buildIconButtonComponent() {
   applyComponentSetDescription(componentSet, "IconButton", false, [
     "Kozmos IconButton component set generated from React IconButton API.",
     "Variant maps to IconButton.variant.",
-    "Size maps to IconButton.size: Default maps to icon, Small maps to sm, Large maps to lg.",
+    "Size maps to IconButton.size: Default maps to icon, Small maps to sm, Large maps to lg. Every size is a rounded square on the control radius (decision 302).",
     "State maps to disabled/isLoading in Code Connect.",
     "Icon is an instance-swap slot. Swap with Pointr Icon Library symbols.",
     "Counter shows IconButton.counter over the icon's top-end corner; Counter Text is the count.",
@@ -35201,7 +35284,7 @@ async function updateIconButtonComponent() {
   applyComponentSetDescription(existing, "IconButton", true, [
     "Kozmos IconButton component set generated from React IconButton API.",
     "Variant maps to IconButton.variant.",
-    "Size maps to IconButton.size: Default maps to icon, Small maps to sm, Large maps to lg.",
+    "Size maps to IconButton.size: Default maps to icon, Small maps to sm, Large maps to lg. Every size is a rounded square on the control radius (decision 302).",
     "State maps to disabled/isLoading in Code Connect.",
     "Icon is an instance-swap slot. Swap with Pointr Icon Library symbols.",
     "Counter shows IconButton.counter over the icon's top-end corner; Counter Text is the count.",
@@ -43660,6 +43743,7 @@ function timelineComponentConfig() {
       "Content maps to simple or detailed event examples.",
       "Density maps to vertical spacing and row rhythm.",
       "Item time, title, and description text map to composed Timeline children.",
+      "Every event draws the same 10 dot in the theme on a 2 wide line in the subtle border (decision 309): the time and the description 14 in the muted foreground, the title 16 semibold.",
       "Timeline is non-interactive by default; product-specific event content remains composition-owned.",
     ],
   };
@@ -48032,18 +48116,18 @@ async function updateBottomSheetVariant(
   component.counterAxisAlignItems = "CENTER";
   // DrawerContent's gap-4, which BottomSheetContent keeps.
   component.itemSpacing = 16;
-  component.paddingLeft = 16;
-  component.paddingRight = 16;
-  component.paddingTop = 8;
+  component.paddingLeft = CARD_CORNER.padding;
+  component.paddingRight = CARD_CORNER.padding;
+  component.paddingTop = CARD_CORNER.padding;
   component.paddingBottom = 24;
   component.resizeWithoutConstraints(360, 280);
   try {
-    component.topLeftRadius = KOZMOS_RADIUS.container;
-    component.topRightRadius = KOZMOS_RADIUS.container;
+    component.topLeftRadius = KOZMOS_RADIUS.panel;
+    component.topRightRadius = KOZMOS_RADIUS.panel;
     component.bottomLeftRadius = KOZMOS_RADIUS.none;
     component.bottomRightRadius = KOZMOS_RADIUS.none;
   } catch (_error) {
-    component.cornerRadius = KOZMOS_RADIUS.container;
+    component.cornerRadius = KOZMOS_RADIUS.panel;
   }
   component.clipsContent = false;
   component.fills = [
@@ -48053,6 +48137,8 @@ async function updateBottomSheetVariant(
     paintFromVariable("Border/Subtle", "#C7CAD1", variableByName, stats),
   ];
   component.strokeWeight = 1;
+  // As Dialog's and Drawer's: the close's 8 is from the sheet's outer edge.
+  keepStrokeOutOfLayout(component);
   component.effects = [elevationEffect("overlay")];
   component.setSharedPluginData(RUN_NAMESPACE, "kind", "component-variant");
   component.setSharedPluginData(RUN_NAMESPACE, "component", "BottomSheet");
@@ -48402,7 +48488,7 @@ function layoutTimelineVariants(componentSet) {
     const props = parseTimelineVariantName(child.name);
     if (!props) continue;
     child.x = TIMELINE_CONTENT.indexOf(props.content) * 500;
-    child.y = TIMELINE_DENSITIES.indexOf(props.density) * 320;
+    child.y = TIMELINE_DENSITIES.indexOf(props.density) * 352;
   }
 
   resizeComponentSetToContainChildren(componentSet);
@@ -49406,15 +49492,27 @@ function bottomNavigationIcon(index) {
 function timelineMetrics(props) {
   const compact = props.density === "Compact";
   const detailed = props.content === "Detailed";
-  const itemHeight = compact ? (detailed ? 76 : 64) : detailed ? 96 : 80;
+  // An event's words, 20 for its time, 24 for its title and 20 for its
+  // description, and the room under them that sets the density.
+  const itemHeight = compact ? (detailed ? 84 : 68) : detailed ? 104 : 84;
   return {
     width: 420,
     height: itemHeight * 3,
     itemHeight,
     contentGap: compact ? 2 : 4,
     railWidth: 28,
+    // The first line, whose middle the dot sits on: the time's, or the
+    // title's where there is no time.
+    firstLineHeight: detailed ? 20 : 24,
   };
 }
+
+// Timeline's dot and line (decision 309): every event draws the same 10 dot in
+// the theme, and a line 2 wide in the subtle border from 4 under it to 4 above
+// the next one.
+const TIMELINE_MARKER_SIZE = 10;
+const TIMELINE_CONNECTOR_WIDTH = 2;
+const TIMELINE_CONNECTOR_GAP = 4;
 
 function timelineTimeText(index) {
   return ["09:00", "10:30", "Now"][index] || "Now";
@@ -49443,7 +49541,6 @@ async function createTimelineItem({
   fonts,
   stats,
 }) {
-  const active = index === 0;
   const detailed = props.content === "Detailed";
 
   const item = figma.createFrame();
@@ -49466,10 +49563,10 @@ async function createTimelineItem({
   item.setSharedPluginData(RUN_NAMESPACE, "kind", "timeline-item");
 
   const rail = createTimelineRail({
-    active,
     isLast,
     height: metrics.itemHeight,
     width: metrics.railWidth,
+    firstLineHeight: metrics.firstLineHeight,
     variableByName,
     stats,
   });
@@ -49486,7 +49583,7 @@ async function createTimelineItem({
   content.itemSpacing = metrics.contentGap;
   content.paddingLeft = 0;
   content.paddingRight = 0;
-  content.paddingTop = active ? 0 : 2;
+  content.paddingTop = 0;
   content.paddingBottom = 0;
   content.resizeWithoutConstraints(
     metrics.width - metrics.railWidth - 8,
@@ -49505,8 +49602,8 @@ async function createTimelineItem({
     time.characters = timelineTimeText(index);
     time.fills = [
       paintFromVariable(
-        "Colors/foreground/0",
-        "#000000",
+        "Colors/foreground/400",
+        "#5D626F",
         variableByName,
         stats,
       ),
@@ -49524,7 +49621,7 @@ async function createTimelineItem({
     paintFromVariable("Colors/foreground/0", "#000000", variableByName, stats),
   ];
   setTextAutoResize(title, "TRUNCATE");
-  title.resizeWithoutConstraints(metrics.width - metrics.railWidth - 8, 20);
+  title.resizeWithoutConstraints(metrics.width - metrics.railWidth - 8, 24);
   content.appendChild(title);
   setVerticalStackChildSizing(title);
 
@@ -49538,7 +49635,12 @@ async function createTimelineItem({
   );
   description.characters = timelineDescriptionText(index);
   description.fills = [
-    paintFromVariable("Colors/foreground/0", "#000000", variableByName, stats),
+    paintFromVariable(
+      "Colors/foreground/400",
+      "#5D626F",
+      variableByName,
+      stats,
+    ),
   ];
   setTextAutoResize(description, "TRUNCATE");
   description.resizeWithoutConstraints(
@@ -49552,13 +49654,16 @@ async function createTimelineItem({
 }
 
 function createTimelineRail({
-  active,
   isLast,
   height,
   width,
+  firstLineHeight,
   variableByName,
   stats,
 }) {
+  const markerTop = (firstLineHeight - TIMELINE_MARKER_SIZE) / 2;
+  const connectorTop =
+    markerTop + TIMELINE_MARKER_SIZE + TIMELINE_CONNECTOR_GAP;
   const rail = figma.createFrame();
   rail.name = "Timeline Rail";
   rail.layoutMode = "NONE";
@@ -49571,17 +49676,16 @@ function createTimelineRail({
   if (!isLast) {
     const connector = figma.createRectangle();
     connector.name = "Timeline Connector";
-    connector.resizeWithoutConstraints(2, Math.max(1, height - 18));
-    connector.x = (width - 2) / 2;
-    connector.y = 18;
+    // Down to 4 above the next event's dot, which starts in the next item.
+    connector.resizeWithoutConstraints(
+      TIMELINE_CONNECTOR_WIDTH,
+      Math.max(1, height + markerTop - TIMELINE_CONNECTOR_GAP - connectorTop),
+    );
+    connector.x = (width - TIMELINE_CONNECTOR_WIDTH) / 2;
+    connector.y = connectorTop;
     connector.cornerRadius = KOZMOS_RADIUS.pill;
     connector.fills = [
-      paintFromVariable(
-        active ? "Colors/theme/600" : "Border/Subtle",
-        active ? "#1051E8" : "#C7CAD1",
-        variableByName,
-        stats,
-      ),
+      paintFromVariable("Border/Subtle", "#C7CAD1", variableByName, stats),
     ];
     connector.strokes = [];
     rail.appendChild(connector);
@@ -49589,26 +49693,14 @@ function createTimelineRail({
 
   const marker = figma.createEllipse();
   marker.name = "Timeline Marker";
-  marker.resizeWithoutConstraints(10, 10);
-  marker.x = (width - 10) / 2;
-  marker.y = 6;
+  marker.resizeWithoutConstraints(TIMELINE_MARKER_SIZE, TIMELINE_MARKER_SIZE);
+  marker.x = (width - TIMELINE_MARKER_SIZE) / 2;
+  marker.y = markerTop;
   marker.fills = [
-    paintFromVariable(
-      active ? "Colors/theme/600" : "Surface/0",
-      active ? "#1051E8" : "#FFFFFF",
-      variableByName,
-      stats,
-    ),
+    paintFromVariable("Colors/theme/600", "#1051E8", variableByName, stats),
   ];
-  marker.strokes = [
-    paintFromVariable(
-      active ? "Colors/theme/600" : "Border/Subtle",
-      active ? "#1051E8" : "#C7CAD1",
-      variableByName,
-      stats,
-    ),
-  ];
-  marker.strokeWeight = active ? 0 : 1;
+  marker.strokes = [];
+  marker.strokeWeight = 0;
   rail.appendChild(marker);
 
   return rail;
@@ -51172,6 +51264,33 @@ const DIRECTION_STEP_GLYPHS = {
   RampDown: "↘",
 };
 
+/**
+ * A direction's symbol, in DirectionStep and in RouteSummary's estimate
+ * (decision 315): 24 in the theme's colour, in the middle of a clear 32 box,
+ * straight on the card. The box keeps the words 12 from it.
+ */
+const DIRECTION_SYMBOL_BOX = 32;
+const DIRECTION_SYMBOL_INK = {
+  name: "Colors/theme/600",
+  fallback: "#1051E8",
+};
+
+function directionSymbolBox(name) {
+  return productSdkFrame(name, {
+    direction: "horizontal",
+    primarySizing: "FIXED",
+    counterSizing: "FIXED",
+    primaryAlign: "CENTER",
+    counterAlign: "CENTER",
+    width: DIRECTION_SYMBOL_BOX,
+    height: DIRECTION_SYMBOL_BOX,
+  });
+}
+
+// A step's height with a distance or without: 32 of symbol, 4 over and under
+// it, 12 of padding and the edge, which takes its own 1 on each side.
+const DIRECTION_STEP_HEIGHT = 66;
+
 async function createDirectionStepVariant(args) {
   const component = figma.createComponent();
   await updateDirectionStepVariant(component, args);
@@ -51197,41 +51316,31 @@ async function updateDirectionStepVariant(
   component.paddingRight = 12;
   component.paddingTop = 12;
   component.paddingBottom = 12;
-  component.resizeWithoutConstraints(360, 72);
+  component.resizeWithoutConstraints(360, DIRECTION_STEP_HEIGHT);
   component.clipsContent = false;
   productSdkSurface(component, 8, variableByName, stats);
+  // Kept variants leave the edge out of the layout and new ones lay it in;
+  // said here, every one lays it in, as the web's border takes its room.
+  setNodePropertyIfSupported(component, "strokesIncludedInLayout", true);
   component.setSharedPluginData(RUN_NAMESPACE, "kind", "component-variant");
   component.setSharedPluginData(RUN_NAMESPACE, "component", "DirectionStep");
 
   removeDirectChildren(component);
 
-  const badge = figma.createFrame();
-  badge.name = "Direction Icon";
-  badge.layoutMode = "HORIZONTAL";
-  badge.primaryAxisSizingMode = "FIXED";
-  badge.counterAxisSizingMode = "FIXED";
-  badge.primaryAxisAlignItems = "CENTER";
-  badge.counterAxisAlignItems = "CENTER";
-  badge.resizeWithoutConstraints(40, 40);
-  badge.cornerRadius = 20;
-  // The React's `bg-primary/10` behind a `text-primary` symbol: the disc is a
-  // wash layer of its own, so the icon on it stays at full strength.
-  badge.fills = [];
-  badge.strokes = [];
-  insertTranslucentTokenLayer(badge, {
-    name: "Direction Wash",
-    token: { name: "Colors/theme/600", fallback: "#1051E8" },
-    opacity: 0.1,
-    shape: "ellipse",
+  const badge = directionSymbolBox("Direction Icon");
+  bindSizeVariables(
+    badge,
+    "DirectionStep/icon/container/size",
+    "DirectionStep/icon/container/size",
     variableByName,
     stats,
-  });
+  );
 
   // The symbol is a real icon from the Pointr Icon Library, 24 in the theme's
   // colour, as the React draws Lucide's; an instance does not mirror, so a
   // left turn stays a physical left turn in RTL locales. A file without the
   // curated icons gets the typed glyph.
-  const symbolToken = { name: "Colors/theme/600", fallback: "#1051E8" };
+  const symbolToken = DIRECTION_SYMBOL_INK;
   const symbol = await productSdkIconInstance({
     iconName: DIRECTION_STEP_ICONS[value] || DIRECTION_STEP_ICONS.Straight,
     token: symbolToken,
@@ -51376,7 +51485,8 @@ function configureDirectionStepProperties(componentSet, stats) {
 
 const DIRECTION_STEP_DESCRIPTION = [
   "Kozmos DirectionStep generated from the React DirectionStep API.",
-  "Type maps to type: the four turns, the six level changes by lift, escalator and stairs, a level change, a transition between buildings, turning back, walking, entry, exit and the two ramps — each a 24 icon from the Icons page in the theme's colour on a 40 disc at 10 %.",
+  "Type maps to type: the four turns, the six level changes by lift, escalator and stairs, a level change, a transition between buildings, turning back, walking, entry, exit and the two ramps — each a 24 icon from the Icons page in the theme's colour, in the middle of a 32 box with nothing behind it (decision 315).",
+  "A step is 66 tall with a distance or without.",
   "Type maps to DirectionStep.type (straight, left, right, destination).",
   "Instruction Text maps to DirectionStep.instruction.",
   "Distance Text maps to DirectionStep.distance.",
@@ -51449,6 +51559,7 @@ async function updateFloorSelectorVariant(
   const labels = compact ? ["L1"] : FLOOR_SELECTOR_LABELS;
 
   component.name = `Variant=${value}`;
+  component.description = FLOOR_SELECTOR_DEPRECATED[value] || "";
   component.layoutMode = horizontal ? "HORIZONTAL" : "VERTICAL";
   component.primaryAxisSizingMode = "AUTO";
   component.counterAxisSizingMode = "AUTO";
@@ -51649,6 +51760,7 @@ function configureFloorSelectorProperties(componentSet, stats) {
 const FLOOR_SELECTOR_DESCRIPTION = [
   "Kozmos FloorSelector generated from the React FloorSelector API.",
   "Variant maps to FloorSelector.variant (vertical-list, horizontal-list, compact-stepper).",
+  "CompactStepper is deprecated (decision 304) and will be removed; use VerticalList or HorizontalList.",
   "Selected Floor Text maps to the option matching FloorSelector.selectedFloor.",
   "Floor n Text maps to FloorSelector.floors[n].shortLabel.",
   "Floor identity and ordering stay product data, not Figma variants.",
@@ -52044,49 +52156,92 @@ async function updateLocationPinVariant(
   }
   component.appendChild(marker);
 
-  // The external label (`externalLabel`), off by default: the SDK's sprites
-  // carry none. It keeps the Label Text property on the set.
-  const label = await productSdkText({
-    name: "Label Text",
-    characters: "Gate 42",
-    styleKey: "locationPinLabel",
-    fonts,
-    weight: "Semibold",
-    fontSize: 12,
-    lineHeight: 16,
-    colorToken: "Colors/foreground/0",
-    colorFallback: "#000000",
-    variableByName,
-    stats,
-  });
-  label.textAlignHorizontal = "CENTER";
-  label.textAutoResize = "WIDTH_AND_HEIGHT";
-  label.visible = false;
-  bindFloatVariable(
-    label,
-    "fontSize",
-    "LocationPin/label/font-size",
+  component.appendChild(
+    await locationPinName({ fonts, variableByName, stats }),
+  );
+}
+
+// The pin's name is words with a thin outline and no pill, as the map style
+// draws its own names (decision 305): 1 of the ground at 80 % round each letter.
+const LOCATION_PIN_OUTLINE_WIDTH = 1;
+const LOCATION_PIN_OUTLINE_OPACITY = 0.8;
+
+/**
+ * The external label (`externalLabel`), off by default: the SDK's sprites carry
+ * none. It keeps the Label Text property on the set.
+ *
+ * Two texts, one on the other, both of them Label Text. A strength on a bound
+ * opaque colour does not hold (setTranslucentTokenPaint), and the words must
+ * not fade with their outline, so the outline is a text of its own, behind, at
+ * 80 % as a layer. Its stroke runs along the letters' edge, twice as wide as
+ * what shows, so the ground lies under the edge of the words too.
+ */
+async function locationPinName({ fonts, variableByName, stats }) {
+  const name = productSdkFrame("Pin Label", { direction: "horizontal" });
+  const words = {};
+  for (const layer of ["Label Outline", "Label Text"]) {
+    const text = await productSdkText({
+      name: layer,
+      characters: "Gate 42",
+      styleKey: "locationPinLabel",
+      fonts,
+      weight: "Medium",
+      fontSize: 12,
+      lineHeight: 16,
+      colorToken: "Colors/foreground/0",
+      colorFallback: "#000000",
+      variableByName,
+      stats,
+    });
+    text.textAlignHorizontal = "CENTER";
+    text.textAutoResize = "WIDTH_AND_HEIGHT";
+    bindFloatVariable(
+      text,
+      "fontSize",
+      "LocationPin/label/font-size",
+      variableByName,
+      stats,
+    );
+    bindFloatVariable(
+      text,
+      "lineHeight",
+      "LocationPin/label/line-height",
+      variableByName,
+      stats,
+    );
+    name.appendChild(text);
+    words[layer] = text;
+  }
+  const outline = words["Label Outline"];
+  outline.fills = [];
+  setTranslucentTokenPaint(
+    outline,
+    "strokes",
+    LOCATION_PIN_BACKGROUND,
+    LOCATION_PIN_OUTLINE_OPACITY,
     variableByName,
     stats,
   );
-  bindFloatVariable(
-    label,
-    "lineHeight",
-    "LocationPin/label/line-height",
-    variableByName,
-    stats,
-  );
-  component.appendChild(label);
+  outline.strokeWeight = 2 * LOCATION_PIN_OUTLINE_WIDTH;
+  outline.strokeAlign = "CENTER";
+  setNodePropertyIfSupported(outline, "strokeJoin", "ROUND");
+  outline.layoutPositioning = "ABSOLUTE";
+  outline.x = 0;
+  outline.y = 0;
+  name.visible = false;
+  return name;
 }
 
 function configureLocationPinProperties(componentSet, stats) {
-  configureNamedTextProperty(
-    componentSet,
-    "Label Text",
-    "Label Text",
-    "Gate 42",
-    stats,
-  );
+  for (const layer of ["Label Outline", "Label Text"]) {
+    configureNamedTextProperty(
+      componentSet,
+      layer,
+      "Label Text",
+      "Gate 42",
+      stats,
+    );
+  }
   configureNamedTextProperty(
     componentSet,
     "Number Text",
@@ -52103,6 +52258,7 @@ const LOCATION_PIN_DESCRIPTION = [
   "State maps to selected: a Result fills, a Featured tile grows from 44 to 52.",
   "Content maps to number: Number shows Number Text, Dot shows none; a Featured tile and a Place are None.",
   "Label Text maps to LocationPin.label or externalLabel; Number Text maps to LocationPin.number.",
+  "The name is the Pin Label layer, hidden until a design shows it: 12 medium with an outline 1 wide at 80% of the ground and no pill (decision 305).",
   "Disabled has no variant: draw the variant at 50% layer opacity, as code dims a disabled pin, which takes no press.",
   "A Result's anchor is its pointer's tip; a Featured tile's and a Place's is their dot's centre.",
   "Marker placement and collision handling stay with the map renderer.",
@@ -54124,7 +54280,16 @@ async function updateWayfindingCardVariant(
   component.paddingBottom = 16;
   component.resizeWithoutConstraints(320, 160);
   component.clipsContent = false;
-  productSdkSurface(component, KOZMOS_RADIUS.container, variableByName, stats);
+  // The panel's corner, which Close follows (decision 313).
+  productSdkSurface(component, KOZMOS_RADIUS.panel, variableByName, stats);
+  bindFloatVariable(
+    component,
+    "cornerRadius",
+    "WayfindingCard/radius",
+    variableByName,
+    stats,
+  );
+  keepStrokeOutOfLayout(component);
   component.setSharedPluginData(RUN_NAMESPACE, "kind", "component-variant");
   component.setSharedPluginData(RUN_NAMESPACE, "component", "WayfindingCard");
 
@@ -54137,10 +54302,12 @@ async function updateWayfindingCardVariant(
     header.primaryAxisSizingMode = "FIXED";
     header.counterAxisSizingMode = "AUTO";
     header.primaryAxisAlignItems = "SPACE_BETWEEN";
-    header.counterAxisAlignItems = "CENTER";
+    header.counterAxisAlignItems = "MIN";
     header.itemSpacing = 12;
     header.fills = [];
+    header.clipsContent = false;
     header.resizeWithoutConstraints(288, 24);
+    clearCardCorner(header, 20);
 
     // React's CardTitle at text-sm font-medium (WayfindingCard.tsx): 14/20.
     // The style is what Figma draws; the size variables bound below are not.
@@ -54156,7 +54323,7 @@ async function updateWayfindingCardVariant(
       colorFallback: "#000000",
       variableByName,
       stats,
-      width: 236,
+      width: 288 - CARD_CORNER.room,
     });
     bindFloatVariable(
       title,
@@ -54186,17 +54353,20 @@ async function updateWayfindingCardVariant(
       stats,
     });
 
-    header.appendChild(
-      created
-        ? created.instance
-        : createMissingNestedComponentNode(
-            "Close Action",
-            "Build IconButton first",
-            stats,
-          ),
-    );
+    const close = created
+      ? created.instance
+      : createMissingNestedComponentNode(
+          "Close Action",
+          "Build IconButton first",
+          stats,
+        );
+    header.appendChild(close);
 
     appendWithSizing(component, header, "FILL", "HUG");
+    placeInCardCorner(close, {
+      width: header.width,
+      inset: CARD_CORNER.padding,
+    });
   }
 
   const slot = figma.createFrame();
@@ -54599,7 +54769,8 @@ async function productSdkControlButton({
     height: 44,
   });
   markControlSurface(button);
-  button.cornerRadius = KOZMOS_RADIUS.control;
+  if (labelled) button.cornerRadius = KOZMOS_RADIUS.control;
+  else setIconButtonCorner(button, variableByName, stats);
   if (filled) {
     button.fills = [
       paintFromVariable(
@@ -54687,11 +54858,17 @@ async function productSdkControlButton({
   return button;
 }
 
-/** Title row with an optional trailing close affordance. */
+/**
+ * Title row with an optional trailing close affordance. `corner`: the panel is a
+ * card of its own, so the close is 44 and in its corner (decision 313), and the
+ * title's line is level with it. In a sheet the corner is the sheet's, and the
+ * close stays in the row at 32.
+ */
 async function productSdkPanelHeader({
   title,
   titleNodeName,
   closeGlyph,
+  corner,
   width,
   fonts,
   variableByName,
@@ -54702,8 +54879,10 @@ async function productSdkPanelHeader({
     primarySizing: "FIXED",
     counterSizing: "AUTO",
     primaryAlign: "SPACE_BETWEEN",
-    counterAlign: "CENTER",
+    counterAlign: corner ? "MIN" : "CENTER",
     spacing: 12,
+    paddingTop: corner ? cardCornerLead(24) : 0,
+    paddingRight: corner ? CARD_CORNER.room : 0,
     width,
     height: 32,
   });
@@ -54720,7 +54899,10 @@ async function productSdkPanelHeader({
     colorFallback: "#000000",
     variableByName,
     stats,
-    width: Math.max(24, width - (closeGlyph ? 56 : 0)),
+    width: Math.max(
+      24,
+      width - (corner ? CARD_CORNER.room : closeGlyph ? 56 : 0),
+    ),
   });
   appendWithSizing(header, titleText, "FILL", null);
 
@@ -54733,8 +54915,9 @@ async function productSdkPanelHeader({
       variableByName,
       stats,
     });
-    close.resizeWithoutConstraints(32, 32);
+    if (!corner) close.resizeWithoutConstraints(32, 32);
     appendWithSizing(header, close, "FIXED", "FIXED");
+    if (corner) placeInCardCorner(close, { width, inset: CARD_CORNER.padding });
   }
 
   return header;
@@ -55666,7 +55849,7 @@ async function updatePOIDetailPanelVariant(
       height: 420,
     },
   );
-  productSdkSurface(component, KOZMOS_RADIUS.container, variableByName, stats);
+  productSdkSurface(component, KOZMOS_RADIUS.panel, variableByName, stats);
   // The card's edge takes no room, in every variant: Figma lays a new frame's
   // stroke out and leaves an old one's out, and an Update adds six GoState
   // variants beside the three kept (8 Dec, Badge's and Chip's added ones).
@@ -55695,6 +55878,7 @@ async function updatePOIDetailPanelVariant(
     title: "Kozmos Cafe",
     titleNodeName: "Title Text",
     closeGlyph: value === "Inline" ? null : "×",
+    corner: value === "Panel",
     width: contentWidth,
     fonts,
     variableByName,
@@ -55895,6 +56079,7 @@ const POI_DETAIL_PANEL_GO_STATE_Y_STEP = 520;
 const POI_DETAIL_PANEL_DESCRIPTION = [
   "Kozmos POIDetailPanel generated from the React POIDetailPanel API.",
   "Presentation maps to POIDetailPanel.presentation (inline, sheet, panel).",
+  "Panel is a card of its own: its corner is 24, and Close is in it, 44, 8 from the top and 8 from the side, level with the title (decision 313).",
   "Title Text maps to poi.name, Subtitle Text to the category, floor, and availability labels.",
   "Description Text maps to poi.description.",
   "Actions Slot maps to poi.actions with actionLabels; actionStates stay product state. Go is 56 tall in every GoState, with or without a line under its label (decision 249).",
@@ -57755,8 +57940,12 @@ async function updateAIInputBarVariant(
     variableByName,
     stats,
   });
-  // React's rounded-pill on the send.
+  // React's rounded-pill on the send. The IconButton it is made of binds its
+  // corner to the control radius, and a bound corner draws its variable, so
+  // the pill is bound here too; a circle has no room for the smoothing.
   setNodePropertyIfSupported(send, "cornerRadius", KOZMOS_RADIUS.pill);
+  setNodePropertyIfSupported(send, "cornerSmoothing", 0);
+  bindFloatVariable(send, "cornerRadius", "Radius/Pill", variableByName, stats);
   appendWithSizing(component, send, "FIXED", "FIXED");
 }
 
@@ -60165,6 +60354,39 @@ function parseRouteSummaryVariantName(name) {
   return productSdkVariantValues(name, "State", ROUTE_SUMMARY_STATES);
 }
 
+// The estimate's card (decision 314). Its row is 48, 16 in all round, so 82
+// tall with the edge. With End shown it is 66: End, 48, sits 8 from the top,
+// the foot and the side, and the symbol's box 12 from the start.
+const ROUTE_SUMMARY_PADDING = 16;
+const ROUTE_SUMMARY_ROW_HEIGHT = 48;
+const ROUTE_SUMMARY_HEIGHT = 82;
+const ROUTE_SUMMARY_END_INSET = 8;
+const ROUTE_SUMMARY_SYMBOL_INSET = 12;
+
+/**
+ * What the card draws in by when End is shown. A Figma boolean shows a layer
+ * and does nothing else, and a layer shown takes room where this one has to
+ * give it back. So End Route shows four thin clear layers with End, one at each
+ * side of the row, and the gap beside each is negative: a layer 1 thick and a
+ * gap of -9 leave the row 8 nearer the edge. Hidden, a layer takes its gap
+ * with it, and the card is 16 in all round.
+ */
+const ROUTE_SUMMARY_END_OVERLAP =
+  ROUTE_SUMMARY_END_INSET - ROUTE_SUMMARY_PADDING - 1;
+const ROUTE_SUMMARY_END_ROOMS = ["Top", "Foot", "Start", "Side"];
+const ROUTE_SUMMARY_END_PROPERTY = "End Route";
+
+function routeSummaryEndRoom(side, width, height) {
+  const room = figma.createFrame();
+  room.name = `End Room ${side}`;
+  room.fills = [];
+  room.strokes = [];
+  room.clipsContent = false;
+  room.resizeWithoutConstraints(width, height);
+  room.visible = false;
+  return room;
+}
+
 async function updateRouteSummaryVariant(
   component,
   { value, variableByName, fonts, stats },
@@ -60172,33 +60394,71 @@ async function updateRouteSummaryVariant(
   const active = value === "Active";
   const width = 360;
   productSdkVariantRoot(component, "RouteSummary", "State=" + value, {
-    direction: "horizontal",
-    primarySizing: "FIXED",
-    counterSizing: "AUTO",
-    counterAlign: "CENTER",
-    spacing: 12,
-    padding: 12,
+    primarySizing: "AUTO",
+    counterSizing: "FIXED",
+    spacing: ROUTE_SUMMARY_END_OVERLAP,
+    padding: ROUTE_SUMMARY_PADDING,
     width,
-    height: 76,
+    height: ROUTE_SUMMARY_HEIGHT,
   });
   // The panel role, 24, as SwiftUI and Compose draw these cards, and React
   // since 2026-09-22 (the 2xl primitive, 32, before). It was the container,
   // 20, here; the slots nest in the panel.
   productSdkSurface(component, KOZMOS_RADIUS.panel, variableByName, stats);
+  setNodePropertyIfSupported(component, "strokesIncludedInLayout", true);
 
-  const mode = await productSdkSlot({
-    parentRadius: KOZMOS_RADIUS.panel,
-    name: "Transport Mode Slot",
-    label: "Mode",
-    width: 44,
-    height: 44,
-    fonts,
+  const row = productSdkFrame("Summary Row", {
+    direction: "horizontal",
+    primarySizing: "FIXED",
+    counterSizing: "FIXED",
+    counterAlign: "CENTER",
+    spacing: ROUTE_SUMMARY_END_OVERLAP,
+    width: width - 2 * ROUTE_SUMMARY_PADDING - 2,
+    height: ROUTE_SUMMARY_ROW_HEIGHT,
+  });
+  const content = productSdkFrame("Summary Content", {
+    direction: "horizontal",
+    primarySizing: "FIXED",
+    counterSizing: "FIXED",
+    counterAlign: "CENTER",
+    spacing: 12,
+    width: width - 2 * ROUTE_SUMMARY_PADDING - 2,
+    height: ROUTE_SUMMARY_ROW_HEIGHT,
+  });
+  if (active) {
+    component.appendChild(routeSummaryEndRoom("Top", 1, 1));
+  }
+  appendWithSizing(component, row, "FILL", "FIXED");
+  if (active) {
+    component.appendChild(routeSummaryEndRoom("Foot", 1, 1));
+    row.appendChild(
+      routeSummaryEndRoom(
+        "Start",
+        ROUTE_SUMMARY_SYMBOL_INSET -
+          ROUTE_SUMMARY_PADDING -
+          ROUTE_SUMMARY_END_OVERLAP,
+        1,
+      ),
+    );
+  }
+  appendWithSizing(row, content, "FILL", "FIXED");
+  if (active) row.appendChild(routeSummaryEndRoom("Side", 1, 1));
+
+  // How the route is travelled: the app's own icon in code, so the design's
+  // to swap.
+  const mode = directionSymbolBox("Transport Mode Slot");
+  const symbol = await productSdkIconInstance({
+    iconName: "navigation-pointer-01",
+    token: DIRECTION_SYMBOL_INK,
+    size: DIRECTION_STEP_ICON_SIZE,
+    sizeToken: null,
     variableByName,
     stats,
-    muted: true,
+    owner: "RouteSummary",
+    fallbackToDefault: true,
   });
-  mode.cornerRadius = 22;
-  appendWithSizing(component, mode, "FIXED", "FIXED");
+  if (symbol) mode.appendChild(symbol);
+  appendWithSizing(content, mode, "FIXED", "FIXED");
 
   const copy = productSdkFrame("Summary Copy", {
     primarySizing: "AUTO",
@@ -60239,26 +60499,35 @@ async function updateRouteSummaryVariant(
     width: 152,
   });
   appendWithSizing(copy, distance, "FILL", null);
-  appendWithSizing(component, copy, "FILL", "HUG");
+  appendWithSizing(content, copy, "FILL", "HUG");
 
   // Preview offers Start; Active has already started, so it offers only End.
   // Showing both at once would let a designer build a state React never emits.
-  const action = await productSdkControlButton({
-    name: active ? "End Route Button" : "Start Navigation Button",
-    glyph: active ? "×" : "→",
-    iconName: active ? "x-close" : "arrow-right",
-    label: active ? "End" : "Start",
-    // Start is React's default Button, drawn as one: the theme fill. End is
-    // drawn here as an outline control on the surface, labelled, but React
-    // draws a destructive icon Button (RouteSummary.tsx: variant
-    // "destructive", size "icon", a 44 danger-filled pill with no visible
-    // label): a parity gap this set has not closed.
-    filled: !active,
+  if (active) {
+    // React's destructive icon Button at 48: an IconButton at Large.
+    const end = await mapPartCloseButton(
+      "RouteSummary",
+      "Destructive",
+      variableByName,
+      stats,
+      { size: "Large", name: "End Route Button" },
+    );
+    appendWithSizing(content, end, "FIXED", "FIXED");
+    end.visible = false;
+    return;
+  }
+  const start = await productSdkControlButton({
+    name: "Start Navigation Button",
+    glyph: "→",
+    iconName: "arrow-right",
+    label: "Start",
+    // React's default Button, drawn as one: the theme fill.
+    filled: true,
     fonts,
     variableByName,
     stats,
   });
-  appendWithSizing(component, action, "HUG", "FIXED");
+  appendWithSizing(content, start, "HUG", "FIXED");
 }
 
 function configureRouteSummaryProperties(componentSet, stats) {
@@ -60276,12 +60545,27 @@ function configureRouteSummaryProperties(componentSet, stats) {
     "320 m",
     stats,
   );
+  // End is drawn only when the app passes onEndRoute, so it is off until a
+  // design turns it on, and the card's room follows it.
+  for (const layer of ["End Route Button"].concat(
+    ROUTE_SUMMARY_END_ROOMS.map((side) => `End Room ${side}`),
+  )) {
+    configureNamedBooleanProperty(
+      componentSet,
+      layer,
+      ROUTE_SUMMARY_END_PROPERTY,
+      false,
+      stats,
+    );
+  }
 }
 
 const ROUTE_SUMMARY_DESCRIPTION = [
   "Kozmos RouteSummary generated from the React RouteSummary API.",
   "State maps to RouteSummary.state (preview, active).",
   "ETA Text maps to etaText; Distance Text maps to distanceText.",
+  "End Route maps to onEndRoute being passed, on Active only and off by default (decision 314): End is a 48 icon button in the middle of the card's height, 8 from the top, the foot and the side, and the card is 66 tall. Off, the card is 16 in all round and 82 tall.",
+  "The symbol is transportModeIcon, 24 in the theme's colour in a 32 box with nothing behind it (decision 315).",
   "Preview offers Start Navigation, Active offers End Route; they are never both present.",
   "Both strings arrive already localized from product code.",
 ];
@@ -60518,12 +60802,20 @@ async function mapPartGhostButton(owner, name, label, stats) {
  * IconButton's variant, and its stroke drawn at React's 2 × 16 / 24, as
  * TourStep's Close is. IconButton is in SETS_THAT_OVERRIDE_INSIDE for these.
  */
-async function mapPartCloseButton(owner, variant, variableByName, stats) {
+async function mapPartCloseButton(
+  owner,
+  variant,
+  variableByName,
+  stats,
+  options,
+) {
+  const settings = options || {};
+  const size = settings.size || "Default";
   const close = await mapPartInstance({
     owner,
     setName: "IconButton",
-    variant: { Variant: variant, Size: "Default", State: "Default" },
-    name: "Close Button",
+    variant: { Variant: variant, Size: size, State: "Default" },
+    name: settings.name || "Close Button",
     stats,
   });
   if (!close.componentSet) return close.node;
@@ -60543,7 +60835,14 @@ async function mapPartCloseButton(owner, variant, variableByName, stats) {
       stats,
     )
   ) {
-    retintMapPartCloseIcon(close.node, variant, owner, variableByName, stats);
+    retintMapPartCloseIcon(
+      close.node,
+      variant,
+      owner,
+      variableByName,
+      stats,
+      componentFloatTokenValue(iconButtonMetrics(size).iconSizeToken),
+    );
   }
   return close.node;
 }
@@ -60554,6 +60853,7 @@ function retintMapPartCloseIcon(
   owner,
   variableByName,
   stats,
+  iconSize,
 ) {
   const config = buttonConfig(variant, "Default");
   // The layer the Icon property drives, whatever the swap made of its name.
@@ -60584,7 +60884,7 @@ function retintMapPartCloseIcon(
     variableByName,
     stats,
   );
-  scaleIconStrokes(icon, MAP_PART_CLOSE_ICON);
+  scaleIconStrokes(icon, iconSize || MAP_PART_CLOSE_ICON);
 }
 
 /** Hosted or Standalone: the sheet's surface, or one of its own. */
@@ -61779,7 +62079,9 @@ async function updateRouteSetupPanelVariant(
   );
   mapPartPresentation(component, presentation, variableByName, stats);
 
-  // The title, 20 semibold, and the outline close at its end.
+  // The title, 20 semibold, and the outline close at its end. On its own the
+  // panel is the card, and the close is in its corner (decision 313); hosted,
+  // the corner is the host's.
   const header = productSdkFrame("Header", {
     direction: "horizontal",
     primarySizing: "FIXED",
@@ -61799,20 +62101,26 @@ async function updateRouteSetupPanelVariant(
       variableByName,
       fonts,
       stats,
-      width: inner - 56,
+      width: inner - (standalone ? CARD_CORNER.room : 56),
     }),
     "FILL",
     "HUG",
   );
-  header.appendChild(
-    await mapPartCloseButton(
-      "RouteSetupPanel",
-      "Outline",
-      variableByName,
-      stats,
-    ),
+  const close = await mapPartCloseButton(
+    "RouteSetupPanel",
+    "Outline",
+    variableByName,
+    stats,
   );
+  header.appendChild(close);
+  if (standalone) clearCardCorner(header, 28);
   appendWithSizing(component, header, "FILL", "HUG");
+  if (standalone) {
+    placeInCardCorner(close, {
+      width: header.width,
+      inset: CARD_CORNER.padding,
+    });
+  }
 
   appendWithSizing(
     component,
@@ -62458,12 +62766,12 @@ async function updateSaveLocationCardVariant(
 ) {
   const saved = value === "Saved";
   const width = 340;
-  const contentWidth = width - 24;
+  const contentWidth = width - 2 * CARD_CORNER.padding;
   productSdkVariantRoot(component, "SaveLocationCard", "State=" + value, {
     primarySizing: "AUTO",
     counterSizing: "FIXED",
     spacing: 8,
-    padding: 12,
+    padding: CARD_CORNER.padding,
     width,
     height: 160,
   });
@@ -62471,6 +62779,22 @@ async function updateSaveLocationCardVariant(
   // since 2026-09-22 (the 2xl primitive, 32, before). It was the container,
   // 20, here; the slots nest in the panel.
   productSdkSurface(component, KOZMOS_RADIUS.panel, variableByName, stats);
+  keepStrokeOutOfLayout(component);
+
+  // Once saved, the note's button is in the card's corner, level with the title
+  // (decision 313): a ghost, as React draws it, and only then, as there is no
+  // note before.
+  const room = saved ? CARD_CORNER.room : 0;
+  const header = productSdkFrame("Card Header", {
+    direction: "vertical",
+    primarySizing: "AUTO",
+    counterSizing: "FIXED",
+    spacing: 8,
+    paddingTop: cardCornerLead(24),
+    paddingRight: room,
+    width: contentWidth,
+    height: 64,
+  });
 
   const title = await productSdkText({
     name: "Title Text",
@@ -62484,9 +62808,9 @@ async function updateSaveLocationCardVariant(
     colorFallback: "#000000",
     variableByName,
     stats,
-    width: contentWidth,
+    width: contentWidth - room,
   });
-  appendWithSizing(component, title, "FILL", null);
+  appendWithSizing(header, title, "FILL", null);
 
   const description = await productSdkText({
     name: "Description Text",
@@ -62500,10 +62824,28 @@ async function updateSaveLocationCardVariant(
     colorFallback: "#5D626F",
     variableByName,
     stats,
-    width: contentWidth,
+    width: contentWidth - room,
     wrap: true,
   });
-  appendWithSizing(component, description, "FILL", "HUG");
+  appendWithSizing(header, description, "FILL", "HUG");
+  appendWithSizing(component, header, "FILL", "HUG");
+  if (saved) {
+    const note = await productSdkControlButton({
+      name: "Edit Note Button",
+      glyph: "✎",
+      iconName: "edit-01",
+      fonts,
+      variableByName,
+      stats,
+    });
+    note.fills = [];
+    note.strokes = [];
+    header.appendChild(note);
+    placeInCardCorner(note, {
+      width: header.width,
+      inset: CARD_CORNER.padding,
+    });
+  }
 
   const actions = productSdkFrame("Card Actions", {
     direction: "horizontal",
@@ -62540,16 +62882,6 @@ async function updateSaveLocationCardVariant(
   });
   appendWithSizing(actions, route, "FIXED", "FIXED");
 
-  const note = await productSdkControlButton({
-    name: "Edit Note Button",
-    glyph: "✎",
-    iconName: "edit-01",
-    fonts,
-    variableByName,
-    stats,
-  });
-  appendWithSizing(actions, note, "FIXED", "FIXED");
-
   appendWithSizing(component, actions, "FILL", "FIXED");
 }
 
@@ -62575,6 +62907,7 @@ const SAVE_LOCATION_CARD_DESCRIPTION = [
   "State maps to SaveLocationCard.isSaved.",
   "Title Text maps to title; Description Text maps to description.",
   "Save Toggle Button maps to onSaveToggle, Route to onRouteToLocation, Edit Note to onEditNote.",
+  "Edit Note is in the Saved card's corner, 8 from the top and 8 from the side, level with the title (decision 313); the card before it is saved has none.",
   "Saved changes the glyph and the label, so the state is not carried by colour alone.",
 ];
 
@@ -66947,6 +67280,13 @@ function configureDialogProperties(componentSet, stats) {
     true,
     stats,
   );
+  configureNamedBooleanProperty(
+    componentSet,
+    DIALOG_CLOSE_ROOM,
+    "Show Close",
+    true,
+    stats,
+  );
   normalizeDialogCompositeSizing(componentSet, stats);
 }
 
@@ -67930,6 +68270,37 @@ function parseIconButtonVariantName(name) {
   };
 }
 
+// Figma's own smooth corner, its "iOS" preset. Only Figma draws it: the web and
+// Android have no such corner, and an iPhone draws its own.
+const ICON_BUTTON_CORNER_SMOOTHING = 0.6;
+
+/**
+ * An icon button's corner (decision 302): a rounded square on the control
+ * radius. The smoothing is a field of its own beside the radius, which takes a
+ * variable where the smoothing cannot. A 44 box has room for 37% of it at 16,
+ * and Figma draws what fits. With `variableByName` the corner is bound to
+ * IconButton's variable too; IconButton's own painter binds its corner with the
+ * rest of its geometry.
+ */
+function setIconButtonCorner(node, variableByName, stats) {
+  if (!node) return;
+  node.cornerRadius = KOZMOS_RADIUS.control;
+  if (variableByName) {
+    bindFloatVariable(
+      node,
+      "cornerRadius",
+      "IconButton/radius",
+      variableByName,
+      stats,
+    );
+  }
+  setNodePropertyIfSupported(
+    node,
+    "cornerSmoothing",
+    ICON_BUTTON_CORNER_SMOOTHING,
+  );
+}
+
 async function updateIconButtonVariant(
   component,
   { variant, size, state, variableByName, fonts, stats },
@@ -67949,7 +68320,7 @@ async function updateIconButtonVariant(
   component.paddingTop = 0;
   component.paddingBottom = 0;
   component.resizeWithoutConstraints(metrics.size, metrics.size);
-  component.cornerRadius = metrics.size / 2;
+  setIconButtonCorner(component);
   component.clipsContent = false;
   component.setSharedPluginData(RUN_NAMESPACE, "kind", "component-variant");
   component.setSharedPluginData(RUN_NAMESPACE, "component", "IconButton");
@@ -67988,7 +68359,7 @@ async function updateIconButtonVariant(
     stats,
   );
 
-  paintButtonGlass(component, variant, metrics.size / 2, {
+  paintButtonGlass(component, variant, KOZMOS_RADIUS.control, {
     radiusToken: "IconButton/radius",
     variableByName,
     stats,
@@ -68011,12 +68382,20 @@ async function updateIconButtonVariant(
     enabled: state === "Default",
     width: metrics.size,
     height: metrics.size,
-    radius: metrics.size / 2,
+    radius: KOZMOS_RADIUS.control,
     variableName: "Colors/theme/600",
     fallback: "#1051E8",
     variableByName,
     stats,
   });
+  // The glass and the ring follow the button's outline.
+  for (const name of ["Glass Fill", "Glass Edge", "Focus Ring"]) {
+    setNodePropertyIfSupported(
+      directChildNamed(component, name),
+      "cornerSmoothing",
+      ICON_BUTTON_CORNER_SMOOTHING,
+    );
+  }
 
   await syncIconButtonCounter(component, {
     size,
@@ -72505,17 +72884,17 @@ async function updateDialogVariant(
   component.primaryAxisAlignItems = "MIN";
   component.counterAxisAlignItems = "MIN";
   component.itemSpacing = 24;
-  component.paddingLeft = 24;
-  component.paddingRight = 24;
-  component.paddingTop = 24;
-  component.paddingBottom = 24;
+  component.paddingLeft = CARD_CORNER.padding;
+  component.paddingRight = CARD_CORNER.padding;
+  component.paddingTop = CARD_CORNER.padding;
+  component.paddingBottom = CARD_CORNER.padding;
   // Media's top padding holds the band and the 16 under it (177), so it is
   // drawn taller than that from the start; it hugs its content after.
   component.resizeWithoutConstraints(
     full ? 1248 : 512,
     full ? 768 : value === "Media" ? 240 : 100,
   );
-  component.cornerRadius = KOZMOS_RADIUS.container;
+  component.cornerRadius = KOZMOS_RADIUS.panel;
   component.clipsContent = false;
   component.fills = [
     paintFromVariable("Surface/0", "#FFFFFF", variableByName, stats),
@@ -72601,7 +72980,7 @@ const DRAWER_CORNER_FIELDS = [
 
 /**
  * The corners a drawer at its edge rounds: the two on the side that faces the
- * page, as React's rounded-l-container on the right edge (Drawer.tsx), with
+ * page, as React's rounded-l-panel on the right edge (Drawer.tsx), with
  * the two against the edge square. A floating one rounds all four.
  */
 function drawerRoundedCorners(side, floats) {
@@ -72614,7 +72993,7 @@ function drawerRoundedCorners(side, floats) {
 
 function setDrawerCorners(component, side, floats, stats) {
   if (floats) {
-    component.cornerRadius = KOZMOS_RADIUS.container;
+    component.cornerRadius = KOZMOS_RADIUS.panel;
     return;
   }
   // An older Update bound every corner through cornerRadius; each corner is
@@ -72629,10 +73008,10 @@ function setDrawerCorners(component, side, floats, stats) {
       component[field] =
         rounded.indexOf(field) === -1
           ? KOZMOS_RADIUS.none
-          : KOZMOS_RADIUS.container;
+          : KOZMOS_RADIUS.panel;
     }
   } catch (_error) {
-    component.cornerRadius = KOZMOS_RADIUS.container;
+    component.cornerRadius = KOZMOS_RADIUS.panel;
   }
 }
 
@@ -72660,10 +73039,10 @@ async function updateDrawerVariant(
   component.primaryAxisAlignItems = "MIN";
   component.counterAxisAlignItems = "MIN";
   component.itemSpacing = 16;
-  component.paddingLeft = 24;
-  component.paddingRight = 24;
-  component.paddingTop = 24;
-  component.paddingBottom = 24;
+  component.paddingLeft = CARD_CORNER.padding;
+  component.paddingRight = CARD_CORNER.padding;
+  component.paddingTop = CARD_CORNER.padding;
+  component.paddingBottom = CARD_CORNER.padding;
   component.resizeWithoutConstraints(size.width, size.height);
   setDrawerCorners(component, side, floats, stats);
   component.clipsContent = false;
@@ -72770,13 +73149,14 @@ async function updatePopoverVariant(
 
 // GAP-188 (decision 116), drawn as the MAP-64 design draws it (canvas v104,
 // decision 136) and as React's TourStep draws it in Storybook. Popover's
-// surface (Surface/0, the subtle edge all round, the Control corner, the
-// overlay elevation), 372 wide, 16 inside, the sections 12 apart, and no top
+// surface (Surface/0, the subtle edge all round, the overlay elevation) with
+// the Panel corner, 372 wide, 16 inside, the sections 12 apart, and no top
 // edge. The header hugs the eyebrow (the tour and the position, XS semibold in
 // the theme ink, sentence case) 8 over the title, Heading 4; with no eyebrow
 // the title starts at the top of the card. Close (IconButton's Ghost with
-// x-close) takes no row: it is out of the flow in the card's top corner, and
-// the eyebrow and the title wrap before it. The body is Small in the muted
+// x-close) takes no row: it is out of the flow in the card's top corner, as
+// far from the top as from the side (decision 313), and the eyebrow and the
+// title wrap before it. The body is Small in the muted
 // ink. The instruction is Notice's
 // box: its tone's fill at 5 % behind and its edge at 50 %, as layers of
 // their own, the Container corner, a 1 border and 8/12 inside it, a 16 icon
@@ -72842,14 +73222,8 @@ const TOUR_STEP_EYEBROW_GAP = 8;
 const TOUR_STEP_EYEBROW_LINE = 16;
 const TOUR_STEP_TITLE_LINE = 28;
 const TOUR_STEP_CLOSE_ICON = 16;
-// Close at Touch, as owned-tour-step.css places it. Its 16 icon ends on the
-// padding, so its box stops 2 from the card's inner edge, and the words stop 8
-// before the box: 38 of the 338.
-const TOUR_STEP_CLOSE_SIZE = 44;
-const TOUR_STEP_CLOSE_INSET =
-  TOUR_STEP_PADDING + (TOUR_STEP_CLOSE_ICON - TOUR_STEP_CLOSE_SIZE) / 2;
-const TOUR_STEP_CLOSE_ROOM =
-  TOUR_STEP_CLOSE_INSET + TOUR_STEP_CLOSE_SIZE - TOUR_STEP_PADDING + 8;
+// Close at Touch, in the card's corner (CARD_CORNER, decision 313).
+const TOUR_STEP_CLOSE_SIZE = CARD_CORNER.button;
 // Notice's summary: 14 semibold at leading-snug.
 const TOUR_STEP_INSTRUCTION_LINE = 19.25;
 // Notice's 8/12 and its 1 border, which the edge layer draws out of the flow.
@@ -73406,13 +73780,12 @@ async function tourStepProgress({ spec, width, variableByName, fonts, stats }) {
   return row;
 }
 
-/** Where Close's corner is on the card: its icon ends on the padding, on its line. */
+/** Where Close is on the card: the corner's gap from the edge, over and beside. */
 function tourStepClosePlace(spec) {
   const edge = 1;
-  const line = spec.eyebrow ? TOUR_STEP_EYEBROW_LINE : TOUR_STEP_TITLE_LINE;
   return {
-    x: spec.width - edge - TOUR_STEP_CLOSE_INSET - TOUR_STEP_CLOSE_SIZE,
-    y: edge + TOUR_STEP_PADDING + (line - TOUR_STEP_CLOSE_SIZE) / 2,
+    x: spec.width - edge - CARD_CORNER.gap - TOUR_STEP_CLOSE_SIZE,
+    y: edge + CARD_CORNER.gap,
   };
 }
 
@@ -73525,7 +73898,7 @@ async function updateTourStepVariant(
     height: 240,
     clip: false,
   });
-  productSdkSurface(component, KOZMOS_RADIUS.control, variableByName, stats);
+  productSdkSurface(component, KOZMOS_RADIUS.panel, variableByName, stats);
   // Neither is documented, and the card's 338 inside and the arrow's cover of
   // the edge both lean on them: the border is inside the box, and laid out.
   component.strokeAlign = "INSIDE";
@@ -73544,13 +73917,19 @@ async function updateTourStepVariant(
 
   // The tour's name and position, 8 over the title. The group hugs them, so
   // with no eyebrow the title starts at the top of the card; with a Close, and
-  // only then, they wrap before it.
-  const room = spec.close ? TOUR_STEP_CLOSE_ROOM : 0;
+  // only then, they wrap before it and the first line is level with it: the
+  // eyebrow starts 6 lower, and a title with none over it already is.
+  const room = spec.close ? CARD_CORNER.room : 0;
   const header = productSdkFrame("Header", {
     direction: "vertical",
     primarySizing: "AUTO",
     counterSizing: "FIXED",
     spacing: TOUR_STEP_EYEBROW_GAP,
+    paddingTop: spec.close
+      ? cardCornerLead(
+          spec.eyebrow ? TOUR_STEP_EYEBROW_LINE : TOUR_STEP_TITLE_LINE,
+        )
+      : 0,
     paddingRight: room,
     width: inner,
     height: TOUR_STEP_TITLE_LINE,
@@ -73653,6 +74032,22 @@ async function updateTourStepVariant(
   holdTourStepClose(component, spec, stats);
 }
 
+/**
+ * A link Button under text starts where the text starts (decision 312): it
+ * pads neither side, and its least width, 44, keeps a short word a full target.
+ * On the instance: Button's own Link is padded wherever else it stands.
+ */
+function startLinkWithText(button, stats) {
+  if (!button || button.type !== "INSTANCE") return button;
+  for (const side of ["paddingLeft", "paddingRight"]) {
+    clearBoundVariable(button, side, stats);
+    button[side] = 0;
+  }
+  button.minWidth = 44;
+  button.primaryAxisAlignItems = "MIN";
+  return button;
+}
+
 /** The dismiss link at the start; Back, the secondary action and Next at the end. */
 async function tourStepFooter(component, spec, inner, stats) {
   const footer = productSdkFrame("Footer", {
@@ -73667,12 +74062,15 @@ async function tourStepFooter(component, spec, inner, stats) {
   });
   if (spec.dismiss) {
     footer.appendChild(
-      await tourStepButton({
-        name: "Dismiss",
-        variant: "Link",
-        label: spec.dismiss,
+      startLinkWithText(
+        await tourStepButton({
+          name: "Dismiss",
+          variant: "Link",
+          label: spec.dismiss,
+          stats,
+        }),
         stats,
-      }),
+      ),
     );
   }
   const actions = productSdkFrame("Actions", {
@@ -73785,7 +74183,8 @@ function tourStepComponentConfig() {
       "Content maps to the design's states: First step (no onBack), Step (onBack and onNext), Last step (nextDisabled), Warning (instructionTone warning, onSecondary, no onNext), Coachmark (no stepCount, onBack or onNext; GAP-157), Welcome (no onClose, onDismiss, onSecondary, 432 wide).",
       "Tour Text maps to tourLabel, Title Text to title, Body Text to body and Instruction Text to instruction; the Instruction boolean shows it, and the Arrow boolean the arrow. Their sample words are shared by all six variants, as a text property has one default.",
       "The position is the variant's own, in the eyebrow and beside the bar: React writes it from step and stepCount with positionLabel.",
-      "Back, the secondary action, Next and the dismiss link are live Button instances at Size Small, as wide as their words, exposed; Close is IconButton Ghost with x-close, out of the flow in the card's top corner, and the eyebrow and title wrap before it.",
+      "Back, the secondary action, Next and the dismiss link are live Button instances at Size Small, as wide as their words, exposed; the dismiss link pads neither side, so it starts where the text starts (decision 312).",
+      "Close is IconButton Ghost with x-close, out of the flow in the card's top corner, 8 from its top and 8 from its side (decision 313): the card's corner is 24 and the button's 16. The eyebrow and title wrap before it, and the first line is level with it.",
       "Drawn at Touch density, the only one the file has (GAP-146): compact, as Pointr Cloud is, Close and the buttons are 32 and the card 12 shorter.",
       "The card is drawn without its target: in code its arrow's tip is 3 past Backdrop's cut-out ring, and the card 14.",
     ],
@@ -84890,8 +85289,8 @@ async function syncDialogVariantChildren({
   const hasFooter = value === "Form" || value === "Footer";
   const withMedia = value === "Media";
   const full = value === "Full";
-  // Over media the close sits in the dialog's corner, as React's does in
-  // every dialog; elsewhere it is in the header's row, beside the title.
+  // The close is in the dialog's corner in every variant (decision 313): over
+  // media it is the dialog's own layer, elsewhere the header's.
   removeGeneratedButtonChild(component, "Dialog Close", !withMedia);
   await syncDialogMedia({ component, withMedia, variableByName, stats });
 
@@ -84914,7 +85313,7 @@ async function syncDialogVariantChildren({
   header.paddingRight = 0;
   header.paddingTop = 0;
   header.paddingBottom = 0;
-  header.resizeWithoutConstraints(464, 56);
+  header.resizeWithoutConstraints(480, 56);
   header.fills = [];
   header.strokes = [];
   header.clipsContent = false;
@@ -84936,9 +85335,9 @@ async function syncDialogVariantChildren({
   headerContent.itemSpacing = 8;
   headerContent.paddingLeft = 0;
   headerContent.paddingRight = 0;
-  headerContent.paddingTop = 0;
+  headerContent.paddingTop = cardCornerLead(MODAL_TITLE_LINE);
   headerContent.paddingBottom = 0;
-  headerContent.resizeWithoutConstraints(420, 56);
+  headerContent.resizeWithoutConstraints(432, 56);
   headerContent.fills = [];
   headerContent.strokes = [];
   headerContent.clipsContent = false;
@@ -84962,7 +85361,7 @@ async function syncDialogVariantChildren({
   title.fills = [
     paintFromVariable("Colors/foreground/0", "#000000", variableByName, stats),
   ];
-  title.resizeWithoutConstraints(420, 24);
+  title.resizeWithoutConstraints(432, MODAL_TITLE_LINE);
   setTextAutoResize(title, "HEIGHT");
 
   let description = migratedLayerNamed(
@@ -84993,7 +85392,7 @@ async function syncDialogVariantChildren({
       stats,
     ),
   ];
-  description.resizeWithoutConstraints(420, 40);
+  description.resizeWithoutConstraints(432, 40);
   setTextAutoResize(description, "HEIGHT");
 
   headerContent.appendChild(title);
@@ -85008,6 +85407,16 @@ async function syncDialogVariantChildren({
   setLayoutSizingHorizontal(headerContent, "FILL");
   setLayoutSizingHorizontal(headerContent, "FILL");
   setLayoutSizingVertical(headerContent, "HUG");
+
+  // What the words leave the close: the 36 of it that stands over the contents,
+  // and the row's 12. Show Close hides it with the close, so the words take the
+  // header's width without one.
+  removeGeneratedButtonChild(header, DIALOG_CLOSE_ROOM, true);
+  if (!withMedia) {
+    header.appendChild(
+      closeRoomLayer(DIALOG_CLOSE_ROOM, CARD_CORNER.room - header.itemSpacing),
+    );
+  }
 
   removeGeneratedButtonChild(header, "Dialog Close", withMedia);
   // Drawer's close (decision 245, GAP-360): borderless, the glyph muted
@@ -85026,6 +85435,13 @@ async function syncDialogVariantChildren({
   component.appendChild(header);
   setLayoutSizingHorizontal(header, "FILL");
   setVerticalStackChildSizing(header);
+  if (!withMedia)
+    placeCloseInCorner(close, {
+      width: header.width,
+      inset: CARD_CORNER.padding,
+      variableByName,
+      stats,
+    });
 
   let body = directChildNamed(component, "Dialog Body");
   if (body && body.type !== "FRAME") {
@@ -85046,7 +85462,7 @@ async function syncDialogVariantChildren({
   body.paddingRight = 0;
   body.paddingTop = 0;
   body.paddingBottom = 0;
-  body.resizeWithoutConstraints(full ? 1200 : 464, value === "Form" ? 132 : 60);
+  body.resizeWithoutConstraints(full ? 1216 : 480, value === "Form" ? 132 : 60);
   body.fills = [];
   body.strokes = [];
   body.clipsContent = false;
@@ -85074,7 +85490,7 @@ async function syncDialogVariantChildren({
   bodyText.fills = [
     paintFromVariable("Colors/foreground/0", "#000000", variableByName, stats),
   ];
-  bodyText.resizeWithoutConstraints(464, 44);
+  bodyText.resizeWithoutConstraints(480, 44);
   setTextAutoResize(bodyText, "HEIGHT");
   body.appendChild(bodyText);
   setLayoutSizingHorizontal(bodyText, "FILL");
@@ -85093,7 +85509,7 @@ async function syncDialogVariantChildren({
       preview.name = "Full Media";
     }
     preview.layoutMode = "NONE";
-    preview.resizeWithoutConstraints(1200, 480);
+    preview.resizeWithoutConstraints(1216, 480);
     preview.cornerRadius = KOZMOS_RADIUS.control;
     preview.fills = [
       paintFromVariable("Colors/theme/0", "#EDF2FE", variableByName, stats),
@@ -85155,7 +85571,7 @@ async function syncDialogVariantChildren({
     footer.paddingRight = 0;
     footer.paddingTop = 0;
     footer.paddingBottom = 0;
-    footer.resizeWithoutConstraints(464, 44);
+    footer.resizeWithoutConstraints(480, 44);
     footer.fills = [];
     footer.strokes = [];
     footer.clipsContent = false;
@@ -85210,6 +85626,57 @@ async function syncDialogVariantChildren({
   if (withMedia) placeDialogMediaClose(component, close, variableByName, stats);
 }
 
+// The title's line in a dialog, a drawer and a bottom sheet: 18 on 24.
+const MODAL_TITLE_LINE = 24;
+const DIALOG_CLOSE_ROOM = "Dialog Close Room";
+
+/** A clear strip, 1 tall, that holds the words of a row off a close. */
+function closeRoomLayer(name, width) {
+  const room = figma.createFrame();
+  room.name = name;
+  room.resizeWithoutConstraints(width, 1);
+  room.fills = [];
+  room.strokes = [];
+  room.clipsContent = false;
+  return room;
+}
+
+/**
+ * A close in its panel's corner (decision 313): as far from the top as from the
+ * side, out of the flow, and held there as the panel is resized. `width` is its
+ * parent's, and `inset` how far that parent stands inside the panel: a header is
+ * in the panel's 16, so the close reaches 8 past its end and 8 over its top.
+ *
+ * Called once the parent has its words: an absolute layer starts as a child in
+ * the flow, and a frame that hugs nothing else keeps the size it gave it.
+ */
+function placeCloseInCorner(close, { width, inset, variableByName, stats }) {
+  setIconButtonCorner(close, variableByName, stats);
+  placeInCardCorner(close, { width, inset });
+}
+
+/** The same for a button that draws its own corner, such as an IconButton. */
+function placeInCardCorner(button, { width, inset }) {
+  if (!button) return;
+  placeAbsolute(
+    button,
+    width + inset - CARD_CORNER.gap - (button.width || CARD_CORNER.button),
+    CARD_CORNER.gap - inset,
+  );
+  button.constraints = { horizontal: "MAX", vertical: "MIN" };
+}
+
+/**
+ * A card's header row under its corner's button (decision 313): the first line
+ * level with the button, and what follows the row starting under it, as in the
+ * code, where the button stands in the row and reaches out of the card's 16.
+ */
+function clearCardCorner(header, lineHeight) {
+  header.paddingTop = cardCornerLead(lineHeight);
+  header.paddingRight = CARD_CORNER.room;
+  header.minHeight = CARD_CORNER.gap + CARD_CORNER.button - CARD_CORNER.padding;
+}
+
 /**
  * Decision 195 (GAP-214): the Media variant's band above the title, React's
  * DialogHeader media with mediaBleed. Drawn out of the flow, from the
@@ -85239,7 +85706,7 @@ async function syncDialogMedia({
   ];
   media.strokes = [];
   media.clipsContent = true;
-  const inner = KOZMOS_RADIUS.container - 1;
+  const inner = KOZMOS_RADIUS.panel - 1;
   media.topLeftRadius = inner;
   media.topRightRadius = inner;
   media.bottomLeftRadius = 0;
@@ -85268,22 +85735,22 @@ async function syncDialogMedia({
 }
 
 /**
- * The Media variant's close: in the dialog's corner, 24 in, over the media,
- * on the dialog's surface so it reads over any picture, borderless as every
- * Dialog's close is (decision 245), as React's is; and the dialog's top
- * padding the media's band, its edge and the 16 under it.
+ * The Media variant's close: in the dialog's corner, as every other variant's
+ * is (decision 313), over the media, on the dialog's surface so it reads over
+ * any picture, borderless as every Dialog's close is (decision 245), as
+ * React's is; and the dialog's top padding the media's band, its edge and the
+ * 16 under it.
  */
 function placeDialogMediaClose(component, close, variableByName, stats) {
   clearBoundVariable(component, "paddingTop", stats);
   component.paddingTop = 1 + DIALOG_MEDIA_HEIGHT + 16;
   if (!close) return;
-  try {
-    close.layoutPositioning = "ABSOLUTE";
-  } catch (_error) {
-    // Older Figma runtimes may not expose absolute positioning.
-  }
-  close.x = (component.width || 512) - 24 - (close.width || 44);
-  close.y = 24;
+  placeCloseInCorner(close, {
+    width: component.width || 512,
+    inset: 0,
+    variableByName,
+    stats,
+  });
   close.fills = [
     paintFromVariable("Surface/0", "#FFFFFF", variableByName, stats),
   ];
@@ -85338,7 +85805,8 @@ async function syncBottomSheetVariantChildren({
   header.counterAxisAlignItems = "MIN";
   header.itemSpacing = 12;
   header.paddingLeft = 0;
-  header.paddingRight = 0;
+  // The close is out of the row, in the sheet's corner; the words stop before it.
+  header.paddingRight = CARD_CORNER.room;
   header.paddingTop = 0;
   header.paddingBottom = 0;
   header.resizeWithoutConstraints(contentWidth, 64);
@@ -85356,9 +85824,9 @@ async function syncBottomSheetVariantChildren({
   headerContent.itemSpacing = 8;
   headerContent.paddingLeft = 0;
   headerContent.paddingRight = 0;
-  headerContent.paddingTop = 0;
+  headerContent.paddingTop = cardCornerLead(MODAL_TITLE_LINE);
   headerContent.paddingBottom = 0;
-  headerContent.resizeWithoutConstraints(contentWidth - 56, 64);
+  headerContent.resizeWithoutConstraints(contentWidth - CARD_CORNER.room, 64);
   headerContent.fills = [];
   headerContent.strokes = [];
   headerContent.clipsContent = false;
@@ -85376,7 +85844,10 @@ async function syncBottomSheetVariantChildren({
   title.fills = [
     paintFromVariable("Colors/foreground/0", "#000000", variableByName, stats),
   ];
-  title.resizeWithoutConstraints(contentWidth - 56, 24);
+  title.resizeWithoutConstraints(
+    contentWidth - CARD_CORNER.room,
+    MODAL_TITLE_LINE,
+  );
   setTextAutoResize(title, "HEIGHT");
 
   const description = figma.createText();
@@ -85396,7 +85867,7 @@ async function syncBottomSheetVariantChildren({
       stats,
     ),
   ];
-  description.resizeWithoutConstraints(contentWidth - 56, 40);
+  description.resizeWithoutConstraints(contentWidth - CARD_CORNER.room, 40);
   setTextAutoResize(description, "HEIGHT");
 
   headerContent.appendChild(title);
@@ -85411,6 +85882,8 @@ async function syncBottomSheetVariantChildren({
   setLayoutSizingHorizontal(headerContent, "FIXED");
   setLayoutSizingVertical(headerContent, "HUG");
 
+  // The cross in the middle of its 44 (decision 313), as Dialog's and
+  // Drawer's.
   const close = await syncInlineCloseButton({
     parent: header,
     name: "BottomSheet Close Button",
@@ -85423,15 +85896,20 @@ async function syncBottomSheetVariantChildren({
   });
   setLayoutSizingHorizontal(close, "FIXED");
   setLayoutSizingVertical(close, "FIXED");
-  const closeIcon = directChildNamed(close, "Close Icon");
-  if (closeIcon) {
-    closeIcon.x = 20;
-    closeIcon.y = 8;
-  }
 
   component.appendChild(header);
   setLayoutSizingHorizontal(header, "FILL");
   setVerticalStackChildSizing(header);
+  placeCloseInCorner(close, {
+    width: header.width,
+    inset: CARD_CORNER.padding,
+    variableByName,
+    stats,
+  });
+  // The grip leaves the flow once the header is in it: 8 under the top, in the
+  // sheet's middle, where the header's first line runs beside it.
+  placeAbsolute(handle, ((component.width || 360) - handle.width) / 2, 8);
+  handle.constraints = { horizontal: "CENTER", vertical: "MIN" };
 
   const body = figma.createFrame();
   body.name = "BottomSheet Body";
@@ -85942,7 +86420,7 @@ async function syncDrawerVariantChildren({
   const reusableContentSlot = reusableSlotNamed(reusableSlots, "Content Slot");
   const floats = drawerFloats(side, placement);
   const size = drawerVariantSize(side, placement);
-  const contentWidth = size.width - 48;
+  const contentWidth = size.width - 2 * CARD_CORNER.padding;
 
   const header = figma.createFrame();
   header.name = "Drawer Header";
@@ -85953,7 +86431,9 @@ async function syncDrawerVariantChildren({
   header.counterAxisAlignItems = "MIN";
   header.itemSpacing = 12;
   header.paddingLeft = 0;
-  header.paddingRight = 0;
+  // The close is out of the row, in the drawer's corner; the words and the slot
+  // stop before it.
+  header.paddingRight = CARD_CORNER.room;
   header.paddingTop = 0;
   header.paddingBottom = 0;
   header.resizeWithoutConstraints(contentWidth, 64);
@@ -85971,9 +86451,9 @@ async function syncDrawerVariantChildren({
   headerContent.itemSpacing = 8;
   headerContent.paddingLeft = 0;
   headerContent.paddingRight = 0;
-  headerContent.paddingTop = 0;
+  headerContent.paddingTop = cardCornerLead(MODAL_TITLE_LINE);
   headerContent.paddingBottom = 0;
-  headerContent.resizeWithoutConstraints(contentWidth - 56, 64);
+  headerContent.resizeWithoutConstraints(contentWidth - CARD_CORNER.room, 64);
   headerContent.fills = [];
   headerContent.strokes = [];
   headerContent.clipsContent = false;
@@ -85990,7 +86470,10 @@ async function syncDrawerVariantChildren({
   title.fills = [
     paintFromVariable("Colors/foreground/0", "#000000", variableByName, stats),
   ];
-  title.resizeWithoutConstraints(contentWidth - 56, 24);
+  title.resizeWithoutConstraints(
+    contentWidth - CARD_CORNER.room,
+    MODAL_TITLE_LINE,
+  );
   setTextAutoResize(title, "HEIGHT");
 
   const description = figma.createText();
@@ -86010,7 +86493,7 @@ async function syncDrawerVariantChildren({
       stats,
     ),
   ];
-  description.resizeWithoutConstraints(contentWidth - 56, 40);
+  description.resizeWithoutConstraints(contentWidth - CARD_CORNER.room, 40);
   setTextAutoResize(description, "HEIGHT");
 
   headerContent.appendChild(title);
@@ -86055,6 +86538,12 @@ async function syncDrawerVariantChildren({
   component.appendChild(header);
   setLayoutSizingHorizontal(header, "FILL");
   setVerticalStackChildSizing(header);
+  placeCloseInCorner(close, {
+    width: header.width,
+    inset: CARD_CORNER.padding,
+    variableByName,
+    stats,
+  });
 
   const body = figma.createFrame();
   body.name = "Drawer Body";
@@ -87027,7 +87516,7 @@ function setBottomSheetFooterContainerSizing(footer, variableByName, stats) {
 }
 
 function setDialogFooterContainerSizing(footer, variableByName, stats) {
-  resizeNodeWithoutConstraints(footer, footer.width || 464, 44);
+  resizeNodeWithoutConstraints(footer, footer.width || 480, 44);
   setLayoutSizingHorizontal(footer, "FILL");
   setLayoutSizingVertical(footer, "FIXED");
   bindFloatVariable(

@@ -168,7 +168,8 @@ convention that avoids variant explosion:
   which keep the Pointr arrows; an instance does not mirror, so a left turn
   stays a physical left turn in RTL. Run Curated Icons first.
 - **FloorSelector** — `Variant` of VerticalList, HorizontalList, CompactStepper.
-  Every floor target stays 44px so it satisfies the shared touch-target contract.
+  CompactStepper is deprecated (decision 304): it keeps its name and node id until it
+  is removed, and its own description says so. Every floor target stays 44px so it satisfies the shared touch-target contract.
   Floor identity and ordering remain product data, not Figma variants.
 - **Itinerary** — `Content` of Default, NoCurrentStep and StepMetrics: a route's
   From and To captions and the steps between them, each with DirectionStep's mark

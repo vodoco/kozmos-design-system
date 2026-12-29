@@ -222,6 +222,7 @@ const variableByName = mockVariables([
   "DirectionStep/instruction/line-height",
   "DirectionStep/meta/font-size",
   "DirectionStep/meta/line-height",
+  "DirectionStep/icon/container/size",
   "Surface/0",
   "Surface/100",
   "Border/Subtle",
@@ -1623,9 +1624,12 @@ section("A set runs after the sets it reaches into");
     // One helper, every shell that composes a navigation row: the writer is a
     // list, not a name.
     retintNavigationItemLeadingIcon: ["NavigationItem", ["Navbar", "Sidebar"]],
-    // GAP-206: the closes' x-close, tinted again after the swap, and the
-    // search's own label, hidden.
-    retintMapPartCloseIcon: ["IconButton", ["MapInfoPanel", "RouteSetupPanel"]],
+    // GAP-206: the closes' x-close, tinted again after the swap (End's in a
+    // route's summary too, decision 314), and the search's own label, hidden.
+    retintMapPartCloseIcon: [
+      "IconButton",
+      ["MapInfoPanel", "RouteSetupPanel", "RouteSummary"],
+    ],
     hideRouteLocationComboboxLabel: ["Combobox", "RouteLocationField"],
   };
   ok(
@@ -1677,8 +1681,8 @@ section("A set runs after the sets it reaches into");
     // Both, or the set an Update of IconButton leaves out loses its re-tint.
     ok(
       [...plugin.setsToUpdateAfter(["IconButton"])].sort().join(",") ===
-        "AICompanionPanel,AIInputBar,Card,ClientAppBanner,MapInfoPanel,PageHeader,RouteSetupPanel,TourStep",
-      `after IconButton: TourStep, Card, PageHeader, ClientAppBanner, MapInfoPanel, RouteSetupPanel, AIInputBar and AICompanionPanel (${plugin.setsToUpdateAfter(["IconButton"]).join(", ")})`,
+        "AICompanionPanel,AIInputBar,Card,ClientAppBanner,MapInfoPanel,PageHeader,RouteSetupPanel,RouteSummary,TourStep",
+      `after IconButton: TourStep, Card, PageHeader, ClientAppBanner, MapInfoPanel, RouteSetupPanel, RouteSummary, AIInputBar and AICompanionPanel (${plugin.setsToUpdateAfter(["IconButton"]).join(", ")})`,
     );
   } else ok(false, "setsToUpdateAfter is reachable");
   if (typeof plugin.noteSetsToUpdateNext === "function") {
@@ -4306,9 +4310,9 @@ section("TourStep (GAP-188, decision 136)");
           component.paddingRight === 16 &&
           component.paddingBottom === 16 &&
           component.itemSpacing === 12 &&
-          component.cornerRadius === 16 &&
+          component.cornerRadius === 24 &&
           component.clipsContent === false,
-        `${content}: ${width} wide, 16 inside, 12 apart, the Control corner, its arrow outside (${component.width}, ${component.paddingTop}/${component.paddingLeft}, ${component.itemSpacing}, ${component.cornerRadius})`,
+        `${content}: ${width} wide, 16 inside, 12 apart, the Panel corner, its arrow outside (${component.width}, ${component.paddingTop}/${component.paddingLeft}, ${component.itemSpacing}, ${component.cornerRadius})`,
       );
       ok(
         boundVariableName(fill(component)) === "Surface/0" &&
@@ -4388,10 +4392,11 @@ section("TourStep (GAP-188, decision 136)");
           ? "Welcome: no Close"
           : `${content}: Close is IconButton's Ghost with x-close`,
       );
-      // Close takes no row: out of the flow on the card itself, a full 44, its
-      // 16 icon ending on the padding and on the eyebrow's 16 line, or the
-      // title's first 28 with no eyebrow. The card's 1 edge is laid out, so
-      // the words start 17 in.
+      // Close takes no row: out of the flow on the card itself, a full 44, 8
+      // from the card's inner edge over it and beside it (decision 313), its
+      // middle on the eyebrow's 16 line, or on the title's first 28 with no
+      // eyebrow. The card's 1 edge is laid out, so the words start 17 in.
+      const lead = coachmark || welcome ? 0 : 6;
       if (!welcome) {
         const line = coachmark ? 28 : 16;
         ok(
@@ -4399,19 +4404,19 @@ section("TourStep (GAP-188, decision 136)");
             closeButton.layoutPositioning === "ABSOLUTE" &&
             closeButton.width === 44 &&
             closeButton.height === 44 &&
-            closeButton.x === width - 3 - 44 &&
-            closeButton.y === 17 + (line - 44) / 2 &&
-            closeButton.y + 22 === header.y + line / 2 &&
+            closeButton.x === width - 1 - 8 - 44 &&
+            closeButton.y === 1 + 8 &&
+            closeButton.y + 22 === header.y + lead + line / 2 &&
             closeButton.constraints.horizontal === "MAX" &&
             closeButton.constraints.vertical === "MIN",
-          `${content}: Close is out of the flow in the corner, a full 44, its icon on the ${coachmark ? "title's first line" : "eyebrow's line"} (${closeButton.layoutPositioning}, ${closeButton.width} by ${closeButton.height} at ${closeButton.x}, ${closeButton.y}, ${JSON.stringify(closeButton.constraints)})`,
+          `${content}: Close is out of the flow, a full 44, 8 from the card's top and 8 from its side, its icon on the ${coachmark ? "title's first line" : "eyebrow's line"} (${closeButton.layoutPositioning}, ${closeButton.width} by ${closeButton.height} at ${closeButton.x}, ${closeButton.y}, ${JSON.stringify(closeButton.constraints)})`,
         );
       }
-      // The header hugs its words, 8 apart, starts at the top of the card, and
-      // leaves Close its room: 30 of it past the padding, and 8.
+      // The header hugs its words, 8 apart, its first line level with Close,
+      // and leaves Close its room: 36 of it past the padding, and 12.
       const headerTitle = named(component, "Title Text");
       const words = coachmark ? [headerTitle] : [eyebrow, headerTitle];
-      const room = welcome ? 0 : 38;
+      const room = welcome ? 0 : 48;
       ok(
         header.layoutMode === "VERTICAL" &&
           header.primaryAxisSizingMode === "AUTO" &&
@@ -4423,9 +4428,10 @@ section("TourStep (GAP-188, decision 136)");
           header.children.length === words.length &&
           words.every((text, index) => header.children[index] === text) &&
           words.every((text) => text.width === width - 34 - room) &&
-          words[0].y === 0 &&
+          words[0].y === lead &&
           header.height ===
-            words.reduce((sum, text) => sum + text.height, 0) +
+            lead +
+              words.reduce((sum, text) => sum + text.height, 0) +
               8 * (words.length - 1),
         `${content}: the header hugs ${words.map((text) => text.name).join(", ")}, ${room ? `wrapping ${room} before Close` : "the whole width"}, 17 from the top (${header.x}, ${header.y}, ${header.width} by ${header.height}, ${header.paddingRight}, ${words.map((text) => text.width)})`,
       );
@@ -4650,9 +4656,10 @@ section("TourStep (GAP-188, decision 136)");
             `${content}: Next is the Button set's ${wantState}, undimmed (${nextButton.mainComponent && nextButton.mainComponent.name}, ${nextButton.opacity})`,
           );
         }
-        // Every button is its words and 12 either side, and the row stays
-        // inside the card: the dismiss link's box on the inner edge, the
-        // actions ending on the other. Size=Small is a fixed 96 in the file:
+        // Every button is its words and 12 either side, the dismiss link its
+        // words alone, so they start where the card's text does (decision
+        // 312), and the row stays inside the card: the link's words on the
+        // inner edge, the actions ending on the other. Size=Small is a fixed 96 in the file:
         // in the live set "Finish without adding" ran past the card's edge.
         const buttons = footer.findAll((node) => node.type === "INSTANCE");
         const fits = buttons.map((instance) => {
@@ -4660,15 +4667,20 @@ section("TourStep (GAP-188, decision 136)");
           const stroke = instance.mainComponent.name.includes("Outline")
             ? 2
             : 0;
+          const pad = instance.name === "Dismiss" ? 0 : 12;
           return {
             name: instance.name,
             width: instance.width,
             label: label.width,
             hugs:
               instance.primaryAxisSizingMode === "AUTO" &&
-              instance.width === label.width + 24 + stroke &&
-              label.x >= 12 &&
-              label.x + label.width <= instance.width - 12,
+              instance.width === label.width + 2 * pad + stroke &&
+              label.x >= pad &&
+              label.x + label.width <= instance.width - pad &&
+              (instance.name !== "Dismiss" ||
+                (label.x === 0 &&
+                  instance.minWidth === 44 &&
+                  instance.primaryAxisAlignItems === "MIN")),
           };
         });
         ok(
@@ -4860,14 +4872,13 @@ section("TourStep (GAP-188, decision 136)");
       (variant) => variant.name !== "Content=Welcome",
     )) {
       const closeLayer = named(child, "Close");
-      const line = child.name === "Content=Coachmark" ? 28 : 16;
       ok(
         closeLayer.parent === child &&
           closeLayer.layoutPositioning === "ABSOLUTE" &&
           closeLayer.width === 44 &&
           closeLayer.height === 44 &&
-          closeLayer.x === 325 &&
-          closeLayer.y === 17 + (line - 44) / 2,
+          closeLayer.x === 319 &&
+          closeLayer.y === 9,
         `over the Build, ${child.name}: Close is out of the flow in the corner (${closeLayer.layoutPositioning}, ${closeLayer.width} by ${closeLayer.height} at ${closeLayer.x}, ${closeLayer.y})`,
       );
     }
@@ -5877,14 +5888,12 @@ section("Decision 59: the theme fill and what sits on it");
     );
   }
   // Their siblings stay off the theme fill: an outline control on the
-  // surface, as React draws the first two. A saved location offers Remove as
-  // an outline Button. React draws RouteSummary's End as a destructive icon
-  // Button, a danger-filled pill; the set still draws it on the surface, a
-  // parity gap, but never on the theme fill.
+  // surface, as React draws them. A saved location offers Remove as an outline
+  // Button. RouteSummary's End is a live destructive IconButton, checked with
+  // the summary's own geometry ("The settled looks").
   for (const [painter, value, name] of [
     ["updateSaveLocationCardVariant", "Saved", "Save Toggle Button"],
     ["updatePOIDetailPanelVariant", "Panel", "Save Action"],
-    ["updateRouteSummaryVariant", "Active", "End Route Button"],
   ]) {
     const component = await painted(painter, { value });
     const button = named(component, name);
@@ -6214,10 +6223,10 @@ section("Decision 59: the theme fill and what sits on it");
     `CategoryTile, selected: the edge, the ring and the wash are the theme's 600 (${square && reads(square.strokes[0])})`,
   );
   const rail = plugin.createTimelineRail({
-    active: true,
     isLast: false,
-    height: 64,
+    height: 84,
     width: 20,
+    firstLineHeight: 20,
     variableByName: tokens.variableByName,
     stats: freshStats(),
   });
@@ -6227,8 +6236,9 @@ section("Decision 59: the theme fill and what sits on it");
     railMarker &&
       railLine &&
       reads(railMarker.fills[0]) === accent &&
-      reads(railLine.fills[0]) === accent,
-    `Timeline: the active marker and line are the theme's 600 (${railMarker && reads(railMarker.fills[0])}; ${railLine && reads(railLine.fills[0])})`,
+      railMarker.strokes.length === 0 &&
+      boundVariableName(railLine.fills[0]) === "Border/Subtle",
+    `Timeline: every event's dot is the theme's 600 with no edge, its line the subtle border (decision 309) (${railMarker && reads(railMarker.fills[0])}; ${railLine && reads(railLine.fills[0])})`,
   );
 
   // MapControlButton's Pressed state is a mode that stays on (following, a
@@ -7816,11 +7826,13 @@ section("DirectionStep");
     const vector = icon && icon.findOne((node) => node.type === "VECTOR");
     ok(
       badge &&
-        badge.width === 40 &&
+        badge.width === 32 &&
+        badge.height === 32 &&
         badge.fills.length === 0 &&
-        isWash(badge, "Direction Wash", "Colors/theme/600", 0.1, 40, 40) &&
-        named(badge, "Direction Wash").type === "ELLIPSE",
-      `${type}: a 40 disc in the theme's 600 at 10 %, as a wash layer, as React's bg-primary/10 (decision 59)`,
+        badge.strokes.length === 0 &&
+        !named(badge, "Direction Wash") &&
+        badge.children.length === 1,
+      `${type}: a clear 32 box with nothing behind the symbol (decision 315) (${badge && `${badge.width}, ${badge.children.map((child) => child.name).join(", ")}`})`,
     );
     // A Pointr outline takes the theme through its stroke, a solid
     // wayfinding glyph through its fill.
@@ -8149,9 +8161,9 @@ section("Text styles stay attached");
     "Colors/background/300",
   ]);
   const styles = await stylePlugin.ensureKozmosTextStyles(FONTS, freshStats());
-  // A pin's side label, painted with the library's styles present, as in
-  // Figma: code's 12/16 semibold (Olcay, 16 Oct), Semi Bold since GAP-374.
-  // Field / Meta, which it took before, set it Regular.
+  // A pin's name, painted with the library's styles present, as in Figma: 12/16
+  // medium, as the map writes its own names (decision 305). Field / Meta, which
+  // it took once, set it Regular.
   {
     const pin = styleFigma.createComponent();
     await stylePlugin.updateLocationPinVariant(pin, {
@@ -8164,9 +8176,9 @@ section("Text styles stay attached");
     ok(
       sideLabel &&
         sideLabel.textStyleId === styles.locationPinLabel?.id &&
-        sideLabel.fontName.style === "Semi Bold" &&
+        sideLabel.fontName.style === "Medium" &&
         sideLabel.fontSize === 12,
-      `LocationPin's side label is LocationPin / Label, 12 Semi Bold (got ${sideLabel && sideLabel.fontName && sideLabel.fontName.style} ${sideLabel && sideLabel.fontSize}, style ${sideLabel && sideLabel.textStyleId})`,
+      `LocationPin's name is LocationPin / Label, 12 Medium (got ${sideLabel && sideLabel.fontName && sideLabel.fontName.style} ${sideLabel && sideLabel.fontSize}, style ${sideLabel && sideLabel.textStyleId})`,
     );
   }
   // A result's live status (decision 241): code's 12/16 semibold, Semi Bold
@@ -9416,8 +9428,8 @@ section("A translucent token rides on the paint");
       iconEdge &&
         boundVariableName(iconEdge.strokes[0]) ===
           "Effect/glass/border/color" &&
-        iconEdge.cornerRadius === iconGlass.width / 2,
-      `IconButton's Glass has the same edge, round (${iconEdge && iconEdge.cornerRadius} on ${iconGlass.width})`,
+        iconEdge.cornerRadius === 16,
+      `IconButton's Glass has the same edge, on the button's own 16 corner (decision 302) (${iconEdge && iconEdge.cornerRadius} on ${iconGlass.width})`,
     );
     // The glass takes the frame's corners from the frame's own radius
     // token, at every size: IconButton's Large is drawn at 44 and bound to
@@ -10075,24 +10087,13 @@ section("What the audit reads under a wash");
       fonts: FONTS,
       stats: freshStats(),
     });
-    const disc = named(step, "Direction Icon");
-    const discWash = disc && named(disc, "Direction Wash");
-    ok(disc && discWash, "the step draws its disc's wash layer");
-    if (disc && discWash) {
-      const discRead = plugin.contrastChildBackground(
-        disc,
-        white,
-        context,
-        "Light",
-      );
-      const discTruth = over(rgb(discWash.fills[0]), discWash.opacity, white);
-      ok(
-        Math.abs(discRead.r - discTruth.r) < 1e-6 &&
-          Math.abs(discRead.g - discTruth.g) < 1e-6 &&
-          Math.abs(discRead.b - discTruth.b) < 1e-6,
-        "the direction glyph is read on its disc's 10 % wash",
-      );
-    }
+    const box = named(step, "Direction Icon");
+    const boxRead =
+      box && plugin.contrastChildBackground(box, white, context, "Light");
+    ok(
+      boxRead && ["r", "g", "b"].every((k) => boxRead[k] === white[k]),
+      "the direction symbol is read on the step's own surface: nothing is behind it (decision 315)",
+    );
   }
 }
 
@@ -13797,8 +13798,8 @@ section("Drawer's floating form (GAP-198)");
     plugin.COMPONENT_FLOAT_TOKENS.find((token) => token.name === name);
   ok(
     floatToken("Drawer/width/inline")?.value === 420 &&
-      floatToken("Drawer/radius/inline")?.alias === "Radius/Container",
-    `Drawer/width/inline is 420 and Drawer/radius/inline is the container's corner (${JSON.stringify(floatToken("Drawer/width/inline"))}, ${JSON.stringify(floatToken("Drawer/radius/inline"))})`,
+      floatToken("Drawer/radius/inline")?.alias === "Radius/Panel",
+    `Drawer/width/inline is 420 and Drawer/radius/inline is the panel's corner (${JSON.stringify(floatToken("Drawer/width/inline"))}, ${JSON.stringify(floatToken("Drawer/radius/inline"))})`,
   );
   // Figma splits cornerRadius into the four corners; the harness keeps it.
   const boundToRadius = (node, variable) =>
@@ -13835,7 +13836,7 @@ section("Drawer's floating form (GAP-198)");
       `${side}, Inline: 420 by its own variable and as tall as its content, body and slot hugging (${card.name}, ${card.width}, ${card.primaryAxisSizingMode}, body ${body && body.layoutSizingVertical}, slot ${slot && slot.layoutSizingVertical})`,
     );
     ok(
-      card.cornerRadius === 20 &&
+      card.cornerRadius === 24 &&
         boundToRadius(card, radiusToken) &&
         card.strokes.length === 1 &&
         card.strokeWeight === 1 &&
@@ -13846,11 +13847,11 @@ section("Drawer's floating form (GAP-198)");
           "strokeBottomWeight",
           "strokeLeftWeight",
         ].every((side) => card[side] === undefined || card[side] === 1),
-      `${side}, Inline: the container's corners and its border all the way round (${card.cornerRadius}, ${card.strokeWeight})`,
+      `${side}, Inline: the panel's corners and its border all the way round (${card.cornerRadius}, ${card.strokeWeight})`,
     );
     ok(
-      card.paddingTop === 24 &&
-        card.paddingLeft === 24 &&
+      card.paddingTop === 16 &&
+        card.paddingLeft === 16 &&
         card.itemSpacing === 16 &&
         card.effects.length === 1 &&
         card.fills.length === 1,
@@ -17248,7 +17249,8 @@ section("Figma draws React's values (the 4 Nov triage)");
   const find = (root, name) =>
     root ? root.findOne((node) => node.name === name) : null;
 
-  // A container's corner is 20 everywhere (owner, 4 Nov; decision 118).
+  // A container's corner is 20 everywhere (owner, 4 Nov; decision 118); a card
+  // with a button in its corner takes the panel's, 24 (decision 313).
   const card = await paint("updateCardVariant", {
     value: "Full",
     second: "Default",
@@ -17259,8 +17261,8 @@ section("Figma draws React's values (the 4 Nov triage)");
   );
   const dialog = await paint("updateDialogVariant", { value: "Footer" });
   ok(
-    shown(dialog, "cornerRadius") === 20,
-    `Dialog draws 20 (${shown(dialog, "cornerRadius")})`,
+    shown(dialog, "cornerRadius") === 24,
+    `Dialog draws React's rounded-panel, 24 (${shown(dialog, "cornerRadius")})`,
   );
   const alert = await paint("updateAlertVariant", { value: "Default" });
   ok(
@@ -17271,20 +17273,20 @@ section("Figma draws React's values (the 4 Nov triage)");
     props: { content: "Footer" },
   });
   ok(
-    JSON.stringify(corners(sheet)) === JSON.stringify([20, 20, 0, 0]),
-    `BottomSheet rounds its top two corners 20, React's rounded-t-container (${JSON.stringify(corners(sheet))}, top-left clockwise)`,
+    JSON.stringify(corners(sheet)) === JSON.stringify([24, 24, 0, 0]),
+    `BottomSheet rounds its top two corners 24, React's rounded-t-panel (${JSON.stringify(corners(sheet))}, top-left clockwise)`,
   );
   // A drawer at its edge rounds the two corners that face the page; a
   // floating one all four. Top-left, top-right, bottom-right, bottom-left.
   const drawerCorners = {
-    "Right, Fixed": [20, 0, 0, 20],
-    "Left, Fixed": [0, 20, 20, 0],
-    "Top, Fixed": [0, 0, 20, 20],
-    "Bottom, Fixed": [20, 20, 0, 0],
-    "Top, Inline": [0, 0, 20, 20],
-    "Bottom, Inline": [20, 20, 0, 0],
-    "Right, Inline": [20, 20, 20, 20],
-    "Left, Inline": [20, 20, 20, 20],
+    "Right, Fixed": [24, 0, 0, 24],
+    "Left, Fixed": [0, 24, 24, 0],
+    "Top, Fixed": [0, 0, 24, 24],
+    "Bottom, Fixed": [24, 24, 0, 0],
+    "Top, Inline": [0, 0, 24, 24],
+    "Bottom, Inline": [24, 24, 0, 0],
+    "Right, Inline": [24, 24, 24, 24],
+    "Left, Inline": [24, 24, 24, 24],
   };
   for (const [key, expected] of Object.entries(drawerCorners)) {
     const [side, placement] = key.split(", ");
@@ -17315,7 +17317,7 @@ section("Figma draws React's values (the 4 Nov triage)");
     );
   }
   ok(
-    JSON.stringify(corners(kept)) === JSON.stringify([20, 0, 0, 20]),
+    JSON.stringify(corners(kept)) === JSON.stringify([24, 0, 0, 24]),
     `an Update squares the edge of a Drawer bound all round (${JSON.stringify(corners(kept))})`,
   );
   const upload = await paint("updateFileUploadVariant", {
@@ -23083,7 +23085,9 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
   ok(
     doubled > 0 && checked === doubled && wrong.length === 0,
     `after an Update, Checkbox, Switch and Slider hold each of their ${checked} row parts once, in the row, under the original's id, its newer copy removed wherever it stood${
-      wrong.length ? `; ${wrong.length} not: ${wrong.slice(0, 3).join("; ")}` : ""
+      wrong.length
+        ? `; ${wrong.length} not: ${wrong.slice(0, 3).join("; ")}`
+        : ""
     }`,
   );
 }
@@ -24241,36 +24245,38 @@ section(
       band.y === 1 &&
       band.width === 510 &&
       band.height === 160 &&
-      band.topLeftRadius === plugin.KOZMOS_RADIUS.container - 1 &&
-      band.topRightRadius === plugin.KOZMOS_RADIUS.container - 1 &&
+      band.topLeftRadius === plugin.KOZMOS_RADIUS.panel - 1 &&
+      band.topRightRadius === plugin.KOZMOS_RADIUS.panel - 1 &&
       band.bottomLeftRadius === 0 &&
       boundVariableName(band.fills[0]) === "Colors/theme/0",
     ),
-    `Media: a 510 by 160 band from the top edge, inside the 1 edge, its top corners 19, in theme 0 (${band && `${band.x},${band.y} ${band.width}×${band.height} r${band.topLeftRadius} ${band.layoutPositioning}`})`,
+    `Media: a 510 by 160 band from the top edge, inside the 1 edge, its top corners 23, in theme 0 (${band && `${band.x},${band.y} ${band.width}×${band.height} r${band.topLeftRadius} ${band.layoutPositioning}`})`,
   );
   ok(
-    Boolean(media && media.paddingTop === 177 && media.paddingLeft === 24),
-    `Media: the title starts 16 under the band, the sides keep 24 (${media && `${media.paddingTop}, ${media.paddingLeft}`})`,
+    Boolean(media && media.paddingTop === 177 && media.paddingLeft === 16),
+    `Media: the title starts 16 under the band, the sides 16 (decision 313) (${media && `${media.paddingTop}, ${media.paddingLeft}`})`,
   );
   ok(
     Boolean(
       close &&
       close.parent === media &&
       close.layoutPositioning === "ABSOLUTE" &&
-      close.x === 512 - 24 - 44 &&
-      close.y === 24 &&
+      close.x === 512 - 8 - 44 &&
+      close.y === 8 &&
+      close.cornerRadius === 16 &&
       boundVariableName(close.fills[0]) === "Surface/0" &&
       close.strokes.length === 0 &&
       header &&
       !header.findOne((node) => node.name === "Dialog Close") &&
       media.children.indexOf(close) > media.children.indexOf(band),
     ),
-    `Media: the 44 close in the dialog's corner, 24 in, on the surface with no edge (decision 245), above the band, not in the header (${close && `${close.parent && close.parent.name} ${close.x},${close.y} ${close.width} strokes ${close.strokes.length}`})`,
+    `Media: the 44 close in the dialog's corner, 8 from the top and the side, on the surface with no edge (decision 245), above the band, not in the header (${close && `${close.parent && close.parent.name} ${close.x},${close.y} ${close.width} strokes ${close.strokes.length}`})`,
   );
   // On the dialog's own corner the close is still a control, which keeps its
   // own corner: tagged so, the nested-radius check (CI's --strict run over the
-  // live file) leaves it alone. Untagged, it read the 8 close 24 inside the
-  // 20 dialog as a panel off by 12 and failed every branch (20 Nov).
+  // live file) leaves it alone. Untagged, it read the close, 8 round and 24
+  // inside the 20 dialog of the day, as a panel off by 12 and failed every
+  // branch (20 Nov).
   ok(
     Boolean(
       close &&
@@ -24286,10 +24292,10 @@ section(
       named(basic, "Dialog Header").findOne(
         (node) => node.name === "Dialog Close",
       ) &&
-      basic.paddingTop === 24 &&
+      basic.paddingTop === 16 &&
       basic.width === 512,
     ),
-    "Basic: no band, the close in the header's row as before, 512 wide",
+    "Basic: no band, the close the header's own layer, 16 inside, 512 wide",
   );
   // Decision 245 (GAP-360): Dialog's close is Drawer's, borderless and grey,
   // the icon button's 44, and Show Close, on by default, hides it.
@@ -24335,6 +24341,22 @@ section(
         );
       }),
       "Dialog: Show Close shows the close in all five variants",
+    );
+    // What the words leave the close goes with it: with none, the title takes
+    // the header's width, as React's does.
+    const rooms = variants.map((variant) =>
+      named(variant, "Dialog Close Room"),
+    );
+    ok(
+      rooms.every((room, index) =>
+        variants[index].name === "Content=Media"
+          ? !room
+          : room &&
+            room.width === 36 &&
+            room.height === 1 &&
+            room.componentPropertyReferences?.visible === key,
+      ),
+      `Dialog: Show Close holds the title off the close, and lets it go without one (${rooms.map((room) => (room ? `${room.width}` : "none")).join(", ")})`,
     );
     set.remove();
   }
@@ -27894,7 +27916,6 @@ section("GAP-374: semibold draws Inter Semi Bold, code's 600");
     "Dialog / Title",
     "Field / Label",
     "Itinerary / Text Strong",
-    "LocationPin / Label",
     "Menu / Item Strong",
     "POIResultCard / Live Status",
     "Toast / Title",
