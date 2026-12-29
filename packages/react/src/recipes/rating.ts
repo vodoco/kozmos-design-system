@@ -55,9 +55,9 @@ export const RATING_CLASS = "flex items-center gap-1";
  */
 export const RATING_STARS_CLASS = "flex items-center";
 
-/** An option: a radio, 44 square, its star or its thumb's disc centred. */
+/** An option: a radio, 44 square (owned), its star or its thumb's disc centred. */
 export const RATING_ITEM_CLASS =
-  "kozmos-reset kozmos-rating-option flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-pill bg-transparent p-0 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "kozmos-reset kozmos-rating-option flex cursor-pointer items-center justify-center rounded-pill bg-transparent p-0 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 /** A star, filled or empty. */
 export function ratingStarClass(filled: boolean) {

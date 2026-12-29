@@ -3336,14 +3336,20 @@
   /* Where controls stand closer than 44 apart, no invisible target fits
      between them, and touch spaces them instead (GAP-313): a menu's rows, a
      Tree's rows and a Slider are 44, and a ChipGroup's wrapped rows and a
-     Tree row's actions 16 apart. Rating's stars are 44 under any pointer
-     (decision 311), in its recipe. By the owner's ruling
+     Tree row's actions 16 apart. By the owner's ruling
      (30 Nov) that look is a real touch device's alone: a coarse pointer
      under the touch density. A fine pointer, and the compact mark, draw
      each as before. */
   .kozmos-menu-row,
   .kozmos-slider {
     min-block-size: auto;
+  }
+  /* A rating's option is 44 square under any pointer (decision 311): owned,
+     so that a star keeps its target where no scoped utility applies. */
+  .kozmos-rating-option {
+    flex: none;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
   }
   .kozmos-tree-row {
     min-block-size: 2.5rem;

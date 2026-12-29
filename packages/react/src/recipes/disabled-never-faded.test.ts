@@ -65,7 +65,7 @@ describe("nothing disabled is faded (decision 301)", () => {
 });
 
 describe("a disabled Chip is one grey, whatever it was", () => {
-  const variants = ["default", "brand", "destructive"] as const;
+  const variants = ["neutral", "brand", "destructive"] as const;
   const emotions: (Emotion | undefined)[] = [
     undefined,
     "themed",

@@ -9,7 +9,7 @@ Everything disabled is drawn in one grey and never faded, every read-only field 
 - **A read-only field is filled grey**, the disabled field's fill, with its value in full ink: Input, PasswordInput, Textarea, NumberInput, OTPInput, Search, Combobox, MultiSelect, ChipInput, ColorPicker and the date and time fields. It was white, as a field you can type in is. SearchBar stays white.
 - **A disabled part shows no colour of its own.** A chosen Checkbox, Radio, Switch, Chip, ToggleButton or day was a pale blue; it is grey. A chip or a tile with a category's or an emotion's colour is grey too.
 
-What a disabled part is drawn with: the fill, the words and the icons of a disabled Button, `--semantics-disabled-fill` and `--semantics-disabled-foreground`, with the subtle border. A field keeps its own border. If you theme those two tokens, every control follows. By part:
+What a disabled part is drawn with: the fill, the words and the icons of a disabled Button, `--semantics-disabled-fill` and `--semantics-disabled-foreground`, with the subtle border. A field keeps its own border. If you theme those two tokens, the controls follow. A few parts take the grey beside them, from the background and foreground scales: a chosen segment, a switch that is on, a radio's dot, a slider's range and ring, a lone disabled tab, and a ToggleButton that is not pressed. By part:
 
 - **Fields:** Textarea and Select were white at half strength; they are filled grey as the others are. A field's label and the message under it stay as they are, as before. A colour field's swatch shows its colour in full.
 - **Checkbox, Radio, their cards and tiles, and RouteOptionCard:** not chosen, no fill and a pale edge; chosen, filled grey.
