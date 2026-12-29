@@ -82,7 +82,7 @@ class KozmosContentLooksTest {
         assertEquals("in a tablet's 640", 512f, width(640), 1f)
     }
 
-    /** Every side's close is on the panel, its centre 38 from the panel's top and end, and its words stop at it. */
+    /** Every side's close is in the panel's corner, 8 from its top and end inside its line, and its words stop 12 before it. */
     @Test fun aDrawersCloseIsAtItsTitlesEnd() {
         val wrong = mutableListOf<String>()
         for (side in KozmosDrawerSide.values()) {
@@ -96,12 +96,14 @@ class KozmosContentLooksTest {
             val window = drawn.boxOf(drawn.tree.merged.first { it.description == "Close drawer" && it.bounds.width > 300f })
             val close = drawn.boxOf(drawn.tree.merged.first { it.description == "Close drawer" && it.click != null && it.bounds.width < 200f })
             val words = drawn.boxOf(drawn.tree.unmerged.first { node -> node.texts.any { it.startsWith("Review") } })
-            // The panel starts 24 before its title, and a left one ends short of the window.
-            val top = drawn.words("Layers").top - 24f
+            // The panel starts 19 over its title, its line, its 16 and the
+            // title's own 2, and a left one ends short of the window.
+            val top = drawn.words("Layers").top - 19f
             val end = if (side == KozmosDrawerSide.Left) window.left + minOf(window.width * 0.88f, 384f) else window.right
             val off = listOf(end - close.center.x, close.center.y - top).map { Math.round(it) }
-            if (off != listOf(38, 38)) wrong += "$side: the close's centre is $off from the panel's end and top"
-            if (words.right > close.left + 0.6f) wrong += "$side: the words end at ${words.right}, under the close at ${close.left}"
+            if (off != listOf(31, 31)) wrong += "$side: the close's centre is $off from the panel's end and top"
+            // Its 44 as drawn starts 2 inside its 48 target.
+            if (words.right > close.left + 2f - 12f + 0.6f) wrong += "$side: the words end at ${words.right}, not 12 before the close at ${close.left + 2f}"
         }
         assertEquals(emptyList<String>(), wrong)
     }
