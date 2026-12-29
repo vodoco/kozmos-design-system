@@ -106,7 +106,6 @@ internal val KozmosModalCloseTarget = 48.dp
 /** The close's icon, 16, `Drawer/close/icon/size` in Figma (decision 251). */
 internal val KozmosModalCloseIconSize = 16.dp
 
-
 /**
  * A drawer's words and its close.
  *
