@@ -44,27 +44,50 @@ const WayfindingCard = React.forwardRef<HTMLDivElement, WayfindingCardProps>(
         <Card
           ref={ref}
           padding="compact"
-          className={cn("w-full max-w-sm shadow-floating", className)}
+          // Close sits in the card's corner, which is the panel's so that the
+          // two curves run parallel (decision 313).
+          className={cn(
+            "kozmos-corner-card w-full max-w-sm rounded-panel shadow-floating",
+            className,
+          )}
           {...props}
         >
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">{title}</CardTitle>
+          <CardHeader
+            className={cn(
+              "flex flex-row justify-between gap-3 space-y-0 pb-2",
+              onClose
+                ? "kozmos-corner-pad kozmos-corner-row items-start"
+                : "items-center",
+            )}
+          >
+            <CardTitle
+              className={cn(
+                "min-w-0 text-sm font-medium [overflow-wrap:anywhere]",
+                onClose && "kozmos-corner-title",
+              )}
+            >
+              {title}
+            </CardTitle>
             {onClose && (
-              <WithoutGenericClick>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={handleClose}
-                  type="button"
-                  aria-label={closeLabel}
-                  className="h-11 w-11 shrink-0"
-                >
-                  <XClose className="h-4 w-4" />
-                </Button>
-              </WithoutGenericClick>
+              // The header spaces its children by their top margin, so the
+              // corner's own margin is on the Button inside this box.
+              <div className="flex shrink-0">
+                <WithoutGenericClick>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={handleClose}
+                    type="button"
+                    aria-label={closeLabel}
+                    className="kozmos-corner-end h-11 w-11 shrink-0"
+                  >
+                    <XClose className="h-4 w-4" />
+                  </Button>
+                </WithoutGenericClick>
+              </div>
             )}
           </CardHeader>
-          <CardContent>
+          <CardContent className={onClose ? "kozmos-corner-pad" : undefined}>
             <div className="space-y-4">{children}</div>
           </CardContent>
         </Card>

@@ -17,26 +17,26 @@ export const DRAWER_OVERLAY_INLINE_CLASS =
 
 export const DRAWER_SIDE_CLASSES: Record<DrawerSideName, string> = {
   bottom:
-    "kozmos-drawer-bottom inset-x-0 bottom-0 max-h-[80vh] rounded-t-container border-t data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
-  left: "kozmos-drawer-left inset-y-0 left-0 h-full w-[min(100vw,24rem)] rounded-r-container border-r data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left",
+    "kozmos-drawer-bottom inset-x-0 bottom-0 max-h-[80vh] rounded-t-panel border-t data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
+  left: "kozmos-drawer-left inset-y-0 left-0 h-full w-[min(100vw,24rem)] rounded-r-panel border-r data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left",
   right:
-    "kozmos-drawer-right inset-y-0 right-0 h-full w-[min(100vw,24rem)] rounded-l-container border-l data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right",
-  top: "kozmos-drawer-top inset-x-0 top-0 max-h-[80vh] rounded-b-container border-b data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top",
+    "kozmos-drawer-right inset-y-0 right-0 h-full w-[min(100vw,24rem)] rounded-l-panel border-l data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right",
+  top: "kozmos-drawer-top inset-x-0 top-0 max-h-[80vh] rounded-b-panel border-b data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top",
 };
 
 /**
  * Inline, a side drawer floats in its region, as Pointr Cloud's Get started
  * panel (decisions 139 and 148): 16 from every edge it reaches; 420 wide, or
  * the region less 16 each side; as tall as its content up to the region less
- * 16 top and bottom; the container's corners and its border all round. A top
+ * 16 top and bottom; the panel's corners and its border all round. A top
  * or bottom one, BottomSheet's, stays at its edge across the region.
  */
 export const DRAWER_INLINE_SIDE_CLASSES: Partial<
   Record<DrawerSideName, string>
 > = {
-  left: "kozmos-drawer-inline-left left-4 top-4 max-h-[calc(100%-2rem)] w-[min(26.25rem,calc(100%-2rem))] rounded-container border data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left",
+  left: "kozmos-drawer-inline-left left-4 top-4 max-h-[calc(100%-2rem)] w-[min(26.25rem,calc(100%-2rem))] rounded-panel border data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left",
   right:
-    "kozmos-drawer-inline-right right-4 top-4 max-h-[calc(100%-2rem)] w-[min(26.25rem,calc(100%-2rem))] rounded-container border data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right",
+    "kozmos-drawer-inline-right right-4 top-4 max-h-[calc(100%-2rem)] w-[min(26.25rem,calc(100%-2rem))] rounded-panel border data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right",
 };
 
 /**
@@ -47,7 +47,7 @@ export const DRAWER_CONTENT_CLASS = "kozmos-drawer-content";
 export const DRAWER_CONTENT_FIXED_CLASS = "fixed";
 export const DRAWER_CONTENT_INLINE_CLASS = "kozmos-drawer-inline absolute";
 export const DRAWER_CONTENT_SURFACE_CLASS =
-  "z-50 flex flex-col gap-4 overflow-auto bg-background p-6 text-foreground shadow-overlay outline-none transition ease-in-out data-[state=closed]:animate-out data-[state=open]:animate-in data-[state=closed]:duration-200 data-[state=open]:duration-300";
+  "z-50 flex flex-col gap-4 overflow-auto bg-background p-4 text-foreground shadow-overlay outline-none transition ease-in-out data-[state=closed]:animate-out data-[state=open]:animate-in data-[state=closed]:duration-200 data-[state=open]:duration-300";
 export const DRAWER_CONTENT_BORDER_CLASS = "border-border";
 /** At its edge, inline, the region is a limit too: past it is the header. */
 export const DRAWER_CONTENT_INLINE_EDGE_CLASS =
@@ -83,23 +83,22 @@ export const MODAL_CLOSE_CLASS =
   "inline-flex h-icon-control w-icon-control items-center justify-center rounded-control text-muted-foreground transition-colors hover:bg-hover-fill hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none";
 
 /**
- * The close: the icon button's size, its centre where touch's 44 puts it,
- * on the title (decision 82): 16 from the top at 44, 22 at 32.
+ * The close, in the panel's corner (decision 313): 8 from its top and its end
+ * at 44, and 14 at 32, on the same middle (decision 82), level with the title.
  */
-export const DRAWER_CLOSE_CLASS =
-  "kozmos-drawer-close absolute end-4 top-[calc(1rem_+_(2.75rem_-_var(--density-icon-control-size-md,2.75rem))_/_2)] " +
-  MODAL_CLOSE_CLASS;
+export const DRAWER_CLOSE_CLASS = `kozmos-drawer-close kozmos-corner-close ${MODAL_CLOSE_CLASS}`;
 /** The close's glyph, and the words that name it to a reader. */
 export const MODAL_CLOSE_ICON_CLASS = "h-4 w-4";
 export const MODAL_CLOSE_NAME_CLASS = "kozmos-modal-close-name sr-only";
 
-/** Room for the close, the icon button's size (decision 82). */
+/** With room for the close at its end, and 12 before it. */
 export const DRAWER_HEADER_CLASS =
-  "flex flex-col gap-2 pe-[calc(var(--density-icon-control-size-md,2.75rem)_+_0.25rem)] text-start";
+  "kozmos-corner-room flex flex-col gap-2 text-start";
 export const DRAWER_FOOTER_CLASS =
   "mt-auto flex flex-col-reverse gap-2 sm:flex-row sm:justify-end";
+/** Its first line is level with the close, and starts there with none. */
 export const DRAWER_TITLE_CLASS =
-  "text-lg font-semibold leading-6 text-foreground";
+  "kozmos-corner-title text-lg font-semibold leading-6 text-foreground";
 export const DRAWER_DESCRIPTION_CLASS =
   "text-sm leading-5 text-muted-foreground";
 

@@ -290,7 +290,6 @@ export default function KioskDirectory() {
               transportModeIcon={<Icon name="user-01" size="sm" />}
               startNavigationLabel="Send to my phone"
               onStartNavigation={() => setSending(true)}
-              onEndRoute={() => setRouting(false)}
             />
             <Itinerary
               label="Route"

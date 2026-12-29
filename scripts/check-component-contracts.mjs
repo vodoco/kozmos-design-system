@@ -13069,14 +13069,20 @@ for (const [part, chevrons] of [
   assertContains(
     reactPath,
     react,
-    /export interface RouteSummaryEstimateProps[\s\S]*?onEndRoute: \(\) => void;[\s\S]*?export interface RouteSummaryNavigationProps[\s\S]*?locationText\?: string;[\s\S]*?onEndRoute\?: \(\) => void;/,
-    "React RouteSummary End required for the estimate, optional for navigation, with locationText",
+    /export interface RouteSummaryEstimateProps[\s\S]*?onEndRoute\?: \(\) => void;[\s\S]*?export interface RouteSummaryNavigationProps[\s\S]*?locationText\?: string;[\s\S]*?onEndRoute\?: \(\) => void;/,
+    "React RouteSummary End optional in both layouts (decision 314), with locationText",
   );
   assertContains(
     reactPath,
     react,
     "{onEndRoute && (",
     "React RouteSummary draws End only when onEndRoute is passed",
+  );
+  assertContains(
+    reactPath,
+    react,
+    'const ends = state === "active" && Boolean(onEndRoute);',
+    "React RouteSummary's estimate draws End only when onEndRoute is passed and the route is active",
   );
   for (const rule of [
     ".kozmos-route-summary-actions {",

@@ -6,13 +6,12 @@
    covered nothing, and its panel fell into the page's flow with no surface.
    What each promises is here: the overlay covers the window (inline, its
    box) on layer 50 in the theme's scrim; the panel sits above it where it is
-   drawn, on the page's surface with the subtle edge, and its close where the
-   title is. Each rule is one class and restates the part's own utilities, so
+   drawn, on the page's surface with the subtle edge, and its close in the
+   panel's corner (owned-corner.css, decision 313). Each rule is one class and restates the part's own utilities, so
    under @scope, where a scoped rule wins a tie on proximity, the utilities
    and a caller's own still decide everything, as before; only where no
    @scope rule applies do these draw the part. Sides are physical where the
-   utilities' are. Imported after the Button's rules, which the closes' place
-   outweighs by order. */
+   utilities' are. */
 @kozmos-owned {
   .kozmos-modal-overlay {
     @apply fixed inset-0 z-50 bg-overlay-scrim;
@@ -23,14 +22,9 @@
   }
 
   /* Dialog: centred in the window, 512 wide at most and 16 short of each
-     edge, its sections 24 apart. */
+     edge, 16 inside, its sections 24 apart. */
   .kozmos-dialog-content {
-    @apply fixed left-1/2 top-1/2 z-50 box-border grid max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-6 overflow-y-auto rounded-container border border-solid border-border bg-background p-6 shadow-overlay;
-  }
-  /* Its close, Drawer's (decision 245, below), centres on the title's first
-     line (decision 82), 24 in. */
-  .kozmos-dialog-close {
-    @apply absolute end-6 top-[calc(1.5rem_+_(2.75rem_-_var(--density-icon-control-size-md,2.75rem))_/_2)];
+    @apply fixed left-1/2 top-1/2 z-50 box-border grid max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-6 overflow-y-auto rounded-panel border border-solid border-border bg-background p-4 shadow-overlay;
   }
   /* Full (decision 202, GAP-259): the window less 16 on each side, the
      header keeping its height and the next child taking the rest, so media
@@ -39,31 +33,27 @@
   .kozmos-dialog-content[data-size="full"] {
     @apply h-[calc(100dvh-2rem)] max-w-none grid-rows-[auto_minmax(0,1fr)];
   }
-  /* DialogHeader's media (decision 195, GAP-214): above the title, 16 over
-     it (the header's 8 and 8 more). Bled, it reaches the dialog's edges and
-     top corners past its 24 of padding, and the dialog's corner, which clips
+  /* DialogHeader's media (decision 195, GAP-214): above the title, 24 over
+     it (the header's 8 and 16 more). Bled, it reaches the dialog's edges and
+     top corners past its 16 of padding, and the dialog's corner, which clips
      what scrolls in it, rounds the media's top corners. The close stays in
      the corner over it, borderless still, on the dialog's surface so it
      reads over a picture; hovered, the hover fill lies over that surface.
-     Inside the padding the media starts 24 under the top and spans to 24
-     from the end, where the close is too, so the close takes the surface
+     Inside the padding the media starts 16 under the top and spans to 16
+     from the end, under the close's corner, so the close takes the surface
      over any media, bled or not, as SwiftUI and Compose draw it. */
   .kozmos-dialog-content .kozmos-dialog-media {
     display: block;
     min-inline-size: 0;
-    margin-block-end: calc(var(--primitives-layout-spacing-100) * 1px);
+    margin-block-end: calc(var(--primitives-layout-spacing-200) * 1px);
   }
   .kozmos-dialog-content .kozmos-dialog-media[data-bleed] {
-    margin-inline: calc(0px - var(--primitives-layout-spacing-300) * 1px);
-    margin-block-start: calc(0px - var(--primitives-layout-spacing-300) * 1px);
+    margin-inline: -1rem;
+    margin-block-start: -1rem;
     overflow: hidden;
     /* Inside the dialog's 1 edge. */
-    border-start-start-radius: calc(
-      var(--semantics-radius-container) * 1px - 1px
-    );
-    border-start-end-radius: calc(
-      var(--semantics-radius-container) * 1px - 1px
-    );
+    border-start-start-radius: calc(var(--semantics-radius-panel) * 1px - 1px);
+    border-start-end-radius: calc(var(--semantics-radius-panel) * 1px - 1px);
   }
   .kozmos-dialog-content:has(.kozmos-dialog-media) .kozmos-dialog-close {
     @apply bg-background;
@@ -80,21 +70,21 @@
     block-size: auto;
   }
 
-  /* Drawer: at its edge of the window, its sections 16 apart. */
+  /* Drawer: at its edge of the window, 16 inside, its sections 16 apart. */
   .kozmos-drawer-content {
-    @apply fixed z-50 box-border flex flex-col gap-4 overflow-auto border-0 border-solid border-border bg-background p-6 text-foreground shadow-overlay outline-none;
+    @apply fixed z-50 box-border flex flex-col gap-4 overflow-auto border-0 border-solid border-border bg-background p-4 text-foreground shadow-overlay outline-none;
   }
   .kozmos-drawer-bottom {
-    @apply inset-x-0 bottom-0 max-h-[80vh] rounded-t-container border-t;
+    @apply inset-x-0 bottom-0 max-h-[80vh] rounded-t-panel border-t;
   }
   .kozmos-drawer-top {
-    @apply inset-x-0 top-0 max-h-[80vh] rounded-b-container border-b;
+    @apply inset-x-0 top-0 max-h-[80vh] rounded-b-panel border-b;
   }
   .kozmos-drawer-left {
-    @apply inset-y-0 left-0 h-full w-[min(100vw,24rem)] rounded-r-container border-r;
+    @apply inset-y-0 left-0 h-full w-[min(100vw,24rem)] rounded-r-panel border-r;
   }
   .kozmos-drawer-right {
-    @apply inset-y-0 right-0 h-full w-[min(100vw,24rem)] rounded-l-container border-l;
+    @apply inset-y-0 right-0 h-full w-[min(100vw,24rem)] rounded-l-panel border-l;
   }
   /* Inline, over the nearest positioned box: a top or bottom one at its edge
      no taller than the box, a left or right one floating 16 in from its side
@@ -106,21 +96,18 @@
     max-height: min(100%, 80vh);
   }
   .kozmos-drawer-inline-left {
-    @apply left-4 top-4 max-h-[calc(100%-2rem)] w-[min(26.25rem,calc(100%-2rem))] rounded-container border;
+    @apply left-4 top-4 max-h-[calc(100%-2rem)] w-[min(26.25rem,calc(100%-2rem))] rounded-panel border;
   }
   .kozmos-drawer-inline-right {
-    @apply right-4 top-4 max-h-[calc(100%-2rem)] w-[min(26.25rem,calc(100%-2rem))] rounded-container border;
+    @apply right-4 top-4 max-h-[calc(100%-2rem)] w-[min(26.25rem,calc(100%-2rem))] rounded-panel border;
   }
   /* Its close, and Dialog's (decision 245, GAP-360): one close, the icon
      button's size, borderless and clear, its glyph muted grey, hovered and
-     focused as its utilities (MODAL_CLOSE_CLASS) draw it. Drawer's sits 16
-     in, centred on the title (decision 82); Dialog's is placed above. */
+     focused as its utilities (MODAL_CLOSE_CLASS) draw it, in its panel's
+     corner (owned-corner.css). */
   .kozmos-drawer-close,
   .kozmos-dialog-close {
     @apply box-border inline-flex h-icon-control w-icon-control items-center justify-center rounded-control border-0 p-0 text-muted-foreground transition-colors hover:bg-hover-fill hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none;
-  }
-  .kozmos-drawer-close {
-    @apply absolute end-4 top-[calc(1rem_+_(2.75rem_-_var(--density-icon-control-size-md,2.75rem))_/_2)];
   }
   /* Clear where no @scope rule applies; weighs nothing, so a host's own
      button rule decides as it did under @scope. */
@@ -148,8 +135,20 @@
   .kozmos-bottom-sheet-grip {
     @apply mx-auto my-2 h-[5px] w-12 shrink-0 rounded-pill bg-muted-foreground/40;
   }
+  /* A header or a title right under the grip takes the grip's row back, so
+     its first line is level with the close, as in any other panel (decision
+     313): the grip is in the sheet's middle, over the words' space, not the
+     words. The sheet's own hidden title may stand between them. */
+  .kozmos-bottom-sheet-grip + .kozmos-corner-room,
+  .kozmos-bottom-sheet-grip + .sr-only + .kozmos-corner-room,
+  .kozmos-bottom-sheet-grip + .kozmos-corner-title:not(.sr-only) {
+    margin-block-start: calc(-1rem - 5px);
+  }
+  .kozmos-bottom-sheet-grip + .kozmos-corner-title:not(.sr-only) {
+    padding-inline-end: var(--kozmos-corner-room);
+  }
   .kozmos-bottom-sheet-close {
-    @apply absolute right-0 top-2 box-border inline-flex h-11 w-11 items-start justify-end rounded-control border-0 p-2 text-muted-foreground transition-colors hover:bg-hover-fill hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none;
+    @apply box-border inline-flex h-11 w-11 items-center justify-center rounded-control border-0 p-0 text-muted-foreground transition-colors hover:bg-hover-fill hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none;
   }
   .kozmos-bottom-sheet-close > :where(svg) {
     @apply h-4 w-4;

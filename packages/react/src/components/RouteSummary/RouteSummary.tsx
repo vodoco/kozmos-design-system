@@ -15,13 +15,16 @@ interface RouteSummaryBaseProps extends React.HTMLAttributes<HTMLDivElement> {
   surface?: SurfaceVariant;
 }
 
-/** The summary as it was: the estimate over the distance, End as an icon. */
+/**
+ * The summary as it was: the estimate over the distance, and End as an icon in
+ * the middle of the card's height when `onEndRoute` is passed.
+ */
 export interface RouteSummaryEstimateProps extends RouteSummaryBaseProps {
   distanceText: string;
   destination?: undefined;
   etaText: string;
-  /** Ends the route: required in the estimate layout, optional in the navigation layout. */
-  onEndRoute: () => void;
+  /** Ends the route. End is drawn only when it is passed, and only while `state` is `active` (decision 314). */
+  onEndRoute?: () => void;
   onStartNavigation?: () => void;
   transportModeIcon?: React.ReactNode;
   state?: "preview" | "active";
@@ -80,7 +83,8 @@ export type RouteSummaryProps =
   | RouteSummaryNavigationProps;
 
 const LAYOUT =
-  "flex w-full flex-col rounded-panel p-4 text-foreground shadow-overlay transition-all duration-300";
+  "kozmos-corner-card flex w-full flex-col rounded-panel text-foreground shadow-overlay transition-all duration-300";
+const PADDING = "kozmos-corner-pad p-4";
 
 const RouteSummaryNavigation = React.forwardRef<
   HTMLDivElement,
@@ -111,9 +115,13 @@ const RouteSummaryNavigation = React.forwardRef<
       presentationProp ?? (inShellPanel ? "hosted" : "standalone");
     // A line under the name: the destination's live status, its place, or both.
     const underName = Boolean(locationText || destinationStatus?.label);
+    // On its own the summary is the card, and End is in its corner, level with
+    // the name (decision 313). Hosted, the corner is the host's.
+    const corner = Boolean(onEndRoute) && presentation !== "hosted";
     const heading = (
       <h2
         className={cn(
+          corner && "kozmos-corner-title",
           "kozmos-route-summary-destination m-0 text-xl font-semibold leading-tight text-foreground",
           !underName && "min-w-0 flex-1 basis-40",
         )}
@@ -129,14 +137,20 @@ const RouteSummaryNavigation = React.forwardRef<
           className={cn(
             presentation === "hosted"
               ? "kozmos-reset flex w-full flex-col text-foreground"
-              : cn(surfaceClass(surface), LAYOUT),
+              : cn(surfaceClass(surface), LAYOUT, PADDING),
             "gap-3",
             className,
           )}
           {...props}
           data-presentation={presentation}
         >
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div
+            className={cn(
+              "flex flex-wrap justify-between gap-3",
+              // Wrapped under a long name, End keeps the row's 12 under it.
+              corner ? "kozmos-corner-row items-start gap-y-5" : "items-center",
+            )}
+          >
             {destinationImage && (
               <DestinationImage key={destinationImage} src={destinationImage} />
             )}
@@ -166,7 +180,10 @@ const RouteSummaryNavigation = React.forwardRef<
                 variant="outline"
                 emotion="danger"
                 size="sm"
-                className="h-auto min-h-11 max-w-full shrink-0 whitespace-normal [overflow-wrap:anywhere]"
+                className={cn(
+                  corner && "kozmos-corner-end",
+                  "h-auto min-h-11 max-w-full shrink-0 whitespace-normal [overflow-wrap:anywhere]",
+                )}
                 onClick={onEndRoute}
               >
                 {endLabel}
@@ -213,17 +230,41 @@ const RouteSummary = React.forwardRef<HTMLDivElement, RouteSummaryProps>(
       surface = "solid",
       ...rest
     } = props;
+    // With End the card is one row, its button in the middle of its height and
+    // as far from the top and the foot as from the side (decision 314).
+    const ends = state === "active" && Boolean(onEndRoute);
     return (
       // The SDK's touch geometry under any density (decision 89).
       <DensityScope density="touch" asChild>
         <div
           ref={ref}
-          className={cn(surfaceClass(surface), LAYOUT, "gap-4", className)}
+          className={cn(
+            surfaceClass(surface),
+            LAYOUT,
+            ends
+              ? cn(
+                  "kozmos-corner-bar",
+                  Boolean(transportModeIcon) && "kozmos-corner-bar-marked",
+                )
+              : PADDING,
+            "gap-4",
+            className,
+          )}
           {...rest}
         >
           {/* Information Row */}
-          <div className="flex justify-between items-center">
-            <div className="flex items-center gap-3">
+          <div
+            className={
+              ends
+                ? "kozmos-corner-bar-row"
+                : "flex justify-between items-start"
+            }
+          >
+            <div
+              className={
+                ends ? "kozmos-corner-bar-words" : "flex items-center gap-3"
+              }
+            >
               {transportModeIcon && (
                 <div className="w-10 h-10 rounded-pill bg-secondary text-primary flex items-center justify-center shrink-0">
                   {transportModeIcon}
@@ -239,12 +280,14 @@ const RouteSummary = React.forwardRef<HTMLDivElement, RouteSummaryProps>(
                 </span>
               </div>
             </div>
-            {state === "active" && (
+            {ends && (
+              // At the Button's own corner, which the card's curve is parallel
+              // to: no longer a circle.
               <Button
                 type="button"
                 variant="destructive"
                 size="icon"
-                className="h-11 w-11 shrink-0 rounded-pill"
+                className="kozmos-corner-bar-end"
                 onClick={onEndRoute}
                 aria-label={endRouteLabel}
               >

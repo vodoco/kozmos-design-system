@@ -1,7 +1,7 @@
 /* Component-owned layout; palette, radii and type scale remain Kozmos tokens. */
 @kozmos-owned {
   .kozmos-poi-detail {
-    @apply bg-background text-foreground rounded-control border border-border text-sm;
+    @apply bg-background text-foreground rounded-panel border border-border text-sm;
     display: flex;
     flex-direction: column;
     min-inline-size: 0;

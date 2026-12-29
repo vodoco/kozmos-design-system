@@ -2,7 +2,7 @@
 
 # BottomSheet
 
-A bottom-edge Drawer composition with a handle, optional close button and safe-area-aware spacing. Provide `title` for a visually hidden accessible name or render BottomSheetTitle; use AdaptiveMapShell for a persistent map panel with detents.
+A bottom-edge Drawer composition with a handle, optional close button and safe-area-aware spacing. The close is in the sheet's corner, 8 from the top and the side, and a header or a title right under the handle is level with it (decision 313, on the web). Provide `title` for a visually hidden accessible name or render BottomSheetTitle; use AdaptiveMapShell for a persistent map panel with detents.
 
 - **Import:** `import { BottomSheet, BottomSheetClose, BottomSheetContent, BottomSheetDescription, BottomSheetFooter, BottomSheetHeader, BottomSheetTitle, BottomSheetTrigger } from "@kozmos-ds/react";`
 - **Group:** Core
@@ -70,7 +70,7 @@ Its props are `DrawerProps`, which is `React.ComponentPropsWithoutRef<typeof Dia
   sit in the region under a fixed header instead of covering it. A left or
   right one floats there (decisions 139 and 148): 16 from its side and the
   top, 420 wide at most, as tall as its content up to 32 short of the
-  region, which leaves 16 under it, with its border and the container's
+  region, which leaves 16 under it, with its border and the panel's
   corners all round. It is not modal unless `modal` says so, and then it is
   a panel beside the page, not a dialog: it takes focus only when its
   DrawerTrigger opens it, Tab and Shift+Tab leave it, a press or focus

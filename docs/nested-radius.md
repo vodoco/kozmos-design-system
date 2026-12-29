@@ -29,6 +29,38 @@ it would permit a radius the width cannot carry.
 The `pill: 9999` role is this clamp used deliberately — a sentinel meaning "as
 round as this box allows" rather than a literal 9999px.
 
+## A button in a card's corner
+
+The same rule, read the other way round (decision 313, 24 December 2026): the
+gap is what is left when the two corners are given.
+
+```
+gap = R_card - R_button = 24 - 16 = 8
+```
+
+A card with a close, or any button, in its top corner takes the `panel` corner,
+24, and the button stands 8 from the card's top **and** 8 from its side, measured
+inside the card's 1 border, so the two curves run parallel. The card's contents
+stand 16 in, and the title's first line is level with the button's middle, 30
+down at touch. At compact density the button is 32 and keeps that middle, so it
+is 14 from both.
+
+On the web one stylesheet says it, `packages/styles/src/styles/owned-corner.css`,
+from the two radius roles; a part takes its classes (`kozmos-corner-close`,
+`kozmos-corner-end`, `kozmos-corner-title`, `kozmos-corner-room`) and writes no
+number of its own. `packages/react/e2e/CornerButtons.spec.tsx` measures every
+part that has one.
+
+A card that is one row, RouteSummary's estimate, has its button in the middle of
+its height instead (`kozmos-corner-bar`, decision 314): 48 in a row of 48, 8 from
+the top, the foot and the side.
+
+It is not for a button in the middle of a side (Toast's close), a row's end
+control (RoutingInputGroup's add), a card's footer, or a part hosted in a surface
+that is not its own (`presentation="hosted"` or `"sheet"`): there the corner is
+the host's. ClientAppBanner keeps its own 20, 16 and 4, which the rule also
+gives.
+
 ## Where it applies, and where it does not
 
 The rule governs **a rounded panel nested inside a rounded panel**. Four

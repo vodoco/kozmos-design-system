@@ -12,7 +12,7 @@ export const DIALOG_OVERLAY_CLASS =
 
 /** The panel, centred in the window, at either size. */
 export const DIALOG_CONTENT_CLASS =
-  "kozmos-dialog-content fixed left-1/2 top-1/2 z-50 grid w-[calc(100%-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto -translate-x-1/2 -translate-y-1/2 gap-6 border bg-background p-6 shadow-overlay transition-none duration-300 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%] rounded-container";
+  "kozmos-dialog-content fixed left-1/2 top-1/2 z-50 grid w-[calc(100%-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto -translate-x-1/2 -translate-y-1/2 gap-6 border bg-background p-4 shadow-overlay transition-none duration-300 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%] rounded-panel";
 
 /**
  * `default`: at most 512 wide. `full`: the window less 16 on each side
@@ -32,13 +32,11 @@ export const dialogContentSizeClass = (size: string | undefined) =>
 
 /**
  * The close, shown unless `showClose` is false: Drawer's and BottomSheet's
- * borderless grey close (decision 245, GAP-360), `MODAL_CLOSE_CLASS`. It
- * centres on the title's first line, 44 tall, at any density (decision 82):
- * 24 from the top at 44, 30 at 32.
+ * borderless grey close (decision 245, GAP-360), `MODAL_CLOSE_CLASS`, in the
+ * panel's corner (decision 313): 8 from its top and its end at 44, and 14 at
+ * 32, on the same middle (decision 82), level with the title's first line.
  */
-export const DIALOG_CLOSE_CLASS =
-  "kozmos-dialog-close absolute end-6 top-[calc(1.5rem_+_(2.75rem_-_var(--density-icon-control-size-md,2.75rem))_/_2)] " +
-  MODAL_CLOSE_CLASS;
+export const DIALOG_CLOSE_CLASS = `kozmos-dialog-close kozmos-corner-close ${MODAL_CLOSE_CLASS}`;
 
 export const DIALOG_HEADER_CLASS = "flex min-w-0 flex-col gap-2 text-start";
 
@@ -62,22 +60,20 @@ export const dialogFooterLayoutClass = (layout: string | undefined) =>
 
 /**
  * The title, 18 on 24 semibold as Drawer's and Figma's (decision 300).
- * GAP-275: 10 over the words, so the first line centres on the close, and
- * none under them; 36 tall at least, so a description under a one-line title
- * starts where the close's 44 target ends (24 + 44 = 68 = 24 + 36 + the
- * header's 8), 10 under the line.
+ * Its first line is level with the close (decision 313), and with none it
+ * starts there too. GAP-275: 28 tall at least, so a description under a
+ * one-line title starts where the close's 44 target ends (8 + 44 = 52 = 16 +
+ * 28 + the header's 8), 10 under the line.
  */
 export const DIALOG_TITLE_CLASS =
-  "min-h-9 min-w-0 pt-2.5 text-lg font-semibold leading-6 [overflow-wrap:anywhere]";
+  "kozmos-corner-title min-h-7 min-w-0 text-lg font-semibold leading-6 [overflow-wrap:anywhere]";
 
 /**
- * Room for the close at the title's end, the icon button's size and 12
- * (decision 82), only while the close is drawn: with `showClose` false the
+ * Room for the close at the title's end, and 12 before it, only while the close is drawn: with `showClose` false the
  * title takes the full width, as SwiftUI, Compose and Figma draw it
  * (decision 245, GAP-360).
  */
-export const DIALOG_TITLE_CLOSE_ROOM_CLASS =
-  "pe-[calc(var(--density-icon-control-size-md,2.75rem)_+_0.75rem)]";
+export const DIALOG_TITLE_CLOSE_ROOM_CLASS = "kozmos-corner-room";
 
 /** The title's classes, with room for the close when it is drawn. */
 export const dialogTitleClass = (closeShown: boolean) =>

@@ -26,7 +26,6 @@ export function RouteSummaryExample() {
           distanceText="1.8 km remaining"
           state="active"
           transportModeIcon={<Bike className="h-5 w-5" />}
-          onEndRoute={() => console.log("end route")}
         />
       </div>
     </ThemeProvider>
@@ -52,9 +51,7 @@ It forwards its ref to `HTMLDivElement`. Its props are `RouteSummaryProps`, whic
 
 - `onEndRoute`: `() => void`, optional.
 
-  **Required** in `RouteSummaryEstimateProps`; optional in `RouteSummaryNavigationProps`.
-
-  In `RouteSummaryEstimateProps`: Ends the route: required in the estimate layout, optional in the navigation layout.
+  In `RouteSummaryEstimateProps`: Ends the route. End is drawn only when it is passed, and only while `state` is `active` (decision 314).
 
   In `RouteSummaryNavigationProps`: Ends the route. End is drawn only when it is passed; the route preview leaves it out.
 
@@ -219,16 +216,19 @@ type LiveStatusState = "available" | "busy" | "unknown";
 
 ## Also exported
 
-- `RouteSummaryEstimateProps` (interface). The summary as it was: the estimate over the distance, End as an icon.
+- `RouteSummaryEstimateProps` (interface). The summary as it was: the estimate over the distance, and End as an icon in the middle of the card's height when `onEndRoute` is passed.
 
   ```ts
-  /** The summary as it was: the estimate over the distance, End as an icon. */
+  /**
+   * The summary as it was: the estimate over the distance, and End as an icon in
+   * the middle of the card's height when `onEndRoute` is passed.
+   */
   interface RouteSummaryEstimateProps extends RouteSummaryBaseProps {
     distanceText: string;
     destination?: undefined;
     etaText: string;
-    /** Ends the route: required in the estimate layout, optional in the navigation layout. */
-    onEndRoute: () => void;
+    /** Ends the route. End is drawn only when it is passed, and only while `state` is `active` (decision 314). */
+    onEndRoute?: () => void;
     onStartNavigation?: () => void;
     transportModeIcon?: React.ReactNode;
     state?: "preview" | "active";

@@ -62,7 +62,7 @@ test("a chosen RouteOptionCard has a 2 theme edge, focused or not", async ({
 });
 
 for (const theme of ["light", "dark"] as const)
-  test(`${theme}: a WayfindingCard pads 16, and its swap is RoutingInputGroup's`, async ({
+  test(`${theme}: a WayfindingCard pads 16, its close is 8 in, and its swap is RoutingInputGroup's`, async ({
     mount,
   }) => {
     const component = await mount(<Wayfinding theme={theme} />);
@@ -73,8 +73,9 @@ for (const theme of ["light", "dark"] as const)
     const close = await boxOf(card.getByRole("button").first());
     // From inside its 1 edge.
     expect.soft(title.left - box.left - 1).toBe(16);
-    expect.soft(box.right - 1 - close.right).toBe(16);
-    expect.soft(close.top - box.top - 1).toBe(16);
+    // Close follows the card's corner (decision 313).
+    expect.soft(box.right - 1 - close.right).toBe(8);
+    expect.soft(close.top - box.top - 1).toBe(8);
     expect.soft(row.left - box.left - 1).toBe(16);
     expect.soft(box.right - 1 - row.right).toBe(16);
     expect.soft(box.bottom - 1 - row.bottom).toBe(16);

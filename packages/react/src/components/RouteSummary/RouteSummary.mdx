@@ -23,9 +23,12 @@ import { NavigationPointer01 } from '@kozmos-ds/icons';
     distanceText="500 ft"
     state="active"
     transportModeIcon={<NavigationPointer01 />}
-    onEndRoute={() => prompt("End Route Confirmation")}
 />
 ```
+
+On React and Vue the estimate layout draws End only when `onEndRoute` is passed, and only while `state` is `active`. It is an icon button in the middle of the card's height, 8 from the top, the foot and the side, so that its corner runs along the card's (decision 314). Without it the card is 16 in all round. On SwiftUI and Compose the handler is still required and End is always drawn while the route is active.
+
+<Canvas of={RouteSummaryStories.ActiveWithEnd} />
 
 The estimate layout's words are the product's to translate, on every platform: `endRouteLabel` names the End icon button and `startNavigationLabel` is Start's label. SwiftUI and Compose take them under the same names, before the transport mode's trailing closure or lambda, and keep "End route" and "Start Navigation" when they are left out. On Compose, End keeps Material's 48dp touch target.
 
@@ -36,7 +39,7 @@ Given a `destination`, the summary takes the navigation layout: the destination'
 While the visitor walks (decision 234, 1 Dec 2026):
 
 - **The header is the place's logo and name, with no subtitle.** Pass `destinationImage` and leave `locationText` out: the place's line belongs to the route preview, before the journey starts, not to the screen read at a glance on the move.
-- **End is a rounded rectangle**, the Button's own corner at 44 tall, in the danger outline: a button among buttons, not a pill.
+- **End is a rounded rectangle**, the Button's own corner at 44 tall, in the danger outline: a button among buttons, not a pill. On a card of its own, on the web, it sits in the card's corner, 8 from the top and the side, level with the name (decision 313).
 - **Arrival reads "Arrive" and the time**, "Arrive 12:58", in the visitor's language and clock: `arrivalText` is the product's words, and this is the form Kozmos's stories and the SDK use.
 
 <Canvas of={RouteSummaryStories.Navigation_} />
@@ -197,7 +200,7 @@ Hosted in the map shell's sheet, the panel's surface is the one surface (decisio
 
 ## Route preview
 
-Without `onEndRoute` the navigation layout draws no End: it is the route preview, the destination's card before the journey starts. `locationText` adds the place's line under the destination, muted, and on glass the foreground colour (decision 48). Go and Details sit in `actions`, Go first. Details shows the route's directions in the same panel, which the host composes: a Back button, a heading, the `Itinerary` and Go. The estimate layout keeps `onEndRoute` required.
+Without `onEndRoute` the navigation layout draws no End: it is the route preview, the destination's card before the journey starts. `locationText` adds the place's line under the destination, muted, and on glass the foreground colour (decision 48). Go and Details sit in `actions`, Go first. Details shows the route's directions in the same panel, which the host composes: a Back button, a heading, the `Itinerary` and Go. On SwiftUI and Compose the estimate layout keeps `onEndRoute` required; on React and Vue it is optional there too (decision 314).
 
 On SwiftUI the preview passes `progress: { EmptyView() }`, because the progress stays the initializer's trailing closure. On Compose `actions` comes before `progress`, so a trailing lambda is still the progress, and the original overload keeps its positional parameters.
 
