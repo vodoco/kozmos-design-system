@@ -112,14 +112,14 @@ class KozmosFadedShadowTest {
                 frames(1)
                 val drawn = frames.last?.let { DrawnPixels(it) } ?: return@repeat
                 val px = drawn.width / 360f
-                // 16 from the box's edges, in the toast's last rows, which it is over from halfway up its slide.
-                fun grey(x: Float) = DrawnPixels.lightness(drawn.argb((x * px).toInt(), ((400 - 16 - 24) * px).toInt())) / 3
+                // 16 from the box's edges, in the toast's last rows, 24 under its top from halfway up its slide: nearer the top a whole shadow is as faint as a cut one.
+                fun grey(x: Float) = DrawnPixels.lightness(drawn.argb((x * px).toInt(), ((400 - 16 - 12) * px).toInt())) / 3
                 val drawnAt = (255 - grey(24f)) / (255 - fill)
                 if (drawnAt > 0.3f && drawnAt < 0.9f) seen += drawnAt to grey(12f)
             }
         }
         assertTrue("the toast was seen half drawn", seen.isNotEmpty())
-        // Whole, it is 239 there, 4 outside the toast's edge.
+        // Whole, it is 241 there, 4 outside the toast's edge.
         val cut = seen.filter { (alpha, beside) -> beside > 255 - alpha * 16 * 0.6f }
         assertEquals("drawn in part, its shadow beside it", emptyList<Pair<Float, Int>>(), cut)
     }

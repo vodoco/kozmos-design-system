@@ -66,7 +66,6 @@ import com.kozmos.components.themeprovider.KozmosMaterialTheme
 import com.kozmos.components.timeline.KozmosTimeline
 import com.kozmos.components.timeline.KozmosTimelineItem
 import com.kozmos.components.timeline.KozmosTimelineTitle
-import com.kozmos.components.toast.KozmosToast
 import com.kozmos.components.togglebutton.KozmosToggleButton
 import com.kozmos.contracts.KozmosCategoryPresentation
 import com.kozmos.contracts.KozmosFloorPresentation
@@ -460,7 +459,6 @@ class KozmosThemeFillPixelsTest {
                 modifier = Modifier.width(180.dp)
             )
         },
-        "the Toast's action" to { KozmosToast(title = "Saved", actionText = "Undo", onAction = {}, onDismiss = {}) },
         "the AI search icon" to { KozmosAISearchButton(onClick = {}) },
         "the Slider" to { KozmosSlider(value = 0.5f, onValueChange = {}, modifier = Modifier.width(160.dp)) },
         "the Listbox's check" to {

@@ -1,5 +1,6 @@
 package com.kozmos.components.timeline
 
+import androidx.compose.ui.unit.sp
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 
@@ -17,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -26,6 +26,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.tokens.kozmosTextStyle
+import com.kozmos.tokens.kozmosTightLine
 
 data class KozmosTimelineEntry(
     val time: String,
@@ -55,6 +57,12 @@ private val KozmosTimelineDensity.itemBottomPadding
     } else {
         KozmosDimensions.primitivesLayoutSpacing400
     }
+
+private val KozmosTimelineDensity.titleSize
+    get() = if (this == KozmosTimelineDensity.Compact) 16.sp else 18.sp
+
+private val KozmosTimelineDensity.descriptionSize
+    get() = if (this == KozmosTimelineDensity.Compact) 14.sp else 16.sp
 
 @Composable
 fun KozmosTimeline(
@@ -128,9 +136,10 @@ fun KozmosTimelineTime(
 ) {
     Text(
         text = time,
-        style = MaterialTheme.typography.labelMedium,
+        // As tall as it is large, React's `leading-none`.
+        style = kozmosTextStyle(14.sp, line = 14.sp, weight = FontWeight.Normal),
         color = KozmosThemeTokens.primitivesColorsForeground400,
-        modifier = modifier
+        modifier = modifier.kozmosTightLine(14.sp)
     )
 }
 
@@ -141,8 +150,7 @@ fun KozmosTimelineTitle(
 ) {
     Text(
         text = title,
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold,
+        style = kozmosTextStyle(LocalKozmosTimelineDensity.current.titleSize, weight = FontWeight.SemiBold),
         color = KozmosInk.Default,
         modifier = modifier
     )
@@ -155,7 +163,7 @@ fun KozmosTimelineDescription(
 ) {
     Text(
         text = description,
-        style = MaterialTheme.typography.bodyMedium,
+        style = kozmosTextStyle(LocalKozmosTimelineDensity.current.descriptionSize, weight = FontWeight.Normal),
         color = KozmosThemeTokens.primitivesColorsForeground400,
         modifier = modifier
     )

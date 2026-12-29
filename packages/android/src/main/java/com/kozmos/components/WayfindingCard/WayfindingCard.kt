@@ -83,7 +83,7 @@ fun KozmosWayfindingCard(
             ) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.labelLarge,
                     color = KozmosInk.Default,
                     modifier = Modifier.weight(1f)
                 )

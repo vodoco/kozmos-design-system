@@ -1,5 +1,6 @@
 package com.kozmos.components.daterangepicker
 
+import androidx.compose.ui.text.font.FontWeight
 import com.kozmos.components.fieldwrapper.kozmosFieldMessageColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -166,6 +167,9 @@ fun KozmosDateRangePicker(
             )
         }
 
+        // Medium, as React's, under the range's semibold label.
+        val endLabelStyle = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium)
+
         // The calendar anchors to the pair, as React's to its group.
         Box {
             Row(
@@ -190,7 +194,8 @@ fun KozmosDateRangePicker(
                     open = isOpen && !fromEnd,
                     required = required,
                     requiredLabel = requiredLabel,
-                    marked = false
+                    marked = false,
+                    labelStyle = endLabelStyle
                 )
                 KozmosPickerField(
                     label = endLabel,
@@ -208,7 +213,8 @@ fun KozmosDateRangePicker(
                     open = isOpen && fromEnd,
                     required = required,
                     requiredLabel = requiredLabel,
-                    marked = false
+                    marked = false,
+                    labelStyle = endLabelStyle
                 )
             }
             KozmosPickerPopover(

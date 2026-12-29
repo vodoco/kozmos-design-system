@@ -1,5 +1,7 @@
 package com.kozmos.components.otpinput
 
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import com.kozmos.components.fieldwrapper.kozmosFieldLabelColor
 import com.kozmos.components.fieldwrapper.kozmosFieldLabelStyle
 import com.kozmos.components.fieldwrapper.kozmosFieldMessageColor
@@ -53,6 +55,7 @@ import com.kozmos.providers.KozmosAnalyticsEvent
 import com.kozmos.providers.LocalKozmosAnalytics
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.tokens.kozmosTextStyle
 
 /**
  * A segmented numeric code field: one text field holds the code, and the
@@ -283,7 +286,7 @@ fun KozmosOTPInput(
                                     if (char != null) {
                                         Text(
                                             text = char.toString(),
-                                            style = MaterialTheme.typography.titleLarge,
+                                            style = kozmosTextStyle(18.sp, weight = FontWeight.Normal),
                                             textAlign = TextAlign.Center,
                                             color = textColor
                                         )

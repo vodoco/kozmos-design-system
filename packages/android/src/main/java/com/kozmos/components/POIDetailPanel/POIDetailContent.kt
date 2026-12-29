@@ -50,6 +50,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.kozmos.components.adaptivemapshell.LocalKozmosPanelSurface
 import com.kozmos.components.button.KozmosButton
@@ -69,6 +70,7 @@ import com.kozmos.contracts.KozmosPOIOpeningHoursPresentation
 import com.kozmos.contracts.KozmosPOIServicePresentation
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.tokens.kozmosTextStyle
 import java.net.URI
 
 /*
@@ -234,8 +236,7 @@ private fun SummaryFact(item: KozmosPOIDetailSummary, modifier: Modifier) {
                             withStyle(SpanStyle(color = KozmosInk.Default)) { append("$".repeat(price)) }
                             withStyle(SpanStyle(color = muted)) { append("$".repeat(4 - price)) }
                         },
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.SemiBold
+                        style = kozmosTextStyle(16.sp, line = 20.sp, weight = FontWeight.SemiBold)
                     )
                 } else {
                     Text(text = item.value, style = MaterialTheme.typography.bodyMedium, color = color)
@@ -342,7 +343,7 @@ internal fun POIDetailChips(items: List<KozmosPOIServicePresentation>, modifier:
                     tint = ink,
                     fallback = glyph
                 )
-                Text(text = item.label, style = MaterialTheme.typography.bodyMedium, color = ink)
+                Text(text = item.label, style = kozmosTextStyle(13.sp, weight = FontWeight.Normal), color = ink)
             }
         }
     }

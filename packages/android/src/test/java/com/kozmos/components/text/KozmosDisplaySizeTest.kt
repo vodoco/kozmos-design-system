@@ -57,9 +57,9 @@ class KozmosDisplaySizeTest {
         val frame = { tag: String -> tree.unmerged.first { it.tag == tag }.frame }
         val line = 54f * density * fontScale
         assertEquals("two lines are 54 apart", line, frame("two").height - frame("reference").height, 1f)
-        assertEquals("Text at the display size", frame("reference").height, frame("text").height, 0.5f)
+        assertEquals("Text at the display size, as tall as its line", line, frame("text").height, 0.5f)
         assertEquals("Text at the display size, as wide", frame("reference").width, frame("text").width, 0.5f)
-        assertEquals("Heading at the display size", frame("reference").height, frame("heading").height, 0.5f)
+        assertEquals("Heading at the display size, as tall as its line", line, frame("heading").height, 0.5f)
         assertEquals("Heading at the display size, as wide", frame("reference").width, frame("heading").width, 0.5f)
         assert(frame("h1").height < frame("heading").height) { "a level 1 heading is smaller than the display size" }
     }

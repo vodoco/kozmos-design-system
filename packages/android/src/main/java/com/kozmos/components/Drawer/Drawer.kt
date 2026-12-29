@@ -44,8 +44,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -57,6 +60,7 @@ import com.kozmos.components.surface.kozmosShadow
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosShadowRole
 import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.tokens.kozmosLineToPx
 import com.kozmos.tokens.kozmosTextStyle
 
 enum class KozmosDrawerSide {
@@ -386,7 +390,7 @@ internal fun KozmosDrawerWords(content: KozmosDrawerContent, onDismissRequest: (
     content.bodyText?.let { bodyText ->
         Text(
             text = bodyText,
-            style = kozmosTextStyle(14.sp),
+            style = kozmosTextStyle(16.sp, weight = FontWeight.Normal),
             color = KozmosInk.Default
         )
     }
@@ -588,7 +592,15 @@ fun KozmosDrawerHeader(
         }
 
         if (showCloseButton && onDismissRequest != null) {
-            KozmosModalCloseButton(onDismissRequest, closeLabel)
+            // Where a fixed drawer's is beside the same title, React's place,
+            // 2 under the middle of its line: it stood 12 under it, and held
+            // a short header 48 tall.
+            val line = with(LocalDensity.current) { kozmosLineToPx(18.sp, 24.sp).toDp() }
+            KozmosModalCloseButton(
+                onDismissRequest,
+                closeLabel,
+                Modifier.takingNoHeight(line / 2 + 2.dp)
+            )
         }
     }
 }
@@ -627,6 +639,16 @@ internal fun KozmosModalCloseButton(onClick: () -> Unit, label: String, modifier
             modifier = Modifier.size(KozmosModalCloseIconSize)
         )
     }
+}
+
+/**
+ * Lays its node out with no height, its middle [middle] under where it is
+ * put: a close beside a title takes its width from the row and is level with
+ * a line, and its target, taller than the words, never makes the row taller.
+ */
+internal fun Modifier.takingNoHeight(middle: Dp = 0.dp): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
+    layout(placeable.width, 0) { placeable.place(0, middle.roundToPx() - placeable.height / 2) }
 }
 
 @Composable

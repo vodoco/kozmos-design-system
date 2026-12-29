@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -47,6 +48,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.sp
 import com.kozmos.components.adaptivemapshell.LocalMapPopupRegion
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.surface.KozmosInk
@@ -82,6 +84,7 @@ import com.kozmos.providers.LocalKozmosAnalytics
 import com.kozmos.tokens.KozmosShadowRole
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosDimensions
+import com.kozmos.tokens.kozmosLineToPx
 import com.kozmos.tokens.kozmosTextStyle
 
 /** Layout of the floor selector, mirroring the React `FloorSelector.variant`. */
@@ -248,7 +251,10 @@ fun KozmosFloorSelector(
 ) {
     val trackEvent = LocalKozmosAnalytics.current
     val selectedIndex = floors.indexOfFirst { it.id == selectedFloor }
-    val labelStyle = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+    // Medium in the lists and semibold in the stepper, as React's.
+    val labelStyle = MaterialTheme.typography.labelLarge.copy(
+        fontWeight = if (variant == KozmosFloorSelectorVariant.CompactStepper) FontWeight.SemiBold else FontWeight.Medium
+    )
     // A level's square, and the result marker in it, grow by as much as the
     // label's text has, as the SwiftUI ones grow relative to the label's text
     // style: at a large font scale a fixed 40 let the label outgrow it. By the
@@ -541,6 +547,11 @@ internal fun KozmosFloorSwitcher(
         }
     }
 
+    // The level's line, and what the reader's font size adds to it: the tile
+    // grows by as much, or a large level ran over the cue under it.
+    val levelStyle = kozmosTextStyle(14.sp, line = 16.sp, weight = FontWeight.SemiBold)
+    val added = with(density) { (kozmosLineToPx(levelStyle.fontSize, levelStyle.lineHeight).toDp() - 16.dp).coerceAtLeast(0.dp) }
+
     KozmosTooltip(
         tooltip = shown.label,
         side = hintSide,
@@ -552,6 +563,7 @@ internal fun KozmosFloorSwitcher(
                 label = tileLabel,
                 onClick = { if (expanded) close() else if (available) onExpandedChange(true) },
                 modifier = Modifier
+                    .height(KozmosMapControlSize + added)
                     .onGloballyPositioned { coordinates ->
                         val b = coordinates.boundsInWindow()
                         anchorBounds = IntRect(b.left.roundToInt(), b.top.roundToInt(), b.right.roundToInt(), b.bottom.roundToInt())
@@ -572,7 +584,7 @@ internal fun KozmosFloorSwitcher(
                         FloorDirectionCue(up = true, visible = availability.above)
                         Text(
                             text = shown.shortLabel,
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                            style = levelStyle,
                             maxLines = 1
                         )
                         FloorDirectionCue(up = false, visible = availability.below)
@@ -640,7 +652,7 @@ internal fun KozmosFloorSwitcherColumn(
 ) {
     val edge = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl + SwitcherInset)
     val levelShape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
-    val labelStyle = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+    val labelStyle = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
     val scroll = rememberScrollState()
     val density = LocalDensity.current
     LaunchedEffect(selectedFloor, levelSize, maxHeight) {

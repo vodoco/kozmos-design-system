@@ -9,7 +9,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -21,11 +20,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import com.kozmos.tokens.KozmosThemeTokens
 
@@ -35,12 +39,7 @@ fun KozmosStepper(
     currentStep: Int,
     modifier: Modifier = Modifier
 ) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        // By their tops: a name on two lines dropped every other circle.
-        verticalAlignment = Alignment.Top
-    ) {
+    StepperRow(modifier = modifier.fillMaxWidth()) {
         steps.forEachIndexed { index, step ->
             val isCompleted = index < currentStep
             val isCurrent = index == currentStep
@@ -89,7 +88,7 @@ fun KozmosStepper(
                     } else {
                         Text(
                             text = (index + 1).toString(),
-                            style = MaterialTheme.typography.labelMedium,
+                            style = MaterialTheme.typography.labelLarge,
                             color = if (isCurrent) KozmosInk.Default else KozmosThemeTokens.primitivesColorsForeground400
                         )
                     }
@@ -101,9 +100,11 @@ fun KozmosStepper(
                 // until 2026-09-22.
                 Text(
                     text = step,
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.bodySmall,
                     fontWeight = if (isCurrent) FontWeight.Medium else FontWeight.Normal,
-                    color = if (isCurrent) KozmosInk.Default else KozmosThemeTokens.primitivesColorsForeground400
+                    color = if (isCurrent) KozmosInk.Default else KozmosThemeTokens.primitivesColorsForeground400,
+                    // Under its circle on every line it takes.
+                    textAlign = TextAlign.Center
                 )
             }
             
@@ -112,7 +113,7 @@ fun KozmosStepper(
                 // the middle of the circles, not of the circles and names.
                 Box(
                     modifier = Modifier
-                        .weight(1f)
+                        .fillMaxWidth()
                         .padding(top = (KozmosDimensions.primitivesLayoutSizing400 - KozmosDimensions.primitivesLayoutSpacing25) / 2)
                         .height(KozmosDimensions.primitivesLayoutSpacing25)
                         .background(if (index < currentStep) KozmosThemeTokens.primitivesColorsTheme600 else KozmosThemeTokens.semanticsBorderSubtle)
@@ -120,4 +121,58 @@ fun KozmosStepper(
             }
         }
     }
+}
+
+/**
+ * The steps and the connectors between them, one after the other, their tops
+ * level: a name on two lines dropped every other circle. A step is as wide as
+ * its name on one line, and the connectors share what is left. Where the names
+ * do not fit the row, as at a large font size, the longest give way first and
+ * wrap. A `Row` gave each step what it asked for in
+ * turn, which left the last one a letter's width.
+ */
+@Composable
+private fun StepperRow(modifier: Modifier, content: @Composable () -> Unit) {
+    Layout(content = content, modifier = modifier) { measurables, constraints ->
+        val steps = measurables.filterIndexed { index, _ -> index % 2 == 0 }
+        val wanted = steps.map { it.maxIntrinsicWidth(Constraints.Infinity) }
+        val widths = if (constraints.hasBoundedWidth) stepWidths(wanted, steps.map { it.minIntrinsicWidth(Constraints.Infinity) }, constraints.maxWidth) else wanted
+        val gaps = measurables.size - steps.size
+        val width = constraints.constrainWidth(widths.sum())
+        val spare = (width - widths.sum()).coerceAtLeast(0)
+        val placeables = measurables.mapIndexed { index, measurable ->
+            // The connectors' widths add up to the spare exactly, so the last
+            // step ends at the row's end.
+            val at = index / 2
+            val room = if (index % 2 == 0) widths[at] else spare * (at + 1) / gaps - spare * at / gaps
+            measurable.measure(Constraints(minWidth = room, maxWidth = room))
+        }
+        layout(width, constraints.constrainHeight(placeables.maxOfOrNull { it.height } ?: 0)) {
+            var x = 0
+            placeables.forEach {
+                it.placeRelative(x, 0)
+                x += it.width
+            }
+        }
+    }
+}
+
+/**
+ * Each step's width in [room]: the one it [wanted] where they all fit, else
+ * the widest ones brought down to one width that lets them, but none to less
+ * than its longest of [words], which would break. Where even the words do not
+ * fit, they break as they must.
+ */
+internal fun stepWidths(wanted: List<Int>, words: List<Int>, room: Int): List<Int> {
+    if (wanted.sum() <= room) return wanted
+    val whole = words.sum() <= room
+    fun at(cap: Int) = wanted.indices.map { minOf(wanted[it], if (whole) maxOf(cap, words[it]) else cap) }
+    // The largest that fits, halving the room between one that does and one that does not.
+    var fits = 0
+    var over = room + 1
+    while (over - fits > 1) {
+        val cap = (fits + over) / 2
+        if (at(cap).sum() <= room) fits = cap else over = cap
+    }
+    return at(fits)
 }

@@ -63,9 +63,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
-import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
@@ -408,9 +406,9 @@ fun KozmosPOIResultCard(
                                 // Drawn in its language too, so its glyphs are
                                 // that language's, as the web's lang does.
                                 text = kozmosLocalizedText(poi.name, result.nameLanguage),
-                                style = MaterialTheme.typography.bodyLarge.copy(textDirection = ownDirection),
+                                // 18 on React's `leading-tight`.
+                                style = kozmosTextStyle(18.sp, line = 22.5.sp, weight = FontWeight.Normal).copy(textDirection = ownDirection),
                                 textAlign = cardStart,
-                                fontWeight = FontWeight.Normal,
                                 color = KozmosInk.Default,
                                 maxLines = if (sdk) Int.MAX_VALUE else 1,
                                 overflow = TextOverflow.Ellipsis
@@ -472,7 +470,7 @@ fun KozmosPOIResultCard(
                             poi.availabilityLabel?.let { availabilityLabel ->
                                 Text(
                                     text = availabilityLabel,
-                                    style = MaterialTheme.typography.labelSmall,
+                                    style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.SemiBold,
                                     // Three tones, not two. "Closing soon" is a reason
                                     // to hurry, so it cannot look like open; the place
@@ -494,7 +492,7 @@ fun KozmosPOIResultCard(
                             liveStatus?.let { status ->
                                 KozmosLiveStatusText(
                                     status = status,
-                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold)
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold)
                                 )
                             }
                         }
@@ -554,7 +552,7 @@ fun KozmosPOIResultCard(
                                 bottom = KozmosDimensions.primitivesLayoutSpacing150
                             )
                         ) {
-                            Text(text = label, style = MaterialTheme.typography.bodySmall, color = secondaryText)
+                            Text(text = label, style = MaterialTheme.typography.bodyMedium, color = secondaryText)
                         }
                     }
 
@@ -792,13 +790,7 @@ private fun KozmosPOIResultTabView(tab: KozmosPOIResultTab, selected: Boolean, m
         }
         Text(
             text = tab.words,
-            style = MaterialTheme.typography.labelSmall.copy(
-                platformStyle = PlatformTextStyle(includeFontPadding = false),
-                lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
-            ),
-            fontSize = 11.sp,
-            lineHeight = if (sdk) 16.sp else 14.sp,
-            fontWeight = FontWeight.Normal,
+            style = kozmosTextStyle(11.sp, line = if (sdk) 16.sp else 14.sp, weight = FontWeight.Normal),
             color = paint.ink,
             maxLines = if (sdk) Int.MAX_VALUE else 1,
             overflow = TextOverflow.Ellipsis

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
@@ -19,6 +20,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -36,11 +38,13 @@ import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.button.KozmosButtonSize
 import com.kozmos.components.button.KozmosButtonVariant
 import com.kozmos.components.drawer.KozmosModalCloseButton
+import com.kozmos.components.drawer.takingNoHeight
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.kozmosShadow
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosShadowRole
 import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.tokens.kozmosLineToPx
 import com.kozmos.tokens.kozmosTextStyle
 
 /** How large a dialog is, as React's `DialogContent size`. */
@@ -292,35 +296,38 @@ internal fun KozmosDialogPanel(
                 modifier = (if (full) Modifier.fillMaxSize() else Modifier).padding(padding)
             ) {
                 media?.let { KozmosDialogMediaBox(it, padding) }
+                val titleLine = with(LocalDensity.current) { kozmosLineToPx(18.sp, 24.sp).toDp() }
                 Row(verticalAlignment = Alignment.Top) {
-                    Column(modifier = Modifier.weight(1f)) {
+                    Box(modifier = Modifier.weight(1f).heightIn(min = DialogTitleHeight).padding(top = DialogTitleInset)) {
                         Text(
                             text = content.title,
                             style = kozmosTextStyle(18.sp, line = 24.sp),
                             fontWeight = FontWeight.SemiBold,
                             color = KozmosInk.Default
                         )
-
-                        content.description?.let { description ->
-                            Spacer(modifier = Modifier.defaultMinSize(minHeight = KozmosDimensions.primitivesLayoutSpacing100))
-                            Text(
-                                text = description,
-                                style = kozmosTextStyle(14.sp),
-                                color = KozmosThemeTokens.primitivesColorsForeground400
-                            )
-                        }
                     }
 
                     if (content.showCloseButton && media == null) {
-                        KozmosDialogCloseButton(onDismissRequest, content.closeLabel)
+                        KozmosModalCloseButton(onDismissRequest, content.closeLabel, Modifier.takingNoHeight(DialogTitleInset + titleLine / 2))
                     }
+                }
+
+                // Under the title and its close, from edge to edge, as React's.
+                content.description?.let { description ->
+                    Spacer(modifier = Modifier.defaultMinSize(minHeight = KozmosDimensions.primitivesLayoutSpacing100))
+                    Text(
+                        text = description,
+                        // 14 on React's `leading-relaxed`.
+                        style = kozmosTextStyle(14.sp, line = 22.75.sp, weight = FontWeight.Normal),
+                        color = KozmosThemeTokens.primitivesColorsForeground400
+                    )
                 }
 
                 content.bodyText?.let { bodyText ->
                     Spacer(modifier = Modifier.defaultMinSize(minHeight = KozmosDimensions.primitivesLayoutSpacing300))
                     Text(
                         text = bodyText,
-                        style = kozmosTextStyle(14.sp),
+                        style = kozmosTextStyle(16.sp, weight = FontWeight.Normal),
                         color = KozmosInk.Default
                     )
                 }
@@ -377,6 +384,14 @@ internal fun KozmosDialogPanel(
         }
     }
 }
+
+/**
+ * React's title: 10 over its words, so its first line of 24 is level with the
+ * close's cross, and 36 at least, so a description under one line starts 68
+ * from the dialog's top. The same with no close.
+ */
+private val DialogTitleInset = 10.dp
+private val DialogTitleHeight = 36.dp
 
 /**
  * Drawer's close (decision 245, GAP-360): borderless, its glyph muted grey,

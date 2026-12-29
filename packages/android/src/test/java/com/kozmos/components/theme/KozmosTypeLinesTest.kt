@@ -52,7 +52,7 @@ import org.junit.Test
 class KozmosTypeLinesTest {
     @get:Rule val paparazzi = semanticsPaparazzi()
 
-    private data class Words(val text: String, val size: Int, val line: Int, val weight: FontWeight? = null)
+    private data class Words(val text: String, val size: Int, val line: Number, val weight: FontWeight? = null)
 
     private class Part(val name: String, vararg val words: Words, val draw: @Composable () -> Unit)
 
@@ -67,7 +67,7 @@ class KozmosTypeLinesTest {
         Part("SegmentedControl", Words("Map", 14, 20), Words("List", 14, 20)) {
             KozmosSegmentedControl(options = listOf("Map", "List"), selectedIndex = 0, onOptionSelected = {})
         },
-        Part("CategoryField", Words("Coffee", 15, 20), Words("8", 12, 16)) {
+        Part("CategoryField", Words("Coffee", 15, 22.5), Words("8", 12, 16)) {
             KozmosCategoryField(label = "Coffee", count = 8, onClear = {})
         },
         Part("DescriptionList", Words("Opened", 12, 16)) { KozmosDescriptionListItem("Opened") {} },
@@ -79,14 +79,14 @@ class KozmosTypeLinesTest {
             KozmosTreeItem(KozmosTreeNode(id = "a", name = "Terminal 1", meta = "Published"), depth = 0)
         },
         // The parts below gave their words no style: Figma's.
-        Part("Accordion", Words("Opening hours", 14, 20, FontWeight.Normal)) {
+        Part("Accordion", Words("Opening hours", 16, 24, FontWeight.Medium)) {
             KozmosAccordionTrigger(value = "a", selectedValue = null, onValueChange = {}, title = "Opening hours")
         },
         Part(
             "Dialog",
             Words("Leave the route?", 18, 24, FontWeight.SemiBold),
-            Words("You are nearly there.", 14, 20, FontWeight.Normal),
-            Words("The route is not kept.", 14, 20, FontWeight.Normal)
+            Words("You are nearly there.", 14, 22.75, FontWeight.Normal),
+            Words("The route is not kept.", 16, 24, FontWeight.Normal)
         ) {
             KozmosDialogPanel(
                 onDismissRequest = {},
@@ -97,7 +97,7 @@ class KozmosTypeLinesTest {
             "Drawer",
             Words("Filters", 18, 24, FontWeight.SemiBold),
             Words("What to show.", 14, 20, FontWeight.Normal),
-            Words("Everything is on.", 14, 20, FontWeight.Normal)
+            Words("Everything is on.", 16, 24, FontWeight.Normal)
         ) {
             KozmosDrawer(
                 open = true, onDismissRequest = {}, title = "Filters", description = "What to show.",

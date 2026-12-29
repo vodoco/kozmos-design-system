@@ -279,7 +279,7 @@ fun RowScope.KozmosTableHeaderCell(
 ) {
     Text(
         text = text,
-        style = MaterialTheme.typography.titleSmall,
+        style = MaterialTheme.typography.labelMedium,
         color = KozmosThemeTokens.primitivesColorsForeground400,
         modifier = modifier.weight(weight)
     )

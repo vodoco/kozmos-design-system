@@ -124,9 +124,11 @@ class KozmosLiveStatusPartsTest {
         val grey = swatch { KozmosThemeTokens.primitivesColorsForeground400 }
         val without = card(null, glass = true)
         val drawn = card(stale, glass = true)
-        val inInk = drawn.count(ink) - without.count(ink)
+        // Rows, not pixels: the name's own pixels differ by a few where the
+        // status moves it, and the status's would be rows under it.
+        val inInk = drawn.rowsIn(ink) - without.rowsIn(ink)
         val inGrey = drawn.count(grey) - without.count(grey)
-        assertTrue("the status adds $inInk pixels in the glass's ink ${DrawnPixels.hex(ink)}", inInk < 10)
+        assertTrue("the status adds $inInk rows in the glass's ink ${DrawnPixels.hex(ink)}", inInk < 3)
         assertTrue("the status adds $inGrey pixels in the card's grey ${DrawnPixels.hex(grey)}", inGrey > 10)
         val role = swatch { KozmosThemeTokens.semanticsEmotionDangerText }
         val busyOnGlass = card(busy, glass = true).count(role)
@@ -192,6 +194,8 @@ class KozmosLiveStatusPartsTest {
         if (start >= 0) found += start until height
         return found
     }
+
+    private fun DrawnPixels.rowsIn(ink: Int): Int = (0 until height).count { count(ink, it..it) > 0 }
 
     private fun DrawnPixels.count(ink: Int, rows: IntRange): Int {
         var found = 0

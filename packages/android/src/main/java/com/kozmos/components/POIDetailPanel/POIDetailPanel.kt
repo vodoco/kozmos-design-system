@@ -22,6 +22,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Divider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.unit.sp
 import com.kozmos.components.icon.KozmosIcon
 import com.kozmos.components.icon.KozmosIconSize
 import com.kozmos.components.icon.knownIconVector
@@ -78,6 +80,7 @@ import com.kozmos.contracts.KozmosPOISupplementaryAction
 import com.kozmos.contracts.KozmosTravelEstimatePresentation
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.tokens.kozmosTextStyle
 import kotlin.math.ceil
 import kotlin.math.sqrt
 import com.kozmos.components.icon.KozmosPointrIcons
@@ -870,11 +873,13 @@ private fun StripButton(
         } else if (!loading && iconName != null) {
             KozmosIcon(iconName, size = KozmosIconSize.Lg)
         }
+        // Go's own label is the larger, as iOS's and the web's.
+        val labelStyle = if (primary) kozmosTextStyle(16.sp, weight = FontWeight.SemiBold) else LocalTextStyle.current
         if (secondLine == null) {
-            Text(label)
+            Text(label, style = labelStyle)
         } else {
             Column {
-                Text(label)
+                Text(label, style = labelStyle)
                 Text(
                     text = secondLine,
                     style = MaterialTheme.typography.labelSmall,

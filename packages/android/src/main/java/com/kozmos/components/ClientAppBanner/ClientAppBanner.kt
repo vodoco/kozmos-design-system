@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.compose.AsyncImagePainter
 import com.kozmos.components.surface.KozmosInk
+import com.kozmos.tokens.kozmosTextStyle
 import kotlin.math.roundToInt
 import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.iconbutton.KozmosIconButton
@@ -215,8 +216,7 @@ internal fun ClientAppBannerIconFace(initial: String, loaded: Boolean, image: @C
         if (!loaded) {
             Text(
                 initial,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
+                style = kozmosTextStyle(18.sp, weight = FontWeight.SemiBold),
                 color = KozmosInk.Default
             )
         }

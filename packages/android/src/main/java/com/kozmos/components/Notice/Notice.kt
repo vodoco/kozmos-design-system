@@ -42,6 +42,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.kozmos.components.text.KozmosTextStyle
 import com.kozmos.components.icon.kozmosIconVector
 import com.kozmos.components.spinner.KozmosSpinner
@@ -191,7 +192,7 @@ internal val KozmosNoticeTarget = 48.dp
  * lacks towards the start: More's, so it meets the close's target at More's
  * end and never reaches under it.
  */
-private fun Modifier.targetReaching(target: Dp, holdsEnd: Boolean = false): Modifier = layout { measurable, constraints ->
+internal fun Modifier.targetReaching(target: Dp, holdsEnd: Boolean = false): Modifier = layout { measurable, constraints ->
     val reach = target.roundToPx()
     val width = measurable.maxIntrinsicWidth(constraints.maxHeight)
         .coerceIn(constraints.minWidth, constraints.maxWidth)
@@ -328,9 +329,9 @@ fun KozmosNotice(
     val markSize = KozmosDimensions.primitivesLayoutSizing200
     // The detail and the action start where the summary does.
     val indent = if (drawsMark) markSize + markGap else KozmosDimensions.primitivesLayoutSpacing0
-    // The type ramp's steps, as Toast's and Alert's: Subheadline, 14 on 20,
-    // for the summary and the detail, and Caption, 12 on 16, for "More".
-    val body = KozmosTextStyle.Subheadline.textStyle
+    // 14 on React's `leading-snug`, 19.25, for the summary and the detail,
+    // and Caption, 12 on 16, for "More".
+    val body = KozmosTextStyle.Subheadline.textStyle.copy(lineHeight = 19.25.sp)
     val caption = KozmosTextStyle.Caption.textStyle
 
     CompositionLocalProvider(LocalContentColor provides ink, LocalTextStyle provides body) {
