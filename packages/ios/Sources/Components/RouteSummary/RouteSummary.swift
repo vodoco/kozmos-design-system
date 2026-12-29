@@ -63,7 +63,7 @@ public struct KozmosRouteSummary<TransportModeIcon: View>: View {
         self.onStartNavigation = onStartNavigation
         let icon = transportModeIcon()
         self.transportModeIcon = icon
-        // An empty slot is no transport mode, not an empty circle.
+        // An empty slot is no transport mode: the words start the row.
         self.showsTransportModeIcon = !(icon is EmptyView)
         self.endRouteLabel = endRouteLabel
         self.startNavigationLabel = startNavigationLabel

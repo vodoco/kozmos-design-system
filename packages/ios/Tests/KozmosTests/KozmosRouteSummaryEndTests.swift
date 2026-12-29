@@ -99,7 +99,7 @@ final class KozmosRouteSummaryEndTests: XCTestCase {
 
     /// A closure after the words that does something is still End's, as it was
     /// when End was required. One with nothing in it is an empty icon slot:
-    /// no End, and no empty circle either.
+    /// no End, and beside an End asked for the words start the row, 16 in.
     @MainActor func testAClosureThatActsIsEndsAndAnEmptyOneIsNothing() async throws {
         var ended = 0
         let acts = KozmosRouteSummary(etaText: "4 min", distanceText: "280 m") { ended += 1 }
@@ -109,8 +109,9 @@ final class KozmosRouteSummaryEndTests: XCTestCase {
         let empty = KozmosRouteSummary(etaText: "4 min", distanceText: "280 m") {}
         let without = try await KozmosCornerButtonTests.draw(card(empty))
         XCTAssertNil(end(without))
-        let words = try KozmosCornerButtonTests.title(card(empty), "4 min")
-        XCTAssertEqual(words.x, 16 + 16, accuracy: 1, "an empty circle stands before the words")
+        let asked = KozmosRouteSummary(etaText: "4 min", distanceText: "280 m", onEndRoute: {}, transportModeIcon: {})
+        let words = try KozmosCornerButtonTests.title(card(asked), "4 min")
+        XCTAssertEqual(words.x, 16 + 1 + 16, accuracy: 0.5, "the row starts where a circle would")
     }
 }
 #endif
