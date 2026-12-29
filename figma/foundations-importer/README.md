@@ -89,7 +89,7 @@ Click **Reorganize Components** after creating or updating multiple component se
 
 Button icon-size variants expose a single `Icon` instance-swap slot. If the curated icon set exists, the slot defaults to `Icon / search-md` and prefers all local `Icon / ...` source components. If the icon set has not been built yet, the slot falls back to `Icon / Slot Default` on the `Utilities` page. Button and IconButton now recolor icon instances through direct Figma fill/stroke overrides, so the slot stays a normal swappable icon instance instead of a mask wrapper.
 
-Select **IconButton** and click **Build** after Button is stable. It creates `IconButton` with `Variant`, `Size`, and `State` axes plus the same `Icon` instance-swap slot. Use **Update** after token or slot changes to preserve the Code Connect node ID.
+Select **IconButton** and click **Build** after Button is stable. It creates `IconButton` with `Variant`, `Size`, and `State` axes plus the same `Icon` instance-swap slot. Every variant is a rounded square at every size, 16 on `IconButton/radius` with Figma's corner smoothing at 60% (decision 302); FloatingActionButton stays round. Use **Update** after token or slot changes to preserve the Code Connect node ID.
 
 Select **Counter** and click **Build** before refreshing Badge. It creates a standalone count primitive with `Tone`, `Size`, and editable `Counter Text`, so counts can be reused without being baked into Badge anatomy.
 
@@ -105,9 +105,9 @@ Select **Stepper** and click **Build** after Tabs is stable. It creates `Stepper
 
 Select **Tooltip** and click **Build** after Tabs is stable. It creates `Tooltip` with `Side` and `Tone` variants, editable `Content Text`, and a side-aware triangular `Tip` layer that points toward the trigger, matching the React `TooltipContent` surface, radius, border, padding, shadow, arrow, and side offset contract. `Tone` is `Default`, the popover surface, or `Inverse` (decision 192, GAP-210): its body, edge and arrow `Inverse/surface` and its words `Inverse/onSurface`, the same size. Run **Import Foundations** before the Update that adds it; Update renames the four `Side=` variants `Tone=Default` in place and adds the four `Inverse`. Use **Update** after token or copy changes to preserve the Code Connect node ID.
 
-Select **Dialog**, **Popover**, then **Menu** for the next overlay pass. Dialog exposes Basic, Form, and Footer content variants with editable title, description, and body text; Form composes live `Input` instances and footer actions compose live `Button` instances. Its close is Drawer's, borderless and grey with a 44 target, and its `Show Close` boolean, on by default, hides it, as React's DialogContent `showClose={false}` does (decision 245, GAP-360). Popover exposes `Side` variants plus editable title and description text. Menu exposes Basic, Checkbox, Radio, and Submenu content variants with editable label, item, and shortcut text. Its `External` boolean, off by default, shows the new-tab icon at the end of Basic's and Submenu's second item, as React's MenuItem `external` draws it (decision 152): Link's `link-external-01` at the menu's glyph size, 16 (`Menu/icon/size`), in the item's colour; checkbox and radio items take no `external`, so those variants carry none. **ContextMenu** (GAP-155) is Menu's panel, painted by Menu's own code with the same Content variants, texts and External boolean, so the two cannot drift; build it after Menu, and Update it after Menu's Updates. Use **Update** after token, copy, or composition changes to preserve each Code Connect node ID.
+Select **Dialog**, **Popover**, then **Menu** for the next overlay pass. Dialog exposes Basic, Form, and Footer content variants with editable title, description, and body text; Form composes live `Input` instances and footer actions compose live `Button` instances. Its close is Drawer's, borderless and grey with a 44 target, and its `Show Close` boolean, on by default, hides it, as React's DialogContent `showClose={false}` does (decision 245, GAP-360). In a Dialog, a Drawer, a BottomSheet and every other card with a button in its corner (decision 313) the card's corner is 24 and the button's 16, the button is 8 from the top and 8 from the side, out of the flow, the content is 16 in, and the title's first line is level with the button. Popover exposes `Side` variants plus editable title and description text. Menu exposes Basic, Checkbox, Radio, and Submenu content variants with editable label, item, and shortcut text. Its `External` boolean, off by default, shows the new-tab icon at the end of Basic's and Submenu's second item, as React's MenuItem `external` draws it (decision 152): Link's `link-external-01` at the menu's glyph size, 16 (`Menu/icon/size`), in the item's colour; checkbox and radio items take no `external`, so those variants carry none. **ContextMenu** (GAP-155) is Menu's panel, painted by Menu's own code with the same Content variants, texts and External boolean, so the two cannot drift; build it after Menu, and Update it after Menu's Updates. Use **Update** after token, copy, or composition changes to preserve each Code Connect node ID.
 
-Select **TourStep** and click **Build** once Button and IconButton are current, after Curated Icons. It creates `TourStep` (GAP-188), a product tour's step card as React draws it and as the MAP-64 design draws it (decision 136): Popover's surface 372 wide (432 for the welcome card) with no top edge, an Arrow above its middle, and a `Content` axis of the design's states: First step (no Back), Step, Last step (Next drawn disabled, D11), Warning (the instruction in the alert tone, Back and Finish without adding), Coachmark (GAP-157: no position, progress, instruction, Back or Next) and Welcome (no Close; Don't show again, Not now and Show me the tours). Tour, title, body and instruction texts are editable and share one sample across the six variants, as a text property has one default; the position is the variant's own, as the bar beside it is; the `Instruction` and `Arrow` booleans show the instruction and the arrow; the instruction is drawn as Notice draws it, with cursor-02's pointer for info and alert-triangle for the warning; the progress is a bar with the position beside it; Back, the secondary action, Next and the dismiss link are live, exposed Button instances at Size Small, as wide as their words, and Close is IconButton's Ghost with the x-close glyph. The set draws Touch density, the only one the file has (GAP-146): compact, as the design and Pointr Cloud are, Close and the buttons are 32 and the card 24 shorter. Update after Button or IconButton changes.
+Select **TourStep** and click **Build** once Button and IconButton are current, after Curated Icons. It creates `TourStep` (GAP-188), a product tour's step card as React draws it and as the MAP-64 design draws it (decision 136): Popover's surface at the panel's corner, 24, 372 wide (432 for the welcome card) with no top edge, an Arrow above its middle, and a `Content` axis of the design's states: First step (no Back), Step, Last step (Next drawn disabled, D11), Warning (the instruction in the alert tone, Back and Finish without adding), Coachmark (GAP-157: no position, progress, instruction, Back or Next) and Welcome (no Close; Don't show again, Not now and Show me the tours). Tour, title, body and instruction texts are editable and share one sample across the six variants, as a text property has one default; the position is the variant's own, as the bar beside it is; the `Instruction` and `Arrow` booleans show the instruction and the arrow; the instruction is drawn as Notice draws it, with cursor-02's pointer for info and alert-triangle for the warning; the progress is a bar with the position beside it; Back, the secondary action, Next and the dismiss link are live, exposed Button instances at Size Small, as wide as their words, the dismiss link starting where the text starts (decision 312), and Close is IconButton's Ghost with the x-close glyph, 8 from the card's top and 8 from its side (decision 313). The set draws Touch density, the only one the file has (GAP-146): compact, as the design and Pointr Cloud are, Close and the buttons are 32 and the card 12 shorter. Update after Button or IconButton changes.
 
 After the core controls are stable, build the next field/control batch one component at a time: **PasswordInput**, **NumberInput**, **Textarea**, **Search**, **Select**, **Slider**, then **Rating**. PasswordInput mirrors the Input field contract with `State` and `Status` axes, adds a `Visibility` axis, and keeps the reveal control as a 44px target. NumberInput mirrors the Input field contract with `State` and `Status` axes, adds a `Steppers` axis, and exposes editable label, value, placeholder, and helper text, with `Show Unit` and `Unit Text` for a unit drawn after the value (GAP-098). Textarea and Search mirror the Input field contract with `State` and `Status` axes plus editable label and placeholder text; Search adds `Show Clear`, the clear at the field's end (GAP-161). Select maps to the React `SelectTrigger` API, so its Figma component exposes `Placeholder Text` but not a standalone label. Its `Content` axis is `Closed`, the trigger alone, or `Open` (GAP-164): the trigger with SelectContent 4 under it, Combobox's list and three of its rows, each `[words] [count] [check]` with the count the neutral Counter's pill; every row keeps the check's 16 at its end (an empty `Check Slot` where the row is not chosen), so the counts form one column. `Option 1 Text` to `Option 3 Text` and `Option 1 Count` to `Option 3 Count` edit them, and `Show Counts` (on) shows the counts. `Open` is drawn at `State=Default` only, with both `Status` values, since an open list is neither disabled nor the trigger's focus ring: the set is 6 `Closed` and 2 `Open` variants. Update renames a set drawn before `Content` to `Content=Closed` in place and creates the 2 `Open` variants; a `Focus` or `Disabled` `Open` variant left by an earlier run is kept and redrawn, with a warning, never removed, since instances may use it. Each Update redraws the `Open` variants' `Select Listbox` from scratch, so its layers get new ids: an instance keeps its `Option N Text`, `Option N Count` and `Show Counts` values, which are properties, but loses any other override made inside the list, and Update resets the properties' defaults to Everything 128, POI 96, Interior asset 32. Slider exposes `Label Text`, `State`, and `Status`, with focus visible shown on the thumb to match the React focus ring, and `Show Value` with `Value Text` for the readout that stays at the track's end (GAP-163). Rating exposes `Value` and `State` axes for editable ratings and readonly score display.
 
@@ -163,8 +163,9 @@ convention that avoids variant explosion:
   Destination, the lift, escalator and stairs up and down, LevelUp, LevelDown,
   Transition, TurnBack, Walking, Enter, Exit, RampUp and RampDown, plus
   editable instruction, distance, and duration
-  text. Each is a 24 icon from the Icons page: Pointr Maps - Express's solid
-  wayfinding glyphs, but for straight on, the level changes and the transition,
+  text. A step is 66 tall with a distance or without. Each symbol is a 24 icon
+  from the Icons page in the theme's colour, in the middle of a 32 box with
+  nothing behind it (decision 315): Pointr Maps - Express's solid wayfinding glyphs, but for straight on, the level changes and the transition,
   which keep the Pointr arrows; an instance does not mirror, so a left turn
   stays a physical left turn in RTL. Run Curated Icons first.
 - **FloorSelector** — `Variant` of VerticalList, HorizontalList, CompactStepper.
@@ -181,7 +182,9 @@ convention that avoids variant explosion:
   variant names every axis: a variant without one holds the whole set in error,
   with no property panel and nothing for Code Connect to read. A Result is its number in a pill on a pointer;
   a Featured place its logo in a tile with a dark rim, on a dot; a Place the
-  green pin on a dot. Products take these markers from the map style's sprites;
+  green pin on a dot. A pin's name is its `Pin Label` layer, hidden until a design
+  shows it: 12 medium with a thin outline and no pill, as the map style draws a
+  name (decision 305). Products take these markers from the map style's sprites;
   Kozmos draws them for prototypes. `labelPlacement` is renderer layout, not an
   axis. Like Tag, Tree and the other planned sets, it is built by the
   planned-matrix builder.
@@ -219,7 +222,9 @@ convention that avoids variant explosion:
   alone, centred in the 56, as the code's default story draws it, and
   `Show Estimate` (off) shows its travel estimate under it, its words
   `Estimate Text`. `Host Action` and `Host Action Text` show the product's own
-  action (GAP-130). An Update renames the three variants drawn before GoState
+  action (GAP-130). Panel is a card of its own, so its close is in its corner,
+  44, 8 from the top and 8 from the side (decision 313); Sheet keeps its header.
+  An Update renames the three variants drawn before GoState
   to GoState=Ready, keeping their node ids, and adds six.
 - **POIResultCard** — `State` of Default, Selected, Featured and Unavailable by
   `Appearance` of Card and Row, and `LiveStatus` (decision 241, GAP-348) of
@@ -246,6 +251,11 @@ convention that avoids variant explosion:
   visitor's marker over them, the walking figure (`walk-cycle3`) or in
   StepFree the wheelchair (`wheelchair-accessible`). Run Import Foundations
   and Curated Icons first.
+- **RouteSummary** — `State` of Preview and Active, with editable time and
+  distance. `End Route` (off) shows End on Active, as `onEndRoute` does
+  (decision 314): a 48 icon button in the middle of the card's height, 8 from
+  the top, the foot and the side, on a card 66 tall. Off, the card is 16 in all
+  round and 82 tall. The symbol is DirectionStep's, 24 in a clear 32 box.
 - **WayfindingCard** — `Content` of Basic and Titled. Compose route content into
   the slot instead of extending this set.
 
@@ -276,7 +286,8 @@ RouteLocationField before RouteSetupPanel, as Update All Product / SDK does.
   or the resolved place in its box, with a ghost Button action.
 - **RouteSetupPanel** — `State` of Incomplete, Ready and Pending by
   `Presentation` of Hosted and Standalone: two RouteLocationField instances
-  and the Continue Button, disabled until Ready.
+  and the Continue Button, disabled until Ready. Standalone's close is in the
+  card's corner (decision 313); Hosted's is in the header's row.
 - **ArrivalPanel** — `State` of Default and Pending by `Presentation` of
   Hosted and Standalone: the destination, the journey as travelled and Done.
 

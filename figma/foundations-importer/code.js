@@ -19,7 +19,7 @@ const RUN_NAMESPACE = "kozmos_ds_importer";
  * Derived from a hash of this file by `pnpm figma:stamp`, and held current by
  * `pnpm figma:stamp --check`. Never edit it by hand.
  */
-const PLUGIN_BUILD = "071435daea9f";
+const PLUGIN_BUILD = "1df9fda32a57";
 const EXAMPLE_CHILD_SIZING_DATA_KEY = "exampleChildSizing";
 // Inter, because Figma takes one real family and the System role is a stack.
 // `ui-sans-serif, system-ui, -apple-system, ... Roboto ...` resolves to SF Pro
@@ -3282,7 +3282,7 @@ const COMPONENT_DOCS = [
       "State maps to SaveLocationCard.isSaved.",
       "Title Text maps to title; Description Text maps to description.",
       "Save Toggle Button maps to onSaveToggle.",
-      "Route and Edit Note map to onRouteToLocation and onEditNote.",
+      "Route and Edit Note map to onRouteToLocation and onEditNote; Edit Note is in the Saved card's corner and on no other.",
     ],
     properties: ["State: Default, Saved", "Title Text, Description Text"],
     accessibility: [
@@ -5312,7 +5312,7 @@ const COMPONENT_DOCS = [
     api: [
       "Side maps to DrawerContent.side in Code Connect.",
       "Placement maps to Drawer.placement: Fixed, the default, over the window, or Inline, in a region under a fixed header.",
-      "At Placement=Inline a Right or Left drawer floats: 420 wide, as tall as its content, its border and the container's corners all round. Place it 16 from every edge of its region. Top and Bottom stay at their edge.",
+      "At Placement=Inline a Right or Left drawer floats: 420 wide, as tall as its content, its border and the panel's corners all round. Place it 16 from every edge of its region. Top and Bottom stay at their edge.",
       "Title Text, Description Text, and Body Text map to composed drawer content.",
       "Footer actions compose live Button instances.",
       "The runtime owns focus trapping, dismiss behavior, and trigger composition.",
@@ -38227,6 +38227,7 @@ async function updateDialogComponent() {
       "Media maps to DialogHeader media with mediaBleed (decision 195).",
       'Full maps to DialogContent size="full" (decision 202).',
       "Show Close maps to DialogContent showClose, on by default (decision 245): the close is Drawer's, borderless and grey.",
+      "The close is in the corner, 44, 8 from the top and 8 from the side (decision 313): the dialog's corner is 24 and the button's 16, the content is 16 in, and the title's first line is level with the button.",
       "Updated in place to preserve the Code Connect node ID.",
     ],
   });
@@ -38257,7 +38258,7 @@ async function buildDrawerComponent() {
     description: [
       "Kozmos Drawer component set generated from React DrawerContent API.",
       "Side maps to DrawerContent.side.",
-      "Placement maps to Drawer.placement. At Inline a Right or Left drawer floats: 420 wide, as tall as its content, its border and the container's corners all round; place it 16 from every edge of its region. Top and Bottom stay at their edge.",
+      "Placement maps to Drawer.placement. At Inline a Right or Left drawer floats: 420 wide, as tall as its content, its border and the panel's corners all round; place it 16 from every edge of its region. Top and Bottom stay at their edge.",
       "Title Text, Description Text, and Body Text map to composed drawer content.",
       "Footer actions compose live Button instances.",
       "Drawer is a generic edge sheet; product-specific navigation, filters, and map content remain composition concerns.",
@@ -38282,9 +38283,10 @@ async function updateDrawerComponent() {
     description: [
       "Kozmos Drawer component set generated from React DrawerContent API.",
       "Side maps to DrawerContent.side.",
-      "Placement maps to Drawer.placement. At Inline a Right or Left drawer floats: 420 wide, as tall as its content, its border and the container's corners all round; place it 16 from every edge of its region. Top and Bottom stay at their edge.",
+      "Placement maps to Drawer.placement. At Inline a Right or Left drawer floats: 420 wide, as tall as its content, its border and the panel's corners all round; place it 16 from every edge of its region. Top and Bottom stay at their edge.",
       "Title Text, Description Text, and Body Text map to composed drawer content.",
       "Footer actions compose live Button instances.",
+      "The close is in the corner, 44, 8 from the top and 8 from the side (decision 313): the drawer's corner is 24 and the button's 16, the content is 16 in, and the title's first line is level with the button.",
       "Drawer is a generic edge sheet; product-specific navigation, filters, and map content remain composition concerns.",
       "Updated in place to preserve the Code Connect node ID.",
     ],
@@ -43924,6 +43926,8 @@ function bottomSheetComponentConfig() {
       "Title Text and Description Text map to composed sheet header content.",
       "Content Slot maps to arbitrary sheet children; Form and Footer variants compose live Input and Button examples.",
       "Footer actions compose live Button instances.",
+      "The close is in the corner, 44, 8 from the top and 8 from the side (decision 313): the sheet's corner is 24 and the button's 16, the content is 16 in, and the title's first line is level with the button.",
+      "The grip is over the content's space, 8 from the top in the middle, and takes no room.",
       "Backdrop, portal placement, safe-area behavior, snap points, and drag gestures remain runtime concerns.",
     ],
   };
@@ -54419,7 +54423,7 @@ const WAYFINDING_CARD_DESCRIPTION = [
   "Content maps to the presence of WayfindingCard.title and onClose.",
   "Title Text maps to WayfindingCard.title.",
   "Body Text maps to WayfindingCard.children.",
-  "Titled cards compose a live IconButton instance for onClose.",
+  "Titled cards compose a live IconButton instance for onClose, in the card's corner: 8 from the top and 8 from the side, the card's corner 24 and the button's 16, level with the title (decision 313).",
 ];
 
 async function buildWayfindingCardComponent() {
@@ -62205,6 +62209,7 @@ const ROUTE_SETUP_PANEL_DESCRIPTION = [
   "Presentation maps to presentation: Hosted (the sheet owns the surface) or Standalone (the solid surface, the panel corner, the overlay shadow).",
   "Title Text maps to title, Description Text to description (Show Description).",
   "The places are RouteLocationField instances (children); Continue is a Button (continueLabel), the close an outline IconButton (closeLabel).",
+  "Standalone is a card of its own: the close is in its corner, 8 from the top and 8 from the side, level with the title (decision 313). Hosted keeps it in the header's row, since the corner is the sheet's.",
 ];
 
 function routeSetupPanelSetConfig(extra) {
@@ -101566,7 +101571,7 @@ function iconButtonMetrics(size) {
 
   if (size === "Large") {
     return {
-      size: 44,
+      size: 48,
       iconSize: 20,
       spinnerSize: 16,
       sizeToken: "IconButton/size/large",

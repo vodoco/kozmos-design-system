@@ -9432,7 +9432,7 @@ section("A translucent token rides on the paint");
       `IconButton's Glass has the same edge, on the button's own 16 corner (decision 302) (${iconEdge && iconEdge.cornerRadius} on ${iconGlass.width})`,
     );
     // The glass takes the frame's corners from the frame's own radius
-    // token, at every size: IconButton's Large is drawn at 44 and bound to
+    // token, at every size: IconButton's Large was drawn at 44 and bound to
     // 48 by its size token, and a literal half of 44 left its glass at 22
     // inside a 48 circle (the live file, 22 Nov).
     const radiusToken = (node) => {
@@ -15074,8 +15074,8 @@ section(
     ok(
       button &&
         counter &&
-        button.width === 44 &&
-        button.height === 44 &&
+        button.width === (size === "Large" ? 48 : 44) &&
+        button.height === button.width &&
         button.children[button.children.length - 1] === counter &&
         counter.visible === false,
       `${size}: hidden by default, drawn over everything else, and the button keeps its size (${button ? `${button.width}x${button.height}, last ${button.children.length && button.children[button.children.length - 1].name}` : "none"})`,
@@ -28291,6 +28291,637 @@ section("GAP-374: semibold draws Inter Semi Bold, code's 600");
   ok(
     missed.length === 0,
     `the audit's guess for unstyled text follows the painters (${missed.join("; ") || "all"})`,
+  );
+}
+
+// --- The settled looks, over the file the last plugin drew -------------------------
+
+// Decisions 302, 304, 305, 309 and 312 to 315 (24 to 29 Dec 2026) settle how
+// eighteen sets look, and one Update has to bring the file to them. The file
+// was drawn by build c9cef6038eba, main's at 219c91bb8, so that build draws the
+// sets here and today's Update paints over the same nodes, on real variables
+// and with auto layout. What is read is where things end up on the card: a
+// painter that writes the right padding and lays the button in a row still
+// fails. Every figure is the web's (packages/styles, owned-corner.css).
+section("The settled looks, over the file the last plugin drew");
+{
+  const DRAWN_BY = "219c91bb8";
+  const DRAWN_BUILD = "c9cef6038eba";
+  const shown = spawnSync(
+    "git",
+    ["show", `${DRAWN_BY}:figma/foundations-importer/code.js`],
+    { cwd: ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
+  );
+  const drawnSource = shown.status === 0 ? shown.stdout : "";
+  ok(
+    drawnSource.includes(`PLUGIN_BUILD = "${DRAWN_BUILD}"`),
+    `build ${DRAWN_BUILD} is read from ${DRAWN_BY} (needs the full history: ${(shown.stderr || "").trim().split("\n")[0] || "ok"})`,
+  );
+  // The parts these sets hold live instances of, then the sets.
+  const PARTS = ["Button", "Link", "Input", "Combobox", "RouteLocationField"];
+  const SETS = [
+    "IconButton",
+    "Dialog",
+    "Drawer",
+    "BottomSheet",
+    "TourStep",
+    "Timeline",
+    "FloorSelector",
+    "LocationPin",
+    "DirectionStep",
+    "RouteSummary",
+    "POIDetailPanel",
+    "WayfindingCard",
+    "RouteSetupPanel",
+    "SaveLocationCard",
+  ];
+  const drawnPath = path.join(
+    fs.mkdtempSync(path.join(os.tmpdir(), "figma-drawn-build-")),
+    "code.js",
+  );
+  fs.writeFileSync(drawnPath, drawnSource);
+  const icons = new MockNode("PAGE", "Icons");
+  const page = new MockNode("PAGE", "Components");
+  const looksFigma = createFigmaMock({ pages: [page, icons] });
+  looksFigma.createTextStyle = createMockTextStyle;
+  const load = (pluginPath) =>
+    loadPlugin({
+      pluginPath,
+      figma: looksFigma,
+      append:
+        "\n;ensureComponentRuntimeVariables = async function () { return figma.__looksVariables; };\n",
+    });
+  const today = load(PLUGIN);
+  const last = drawnSource ? load(drawnPath) : today;
+  for (const definition of today.KOSMOS_ICON_DEFINITIONS.concat(
+    today.IMPORTER_UI_ICON_DEFINITIONS || [],
+  )) {
+    icons.appendChild(mockIconComponent(definition.name));
+  }
+  // The wayfinding symbols a direction takes, which the registry does not name.
+  for (const name of new Set(Object.values(today.DIRECTION_STEP_ICONS))) {
+    if (!icons.children.some((icon) => icon.name === `Icon / ${name}`))
+      icons.appendChild(mockWayfindingIconComponent(name));
+  }
+  const tokens = payloadVariables(
+    today.COMPONENT_FLOAT_TOKENS.concat(last.COMPONENT_FLOAT_TOKENS).map(
+      (token) => token.name,
+    ),
+  );
+  looksFigma.__looksVariables = tokens.variableByName;
+
+  const setOf = (name) => today.findComponentSetOnPage(page, name);
+  const baseNames = (set) =>
+    Object.keys(set.componentPropertyDefinitions)
+      .filter((key) => set.componentPropertyDefinitions[key].type !== "VARIANT")
+      .map((key) => key.split("#")[0])
+      .sort();
+  const before = new Map();
+  const warned = [];
+  const failed = [];
+  await withAutoLayout(async () => {
+    for (const name of [...PARTS.slice(0, 2), "IconButton", ...PARTS.slice(2)])
+      await last[`build${name}Component`]();
+    for (const name of SETS.slice(1)) await last[`build${name}Component`]();
+    for (const name of SETS) {
+      const set = setOf(name);
+      before.set(name, {
+        id: set.id,
+        ids: set.children.map((variant) => `${variant.id} ${variant.name}`),
+        properties: baseNames(set),
+      });
+    }
+    for (const name of SETS) {
+      try {
+        const result = await today[`update${name}Component`]();
+        // "Next, update …" is IconButton's order, told on every Update of it.
+        warned.push(
+          ...((result && result.warnings) || [])
+            .filter((warning) => !/^Next, update /.test(warning))
+            .map((warning) => `${name}: ${warning}`),
+        );
+      } catch (error) {
+        failed.push(`${name}: ${error.message}`);
+      }
+    }
+  });
+  ok(
+    failed.length === 0 && warned.length === 0,
+    `today's Update paints all ${SETS.length} sets over it, with no warning (${[...failed, ...warned].slice(0, 4).join("; ") || "none"})`,
+  );
+
+  // Nothing Code Connect or a design holds on to moves: the set, each variant's
+  // node id and name, and every property. One property is new.
+  const moved = SETS.filter((name) => {
+    const set = setOf(name);
+    const was = before.get(name);
+    return (
+      set.id !== was.id ||
+      set.children
+        .map((variant) => `${variant.id} ${variant.name}`)
+        .join("|") !== was.ids.join("|")
+    );
+  });
+  ok(
+    moved.length === 0,
+    `every set and every variant keeps its node id and its name (${moved.join(", ") || "none moved"})`,
+  );
+  const properties = SETS.map((name) => {
+    const was = before.get(name).properties;
+    const is = baseNames(setOf(name));
+    const added = is.filter((property) => !was.includes(property));
+    const lost = was.filter((property) => !is.includes(property));
+    return added.length || lost.length
+      ? `${name} +[${added.join(", ")}] -[${lost.join(", ")}]`
+      : "";
+  }).filter(Boolean);
+  ok(
+    properties.join("; ") === "RouteSummary +[End Route] -[]",
+    `one property is new, RouteSummary's End Route, and none is lost (${properties.join("; ") || "no change"})`,
+  );
+
+  // Where a layer is on its variant, from the variant's own corner.
+  const box = (variant, node) => {
+    let x = 0;
+    let y = 0;
+    for (let at = node; at && at !== variant; at = at.parent) {
+      x += at.x || 0;
+      y += at.y || 0;
+    }
+    return { x, y, width: node.width, height: node.height };
+  };
+  const variantOf = (set, name) =>
+    setOf(set).children.find((variant) => variant.name === name);
+  const token = (node, field) => {
+    const alias = node && node.boundVariables && node.boundVariables[field];
+    return alias ? String(alias.id).replace(/^VariableID:/, "") : "none";
+  };
+  const line = (text) => (text.lineHeight && text.lineHeight.value) || 0;
+
+  // Decision 313: 8 over the button and 8 beside it, the card's corner 24 and
+  // the button's 16, the contents 16 in and the title level with the button. A
+  // set that lays its 1 edge out measures from inside it, as CSS does.
+  for (const [set, variant, button, title] of [
+    ...setOf("Dialog").children.map((v) => [
+      "Dialog",
+      v.name,
+      "Dialog Close",
+      v.name === "Content=Media" ? null : "Title Text",
+    ]),
+    ...setOf("Drawer").children.map((v) => [
+      "Drawer",
+      v.name,
+      "Drawer Close",
+      "Title Text",
+    ]),
+    ...setOf("BottomSheet").children.map((v) => [
+      "BottomSheet",
+      v.name,
+      "BottomSheet Close Button",
+      "Title Text",
+    ]),
+    ...setOf("TourStep")
+      .children.filter((v) => v.name !== "Content=Welcome")
+      .map((v) => [
+        "TourStep",
+        v.name,
+        "Close",
+        v.name === "Content=Coachmark" ? "Title Text" : "Tour Text",
+      ]),
+    ...setOf("POIDetailPanel")
+      .children.filter((v) => /Presentation=Panel/.test(v.name))
+      .map((v) => ["POIDetailPanel", v.name, "Close Slot", "Title Text"]),
+    ["WayfindingCard", "Content=Titled", "Close Action", "Title Text"],
+    ...setOf("RouteSetupPanel")
+      .children.filter((v) => /Presentation=Standalone/.test(v.name))
+      .map((v) => ["RouteSetupPanel", v.name, "Close Button", "Panel Title"]),
+    ["SaveLocationCard", "State=Saved", "Edit Note Button", "Title Text"],
+  ]) {
+    const card = variantOf(set, variant);
+    const control = card && named(card, button);
+    if (!control) {
+      ok(false, `${set}, ${variant}: has its ${button}`);
+      continue;
+    }
+    const edge = card.strokesIncludedInLayout && card.strokes.length ? 1 : 0;
+    const at = box(card, control);
+    const top = at.y - edge;
+    const end = card.width - edge - (at.x + at.width);
+    const corners = [
+      card.topLeftRadius,
+      card.topRightRadius,
+      card.bottomRightRadius,
+      card.bottomLeftRadius,
+    ].map((radius) => (radius === undefined ? card.cornerRadius : radius));
+    // A drawer and a sheet round only the corners that face the page.
+    const round = corners.filter((radius) => radius !== 0);
+    ok(
+      control.width === 44 &&
+        control.height === 44 &&
+        top === 8 &&
+        end === 8 &&
+        control.layoutPositioning === "ABSOLUTE" &&
+        control.constraints?.horizontal === "MAX" &&
+        control.constraints?.vertical === "MIN" &&
+        control.cornerRadius === 16 &&
+        token(control, "cornerRadius") === "IconButton/radius" &&
+        round.length > 0 &&
+        round.every((radius) => radius === 24),
+      `${set}, ${variant}: ${button} is 44, 8 from the top and 8 from the side, 16 in a corner of 24 (${control.width}, ${top}, ${end}, ${control.cornerRadius} in ${corners.join("/")}, ${token(control, "cornerRadius")})`,
+    );
+    if (!title) continue;
+    const words = named(card, title);
+    const place = box(card, words);
+    ok(
+      place.x - edge === 16 &&
+        place.y + line(words) / 2 === at.y + 22 &&
+        // The words stop 12 before the button, except where a slot stands
+        // between them (Drawer's Header Slot, 12 more).
+        place.x + words.width <= at.x - 12,
+      `${set}, ${variant}: ${title} starts 16 in, its first line level with ${button}, and ends 12 before it (${place.x - edge}; ${place.y + line(words) / 2} and ${at.y + 22}; ${place.x + words.width} and ${at.x})`,
+    );
+  }
+  // The contents under them: 16 from each side, and from the foot.
+  for (const [set, variant, layer, foot] of [
+    ["Dialog", "Content=Footer", "Dialog Body", 16],
+    ["Drawer", "Side=Right, Placement=Fixed", "Drawer Body", 16],
+    ["BottomSheet", "Content=Footer", "BottomSheet Body", 24],
+    ["SaveLocationCard", "State=Saved", "Card Actions", 16],
+    ["SaveLocationCard", "State=Default", "Card Actions", 16],
+  ]) {
+    const card = variantOf(set, variant);
+    const at = box(card, named(card, layer));
+    ok(
+      at.x === 16 &&
+        card.width - at.x - at.width === 16 &&
+        card.paddingBottom === foot,
+      `${set}, ${variant}: ${layer} is 16 from each side, ${foot} over the foot (${at.x}, ${card.width - at.x - at.width}, ${card.paddingBottom})`,
+    );
+  }
+  // A sheet's grip is over the words' space, not over the words: 8 down, in the
+  // middle, out of the flow, so the header starts 16 under the sheet's top.
+  for (const sheet of setOf("BottomSheet").children) {
+    const grip = named(sheet, "Drag Handle");
+    ok(
+      grip.layoutPositioning === "ABSOLUTE" &&
+        grip.x === (360 - 48) / 2 &&
+        grip.y === 8 &&
+        grip.constraints?.horizontal === "CENTER" &&
+        named(sheet, "BottomSheet Header").y === 16,
+      `BottomSheet, ${sheet.name}: the grip is 8 down in the middle, and the header starts 16 down (${grip.layoutPositioning}, ${grip.x}, ${grip.y}; ${named(sheet, "BottomSheet Header").y})`,
+    );
+  }
+  // Hosted in the map shell's sheet the corner is the sheet's: as it was.
+  const hosted = variantOf(
+    "POIDetailPanel",
+    "Presentation=Sheet, GoState=Ready",
+  );
+  const hostedClose = hosted && named(hosted, "Close Slot");
+  ok(
+    hostedClose &&
+      hostedClose.width === 32 &&
+      hostedClose.layoutPositioning !== "ABSOLUTE" &&
+      hosted.topLeftRadius === 16,
+    `POIDetailPanel in a sheet keeps its header: the close 32 in the row (${hostedClose && hostedClose.width}, ${hostedClose && hostedClose.layoutPositioning})`,
+  );
+  ok(
+    !named(variantOf("SaveLocationCard", "State=Default"), "Edit Note Button"),
+    "SaveLocationCard draws the note's button only once the place is saved, as React does",
+  );
+
+  // Decision 302: a rounded square, at every size and in every variant, with
+  // Figma's own smooth corner beside the bound radius.
+  const iconButtons = setOf("IconButton").children;
+  const notSquare = iconButtons.filter(
+    (variant) =>
+      variant.cornerRadius !== 16 ||
+      token(variant, "cornerRadius") !== "IconButton/radius" ||
+      variant.cornerSmoothing !== 0.6,
+  );
+  ok(
+    notSquare.length === 0 &&
+      today.COMPONENT_FLOAT_TOKENS.find(
+        (item) => item.name === "IconButton/radius",
+      ).alias === "Radius/Control",
+    `IconButton: all ${iconButtons.length} are 16 with smoothing 0.6, on IconButton/radius, the control's corner (${notSquare.length} are not: ${notSquare[0] && `${notSquare[0].name} ${notSquare[0].cornerRadius} ${notSquare[0].cornerSmoothing}`})`,
+  );
+
+  // Decision 314: the estimate with End hidden, as an Update leaves it, and
+  // shown, as a designer turns it on. The 1 edge is laid out.
+  const summary = variantOf("RouteSummary", "State=Active");
+  const endKey = Object.keys(
+    setOf("RouteSummary").componentPropertyDefinitions,
+  ).find((key) => key.split("#")[0] === "End Route");
+  const measureSummary = (card, root) => {
+    const symbol = box(root, named(card, "Transport Mode Slot"));
+    const end = named(card, "End Route Button");
+    const at = end && box(root, end);
+    const offset = box(root, card);
+    return {
+      height: card.height,
+      width: card.width,
+      start: symbol.x - offset.x - 1,
+      top: symbol.y - offset.y - 1,
+      foot: card.height - 1 - (symbol.y - offset.y) - symbol.height,
+      middle: symbol.y - offset.y + symbol.height / 2,
+      end: at && {
+        visible: end.visible !== false,
+        width: end.width,
+        height: end.height,
+        top: at.y - offset.y - 1,
+        foot: card.height - 1 - (at.y - offset.y) - end.height,
+        side: card.width - 1 - (at.x - offset.x) - end.width,
+      },
+    };
+  };
+  const off = summary && measureSummary(summary, summary);
+  ok(
+    endKey &&
+      setOf("RouteSummary").componentPropertyDefinitions[endKey].type ===
+        "BOOLEAN" &&
+      setOf("RouteSummary").componentPropertyDefinitions[endKey]
+        .defaultValue === false,
+    `RouteSummary: End Route is a boolean, off by default (${endKey})`,
+  );
+  ok(
+    off &&
+      off.height === 82 &&
+      off.start === 16 &&
+      off.middle === 41 &&
+      off.end &&
+      off.end.visible === false &&
+      summary.paddingTop === 16 &&
+      summary.paddingBottom === 16 &&
+      summary.paddingLeft === 16 &&
+      summary.paddingRight === 16,
+    `RouteSummary without End: 82 tall, 16 all round, its row in the middle (${JSON.stringify(off)})`,
+  );
+  let on = null;
+  if (endKey) {
+    await withAutoLayout(async () => {
+      const instance = summary.createInstance();
+      page.appendChild(instance);
+      instance.setProperties({ [endKey]: true });
+      on = measureSummary(instance, instance);
+      on.radius = named(instance, "End Route Button").cornerRadius;
+      on.main = named(instance, "End Route Button").mainComponent?.name;
+      instance.remove();
+    });
+  }
+  ok(
+    on &&
+      on.height === 66 &&
+      on.width === 360 &&
+      on.start === 12 &&
+      on.middle === 33 &&
+      on.end.visible &&
+      on.end.width === 48 &&
+      on.end.height === 48 &&
+      on.end.top === 8 &&
+      on.end.foot === 8 &&
+      on.end.side === 8 &&
+      on.radius === 16 &&
+      on.main === "Variant=Destructive, Size=Large, State=Default",
+    `RouteSummary with End: 66 tall, End 48 at 16, 8 from the top, the foot and the side, the symbol's box 12 in (${JSON.stringify(on)})`,
+  );
+
+  // Decision 315: a clear 32 box, the symbol 24 in its middle in the theme's
+  // colour, 12 to the words, and a step 66 tall, with a distance or without.
+  const symbolIn = (root, name) => {
+    const slot = named(root, name);
+    const mark = slot && slot.findOne((node) => node.type === "INSTANCE");
+    const ink = mark && mark.findOne((node) => node.type === "VECTOR");
+    return (
+      slot &&
+      mark && {
+        box: `${slot.width}x${slot.height}`,
+        clear: slot.fills.length === 0 && slot.strokes.length === 0,
+        only: slot.children.length === 1,
+        size: mark.width,
+        centred:
+          mark.x === (slot.width - mark.width) / 2 &&
+          mark.y === (slot.height - mark.height) / 2,
+        ink: boundVariableName((ink.fills[0] || ink.strokes[0]) ?? null),
+      }
+    );
+  };
+  const wantSymbol = JSON.stringify({
+    box: "32x32",
+    clear: true,
+    only: true,
+    size: 24,
+    centred: true,
+    ink: "Colors/theme/600",
+  });
+  const steps = setOf("DirectionStep").children;
+  const wrongSteps = steps.filter((step) => {
+    const slot = box(step, named(step, "Direction Icon"));
+    const words = box(step, named(step, "Direction Copy"));
+    return (
+      step.height !== 66 ||
+      token(named(step, "Direction Icon"), "width") !==
+        "DirectionStep/icon/container/size" ||
+      JSON.stringify(symbolIn(step, "Direction Icon")) !== wantSymbol ||
+      words.x - slot.x - slot.width !== 12 ||
+      slot.y + 16 !== 33
+    );
+  });
+  ok(
+    wrongSteps.length === 0 && steps.length === 19,
+    `DirectionStep: all ${steps.length} are 66 tall, a 24 symbol in a clear 32 box bound to its variable, 12 to the words (${wrongSteps.length} are not: ${wrongSteps[0] && `${wrongSteps[0].name} ${wrongSteps[0].height} ${JSON.stringify(symbolIn(wrongSteps[0], "Direction Icon"))}`})`,
+  );
+  ok(
+    JSON.stringify(symbolIn(summary, "Transport Mode Slot")) === wantSymbol &&
+      box(summary, named(summary, "Summary Copy")).x -
+        box(summary, named(summary, "Transport Mode Slot")).x ===
+        44,
+    `RouteSummary: the same symbol, 12 to its words (${JSON.stringify(symbolIn(summary, "Transport Mode Slot"))})`,
+  );
+
+  // Decision 312: a link under text starts where the text starts.
+  const welcome = variantOf("TourStep", "Content=Welcome");
+  const dismiss = named(welcome, "Dismiss");
+  const dismissWords = named(dismiss, "Label Text");
+  ok(
+    box(welcome, dismissWords).x ===
+      box(welcome, named(welcome, "Body Text")).x &&
+      dismiss.paddingLeft === 0 &&
+      dismiss.paddingRight === 0 &&
+      token(dismiss, "paddingLeft") === "none" &&
+      dismiss.minWidth === 44,
+    `TourStep: Don't show again starts where the body does (${box(welcome, dismissWords).x} and ${box(welcome, named(welcome, "Body Text")).x}, padded ${dismiss.paddingLeft}, ${token(dismiss, "paddingLeft")}, at least ${dismiss.minWidth})`,
+  );
+
+  // Decision 304: the stepper is kept, by name and node id, and says so.
+  const selectors = setOf("FloorSelector");
+  const said = selectors.children.map(
+    (variant) => `${variant.name}: ${variant.description || "nothing"}`,
+  );
+  ok(
+    selectors.children.length === 3 &&
+      selectors.children.every(
+        (variant) =>
+          /^Deprecated \(decision 304\)/.test(variant.description || "") ===
+          (variant.name === "Variant=CompactStepper"),
+      ) &&
+      /CompactStepper is deprecated/.test(selectors.description || ""),
+    `FloorSelector: CompactStepper alone says it is deprecated, and the set's description does (${said.join("; ")})`,
+  );
+
+  // Decision 305: the name is words with a thin outline and no pill, 12 medium,
+  // the outline 1 wide at 80 % of the ground, both texts one property.
+  const labelKey = Object.keys(
+    setOf("LocationPin").componentPropertyDefinitions,
+  ).find((key) => key.split("#")[0] === "Label Text");
+  const wrongPins = setOf("LocationPin").children.filter((pin) => {
+    const name = named(pin, "Pin Label");
+    const outline = name && named(name, "Label Outline");
+    const words = name && named(name, "Label Text");
+    return !(
+      outline &&
+      words &&
+      name.visible === false &&
+      name.fills.length === 0 &&
+      name.strokes.length === 0 &&
+      name.children.indexOf(outline) < name.children.indexOf(words) &&
+      outline.layoutPositioning === "ABSOLUTE" &&
+      outline.x === words.x &&
+      outline.y === words.y &&
+      outline.fills.length === 0 &&
+      boundVariableName(outline.strokes[0]) === "Colors/background/0" &&
+      outline.strokeWeight === 2 &&
+      outline.strokeAlign === "CENTER" &&
+      outline.opacity === 0.8 &&
+      words.opacity === 1 &&
+      boundVariableName(words.fills[0]) === "Colors/foreground/0" &&
+      [outline, words].every(
+        (text) =>
+          text.fontSize === 12 &&
+          text.fontName.style === "Medium" &&
+          text.componentPropertyReferences.characters === labelKey,
+      )
+    );
+  });
+  ok(
+    labelKey && wrongPins.length === 0,
+    `LocationPin: every variant's name is 12 medium with an outline 1 wide at 80 % of the ground and no pill (${wrongPins.length} are not: ${wrongPins.map((pin) => pin.name).join("; ")})`,
+  );
+
+  // Decision 309: a 10 dot in the theme's blue for every event, on its first
+  // line's middle, a 2 line in the subtle border between them, the time 14
+  // grey, the title 16 semibold and the description 14 grey.
+  const timelineFaults = [];
+  for (const variant of setOf("Timeline").children) {
+    const items = variant.children;
+    const dots = variant.findAll((node) => node.name === "Timeline Marker");
+    const lines = variant.findAll((node) => node.name === "Timeline Connector");
+    const fault = (what) => timelineFaults.push(`${variant.name}: ${what}`);
+    if (dots.length !== items.length || lines.length !== items.length - 1)
+      fault(`${dots.length} dots and ${lines.length} lines`);
+    dots.forEach((dot, index) => {
+      const at = box(variant, dot);
+      const first = items[index].findOne((node) => node.type === "TEXT");
+      if (
+        dot.width !== 10 ||
+        dot.height !== 10 ||
+        dot.strokes.length !== 0 ||
+        boundVariableName(dot.fills[0]) !== "Colors/theme/600"
+      )
+        fault(`dot ${index + 1} is ${dot.width}`);
+      if (at.y + 5 !== box(variant, first).y + line(first) / 2)
+        fault(`dot ${index + 1} is off its first line`);
+    });
+    lines.forEach((connector, index) => {
+      const at = box(variant, connector);
+      if (
+        connector.width !== 2 ||
+        boundVariableName(connector.fills[0]) !== "Border/Subtle" ||
+        at.y !== box(variant, dots[index]).y + 14 ||
+        at.y + at.height !== box(variant, dots[index + 1]).y - 4
+      )
+        fault(`line ${index + 1} is ${connector.width} by ${connector.height}`);
+    });
+    for (const [layer, size, height, style, ink] of [
+      ["Time Text", 14, 20, "Regular", "Colors/foreground/400"],
+      ["Title Text", 16, 24, "Semi Bold", "Colors/foreground/0"],
+      ["Description Text", 14, 20, "Regular", "Colors/foreground/400"],
+    ]) {
+      for (const text of variant.findAll((node) =>
+        new RegExp(`${layer}$|^${layer.replace(" Text", "")} \\d Text$`).test(
+          node.name,
+        ),
+      )) {
+        if (
+          text.fontSize !== size ||
+          line(text) !== height ||
+          text.fontName.style !== style ||
+          boundVariableName(text.fills[0]) !== ink
+        )
+          fault(
+            `${text.name} is ${text.fontSize}/${line(text)} ${text.fontName.style}`,
+          );
+      }
+    }
+  }
+  ok(
+    timelineFaults.length === 0,
+    `Timeline: a 10 blue dot for every event, a 2 line in the subtle border, the time 14 grey, the title 16 semibold, the description 14 grey (${timelineFaults.length} faults: ${timelineFaults.slice(0, 3).join("; ")})`,
+  );
+
+  // What figma:verify and the plugin's own colour audit read off the live file
+  // after an Update, on what this one leaves.
+  const rest = (node, x, y) => ({
+    name: node.name,
+    type: node.type,
+    visible: node.visible,
+    layoutMode: node.layoutMode,
+    layoutPositioning: node.layoutPositioning,
+    strokes: node.strokes,
+    strokeWeight: node.strokeWeight,
+    strokesIncludedInLayout: node.strokesIncludedInLayout,
+    constraints: node.constraints,
+    absoluteBoundingBox: {
+      x: x + (node.x || 0),
+      y: y + (node.y || 0),
+      width: node.width,
+      height: node.height,
+    },
+    children: (node.children || []).map((child) =>
+      rest(child, x + (node.x || 0), y + (node.y || 0)),
+    ),
+  });
+  const verified = [];
+  const audited = [];
+  const context = today.createVariableContext(
+    tokens.collections,
+    tokens.variables,
+  );
+  for (const name of SETS) {
+    const set = setOf(name);
+    const drawn = rest(set, 0, 0);
+    verified.push(
+      ...strokeLayoutsThatDisagree(name, set),
+      ...variantsThatOverlap(name, drawn),
+      ...layersShortOfTheirFrame(name, drawn),
+      ...propertiesBoundToNoLayer(set).map(
+        (property) => `${name}: ${property} drives no layer`,
+      ),
+    );
+    const contrast = today.auditComponentContrast(set, set.children, context);
+    if (
+      contrast.byMode.length !== 2 ||
+      contrast.textFailures > 0 ||
+      contrast.nonTextFailures > 0
+    )
+      audited.push(`${name}: ${JSON.stringify(contrast.failures.slice(0, 2))}`);
+  }
+  ok(
+    verified.length === 0,
+    `no edge laid out in some variants alone, no variant over another, no layer short of its frame, no property without a layer (${verified.slice(0, 4).join("; ") || "none"})`,
+  );
+  ok(
+    audited.length === 0,
+    `the colour audit is clean on all ${SETS.length} sets in Light and Dark (${audited.slice(0, 4).join("; ") || "no failure"})`,
   );
 }
 
