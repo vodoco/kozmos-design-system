@@ -75,8 +75,8 @@ if (components) {
 }
 if (interactions && !process.exitCode) {
   // The package's tests leave the simulator started. Alone, the touch tests
-  // would meet one still starting, so wait until it has: a first launch into
-  // a half-started one is a lost tap, not a fault in a part.
+  // start it themselves, before they build: what it does of its own on a first
+  // start it can then do meanwhile (settleSimulator waits for the rest).
   const udid = /\bid=([\w-]+)/.exec(destination)?.[1];
   if (!components && udid) {
     const boot = spawnSync("xcrun", ["simctl", "bootstatus", udid, "-b"], {

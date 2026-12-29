@@ -470,7 +470,9 @@ There is no `test.yml`: the tests run in `.github/workflows/ci.yml`
 - **`Core Pipeline & POI Gallery`:** React's Playwright tests and the Storybook regressions.
 - **`iOS Build`:** `swift test` in `packages/ios`; and on the pinned simulator the whole test target
   (`node scripts/check-ios-poi.mjs --only components`) and the touch tests, in two halves
-  (`--only interactions --part 1/2`), at once. With no option the script runs all of it.
+  (`--only interactions --part 1/2`), at once. With no option the script runs all of it. It builds the
+  touch tests, waits until the simulator has finished its first start's own work, then runs them:
+  before that a tap can reach the app a second after the test has read what it should have changed.
 - **`Android Build`:** `./gradlew verifyPaparazziDebug` in `packages/android`.
 
 Nothing uploads coverage, and there is no React Native package to test.
