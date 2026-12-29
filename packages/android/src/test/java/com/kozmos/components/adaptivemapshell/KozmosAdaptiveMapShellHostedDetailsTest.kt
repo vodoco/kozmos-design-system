@@ -276,9 +276,10 @@ class KozmosAdaptiveMapShellHostedDetailsTest {
     }
 
     /**
-     * An inline card keeps its own padding wherever it is placed: in the
-     * sheet, under the handle, its button still sits 32 down — the
-     * presentation for a card lower in the panel than its top.
+     * An inline card keeps its own corner wherever it is placed: in the
+     * sheet, under the handle's 16, its button is 9 under the card's top, its
+     * line and 8 (decision 313) — the presentation for a card lower in the
+     * panel than its top.
      */
     @Test
     fun anInlineCardKeepsItsOwnPaddingUnderTheHandle() {
@@ -287,8 +288,8 @@ class KozmosAdaptiveMapShellHostedDetailsTest {
         assertEquals("the sheet draws no handle", true, tree.drawsHandle())
         val at = tree.closeButton()
         println("GAP-083 Android, inline card under a handle: the close button ${at.down} from the top, ${at.inward} from the side")
-        assertEquals("the inline card's close button is ${at.down} from the sheet's top", 32f, at.down, 0.5f)
-        assertEquals("the inline card's close button is ${at.inward} from the sheet's side", 16f, at.inward, 0.5f)
+        assertEquals("the inline card's close button is ${at.down} from the sheet's top", 25f, at.down, 0.5f)
+        assertEquals("the inline card's close button is ${at.inward} from the sheet's side", 9f, at.inward, 0.5f)
     }
 
     /**
@@ -296,8 +297,8 @@ class KozmosAdaptiveMapShellHostedDetailsTest {
      * handle's row lies outside its border, not inside it. Topped up to the
      * row, its header met its own top border — the close button 4 under the
      * line; the web's visual review caught the same at 0, in a side panel. It
-     * keeps its 16 inside the border, as the inline card does: the button 16
-     * under the card's top edge, which is under the row.
+     * keeps its own corner, as the inline card does: the button 8 under the
+     * card's line (decision 313), which is under the row.
      */
     @Test
     fun underAHandleABorderedPanelCardKeepsItsPaddingInsideItsBorder() {
@@ -310,8 +311,8 @@ class KozmosAdaptiveMapShellHostedDetailsTest {
         val under = (tree.named("Close details").bounds.top - card.top) / density
         val at = tree.closeButton()
         println("GAP-083 Android, panel card under a handle: the close button $under under the card's top edge, ${at.inward} from the side")
-        assertEquals("the panel card's close button is $under under its own top edge", 16f, under, 0.5f)
-        assertEquals("the panel card's close button is ${at.inward} from the sheet's side", 16f, at.inward, 0.5f)
+        assertEquals("the panel card's close button is $under under its own top edge", 9f, under, 0.5f)
+        assertEquals("the panel card's close button is ${at.inward} from the sheet's side", 9f, at.inward, 0.5f)
     }
 
     // Beside the map
@@ -329,8 +330,9 @@ class KozmosAdaptiveMapShellHostedDetailsTest {
     }
 
     /**
-     * A bordered card keeps its own 16 inside its border, in addition to
-     * the shell's 16 above the card. Surfaceless cards consume that inset.
+     * A bordered card keeps its button 8 inside its own border (decision
+     * 313), in addition to the shell's 16 above the card. Surfaceless cards
+     * consume that inset.
      */
     @Test
     fun inASidePanelTheBorderedCardKeepsItsInternalPadding() {
@@ -340,7 +342,7 @@ class KozmosAdaptiveMapShellHostedDetailsTest {
         val at = tree.closeButton()
         println("GAP-083 Android, side panel: the close button ${at.down} from the top, ${at.inward} from the end")
         assertEquals("the bordered card keeps its own top padding below the shell inset", at.inward + 16f, at.down, 0.5f)
-        assertEquals("the close button is ${at.inward} from the panel's end", 16f, at.inward, 0.5f)
+        assertEquals("the close button is ${at.inward} from the panel's end", 9f, at.inward, 0.5f)
     }
 
     // What the shell tells its content
@@ -405,6 +407,6 @@ class KozmosAdaptiveMapShellHostedDetailsTest {
         val at = tree.closeButton(LayoutDirection.Rtl)
         println("GAP-083 Android, side panel right to left: the close button ${at.down} from the top, ${at.inward} from the left")
         assertEquals("the RTL bordered card keeps its own padding below the shell inset", at.inward + 16f, at.down, 0.5f)
-        assertEquals("the close button is ${at.inward} from the panel's left", 16f, at.inward, 0.5f)
+        assertEquals("the close button is ${at.inward} from the panel's left", 9f, at.inward, 0.5f)
     }
 }

@@ -27,8 +27,12 @@ import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.button.KozmosButtonVariant
 import com.kozmos.components.button.KozmosButtonEmotion
 import com.kozmos.components.icon.KozmosPointrIcons
+import com.kozmos.components.surface.KozmosCorner
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.KozmosShadowedSurface
+import com.kozmos.components.surface.kozmosCornerEnd
+import com.kozmos.components.surface.kozmosCornerTitle
+import com.kozmos.components.surface.kozmosInsideEdge
 import com.kozmos.providers.KozmosAnalyticsEvent
 import com.kozmos.providers.LocalKozmosAnalytics
 import com.kozmos.tokens.KozmosShadowRole
@@ -59,7 +63,7 @@ fun KozmosSaveLocationCard(
     KozmosShadowedSurface(
         style = surface,
         modifier = modifier,
-        shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusPanel),
+        shape = RoundedCornerShape(KozmosCorner.Radius),
         tonalElevation = 6.dp,
         shadow = KozmosShadowRole.Overlay
     ) {
@@ -67,10 +71,13 @@ fun KozmosSaveLocationCard(
             verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing200),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(KozmosDimensions.primitivesLayoutSpacing300)
+                .kozmosInsideEdge()
+                .padding(KozmosCorner.Pad)
         ) {
+            // The note's button is in the card's corner, level with the title
+            // (decision 313); saved or not, the title is at the same height.
             Row(
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.Top,
                 horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing200),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -91,7 +98,14 @@ fun KozmosSaveLocationCard(
                 }
 
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(text = title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = KozmosInk.Default)
+                    val titleStyle = MaterialTheme.typography.titleMedium
+                    Text(
+                        text = title,
+                        style = titleStyle,
+                        fontWeight = FontWeight.SemiBold,
+                        color = KozmosInk.Default,
+                        modifier = Modifier.kozmosCornerTitle(titleStyle)
+                    )
                     // Muted, and on glass the foreground colour (decision 48).
                     Text(text = description, style = MaterialTheme.typography.bodyMedium, color = kozmosMutedForeground(surface))
                 }
@@ -99,7 +113,7 @@ fun KozmosSaveLocationCard(
                 if (isSaved && onEditNote != null) {
                     IconButton(
                         onClick = onEditNote,
-                        modifier = Modifier.semantics { contentDescription = "Edit location note" }
+                        modifier = Modifier.kozmosCornerEnd().semantics { contentDescription = "Edit location note" }
                     ) {
                         Icon(KozmosPointrIcons.Edit03, contentDescription = null, tint = KozmosThemeTokens.primitivesColorsForeground400, modifier = Modifier.size(16.dp))
                     }
@@ -165,11 +179,16 @@ private fun SaveLocationActions(content: @Composable () -> Unit) {
             button.measure(Constraints.fixedWidth(widths[index]))
         }
         val height = if (sideBySide) placed.maxOfOrNull { it.height } ?: 0 else placed.sumOf { it.height } + gap * (placed.size - 1)
-        layout(room, height) {
-            var along = 0
+        // As tall as they are drawn: a target reaches past its button into the
+        // space over the first and under the last, so the card's 16 is to the
+        // button (decision 313).
+        val over = with(KozmosCorner) { beyondDrawing(if (sideBySide) height else placed.first().height) }
+        val under = with(KozmosCorner) { beyondDrawing(if (sideBySide) height else placed.last().height) }
+        layout(room, height - over - under) {
+            var along = if (sideBySide) 0 else -over
             placed.forEach { button ->
                 if (sideBySide) {
-                    button.placeRelative(along, (height - button.height) / 2)
+                    button.placeRelative(along, (height - button.height) / 2 - over)
                     along += button.width + gap
                 } else {
                     button.placeRelative(0, along)

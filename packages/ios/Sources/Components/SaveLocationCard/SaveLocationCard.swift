@@ -33,8 +33,9 @@ public struct KozmosSaveLocationCard: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing200) {
-            HStack(spacing: KozmosDimensions.primitivesLayoutSpacing200) {
+        // The actions are 24 under the header, as the web's.
+        VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing300) {
+            HStack(alignment: .top, spacing: KozmosDimensions.primitivesLayoutSpacing200) {
                 KozmosPartMark(part: "Car01", size: 24)
                     .frame(width: 48, height: 48)
                     .foregroundColor(isSaved ? KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle : KozmosInk.default)
@@ -47,6 +48,8 @@ public struct KozmosSaveLocationCard: View {
                     Text(title)
                         .kozmosFont(.body, weight: .semibold)
                         .foregroundColor(KozmosInk.default)
+                        // The title is at the same height, saved or not.
+                        .kozmosCornerTitle(.body)
 
                     // Muted, and on glass the foreground colour (decision
                     // 48): the card's surface says which.
@@ -54,8 +57,7 @@ public struct KozmosSaveLocationCard: View {
                         .kozmosFont(.small)
                         .kozmosMutedText()
                 }
-
-                Spacer()
+                .frame(maxWidth: .infinity, alignment: .leading)
 
                 if isSaved, let onEditNote {
                     // A target at least 44pt square, all of it hittable, as React's icon
@@ -72,6 +74,9 @@ public struct KozmosSaveLocationCard: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Edit location note")
+                    .kozmosCornerButton(beside: .body)
+                    // 12 before it, as every card's words keep.
+                    .padding(.leading, KozmosCorner.spacing - KozmosDimensions.primitivesLayoutSpacing200)
                 }
             }
 
@@ -92,12 +97,12 @@ public struct KozmosSaveLocationCard: View {
                 }
             }
         }
-        .padding(KozmosDimensions.primitivesLayoutSpacing300)
-        .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusPanel, style: .continuous))
+        .padding(KozmosCorner.padding)
+        .clipShape(RoundedRectangle(cornerRadius: KozmosCorner.card, style: .continuous))
         // The solid surface React's card sits on by default: the background
         // with the subtle border. It was the background at 90 % under a
         // near-black hairline at 8 % until 2026-09-22.
-        .kozmosSurface(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusPanel, style: .continuous), style: surface)
+        .kozmosSurface(RoundedRectangle(cornerRadius: KozmosCorner.card, style: .continuous), style: surface)
         .kozmosElevation(KozmosShadows.semanticsElevationOverlay)
     }
 }

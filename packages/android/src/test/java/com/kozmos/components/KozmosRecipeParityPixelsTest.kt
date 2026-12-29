@@ -302,7 +302,7 @@ class KozmosRecipeParityPixelsTest {
      * Audit item 7: RouteSummary's End is the filled destructive icon button
      * React (`variant="destructive" size="icon"`) and SwiftUI
      * (`KozmosIconButton(variant: .destructive)`) draw: the danger Button's
-     * fill, 44 across, under its foreground.
+     * fill, 48 square (decision 314), under its foreground.
      */
     @Test fun routeSummaryEndIsTheFilledDestructiveIconButtonInBothThemes() {
         val wrong = mutableListOf<String>()
@@ -319,10 +319,10 @@ class KozmosRecipeParityPixelsTest {
             val end = drawn.tree.named("End route").bounds
             val centreX = (end.left + end.right) / 2
             val centreY = (end.top + end.bottom) / 2
-            // Below the 16dp glyph and inside the 44dp disc: 14dp under the centre.
+            // Below the 20dp glyph and inside the 48dp square: 14dp under the centre.
             val under = drawn.pixels.argb((centreX * drawn.scale).roundToInt(),
                 ((centreY + 14 * drawn.density) * drawn.scale).roundToInt())
-            // 20dp from the centre on its middle line: still on the disc, 2dp inside its edge.
+            // 20dp from the centre on its middle line: still on it, 4dp inside its edge.
             val side = drawn.pixels.argb(((centreX - 20 * drawn.density) * drawn.scale).roundToInt(),
                 (centreY * drawn.scale).roundToInt())
             val glyph = Rect(centreX - 8 * drawn.density, centreY - 8 * drawn.density,

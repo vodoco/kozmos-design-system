@@ -66,9 +66,12 @@ import com.kozmos.components.button.KozmosButtonEmotion
 import com.kozmos.components.button.KozmosButtonSize
 import com.kozmos.components.button.KozmosButtonVariant
 import com.kozmos.components.poimediagallery.KozmosPOIMediaGallery
+import com.kozmos.components.surface.KozmosCorner
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.KozmosSurfaceStyle
 import com.kozmos.components.surface.LocalKozmosSurfaceStyle
+import com.kozmos.components.surface.kozmosCornerEnd
+import com.kozmos.components.surface.kozmosInsideEdge
 import com.kozmos.components.surface.kozmosMutedForeground
 import com.kozmos.contracts.KozmosPOIAccessRestrictions
 import com.kozmos.contracts.KozmosPOIAction
@@ -221,7 +224,7 @@ fun KozmosPOIDetailPanel(
     actionsLabel: String = "Place actions",
     content: (@Composable ColumnScope.() -> Unit)? = null
 ) {
-    val radius = KozmosDimensions.semanticsRadiusPanel
+    val radius = KozmosCorner.Radius
     // An inset block's surface: the muted grey on the panel's own white, and
     // white on a sheet, whose surface is that grey.
     val insetSurface = if (presentation == KozmosPOIDetailPanelPresentation.Sheet) KozmosThemeTokens.primitivesColorsBackground0 else KozmosThemeTokens.primitivesColorsBackground100
@@ -299,7 +302,8 @@ fun KozmosPOIDetailPanel(
         // height. When the caller nests the panel somewhere unbounded (another
         // scroll container, wrapContentSize) Compose would throw, so fall back
         // to growing naturally — the same way the web panel behaves.
-        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val onSheet = presentation == KozmosPOIDetailPanelPresentation.Sheet
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth().then(if (onSheet) Modifier else Modifier.kozmosInsideEdge())) {
         val bodyScrolls = constraints.hasBoundedHeight
         val bodyScrollState = rememberScrollState()
         // The panel and inline presentations draw their own bordered card,
@@ -328,6 +332,9 @@ fun KozmosPOIDetailPanel(
                 loadingLabel = loadingLabel,
                 surface = insetSurface,
                 top = headerTop,
+                // On a card of its own they are in its corner (decision
+                // 313); in a sheet the corner is the sheet's.
+                inCorner = !onSheet,
                 // The body's own top is the space under the header.
                 bottom = if (hasBody) 0.dp else bodyBottom
             )
@@ -653,7 +660,8 @@ private fun Header(
     loadingLabel: String,
     surface: Color = KozmosThemeTokens.primitivesColorsBackground100,
     top: Dp = KozmosDimensions.primitivesLayoutSpacing200,
-    bottom: Dp = KozmosDimensions.primitivesLayoutSpacing200
+    bottom: Dp = KozmosDimensions.primitivesLayoutSpacing200,
+    inCorner: Boolean = false
 ) {
     Column(
         modifier = Modifier
@@ -696,7 +704,10 @@ private fun Header(
             if (toggles.isNotEmpty() || onClose != null) {
                 // 6 apart, the web's 0.375rem and iOS's HStack spacing:
                 // the toggles in the POI's order, then close.
-                Row(horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing75)) {
+                Row(
+                    modifier = if (inCorner) Modifier.kozmosCornerEnd() else Modifier,
+                    horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing75)
+                ) {
                     toggles.forEach { action ->
                         val state = actionStates[action]
                         HeaderButton(

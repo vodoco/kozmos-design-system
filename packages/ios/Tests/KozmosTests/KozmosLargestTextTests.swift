@@ -81,7 +81,7 @@ final class KozmosLargestTextTests: XCTestCase {
         func inItsOwnRoom<V: View>(_ view: V, _ name: String, _ expected: [String]) {
             for size in [DynamicTypeSize.large, .xxxLarge, .accessibility2, .accessibility5] {
                 let host = UIHostingController(rootView: view.frame(width: 317, alignment: .leading).dynamicTypeSize(size))
-                host.safeAreaRegions = []
+                if #available(iOS 16.4, *) { host.safeAreaRegions = [] }
                 let height = host.sizeThatFits(in: CGSize(width: 317, height: 10_000)).height
                 let texts = DrawnTexts.read(view.frame(width: 317, height: height, alignment: .topLeading), width: 317, height: height, at: size)
                 let drawn = texts.map(\.words).joined(separator: " | ")

@@ -45,7 +45,8 @@ final class KozmosPOIDetailHeightTests: XCTestCase {
             XCTAssertEqual(short.card.minY, 0, accuracy: 1, "\(presentation): it is not at the top of its room")
             // 16 under the last line, whose 20 has room under its letters.
             let room = (20 - UIFont.systemFont(ofSize: 14).lineHeight) / 2
-            XCTAssertEqual(short.card.maxY - short.content, 16 + room, accuracy: 1.5, "\(presentation): the space under its last row")
+            // And the card's own 1 edge.
+            XCTAssertEqual(short.card.maxY - short.content, 1 + 16 + room, accuracy: 1.5, "\(presentation): the space under its last row")
             let taller = try await drawn(card(presentation, paragraphs: 1), room: 700)
             XCTAssertEqual(taller.card.height, short.card.height, accuracy: 0.5, "\(presentation): it grows with its room")
             let long = try await drawn(card(presentation, paragraphs: 24), room: 300)

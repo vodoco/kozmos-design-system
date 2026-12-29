@@ -30,9 +30,10 @@ import org.junit.Test
 import kotlin.math.sqrt
 
 /**
- * Decision 156: containers are 20 everywhere. Alert and Drawer took the
- * control's 16; they take the container's 20, as React's rounded-container
- * draws them, and as Card already did.
+ * Decision 156: containers are 20 everywhere. Alert took the control's 16; it
+ * takes the container's 20, as React's rounded-container draws it, and as Card
+ * already did. A drawer has a close in its corner, so its corner is the
+ * panel's 24 (decision 313).
  *
  * The alert is read off what it draws, on a magenta page: how far in its
  * outline is 2 below its top, against its straight side, is
@@ -96,11 +97,11 @@ class KozmosContainerCornerTest {
     }
 
     @Test
-    fun aDrawersCornersThatFaceThePageAreTheContainers() {
+    fun aDrawersCornersThatFaceThePageAreThePanels() {
         // topStart, topEnd, bottomEnd, bottomStart.
-        assertEquals("left", listOf(0f, 20f, 20f, 0f), drawerShape(KozmosDrawerSide.Left).corners())
-        assertEquals("right", listOf(20f, 0f, 0f, 20f), drawerShape(KozmosDrawerSide.Right).corners())
-        assertEquals("top", listOf(0f, 0f, 20f, 20f), drawerShape(KozmosDrawerSide.Top).corners())
-        assertEquals("bottom", listOf(20f, 20f, 0f, 0f), drawerShape(KozmosDrawerSide.Bottom).corners())
+        assertEquals("left", listOf(0f, 24f, 24f, 0f), drawerShape(KozmosDrawerSide.Left).corners())
+        assertEquals("right", listOf(24f, 0f, 0f, 24f), drawerShape(KozmosDrawerSide.Right).corners())
+        assertEquals("top", listOf(0f, 0f, 24f, 24f), drawerShape(KozmosDrawerSide.Top).corners())
+        assertEquals("bottom", listOf(24f, 24f, 0f, 0f), drawerShape(KozmosDrawerSide.Bottom).corners())
     }
 }

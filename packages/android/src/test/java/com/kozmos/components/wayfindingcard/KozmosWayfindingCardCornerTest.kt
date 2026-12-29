@@ -30,14 +30,14 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * React's WayfindingCard is a Kozmos Card, `rounded-container`, and SwiftUI's
- * is clipped to `semanticsRadiusContainer`: 20. Compose's was a Material
- * Card given no shape, so it took Material's medium shape, 12.
+ * A WayfindingCard has a close in its corner, so its corner is the panel's 24,
+ * as React's (decision 313). It was the container's 20, and before that a
+ * Material Card's own medium shape, 12.
  *
  * Read off what is drawn, at twice the density and found by the card's
  * fill: one dp in from the top or the bottom edge, a corner of radius r
- * starts r - sqrt(r² - (r - 1)²) in from the side, 13.8dp for 20 and 7.2dp
- * for 12.
+ * starts r - sqrt(r² - (r - 1)²) in from the side, 17.1dp for 24 and 13.8dp
+ * for 20.
  */
 class KozmosWayfindingCardCornerTest {
     private val frames = KeptFrames()
@@ -49,7 +49,7 @@ class KozmosWayfindingCardCornerTest {
     /** Where a corner of [radius] dp starts, one dp in from the edge it rounds into. */
     private fun startOfCurve(radius: Float) = radius - sqrt(radius * radius - (radius - 1) * (radius - 1))
 
-    @Test fun theCardsCornersAreTheContainerRadiusInBothThemes() {
+    @Test fun theCardsCornersAreThePanelsRadiusInBothThemes() {
         val wrong = mutableListOf<String>()
         for (dark in listOf(false, true)) {
             var density = 1f
@@ -82,14 +82,14 @@ class KozmosWayfindingCardCornerTest {
             val bottom = fill.maxOf { it.second }
             val mode = if (dark) "dark" else "light"
             val oneDp = perDp.toInt().coerceAtLeast(1)
-            val expected = startOfCurve(20f)
+            val expected = startOfCurve(24f)
             for ((edge, y) in mapOf("top" to top + oneDp, "bottom" to bottom - oneDp)) {
                 val row = (left..right).filter { x -> isFill(x, y) }
                 val start = (row.first() - left) / perDp
                 val end = (right - row.last()) / perDp
-                println("WayfindingCard $mode, 1dp in from the $edge: the start corner's curve starts ${"%.1f".format(start)}dp in, the end's ${"%.1f".format(end)}dp; a 20dp corner's ${"%.1f".format(expected)}")
-                if (abs(start - expected) > 1.5f) wrong += "$mode $edge start: the curve starts ${"%.1f".format(start)}dp in, a 20dp corner's ${"%.1f".format(expected)}"
-                if (abs(end - expected) > 1.5f) wrong += "$mode $edge end: the curve starts ${"%.1f".format(end)}dp in, a 20dp corner's ${"%.1f".format(expected)}"
+                println("WayfindingCard $mode, 1dp in from the $edge: the start corner's curve starts ${"%.1f".format(start)}dp in, the end's ${"%.1f".format(end)}dp; a 24dp corner's ${"%.1f".format(expected)}")
+                if (abs(start - expected) > 1.5f) wrong += "$mode $edge start: the curve starts ${"%.1f".format(start)}dp in, a 24dp corner's ${"%.1f".format(expected)}"
+                if (abs(end - expected) > 1.5f) wrong += "$mode $edge end: the curve starts ${"%.1f".format(end)}dp in, a 24dp corner's ${"%.1f".format(expected)}"
             }
         }
         assertTrue(wrong.joinToString("; "), wrong.isEmpty())

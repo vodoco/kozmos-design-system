@@ -35,8 +35,8 @@ final class KozmosSaveLocationDiscTests: XCTestCase {
                 let ring = try drawn(KozmosColors.semanticsBorderSubtle, dark: dark)
                 let fill = try drawn(saved ? KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle : KozmosColors.primitivesColorsBackground0, dark: dark)
                 let card = try drawn(KozmosColors.primitivesColorsBackground0, dark: dark)
-                // The disc is the card's padding, 24, in and down.
-                let disc = CGRect(x: 24, y: 24, width: 48, height: 48)
+                // The disc is the card's padding, 16 inside its 1 edge, in and down.
+                let disc = CGRect(x: 17, y: 17, width: 48, height: 48)
                 // The card's shadow falls inside it too, from what it holds:
                 // up to 17 a channel on the card and the disc, none on the
                 // ring, which is drawn last. The ring is 46 and more from both.

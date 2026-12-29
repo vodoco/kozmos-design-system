@@ -44,7 +44,9 @@ final class KozmosTitleAndCloseTests: XCTestCase {
         // The scrim beside a dialog's card is as dark, but no mark's shape.
         let region = CGRect(x: 296, y: max(0, y - 30), width: 73, height: 60)
         return drawn.shapes(in: region) { r, g, b in r < 160 && g < 160 && b < 245 }
-            .first { abs($0.width - $0.height) < 1 && (6...20).contains($0.width) }
+            // Nor is what shows past the card's own round corner, which ends
+            // at the region's.
+            .first { abs($0.width - $0.height) < 1 && (6...20).contains($0.width) && $0.maxX < region.maxX - 1 }
     }
 
     @MainActor func testTheCrossIsOnTheTitlesFirstLine() async throws {
@@ -80,9 +82,10 @@ final class KozmosTitleAndCloseTests: XCTestCase {
         XCTAssertEqual(cross.midY - brand.minY, 22, accuracy: 0.7, "the close does not start with the brand")
     }
 
-    /// The web's `pt-2.5 min-h-9`: the words' first line is 46 from the
-    /// dialog's top, with a close or without, and a description under a title
-    /// of one line starts 68 from it, where the close's target ends.
+    /// As the web's (decision 313): the words' first line has its middle 30
+    /// inside the dialog's line, with a close or without, and a description
+    /// under a title of one line starts 52 inside it, where the close's
+    /// target ends.
     @MainActor func testADialogsTitleStandsAsTheWebs() async throws {
         for closes in [true, false] {
             let view = KozmosDialog(isPresented: .constant(true), title: "Save this place?", description: "You can find it later.",
@@ -93,9 +96,8 @@ final class KozmosTitleAndCloseTests: XCTestCase {
             let drawn = try await RenderedPixels.render(view.background(Color.white).ignoresSafeArea().environment(\.colorScheme, .light), size: Self.size)
             // The card's own white, past its title's end.
             let card = try XCTUnwrap(drawn.boundingBox(in: CGRect(x: 230, y: 0, width: 4, height: Self.size.height)) { r, g, b in r > 253 && g > 253 && b > 253 })
-            // 1 of edge over the white.
-            XCTAssertEqual(middle(title) - (card.minY - 1), 46, accuracy: 0.7, closes ? "with its close" : "with no close")
-            XCTAssertEqual(middle(description) - (card.minY - 1), 68 + 22.75 / 2, accuracy: 0.7, closes ? "with its close" : "with no close")
+            XCTAssertEqual(middle(title) - (card.minY), 30, accuracy: 0.7, closes ? "with its close" : "with no close")
+            XCTAssertEqual(middle(description) - (card.minY), 52 + 22.75 / 2, accuracy: 0.7, closes ? "with its close" : "with no close")
         }
     }
 

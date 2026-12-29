@@ -276,6 +276,8 @@ public struct KozmosPOIDetailPanel: View {
         // sections and gallery draw their muted text for it (decision 48).
         .environment(\.kozmosSurfaceStyle, textSurface)
         .foregroundColor(KozmosInk.default)
+        // Inside the card's own line; in a sheet it draws none.
+        .padding(isCard ? KozmosCorner.edge : 0)
         // In a sheet the panel paints no surface of its own: it sits on the
         // sheet's, as the browse panel does, with no border and no card.
         .background(presentation == .sheet ? Color.clear : KozmosColors.primitivesColorsBackground0)
@@ -356,8 +358,12 @@ public struct KozmosPOIDetailPanel: View {
         presentation == .sheet ? KozmosColors.primitivesColorsBackground0 : KozmosColors.primitivesColorsBackground100
     }
 
+    /// Whether the panel draws a card of its own: its buttons are then in that
+    /// card's corner (decision 313). In a sheet the corner is the sheet's.
+    private var isCard: Bool { presentation != .sheet }
+
     private var panelShape: KozmosPanelShape {
-        KozmosPanelShape(radius: KozmosDimensions.semanticsRadiusControl, roundsBottom: presentation != .sheet)
+        KozmosPanelShape(radius: isCard ? KozmosCorner.card : KozmosDimensions.semanticsRadiusControl, roundsBottom: isCard)
     }
 
     private var header: some View {
@@ -366,9 +372,14 @@ public struct KozmosPOIDetailPanel: View {
             // length: a long name wraps beside them, three lines at most, and
             // never pushes them under it. Under a grabber the row keeps the
             // grabber's clearance only where its buttons need it.
-            POIDetailHeaderRow(spacing: 8, clearance: grabberReach > 0 ? panelClearanceTop : 0, reach: grabberReach) {
+            POIDetailHeaderRow(spacing: isCard ? KozmosCorner.spacing : 8,
+                               clearance: grabberReach > 0 ? panelClearanceTop : 0, reach: grabberReach) {
                 identity
-                quickButtons
+                if isCard, onClose != nil || !quickActions.isEmpty {
+                    quickButtons.kozmosCornerButton(beside: .title)
+                } else {
+                    quickButtons
+                }
             }
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -398,6 +409,7 @@ public struct KozmosPOIDetailPanel: View {
             Text(poi.name).kozmosFont(.title, weight: .semibold)
                 .lineLimit(3)
                 .fixedSize(horizontal: false, vertical: true)
+                .kozmosCornerTitle(.title, level: isCard)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityHeading(titleLevel.accessibilityHeadingLevel)
         }

@@ -9,12 +9,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -32,20 +29,27 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import com.kozmos.components.KozmosLiveStatusText
 import com.kozmos.components.button.KozmosButton
+import com.kozmos.components.directionstep.KozmosDirectionSymbol
 import com.kozmos.components.iconbutton.KozmosIconButton
+import com.kozmos.components.iconbutton.KozmosIconButtonSize
 import com.kozmos.components.iconbutton.KozmosIconButtonVariant
 import com.kozmos.components.iconbutton.LocalKozmosIconButtonGlyphSize
+import com.kozmos.components.iconbutton.LocalKozmosIconButtonShape
+import com.kozmos.components.surface.KozmosCorner
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.KozmosShadowedSurface
 import com.kozmos.contracts.KozmosLiveStatusPresentation
 import com.kozmos.components.surface.KozmosSurfaceDefaults
 import com.kozmos.components.surface.KozmosSurfaceStyle
+import com.kozmos.components.surface.kozmosCornerEnd
+import com.kozmos.components.surface.kozmosCornerTitle
+import com.kozmos.components.surface.kozmosDrawnHeight
+import com.kozmos.components.surface.kozmosInsideEdge
 import com.kozmos.components.surface.kozmosMutedForeground
 import com.kozmos.components.button.KozmosButtonEmotion
 import com.kozmos.components.button.KozmosButtonSize
 import com.kozmos.components.button.KozmosButtonVariant
 import com.kozmos.tokens.KozmosShadowRole
-import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.components.adaptivemapshell.LocalKozmosPanelSurface
 import com.kozmos.tokens.kozmosTextStyle
@@ -66,6 +70,14 @@ enum class KozmosRouteSummaryState {
  * icon button and [startNavigationLabel] is Start's label, as React's
  * `endRouteLabel` and `startNavigationLabel`; both come before
  * [transportModeIcon], so a trailing lambda is still the transport mode.
+ *
+ * For a card with no End, or an [onEndRoute] that may be null, name
+ * `etaText` and `distanceText`: the overload below takes both.
+ *
+ * [transportModeIcon] is drawn at 24, in the theme's colour, with nothing
+ * behind it (decision 315). A `KozmosIcon` is 24 there whatever its size; give
+ * an `Icon` of your own `Modifier.size(24.dp)`, and no tint. Content larger
+ * than 32 is held to 32.
  */
 @Composable
 fun KozmosRouteSummary(
@@ -79,18 +91,69 @@ fun KozmosRouteSummary(
     endRouteLabel: String = "End route",
     startNavigationLabel: String = "Start Navigation",
     transportModeIcon: (@Composable () -> Unit)? = null
+) = KozmosRouteEstimate(etaText, distanceText, onEndRoute, modifier, state, onStartNavigation, surface, endRouteLabel, startNavigationLabel, transportModeIcon)
+
+/**
+ * The estimate layout with no End, or with one only when [onEndRoute] is
+ * passed (decision 314), and then only while the route is active: in the
+ * middle of the card's height, 8 from the top, the foot and the end.
+ * [transportModeIcon] is drawn at 24, as in the layout above.
+ *
+ * Its words are given by name: `KozmosRouteSummary(etaText = "6 min",
+ * distanceText = "320 m")`. Two words with no names are a destination and the
+ * time to it, the navigation layout below, as they were before this overload.
+ * That is why [modifier] is first: with the words first they would be the
+ * closer match here, and those calls would change layout and still compile.
+ */
+@Composable
+fun KozmosRouteSummary(
+    modifier: Modifier = Modifier,
+    etaText: String,
+    distanceText: String,
+    onEndRoute: (() -> Unit)? = null,
+    state: KozmosRouteSummaryState = KozmosRouteSummaryState.Active,
+    onStartNavigation: (() -> Unit)? = null,
+    surface: KozmosSurfaceStyle = KozmosSurfaceStyle.Solid,
+    endRouteLabel: String = "End route",
+    startNavigationLabel: String = "Start Navigation",
+    transportModeIcon: (@Composable () -> Unit)? = null
+) = KozmosRouteEstimate(
+    etaText, distanceText, onEndRoute, modifier, state, onStartNavigation, surface, endRouteLabel, startNavigationLabel, transportModeIcon
+)
+
+@Composable
+private fun KozmosRouteEstimate(
+    etaText: String,
+    distanceText: String,
+    onEndRoute: (() -> Unit)?,
+    modifier: Modifier,
+    state: KozmosRouteSummaryState,
+    onStartNavigation: (() -> Unit)?,
+    surface: KozmosSurfaceStyle,
+    endRouteLabel: String,
+    startNavigationLabel: String,
+    transportModeIcon: (@Composable () -> Unit)?
 ) {
+    val ends = state == KozmosRouteSummaryState.Active && onEndRoute != null
     KozmosShadowedSurface(
         style = surface,
         modifier = modifier,
-        shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusPanel),
+        shape = RoundedCornerShape(KozmosCorner.Radius),
         tonalElevation = 6.dp,
         shadow = KozmosShadowRole.Overlay
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(KozmosDimensions.primitivesLayoutSpacing200),
+                .kozmosInsideEdge()
+                .then(
+                    // One row as tall as End: its corner runs along the card's,
+                    // and the symbol starts where the words would.
+                    if (ends) Modifier.padding(
+                        start = if (transportModeIcon != null) KozmosCorner.RowMark else KozmosCorner.Pad,
+                        top = KozmosCorner.Gap, end = KozmosCorner.Gap, bottom = KozmosCorner.Gap
+                    ) else Modifier.padding(KozmosCorner.Pad)
+                ),
             verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing200)
         ) {
             Row(
@@ -98,16 +161,7 @@ fun KozmosRouteSummary(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 if (transportModeIcon != null) {
-                    Surface(
-                        modifier = Modifier.size(40.dp),
-                        shape = CircleShape,
-                        // A quiet tint, not a fill: theme/600's, as React's bg-primary/10 is (decision 59).
-                        color = KozmosThemeTokens.primitivesColorsTheme600.copy(alpha = 0.12f)
-                    ) {
-                        androidx.compose.foundation.layout.Box(contentAlignment = Alignment.Center) {
-                            transportModeIcon()
-                        }
-                    }
+                    KozmosDirectionSymbol(transportModeIcon)
                     Spacer(modifier = Modifier.size(KozmosDimensions.primitivesLayoutSpacing150))
                 }
 
@@ -126,24 +180,25 @@ fun KozmosRouteSummary(
                     )
                 }
 
-                if (state == KozmosRouteSummaryState.Active) {
-                    // The filled destructive icon button React
-                    // (`variant="destructive" size="icon"`) and SwiftUI
-                    // (`KozmosIconButton(variant: .destructive)`) draw: the
-                    // danger Button's fill, 44 across, under its foreground
-                    // (the status-colour audit of 13 Dec, item 7). It was a
-                    // bare X in danger 600. The row still reserves a 48dp
-                    // target round it, Material's minimum interactive size,
-                    // as every Kozmos Button's (D7). Its mark is Pointr's
-                    // x-close at 20, as the web's `w-5 h-5` and SwiftUI's
-                    // closeMarkSize (decision 253).
-                    CompositionLocalProvider(LocalKozmosIconButtonGlyphSize provides 20.dp) {
+                if (ends && onEndRoute != null) {
+                    Spacer(modifier = Modifier.size(KozmosCorner.Before))
+                    // The filled destructive icon button React and SwiftUI
+                    // draw: the danger Button's fill under its foreground
+                    // (the status-colour audit of 13 Dec, item 7). It is as
+                    // tall as the two lines beside it, 48, so its target is
+                    // what is drawn, and its corner is a button's, which runs
+                    // along the card's (decision 314). Its mark is Pointr's
+                    // x-close at 20, as the web's (decision 253).
+                    CompositionLocalProvider(
+                        LocalKozmosIconButtonGlyphSize provides 20.dp,
+                        LocalKozmosIconButtonShape provides RoundedCornerShape(KozmosCorner.ButtonRadius)
+                    ) {
                         KozmosIconButton(
                             icon = KozmosPointrIcons.XClose,
                             onClick = onEndRoute,
                             contentDescription = endRouteLabel,
-                            modifier = Modifier.minimumInteractiveComponentSize(),
-                            variant = KozmosIconButtonVariant.Destructive
+                            variant = KozmosIconButtonVariant.Destructive,
+                            size = KozmosIconButtonSize.Lg
                         )
                     }
                 }
@@ -152,7 +207,7 @@ fun KozmosRouteSummary(
             if (state == KozmosRouteSummaryState.Preview && onStartNavigation != null) {
                 KozmosButton(
                     onClick = onStartNavigation,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().kozmosDrawnHeight()
                 ) {
                     Icon(KozmosPointrIcons.NavigationPointer01, contentDescription = null, modifier = Modifier.size(20.dp))
                     Text(startNavigationLabel, style = kozmosTextStyle(16.sp, weight = FontWeight.SemiBold))
@@ -226,23 +281,27 @@ fun KozmosRouteSummary(
 ) {
     val placed = presentation
         ?: if (LocalKozmosPanelSurface.current == null) KozmosRoutePresentation.Standalone else KozmosRoutePresentation.Hosted
+    // On its own the summary is the card, and End is in its corner, level with
+    // the name (decision 313). Hosted, the corner is the host's.
+    val alone = placed == KozmosRoutePresentation.Standalone
+    val corner = alone && onEndRoute != null
     KozmosRoutePanelSurface(placed, surface, modifier) {
         Column(
             modifier = Modifier
                 .fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing150)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Row(verticalAlignment = if (corner) Alignment.Top else Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 if (!destinationImage.isNullOrEmpty()) {
                     KozmosDestinationImage(destinationImage)
                     Spacer(Modifier.size(KozmosDimensions.primitivesLayoutSpacing150))
                 }
                 val status = destinationStatus?.takeIf { it.text != null }
                 if (locationText.isNullOrEmpty() && status == null) {
-                    RouteSummaryTitle(destination, Modifier.weight(1f))
+                    RouteSummaryTitle(destination, corner, Modifier.weight(1f))
                 } else {
                     Column(Modifier.weight(1f)) {
-                        RouteSummaryTitle(destination)
+                        RouteSummaryTitle(destination, corner)
                         if (status != null) KozmosLiveStatusText(
                             status = status,
                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
@@ -254,9 +313,10 @@ fun KozmosRouteSummary(
                     }
                 }
                 if (onEndRoute != null) {
-                    Spacer(modifier = Modifier.size(KozmosDimensions.primitivesLayoutSpacing150))
+                    Spacer(modifier = Modifier.size(KozmosCorner.Before))
                     KozmosButton(
                         onClick = onEndRoute,
+                        modifier = if (corner) Modifier.kozmosCornerEnd() else Modifier,
                         variant = KozmosButtonVariant.Outline,
                         emotion = KozmosButtonEmotion.Danger,
                         size = KozmosButtonSize.Sm
@@ -287,19 +347,23 @@ fun KozmosRouteSummary(
                 }
             }
             progress?.invoke()
-            if (actions != null) KozmosEqualColumns(KozmosDimensions.primitivesLayoutSpacing100, Modifier.fillMaxWidth(), actions)
+            if (actions != null) KozmosEqualColumns(KozmosDimensions.primitivesLayoutSpacing100,
+                Modifier.fillMaxWidth().then(if (alone) Modifier.kozmosDrawnHeight() else Modifier),
+                actions
+            )
         }
     }
 }
 
 @Composable
-private fun RouteSummaryTitle(destination: String, modifier: Modifier = Modifier) {
+private fun RouteSummaryTitle(destination: String, corner: Boolean, modifier: Modifier = Modifier) {
+    // 20 on React's 25, closer than a title's 28.
+    val style = kozmosTextStyle(20.sp, line = 25.sp, weight = FontWeight.SemiBold)
     Text(
         text = destination,
-        // 20 on React's 25, closer than a title's 28.
-        style = kozmosTextStyle(20.sp, line = 25.sp, weight = FontWeight.SemiBold),
+        style = style,
         color = KozmosInk.Default,
-        modifier = modifier.semantics { heading() }
+        modifier = modifier.then(if (corner) Modifier.kozmosCornerTitle(style) else Modifier).semantics { heading() }
     )
 }
 

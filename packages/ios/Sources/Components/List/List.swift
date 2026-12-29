@@ -45,6 +45,8 @@ public struct KozmosListItem: View {
     /// Whether the leading status is running: its title is semibold then
     /// (decision 244). The status says so through a preference.
     @State private var leadingRunning = false
+    /// One line of the title, at the reader's text size.
+    @ScaledMetric(wrappedValue: KozmosTextStep.small.line, relativeTo: KozmosTextStep.small.curve) private var titleLine: CGFloat
 
     /// - Parameters:
     ///   - text: The row's text, or its title once it has slots.
@@ -120,21 +122,18 @@ public struct KozmosListItem: View {
 
     private var slotted: some View {
         HStack(spacing: KozmosDimensions.primitivesLayoutSpacing150) {
-            HStack(alignment: .top, spacing: KozmosDimensions.primitivesLayoutSpacing150) {
-                if let leadingView {
-                    // Centred on the title's 20 line.
+            if let leadingView {
+                KozmosListItemMarkLayout(spacing: KozmosDimensions.primitivesLayoutSpacing150) {
                     leadingView
-                        .frame(minHeight: 20)
                         .onPreferenceChange(KozmosListItemStatusRunningKey.self) { running in
                             leadingRunning = running
                         }
+                    words.frame(maxWidth: .infinity, alignment: .leading)
                 }
-                words
-                    // As tall as the mark, and centred on it, where the mark
-                    // is the taller of the two.
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            } else {
+                words.frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .fixedSize(horizontal: false, vertical: true)
             if let trailingView { trailingView }
         }
         .background(tint)
@@ -148,6 +147,8 @@ public struct KozmosListItem: View {
                     .kozmosFont(.small, weight: titleWeight)
                     .foregroundColor(titleMuted ? KozmosColors.primitivesColorsForeground400 : KozmosInk.default)
                     .fixedSize(horizontal: false, vertical: true)
+                    // Where the mark at the row's start stands.
+                    .alignmentGuide(.kozmosTitleLine) { _ in titleLine / 2 }
                 if let titleAddonView { titleAddonView }
             }
             if let descriptionText {
@@ -166,6 +167,46 @@ public struct KozmosListItem: View {
                     .foregroundColor(KozmosColors.primitivesColorsForeground400)
             }
         }
+    }
+}
+
+private extension VerticalAlignment {
+    private enum KozmosTitleLine: AlignmentID {
+        static func defaultValue(in context: ViewDimensions) -> CGFloat { context[VerticalAlignment.center] }
+    }
+
+    /// The middle of a row's title's first line, wherever what stands beside
+    /// the title puts it: a tag's 24 or a button's 44 makes that line taller.
+    static let kozmosTitleLine = VerticalAlignment(KozmosTitleLine.self)
+}
+
+/// A row's mark and its words: the mark centred on the title's first line, and
+/// where it is taller than that allows, both from the row's top, words shorter
+/// than the mark centred on it.
+private struct KozmosListItemMarkLayout: Layout {
+    let spacing: CGFloat
+
+    private struct Row { var mark: CGSize, words: CGSize, markTop: CGFloat, wordsTop: CGFloat }
+
+    private func row(_ width: CGFloat?, _ subviews: Subviews) -> Row {
+        let mark = subviews[0].sizeThatFits(.unspecified)
+        let words = subviews[1].dimensions(in: ProposedViewSize(width: width.map { max(0, $0 - mark.width - spacing) }, height: nil))
+        return Row(mark: mark, words: CGSize(width: words.width, height: words.height),
+                   markTop: max(0, words[.kozmosTitleLine] - mark.height / 2),
+                   wordsTop: max(0, (mark.height - words.height) / 2))
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let row = row(proposal.width, subviews)
+        return CGSize(width: row.mark.width + spacing + row.words.width,
+                      height: max(row.markTop + row.mark.height, row.wordsTop + row.words.height))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let row = row(bounds.width, subviews)
+        subviews[0].place(at: CGPoint(x: bounds.minX, y: bounds.minY + row.markTop), proposal: ProposedViewSize(row.mark))
+        subviews[1].place(at: CGPoint(x: bounds.minX + row.mark.width + spacing, y: bounds.minY + row.wordsTop),
+                          proposal: ProposedViewSize(width: max(0, bounds.width - row.mark.width - spacing), height: row.words.height))
     }
 }
 

@@ -33,8 +33,8 @@ import org.junit.Test
  * surface. The navigation summary there takes its hosted presentation by
  * itself, with no surface, radius, shadow or outer padding of its own;
  * standing alone it draws its card; a presentation the caller names wins.
- * Read by where the destination's heading sits: 16dp in on the card, at the
- * edge hosted.
+ * Read by where the destination's heading sits: 17dp in on the card, its line
+ * and 16, at the edge hosted.
  */
 class KozmosRouteSummaryPresentationTest {
     @get:Rule val paparazzi = semanticsPaparazzi()
@@ -71,11 +71,11 @@ class KozmosRouteSummaryPresentationTest {
     }
 
     @Test fun standingAloneTheSummaryDrawsItsCard() {
-        assertEquals(16f, inset(null, null), 0.5f)
+        assertEquals(17f, inset(null, null), 0.5f)
     }
 
     @Test fun aNamedPresentationWins() {
-        assertEquals(16f, inset(KozmosSurfaceStyle.Solid, KozmosRoutePresentation.Standalone), 0.5f)
+        assertEquals(17f, inset(KozmosSurfaceStyle.Solid, KozmosRoutePresentation.Standalone), 0.5f)
         assertEquals(0f, inset(null, KozmosRoutePresentation.Hosted), 0.5f)
     }
 

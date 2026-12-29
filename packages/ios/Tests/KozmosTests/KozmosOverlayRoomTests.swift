@@ -79,9 +79,9 @@ final class KozmosOverlayRoomTests: XCTestCase {
             let box = try XCTUnwrap(drawn.boundingBox(in: whole, where: block), "\(side): no block")
             let words = try XCTUnwrap(drawn.boundingBox(in: surface.insetBy(dx: 8, dy: side == .top ? 80 : 8), where: words), "\(side): no title")
             XCTAssertEqual(box.height, 40, accuracy: 0.7, "\(side): cut")
-            XCTAssertEqual(surface.maxY - box.maxY, side == .top ? 24 : 24 + window.safeAreaInsets.bottom, accuracy: 1.5, "\(side): its foot")
-            // 24, and the room above a capital in the title's 44 row.
-            XCTAssertEqual(words.minY - surface.minY, (side == .top ? window.safeAreaInsets.top : 0) + 30, accuracy: 6, "\(side): its head")
+            XCTAssertEqual(surface.maxY - box.maxY, side == .top ? 16 : 16 + window.safeAreaInsets.bottom, accuracy: 1.5, "\(side): its foot")
+            // 16, and the room above a capital in the title's line.
+            XCTAssertEqual(words.minY - surface.minY, (side == .top ? window.safeAreaInsets.top : 0) + 23, accuracy: 3, "\(side): its head")
         }
     }
 

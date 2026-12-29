@@ -33,6 +33,15 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     little less than Kozmos's parts do. `KozmosText` hyphenates and grows as the parts do.
   - A frame of a fixed height round a Kozmos part, and a snapshot of a screen, may need a new number.
 
+- **A direction symbol has no circle behind it (decision 315).** `KozmosRouteSummary`'s estimate and `KozmosDirectionStep`
+  drew a tinted circle of 40 behind it; the symbol now stands on the card, 24 in the middle of a box of 32, in the theme's
+  colour, 12 before the words.
+  - `transportModeIcon` is drawn at 24: pass `KozmosIcon("bus", size: .lg)`. A `KozmosIcon` of another size, passed by itself, is
+    drawn at 24 all the same, and one with no colour of its own in the theme's, where it was black. A view of your own,
+    and an icon with a modifier or a condition round it, is centred at the size it has, and no longer cut to a circle:
+    give it 24. One that fills its room fills 24, where it filled 40.
+  - A step is 12 inside its edge, as the web's, where it was 16: 66 tall, with a distance or without, where it was 74 and 72. The estimate's height is the same.
+
 - **Words that were cut at the accessibility text sizes wrap.** A list's options, a select's value, a navigation item, the
   bottom bar's labels, a client app banner's description and a place card's lines were held to one line, or two, at every
   text size, and ended in an ellipsis. `KozmosDateRangePicker`'s two dates stand one over the other there.
@@ -42,10 +51,38 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   accessibility text sizes the action is under the words, where beside them it was broken in two.
 - **`KozmosRouteOptionCard`'s name is at its top and its time and distance at its foot,** as the web's; the two stood
   together in the middle.
+- **A button in a card's corner follows the corner (decision 313).** It is 8 inside the card's edge from the top and from
+  the side, a card with one has the panel's corner, 24, its contents are 16 inside its edge, and its title is level with
+  the button, all as on the web. No API changes; a card is a few points shorter or taller, and its contents move:
+
+  | part                                        | corner was | button was, top and side | contents were |
+  | ------------------------------------------- | ---------- | ------------------------ | ------------- |
+  | `KozmosPOIDetailPanel`, `.inline`, `.panel` | 16         | 15, 15                   | 15 in         |
+  | `KozmosRouteSetupPanel`, `.standalone`      | 24         | 15, 15, a circle         | 15 in         |
+  | `KozmosWayfindingCard`                      | 20         | 15, 15                   | 15 in         |
+  | `KozmosRouteSummary`, with a destination    | 24         | 17, 15                   | 15 in         |
+  | `KozmosSaveLocationCard`                    | 24         | 25, 23                   | 23 in         |
+  | `KozmosDialog`                              | 20         | 23, 23                   | 23 in         |
+  | `KozmosDrawer`                              | 20         | 13, 23                   | 23 in         |
+  | `KozmosTourStep`                            | 16         | 1, 1                     | 15 in         |
+
+  A route setup's close is a rounded square there, and so is the ground of a dialog's close over a picture. Content of your
+  own in a dialog or a drawer has 14 more points across. Hosted in the map shell's sheet, every part is as it was.
+
+- **`KozmosRouteSummary`'s estimate draws End only when it is asked to (decision 314).** `onEndRoute` is optional, and with
+  none there is no End. With one, End is a rounded square of 48 in the middle of the card's height, 8 from the top, the
+  foot and the side, and the card is 66 tall, where it was 82. Calls that pass `onEndRoute` compile and draw End as they did.
+  One thing to look for: a trailing closure with nothing in it, `KozmosRouteSummary(etaText:distanceText:) {}`, is now an
+  empty icon slot and draws no End. One that does something is still End's.
 - **A close stands on its title's first line.** `KozmosDialog`'s and `KozmosDrawer`'s cross was 10 below it and
-  `KozmosMapInfoPanel`'s 8; they, and `KozmosTourStep`'s, are level with it at every text size. A dialog's title is 10
-  lower, with a close or without, as the web's. A drawer whose header is a title alone is 20 shorter, and at the largest
-  text sizes a side drawer's title and description are whole, where they were cut over an empty panel.
+  `KozmosMapInfoPanel`'s 8; they, and `KozmosTourStep`'s, are level with it at every text size. At the largest text sizes a
+  side drawer's title and description are whole, where they were cut over an empty panel.
+- **`KozmosListItem`'s leading mark is level with its title** beside a tag, a button or anything taller than the title in
+  `.titleAddon`; it was 2 above it beside a tag and 12 beside a button.
+- **`KozmosChip` with an empty icon slot keeps no room for an icon.** `KozmosChip(text: "Cafes") {}` gives its closure to
+  `icon:`, not to `action:`, and its words stood off the middle.
+- **`KozmosTourStep`'s four actions fit on one line on a phone.** 8 is the least between Don't show again and Back, as on
+  the web, where it was 16.
 - **A card's shadow is the card's alone, and as soft as React's (GAP-544).** `kozmosElevation(_:)` cast one from each thing
   drawn, so words, fields and buttons smudged the card under them in every part that lifts itself; it now falls from the
   view's outline, as a CSS box-shadow does. And the raised, floating and overlay roles spread twice as far as the
