@@ -48,53 +48,85 @@ const ps = (...children) =>
     `   20     1   0:09.00 launchd_sim /Devices/${OTHER}/data/var/run/launchd_bootstrap.plist`,
     "   21    20  90:00.00 /usr/libexec/searchd",
     "   30     1 700:00.00 /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild",
-    ...children.map(([pid, time]) => `${pid} 10 ${time} /usr/libexec/dasd -x`),
+    ...children.map(
+      ([pid, time, name = "dasd"]) =>
+        `${pid} 10 ${time} /Volumes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/usr/libexec/${name} -x /a/b`,
+    ),
   ].join("\n");
 
 test("a simulator's CPU is its own processes', not another's or the machine's", () => {
   assert.deepEqual(
     simulatorCpu(
-      ps([11, "0:01.50"], [12, "61:02.25"], [13, "1:00:01.00"]),
+      ps([11, "0:01.50"], [12, "61:02.25", "apsd"], [13, "1:00:01.00"]),
       UDID,
     ),
     new Map([
-      ["11", 1.5],
-      ["12", 3662.25],
-      ["13", 3601],
+      ["11", { seconds: 1.5, name: "dasd" }],
+      ["12", { seconds: 3662.25, name: "apsd" }],
+      ["13", { seconds: 3601, name: "dasd" }],
     ]),
   );
   assert.equal(simulatorCpu(ps(), "not-running"), null);
 });
 
-/** Settle on a clock of its own, the simulator using `cores` in turn. */
-function settle(cores) {
-  let [clock, used, turn] = [0, 5, -1];
+/** Settle on a clock of its own: `cores` in turn, and `push` for its retries. */
+function settle(cores, push = [0]) {
+  let [clock, turn] = [0, -1];
+  const used = [5, 5, 5];
+  const at = (list) => list[turn] ?? list.at(-1);
   const said = [];
-  const quiet = settleSimulator({
+  const settled = settleSimulator({
     udid: UDID,
     read: () => {
-      if (turn >= 0) used += 10 * (cores[turn] ?? cores.at(-1));
+      if (turn >= 0) {
+        used[0] += 10 * at(cores);
+        used[1] += 4 * at(push);
+        used[2] += 6 * at(push);
+      }
       turn += 1;
-      return ps([11, `0:${used.toFixed(2)}`]);
+      return ps(
+        ...["dasd", "apsd", "diagnosticd"].map((name, index) => [
+          11 + index,
+          `0:${used[index].toFixed(3)}`,
+          name,
+        ]),
+      );
     },
     now: () => clock,
     sleep: (seconds) => (clock += seconds),
     log: (line) => said.push(line),
   });
-  return { quiet, clock, said: said.join("\n") };
+  return { settled, clock, said: said.join("\n") };
 }
 
-test("the touch tests wait until the simulator has been quiet for half a minute", () => {
-  assert.equal(settle([0.05]).clock, 30);
+test("the touch tests wait until the simulator has been settled for a minute", () => {
+  assert.equal(settle([0.05]).clock, 60);
   // A pause in the work is not its end.
-  const paused = settle([2, 1.5, 0.1, 0.1, 0.9, 0.1, 0.2, 0.1]);
-  assert.deepEqual([paused.quiet, paused.clock], [true, 80]);
-  assert.match(paused.said, /^Simulator quiet after 80 s; .*2\.00 1\.50 0\.10/);
+  const paused = settle([2, 1.5, 0.1, 0.1, 0.1, 0.1, 0.1, 0.9, 0.3]);
+  assert.deepEqual([paused.settled, paused.clock], [true, 140]);
+  assert.match(
+    paused.said,
+    /^Simulator settled after 140 s; .*: 2\.00 1\.50 0\.10.*; and its push retries: 0\.00 /,
+  );
 });
 
-test("a simulator that never goes quiet is said to be busy, and the wait ends", () => {
+// The last minute of the two waits of run 52547882949, on GitHub's machines on
+// 29 Dec 2026: the push retries took up to 0.92 of a core, the rest a quarter.
+test("push retries that never end do not hold the touch tests up", () => {
+  for (const push of [0.3, 0.92]) {
+    const { settled, clock, said } = settle([1.2, 0.8, 0.25], [push]);
+    assert.deepEqual([settled, clock], [true, 80]);
+    assert.match(said, new RegExp(`push retries: ${push.toFixed(2)} `));
+  }
+  assert.match(
+    settle([0.25], [0.92]).said,
+    /last minute: diagnosticd 0\.55, apsd 0\.37, dasd 0\.25$/,
+  );
+});
+
+test("a simulator that never settles is said to be busy, and the wait ends", () => {
   const busy = settle([1]);
-  assert.deepEqual([busy.quiet, busy.clock], [false, 480]);
+  assert.deepEqual([busy.settled, busy.clock], [false, 480]);
   assert.match(busy.said, /^::warning::Simulator still busy after 480 s/);
   assert.throws(
     () => settleSimulator({ udid: "not-running", read: () => ps() }),
