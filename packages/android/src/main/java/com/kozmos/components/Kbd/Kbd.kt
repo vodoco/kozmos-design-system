@@ -23,6 +23,7 @@ import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosTypography
+import com.kozmos.tokens.onItsLine
 
 /**
  * One key drawn as a key cap and read by its name (GAP-156): "Esc" is drawn
@@ -49,7 +50,7 @@ fun KozmosKbd(
  * Drawn as React's `<Kbd>` is: a cap 20 tall and at least 20 wide, 4 either
  * side of its glyph, the marker radius, a 1dp border in the border colour on
  * the muted fill, its glyph 12/16 medium in the foreground colour. Caps sit 4
- * apart with the "+" in the muted foreground.
+ * apart with the "+" in the muted foreground, regular.
  *
  * @param label What TalkBack reads instead of the keys' spoken names.
  */
@@ -66,7 +67,7 @@ fun KozmosKbd(
         fontSize = 12.sp,
         lineHeight = 16.sp,
         fontWeight = FontWeight.Medium
-    )
+    ).onItsLine()
     val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusMarker)
     Row(
         // One node, read by the keys' names; the glyphs are not read.
@@ -76,7 +77,8 @@ fun KozmosKbd(
     ) {
         keys.forEachIndexed { index, key ->
             if (index > 0) {
-                Text(text = "+", style = style, color = KozmosThemeTokens.primitivesColorsForeground400)
+                // React's plus is a plain word between the keys, not a key.
+                Text(text = "+", style = style, fontWeight = FontWeight.Normal, color = KozmosThemeTokens.primitivesColorsForeground400)
             }
             Box(
                 // React's h-5 min-w-5: 20 tall, at least 20 wide. No token is 20.

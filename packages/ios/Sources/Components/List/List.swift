@@ -102,8 +102,17 @@ public struct KozmosListItem: View {
         if isSlotted {
             slotted
         } else {
-            Text(text)
+            Text(text).kozmosFont(.small)
         }
+    }
+
+    /// A title over or beside a slot is medium, or semibold while it runs;
+    /// a row that is its text alone is regular, tinted or not.
+    private var titleWeight: Font.Weight {
+        if leadingRunning { return .semibold }
+        let alone = descriptionText == nil && metaText == nil && leadingView == nil && titleAddonView == nil
+            && metaView == nil && trailingView == nil
+        return alone ? .regular : .medium
     }
 
     /// React's tint: theme 0, CardHeader's subtle strip.
@@ -136,24 +145,24 @@ public struct KozmosListItem: View {
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing25) {
             HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
                 Text(text)
-                    .font(KozmosTypography.subheadline.weight(leadingRunning ? .semibold : .medium))
+                    .kozmosFont(.small, weight: titleWeight)
                     .foregroundColor(titleMuted ? KozmosColors.primitivesColorsForeground400 : KozmosInk.default)
                     .fixedSize(horizontal: false, vertical: true)
                 if let titleAddonView { titleAddonView }
             }
             if let descriptionText {
                 Text(descriptionText)
-                    .font(KozmosTypography.subheadline)
+                    .kozmosFont(.small)
                     .foregroundColor(KozmosColors.primitivesColorsForeground400)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let metaView {
                 metaView
-                    .font(KozmosTypography.caption)
+                    .kozmosFont(.caption, lineBox: false)
                     .foregroundColor(KozmosColors.primitivesColorsForeground400)
             } else if let metaText {
                 Text(metaText)
-                    .font(KozmosTypography.caption)
+                    .kozmosFont(.caption)
                     .foregroundColor(KozmosColors.primitivesColorsForeground400)
             }
         }

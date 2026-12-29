@@ -87,13 +87,12 @@ public struct KozmosDirectionStep: View {
             
             VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing25) {
                 KozmosInstructionText(parts: instructionParts)
-                    .font(KozmosTypography.body)
-                    .fontWeight(.medium)
+                    .kozmosFont(.body, weight: .medium)
                 
                 let metrics = [distance, duration].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " • ")
                 if !metrics.isEmpty {
                     Text(metrics)
-                        .font(KozmosTypography.caption)
+                        .kozmosFont(.caption)
                         .foregroundColor(KozmosColors.primitivesColorsForeground400)
                 }
             }

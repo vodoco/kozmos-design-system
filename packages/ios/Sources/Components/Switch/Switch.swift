@@ -130,7 +130,7 @@ public struct KozmosSwitch: View {
                 // switch's value (kozmosToggleState), once.
                 if showStateLabel {
                     Text(stateWords)
-                        .font(KozmosTypography.subheadline)
+                        .kozmosFont(.small)
                         .foregroundColor(drawsDisabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsForeground400)
                         .frame(minHeight: 24)
                         .accessibilityHidden(true)

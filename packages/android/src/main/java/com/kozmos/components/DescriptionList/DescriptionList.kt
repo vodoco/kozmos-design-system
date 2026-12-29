@@ -25,6 +25,7 @@ import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.kozmosTextStyle
+import com.kozmos.tokens.onItsLine
 
 /** How a [KozmosDescriptionList]'s items sit (GAP-221). */
 enum class KozmosDescriptionListLayout {
@@ -128,7 +129,7 @@ fun KozmosDescriptionListItem(
                     fontSize = 14.sp,
                     lineHeight = 20.sp,
                     color = KozmosInk.Default
-                )
+                ).onItsLine()
             ) {
                 value()
             }

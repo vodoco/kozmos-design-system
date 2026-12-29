@@ -1,5 +1,6 @@
 package com.kozmos.components.routeoptioncard
 
+import androidx.compose.ui.unit.sp
 import com.kozmos.components.KozmosInertAlpha
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -33,6 +34,8 @@ import com.kozmos.contracts.KozmosRouteOptionPresentation
 import com.kozmos.contracts.KozmosRoutePreference
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.tokens.kozmosTextStyle
+import com.kozmos.tokens.kozmosTightLine
 
 /**
  * A selectable route option.
@@ -92,7 +95,10 @@ fun KozmosRouteOptionCard(
     ) {
         Column(
             modifier = Modifier.padding(KozmosDimensions.primitivesLayoutSpacing150),
-            verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing150)
+            // The name at the top and the time at the foot, as React's
+            // `justify-between`: the card is 96 at least, and what its words
+            // leave stands between them.
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -128,32 +134,36 @@ fun KozmosRouteOptionCard(
                 )
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = option.durationLabel,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = KozmosInk.Default
-                )
+            Column(Modifier.padding(top = KozmosDimensions.primitivesLayoutSpacing150)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.Bottom,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = option.durationLabel,
+                        // As tall as it is large, React's `leading-none`.
+                        style = kozmosTextStyle(20.sp, line = 20.sp, weight = FontWeight.SemiBold),
+                        modifier = Modifier.kozmosTightLine(20.sp),
+                        color = KozmosInk.Default
+                    )
 
-                Text(
-                    text = option.distanceLabel,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = KozmosThemeTokens.primitivesColorsForeground400
-                )
-            }
+                    Text(
+                        text = option.distanceLabel,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = KozmosThemeTokens.primitivesColorsForeground400
+                    )
+                }
 
-            option.warning?.let { warning ->
-                Text(
-                    text = warning,
-                    style = MaterialTheme.typography.bodySmall,
-                    // The alert text role, as React's is (decision 250).
-                    color = KozmosThemeTokens.semanticsEmotionAlertText
-                )
+                option.warning?.let { warning ->
+                    Text(
+                        text = warning,
+                        style = MaterialTheme.typography.bodySmall,
+                        // The alert text role, as React's is (decision 250).
+                        color = KozmosThemeTokens.semanticsEmotionAlertText,
+                        modifier = Modifier.padding(top = KozmosDimensions.primitivesLayoutSpacing100)
+                    )
+                }
             }
         }
     }

@@ -274,10 +274,10 @@ fun KozmosMapControlButton(
         label = "MapControlButtonPadding"
     )
     // One style for both lines, the SDK's "Focus⏎Off": the type scale's 16,
-    // bold, on a line as tall as the type. Compose sets a 16sp line on this
-    // type at about 25dp whatever its line height says, so each line is a box
-    // as tall as the type, in dp at the reader's font scale, and the glyphs
-    // are centred in it — as Figma's 16/16 line and iOS's do.
+    // bold, on a line as tall as the type, as Figma's 16/16 and iOS's. Each
+    // line is a box that tall, in dp at the reader's font scale, with the
+    // glyphs centred in it on their own taller line: a line cut short with an
+    // ellipsis is clipped to its line's height, and 16 would cut a g's tail.
     val lineStyle = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold)
     val lineHeight = with(LocalDensity.current) { lineStyle.fontSize.toDp() }
 

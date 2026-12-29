@@ -63,12 +63,14 @@ public struct KozmosCategoryField<Icon: View>: View {
                 .foregroundColor(tint.accent)
                 .accessibilityHidden(true)
             Text(label)
-                .font(.system(size: 15, weight: .semibold))
+                .kozmosFont(.route, weight: .semibold)
                 .foregroundColor(KozmosInk.default)
-                .lineLimit(1)
+                // One line at the everyday text sizes, as the web's; at the
+                // accessibility sizes it wraps and the field grows with it.
+                .kozmosLines()
             if let count {
                 Text("\(count)")
-                    .font(.system(size: 12, weight: .semibold))
+                    .kozmosFont(.caption, weight: .semibold)
                     .foregroundColor(tint.fill.ink)
                     .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing75)
                     .frame(minWidth: Self.pillHeight, minHeight: Self.pillHeight)
@@ -93,7 +95,7 @@ public struct KozmosCategoryField<Icon: View>: View {
         }
         .padding(.leading, KozmosDimensions.primitivesLayoutSpacing150)
         .padding(.trailing, KozmosDimensions.primitivesLayoutSpacing25)
-        .frame(height: Self.height)
+        .frame(minHeight: Self.height)
         .background(tint.accent.opacity(0.12))
         .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl, style: .continuous))
         .overlay(

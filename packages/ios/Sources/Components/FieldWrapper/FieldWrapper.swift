@@ -43,14 +43,14 @@ public struct KozmosFieldWrapper<Content: View>: View {
                     HStack(alignment: .firstTextBaseline, spacing: 2) {
                         if let label = label {
                             Text(label)
-                                .font(.subheadline.weight(.semibold))
+                                .kozmosFont(.small, weight: .semibold)
                                 .foregroundColor(labelColor)
                         }
                         if required {
                             // Seen, not heard, as React's `aria-hidden` mark:
                             // the control says "Required" itself (GAP-469).
                             Text(verbatim: "*")
-                                .font(.subheadline.weight(.semibold))
+                                .kozmosFont(.small, weight: .semibold)
                                 .foregroundColor(KozmosColors.semanticsEmotionDangerText)
                                 .accessibilityHidden(true)
                         }
@@ -60,7 +60,7 @@ public struct KozmosFieldWrapper<Content: View>: View {
 
                     if let optionalText = optionalDisplayText {
                         Text(optionalText)
-                            .font(KozmosTypography.caption)
+                            .kozmosFont(.captionOnLabel)
                             .foregroundColor(metaColor)
                     }
                 }
@@ -68,7 +68,7 @@ public struct KozmosFieldWrapper<Content: View>: View {
 
             if let description = description, !description.isEmpty {
                 Text(description)
-                    .font(KozmosTypography.subheadline)
+                    .kozmosFont(.small)
                     .foregroundColor(metaColor)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -78,7 +78,7 @@ public struct KozmosFieldWrapper<Content: View>: View {
 
             if let supportingText = supportingText, !supportingText.isEmpty {
                 Text(supportingText)
-                    .font(KozmosTypography.subheadline)
+                    .kozmosFont(.small)
                     .foregroundColor(supportingTextColor)
                     .fixedSize(horizontal: false, vertical: true)
             }

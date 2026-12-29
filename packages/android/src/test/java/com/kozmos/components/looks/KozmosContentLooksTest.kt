@@ -51,7 +51,7 @@ class KozmosContentLooksTest {
 
     private fun PartDrawing.words(text: String): Rect = boxOf(tree.unmerged.first { it.texts == listOf(text) })
 
-    /** An open answer: level with its title and 14 on 20, 16 over the line, and the line under both. */
+    /** An open answer: from its title's edge, 14 on 20, 16 over the line, and the line under both. */
     @Test fun anAnswerIsUnderItsTitleAndOverTheLine() {
         var line = 0
         val drawn = paparazzi.drawPart(frames, zoom = 1f) {
@@ -67,7 +67,7 @@ class KozmosContentLooksTest {
         val answer = drawn.words("By the entrance.")
         assertEquals("the title's start", 0f, title.left, 0.5f)
         assertEquals("the answer's start", title.left, answer.left, 0.5f)
-        assertEquals("the answer's line, its title's 20", title.height, answer.height, 0.1f)
+        assertEquals("the answer's line", 20f, answer.height, 0.6f)
         val lines = checkNotNull(drawn.extent { DrawnPixels.matches(it, line, 3) })
         assertEquals("the line's place", answer.bottom + 16f, lines.top, 1f)
         assertTrue("a second line: $lines", lines.height < 2f)
@@ -115,10 +115,10 @@ class KozmosContentLooksTest {
         assertEquals(KozmosMenuContentType.values().associateWith { if (it in marked) 48f else 12f }, KozmosMenuContentType.values().associateWith { Math.round(start(it)).toFloat() })
     }
 
-    /** A count in the badge is 12 on 16. */
+    /** A count in the badge is 12 on the item's own 20 line, as React's. */
     @Test fun anItemsBadgeIsSmallType() {
         val drawn = paparazzi.drawPart(frames, zoom = 1f) { KozmosNavigationItem(label = "Alerts", content = KozmosNavigationItemContent.Badge, badge = { Text("3") }) }
-        assertEquals("the count's line", 16f, drawn.words("3").height, 0.6f)
+        assertEquals("the count's line", 20f, drawn.words("3").height, 0.6f)
     }
 
     /** The edge that faces the page has its line, expanded as on the rail. */

@@ -215,8 +215,7 @@ public struct KozmosTabsTrigger: View {
                         .accessibilityHidden(true)
                 }
                 Text(title)
-                    .font(KozmosTypography.subheadline)
-                    .fontWeight(.medium)
+                    .kozmosFont(.small, weight: .medium)
                     // One line, as React's `whitespace-nowrap`.
                     .lineLimit(1)
             }

@@ -37,7 +37,7 @@ public struct KozmosUserMessage: View {
     public var body: some View {
         KozmosTurnRowLayout(spacing: 0, atEnd: true) {
             Text(text)
-                .font(KozmosTypography.subheadline)
+                .kozmosFont(.small)
                 .foregroundColor(KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing200)

@@ -99,7 +99,7 @@ public struct KozmosSelect<Trigger: View, Content: View>: View {
             if let shownMessage {
                 // Under the trigger, as React's FieldWrapper says it.
                 Text(shownMessage)
-                    .font(KozmosTypography.subheadline)
+                    .kozmosFont(.small)
                     .foregroundColor(KozmosFieldFrame<EmptyView>.messageColor(status: .error))
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
@@ -264,9 +264,9 @@ public struct KozmosSelectField: View {
     private var field: some View {
         HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
             Text(shownText)
-                .font(KozmosTypography.subheadline)
+                .kozmosFont(.small)
                 .foregroundColor(textColor)
-                .lineLimit(1)
+                .kozmosLines()
                 // A ghost is as wide as its value and chevron; the field
                 // takes the row.
                 .frame(maxWidth: variant == .ghost ? nil : .infinity, alignment: .leading)
@@ -274,7 +274,8 @@ public struct KozmosSelectField: View {
                 .foregroundColor(placeholderColor)
         }
         .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing150)
-        .frame(height: 44)
+        // 44 tall, and taller where the reader's text is.
+        .frame(minHeight: 44)
         .background(fillColor)
         .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
         .overlay(

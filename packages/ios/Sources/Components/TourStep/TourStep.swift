@@ -729,7 +729,9 @@ public struct KozmosTourStep<Content: View>: View {
                 KozmosIconButton(closeMarkSize: 16, variant: .ghost, action: onClose)
                     .accessibilityLabel(closeLabel)
                     .keyboardShortcut(.cancelAction)
-                    .padding(.top, eyebrowLabel == nil ? Self.closeTopBesideTitle : Self.closeTopBesideEyebrow)
+                    // On the first line, the title's or the eyebrow's over
+                    // it: 8 from the card's top, or 2.
+                    .kozmosOnFirstLine(of: eyebrowLabel == nil ? .title : .caption)
                     .padding(.trailing, Self.closeOutset)
                     .accessibilityFocused($focus, equals: .close)
                     .accessibilitySortPriority(2)
@@ -742,10 +744,6 @@ public struct KozmosTourStep<Content: View>: View {
     static var closeOutset: CGFloat { (KozmosDimensions.primitivesLayoutSpacing200 - 2) * -1 }
     /// The words end 8 before Close's 44: 2 + 44 + 8, less the sections' 16.
     static var closeRoom: CGFloat { 2 + 44 + KozmosDimensions.primitivesLayoutSpacing100 - KozmosDimensions.primitivesLayoutSpacing200 }
-    /// Close centred on the title's first 28 line: 8 from the card's top.
-    static var closeTopBesideTitle: CGFloat { (28 - 44) / 2 }
-    /// On the eyebrow's 16 line: 2 from the card's top.
-    static var closeTopBesideEyebrow: CGFloat { (16 - 44) / 2 }
 
     /// The bar fills the row, the position beside it, 12 apart. VoiceOver
     /// reads the bar as the position, "2 of 5", not as a percentage; the
@@ -910,7 +908,7 @@ public enum KozmosTourStepWords {
 private struct KozmosTourStepEyebrow: ViewModifier {
     func body(content: Content) -> some View {
         content
-            .font(KozmosTypography.caption.weight(.semibold))
+            .kozmosFont(.caption, weight: .semibold)
             .foregroundColor(KozmosColors.primitivesColorsTheme600)
             .fixedSize(horizontal: false, vertical: true)
     }

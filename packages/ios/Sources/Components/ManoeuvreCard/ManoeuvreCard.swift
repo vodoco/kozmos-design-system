@@ -78,15 +78,6 @@ public struct KozmosManoeuvreCard<Itinerary: View>: View {
     /// (`isLargeBeforeLayout`), so a phone's card is drawn large from its
     /// first frame and does not grow a frame later.
     @State private var isLarge: Bool
-    /// The large instruction's 24 points at the reader's text size, along
-    /// title 3's curve as the compact instruction grows.
-    @ScaledMetric(relativeTo: .title3) private var largeInstructionSize = KozmosTypography.manoeuvreLargeInstructionSize
-    /// The compact instruction's 20 points at the reader's text size, along
-    /// title 3's curve, as when it was title 3 (GAP-339).
-    @ScaledMetric(relativeTo: .title3) private var compactInstructionSize = KozmosTypography.manoeuvreCompactInstructionSize
-    /// The compact detail's 14 points at the reader's text size, along the
-    /// subheadline's curve, as when it was the subheadline (GAP-339).
-    @ScaledMetric(relativeTo: .subheadline) private var compactDetailSize = KozmosTypography.manoeuvreCompactDetailSize
 
     /// - Parameter instructionLines: The most lines the instruction is drawn
     ///   in before it ends in an ellipsis. Nil, the default, shows the whole
@@ -360,26 +351,22 @@ public struct KozmosManoeuvreCard<Itinerary: View>: View {
     @ViewBuilder private var instructionText: some View {
         if isLarge {
             KozmosInstructionText(parts: instructionParts)
-                .font(.system(size: largeInstructionSize, weight: .medium))
-                .lineSpacing(KozmosTypography.manoeuvreLargeInstructionLineSpacing)
+                .kozmosFont(.instruction, weight: .medium)
         } else {
             KozmosInstructionText(parts: instructionParts)
-                .font(.system(size: compactInstructionSize, weight: .semibold))
-                .lineSpacing(KozmosTypography.manoeuvreCompactInstructionLineSpacing)
+                .kozmosFont(.compactInstruction, weight: .semibold)
         }
     }
 
-    /// The detail in the card's size. Large, the body's 17 on 22; compact,
-    /// 14 on a 20 line, the web's and Compose's (GAP-339), where it was the
-    /// subheadline's 15.
+    /// The detail in the card's size. Large, 17 on a 22 line; compact, 14 on
+    /// a 20 line, the web's and Compose's (GAP-339).
     @ViewBuilder private func detailText(_ detail: String) -> some View {
         if isLarge {
             Text(detail)
-                .font(KozmosTypography.body)
+                .kozmosFont(.manoeuvreDetail)
         } else {
             Text(detail)
-                .font(.system(size: compactDetailSize))
-                .lineSpacing(KozmosTypography.manoeuvreCompactDetailLineSpacing)
+                .kozmosFont(.small)
         }
     }
 

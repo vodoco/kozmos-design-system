@@ -370,7 +370,7 @@ public struct KozmosPOIResultCard: View {
                 POIDetailIcon(systemImage: nil, url: attribute.iconUrl, monochrome: attribute.iconMonochrome, size: .xs)
             }
             Text(attribute.label)
-                .font(KozmosTypography.caption.weight(.medium))
+                .kozmosFont(.caption, weight: .medium)
                 .lineLimit(1)
         }
         .foregroundColor(restricts ? KozmosColors.semanticsEmotionAlertText : KozmosColors.primitivesColorsForeground400)
@@ -486,16 +486,16 @@ public struct KozmosPOIResultCard: View {
                 HStack(alignment: .center, spacing: KozmosDimensions.primitivesLayoutSpacing150) {
                     VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing25) {
                         Text(poi.name)
-                            .font(KozmosTypography.body)
+                            .kozmosFont(.resultName)
                             .foregroundColor(KozmosInk.default)
                             .lineLimit(sdk ? nil : 1)
                             .fixedSize(horizontal: false, vertical: true)
 
                         if let categoryLabel = poi.categoryLabel {
                             Text(categoryLabel)
-                                .font(KozmosTypography.subheadline)
+                                .kozmosFont(.small)
                                 .foregroundColor(KozmosColors.primitivesColorsForeground400)
-                                .lineLimit(1)
+                                .kozmosLines()
                         }
 
                         HStack(spacing: KozmosDimensions.primitivesLayoutSpacing75) {
@@ -508,8 +508,8 @@ public struct KozmosPOIResultCard: View {
                                     .accessibilityHidden(true)
                             }
                             Text(locationText)
-                                .font(KozmosTypography.subheadline)
-                                .lineLimit(1)
+                                .kozmosFont(.small)
+                                .kozmosLines()
                         }
                         .foregroundColor(KozmosColors.primitivesColorsForeground400)
 
@@ -518,9 +518,9 @@ public struct KozmosPOIResultCard: View {
                             // web: two lines at most, since a summary that
                             // grows moves the results below it (GAP-029).
                             Text(summaryText)
-                                .font(KozmosTypography.subheadline)
+                                .kozmosFont(.small)
                                 .foregroundColor(KozmosColors.primitivesColorsForeground400)
-                                .lineLimit(2)
+                                .kozmosLines(2)
                                 .fixedSize(horizontal: false, vertical: true)
                                 .padding(.top, KozmosDimensions.primitivesLayoutSpacing25)
                         }
@@ -535,14 +535,14 @@ public struct KozmosPOIResultCard: View {
 
                         if let availabilityLabel = poi.availabilityLabel {
                             Text(availabilityLabel)
-                                .font(.caption.weight(.semibold))
+                                .kozmosFont(.caption, weight: .semibold)
                                 .foregroundColor(availabilityTone)
                         }
 
                         if let liveStatus, liveStatus.text != nil {
                             // In words with its emotion, as React's, under
                             // the opening hours (decision 241).
-                            KozmosLiveStatusText(status: liveStatus, font: .caption.weight(.semibold))
+                            KozmosLiveStatusText(status: liveStatus, step: .caption)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -552,7 +552,7 @@ public struct KozmosPOIResultCard: View {
 
                         if let travelTimeText {
                             Text(travelTimeText)
-                                .font(KozmosTypography.subheadline)
+                                .kozmosFont(.small)
                                 .foregroundColor(travelTimeColor)
                         }
 
@@ -564,7 +564,7 @@ public struct KozmosPOIResultCard: View {
                             // frame took all 128 for any words (GAP-554).
                             KozmosCappedWidthLayout(cap: KozmosDimensions.primitivesLayoutSpacing1000) {
                                 Text(breakdownText)
-                                    .font(KozmosTypography.caption)
+                                    .kozmosFont(.caption)
                                     .foregroundColor(KozmosColors.primitivesColorsForeground400)
                                     .multilineTextAlignment(.trailing)
                                     .fixedSize(horizontal: false, vertical: true)
@@ -610,7 +610,7 @@ public struct KozmosPOIResultCard: View {
 
             if let languageDisclosure {
                 Text(languageDisclosure)
-                    .font(KozmosTypography.subheadline)
+                    .kozmosFont(.small)
                     .foregroundColor(KozmosColors.primitivesColorsForeground400)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing200)
@@ -642,7 +642,7 @@ public struct KozmosPOIResultCard: View {
                 KozmosSeparator()
 
                 Text(unavailableReason)
-                    .font(KozmosTypography.caption)
+                    .kozmosFont(.caption)
                     .foregroundColor(KozmosColors.primitivesColorsForeground400)
                     .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing200)
                     .padding(.vertical, KozmosDimensions.primitivesLayoutSpacing100)
@@ -712,13 +712,13 @@ public struct KozmosPOIResultCard: View {
         }()
         HStack(spacing: sdk ? 7 : KozmosDimensions.primitivesLayoutSpacing50) {
             if sdk, let numberText, !tab.isNumber {
-                Text(numberText).font(KozmosTypography.caption2).monospacedDigit().fixedSize()
+                Text(numberText).monospacedDigit().kozmosFont(.tab).fixedSize()
             }
             if tab == .featured {
                 KozmosPartMark(part: "Star01", size: 10, growsWith: .caption2, filled: true)
             }
             Text(words)
-                .font(KozmosTypography.caption2)
+                .kozmosFont(.tab)
                 .lineLimit(sdk ? nil : 1)
                 .fixedSize(horizontal: false, vertical: true)
         }

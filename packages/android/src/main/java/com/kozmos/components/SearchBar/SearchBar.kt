@@ -178,7 +178,7 @@ fun KozmosSearchBar(
                 readOnly = readOnly,
                 singleLine = true,
                 // Disabled, the query is foreground/400, as Search's.
-                textStyle = MaterialTheme.typography.bodyLarge.copy(
+                textStyle = MaterialTheme.typography.bodyMedium.copy(
                     color = if (enabled) KozmosInk.Default else KozmosThemeTokens.primitivesColorsForeground400
                 ),
                 cursorBrush = SolidColor(KozmosThemeTokens.primitivesColorsTheme600),
@@ -202,7 +202,7 @@ fun KozmosSearchBar(
                 decorationBox = { inner ->
                     Box(contentAlignment = Alignment.CenterStart) {
                         if (value.isEmpty()) {
-                            Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = KozmosThemeTokens.primitivesColorsForeground400)
+                            Text(placeholder, style = MaterialTheme.typography.bodyMedium, color = KozmosThemeTokens.primitivesColorsForeground400)
                         }
                         inner()
                     }

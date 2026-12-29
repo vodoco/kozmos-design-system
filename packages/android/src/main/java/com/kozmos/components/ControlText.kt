@@ -8,8 +8,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.font.FontWeight
 import com.kozmos.components.fieldwrapper.KozmosFieldLabel
 import com.kozmos.components.fieldwrapper.KozmosFieldState
 import com.kozmos.components.fieldwrapper.KozmosUnseenWords
@@ -17,9 +16,9 @@ import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 
 /**
- * A control's label and, under it, its description (GAP-162): the label in
- * the control's own colour, the description smaller and muted, React's
- * `text-sm text-muted-foreground`. Both are plain texts, so the control's
+ * A control's label and, under it, its description (GAP-162): the label medium
+ * in the control's own colour, the description regular and muted, both 14 on
+ * 20, as React's and Figma's (decision 300). Both are plain texts, so the control's
  * merged node reads the label, then the description. With a description the
  * texts start 2dp down, centring the label's 20sp line on a 24dp control.
  *
@@ -34,11 +33,10 @@ internal fun KozmosControlText(
     label: String?,
     labelColor: Color,
     description: String?,
-    labelStyle: TextStyle = MaterialTheme.typography.bodyMedium,
-    topInset: Dp = KozmosDimensions.primitivesLayoutSpacing25,
     required: Boolean = false,
     requiredLabel: String = KozmosFieldState.REQUIRED_LABEL
 ) {
+    val labelStyle = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium)
     if (label == null && required) KozmosUnseenWords(requiredLabel)
     if (description == null) {
         if (label != null) {
@@ -47,15 +45,16 @@ internal fun KozmosControlText(
         return
     }
     Column(
-        modifier = Modifier.padding(top = topInset),
-        verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing50)
+        // 2 + 20 + 2 + 20: the row stays its 44 target, as React's does.
+        modifier = Modifier.padding(top = KozmosDimensions.primitivesLayoutSpacing25),
+        verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing25)
     ) {
         if (label != null) {
             KozmosFieldLabel(text = label, required = required, color = labelColor, style = labelStyle, markSays = requiredLabel)
         }
         Text(
             text = description,
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodyMedium,
             color = KozmosThemeTokens.primitivesColorsForeground400
         )
     }

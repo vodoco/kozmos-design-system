@@ -526,7 +526,7 @@ struct KozmosCalendarMonth: View {
     private func header(_ title: String) -> some View {
         HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
             Text(title)
-                .font(KozmosTypography.subheadline.weight(.medium))
+                .kozmosFont(.small, weight: .medium)
                 .foregroundColor(KozmosInk.default)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -562,7 +562,7 @@ struct KozmosCalendarMonth: View {
             HStack(spacing: metrics.gap) {
                 ForEach(0..<7, id: \.self) { index in
                     Text(names.weekdays[index])
-                        .font(KozmosTypography.caption)
+                        .kozmosFont(.caption)
                         .foregroundColor(KozmosColors.primitivesColorsForeground400)
                         .lineLimit(1)
                         // No wrap, as React's `nowrap`: a long name runs past its column.
@@ -619,7 +619,7 @@ struct KozmosCalendarDayView: View {
     var body: some View {
         if cell.outside {
             Text(number)
-                .font(KozmosTypography.subheadline)
+                .kozmosFont(.small)
                 .foregroundColor(KozmosColors.primitivesColorsForeground400)
                 .lineLimit(1)
                 .frame(width: metrics.day, height: metrics.day)
@@ -695,7 +695,7 @@ struct KozmosCalendarDayStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         let radius = KozmosDimensions.semanticsRadiusControl
         return configuration.label
-            .font(KozmosTypography.subheadline)
+            .kozmosFont(.small)
             .foregroundColor(ink.color)
             .lineLimit(1)
             .frame(width: size, height: size)

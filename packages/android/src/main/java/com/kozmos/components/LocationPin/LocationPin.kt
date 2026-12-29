@@ -234,11 +234,7 @@ fun KozmosLocationPin(
     val numberLayout = shownNumber?.let {
         measurer.measure(
             text = it.toString(),
-            style = TextStyle(
-                fontSize = with(density) { 14.dp.toSp() },
-                fontWeight = FontWeight.SemiBold,
-                fontFeatureSettings = "tnum"
-            ),
+            style = pinNumberStyle(density),
             maxLines = 1,
             softWrap = false
         )
@@ -650,3 +646,10 @@ private fun AnchorDot(color: Color, top: Dp) {
         ) { drawCircle(color) }
     }
 }
+
+/** A numbered pin's number: 14 semibold in tabular figures, the same 14 at any font scale. */
+internal fun pinNumberStyle(density: Density): TextStyle = TextStyle(
+    fontSize = with(density) { 14.dp.toSp() },
+    fontWeight = FontWeight.SemiBold,
+    fontFeatureSettings = "tnum"
+)

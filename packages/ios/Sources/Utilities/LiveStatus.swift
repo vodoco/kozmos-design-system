@@ -42,16 +42,17 @@ extension KozmosLiveStatusTone {
 /// status with no words draws nothing: the colour is never the only signal.
 struct KozmosLiveStatusText: View {
     let status: KozmosLiveStatusPresentation
-    let font: Font
+    /// Drawn semibold, whichever part shows it.
+    let step: KozmosTextStep
     @Environment(\.kozmosSurfaceStyle) private var surface
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         if let text = status.text {
             if status.tone == .neutral {
-                Text(text).font(font).kozmosMutedText()
+                Text(text).kozmosFont(step, weight: .semibold).kozmosMutedText()
             } else {
-                Text(text).font(font).foregroundColor(status.tone.color(on: surface, in: scheme))
+                Text(text).kozmosFont(step, weight: .semibold).foregroundColor(status.tone.color(on: surface, in: scheme))
             }
         }
     }

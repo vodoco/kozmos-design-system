@@ -262,7 +262,6 @@ public struct KozmosRadioGroupItem<Media: View>: View {
             HStack(alignment: .top, spacing: KozmosDimensions.primitivesLayoutSpacing100) {
                 mark
                 titleAndDescription(alignment: .leading)
-                    .padding(.top, 1)
                 Spacer(minLength: 0)
             }
         }
@@ -302,12 +301,15 @@ public struct KozmosRadioGroupItem<Media: View>: View {
         return VStack(alignment: alignment, spacing: KozmosDimensions.primitivesLayoutSpacing50) {
             if let label = label {
                 Text(label)
-                    .font(KozmosTypography.subheadline.weight(.medium))
+                    .kozmosFont(.small, weight: .medium)
                     .foregroundColor(titleColor)
                     .multilineTextAlignment(textAlignment)
             }
             if let description = description {
-                KozmosControlDescriptionText(description, disabled: disabled, alignment: textAlignment)
+                // Under a tile's short title 12 on 16, as React's; a card's
+                // is a control's own.
+                KozmosControlDescriptionText(description, disabled: disabled, step: variant == .tile ? .caption : .small,
+                                             alignment: textAlignment)
             }
         }
         .fixedSize(horizontal: false, vertical: true)

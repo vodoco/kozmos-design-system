@@ -1,5 +1,6 @@
 package com.kozmos.components.colorpicker
 
+import androidx.compose.ui.text.font.FontWeight
 import com.kozmos.components.KozmosInertAlpha
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -290,7 +291,7 @@ private fun LabeledKozmosSlider(
     Column(verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing50)) {
         Text(
             text = label,
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
             color = KozmosThemeTokens.primitivesColorsForeground400
         )
         KozmosSlider(

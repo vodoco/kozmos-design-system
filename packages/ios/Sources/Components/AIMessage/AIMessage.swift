@@ -108,14 +108,14 @@ public struct KozmosAIMessage<Trailing: View, ActionCard: View>: View {
             }
             if let words {
                 Text(words)
-                    .font(KozmosTypography.subheadline)
+                    .kozmosFont(.small)
                     .foregroundColor(status == .timedOut ? KozmosColors.primitivesColorsForeground400
                                      : KozmosInk.default)
                     .fixedSize(horizontal: false, vertical: true)
             } else if status == .streaming {
                 // A line of the words' height and no width, so the bubble is
                 // as tall as one line of words, as React's line box is.
-                Text(verbatim: "\u{200B}").font(KozmosTypography.subheadline)
+                Text(verbatim: "\u{200B}").kozmosFont(.small)
             }
         }
         .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing200)

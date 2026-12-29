@@ -164,6 +164,7 @@ public struct KozmosSearch: View {
                 .padding(.trailing, -KozmosDimensions.primitivesLayoutSpacing150)
             }
         }
+        .kozmosFont(.small, lineBox: false)
         // The field is 44 tall, the clear's target, with the clear or
         // without, so it does not grow when the first letter is typed.
         .frame(minHeight: Self.clearHitArea - 2 * KozmosDimensions.primitivesLayoutSpacing100)

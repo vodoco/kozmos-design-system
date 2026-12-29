@@ -17,7 +17,7 @@ public struct KozmosWayfindingCard<Content: View>: View {
         VStack(spacing: KozmosDimensions.primitivesLayoutSpacing0) {
             HStack {
                 Text(title)
-                    .font(KozmosTypography.headline)
+                    .kozmosFont(.small, weight: .medium)
                 Spacer()
                 if let onClose = onClose {
                     Button(action: onClose) {
@@ -153,14 +153,14 @@ private struct KozmosWayfindingField: View {
             text: $text,
             prompt: .kozmosHint(placeholder)
         )
-        .font(KozmosTypography.subheadline)
+        .kozmosFont(.small, lineBox: false)
         .foregroundColor(KozmosInk.default)
         .tint(KozmosColors.primitivesColorsTheme600)
         .focused($focused)
         .accessibilityLabel(label)
         .padding(.leading, 12)
         .padding(.trailing, 64)
-        .frame(height: 40)
+        .frame(minHeight: 40)
         .background(
             RoundedRectangle(cornerRadius: radius)
                 .fill(KozmosColors.primitivesColorsBackground50)

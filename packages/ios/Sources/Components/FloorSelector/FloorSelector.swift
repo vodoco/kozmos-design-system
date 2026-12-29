@@ -85,16 +85,6 @@ public struct KozmosFloorSelector: View {
     @ScaledMetric(relativeTo: .subheadline)
     private var levelSize: CGFloat = 44
 
-    /// The result marker, React's 16 with a 10pt count and 4 either side of
-    /// it, scaling with the button it sits in so that it keeps its share of
-    /// the square.
-    @ScaledMetric(relativeTo: .subheadline)
-    private var markerSize: CGFloat = KozmosDimensions.primitivesLayoutSizing200
-    @ScaledMetric(relativeTo: .subheadline)
-    private var markerTextSize: CGFloat = 10
-    @ScaledMetric(relativeTo: .subheadline)
-    private var markerPadding: CGFloat = KozmosDimensions.primitivesLayoutSpacing50
-
     @Environment(\.kozmosMapPopupRegion) private var popupRegion
     @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.isEnabled) private var isEnabled
@@ -343,8 +333,7 @@ public struct KozmosFloorSelector: View {
             select(floor)
         } label: {
             Text(floor.shortLabel)
-                .font(KozmosTypography.subheadline)
-                .bold()
+                .kozmosFont(.small, weight: stepper ? .semibold : .medium, lineBox: false)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .frame(width: side, height: side)
@@ -464,8 +453,7 @@ public struct KozmosFloorSelector: View {
             VStack(spacing: 0) {
                 directionCue("chevron-up", visible: availableAbove)
                 Text(floor.shortLabel)
-                    .font(KozmosTypography.subheadline)
-                    .bold()
+                    .kozmosFont(.marker, weight: .semibold)
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
                 directionCue("chevron-down", visible: availableBelow)
@@ -578,8 +566,7 @@ public struct KozmosFloorSelector: View {
             select(floor)
         } label: {
             Text(floor.shortLabel)
-                .font(KozmosTypography.subheadline)
-                .bold()
+                .kozmosFont(.small, weight: .semibold, lineBox: false)
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
                 .foregroundColor(
@@ -597,7 +584,11 @@ public struct KozmosFloorSelector: View {
                 .overlay(alignment: .topTrailing) {
                     if floor.id == userFloor { userFloorDot }
                 }
-                .overlay(alignment: .bottomTrailing) { resultMarker(for: floor) }
+                // The column's squares do not grow: two text sizes up and no
+                // further, or the count covers the level it is on.
+                .overlay(alignment: .bottomTrailing) {
+                    resultMarker(for: floor).dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                }
                 .contentShape(shape)
         }
         // A closed level is drawn in the muted colours above: the plain style
@@ -687,17 +678,7 @@ public struct KozmosFloorSelector: View {
     @ViewBuilder
     private func resultMarker(for floor: KozmosFloorPresentation, onFill: Bool = false) -> some View {
         if let count = markedResultCount(floor) {
-            let fill = KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle
-            let ink = KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle
-            Text(verbatim: String(count))
-                .font(.system(size: markerTextSize, weight: .semibold))
-                .monospacedDigit()
-                .lineLimit(1)
-                .padding(.horizontal, markerPadding)
-                .frame(minWidth: markerSize, minHeight: markerSize)
-                .background(onFill ? ink : fill, in: Capsule())
-                .foregroundColor(onFill ? fill : ink)
-                .accessibilityHidden(true)
+            KozmosFloorCount(count: count, onFill: onFill)
         }
     }
 
@@ -929,3 +910,29 @@ final class KozmosFloorSwitcherAnchor: ObservableObject {
     @Published var visibleBounds: CGRect = .zero
 }
 #endif
+
+/// A level's result count: React's 16 pill with a 10pt number and 4 either
+/// side of it, all scaling with the button it sits in, so that it keeps its
+/// share of the square.
+private struct KozmosFloorCount: View {
+    let count: Int
+    let onFill: Bool
+    @ScaledMetric(relativeTo: .subheadline)
+    private var size: CGFloat = KozmosDimensions.primitivesLayoutSizing200
+    @ScaledMetric(relativeTo: .subheadline)
+    private var padding: CGFloat = KozmosDimensions.primitivesLayoutSpacing50
+
+    var body: some View {
+        let fill = KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle
+        let ink = KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle
+        Text(verbatim: String(count))
+            .monospacedDigit()
+            .kozmosFont(.floorCount, weight: .semibold, lineBox: false)
+            .lineLimit(1)
+            .padding(.horizontal, padding)
+            .frame(minWidth: size, minHeight: size)
+            .background(onFill ? ink : fill, in: Capsule())
+            .foregroundColor(onFill ? fill : ink)
+            .accessibilityHidden(true)
+    }
+}

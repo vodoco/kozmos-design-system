@@ -117,7 +117,7 @@ public struct KozmosSegmentedControl: View {
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing75) {
             if let shownLabel {
                 Text(shownLabel)
-                    .font(.subheadline.weight(.semibold))
+                    .kozmosFont(.small, weight: .semibold)
                     .foregroundColor(KozmosFieldFrame<EmptyView>.labelColor(status: inError ? .error : .default))
             }
             track(resetFocus: mixed || showsReset)
@@ -133,7 +133,7 @@ public struct KozmosSegmentedControl: View {
             }
             if let shownMessage {
                 Text(shownMessage)
-                    .font(KozmosTypography.subheadline)
+                    .kozmosFont(.small)
                     .foregroundColor(KozmosFieldFrame<EmptyView>.messageColor(status: .error))
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -153,7 +153,9 @@ public struct KozmosSegmentedControl: View {
                     selection = index
                 } label: {
                     Text(item)
-                        .font(.system(size: metrics.fontSize, weight: .medium))
+                        // Larger with the reader's text size as far as its
+                        // segment holds it: a word cut short names nothing.
+                        .kozmosFont(metrics.step, weight: .medium, shrinksToFit: true)
                         .lineLimit(1)
                         .foregroundColor(isSelected(index) ? selectedForeground : idleForeground)
                         .padding(.horizontal, metrics.horizontalPadding)
@@ -199,7 +201,7 @@ public struct KozmosSegmentedControl: View {
                 itemMinWidth: 97,
                 itemHeight: 44,
                 horizontalPadding: 12,
-                fontSize: 12
+                step: .caption
             )
         case .default:
             return Metrics(
@@ -207,7 +209,7 @@ public struct KozmosSegmentedControl: View {
                 itemMinWidth: 117,
                 itemHeight: 44,
                 horizontalPadding: 16,
-                fontSize: 14
+                step: .small
             )
         case .lg:
             return Metrics(
@@ -215,7 +217,7 @@ public struct KozmosSegmentedControl: View {
                 itemMinWidth: 137,
                 itemHeight: 48,
                 horizontalPadding: 20,
-                fontSize: 14
+                step: .small
             )
         }
     }
@@ -239,7 +241,7 @@ public struct KozmosSegmentedControl: View {
         let itemMinWidth: CGFloat
         let itemHeight: CGFloat
         let horizontalPadding: CGFloat
-        let fontSize: CGFloat
+        let step: KozmosTextStep
     }
 }
 

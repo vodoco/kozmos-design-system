@@ -26,7 +26,15 @@ public struct KozmosAvatar: View {
         self.size = size
     }
 
-    private var fallbackFont: Font { size == .sm ? KozmosTypography.caption : KozmosTypography.headline }
+    /// The initials, larger with the reader's text size as far as the circle,
+    /// which does not grow, holds them.
+    private var initials: some View {
+        Text(fallbackText)
+            .kozmosFont(size == .sm ? .caption : .body, lineBox: false, shrinksToFit: true)
+            .foregroundColor(KozmosColors.primitivesColorsBackground0)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(KozmosColors.primitivesColorsBackground500)
+    }
     
     /// The photo fills the circle, cropped where it is not square.
     static func photo(_ image: Image) -> some View {
@@ -39,18 +47,10 @@ public struct KozmosAvatar: View {
                 AsyncImage(url: imageURL) { image in
                     Self.photo(image)
                 } placeholder: {
-                    Text(fallbackText)
-                        .font(fallbackFont)
-                        .foregroundColor(KozmosColors.primitivesColorsBackground0)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(KozmosColors.primitivesColorsBackground500)
+                    initials
                 }
             } else {
-                Text(fallbackText)
-                    .font(fallbackFont)
-                    .foregroundColor(KozmosColors.primitivesColorsBackground0)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(KozmosColors.primitivesColorsBackground500)
+                initials
             }
         }
         .frame(width: size.dimension, height: size.dimension)

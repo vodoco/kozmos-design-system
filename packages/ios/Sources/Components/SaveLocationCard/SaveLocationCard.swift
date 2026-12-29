@@ -45,13 +45,13 @@ public struct KozmosSaveLocationCard: View {
 
                 VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing25) {
                     Text(title)
-                        .font(.headline.weight(.semibold))
+                        .kozmosFont(.body, weight: .semibold)
                         .foregroundColor(KozmosInk.default)
 
                     // Muted, and on glass the foreground colour (decision
                     // 48): the card's surface says which.
                     Text(description)
-                        .font(KozmosTypography.subheadline)
+                        .kozmosFont(.small)
                         .kozmosMutedText()
                 }
 

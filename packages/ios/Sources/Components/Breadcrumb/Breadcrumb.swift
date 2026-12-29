@@ -22,7 +22,7 @@ public struct KozmosBreadcrumb: View {
                     onSelect(index)
                 }) {
                     Text(items[index])
-                        .font(KozmosTypography.subheadline)
+                        .kozmosFont(.small)
                         .foregroundColor(index == items.count - 1 ? KozmosInk.default : KozmosColors.primitivesColorsForeground400)
                 }
                 .kozmosBorderlessButtonStyle()

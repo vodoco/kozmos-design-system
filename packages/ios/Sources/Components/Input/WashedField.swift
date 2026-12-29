@@ -24,11 +24,11 @@ struct KozmosWashedField: View {
                     .frame(minHeight: 80, alignment: .topLeading)
             } else {
                 TextField("", text: $text, prompt: prompt)
-                    .frame(height: 40)
+                    .frame(minHeight: 40)
             }
         }
         .textFieldStyle(.plain)
-        .font(KozmosTypography.subheadline)
+        .kozmosFont(.small, lineBox: false)
         .foregroundColor(KozmosInk.default)
         .tint(KozmosColors.primitivesColorsTheme600)
         .focused($focused)

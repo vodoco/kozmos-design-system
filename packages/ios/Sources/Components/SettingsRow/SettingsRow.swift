@@ -89,7 +89,7 @@ public struct KozmosSettingsRow<Control: View>: View {
             row = row.metaContent {
                 VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing50) {
                     if let shownReason {
-                        Text(shownReason)
+                        Text(shownReason).kozmosFont(.caption)
                     }
                     if showsReset {
                         KozmosMixedReset(label: resetLabel) {

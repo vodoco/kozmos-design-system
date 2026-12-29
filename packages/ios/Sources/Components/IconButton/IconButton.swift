@@ -142,12 +142,15 @@ public struct KozmosIconButton: View {
     /// it, at every size. On a disabled button it is the disabled pair
     /// inverted (decision 197): its pill the disabled foreground and its
     /// digits the disabled fill, 4.80:1 in light and 6.51:1 in dark. It
-    /// takes no tap and VoiceOver skips it.
+    /// takes no tap and VoiceOver skips it. Its number grows with the reader's
+    /// text size two sizes up and no further: the button does not grow, and a
+    /// larger pill covers the icon. VoiceOver has the count as the value.
     @ViewBuilder private var counterMark: some View {
         if let counter {
             KozmosCounter(String(counter), tone: .brand, size: .sm,
                           fill: drawsDisabled ? KozmosInkedFill(fill: KozmosColors.semanticsDisabledForeground,
                                                                 ink: KozmosColors.semanticsDisabledFill) : nil)
+                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                 .fixedSize()
                 // From the top-leading corner: half the button and 2 across,
                 // and down to where its 18 ends on the centre line. Leading

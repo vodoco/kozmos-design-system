@@ -30,9 +30,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
@@ -41,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.tokens.onItsLine
 
 enum class KozmosNavigationItemPlacement {
     Top,
@@ -250,10 +249,10 @@ private fun RowNavigationItemContent(
                     .padding(horizontal = 6.dp),
                 contentAlignment = Alignment.Center
             ) {
-                // 12/16 medium, as React's badge slot.
+                // 12/20 medium, as React's badge slot.
                 CompositionLocalProvider(
                     LocalContentColor provides KozmosInk.Default,
-                    LocalTextStyle provides MaterialTheme.typography.labelMedium
+                    LocalTextStyle provides MaterialTheme.typography.labelMedium.copy(lineHeight = 20.sp)
                 ) {
                     badge()
                 }
@@ -296,11 +295,8 @@ private fun RailNavigationItemContent(
             // Every rail item's label is labelSmall at regular weight, 11sp,
             // on 14sp lines and up to two of them, as React's is 11px on 14px;
             // a third line is cut at the end of the second. The lines are set
-            // as CSS sets them, the leading split evenly above and below each:
-            // Material 3 1.1 pads each line with the font's own padding, which
-            // a 14sp line cannot hold (two lines took 29dp), and Compose trims
-            // the leading above the first line and below the last (27dp); two
-            // lines are 28.
+            // as CSS sets them, the leading split evenly above and below each
+            // (onItsLine), under any theme's scale: two lines are 28.
             Text(
                 text = label,
                 color = LocalContentColor.current,
@@ -308,13 +304,7 @@ private fun RailNavigationItemContent(
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
                 lineHeight = 14.sp,
-                style = MaterialTheme.typography.labelSmall.copy(
-                    platformStyle = PlatformTextStyle(includeFontPadding = false),
-                    lineHeightStyle = LineHeightStyle(
-                        alignment = LineHeightStyle.Alignment.Center,
-                        trim = LineHeightStyle.Trim.None
-                    )
-                ),
+                style = MaterialTheme.typography.labelSmall.onItsLine(),
                 fontWeight = FontWeight.Normal
             )
         }

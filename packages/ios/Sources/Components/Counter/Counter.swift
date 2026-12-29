@@ -40,7 +40,7 @@ public struct KozmosCounter: View {
 
     public var body: some View {
         Text(normalizedText)
-            .font(.system(size: fontSize, weight: .semibold))
+            .kozmosFont(size == .sm ? .tiny : .caption, weight: .semibold)
             .monospacedDigit()
             .lineLimit(1)
             .padding(.horizontal, horizontalPadding)
@@ -75,10 +75,6 @@ public struct KozmosCounter: View {
 
     private var horizontalPadding: CGFloat {
         size == .sm ? 5 : KozmosDimensions.primitivesLayoutSpacing75
-    }
-
-    private var fontSize: CGFloat {
-        size == .sm ? 11 : 12
     }
 
     private var backgroundColor: Color {

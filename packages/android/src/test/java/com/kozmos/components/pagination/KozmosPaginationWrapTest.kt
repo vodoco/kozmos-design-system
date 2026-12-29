@@ -41,7 +41,7 @@ import kotlin.math.abs
  * Each composition is laid out with no width to fit and on lines of 328, 361
  * and 379dp (a 360, a 393 and a 411dp phone, less 16dp each side), in both
  * directions; right to left, a line reads from the right. A part's box is
- * what it lays out, its 4dp each side included.
+ * what it lays out, its 2dp each side included.
  */
 class KozmosPaginationWrapTest {
     // Wider than Paparazzi's default Nexus 5 (360dp), at its density, so the
@@ -121,7 +121,7 @@ class KozmosPaginationWrapTest {
 
     private val expectedLines = mapOf(
         "Basic" to mapOf(328 to "Previous 1 2 3 Next", 361 to "Previous 1 2 3 Next", 379 to "Previous 1 2 3 Next"),
-        "Ellipsis" to mapOf(328 to "Previous 1 2 3 … | 10 Next", 361 to "Previous 1 2 3 … 10 | Next", 379 to "Previous 1 2 3 … 10 | Next"),
+        "Ellipsis" to mapOf(328 to "Previous 1 2 3 … 10 | Next", 361 to "Previous 1 2 3 … 10 | Next", 379 to "Previous 1 2 3 … 10 | Next"),
         "Compact" to mapOf(328 to "Previous 2/10 Next", 361 to "Previous 2/10 Next", 379 to "Previous 2/10 Next")
     )
 

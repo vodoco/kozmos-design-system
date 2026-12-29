@@ -219,11 +219,8 @@ private fun KozmosToggleButtonSurface(
                 Text(
                     text = label,
                     color = contentColor,
-                    style = when (size) {
-                        KozmosToggleButtonSize.Small -> MaterialTheme.typography.labelMedium
-                        KozmosToggleButtonSize.Default -> MaterialTheme.typography.labelLarge
-                        KozmosToggleButtonSize.Large -> MaterialTheme.typography.titleMedium
-                    }
+                    // One size at every height, as React's `text-sm`.
+                    style = MaterialTheme.typography.labelLarge
                 )
             }
         }

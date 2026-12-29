@@ -131,7 +131,7 @@ public struct KozmosListbox: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing50) {
                 if options.isEmpty, let emptyText {
-                    Text(emptyText).font(KozmosTypography.subheadline)
+                    Text(emptyText).kozmosFont(.small)
                         .foregroundColor(KozmosColors.primitivesColorsForeground400)
                         .padding(KozmosDimensions.primitivesLayoutSpacing150)
                 }
@@ -147,24 +147,24 @@ public struct KozmosListbox: View {
                             }
                             VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing25) {
                                 Text(option.label)
-                                    .font(.subheadline.weight(.medium))
+                                    .kozmosFont(.small)
                                     .foregroundColor(option.disabled ? KozmosColors.primitivesColorsForeground500 : KozmosInk.default)
-                                    .lineLimit(1)
+                                    .kozmosLines()
 
                                 if let description = option.description, !description.isEmpty {
                                     // Muted; on a disabled option, the disabled
                                     // label's colour, never darker than it.
                                     Text(description)
-                                        .font(KozmosTypography.caption)
+                                        .kozmosFont(.caption)
                                         .foregroundColor(option.disabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsForeground400)
-                                        .lineLimit(1)
+                                        .kozmosLines()
                                 }
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
 
                             if let trailing = option.trailing, !trailing.isEmpty {
                                 Text(trailing)
-                                    .font(KozmosTypography.caption)
+                                    .kozmosFont(.caption)
                                     .foregroundColor(option.disabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsForeground400)
                                     .lineLimit(1)
                                     .fixedSize()

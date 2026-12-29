@@ -37,6 +37,7 @@ public struct KozmosMapAttribution: View {
     let label: String
     let appearance: KozmosMapAttributionAppearance
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// In a map shell with no room for the whole attribution, it gives way.
     /// Beside a side panel, and with no brand drawn, the brand goes first and
     /// the credits keep their full height, never clipped (decision 58). On a
@@ -138,7 +139,6 @@ public struct KozmosMapAttribution: View {
                                     creditText(credit.label, linked: false)
                                 }
                             }
-                            .font(KozmosTypography.caption2)
                             .lineLimit(1)
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: true, vertical: true)
@@ -184,7 +184,7 @@ public struct KozmosMapAttribution: View {
     private func creditText(_ label: String, linked: Bool) -> some View {
         // Medium where it is a link, as every link is. Set here, so the halo
         // is drawn from the same letters.
-        let font = linked ? KozmosTypography.caption2.weight(.medium) : KozmosTypography.caption2
+        let font = KozmosTextStep.credit.font(weight: linked ? .medium : .regular, at: dynamicTypeSize)
         let text = Text(verbatim: label).font(font).underline(linked)
         let width = KozmosDimensions.semanticsMapAttributionHaloWidth
         return text

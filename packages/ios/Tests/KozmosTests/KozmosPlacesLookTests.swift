@@ -81,7 +81,7 @@ final class KozmosPlacesLookTests: XCTestCase {
     @MainActor func testALinkedCreditIsMedium() async throws {
         let words = "OpenStreetMap contributors and everyone"
         func ink(_ weight: Font.Weight) async throws -> CGFloat {
-            let drawn = try await draw(Text(verbatim: words).font(KozmosTypography.caption2.weight(weight)).foregroundColor(.black).background(Color.white).padding(10))
+            let drawn = try await draw(Text(verbatim: words).kozmosFont(.credit, weight: weight).foregroundColor(.black).background(Color.white).padding(10))
             return try box(drawn).width
         }
         let regular = try await ink(.regular), medium = try await ink(.medium)
@@ -189,8 +189,9 @@ final class KozmosPlacesLookTests: XCTestCase {
             XCTAssertLessThan(words.minX, 32, "\(scheme): the restriction leads")
             XCTAssertGreaterThan(pill.width, 50, "\(scheme)")
         }
-        // 12, two lines with 2 between, 6, a pill's 14 with 3 above and below, 12.
-        XCTAssertEqual(height(card, width: 500), 90.7, accuracy: 1.5, "one row of pills")
+        // 12, the name's 22.5 and the place's 20 with 2 between, 6, a pill's
+        // 16 with 3 above and below, 12.
+        XCTAssertEqual(height(card, width: 500), 96.5, accuracy: 1.5, "one row of pills")
         XCTAssertFalse(result(restriction: nil).accessibilityDescription.contains(", ,"))
     }
 

@@ -29,6 +29,7 @@ import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -69,6 +70,9 @@ enum class KozmosAccordionVariant(val value: String) {
 
 private val LocalAccordionVariant = staticCompositionLocalOf { KozmosAccordionVariant.Default }
 private val LocalAccordionItemDisabled = staticCompositionLocalOf { false }
+
+/** What an accordion's titles are drawn at: 16, as React's; MapInfoPanel's questions are 14. */
+internal val LocalKozmosAccordionTitleSize = compositionLocalOf { 16.sp }
 
 /** Whether a trigger is in a [KozmosAccordionItem], which draws the rule under it and its content. */
 private val LocalAccordionInItem = staticCompositionLocalOf { false }
@@ -203,7 +207,7 @@ fun KozmosAccordionTrigger(
         ) {
             Text(
                 text = title,
-                style = kozmosTextStyle(14.sp),
+                style = kozmosTextStyle(LocalKozmosAccordionTitleSize.current, weight = FontWeight.Medium),
                 color = ink,
                 modifier = Modifier.weight(1f)
             )
@@ -298,7 +302,7 @@ private fun KozmosAccordionBoxedRow(
                 color = ink,
                 style = MaterialTheme.typography.bodySmall.copy(
                     fontSize = 13.sp,
-                    lineHeight = 18.sp,
+                    lineHeight = 17.5.sp,
                     fontWeight = FontWeight.Normal
                 )
             )
@@ -338,7 +342,7 @@ fun KozmosAccordionContent(
             exit = if (animationsOn) shrinkVertically(KozmosTransitions.standard()) else ExitTransition.None
         ) {
             Column(modifier = modifier.padding(top = KozmosDimensions.primitivesLayoutSpacing100)) {
-                content()
+                ProvideTextStyle(kozmosTextStyle(14.sp)) { content() }
             }
         }
         return

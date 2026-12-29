@@ -37,6 +37,8 @@ public struct KozmosCombobox: View {
     public let onResetMixed: (() -> Void)?
     public let resetMixedLabel: String
     private let expanded: Binding<Bool>?
+    /// Internal: set by `labelled(weight:)`.
+    private var labelWeight: Font.Weight = .semibold
 
     @State private var internalOpen: Bool
     @FocusState private var inputFocused: Bool
@@ -104,11 +106,19 @@ public struct KozmosCombobox: View {
         self.onResetMixed = onResetMixed; self.resetMixedLabel = resetMixedLabel
     }
 
+    /// The field with its label at a part's own weight, as a route's end
+    /// labels its search.
+    func labelled(weight: Font.Weight) -> Self {
+        var field = self
+        field.labelWeight = weight
+        return field
+    }
+
     public var body: some View {
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing75) {
             if let label = label {
                 // The field carries this name; heard here too, it is said twice.
-                KozmosFieldLabel(text: label, required: required, color: labelColor)
+                KozmosFieldLabel(text: label, required: required, color: labelColor, weight: labelWeight)
                     .accessibilityHidden(true)
             }
 
@@ -126,9 +136,9 @@ public struct KozmosCombobox: View {
                         hint: fieldHint
                     )
                     .accessibilityFocused($inputAccessibilityFocused)
-                    .font(KozmosTypography.subheadline)
+                    .kozmosFont(.small, lineBox: false)
                     .padding(.leading, KozmosDimensions.primitivesLayoutSpacing150)
-                    .frame(height: 44)
+                    .frame(minHeight: 44)
                 } else {
                     // At most `maxLength` characters (GAP-471).
                     KozmosLimitedText(text: editableInput, limit: maxLength) { (typed: Binding<String>) in
@@ -141,10 +151,10 @@ public struct KozmosCombobox: View {
                         // Required, read only and in error, said on the field
                         // (GAP-235, GAP-236, GAP-469).
                         .accessibilityHint(fieldHint)
-                        .font(KozmosTypography.subheadline)
+                        .kozmosFont(.small, lineBox: false)
                         .foregroundColor(textColor)
                         .padding(.leading, KozmosDimensions.primitivesLayoutSpacing150)
-                        .frame(height: 44)
+                        .frame(minHeight: 44)
                         .onTapGesture {
                             if !disabled && !readOnly { setOpen(true) }
                         }
@@ -173,7 +183,8 @@ public struct KozmosCombobox: View {
                 .foregroundColor(KozmosColors.primitivesColorsForeground400)
                 .accessibilityLabel(isOpen ? closeLabel : openLabel)
             }
-            .frame(maxWidth: .infinity, minHeight: 44, maxHeight: 44)
+            // 44 tall, and taller where the reader's text is.
+            .frame(maxWidth: .infinity, minHeight: 44)
             .background(fieldBackgroundColor)
             .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
             .overlay(
@@ -185,7 +196,7 @@ public struct KozmosCombobox: View {
                 if filteredOptions.isEmpty && popupActions.isEmpty {
                     if emptyText != supportingText {
                         Text(emptyText)
-                            .font(KozmosTypography.subheadline)
+                            .kozmosFont(.small)
                             .foregroundColor(KozmosColors.primitivesColorsForeground400)
                             .padding(KozmosDimensions.primitivesLayoutSpacing150)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -229,7 +240,7 @@ public struct KozmosCombobox: View {
 
             if let supportingText = supportingText, !supportingText.isEmpty {
                 Text(supportingText)
-                    .font(KozmosTypography.subheadline)
+                    .kozmosFont(.small)
                     .foregroundColor(supportingTextColor)
                     .fixedSize(horizontal: false, vertical: true)
             }

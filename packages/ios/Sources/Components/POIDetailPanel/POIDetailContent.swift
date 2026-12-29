@@ -73,9 +73,8 @@ struct POIDetailTags: View {
                 HStack(spacing: 4) {
                     POIDetailIcon(iconName: item.iconName, systemImage: item.systemImage, url: item.iconUrl,
                                   monochrome: item.iconMonochrome == true)
-                    Text(item.label).fixedSize(horizontal: false, vertical: true)
+                    Text(item.label).kozmosFont(.placeChip).fixedSize(horizontal: false, vertical: true)
                 }
-                .font(KozmosTypography.footnote)
                 .foregroundColor(KozmosInk.default)
                 // A chip that starts with its 16 icon sits it concentric
                 // with the round end, as far from the end as from the top
@@ -152,13 +151,12 @@ struct POIDetailSummary: View {
                 value(item); detail(item)
             }
         }
-        .font(KozmosTypography.footnote)
         .fixedSize(horizontal: false, vertical: true)
     }
 
     @ViewBuilder private func detail(_ item: KozmosPOIDetailSummary) -> some View {
         if let detail = item.detail {
-            Text(detail).font(KozmosTypography.caption)
+            Text(detail).kozmosFont(.caption)
                 .foregroundColor(kozmosMutedForeground(on: surfaceStyle))
         }
     }
@@ -169,9 +167,9 @@ struct POIDetailSummary: View {
                 .foregroundColor(KozmosInk.default)
              + Text(String(repeating: "$", count: 4 - price))
                 .foregroundColor(kozmosMutedForeground(on: surfaceStyle)))
-                .font(KozmosTypography.body.weight(.semibold))
+                .kozmosFont(.price, weight: .semibold)
         } else {
-            Text(item.value).foregroundColor(Self.color(item.tone))
+            Text(item.value).kozmosFont(.small).foregroundColor(Self.color(item.tone))
         }
     }
 
@@ -258,7 +256,7 @@ struct POIDetailExtendedContent: View {
         VStack(alignment: .leading, spacing: 20) {
             ForEach(details.groups.filter { !$0.items.isEmpty }) { group in
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(group.heading).font(KozmosTypography.footnote)
+                    Text(group.heading).kozmosFont(.small)
                         .foregroundColor(kozmosMutedForeground(on: surfaceStyle))
                         .accessibilityAddTraits(.isHeader)
                     POIDetailTags(items: group.items)
@@ -269,17 +267,17 @@ struct POIDetailExtendedContent: View {
                     VStack(alignment: .leading, spacing: 8) {
                         ForEach(hours.rows) { row in
                             ViewThatFits(in: .horizontal) {
-                                HStack { Text(row.day); Spacer(); Text(row.hours) }
-                                VStack(alignment: .leading) { Text(row.day); Text(row.hours) }
+                                HStack { Text(row.day).kozmosFont(.small); Spacer(); Text(row.hours).kozmosFont(.small) }
+                                VStack(alignment: .leading) { Text(row.day).kozmosFont(.small); Text(row.hours).kozmosFont(.small) }
                             }
                         }
                         if let note = hours.note {
-                            Text(note).foregroundColor(kozmosMutedForeground(on: surfaceStyle, muted: .secondary))
+                            Text(note).kozmosFont(.small).foregroundColor(kozmosMutedForeground(on: surfaceStyle, muted: .secondary))
                         }
                     }
-                    .font(KozmosTypography.footnote).padding(.top, 8)
+                    .padding(.top, 8)
                 } label: {
-                    Text(hours.summary).font(KozmosTypography.footnote)
+                    Text(hours.summary).kozmosFont(.small)
                         .foregroundColor(KozmosInk.default)
                         .frame(minHeight: 20)
                 }
@@ -291,7 +289,7 @@ struct POIDetailExtendedContent: View {
             if let description = details.description {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(expanded ? description.full : description.preview)
-                        .font(KozmosTypography.subheadline)
+                        .kozmosFont(.small)
                         .fixedSize(horizontal: false, vertical: true)
                     if description.full != description.preview {
                         KozmosButton(expanded ? readLessLabel : readMoreLabel, variant: .link) { expanded.toggle() }

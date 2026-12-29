@@ -110,7 +110,7 @@ struct KozmosFieldLabel: View {
     let text: String
     let required: Bool
     let color: Color
-    var font: Font = .subheadline.weight(.semibold)
+    var weight: Font.Weight = .semibold
 
     /// The words and the mark, 2 apart, on one baseline: FieldWrapper's.
     static let markSpacing: CGFloat = 2
@@ -120,7 +120,7 @@ struct KozmosFieldLabel: View {
             HStack(alignment: .firstTextBaseline, spacing: Self.markSpacing) {
                 words
                 Text(verbatim: "*")
-                    .font(font)
+                    .kozmosFont(.small, weight: weight)
                     .foregroundColor(KozmosColors.semanticsEmotionDangerText)
                     .accessibilityHidden(true)
             }
@@ -130,6 +130,6 @@ struct KozmosFieldLabel: View {
     }
 
     private var words: some View {
-        Text(text).font(font).foregroundColor(color)
+        Text(text).kozmosFont(.small, weight: weight).foregroundColor(color)
     }
 }

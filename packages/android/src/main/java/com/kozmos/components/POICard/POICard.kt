@@ -1,6 +1,9 @@
 package com.kozmos.components.poicard
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.ProvideTextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.kozmosShadow
 import com.kozmos.tokens.KozmosDimensions
@@ -34,6 +37,7 @@ import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.providers.LocalKozmosAnalytics
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.iconbutton.KozmosIconButton
+import com.kozmos.tokens.kozmosTextStyle
 
 @Composable
 fun KozmosPOICard(
@@ -72,12 +76,13 @@ fun KozmosPOICard(
                         Text(
                             text = title,
                             style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
                             color = KozmosInk.Default
                         )
                         if (category != null) {
                             Text(
                                 text = category,
-                                style = MaterialTheme.typography.labelMedium,
+                                style = MaterialTheme.typography.labelLarge,
                                 color = KozmosThemeTokens.primitivesColorsForeground400
                             )
                         }
@@ -92,7 +97,8 @@ fun KozmosPOICard(
                 
                 if (description != null) {
                     Spacer(modifier = Modifier.height(KozmosDimensions.primitivesLayoutSpacing100))
-                    description()
+                    // 14 on React's `leading-relaxed`, for words that name no style.
+                    ProvideTextStyle(kozmosTextStyle(14.sp, line = 22.75.sp, weight = FontWeight.Normal)) { description() }
                 }
                 
                 if (actions != null) {

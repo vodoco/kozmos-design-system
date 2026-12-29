@@ -26,7 +26,7 @@ import kotlin.math.abs
  * `.kozmos-option` is the density's control height, 44 in touch, and #392
  * makes SwiftUI's rows 44. Compose's were 35dp, 8 above and below a 19dp
  * line. The row's words stay on its middle line, as React's `items-center`
- * keeps them; a row with a description, 51.3dp, is as tall as before. The
+ * keeps them; a row with a description is 52dp, as React's. The
  * words and the check keep their sizes and colours, and a row's fill its
  * colour, across the taller row. Combobox's and MultiSelect's lists are this
  * list.
@@ -72,8 +72,8 @@ class KozmosListboxRowTargetTest {
                 val row = read().merged.single { option.label in it.texts && it.click != null }.frame
                 val words = read().unmerged.single { it.texts == listOf(option.label) }.frame
                 measured["${option.label}'s row's height"] = "%.1f".format(row.height / density)
-                // A row with a description is 51.3dp, as before.
-                expected["${option.label}'s row's height"] = if (option.description == null) "44.0" else "51.3"
+                // 8, its words 20, their description 16, and 8, as React draws it.
+                expected["${option.label}'s row's height"] = if (option.description == null) "44.0" else "52.0"
                 if (option.description == null) {
                     // Within a pixel: the row's middle may fall between two.
                     val off = words.center.y - row.center.y

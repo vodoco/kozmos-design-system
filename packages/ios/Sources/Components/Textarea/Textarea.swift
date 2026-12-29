@@ -14,9 +14,9 @@ import SwiftUI
 /// above and below and its edge, and never less than 80, so an empty one is
 /// 80 tall; it keeps that height in a taller container, and its words scroll
 /// inside it, as React's `<textarea>` does, read only too. The line, the
-/// insets and the least height grow with Dynamic Type, as the body type the
-/// words are written in does, so a larger text size keeps its lines; a
-/// smaller one never makes it less than 80.
+/// insets and the least height grow with Dynamic Type, as the words do, so a
+/// larger text size keeps its lines; a smaller one never makes it less than
+/// 80.
 ///
 /// Disabled (`.disabled`), the whole box is drawn at half, as React's
 /// `disabled:opacity-50`, and takes no typing; its label and message stay as
@@ -43,10 +43,10 @@ public struct KozmosTextarea: View {
     let count: KozmosCharacterCount?
 
     @Environment(\.isEnabled) private var isEnabled
-    /// React's line, insets and least height, scaled as the body type is.
-    @ScaledMetric(relativeTo: .body) private var scaledLine: CGFloat = KozmosTextarea.lineHeight
-    @ScaledMetric(relativeTo: .body) private var scaledInset: CGFloat = KozmosTextarea.verticalInset
-    @ScaledMetric(relativeTo: .body) private var scaledMinimum: CGFloat = KozmosTextarea.minimumHeight
+    /// React's line, insets and least height, scaled as its words are.
+    @ScaledMetric(relativeTo: .subheadline) private var scaledLine: CGFloat = KozmosTextarea.lineHeight
+    @ScaledMetric(relativeTo: .subheadline) private var scaledInset: CGFloat = KozmosTextarea.verticalInset
+    @ScaledMetric(relativeTo: .subheadline) private var scaledMinimum: CGFloat = KozmosTextarea.minimumHeight
 
     public init(
         text: Binding<String>,
@@ -178,6 +178,7 @@ public struct KozmosTextarea: View {
                         .accessibilityHint(fieldHint)
                 }
             }
+            .kozmosFont(.small, lineBox: false)
             // React's height, whatever room it is given (GAP-398).
             .frame(maxWidth: .infinity, alignment: .topLeading)
             .frame(height: boxHeight, alignment: .topLeading)

@@ -39,7 +39,7 @@ struct KozmosMixedReset: View {
     var body: some View {
         Button(action: action) {
             Text(label)
-                .font(KozmosTypography.subheadline.weight(.medium))
+                .kozmosFont(.small, weight: .medium)
                 .foregroundColor(KozmosColors.primitivesColorsTheme600)
                 .fixedSize(horizontal: false, vertical: true)
         }

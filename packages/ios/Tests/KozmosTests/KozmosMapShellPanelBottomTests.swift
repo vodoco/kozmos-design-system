@@ -343,7 +343,7 @@ final class KozmosMapShellPanelBottomTests: XCTestCase {
         }
         // What a line of the card's text leaves under its own ink.
         let line = try await render(
-            Text("Level 2").font(KozmosTypography.subheadline).frame(width: 200, height: 60, alignment: .bottomLeading)
+            Text("Level 2").kozmosFont(.small).frame(width: 200, height: 60, alignment: .bottomLeading)
                 .background(Color.white).environment(\.colorScheme, .light),
             size: CGSize(width: 200, height: 60), "gap-546-line")
         let underInk = 60 - (try XCTUnwrap(line.boundingBox(

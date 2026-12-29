@@ -78,14 +78,18 @@ public struct KozmosCategoryTile<Icon: View>: View {
                     // `resultCountLabel`, the tile's accessibility value.
                     .overlay(alignment: .topTrailing) {
                         if let count = category.resultCount {
+                            // Two text sizes up and no further, as the icon
+                            // button's: the square does not grow, and a
+                            // larger pill covers the icon.
                             KozmosCounter("\(count)", tone: .brand, fill: tint?.fill)
+                                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                                 .offset(x: 4, y: -4)
                         }
                     }
                     .accessibilityHidden(true)
 
                 Text(category.label)
-                    .font(KozmosTypography.caption2)
+                    .kozmosFont(.tiny)
                     .foregroundColor(KozmosInk.default)
                     .multilineTextAlignment(.center)
                     // A CJK name gets a third line, so a long word shows

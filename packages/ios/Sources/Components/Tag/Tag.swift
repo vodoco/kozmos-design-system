@@ -129,8 +129,7 @@ public struct KozmosTag: View {
     public var body: some View {
         HStack(spacing: KozmosDimensions.primitivesLayoutSpacing50) {
             Text(text)
-                .font(KozmosTypography.caption)
-                .bold()
+                .kozmosFont(.caption, weight: .semibold)
                 .foregroundColor(resolvedForeground)
             
             if let onRemove = onRemove {

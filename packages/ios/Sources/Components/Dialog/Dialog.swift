@@ -144,15 +144,22 @@ public struct KozmosDialog<Content: View>: View {
             HStack(alignment: .top, spacing: KozmosDimensions.primitivesLayoutSpacing200) {
                 VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing100) {
                     if let title {
+                        // 10 over the words and 36 at least, as the web's:
+                        // a description under one line starts where the
+                        // close's target ends, 68 from the dialog's top, and
+                        // with no close the words stay where they are.
                         Text(title)
-                            .font(KozmosTypography.title3)
-                            .fontWeight(.semibold)
+                            .kozmosFont(.overlayTitle, weight: .semibold)
                             .foregroundColor(KozmosInk.default)
+                            // Whole: in a least height a text is cut to it.
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.top, Self.titleTop)
+                            .frame(minHeight: 36, alignment: .top)
                     }
 
                     if let description {
                         Text(description)
-                            .font(KozmosTypography.subheadline)
+                            .kozmosFont(.relaxed)
                             .foregroundColor(KozmosColors.primitivesColorsForeground400)
                     }
                 }
@@ -160,9 +167,13 @@ public struct KozmosDialog<Content: View>: View {
 
                 if showsCloseButton && media == nil {
                     closeButton
+                        .kozmosOnFirstLine(of: title == nil ? nil : .overlayTitle)
+                        .padding(.top, title == nil ? 0 : Self.titleTop)
                 }
             }
             }
+            // All its words first, as Drawer's; an illustration gives way.
+            .layoutPriority(media == nil ? 1 : 0)
 
             if size == .full {
                 // The content takes what the header and actions leave.
@@ -219,6 +230,9 @@ public struct KozmosDialog<Content: View>: View {
         .kozmosElevation(KozmosShadows.semanticsElevationOverlay)
     }
 
+    /// The room over the title's words, as the web's.
+    private static var titleTop: CGFloat { 10 }
+
     /// Drawer's close (decision 245, GAP-360): borderless, its glyph muted
     /// grey, Figma's 16 `x-close` in a 44 target (decisions 251 and 253),
     /// named by `closeLabel`. `showsCloseButton: false` draws none; a tap on the scrim,
@@ -254,7 +268,7 @@ public struct KozmosDialog<Content: View>: View {
     private var dialogContent: some View {
         if let bodyText {
             Text(bodyText)
-                .font(KozmosTypography.body)
+                .kozmosFont(.body)
                 .foregroundColor(KozmosInk.default)
         } else {
             content()

@@ -242,9 +242,8 @@ public struct KozmosNavigationItem: View {
 
             if shouldRenderLabel, let label = label {
                 Text(label)
-                    .font(KozmosTypography.subheadline)
-                    .fontWeight(.medium)
-                    .lineLimit(1)
+                    .kozmosFont(.small, weight: .medium)
+                    .kozmosLines()
                     .truncationMode(.tail)
                     .frame(
                         maxWidth: placement == .side ? .infinity : nil,
@@ -254,7 +253,7 @@ public struct KozmosNavigationItem: View {
 
             if shouldRenderBadge, let badge = badge {
                 badge
-                    .font(KozmosTypography.caption)
+                    .kozmosFont(.captionOnLabel, weight: .medium)
                     .padding(.horizontal, 6)
                     .frame(minHeight: 20)
                     .background(KozmosColors.primitivesColorsBackground0)
@@ -283,10 +282,8 @@ public struct KozmosNavigationItem: View {
 
             if shouldRenderLabel, let label = label {
                 Text(label)
-                    .font(KozmosTypography.caption2)
-                    .fontWeight(.regular)
-                    .lineSpacing(KozmosTypography.caption2On14ptLineSpacing)
-                    .lineLimit(2)
+                    .kozmosFont(.tiny)
+                    .kozmosLines(2)
                     .truncationMode(.tail)
                     .multilineTextAlignment(.center)
             }

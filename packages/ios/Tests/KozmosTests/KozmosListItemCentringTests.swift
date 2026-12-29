@@ -26,17 +26,26 @@ final class KozmosListItemCentringTests: XCTestCase {
     private var control: some View { Self.red.frame(width: 44, height: 44) }
 
     @MainActor func testOneLineIsCentredOnATallerControl() throws {
-        var rows = [("a list row", try draw(KozmosListItem("HHH").trailing { control }))]
-        #if os(macOS)
-        // On iOS an ImageRenderer draws a view with `accessibilityFocused`
-        // blank, and a setting's control has it.
-        rows.append(("a setting", try draw(KozmosSettingsRow("HHH") { control })))
-        #endif
-        for (name, drawn) in rows {
-            XCTAssertEqual(drawn.words.midY, drawn.control.midY, accuracy: 1, name)
-            XCTAssertEqual(drawn.height, 44, accuracy: 0.5, "\(name) is as tall as its control")
-        }
+        let drawn = try draw(KozmosListItem("HHH").trailing { control })
+        XCTAssertEqual(drawn.words.midY, drawn.control.midY, accuracy: 1)
+        XCTAssertEqual(drawn.height, 44, accuracy: 0.5, "the row is as tall as its control")
     }
+
+    #if os(iOS)
+    /// A setting is the same row. It is drawn in a window: its control takes
+    /// VoiceOver's focus, and an ImageRenderer draws a view that does blank,
+    /// on iOS and on macOS 26.
+    @MainActor func testASettingsNameIsCentredOnItsControl() async throws {
+        let size = CGSize(width: 340, height: 64), all = CGRect(origin: .zero, size: size)
+        let pixels = try await RenderedPixels.render(
+            KozmosSettingsRow("HHH") { control }.padding(10).frame(width: 340).background(Color.white)
+                .environment(\.colorScheme, .light), size: size)
+        let words = try XCTUnwrap(pixels.boundingBox(in: all) { r, g, b in r < 110 && g < 110 && b < 130 }, "no words")
+        let drawn = try XCTUnwrap(pixels.boundingBox(in: all) { r, g, b in r > 240 && g < 20 && b < 20 }, "no control")
+        XCTAssertEqual(words.midY, drawn.midY, accuracy: 1)
+        XCTAssertEqual(drawn.height, 44, accuracy: 0.5)
+    }
+    #endif
 
     /// A mark taller than the words, a persona's, centres them too.
     @MainActor func testOneLineIsCentredOnATallerMark() throws {

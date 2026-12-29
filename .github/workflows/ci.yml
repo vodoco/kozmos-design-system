@@ -363,11 +363,12 @@ jobs:
       - name: Verify SwiftUI Buttons And Menus Have A Style Of Kozmos's Choosing
         run: node --test scripts/ci/ios-button-styles.test.mjs && pnpm ios:buttons:check
 
-      # SwiftUI sets no line tighter than the font's own: a negative line
-      # spacing past the style's leading is ignored without a word, as the
-      # display size's 54 is (decision 203, #575). KozmosLineSpacingTests
-      # measures each of KozmosTypography's spacings on the simulator; this
-      # makes every .lineSpacing pass one of them, and each one measured.
+      # Text is one size on the web, iPhone and Android (decision 300), and
+      # Apple's text styles are other sizes. This makes every text in a part
+      # name one of Kozmos's steps, no size of its own and no Apple style,
+      # and a test name every step. SwiftUI sets no line tighter than the
+      # font's own (decision 203, #575): KozmosLineSpacingTests and
+      # KozmosTextStepTests measure each step's lines on the simulator.
       - name: Verify SwiftUI Line Spacings Are Ones It Draws
         run: node --test scripts/ci/ios-line-spacing.test.mjs && pnpm ios:line-spacing:check
 

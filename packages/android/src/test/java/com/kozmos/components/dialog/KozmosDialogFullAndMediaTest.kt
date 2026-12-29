@@ -98,7 +98,7 @@ class KozmosDialogFullAndMediaTest {
         assertTrue("its target is 44 at least, read ${close.frame.width / d}", close.frame.width >= 44f * d - 1f)
         assertTrue("one close", read.tree.merged.count { it.description == "Close dialog" } == 1)
         val title = read.tree.unmerged.first { it.texts.contains("Interested in Analytics?") }
-        assertEquals("the title 16 under the media", media.frame.bottom + 16f * d, title.frame.top, 1.5f)
+        assertEquals("the title 16 under the media, with its own 10", media.frame.bottom + 26f * d, title.frame.top, 1.5f)
     }
 
     @Test fun mediaInsideThePaddingIsDecorativeUnlessNamed() {
@@ -115,6 +115,6 @@ class KozmosDialogFullAndMediaTest {
         )
         val title = read.tree.unmerged.first { it.texts.contains("Interested in Analytics?") }
         assertEquals("the title keeps the 24 of padding", panel.left + 24f * d, title.frame.left, 1.5f)
-        assertEquals("under the 80 of media and 16, inside the 24", panel.top + (24f + 80f + 16f) * d, title.frame.top, 1.5f)
+        assertEquals("under the 80 of media, 16 and its own 10, inside the 24", panel.top + (24f + 80f + 16f + 10f) * d, title.frame.top, 1.5f)
     }
 }

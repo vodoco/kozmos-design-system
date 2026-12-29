@@ -6,6 +6,46 @@ Kozmos is consumed from this repository's `packages/ios` source as the `Kozmos` 
 
 Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is tagged yet.
 
+- **Changed look: every text is the size it is on the web (decision 300, GAP-567).** Kozmos drew Apple's text styles, 15
+  and 17 where the web and Figma have 14 and 16. A control's label, a field's words and a description are now 14 on a
+  line of 20, running text is 16 on 24, a caption 12 on 16 and a panel's title 20 on 28; the headings are 36, 30, 24, 20,
+  18 and 16. Weights are the web's too: a control's label is medium, a list row's name regular. Most parts are a few
+  points taller or shorter for it. All of it still grows with the reader's text size, and `KozmosChip`,
+  `KozmosSegmentedControl`, `KozmosCounter`, `KozmosMetaStrip`, `KozmosCategoryField` and `kozmosTooltip`, whose words
+  never grew, now do. A number in a map pin stays as the pin's art has it.
+  `KozmosTypography`'s fonts moved with the parts:
+
+  | font                 | was | is  |
+  | -------------------- | --- | --- |
+  | `font(.largeTitle)`  | 34  | 36  |
+  | `font(.title)`       | 28  | 30  |
+  | `title2`             | 22  | 24  |
+  | `headline`, semibold | 17  | 16  |
+  | `body`               | 17  | 16  |
+  | `subheadline`        | 15  | 14  |
+
+  The rest are as they were. What to check in an app that uses Kozmos:
+  - Text of your own in `.font(.body)` or `.font(.subheadline)` is now a point larger than the Kozmos text beside it. Use
+    `KozmosText`, or `KozmosTypography.body` and `.subheadline`.
+  - Text of your own that wraps in one of the six fonts above has its lines closer: 16.7 apart at 14, where they were 20.
+    `KozmosText` sets the web's lines; on a `Text`, add `.lineSpacing`. `.leading(_:)` does nothing to these fonts.
+  - In those six fonts a word too long for its line breaks with no hyphen, and at the accessibility text sizes they grow a
+    little less than Kozmos's parts do. `KozmosText` hyphenates and grows as the parts do.
+  - A frame of a fixed height round a Kozmos part, and a snapshot of a screen, may need a new number.
+
+- **Words that were cut at the accessibility text sizes wrap.** A list's options, a select's value, a navigation item, the
+  bottom bar's labels, a client app banner's description and a place card's lines were held to one line, or two, at every
+  text size, and ended in an ellipsis. `KozmosDateRangePicker`'s two dates stand one over the other there.
+- **`KozmosToast` looks as the web's does (decision 306).** It is 16 from the screen's sides, where it was 24, and 24 above
+  and below its words, where it was 16. Its action is the small outlined button, in the ink's words with a pale edge, where
+  it was blue words; its target is still 44 tall. Neither the action nor the close makes a short toast taller. At the
+  accessibility text sizes the action is under the words, where beside them it was broken in two.
+- **`KozmosRouteOptionCard`'s name is at its top and its time and distance at its foot,** as the web's; the two stood
+  together in the middle.
+- **A close stands on its title's first line.** `KozmosDialog`'s and `KozmosDrawer`'s cross was 10 below it and
+  `KozmosMapInfoPanel`'s 8; they, and `KozmosTourStep`'s, are level with it at every text size. A dialog's title is 10
+  lower, with a close or without, as the web's. A drawer whose header is a title alone is 20 shorter, and at the largest
+  text sizes a side drawer's title and description are whole, where they were cut over an empty panel.
 - **A card's shadow is the card's alone, and as soft as React's (GAP-544).** `kozmosElevation(_:)` cast one from each thing
   drawn, so words, fields and buttons smudged the card under them in every part that lifts itself; it now falls from the
   view's outline, as a CSS box-shadow does. And the raised, floating and overlay roles spread twice as far as the
