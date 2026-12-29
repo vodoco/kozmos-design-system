@@ -7,9 +7,8 @@ import XCTest
 /// An empty field's hint (its placeholder) is foreground 400, as every
 /// field's is on the web, in light and dark (GAP-549). A SwiftUI text field
 /// given a title alone draws the system's own hint, about 1.7:1 on white.
-/// Disabled, a hint is its field's disabled words' colour: foreground 500, or
-/// foreground 400 in the searches and the assistant's bar. A disabled
-/// Textarea is drawn at half, its hint with it.
+/// Disabled, a hint is its field's disabled words' colour, the disabled
+/// foreground (decision 301), whole.
 ///
 /// Each field is drawn as an app draws it, in a UIKit window of each theme,
 /// with a hint of solid blocks, so the colour read is the ink's and no edge's.
@@ -23,10 +22,6 @@ final class KozmosFieldHintColourTests: XCTestCase {
         /// The source file that draws the text field, under `Components`.
         let file: String
         var name: String? = nil
-        /// Its disabled words' colour.
-        var disabled = KozmosColors.primitivesColorsForeground500
-        /// Drawn at half when disabled.
-        var half = false
         /// It has no disabled or read-only state.
         var only: [Drawn] = Drawn.allCases
         let draw: (Drawn) -> AnyView
@@ -53,13 +48,13 @@ final class KozmosFieldHintColourTests: XCTestCase {
         Field(file: "NumberInput/NumberInput.swift") {
             AnyView(KozmosNumberInput(value: .constant(nil), placeholder: hint, disabled: $0 == .disabled, readOnly: $0 == .readOnly))
         },
-        Field(file: "Search/Search.swift", disabled: KozmosColors.primitivesColorsForeground400) {
+        Field(file: "Search/Search.swift") {
             AnyView(KozmosSearch(text: .constant(""), placeholder: hint, readOnly: $0 == .readOnly).disabled($0 == .disabled))
         },
-        Field(file: "SearchBar/SearchBar.swift", disabled: KozmosColors.primitivesColorsForeground400) {
+        Field(file: "SearchBar/SearchBar.swift") {
             AnyView(KozmosSearchBar(text: .constant(""), placeholder: hint, readOnly: $0 == .readOnly).disabled($0 == .disabled))
         },
-        Field(file: "SearchBar/SearchBar.swift", name: "SearchBar, focus held", disabled: KozmosColors.primitivesColorsForeground400) {
+        Field(file: "SearchBar/SearchBar.swift", name: "SearchBar, focus held") {
             AnyView(FocusHeld(readOnly: $0 == .readOnly).disabled($0 == .disabled))
         },
         Field(file: "Combobox/Combobox.swift") {
@@ -71,10 +66,10 @@ final class KozmosFieldHintColourTests: XCTestCase {
         Field(file: "ChipInput/ChipInput.swift") {
             AnyView(KozmosChipInput(values: .constant([]), placeholder: hint, disabled: $0 == .disabled, readOnly: $0 == .readOnly))
         },
-        Field(file: "Textarea/Textarea.swift", disabled: KozmosColors.primitivesColorsForeground400, half: true) {
+        Field(file: "Textarea/Textarea.swift") {
             AnyView(KozmosTextarea(text: .constant(""), placeholder: hint, readOnly: $0 == .readOnly).disabled($0 == .disabled))
         },
-        Field(file: "AIInputBar/AIInputBar.swift", disabled: KozmosColors.primitivesColorsForeground400, only: [.enabled, .disabled]) {
+        Field(file: "AIInputBar/AIInputBar.swift", only: [.enabled, .disabled]) {
             AnyView(KozmosAIInputBar(text: .constant(""), onSubmit: { _ in }, placeholder: hint, disabled: $0 == .disabled))
         },
         Field(file: "WayfindingCard/WayfindingCard.swift", only: [.enabled]) { _ in
@@ -92,15 +87,15 @@ final class KozmosFieldHintColourTests: XCTestCase {
     }
 
     @MainActor func testEveryFieldsHintIsForeground400() async throws {
-        try await check(.enabled) { _ in KozmosColors.primitivesColorsForeground400 }
+        try await check(.enabled, KozmosColors.primitivesColorsForeground400)
     }
 
     @MainActor func testAReadOnlyFieldsHintIsForeground400() async throws {
-        try await check(.readOnly) { _ in KozmosColors.primitivesColorsForeground400 }
+        try await check(.readOnly, KozmosColors.primitivesColorsForeground400)
     }
 
     @MainActor func testADisabledFieldsHintIsItsDisabledWordsColour() async throws {
-        try await check(.disabled, \.disabled)
+        try await check(.disabled, KozmosColors.semanticsDisabledForeground)
     }
 
     /// A field added to the package is added here too, so none is left with
@@ -138,7 +133,7 @@ final class KozmosFieldHintColourTests: XCTestCase {
             RunLoop.main.run(until: Date().addingTimeInterval(0.2))
             let image = UIGraphicsImageRenderer(bounds: window.bounds).image { window.layer.render(in: $0.cgContext) }
             let drawn = try Self.ink(RenderedPixels(image, pointWidth: 320))
-            let token = disabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsForeground400
+            let token = disabled ? KozmosColors.semanticsDisabledForeground : KozmosColors.primitivesColorsForeground400
             XCTAssertTrue(Self.near(drawn, Self.rgb(token, theme)),
                           "\(theme == .dark ? "dark" : "light")\(disabled ? ", disabled" : ""): \(Self.hex(drawn)), not \(Self.hex(Self.rgb(token, theme)))")
         }
@@ -146,7 +141,7 @@ final class KozmosFieldHintColourTests: XCTestCase {
 
     // MARK: - Reading
 
-    @MainActor private func check(_ state: Drawn, _ colour: (Field) -> Color) async throws {
+    @MainActor private func check(_ state: Drawn, _ colour: Color) async throws {
         var wrong: [String] = []
         for theme in [UIUserInterfaceStyle.light, .dark] {
             for field in Self.fields where field.only.contains(state) {
@@ -156,11 +151,7 @@ final class KozmosFieldHintColourTests: XCTestCase {
                 let strategy = Snapshotting<UIViewController, UIImage>.image(size: size, traits: UITraitCollection(userInterfaceStyle: theme))
                 let image = await withCheckedContinuation { done in strategy.snapshot(host).run { done.resume(returning: $0) } }
                 let drawn = try Self.ink(RenderedPixels(image, pointWidth: size.width))
-                var expected = Self.rgb(colour(field), theme)
-                if field.half, state == .disabled {
-                    let page = theme == .dark ? 0 : 255
-                    expected = expected.map { ($0 + page) / 2 }
-                }
+                let expected = Self.rgb(colour, theme)
                 if !Self.near(drawn, expected) {
                     let name = field.name ?? (field.file as NSString).lastPathComponent.replacingOccurrences(of: ".swift", with: "")
                     wrong.append("\(name), \(theme == .dark ? "dark" : "light"): \(Self.hex(drawn)), not \(Self.hex(expected))")

@@ -4,11 +4,10 @@ import SwiftUI
 
 /// An unchecked switch's track is the muted colour, foreground/400, as React's
 /// is (`border-muted-foreground bg-muted-foreground`, Switch.tsx); it was
-/// foreground/500. Disabled, it is foreground/500, whole: the plain button
-/// style dimmed that at half again until 24 Dec 2026.
+/// foreground/500. Disabled, it is the disabled fill, whole (decision 301).
 ///
-/// Each switch is drawn alone on the page, light and dark. The track and its
-/// edge are one colour and the thumb is the page's, so the commonest colour
+/// Each switch is drawn alone on the page, light and dark. The thumb is the
+/// page's, so the commonest colour
 /// that is not the page's is the track's. It is held to a swatch drawn the same
 /// way, within 3 a channel. Drawn without a window, so these run in
 /// `swift test` on a Mac too.
@@ -42,8 +41,8 @@ final class KozmosSwitchTrackTests: XCTestCase {
             let enabled = try commonest(KozmosSwitch(checked: .constant(false)), scheme)
             let muted = try commonest(Capsule().fill(KozmosColors.primitivesColorsForeground400).frame(width: 44, height: 24), scheme)
             let disabled = try commonest(KozmosSwitch(checked: .constant(false), disabled: true), scheme)
-            let grey = try commonest(Capsule().fill(KozmosColors.primitivesColorsForeground500).frame(width: 44, height: 24), scheme)
-            for (name, got, want) in [("enabled, foreground/400", enabled, muted), ("disabled, foreground/500", disabled, grey)] {
+            let grey = try commonest(Capsule().fill(KozmosColors.semanticsDisabledFill).frame(width: 44, height: 24), scheme)
+            for (name, got, want) in [("enabled, foreground/400", enabled, muted), ("disabled, the disabled fill", disabled, grey)] {
                 print("Switch track iOS, unchecked \(name), \(scheme): \(hex(got)), want \(hex(want))")
                 guard let got, let want,
                       abs(Int(got.r) - Int(want.r)) <= 3, abs(Int(got.g) - Int(want.g)) <= 3, abs(Int(got.b) - Int(want.b)) <= 3 else {

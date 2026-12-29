@@ -15,8 +15,8 @@ import XCTest
 ///
 /// Each part is drawn three ways, in light and in dark: enabled, with its
 /// argument, and disabled from outside. The last two are the same picture,
-/// and not the first. A part with no argument is compared with itself dimmed
-/// by hand. VoiceOver hears it dimmed.
+/// and not the first. A part with no argument is read for the disabled grey,
+/// and for none of what it was drawn in enabled. VoiceOver hears it dimmed.
 final class KozmosDisabledFromOutsideTests: XCTestCase {
     private static let page = Color(.sRGB, red: 0.5, green: 0.5, blue: 0.5, opacity: 1)
 
@@ -67,6 +67,35 @@ final class KozmosDisabledFromOutsideTests: XCTestCase {
                 if apart > 0 { problems.append("\(state.name), \(scheme): \(apart) pixels are not those of its own `disabled`") }
                 let changed = try XCTUnwrap(outside.differingPixels(from: enabled, tolerance: 2))
                 if changed < 40 { problems.append("\(state.name), \(scheme): only \(changed) pixels are not the enabled ones") }
+            }
+            if state.readable { problems += try await heard(state) }
+        }
+        XCTAssertEqual(problems, [], "\n" + problems.joined(separator: "\n"), file: file, line: line)
+    }
+
+    /// A part with no argument of its own, disabled from outside: its words and
+    /// marks are the disabled grey, and nothing is in full ink or in the
+    /// theme's colour.
+    @MainActor private func checkGrey(_ states: [State], in region: CGRect? = nil, file: StaticString = #filePath, line: UInt = #line) async throws {
+        var problems: [String] = []
+        for state in states {
+            for scheme in [ColorScheme.light, .dark] {
+                let enabled = try await picture(state, argument: false, outside: false, scheme)
+                let outside = try await picture(state, argument: false, outside: true, scheme)
+                func count(_ colour: Color, _ drawn: RenderedPixels) throws -> Int {
+                    let want = try DrawnPixels.resolved(colour, in: scheme)
+                    return drawn.count(in: region ?? CGRect(origin: .zero, size: state.size)) { r, g, b in
+                        abs(Int(r) - Int(want.r)) <= 3 && abs(Int(g) - Int(want.g)) <= 3 && abs(Int(b) - Int(want.b)) <= 3
+                    }
+                }
+                let lively = [KozmosInk.default, KozmosColors.primitivesColorsTheme600,
+                              KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle]
+                let changed = try XCTUnwrap(outside.differingPixels(from: enabled, tolerance: 2))
+                if changed < 40 { problems.append("\(state.name), \(scheme): only \(changed) pixels are not the enabled ones") }
+                let left = try lively.reduce(0) { try $0 + count($1, outside) }
+                if left > 0 { problems.append("\(state.name), \(scheme): \(left) pixels are drawn as they are enabled") }
+                let grey = try count(KozmosDisabledLook.ink, outside)
+                if grey < 40 { problems.append("\(state.name), \(scheme): \(grey) pixels in the disabled grey") }
             }
             if state.readable { problems += try await heard(state) }
         }
@@ -228,7 +257,7 @@ final class KozmosDisabledFromOutsideTests: XCTestCase {
         ])
     }
 
-    /// A result's own word for disabled is unavailable: its row at 0.6. A
+    /// A result's own word for disabled is unavailable: its row is grey. A
     /// name in another language is heard through an element of its own.
     @MainActor func testAResult() async throws {
         func card(_ disabled: Bool, _ language: String?) -> some View {
@@ -243,61 +272,45 @@ final class KozmosDisabledFromOutsideTests: XCTestCase {
         ])
     }
 
-    /// ToggleButton has no argument of its own: the web's disabled one is the
-    /// whole of it at half.
+    /// ToggleButton has no argument of its own.
     @MainActor func testAToggleButton() async throws {
-        func half(_ toggle: KozmosToggleButton, _ disabled: Bool) -> some View { toggle.compositingGroup().opacity(disabled ? 0.5 : 1) }
-        try await check([
-            State("off") { half(KozmosToggleButton(isOn: .constant(false), label: "Step-free", iconName: "check"), $0) },
-            State("on") { half(KozmosToggleButton(isOn: .constant(true), label: "Step-free"), $0) },
-            State("on, outlined") { half(KozmosToggleButton(isOn: .constant(true), label: "Step-free", variant: .outline), $0) },
-            State("mixed") { half(KozmosToggleButton(isOn: .constant(false), label: "Step-free", mixed: true), $0) },
+        try await checkGrey([
+            State("off") { _ in KozmosToggleButton(isOn: .constant(false), label: "Step-free", iconName: "check") },
+            State("on") { _ in KozmosToggleButton(isOn: .constant(true), label: "Step-free") },
+            State("on, outlined") { _ in KozmosToggleButton(isOn: .constant(true), label: "Step-free", variant: .outline) },
+            State("mixed") { _ in KozmosToggleButton(isOn: .constant(false), label: "Step-free", mixed: true) },
         ])
         // Its reset goes, as the web's does.
         let reset = State("with a reset") { _ in KozmosToggleButton(isOn: .constant(true), label: "Step-free", onResetMixed: {}) }
-        let alone = State("on") { KozmosToggleButton(isOn: .constant(true), label: "Step-free").compositingGroup().opacity($0 ? 0.5 : 1) }
+        let alone = State("on") { _ in KozmosToggleButton(isOn: .constant(true), label: "Step-free") }
         let given = try await picture(reset, argument: false, outside: true, .light)
-        let want = try await picture(alone, argument: true, outside: false, .light)
+        let want = try await picture(alone, argument: false, outside: true, .light)
         XCTAssertEqual(try XCTUnwrap(given.differingPixels(from: want, tolerance: 2)), 0, "its reset is still offered")
     }
 
-    /// A toast's action is drawn at half, as the web's; its words are not.
+    /// A toast's action is grey, as the web's; its words are not.
     @MainActor func testAToastsAction() async throws {
-        func toast(_ action: String?) -> State {
-            State("toast", height: 220) { _ in
-                KozmosToast(isPresented: .constant(true), title: "Saved", actionTitle: action, showsCloseButton: false, onAction: action == nil ? nil : {})
-            }
+        let toast = State("toast", height: 220, readable: false) { _ in
+            KozmosToast(isPresented: .constant(true), title: "Saved", actionTitle: "Undo", showsCloseButton: false, onAction: {})
         }
         // The toast's end, clear of its title, whose ink is the action's.
-        let action = CGRect(x: 200, y: 0, width: 140, height: 220)
+        try await checkGrey([toast], in: CGRect(x: 200, y: 0, width: 140, height: 220))
         for scheme in [ColorScheme.light, .dark] {
             let ink = try DrawnPixels.resolved(KozmosInk.default, in: scheme)
-            let under = try DrawnPixels.resolved(KozmosColors.primitivesColorsBackground0, in: scheme)
-            func reds(_ drawn: RenderedPixels) -> Int {
-                drawn.count(in: action) { r, g, b in
-                    abs(Int(r) - Int(ink.r)) <= 6 && abs(Int(g) - Int(ink.g)) <= 6 && abs(Int(b) - Int(ink.b)) <= 6
-                }
+            let off = try await picture(toast, argument: false, outside: true, scheme)
+            let title = off.count(in: CGRect(x: 0, y: 0, width: 200, height: 220)) { r, g, b in
+                abs(Int(r) - Int(ink.r)) <= 6 && abs(Int(g) - Int(ink.g)) <= 6 && abs(Int(b) - Int(ink.b)) <= 6
             }
-            func halves(_ drawn: RenderedPixels) -> Int {
-                drawn.count(in: action) { r, g, b in
-                    abs(Int(r) - (Int(ink.r) + Int(under.r)) / 2) <= 6 && abs(Int(g) - (Int(ink.g) + Int(under.g)) / 2) <= 6
-                        && abs(Int(b) - (Int(ink.b) + Int(under.b)) / 2) <= 6
-                }
-            }
-            let on = try await picture(toast("Undo"), argument: false, outside: false, scheme)
-            let off = try await picture(toast("Undo"), argument: false, outside: true, scheme)
-            XCTAssertGreaterThan(reds(on), 40, "\(scheme): no action is drawn")
-            XCTAssertEqual(reds(off), 0, "\(scheme): its action is still at full strength")
-            XCTAssertGreaterThan(halves(off), 40, "\(scheme): its action is not at half")
+            XCTAssertGreaterThan(title, 40, "\(scheme): its title went grey with its action")
         }
     }
 
-    /// Previous and Next have no argument either: at half, as the numbered
+    /// Previous and Next have no argument either: grey, as the numbered
     /// links beside them.
     @MainActor func testAPaginationsPreviousAndNext() async throws {
-        try await check([
-            State("previous") { KozmosPaginationPrevious {}.compositingGroup().opacity($0 ? 0.5 : 1) },
-            State("next") { KozmosPaginationNext {}.compositingGroup().opacity($0 ? 0.5 : 1) },
+        try await checkGrey([
+            State("previous") { _ in KozmosPaginationPrevious {} },
+            State("next") { _ in KozmosPaginationNext {} },
         ])
     }
 
