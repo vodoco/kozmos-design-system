@@ -37,8 +37,11 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  # "Web Build & Test" was one job of 98 minutes on 24 Dec 2026, 81 of them 27
+  # browser checks one after another. Those are web-browsers now, in four parts
+  # at once, and web-required, by the old name, passes when all of it passed.
   web:
-    name: Web Build & Test
+    name: Web (build, unit tests, contracts)
     runs-on: ubuntu-latest
     # Every job here that runs a browser runs in the Playwright image Visual
     # Review draws in (visual.yml), tagged with the lockfile's Playwright: the
@@ -437,306 +440,6 @@ jobs:
       - name: Verify Installed Product Consumer (offline, no authentication)
         run: pnpm product:consumer:check --browser
 
-      - name: Verify Browser Selection
-        run: |
-          pnpm test:browser-selection
-          pnpm test:css-build
-          pnpm test:token-alpha
-          ADAPTIVE_BROWSER=firefox pnpm test:token-alpha
-          ADAPTIVE_BROWSER=webkit pnpm test:token-alpha
-          ADAPTIVE_BROWSER=firefox pnpm test:scoped-utilities
-          pnpm test:compiler-defaults
-          ADAPTIVE_BROWSER=firefox pnpm test:compiler-defaults
-          ADAPTIVE_BROWSER=webkit pnpm test:compiler-defaults
-
-      - name: Verify Built Adaptive Layout Geometry
-        run: |
-          pnpm test:adaptive
-          ADAPTIVE_BROWSER=webkit pnpm test:adaptive
-          ADAPTIVE_BROWSER=firefox pnpm test:adaptive
-
-      - name: Verify Map Control Placement and Floor Affordances
-        run: |
-          pnpm test:map-controls
-          ADAPTIVE_BROWSER=webkit pnpm test:map-controls
-          ADAPTIVE_BROWSER=firefox pnpm test:map-controls
-
-      - name: Verify Built Overlay Ownership
-        run: |
-          pnpm test:overlays
-          ADAPTIVE_BROWSER=webkit pnpm test:overlays
-          ADAPTIVE_BROWSER=firefox pnpm test:overlays
-          pnpm test:select-accessibility
-          ADAPTIVE_BROWSER=webkit pnpm test:select-accessibility
-          ADAPTIVE_BROWSER=firefox pnpm test:select-accessibility
-
-      # 0.15.0's layout props, measured in each engine, light and dark, touch
-      # and compact, both directions: Navbar's navigation at the start and the
-      # end (GAP-196), Sidebar flush under a header (GAP-199), Drawer inline
-      # in the region under a header that stays usable (GAP-198) and Tree's
-      # divided rows (GAP-201) (scripts/check-layout-props.mjs).
-      - name: Verify Layout Props
-        run: |
-          pnpm test:layout-props
-          ADAPTIVE_BROWSER=webkit pnpm test:layout-props
-          ADAPTIVE_BROWSER=firefox pnpm test:layout-props
-
-      # GAP-189: Backdrop's target. The cut-out shows the target as the page
-      # draws it and the ring is drawn, in forced colours too; a click reaches
-      # the target through it and the backdrop elsewhere; the target keeps
-      # its place and stacking; the cut-out follows a scroll, a resize and
-      # the window; reduced motion moves it at once
-      # (scripts/check-backdrop-target.mjs). Drawn in the theme's portal, it
-      # covers the page from inside a map that isolates its stacking, and
-      # inline it covers the map alone (scripts/check-backdrop-portal.mjs).
-      - name: Verify Backdrop Target
-        run: |
-          pnpm test:backdrop-target
-          ADAPTIVE_BROWSER=webkit pnpm test:backdrop-target
-          ADAPTIVE_BROWSER=firefox pnpm test:backdrop-target
-
-      # GAP-191: Stepper's dots. Every dot, done, current and pending, is 3:1
-      # or more on the page, a popover and the muted fill, light and dark,
-      # from the colours each engine resolves; the group is named by the
-      # position and each dot by its step, with aria-current on the current
-      # one; forced colours keep them (scripts/check-stepper-dots.mjs).
-      - name: Verify Stepper Dots
-        run: |
-          pnpm test:stepper-dots
-          ADAPTIVE_BROWSER=webkit pnpm test:stepper-dots
-          ADAPTIVE_BROWSER=firefox pnpm test:stepper-dots
-
-      # GAP-038, decision 131: Progress's ring, read from the pixels each
-      # engine paints. The arc runs clockwise from 12 o'clock for value / max
-      # of the turn, right to left too; the band is its stroke all the way
-      # round at 1x and 2x; the theme fill is 3:1 on the track and the page;
-      # the centre label names or describes the bar once; reduced motion and
-      # forced colours (scripts/check-progress-ring.mjs).
-      - name: Verify Progress Ring
-        run: |
-          pnpm test:progress-ring
-          ADAPTIVE_BROWSER=webkit pnpm test:progress-ring
-          ADAPTIVE_BROWSER=firefox pnpm test:progress-ring
-      # GAP-028, GAP-130: the product's own actions. On a selected result they
-      # follow Go and Details in order, 44 or more and inside the card, their
-      # icon a hidden mark at their words' start in both directions; Tab
-      # reaches them and Enter and Space run each once with its id; on the
-      # details card they end the strip, which scrolls a focused one into
-      # view; axe finds nothing (scripts/check-host-actions.mjs).
-      - name: Verify Host Actions
-        run: |
-          pnpm test:host-actions
-          ADAPTIVE_BROWSER=webkit pnpm test:host-actions
-          ADAPTIVE_BROWSER=firefox pnpm test:host-actions
-
-      # GAP-194: Card's padding. Content, or a footer, that is the card's
-      # first child pays the top as well as its sides and bottom, in both
-      # paddings (24, and 16 compact); a header-led card is drawn as before,
-      # a form-wrapped or nested card pays nothing twice, and a caller's own
-      # p-0 or pt-2 still wins (scripts/check-card-padding.mjs).
-      - name: Verify Card Padding
-        run: |
-          pnpm test:card-padding
-          ADAPTIVE_BROWSER=webkit pnpm test:card-padding
-          ADAPTIVE_BROWSER=firefox pnpm test:card-padding
-
-      # GAP-269: Alert's space above and below its words. A title-less
-      # description after the icon is centred on it with a margin, 14 above
-      # and 14 below, not lifted with a transform that left 13 above and 19
-      # below; a titled or icon-less alert is 16 and 16 as before, in every
-      # variant (scripts/check-alert-spacing.mjs).
-      - name: Verify Alert Spacing
-        run: |
-          pnpm test:alert-spacing
-          ADAPTIVE_BROWSER=webkit pnpm test:alert-spacing
-          ADAPTIVE_BROWSER=firefox pnpm test:alert-spacing
-
-      # GAP-188: TourStep. The card is 372 wide, 432 with the dismiss link
-      # and 420 with no target, on Popover's surface with its edge all round,
-      # from its tokens, with and without @scope, light and dark; its arrow's
-      # tip sits 3 past the cut-out's ring on each side, beside a rect and a
-      # virtual element, and it sits in the middle of the window with none; it
-      # stays above its Backdrop and under a popover opened from it; a press
-      # on the dim or the lit target leaves it open; it takes focus on Next
-      # when the page opens it, Next draws the next step with focus on its
-      # Next, Escape closes it and focus goes back; the status is one live
-      # region; the card arrives without its zoom under reduced motion; right
-      # to left and compact density (scripts/check-tour-step.mjs).
-      - name: Verify TourStep
-        run: |
-          pnpm test:tour-step
-          ADAPTIVE_BROWSER=webkit pnpm test:tour-step
-          ADAPTIVE_BROWSER=firefox pnpm test:tour-step
-
-      # GAP-205: CardTitle's heading level. `as` takes h2 to h6 and the title
-      # is an h3 without it; a page titled with an h1 and a card titled
-      # as="h2" passes axe's heading-order, and every level looks the same
-      # (scripts/check-card-title-level.mjs).
-      - name: Verify Card Title Level
-        run: |
-          pnpm test:card-title-level
-          ADAPTIVE_BROWSER=webkit pnpm test:card-title-level
-          ADAPTIVE_BROWSER=firefox pnpm test:card-title-level
-
-      # GAP-167: toast() and Toaster. Each toast is announced once, at its
-      # tone's politeness and in the product's words, even while a modal
-      # Select hides the page; focus is never taken; the queue holds to its
-      # limit, oldest first; a toast pauses while hovered or focused and
-      # closes by its button, Escape, a swipe and its action; neither reduced
-      # motion moves it; each Toaster draws in its own provider's portal, once
-      # per id, untrapped by a box that isolates; it draws above an open
-      # Drawer and its style moves it clear of one; right to left it sits,
-      # swipes and leaves toward the inline end, and a closing toast slides
-      # out before it goes (scripts/check-toaster.mjs).
-      - name: Verify Toaster
-        run: |
-          pnpm test:toaster
-          ADAPTIVE_BROWSER=webkit pnpm test:toaster
-          ADAPTIVE_BROWSER=firefox pnpm test:toaster
-      # GAP-202: Link's external. A new tab with noopener noreferrer, a
-      # caller's own target and rel winning; the link's words, a space and
-      # "opens in a new tab" as each engine lays them out, never drawn; the
-      # new-tab icon hidden, the text's size and colour, at the inline end
-      # and mirrored right to left, and never alone on a line at any width,
-      # touch and compact (scripts/check-link-external.mjs).
-      - name: Verify Link External
-        run: |
-          pnpm test:link-external
-          ADAPTIVE_BROWSER=webkit pnpm test:link-external
-          ADAPTIVE_BROWSER=firefox pnpm test:link-external
-      # GAP-156 and GAP-155: a hint with Kbd is named by its keys' names and
-      # copied as it is drawn, on one line; its caps are 20 tall; and the
-      # context-menu key opens ContextMenu at the focused row, whose own
-      # contextmenu event is cancelled (scripts/check-kbd.mjs).
-      - name: Verify Kbd and ContextMenu keyboard
-        run: |
-          pnpm test:kbd
-          ADAPTIVE_BROWSER=webkit pnpm test:kbd
-          ADAPTIVE_BROWSER=firefox pnpm test:kbd
-      # GAP-106: a persona's mark beside its name is not read, alone it is an
-      # image named by the persona, a group one image read by its label and
-      # names; its diamonds are 12 in the persona's colour, and CanvasText in
-      # forced colours (scripts/check-persona-mark.mjs).
-      - name: Verify PersonaMark
-        run: |
-          pnpm test:persona-mark
-          ADAPTIVE_BROWSER=webkit pnpm test:persona-mark
-          ADAPTIVE_BROWSER=firefox pnpm test:persona-mark
-
-      # What only a real browser proves, on the built package in each engine:
-      # focus, the keyboard and scrolling (scripts/check-react-interactions.mjs),
-      # and Calendar's geometry, colours, keyboard and locales as Figma draws
-      # its panels (scripts/check-calendar.mjs), and DatePicker opening it
-      # where the browser's own button can give way (check-date-picker.mjs),
-      # and DateRangePicker its range (check-date-range-picker.mjs), and
-      # TimePicker's list of times (check-time-picker.mjs), and OTPInput's
-      # overtyping (check-otp-input.mjs).
-      - name: Verify Built Focus, Keyboard and Scrolling
-        run: |
-          pnpm test:react-interactions
-          ADAPTIVE_BROWSER=webkit pnpm test:react-interactions
-          ADAPTIVE_BROWSER=firefox pnpm test:react-interactions
-
-      - name: Verify Module Theme and Stylesheet Isolation
-        run: |
-          pnpm test:themes
-          ADAPTIVE_BROWSER=webkit pnpm test:themes
-          ADAPTIVE_BROWSER=firefox pnpm test:themes
-
-      # The config scoped to its provider (scripts/check-config-isolation.mjs),
-      # and its reduced motion reaching the theme's portal, so a loop in a
-      # Popover, Dialog, Drawer, Tooltip, Select, Menu or Combobox list stops
-      # as one in place does (scripts/check-portal-motion.mjs).
-      - name: Verify Scoped Runtime Configuration
-        run: |
-          pnpm test:config
-          ADAPTIVE_BROWSER=webkit pnpm test:config
-          ADAPTIVE_BROWSER=firefox pnpm test:config
-
-      # Decision 59: every prominent fill computes theme 500 under the theme
-      # foreground, white, in a light and a dark root, and the theme on a
-      # surface stays 600 (scripts/check-theme-fill.mjs).
-      - name: Verify Theme Fills
-        run: |
-          pnpm test:theme-fill
-          ADAPTIVE_BROWSER=webkit pnpm test:theme-fill
-          ADAPTIVE_BROWSER=firefox pnpm test:theme-fill
-
-      # Decision 71: LocationPin draws the SDK's map result markers, measured
-      # against the boards' SVGs, light and dark, with and without @scope
-      # (scripts/check-location-pin.mjs).
-      - name: Verify LocationPin Markers
-        run: |
-          pnpm test:location-pin
-          ADAPTIVE_BROWSER=webkit pnpm test:location-pin
-          ADAPTIVE_BROWSER=firefox pnpm test:location-pin
-
-      # GAP-23: the token stylesheets write an alias as a reference. Every
-      # token computes the value it was written as before, in a light and a
-      # dark root, and one override of theme 500 through ThemeProvider's
-      # `tokens` re-brands every prominent fill; the filled Button's hover,
-      # focus and pressed follow the steps they name
-      # (scripts/check-token-references.mjs).
-      - name: Verify Token References
-        run: |
-          pnpm test:token-references
-          ADAPTIVE_BROWSER=webkit pnpm test:token-references
-          ADAPTIVE_BROWSER=firefox pnpm test:token-references
-
-      # Decision 82: ThemeProvider's density. Touch keeps every control at
-      # today's size; compact draws buttons 32, 40 and 48, icon buttons 28,
-      # 32 and 40, and fields 40, in a nested touch root and a portal too, with
-      # and without @scope (scripts/check-density.mjs).
-      - name: Verify Density
-        run: |
-          pnpm test:density
-          ADAPTIVE_BROWSER=webkit pnpm test:density
-          ADAPTIVE_BROWSER=firefox pnpm test:density
-
-      # GAP-174: WebKit applies no @scope rule to an <input> or a <textarea>,
-      # so every part with a field draws it from owned CSS. In each engine
-      # every field computes as in Chromium, light and dark, both directions,
-      # touch and compact, disabled and focused, and a caller's padding class
-      # wins where @scope reaches a field (scripts/check-field-styles.mjs).
-      # The buttons at a field's end (Combobox's and MultiSelect's clear and
-      # open, Input's action, PasswordInput's reveal, DatePicker's and
-      # TimePicker's trigger) draw their hover fill 4 inside themselves, its
-      # corners the field's less 4, and keep the field's edge drawn on hover,
-      # in forced colours too; a focused one rings alone
-      # (scripts/check-field-actions.mjs, decision 164). A chip longer than
-      # its room shrinks, its label truncated: in MultiSelect it stays clear
-      # of the clear and open, and every remove is 24 by 24 or more and hit
-      # at its middle (scripts/check-chip-shrink.mjs).
-      - name: Verify Field Styles
-        run: |
-          pnpm test:field-styles
-          ADAPTIVE_BROWSER=webkit pnpm test:field-styles
-          ADAPTIVE_BROWSER=firefox pnpm test:field-styles
-
-      # 0.15.0's control props, measured in each engine, light and dark, touch
-      # and compact, both directions: IconButton's counter, placed, drawn and
-      # read with the name (GAP-197); CardHeader's actions at the header's end
-      # on the title's line (GAP-169); Input's copy action, which says it
-      # copied, and its pressed toggle (GAP-154) (scripts/check-control-props.mjs).
-      - name: Verify Control Props
-        run: |
-          pnpm test:control-props
-          ADAPTIVE_BROWSER=webkit pnpm test:control-props
-          ADAPTIVE_BROWSER=firefox pnpm test:control-props
-
-      # Keep the original WebKit form regression and independently test the
-      # migrated slice with every native @scope rule removed.
-      - name: Verify Built Form Control Compatibility
-        run: |
-          result=0
-          for browser in chromium firefox webkit; do
-            ADAPTIVE_BROWSER="$browser" pnpm test:browser-compatibility || result=1
-            ADAPTIVE_BROWSER="$browser" pnpm test:owned-css || result=1
-            ADAPTIVE_BROWSER="$browser" pnpm test:direction-css || result=1
-            ADAPTIVE_BROWSER="$browser" pnpm test:temporal-css || result=1
-          done
-          exit "$result"
-
       # The Vue Storybook's build and smoke test moved to the Vue job below,
       # with the Vue browser suites that read the same build.
 
@@ -768,6 +471,411 @@ jobs:
             }
             console.log('✅ Dark Mode divergence verified cross-platform.');
           "
+
+  # The built packages in a real browser, each check in Chromium, WebKit and
+  # Firefox. A check names its part in its `if`; the parts were cut by the time
+  # each check took on main on 24 Dec 2026, 18 to 22 minutes a part, and
+  # scripts/ci/job-parts.test.mjs fails a check with no part or a part with no
+  # check. When a part passes 35 minutes, give a check to another one.
+  web-browsers:
+    name: ${{ matrix.shard.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      # One red part must not hide the others.
+      fail-fast: false
+      matrix:
+        shard:
+          - name: Web Browser Checks (map controls)
+            part: map-controls
+          - name: Web Browser Checks (overlays and layout)
+            part: overlays-layout
+          - name: Web Browser Checks (keyboard, themes and small parts)
+            part: keyboard-themes
+          - name: Web Browser Checks (fields and forms)
+            part: fields
+    # The web job's container, fonts and shell: why is written there.
+    container:
+      image: mcr.microsoft.com/playwright:v1.58.2-noble
+      options: --user 1001 --ipc=host
+      volumes:
+        - /usr/share/fonts/truetype/dejavu:/usr/share/fonts/truetype/dejavu:ro
+        - /usr/share/fonts/truetype/lato:/usr/share/fonts/truetype/lato:ro
+    defaults:
+      run:
+        shell: bash -e {0}
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0
+
+      - name: Setup Node
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 20
+          cache: "pnpm"
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Web
+        run: pnpm build
+
+      # As in the web job: the image's own builds, nothing from apt.
+      - name: Install Playwright
+        run: pnpm --filter @kozmos-ds/react exec playwright install
+
+      - name: Verify The Browsers Have The Runner's Fonts
+        if: runner.os == 'Linux'
+        run: bash scripts/ci/check-runner-fonts.sh
+
+      - name: Verify Browser Selection
+        if: matrix.shard.part == 'keyboard-themes'
+        run: |
+          pnpm test:browser-selection
+          pnpm test:css-build
+          pnpm test:token-alpha
+          ADAPTIVE_BROWSER=firefox pnpm test:token-alpha
+          ADAPTIVE_BROWSER=webkit pnpm test:token-alpha
+          ADAPTIVE_BROWSER=firefox pnpm test:scoped-utilities
+          pnpm test:compiler-defaults
+          ADAPTIVE_BROWSER=firefox pnpm test:compiler-defaults
+          ADAPTIVE_BROWSER=webkit pnpm test:compiler-defaults
+
+      - name: Verify Built Adaptive Layout Geometry
+        if: matrix.shard.part == 'keyboard-themes'
+        run: |
+          pnpm test:adaptive
+          ADAPTIVE_BROWSER=webkit pnpm test:adaptive
+          ADAPTIVE_BROWSER=firefox pnpm test:adaptive
+
+      - name: Verify Map Control Placement and Floor Affordances
+        if: matrix.shard.part == 'map-controls'
+        run: |
+          pnpm test:map-controls
+          ADAPTIVE_BROWSER=webkit pnpm test:map-controls
+          ADAPTIVE_BROWSER=firefox pnpm test:map-controls
+
+      - name: Verify Built Overlay Ownership
+        if: matrix.shard.part == 'overlays-layout'
+        run: |
+          pnpm test:overlays
+          ADAPTIVE_BROWSER=webkit pnpm test:overlays
+          ADAPTIVE_BROWSER=firefox pnpm test:overlays
+          pnpm test:select-accessibility
+          ADAPTIVE_BROWSER=webkit pnpm test:select-accessibility
+          ADAPTIVE_BROWSER=firefox pnpm test:select-accessibility
+
+      # 0.15.0's layout props, measured in each engine, light and dark, touch
+      # and compact, both directions: Navbar's navigation at the start and the
+      # end (GAP-196), Sidebar flush under a header (GAP-199), Drawer inline
+      # in the region under a header that stays usable (GAP-198) and Tree's
+      # divided rows (GAP-201) (scripts/check-layout-props.mjs).
+      - name: Verify Layout Props
+        if: matrix.shard.part == 'overlays-layout'
+        run: |
+          pnpm test:layout-props
+          ADAPTIVE_BROWSER=webkit pnpm test:layout-props
+          ADAPTIVE_BROWSER=firefox pnpm test:layout-props
+
+      # GAP-189: Backdrop's target. The cut-out shows the target as the page
+      # draws it and the ring is drawn, in forced colours too; a click reaches
+      # the target through it and the backdrop elsewhere; the target keeps
+      # its place and stacking; the cut-out follows a scroll, a resize and
+      # the window; reduced motion moves it at once
+      # (scripts/check-backdrop-target.mjs). Drawn in the theme's portal, it
+      # covers the page from inside a map that isolates its stacking, and
+      # inline it covers the map alone (scripts/check-backdrop-portal.mjs).
+      - name: Verify Backdrop Target
+        if: matrix.shard.part == 'overlays-layout'
+        run: |
+          pnpm test:backdrop-target
+          ADAPTIVE_BROWSER=webkit pnpm test:backdrop-target
+          ADAPTIVE_BROWSER=firefox pnpm test:backdrop-target
+
+      # GAP-191: Stepper's dots. Every dot, done, current and pending, is 3:1
+      # or more on the page, a popover and the muted fill, light and dark,
+      # from the colours each engine resolves; the group is named by the
+      # position and each dot by its step, with aria-current on the current
+      # one; forced colours keep them (scripts/check-stepper-dots.mjs).
+      - name: Verify Stepper Dots
+        if: matrix.shard.part == 'overlays-layout'
+        run: |
+          pnpm test:stepper-dots
+          ADAPTIVE_BROWSER=webkit pnpm test:stepper-dots
+          ADAPTIVE_BROWSER=firefox pnpm test:stepper-dots
+
+      # GAP-038, decision 131: Progress's ring, read from the pixels each
+      # engine paints. The arc runs clockwise from 12 o'clock for value / max
+      # of the turn, right to left too; the band is its stroke all the way
+      # round at 1x and 2x; the theme fill is 3:1 on the track and the page;
+      # the centre label names or describes the bar once; reduced motion and
+      # forced colours (scripts/check-progress-ring.mjs).
+      - name: Verify Progress Ring
+        if: matrix.shard.part == 'overlays-layout'
+        run: |
+          pnpm test:progress-ring
+          ADAPTIVE_BROWSER=webkit pnpm test:progress-ring
+          ADAPTIVE_BROWSER=firefox pnpm test:progress-ring
+      # GAP-028, GAP-130: the product's own actions. On a selected result they
+      # follow Go and Details in order, 44 or more and inside the card, their
+      # icon a hidden mark at their words' start in both directions; Tab
+      # reaches them and Enter and Space run each once with its id; on the
+      # details card they end the strip, which scrolls a focused one into
+      # view; axe finds nothing (scripts/check-host-actions.mjs).
+      - name: Verify Host Actions
+        if: matrix.shard.part == 'overlays-layout'
+        run: |
+          pnpm test:host-actions
+          ADAPTIVE_BROWSER=webkit pnpm test:host-actions
+          ADAPTIVE_BROWSER=firefox pnpm test:host-actions
+
+      # GAP-194: Card's padding. Content, or a footer, that is the card's
+      # first child pays the top as well as its sides and bottom, in both
+      # paddings (24, and 16 compact); a header-led card is drawn as before,
+      # a form-wrapped or nested card pays nothing twice, and a caller's own
+      # p-0 or pt-2 still wins (scripts/check-card-padding.mjs).
+      - name: Verify Card Padding
+        if: matrix.shard.part == 'overlays-layout'
+        run: |
+          pnpm test:card-padding
+          ADAPTIVE_BROWSER=webkit pnpm test:card-padding
+          ADAPTIVE_BROWSER=firefox pnpm test:card-padding
+
+      # GAP-269: Alert's space above and below its words. A title-less
+      # description after the icon is centred on it with a margin, 14 above
+      # and 14 below, not lifted with a transform that left 13 above and 19
+      # below; a titled or icon-less alert is 16 and 16 as before, in every
+      # variant (scripts/check-alert-spacing.mjs).
+      - name: Verify Alert Spacing
+        if: matrix.shard.part == 'overlays-layout'
+        run: |
+          pnpm test:alert-spacing
+          ADAPTIVE_BROWSER=webkit pnpm test:alert-spacing
+          ADAPTIVE_BROWSER=firefox pnpm test:alert-spacing
+
+      # GAP-188: TourStep. The card is 372 wide, 432 with the dismiss link
+      # and 420 with no target, on Popover's surface with its edge all round,
+      # from its tokens, with and without @scope, light and dark; its arrow's
+      # tip sits 3 past the cut-out's ring on each side, beside a rect and a
+      # virtual element, and it sits in the middle of the window with none; it
+      # stays above its Backdrop and under a popover opened from it; a press
+      # on the dim or the lit target leaves it open; it takes focus on Next
+      # when the page opens it, Next draws the next step with focus on its
+      # Next, Escape closes it and focus goes back; the status is one live
+      # region; the card arrives without its zoom under reduced motion; right
+      # to left and compact density (scripts/check-tour-step.mjs).
+      - name: Verify TourStep
+        if: matrix.shard.part == 'keyboard-themes'
+        run: |
+          pnpm test:tour-step
+          ADAPTIVE_BROWSER=webkit pnpm test:tour-step
+          ADAPTIVE_BROWSER=firefox pnpm test:tour-step
+
+      # GAP-205: CardTitle's heading level. `as` takes h2 to h6 and the title
+      # is an h3 without it; a page titled with an h1 and a card titled
+      # as="h2" passes axe's heading-order, and every level looks the same
+      # (scripts/check-card-title-level.mjs).
+      - name: Verify Card Title Level
+        if: matrix.shard.part == 'keyboard-themes'
+        run: |
+          pnpm test:card-title-level
+          ADAPTIVE_BROWSER=webkit pnpm test:card-title-level
+          ADAPTIVE_BROWSER=firefox pnpm test:card-title-level
+
+      # GAP-167: toast() and Toaster. Each toast is announced once, at its
+      # tone's politeness and in the product's words, even while a modal
+      # Select hides the page; focus is never taken; the queue holds to its
+      # limit, oldest first; a toast pauses while hovered or focused and
+      # closes by its button, Escape, a swipe and its action; neither reduced
+      # motion moves it; each Toaster draws in its own provider's portal, once
+      # per id, untrapped by a box that isolates; it draws above an open
+      # Drawer and its style moves it clear of one; right to left it sits,
+      # swipes and leaves toward the inline end, and a closing toast slides
+      # out before it goes (scripts/check-toaster.mjs).
+      - name: Verify Toaster
+        if: matrix.shard.part == 'keyboard-themes'
+        run: |
+          pnpm test:toaster
+          ADAPTIVE_BROWSER=webkit pnpm test:toaster
+          ADAPTIVE_BROWSER=firefox pnpm test:toaster
+      # GAP-202: Link's external. A new tab with noopener noreferrer, a
+      # caller's own target and rel winning; the link's words, a space and
+      # "opens in a new tab" as each engine lays them out, never drawn; the
+      # new-tab icon hidden, the text's size and colour, at the inline end
+      # and mirrored right to left, and never alone on a line at any width,
+      # touch and compact (scripts/check-link-external.mjs).
+      - name: Verify Link External
+        if: matrix.shard.part == 'keyboard-themes'
+        run: |
+          pnpm test:link-external
+          ADAPTIVE_BROWSER=webkit pnpm test:link-external
+          ADAPTIVE_BROWSER=firefox pnpm test:link-external
+      # GAP-156 and GAP-155: a hint with Kbd is named by its keys' names and
+      # copied as it is drawn, on one line; its caps are 20 tall; and the
+      # context-menu key opens ContextMenu at the focused row, whose own
+      # contextmenu event is cancelled (scripts/check-kbd.mjs).
+      - name: Verify Kbd and ContextMenu keyboard
+        if: matrix.shard.part == 'keyboard-themes'
+        run: |
+          pnpm test:kbd
+          ADAPTIVE_BROWSER=webkit pnpm test:kbd
+          ADAPTIVE_BROWSER=firefox pnpm test:kbd
+      # GAP-106: a persona's mark beside its name is not read, alone it is an
+      # image named by the persona, a group one image read by its label and
+      # names; its diamonds are 12 in the persona's colour, and CanvasText in
+      # forced colours (scripts/check-persona-mark.mjs).
+      - name: Verify PersonaMark
+        if: matrix.shard.part == 'keyboard-themes'
+        run: |
+          pnpm test:persona-mark
+          ADAPTIVE_BROWSER=webkit pnpm test:persona-mark
+          ADAPTIVE_BROWSER=firefox pnpm test:persona-mark
+
+      # What only a real browser proves, on the built package in each engine:
+      # focus, the keyboard and scrolling (scripts/check-react-interactions.mjs),
+      # and Calendar's geometry, colours, keyboard and locales as Figma draws
+      # its panels (scripts/check-calendar.mjs), and DatePicker opening it
+      # where the browser's own button can give way (check-date-picker.mjs),
+      # and DateRangePicker its range (check-date-range-picker.mjs), and
+      # TimePicker's list of times (check-time-picker.mjs), and OTPInput's
+      # overtyping (check-otp-input.mjs).
+      - name: Verify Built Focus, Keyboard and Scrolling
+        if: matrix.shard.part == 'keyboard-themes'
+        run: |
+          pnpm test:react-interactions
+          ADAPTIVE_BROWSER=webkit pnpm test:react-interactions
+          ADAPTIVE_BROWSER=firefox pnpm test:react-interactions
+
+      - name: Verify Module Theme and Stylesheet Isolation
+        if: matrix.shard.part == 'keyboard-themes'
+        run: |
+          pnpm test:themes
+          ADAPTIVE_BROWSER=webkit pnpm test:themes
+          ADAPTIVE_BROWSER=firefox pnpm test:themes
+
+      # The config scoped to its provider (scripts/check-config-isolation.mjs),
+      # and its reduced motion reaching the theme's portal, so a loop in a
+      # Popover, Dialog, Drawer, Tooltip, Select, Menu or Combobox list stops
+      # as one in place does (scripts/check-portal-motion.mjs).
+      - name: Verify Scoped Runtime Configuration
+        if: matrix.shard.part == 'keyboard-themes'
+        run: |
+          pnpm test:config
+          ADAPTIVE_BROWSER=webkit pnpm test:config
+          ADAPTIVE_BROWSER=firefox pnpm test:config
+
+      # Decision 59: every prominent fill computes theme 500 under the theme
+      # foreground, white, in a light and a dark root, and the theme on a
+      # surface stays 600 (scripts/check-theme-fill.mjs).
+      - name: Verify Theme Fills
+        if: matrix.shard.part == 'keyboard-themes'
+        run: |
+          pnpm test:theme-fill
+          ADAPTIVE_BROWSER=webkit pnpm test:theme-fill
+          ADAPTIVE_BROWSER=firefox pnpm test:theme-fill
+
+      # Decision 71: LocationPin draws the SDK's map result markers, measured
+      # against the boards' SVGs, light and dark, with and without @scope
+      # (scripts/check-location-pin.mjs).
+      - name: Verify LocationPin Markers
+        if: matrix.shard.part == 'keyboard-themes'
+        run: |
+          pnpm test:location-pin
+          ADAPTIVE_BROWSER=webkit pnpm test:location-pin
+          ADAPTIVE_BROWSER=firefox pnpm test:location-pin
+
+      # GAP-23: the token stylesheets write an alias as a reference. Every
+      # token computes the value it was written as before, in a light and a
+      # dark root, and one override of theme 500 through ThemeProvider's
+      # `tokens` re-brands every prominent fill; the filled Button's hover,
+      # focus and pressed follow the steps they name
+      # (scripts/check-token-references.mjs).
+      - name: Verify Token References
+        if: matrix.shard.part == 'keyboard-themes'
+        run: |
+          pnpm test:token-references
+          ADAPTIVE_BROWSER=webkit pnpm test:token-references
+          ADAPTIVE_BROWSER=firefox pnpm test:token-references
+
+      # Decision 82: ThemeProvider's density. Touch keeps every control at
+      # today's size; compact draws buttons 32, 40 and 48, icon buttons 28,
+      # 32 and 40, and fields 40, in a nested touch root and a portal too, with
+      # and without @scope (scripts/check-density.mjs).
+      - name: Verify Density
+        if: matrix.shard.part == 'keyboard-themes'
+        run: |
+          pnpm test:density
+          ADAPTIVE_BROWSER=webkit pnpm test:density
+          ADAPTIVE_BROWSER=firefox pnpm test:density
+
+      # GAP-174: WebKit applies no @scope rule to an <input> or a <textarea>,
+      # so every part with a field draws it from owned CSS. In each engine
+      # every field computes as in Chromium, light and dark, both directions,
+      # touch and compact, disabled and focused, and a caller's padding class
+      # wins where @scope reaches a field (scripts/check-field-styles.mjs).
+      # The buttons at a field's end (Combobox's and MultiSelect's clear and
+      # open, Input's action, PasswordInput's reveal, DatePicker's and
+      # TimePicker's trigger) draw their hover fill 4 inside themselves, its
+      # corners the field's less 4, and keep the field's edge drawn on hover,
+      # in forced colours too; a focused one rings alone
+      # (scripts/check-field-actions.mjs, decision 164). A chip longer than
+      # its room shrinks, its label truncated: in MultiSelect it stays clear
+      # of the clear and open, and every remove is 24 by 24 or more and hit
+      # at its middle (scripts/check-chip-shrink.mjs).
+      - name: Verify Field Styles
+        if: matrix.shard.part == 'fields'
+        run: |
+          pnpm test:field-styles
+          ADAPTIVE_BROWSER=webkit pnpm test:field-styles
+          ADAPTIVE_BROWSER=firefox pnpm test:field-styles
+
+      # 0.15.0's control props, measured in each engine, light and dark, touch
+      # and compact, both directions: IconButton's counter, placed, drawn and
+      # read with the name (GAP-197); CardHeader's actions at the header's end
+      # on the title's line (GAP-169); Input's copy action, which says it
+      # copied, and its pressed toggle (GAP-154) (scripts/check-control-props.mjs).
+      - name: Verify Control Props
+        if: matrix.shard.part == 'keyboard-themes'
+        run: |
+          pnpm test:control-props
+          ADAPTIVE_BROWSER=webkit pnpm test:control-props
+          ADAPTIVE_BROWSER=firefox pnpm test:control-props
+
+      # Keep the original WebKit form regression and independently test the
+      # migrated slice with every native @scope rule removed.
+      - name: Verify Built Form Control Compatibility
+        if: matrix.shard.part == 'fields'
+        run: |
+          result=0
+          for browser in chromium firefox webkit; do
+            ADAPTIVE_BROWSER="$browser" pnpm test:browser-compatibility || result=1
+            ADAPTIVE_BROWSER="$browser" pnpm test:owned-css || result=1
+            ADAPTIVE_BROWSER="$browser" pnpm test:direction-css || result=1
+            ADAPTIVE_BROWSER="$browser" pnpm test:temporal-css || result=1
+          done
+          exit "$result"
+
+  # The required check, by its name, as vue-required is: it passes only when
+  # the web job and every part of the browser checks passed.
+  web-required:
+    name: Web Build & Test
+    needs: [web, web-browsers]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: The Web Job And Every Browser Part Passed
+        env:
+          WEB: ${{ needs.web.result }}
+          BROWSERS: ${{ needs.web-browsers.result }}
+        run: |
+          echo "Web (build, unit tests, contracts): $WEB"
+          echo "Web browser checks: $BROWSERS"
+          test "$WEB" = success && test "$BROWSERS" = success
+
   # Five Storybook suites were 72% of the Web job: 1933s of 2686s, measured on
   # run 36016744708. Each ran chromium, then firefox, then webkit in sequence,
   # so the same work was done three times over in one queue. Split by browser
@@ -1310,8 +1418,13 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: bash scripts/ci/ios-changes.sh
 
+  # "iOS Build" was one job of 79 minutes on 24 Dec 2026: the package's build
+  # and its macOS tests, the 1,732 tests of the package on the simulator, then
+  # the 152 that touch a real app there. None needs another, so they run at
+  # once, the touch tests in two halves, and ios-required, by the old name,
+  # passes when all of them passed. GitHub gives an account five macOS runners.
   ios:
-    name: iOS Build
+    name: ${{ matrix.shard.name }}
     # Every push to main builds iOS: release/policy.mjs requires a successful
     # "iOS Build" job in the main-push CI run it publishes against, and a
     # skipped job is not evidence (dispatch 36001027330 refused 0.2.0 for it).
@@ -1330,6 +1443,21 @@ jobs:
       ((github.event_name == 'push' && github.ref == 'refs/heads/main') ||
       needs.changes.result != 'success' ||
       needs.changes.outputs.ios == 'true') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard:
+          - name: iOS (package and Code Connect)
+            part: package
+          - name: iOS Simulator (component tests)
+            part: simulator
+            run: --only components
+          - name: iOS Simulator (touch tests, part 1 of 2)
+            part: simulator
+            run: --only interactions --part 1/2
+          - name: iOS Simulator (touch tests, part 2 of 2)
+            part: simulator
+            run: --only interactions --part 2/2
     # The image and Xcode are named, not "latest": macos-latest moves to a new
     # Xcode when GitHub decides, and Xcode 27.1 fails three tests that 26.6
     # passes (measured 21 Oct). A new Xcode arrives as a pull request that moves
@@ -1367,30 +1495,35 @@ jobs:
         run: pnpm --filter @kozmos-ds/tokens build
 
       - name: Build iOS Package
+        if: matrix.shard.part == 'package'
         working-directory: packages/ios
         run: swift build
 
       - name: Test iOS Package
+        if: matrix.shard.part == 'package'
         working-directory: packages/ios
         run: swift test
 
       - name: Test the iOS Package on the Simulator
-        run: node scripts/check-ios-poi.mjs
+        if: matrix.shard.part == 'simulator'
+        run: node scripts/check-ios-poi.mjs ${{ matrix.shard.run }}
 
       - name: Preserve Native POI Render Evidence
-        if: always()
+        if: always() && matrix.shard.part == 'simulator'
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
-          name: native-poi-test-results
+          name: native-poi-test-results-${{ strategy.job-index }}
           path: ${{ runner.temp }}/kozmos-ios-poi-*/*.xcresult
           if-no-files-found: warn
 
       # As Compose's: parse, then check that every snippet's component is a
       # type the iOS sources declare.
       - name: Parse SwiftUI Code Connect and Check Its Components
+        if: matrix.shard.part == 'package'
         run: pnpm figma:native:check:ios
 
       - name: Verify SwiftUI Code Connect
+        if: matrix.shard.part == 'package'
         env:
           FIGMA_ACCESS_TOKEN: ${{ secrets.FIGMA_ACCESS_TOKEN }}
         run: |
@@ -1402,6 +1535,27 @@ jobs:
 
       - name: Verify Proof-of-Output (iOS)
         run: test -s packages/tokens/dist/ios/KozmosColors.swift
+
+  # The required check, by its name, which release/policy.mjs reads too. It is
+  # skipped exactly when the jobs it waits for are, by the same condition, and
+  # a run that was cancelled leaves it cancelled, which blocks a merge.
+  ios-required:
+    name: iOS Build
+    needs: [changes, ios]
+    if: >-
+      ${{ !cancelled() &&
+      ((github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      needs.changes.result != 'success' ||
+      needs.changes.outputs.ios == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: The Package And Every Simulator Part Passed
+        env:
+          IOS: ${{ needs.ios.result }}
+        run: |
+          echo "iOS package and simulator parts: $IOS"
+          test "$IOS" = success
 
   android:
     name: Android Build

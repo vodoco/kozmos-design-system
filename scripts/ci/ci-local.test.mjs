@@ -563,6 +563,44 @@ test("success() and failure() read the steps before, and each shard is a job run
   assert.deepEqual(ran, ["failure-first", "success-second"], run.log);
 });
 
+test("a step whose if names a shard's part runs in that shard, and in no other", (t) => {
+  const dir = withJobs(t, {
+    web: {
+      strategy: {
+        matrix: {
+          shard: [
+            { name: "Fields", part: "fields" },
+            { name: "Map", part: "map" },
+            { name: "Neither" },
+          ],
+        },
+      },
+      steps: [
+        {
+          name: "The Fields' Check",
+          if: "matrix.shard.part == 'fields'",
+          run: 'touch "fields-in-${{ matrix.shard.name }}"',
+        },
+        {
+          name: "The Map's Evidence",
+          if: "always() && matrix.shard.part == 'map'",
+          run: 'touch "map-in-${{ matrix.shard.name }}"',
+        },
+      ],
+    },
+  });
+  const run = ciLocal(dir);
+  assert.equal(run.status, 0, run.log);
+  assert.deepEqual(
+    fs
+      .readdirSync(dir)
+      .filter((file) => file.includes("-in-"))
+      .sort(),
+    ["fields-in-Fields", "map-in-Map"],
+    run.log,
+  );
+});
+
 test("a failure under continue-on-error concludes as a success, and fails nothing after it", (t) => {
   const dir = withJobs(t, {
     web: {
