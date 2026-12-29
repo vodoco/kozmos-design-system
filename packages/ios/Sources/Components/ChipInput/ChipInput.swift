@@ -93,6 +93,10 @@ public struct KozmosChipInput: View {
 
     @State private var text: String
     @Environment(\.kozmosAnalytics) private var trackEvent
+    @Environment(\.isEnabled) private var isEnabled
+
+    /// Drawn disabled: by its own argument, or from outside it.
+    private var drawsDisabled: Bool { disabled || !isEnabled }
 
     public init(
         values: Binding<[String]>,
@@ -137,27 +141,26 @@ public struct KozmosChipInput: View {
                     .accessibilityHidden(true)
             }
 
-            // MultiSelect's field, with no clear and no chevron.
-            VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing75) {
-                if !values.isEmpty {
-                    KozmosChipGroup(spacing: KozmosDimensions.primitivesLayoutSpacing75) {
-                        ForEach(values, id: \.self) { entry in
-                            KozmosChip(
-                                text: entry,
-                                size: .sm,
-                                selected: true,
-                                disabled: locked,
-                                removeLabel: removeLabel(entry),
-                                onRemove: { remove(entry) }
-                            )
-                        }
-                    }
+            // MultiSelect's field, with no clear and no chevron: the typing
+            // line follows the last chip and wraps with them.
+            KozmosChipFieldLayout {
+                ForEach(values, id: \.self) { entry in
+                    KozmosChip(
+                        text: entry,
+                        size: .sm,
+                        selected: true,
+                        disabled: drawsDisabled || readOnly,
+                        removeLabel: removeLabel(entry),
+                        onRemove: { remove(entry) }
+                    )
+                    .readOnly(readOnly && !drawsDisabled)
                 }
                 entryField
-                    .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
+                    .frame(minHeight: 44)
+                    .padding(.leading, KozmosChipFieldLayout.typingInset)
             }
-            .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing100)
-            .padding(.vertical, KozmosDimensions.primitivesLayoutSpacing75)
+            .padding(KozmosChipFieldLayout.padding)
+            // 44 tall with one row of chips or none, and taller by a row.
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .background(fieldBackgroundColor)
             .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
@@ -193,7 +196,7 @@ public struct KozmosChipInput: View {
         KozmosChipInputTextField(
             text: typedText,
             placeholder: values.isEmpty ? placeholder : "",
-            enabled: !disabled,
+            enabled: !drawsDisabled,
             readOnly: readOnly,
             label: fieldName,
             hint: fieldHint,
@@ -203,7 +206,7 @@ public struct KozmosChipInput: View {
             onDeleteInEmptyField: removeLast
         )
         #else
-        TextField("", text: typedText, prompt: .kozmosHint(values.isEmpty ? placeholder : "", disabled: disabled))
+        TextField("", text: typedText, prompt: .kozmosHint(values.isEmpty ? placeholder : "", disabled: drawsDisabled))
             .textFieldStyle(.plain)
             .kozmosFont(.small, lineBox: false)
             .foregroundColor(textColor)
@@ -282,7 +285,7 @@ public struct KozmosChipInput: View {
     private var supportingText: String? { errorMessage ?? helperText }
 
     private var fieldBackgroundColor: Color {
-        locked ? KozmosColors.primitivesColorsBackground100 : KozmosColors.primitivesColorsBackground0
+        KozmosFieldLook.fill(disabled: drawsDisabled, readOnly: readOnly)
     }
 
     private var fieldBorderColor: Color {
@@ -290,7 +293,7 @@ public struct KozmosChipInput: View {
         case .error: return KozmosColors.primitivesColorsEmotionalDanger600
         case .warning: return KozmosColors.primitivesColorsEmotionalAlert800
         case .success: return KozmosColors.primitivesColorsEmotionalSuccess800
-        case .default: return KozmosColors.primitivesColorsForeground500
+        case .default: return KozmosColors.semanticsBorderInput
         }
     }
 
@@ -319,12 +322,12 @@ public struct KozmosChipInput: View {
     /// The typed value: plain, as at rest, in every status (decision 255);
     /// the label and the message carry the status.
     var textColor: Color {
-        disabled ? KozmosColors.primitivesColorsForeground500 : KozmosInk.default
+        KozmosFieldLook.words(disabled: drawsDisabled)
     }
 
     /// The empty field's hint, as `Text.kozmosHint` draws the others'.
     private var hintColor: Color {
-        disabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsForeground400
+        KozmosFieldLook.muted(disabled: drawsDisabled)
     }
 }
 
@@ -383,10 +386,10 @@ struct KozmosChipInputTextField: UIViewRepresentable {
         field.accessibilityHint = hint.isEmpty ? nil : hint
     }
 
-    /// As wide as it is offered, one line tall, 36 at least: a text field
+    /// As wide as it is offered, one line tall, 44 at least: a text field
     /// otherwise takes every point of height it is offered.
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: KozmosChipInputUITextField, context: Context) -> CGSize? {
-        CGSize(width: proposal.width ?? 0, height: max(36, (uiView.font?.lineHeight ?? 0).rounded(.up)))
+        CGSize(width: proposal.width ?? 0, height: max(44, (uiView.font?.lineHeight ?? 0).rounded(.up)))
     }
 
     final class Coordinator: NSObject, UITextFieldDelegate {
