@@ -61,7 +61,7 @@ gzipped:
 | -------------------------------------------- | --------- |
 | Any one public export, with its dependencies | 51 KB     |
 | `Button` alone                               | 2 KB      |
-| Every export at once                         | 134.34 KB |
+| Every export at once                         | 135.03 KB |
 | The stylesheet                               | 44 KB     |
 | `./dashboard`, every export at once          | 11.5 KB   |
 | `dashboard.css`                              | 2.5 KB    |
@@ -79,7 +79,7 @@ helpers) left out as the app's own:
 
 | Measure                                                       | Budget    |
 | ------------------------------------------------------------- | --------- |
-| The main entry, every export at once                          | 150.82 KB |
+| The main entry, every export at once                          | 151.28 KB |
 | `KozmosButton` alone                                          | 2 KB      |
 | `./react-bridge`, on its own line (React's parts not counted) | 6.36 KB   |
 
@@ -383,6 +383,8 @@ The published versions are what `npm view @kozmos-ds/react versions` lists: 0.1.
 | 2026-12-23 | Everything's budget went from 131.94 to 134.34 KB, by decision 229's rule; decisions 291 to 295 (an open result group scrolls inside itself, #729) measured 133.84 KB on CI                                                                                 |
 | 2026-12-23 | `@kozmos-ds/vue`'s main entry budget went from 148.52 to 150.82 KB (decision 229's rule); the same change, through the shared recipes, measured 150.32 KB on CI                                                                                             |
 | 2026-12-29 | The stylesheet's budget went from 40 to 44 KB (decision 317), for 0.21.0; the one disabled grey, the read-only fields and the corner buttons (decisions 301, 310 and 313) measured 40.20 KB on a Mac                                                        |
+| 2026-12-29 | Everything's budget went from 134.34 to 135.03 KB, by decision 229's rule; the one disabled grey, the read-only fields, the rating stars and the corner buttons (#734, #736) measured 134.53 KB on CI                                                       |
+| 2026-12-29 | `@kozmos-ds/vue`'s main entry budget went from 150.82 to 151.28 KB (decision 229's rule); the same changes, through the shared recipes, measured 150.78 KB on CI                                                                                            |
 
 No render or Core Web Vitals history is recorded.
 
