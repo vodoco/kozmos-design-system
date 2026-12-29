@@ -1006,7 +1006,7 @@
         "corner": 16,
         "edge": { "width": 0 },
         "fill": "primitives-colors-background-0",
-        "mark": "primitives-colors-foreground-400"
+        "mark": "primitives-colors-foreground-0"
       },
       "disabled": {
         "height": 32,

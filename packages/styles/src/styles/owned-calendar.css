@@ -45,13 +45,14 @@
     width: 2rem;
     height: 2rem;
     background-color: transparent;
-    color: var(--primitives-colors-foreground-400);
-  }
-  .kozmos-calendar-nav-button:hover {
     color: var(--primitives-colors-foreground-0);
   }
-  /* At its limit, or in a disabled calendar: the arrow alone. A disabled
-     ghost Button's plate would weigh more than the working arrow beside it. */
+  .kozmos-calendar-nav-button:enabled:hover {
+    background-color: var(--semantics-hover-fill);
+  }
+  /* At its limit, or in a disabled calendar: the arrow alone, in the grey of
+     a day that cannot be chosen, where a working one is in full ink. A
+     disabled ghost Button's plate would weigh more than the arrow beside it. */
   .kozmos-calendar-nav-button:disabled {
     cursor: not-allowed;
     color: var(--semantics-disabled-foreground);

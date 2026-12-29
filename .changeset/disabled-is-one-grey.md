@@ -16,7 +16,7 @@ What a disabled part is drawn with: the fill, the words and the icons of a disab
 - **Switch:** pale off, a step darker on.
 - **SegmentedControl:** the chosen segment is a step darker than its track.
 - **NumberInput:** its two steppers take the field's fill, so a mixed number's are white and a disabled or read-only one's grey.
-- **Calendar, DatePicker and DateRangePicker:** a month arrow at its limit is the arrow alone, at full strength; a disabled calendar's days are grey, the chosen one filled grey.
+- **Calendar, DatePicker and DateRangePicker:** a month arrow that works is in full ink, with the hover fill under a mouse, and one at its limit is grey; both were grey, the second faded; a disabled calendar's days are grey, the chosen one filled grey.
 - **Listbox, Menu, Tabs, Tree, NavigationItem, Slider, FileUpload, LanguageSwitcher, CategoryTile, LocationPin and a POIResultCard that cannot be chosen:** grey words and icons at full strength, a menu row's shortcut too. A logo or a photo in one is still dimmed.
 
 A stylesheet of yours that undid the old fading, `disabled:opacity-100` on a Kozmos control, does nothing now and can go.
