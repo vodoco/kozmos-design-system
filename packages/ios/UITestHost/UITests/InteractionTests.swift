@@ -2801,10 +2801,10 @@ final class InteractionTests: XCTestCase {
         app.textFields.firstMatch.tap()
         let start = Date()
         app.typeText("1")
-        XCTAssertEqual(otpCode, "1")
+        holdsOTP("1")
         XCTAssertLessThan(Date().timeIntervalSince(start), 10, "typing one digit took \(Date().timeIntervalSince(start)) s")
         typeOTP("23456")
-        XCTAssertEqual(otpCode, "123456")
+        holdsOTP("123456")
     }
 
     func testBackspaceFromAnEmptyOTPCellMovesBackAndDeletes() {
@@ -2813,7 +2813,7 @@ final class InteractionTests: XCTestCase {
         typeOTP("123")
         for expected in ["12", "1", "empty"] {
             app.typeText(XCUIKeyboardKey.delete.rawValue)
-            XCTAssertEqual(otpCode, expected)
+            holdsOTP(expected)
         }
     }
 
@@ -2822,9 +2822,9 @@ final class InteractionTests: XCTestCase {
         app.textFields.firstMatch.tap()
         typeOTP("12345")
         app.buttons["Host clears"].tap()
-        XCTAssertEqual(otpCode, "empty")
+        holdsOTP("empty")
         typeOTP("9")
-        XCTAssertEqual(otpCode, "9")
+        holdsOTP("9")
     }
 
     func testPastingReplacesAFullOTPCode() {
@@ -2832,7 +2832,7 @@ final class InteractionTests: XCTestCase {
         app.textFields.firstMatch.tap()
         typeOTP("123456")
         pasteOTP("654-321")
-        XCTAssertEqual(otpCode, "654321")
+        holdsOTP("654321")
     }
 
     /// The field is one element: named by the label, with the code as its
@@ -2857,10 +2857,10 @@ final class InteractionTests: XCTestCase {
         launch("otp")
         app.textFields.firstMatch.tap()
         typeOTP("12345")
-        XCTAssertEqual(otpCode, "12345")
+        holdsOTP("12345")
         received("none")
         typeOTP("6")
-        XCTAssertEqual(otpCode, "123456")
+        holdsOTP("123456")
         received("otp_code_completed 6")
     }
 
@@ -2868,7 +2868,7 @@ final class InteractionTests: XCTestCase {
         launch("otp")
         app.textFields.firstMatch.tap()
         pasteOTP("123-456")
-        XCTAssertEqual(otpCode, "123456")
+        holdsOTP("123456")
         received("otp_code_completed 6")
     }
 
@@ -2877,7 +2877,7 @@ final class InteractionTests: XCTestCase {
         app.textFields.firstMatch.tap()
         typeOTP("12")
         pasteOTP("123")
-        XCTAssertEqual(otpCode, "123")
+        holdsOTP("123")
         received("none")
         typeOTP("456")
         received("otp_code_completed 6")
@@ -2890,9 +2890,9 @@ final class InteractionTests: XCTestCase {
         received("otp_code_completed 6")
         // A seventh digit changes nothing; a paste replaces the full code.
         typeOTP("7")
-        XCTAssertEqual(otpCode, "123456")
+        holdsOTP("123456")
         pasteOTP("654321")
-        XCTAssertEqual(otpCode, "654321")
+        holdsOTP("654321")
         received("otp_code_completed 6")
     }
 
@@ -2901,25 +2901,25 @@ final class InteractionTests: XCTestCase {
         app.textFields.firstMatch.tap()
         typeOTP("123456")
         deleteOTP(6)
-        XCTAssertEqual(otpCode, "empty")
+        holdsOTP("empty")
         received("otp_code_completed 6")
         typeOTP("654321")
-        XCTAssertEqual(otpCode, "654321")
+        holdsOTP("654321")
         received("otp_code_completed 6|otp_code_completed 6")
     }
 
     func testAnOTPCodeTheHostSetsReportsNothing() {
         launch("otp-prefilled")
-        XCTAssertEqual(otpCode, "123456")
+        holdsOTP("123456")
         app.buttons["Host sets 654321"].tap()
         app.buttons["Host clears"].tap()
         app.buttons["Host sets 654321"].tap()
-        XCTAssertEqual(otpCode, "654321")
+        holdsOTP("654321")
         received("none")
         // The host's full code, replaced by the user, is still no completion of theirs.
         app.textFields.firstMatch.tap()
         pasteOTP("111222")
-        XCTAssertEqual(otpCode, "111222")
+        holdsOTP("111222")
         received("none")
         deleteOTP(6)
         typeOTP("123456")
@@ -2929,11 +2929,11 @@ final class InteractionTests: XCTestCase {
     func testAPartialOTPCodeTheHostSetsReportsOnceTheUserCompletesIt() {
         launch("otp")
         app.buttons["Host sets 123"].tap()
-        XCTAssertEqual(otpCode, "123")
+        holdsOTP("123")
         received("none")
         app.textFields.firstMatch.tap()
         typeOTP("456")
-        XCTAssertEqual(otpCode, "123456")
+        holdsOTP("123456")
         received("otp_code_completed 6")
     }
 
@@ -2942,7 +2942,7 @@ final class InteractionTests: XCTestCase {
         app.textFields.firstMatch.tap()
         typeOTP("123456")
         app.buttons["Host sets 6 cells"].tap()
-        XCTAssertEqual(otpCode, "123456")
+        holdsOTP("123456")
         typeOTP("7")
         received("none")
         deleteOTP(6)
@@ -2959,11 +2959,11 @@ final class InteractionTests: XCTestCase {
         launch("otp-submit-clear")
         app.textFields.firstMatch.tap()
         typeOTP("123456")
-        XCTAssertEqual(app.staticTexts["otp-submitted"].label, "123456")
-        XCTAssertEqual(otpCode, "empty")
+        holdsOTP("123456", in: "otp-submitted")
+        holdsOTP("empty")
         received("otp_code_completed 6")
         pasteOTP("654321")
-        XCTAssertEqual(app.staticTexts["otp-submitted"].label, "123456,654321")
+        holdsOTP("123456,654321", in: "otp-submitted")
         received("otp_code_completed 6|otp_code_completed 6")
     }
 
@@ -2974,7 +2974,7 @@ final class InteractionTests: XCTestCase {
         launch("otp-ignore-writes")
         app.textFields.firstMatch.tap()
         pasteOTP("123456")
-        XCTAssertEqual(otpCode, "empty")
+        holdsOTP("empty")
         received("otp_code_completed 6")
     }
 
@@ -2985,11 +2985,11 @@ final class InteractionTests: XCTestCase {
         app.textFields.firstMatch.tap()
         typeOTP("123456")
         pasteOTP("7")
-        XCTAssertEqual(otpCode, "7")
+        holdsOTP("7")
         pasteOTP("abc")
-        XCTAssertEqual(otpCode, "7")
+        holdsOTP("7")
         pasteOTP("654-321")
-        XCTAssertEqual(otpCode, "654321")
+        holdsOTP("654321")
         received("otp_code_completed 6|otp_code_completed 6")
     }
 
@@ -2999,9 +2999,9 @@ final class InteractionTests: XCTestCase {
         launch("otp")
         app.textFields.firstMatch.tap()
         typeOTP("١٢٣")
-        XCTAssertEqual(otpCode, "123", "Arabic-Indic digits typed")
+        holdsOTP("123", "Arabic-Indic digits typed")
         pasteOTP("४५६७८९")
-        XCTAssertEqual(otpCode, "456789", "Devanagari digits pasted")
+        holdsOTP("456789", "Devanagari digits pasted")
         received("otp_code_completed 6")
     }
 
@@ -3020,17 +3020,21 @@ final class InteractionTests: XCTestCase {
         field.tap()
         XCTAssertTrue(hasKeyboardFocus(field), "a read-only field takes no focus")
         typeOTP("4")
-        XCTAssertEqual(otpCode, "123")
+        holdsOTP("123")
         field.press(forDuration: 1.2)
         let paste = app.descendants(matching: .any).matching(identifier: "Paste").firstMatch
         XCTAssertFalse(paste.waitForExistence(timeout: 2), "a read-only field offers Paste")
-        XCTAssertEqual(otpCode, "123")
+        holdsOTP("123")
         received("none")
     }
 
-    /// The code the host holds, as the fixture shows it.
-    private var otpCode: String {
-        app.staticTexts["otp-code"].label
+    /// The code the host holds, as the fixture shows it, once the app has
+    /// handled the paste, tap or key before (see `received`).
+    private func holdsOTP(_ code: String, _ message: String = "", in id: String = "otp-code",
+                          file: StaticString = #filePath, line: UInt = #line) {
+        let shown = app.staticTexts[id]
+        _ = within(3) { shown.label == code }
+        XCTAssertEqual(shown.label, code, message, file: file, line: line)
     }
 
     /// Types `digits` a key at a time into the field that has the focus.
@@ -3052,6 +3056,9 @@ final class InteractionTests: XCTestCase {
         if !paste.waitForExistence(timeout: 3) { print("OTP paste: no Paste in\n\(app.debugDescription)") }
         XCTAssertTrue(paste.exists, "no Paste in the field's edit menu")
         paste.tap()
+        // The menu closes when the tap arrives: until then "nothing changed"
+        // would be true of any paste.
+        XCTAssertTrue(within(3) { !paste.exists }, "the edit menu stayed open after Paste")
     }
 
     /// A Select option with a count, in the system's own menu (GAP-164):
