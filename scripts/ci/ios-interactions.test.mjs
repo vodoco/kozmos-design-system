@@ -69,18 +69,27 @@ test("a simulator's CPU is its own processes', not another's or the machine's", 
   assert.equal(simulatorCpu(ps(), "not-running"), null);
 });
 
-/** Settle on a clock of its own, the simulator using `cores` in turn. */
-function settle(cores) {
-  let [clock, used, turn] = [0, 5, -1];
+/** Settle on a clock of its own: `cores` in turn, and `push` for its retries. */
+function settle(cores, push = [0]) {
+  let [clock, turn] = [0, -1];
+  const used = [5, 5, 5];
+  const at = (list) => list[turn] ?? list.at(-1);
   const said = [];
   const settled = settleSimulator({
     udid: UDID,
     read: () => {
-      if (turn >= 0) used += 10 * (cores[turn] ?? cores.at(-1));
+      if (turn >= 0) {
+        used[0] += 10 * at(cores);
+        used[1] += 4 * at(push);
+        used[2] += 6 * at(push);
+      }
       turn += 1;
       return ps(
-        [11, `0:${(used / 4).toFixed(3)}`],
-        [12, `0:${((used * 3) / 4).toFixed(3)}`, "apsd"],
+        ...["dasd", "apsd", "diagnosticd"].map((name, index) => [
+          11 + index,
+          `0:${used[index].toFixed(3)}`,
+          name,
+        ]),
       );
     },
     now: () => clock,
@@ -93,25 +102,26 @@ function settle(cores) {
 test("the touch tests wait until the simulator has been settled for a minute", () => {
   assert.equal(settle([0.05]).clock, 60);
   // A pause in the work is not its end.
-  const paused = settle([2, 1.5, 0.1, 0.1, 0.1, 0.1, 0.1, 0.9, 0.4]);
+  const paused = settle([2, 1.5, 0.1, 0.1, 0.1, 0.1, 0.1, 0.9, 0.3]);
   assert.deepEqual([paused.settled, paused.clock], [true, 140]);
   assert.match(
     paused.said,
-    /^Simulator settled after 140 s; .*2\.00 1\.50 0\.10.*; most in the last minute: apsd 0\.30, dasd 0\.10$/,
+    /^Simulator settled after 140 s; .*: 2\.00 1\.50 0\.10.*; and its push retries: 0\.00 /,
   );
 });
 
-// What `ps` read on GitHub's machines on 29 Dec 2026 (run 52534648747), where
-// a simulator that has settled still uses about half a core.
-const HALVES = [
-  "1.06 0.98 1.32 1.41 0.76 0.72 0.66 0.88 0.54 0.67 0.64 0.54 0.60 0.90 0.61 0.62 0.54 0.50 0.57 0.46 0.60 0.56 0.48 0.79",
-  "1.15 1.63 1.29 1.38 1.72 1.68 2.03 1.33 1.11 1.05 0.83 0.48 0.62 0.81 0.47 0.63 0.46 0.53 0.38 0.22 0.17 0.28 0.43 0.39",
-];
-test("a simulator on GitHub's machines is seen to settle", () => {
-  for (const half of HALVES) {
-    const { settled, clock } = settle(half.split(" ").map(Number));
-    assert.deepEqual([settled, clock], [true, 200]);
+// The last minute of the two waits of run 52547882949, on GitHub's machines on
+// 29 Dec 2026: the push retries took up to 0.92 of a core, the rest a quarter.
+test("push retries that never end do not hold the touch tests up", () => {
+  for (const push of [0.3, 0.92]) {
+    const { settled, clock, said } = settle([1.2, 0.8, 0.25], [push]);
+    assert.deepEqual([settled, clock], [true, 80]);
+    assert.match(said, new RegExp(`push retries: ${push.toFixed(2)} `));
   }
+  assert.match(
+    settle([0.25], [0.92]).said,
+    /last minute: diagnosticd 0\.55, apsd 0\.37, dasd 0\.25$/,
+  );
 });
 
 test("a simulator that never settles is said to be busy, and the wait ends", () => {

@@ -76,6 +76,9 @@ export function simulatorCpu(ps, udid) {
   );
 }
 
+/** What works on for as long as a simulator runs on GitHub's machines: below. */
+const PUSH_RETRIES = new Set(["apsd", "diagnosticd"]);
+
 /**
  * Wait until the simulator has done its first start's own work. A phone that
  * has just started indexes, fetches and sets up its widgets for minutes after
@@ -86,13 +89,14 @@ export function simulatorCpu(ps, udid) {
  * failed three tests in two runs, all in a half's first four minutes (29 Dec
  * 2026); before, the component tests had kept it running for half an hour.
  *
- * Settled is under three quarters of a core for a whole minute. A simulator on
- * GitHub's machines never goes quieter than about half a core: `apsd` retries
- * Apple's push service some 40 times a second there, for as long as it runs,
- * and never reaches it. Both halves measured on 29 Dec 2026 came down from as
- * much as two cores to that level in 200 seconds, by any mark from 0.65 to 0.8.
- * What used the most is named. One that is still busy after eight minutes is
- * said to be, and the tests then decide.
+ * Settled is under 0.4 of a core for a whole minute, push apart. On GitHub's
+ * machines `apsd` retries Apple's push service some 40 times a second for as
+ * long as the simulator runs, never reaches it, and `diagnosticd` passes each
+ * line it logs on. The two took from 0.3 to 0.9 of a core in the last minute of
+ * two waits on 29 Dec 2026, when everything else together took a quarter: no
+ * wait outlasts them, so they are counted apart and both are printed. What used
+ * the most is named. One that is still busy after eight minutes is said to be,
+ * and the tests then decide.
  */
 export function settleSimulator({
   udid,
@@ -111,7 +115,7 @@ export function settleSimulator({
     ),
   log = console.log,
 }) {
-  const [EVERY, SETTLED_CORES, SETTLED_READS, LONGEST] = [10, 0.75, 6, 480];
+  const [EVERY, SETTLED_CORES, SETTLED_READS, LONGEST] = [10, 0.4, 6, 480];
   const started = now();
   let before = simulatorCpu(read(), udid);
   if (!before) throw new Error(`Simulator ${udid} is not running`);
@@ -130,7 +134,13 @@ export function settleSimulator({
       cores:
         Math.max(0, seconds - (before.get(pid)?.seconds ?? 0)) / (time - at),
     }));
-    reads.push({ by, cores: by.reduce((sum, { cores }) => sum + cores, 0) });
+    const sum = (push) =>
+      by.reduce(
+        (total, { name, cores }) =>
+          PUSH_RETRIES.has(name) === push ? total + cores : total,
+        0,
+      );
+    reads.push({ by, cores: sum(false), push: sum(true) });
     [before, at] = [used, time];
   }
   const busiest = new Map();
@@ -141,6 +151,8 @@ export function settleSimulator({
     `${settled() ? "Simulator settled" : "::warning::Simulator still busy"} after ` +
       `${Math.round(now() - started)} s; cores it used, every ${EVERY} s: ` +
       reads.map(({ cores }) => cores.toFixed(2)).join(" ") +
+      "; and its push retries: " +
+      reads.map(({ push }) => push.toFixed(2)).join(" ") +
       "; most in the last minute: " +
       [...busiest]
         .sort(([, a], [, b]) => b - a)
