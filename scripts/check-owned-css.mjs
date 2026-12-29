@@ -2746,8 +2746,8 @@ try {
       const off = await measure(page.getByTestId(`${id}-toggle-off`));
       assert.equal(
         off.backgroundColor,
-        "rgba(0, 0, 0, 0)",
-        `${mode}, ${theme}: an unpressed ToggleButton is filled ${off.backgroundColor}, not clear`,
+        await value(`${id}-state-looks`, "--primitives-colors-background-100"),
+        `${mode}, ${theme}: an unpressed ToggleButton is filled ${off.backgroundColor}, not the muted grey`,
       );
       for (const testId of [
         `${id}-toggle-on`,

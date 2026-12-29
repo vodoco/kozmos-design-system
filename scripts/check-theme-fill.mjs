@@ -197,9 +197,9 @@ const READS = [
   // buttonVariants alone draws it, on a link too.
   ["link-subtle", "", "backgroundColor", "tint"],
   ["link-subtle", "", "color", "600"],
-  // A subtle SplitButton's seam is its fill's pressed step, theme 200: the
-  // filled variants' white at a fifth does not show on the pale fill.
-  ["split-button-subtle", "button", "borderRightColor", "subtle-pressed"],
+  // A subtle SplitButton's line is its words' colour at .32, as every
+  // variant's is (packages/react/e2e/SmallPartLooks.spec.tsx draws them).
+  ["split-button-subtle", "button", "color", "600"],
   // CardHeader's subtle strip (CLOUD-UI-001) is the theme's palest step.
   ["card-header-subtle", "[data-tone]", "backgroundColor", "tint"],
   // The theme on a surface stays 600 (decision 59: text, icons, borders).
