@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.toArgb
@@ -129,6 +130,20 @@ class KozmosDirectionSymbolTest {
         val word = paparazzi.drawPart(frames, zoom = 1f) { Estimate({ Text("B7") }) }
         if (!PartDrawing.near(17f + 16f, word.words("B7").center.x - word.card().left)) wrong += "a word: it is not in the middle"
         assertEquals("", wrong.joinToString("\n"))
+    }
+
+    /** Only the icon passed is sized: one inside an app's own content is the size it names. */
+    @Test fun anIconInsideAnAppsOwnContentKeepsItsSize() {
+        val drawn = paparazzi.drawPart(frames) {
+            Estimate({
+                Box(Modifier.size(28.dp).semantics { contentDescription = "Badge" }, contentAlignment = Alignment.Center) {
+                    KozmosIcon("arrow-up", size = KozmosIconSize.Sm, contentDescription = "Mark")
+                }
+            })
+        }
+        fun wide(name: String) = drawn.boxOf(drawn.tree.unmerged.first { it.description == name }).width
+        assertEquals("the app's box", 28f, wide("Badge"), 0.75f)
+        assertEquals("the icon in it", 16f, wide("Mark"), 0.75f)
     }
 
     /** Outside the card an icon is the size it names. */

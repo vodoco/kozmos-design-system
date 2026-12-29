@@ -28,11 +28,11 @@ enum class KozmosIconColor {
 }
 
 /**
- * The size a [KozmosIcon] is drawn at inside a part that has one size for its
- * symbol, whatever the icon names: a route estimate's and a direction's 24
- * (decision 315). Null, the icon's own.
+ * What every [KozmosIcon] below carries for its parent's layout to read, for a
+ * part that sizes the icon it is passed: a route estimate's symbol (decision
+ * 315). Nothing, everywhere else.
  */
-internal val LocalKozmosIconDrawnSize = compositionLocalOf<Dp?> { null }
+internal val LocalKozmosIconMark = compositionLocalOf<Modifier> { Modifier }
 
 /**
  * One of Kozmos's own icons, by name: the glyph the web draws under the same
@@ -52,7 +52,7 @@ fun KozmosIcon(
         imageVector = glyph,
         contentDescription = contentDescription,
         tint = resolveIconTint(color),
-        modifier = modifier.size(LocalKozmosIconDrawnSize.current ?: size.dp)
+        modifier = modifier.size(size.dp).then(LocalKozmosIconMark.current)
     )
 }
 
