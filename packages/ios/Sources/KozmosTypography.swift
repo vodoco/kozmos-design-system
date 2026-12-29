@@ -130,13 +130,18 @@ public enum KozmosTypography {
 
     /// The height of the system font's own line at a size, which SwiftUI sets
     /// no line tighter than. The font has no leading of its own.
+    ///
+    /// On a Mac SwiftUI draws every line a whole number of points tall, 15 for
+    /// 12 points where the font's own figures say 14.1: the part above the
+    /// baseline to the nearest point, and the part below it up to the next one
+    /// under 24 points and to the nearest from there (measured on macOS 27).
     static func ownLine(at size: CGFloat, monospaced: Bool = false) -> CGFloat {
         #if canImport(UIKit)
         let font = monospaced ? UIFont.monospacedSystemFont(ofSize: size, weight: .regular) : UIFont.systemFont(ofSize: size)
         return font.lineHeight + font.leading
         #else
         let font = monospaced ? NSFont.monospacedSystemFont(ofSize: size, weight: .regular) : NSFont.systemFont(ofSize: size)
-        return font.ascender - font.descender + font.leading
+        return font.ascender.rounded() + (-font.descender).rounded(size < 24 ? .up : .toNearestOrAwayFromZero)
         #endif
     }
 

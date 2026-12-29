@@ -42,7 +42,7 @@ import XCTest
 
     /// What the words take on one line, as the control sets them.
     private func words(_ text: String, type: DynamicTypeSize = .large) throws -> CGFloat {
-        try DrawnPixels.draw(Text(text).font(KozmosTypography.font(.callout).weight(.bold)).lineLimit(1).fixedSize()
+        try DrawnPixels.draw(Text(text).kozmosFont(.bodyTight, weight: .bold).lineLimit(1).fixedSize()
             .environment(\.dynamicTypeSize, type)).size.width
     }
 

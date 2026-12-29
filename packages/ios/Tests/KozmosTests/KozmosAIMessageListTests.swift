@@ -774,6 +774,11 @@ final class KozmosAIMessageListTests: XCTestCase {
 
     private static let longReply = String(repeating: "Boots is on Level 1, past the food court, next to the lifts. ", count: 8)
 
+    /// A reply that grows by far more than 16 and still fits under its
+    /// question in the 400 window. One that does not stops at the question
+    /// (decision 262), as `longReply` does on a Mac.
+    private static let fittingReply = String(repeating: "Boots is on Level 1, past the food court, next to the lifts. ", count: 5)
+
     /// Hosts a thread of `turns`, `follow`ing or not, and hands its scroll to
     /// `body`.
     @MainActor private func withThread(
@@ -971,7 +976,7 @@ final class KozmosAIMessageListTests: XCTestCase {
 
             thread.turns.append(.reply("Yes", .streaming))
             await kozmosAssistantSettle()
-            thread.turns[thread.turns.count - 1] = .reply(Self.longReply, .streaming)
+            thread.turns[thread.turns.count - 1] = .reply(Self.fittingReply, .streaming)
             await kozmosAssistantSettle()
             XCTAssertEqual(scroll.fromEnd, 0, accuracy: 1, "the reply after it: \(scroll.described)")
         }
