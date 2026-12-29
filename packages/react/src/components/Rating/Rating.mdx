@@ -10,6 +10,9 @@ import { PlatformSnippets } from "../PlatformSnippets";
 Collects or displays a rating using stars or a thumbs-up/down choice.
 Use `value` and `onChange` for input, `readOnly` for display, and the label props to provide localized accessible names.
 
+Each star to choose is a 44 by 44 target with its 24 star in the middle and no gap between two, under a
+mouse as on touch (decision 311). A read-only rating's stars stay 4 apart.
+
 <Canvas>
   <Story of={RatingStories.Default} />
 </Canvas>

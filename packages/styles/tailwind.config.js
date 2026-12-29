@@ -184,7 +184,7 @@ module.exports = {
         // light, one step further in dark, where muted is 1.19:1 on the
         // page. A hover, a press, a highlighted option and a selected Tree
         // or Table row take this; a fill at rest (a placeholder, a track, a
-        // disabled field) stays muted, as do the named exceptions in
+        // read-only field) stays muted, as do the named exceptions in
         // contrast-contract.json's hoverFillExceptions.
         "hover-fill": "var(--semantics-hover-fill)",
         // The inverse surface (decision 192, GAP-210): dark on a light page

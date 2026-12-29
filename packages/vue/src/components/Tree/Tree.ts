@@ -441,7 +441,7 @@ const rowProps = {
   },
   /** How deep the row is, 0 at the top: its indent, and its `aria-level`, one more. */
   depth: { type: Number, default: 0 },
-  /** Dims the row, and is its `aria-disabled`. */
+  /** Draws the row in the disabled grey, and is its `aria-disabled`. */
   disabled: { type: Boolean, default: false },
   /** As Tree's `divided`; defaults to the Tree's. */
   divided: { type: Boolean, default: undefined },

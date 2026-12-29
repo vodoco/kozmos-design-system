@@ -203,8 +203,6 @@ export const SegmentedControl = React.forwardRef<
           {items.map((item) => (
             <ToggleGroupPrimitive.Item
               key={item.value}
-              // A disabled control is drawn at half by its group; its
-              // segments are not halved again.
               className={segmentedControlItemClass({
                 fullWidth,
                 size,

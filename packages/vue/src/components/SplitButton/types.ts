@@ -9,7 +9,7 @@ export interface KozmosSplitButtonMenuAction {
   onClick?: () => void;
   /** An icon before the words, at 16, hidden from the item's name: a component or a VNode. */
   icon?: Component | VNode;
-  /** Said disabled, drawn at half and skipped by the arrow keys. */
+  /** Said disabled, drawn in the disabled grey and skipped by the arrow keys. */
   disabled?: boolean;
   /** The words type-ahead matches when `label` is not text: Menu's `text-value`. */
   textValue?: string;
