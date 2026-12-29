@@ -218,7 +218,7 @@ struct KozmosTourStepPlacement: Equatable {
             y = min(max(clamp(y, inner.minY, inner.maxY - card.height), anchor.minY - card.height), anchor.maxY)
         }
         // The arrow points at the anchor's middle, kept off the card's corners.
-        let inset = KozmosDimensions.semanticsRadiusControl + arrowWidth / 2
+        let inset = KozmosCorner.card + arrowWidth / 2
         let arrow = placed.isVertical
             ? clamp(anchor.midX - x, inset, card.width - inset)
             : clamp(anchor.midY - y, inset, card.height - inset)
@@ -619,9 +619,9 @@ public struct KozmosTourStep<Content: View>: View {
             ScrollView { sections }
         }
         .background(KozmosColors.semanticsSurface0)
-        .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: KozmosCorner.card, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl, style: .continuous)
+            RoundedRectangle(cornerRadius: KozmosCorner.card, style: .continuous)
                 .strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1)
         )
         .kozmosElevation(KozmosShadows.semanticsElevationOverlay)
@@ -697,53 +697,48 @@ public struct KozmosTourStep<Content: View>: View {
                 footer
             }
         }
-        .padding(KozmosDimensions.primitivesLayoutSpacing200)
+        .padding(KozmosCorner.padding)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// The tour's name and position, 8 over the title, and Close in the top
-    /// end corner, out of the flow: the words wrap 8 before it, and its icon
-    /// ends 16 in, on the words' first line. Read eyebrow, Close, title.
+    /// The tour's name and position, 8 over the title, and Close in the
+    /// card's corner (decision 313), out of the flow: the words wrap 12
+    /// before it, their first line level with it. Read eyebrow, Close, title.
     private var header: some View {
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing100) {
             if let tourLabel, let position {
-                (Text(tourLabel) + Text(" · ") + Text(position)).modifier(KozmosTourStepEyebrow())
+                (Text(tourLabel) + Text(" · ") + Text(position)).modifier(KozmosTourStepEyebrow(besideClose: onClose != nil))
                     .accessibilityLabel(eyebrowLabel ?? "")
                     .accessibilityFocused($focus, equals: .eyebrow)
                     .accessibilitySortPriority(3)
             } else if let eyebrow = tourLabel ?? position {
-                Text(eyebrow).modifier(KozmosTourStepEyebrow())
+                Text(eyebrow).modifier(KozmosTourStepEyebrow(besideClose: onClose != nil))
                     .accessibilityFocused($focus, equals: .eyebrow)
                     .accessibilitySortPriority(3)
             }
             KozmosHeading(title, level: .h4)
                 .fixedSize(horizontal: false, vertical: true)
+                .kozmosCornerTitle(.title, level: eyebrowLabel == nil)
                 .accessibilityFocused($focus, equals: .title)
                 .accessibilitySortPriority(1)
         }
-        .padding(.trailing, onClose == nil ? 0 : Self.closeRoom)
+        .padding(.trailing, onClose == nil ? 0 : KozmosCorner.room)
         .frame(maxWidth: .infinity, alignment: .leading)
         .overlay(alignment: .topTrailing) {
             if let onClose {
                 // Pointr's x-close at 16, as React's XClose (decision 253).
                 KozmosIconButton(closeMarkSize: 16, variant: .ghost, action: onClose)
+                    .followingCardCorner()
                     .accessibilityLabel(closeLabel)
                     .keyboardShortcut(.cancelAction)
-                    // On the first line, the title's or the eyebrow's over
-                    // it: 8 from the card's top, or 2.
-                    .kozmosOnFirstLine(of: eyebrowLabel == nil ? .title : .caption)
-                    .padding(.trailing, Self.closeOutset)
+                    // Beside the title, or the eyebrow over it.
+                    .kozmosCornerButton(beside: eyebrowLabel == nil ? .title : .caption)
                     .accessibilityFocused($focus, equals: .close)
                     .accessibilitySortPriority(2)
             }
         }
         .accessibilityElement(children: .contain)
     }
-
-    /// Close's 44 ends 2 inside the card's edge, its icon on the sections' 16.
-    static var closeOutset: CGFloat { (KozmosDimensions.primitivesLayoutSpacing200 - 2) * -1 }
-    /// The words end 8 before Close's 44: 2 + 44 + 8, less the sections' 16.
-    static var closeRoom: CGFloat { 2 + 44 + KozmosDimensions.primitivesLayoutSpacing100 - KozmosDimensions.primitivesLayoutSpacing200 }
 
     /// The bar fills the row, the position beside it, 12 apart. VoiceOver
     /// reads the bar as the position, "2 of 5", not as a percentage; the
@@ -906,11 +901,15 @@ public enum KozmosTourStepWords {
 
 /// The tour's name and position: Text xs semibold in the theme's 600.
 private struct KozmosTourStepEyebrow: ViewModifier {
+    /// Level with Close, where there is one (decision 313).
+    let besideClose: Bool
+
     func body(content: Content) -> some View {
         content
             .kozmosFont(.caption, weight: .semibold)
             .foregroundColor(KozmosColors.primitivesColorsTheme600)
             .fixedSize(horizontal: false, vertical: true)
+            .kozmosCornerTitle(.caption, level: besideClose)
     }
 }
 

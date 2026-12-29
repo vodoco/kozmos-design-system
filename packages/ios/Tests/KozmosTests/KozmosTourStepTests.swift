@@ -219,7 +219,7 @@ final class KozmosTourStepTests: XCTestCase {
         let corner = CGRect(x: 0, y: 100, width: 20, height: 20)
         let placed = KozmosTourStepPlacement.place(
             card: card, anchor: corner, in: screen, side: .bottom, align: .center, rightToLeft: false)
-        XCTAssertEqual(placed.arrow, 16 + 12, "the corner's 16 and half the arrow")
+        XCTAssertEqual(placed.arrow, 24 + 12, "the corner's 24 and half the arrow")
     }
 
     func testTheCutoutIsTheTargetGrownBy8WithCornersNoRounderThanItsSide() {
@@ -352,8 +352,8 @@ final class KozmosTourStepTests: XCTestCase {
 
     /// Close draws its mark, Pointr's x-close at 16 in a 44 ghost button in
     /// the card's top end corner (decision 253): not an empty circle. In the
-    /// 44 square the card lays it in, 2 inside the card's end and 8 from its
-    /// top, only the mark, centred, in the theme's blue on the card's
+    /// 44 square the card lays it in, 8 inside the card's line at the end and
+    /// the top (decision 313), only the mark, centred, in the theme's blue on the card's
     /// surface. A Mac drew it inside AppKit's bordered bezel until 15 Dec
     /// 2026, a grey box 68 by 52 round the mark.
     @MainActor func testCloseDrawsItsMarkInTheTopEndCorner() async throws {
@@ -372,14 +372,10 @@ final class KozmosTourStepTests: XCTestCase {
         #else
         let drawn = try await Self.drawnInAWindow(placed, size: size)
         #endif
-        // Where the card lays Close: its 44 square 2 inside the card's end
-        // and 8 from its top, centred on the title's first line. Read from
-        // the layout, so the test runs where ImageRenderer runs no geometry
-        // callbacks (iOS): a Close drawn anywhere else moves its mark off
-        // this square's middle.
-        let padding = KozmosDimensions.primitivesLayoutSpacing200
-        XCTAssertEqual(padding + KozmosTourStep<EmptyView>.closeOutset, 2, "2 inside the card's end")
-        let close = CGRect(x: drawn.size.width - 2 - 44, y: 8, width: 44, height: 44)
+        // Where the card lays Close: its 44 square 8 inside the card's line,
+        // 1 thick, centred on the title's first line. A Close drawn anywhere
+        // else moves its mark off this square's middle.
+        let close = CGRect(x: drawn.size.width - 9 - 44, y: 9, width: 44, height: 44)
         let mark = try XCTUnwrap(
             drawn.boundingBox(in: close) { r, g, b, a in a > 200 && Int(b) - Int(r) > 60 && Int(b) - Int(g) > 30 },
             "nothing in the theme's blue in Close")
