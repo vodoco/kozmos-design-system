@@ -30,9 +30,9 @@ const samples: [string, string, CSSProperties][] = [
   ],
   [
     "shadow",
-    "shadow-lg",
+    "shadow-overlay",
     {
-      boxShadow: "0 0 #0000, 0 0 #0000, var(--shadow-lg)",
+      boxShadow: "0 0 #0000, 0 0 #0000, var(--semantics-elevation-overlay)",
     },
   ],
   // No backdrop sample: since GAP-301 no part uses a backdrop utility, so

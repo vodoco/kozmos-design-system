@@ -1,0 +1,311 @@
+import React from "react";
+import { MarkerPin02 as Pin } from "@kozmos-ds/icons";
+import { Avatar, AvatarFallback } from "../src/components/Avatar";
+import { Badge } from "../src/components/Badge";
+import { Button } from "../src/components/Button";
+import { Chip } from "../src/components/Chip";
+import { Counter } from "../src/components/Counter";
+import { FloatingActionButton } from "../src/components/FloatingActionButton";
+import { Link } from "../src/components/Link";
+import { Progress } from "../src/components/Progress";
+import { SegmentedControl } from "../src/components/SegmentedControl";
+import { Skeleton } from "../src/components/Skeleton";
+import { SplitButton } from "../src/components/SplitButton";
+import { Text } from "../src/components/Text";
+import { ThemeProvider } from "../src/components/ThemeProvider";
+import { ToggleButton } from "../src/components/ToggleButton";
+
+type Theme = "light" | "dark";
+type Size = "sm" | "default" | "lg";
+
+const sizeOf = (state: string): Size =>
+  state === "small" ? "sm" : state === "large" ? "lg" : "default";
+
+const icon = <Pin width={16} height={16} aria-hidden />;
+
+const splitButton = (state: string) => (
+  <SplitButton
+    disabled={state === "disabled"}
+    menuItems={[{ label: "Save draft" }]}
+  >
+    Publish
+  </SplitButton>
+);
+
+const segmented = (state: string) => (
+  <SegmentedControl
+    aria-label="View"
+    size={sizeOf(state)}
+    defaultValue="list"
+    items={[
+      { label: "List", value: "list" },
+      { label: "Map", value: "map" },
+    ]}
+  />
+);
+
+const progress = () => <Progress value={40} aria-label="Uploading" />;
+
+/** Each part of the table, in one of its states there. */
+const DRAW: Record<string, (state: string) => React.ReactNode> = {
+  Badge: (state) => (
+    <Badge
+      size={sizeOf(state)}
+      variant={
+        ["secondary", "destructive", "outline", "ghost", "link"].includes(state)
+          ? (state as "secondary")
+          : "default"
+      }
+    >
+      Level 2
+    </Badge>
+  ),
+  "Badge counter": (state) => (
+    <Badge
+      variant={state === "rest" ? "default" : (state as "secondary")}
+      counter={2}
+      showCounter
+    >
+      New
+    </Badge>
+  ),
+  Counter: (state) => (
+    <Counter
+      size={state === "small" ? "sm" : "default"}
+      tone={
+        ["brand", "destructive", "inverse"].includes(state)
+          ? (state as "brand")
+          : "neutral"
+      }
+    >
+      12
+    </Counter>
+  ),
+  Link: (state) => (
+    <Text>
+      Read the{" "}
+      <Link href="#hours" external={state === "external"}>
+        opening hours
+      </Link>{" "}
+      first.
+    </Text>
+  ),
+  Avatar: (state) => (
+    <Avatar size={state === "small" ? "sm" : "default"}>
+      <AvatarFallback>AA</AvatarFallback>
+    </Avatar>
+  ),
+  ToggleButton: (state) => (
+    <ToggleButton
+      size={sizeOf(state)}
+      variant={state === "outline" ? "outline" : "default"}
+      pressed={state === "on"}
+      mixed={state === "mixed"}
+    >
+      {(state === "rest" || state === "on") && icon}
+      Labels
+    </ToggleButton>
+  ),
+  SplitButton: splitButton,
+  "SplitButton menu half": splitButton,
+  "SplitButton line": splitButton,
+  Chip: (state) => (
+    <Chip
+      size={sizeOf(state)}
+      variant={state === "brand" ? "brand" : "neutral"}
+      selected={state === "on"}
+      icon={state === "icon" ? <Pin /> : undefined}
+      onClick={() => {}}
+    >
+      Cafes
+    </Chip>
+  ),
+  SegmentedControl: segmented,
+  "SegmentedControl chosen": segmented,
+  "Progress bar": progress,
+  "Progress done": progress,
+  Skeleton: (state) => (
+    <Skeleton shape={state === "circle" ? "circle" : "line"} />
+  ),
+  FloatingActionButton: (state) => (
+    <FloatingActionButton
+      aria-label="Add"
+      size={state === "rest" ? "icon" : sizeOf(state)}
+    />
+  ),
+};
+
+/** One part of `scripts/component-looks/small-parts.json` in one state. */
+export function SmallPartLook({
+  part,
+  state,
+  theme,
+  tokens,
+}: {
+  part: string;
+  state: string;
+  theme: Theme;
+  tokens?: Record<string, string>;
+}) {
+  return (
+    <ThemeProvider theme={theme} tokens={tokens as never}>
+      <div
+        data-testid="look"
+        style={{
+          width: 360,
+          padding: 16,
+          background: "var(--primitives-colors-background-0)",
+        }}
+      >
+        {DRAW[part]?.(state)}
+      </div>
+    </ThemeProvider>
+  );
+}
+
+/** A Button and a ToggleButton of each size, in a density and a direction. */
+export function ToggleSizes({
+  density,
+  dir = "ltr",
+}: {
+  density: "touch" | "compact";
+  dir?: "ltr" | "rtl";
+}) {
+  return (
+    <ThemeProvider theme="light" density={density} dir={dir}>
+      {(["sm", "default", "lg"] as const).map((size) => (
+        <div key={size} style={{ display: "flex", gap: 8, padding: 8 }}>
+          <Button size={size} data-testid={`button-${size}`}>
+            Go
+          </Button>
+          <ToggleButton size={size} data-testid={`toggle-${size}`}>
+            Go
+          </ToggleButton>
+          <ToggleButton
+            size={size}
+            className="h-14"
+            data-testid={`own-${size}`}
+          >
+            Go
+          </ToggleButton>
+        </div>
+      ))}
+    </ThemeProvider>
+  );
+}
+
+/** A SplitButton of each variant, and one of each size. */
+export function SplitLooks({
+  theme,
+  density = "touch",
+  dir = "ltr",
+}: {
+  theme: Theme;
+  density?: "touch" | "compact";
+  dir?: "ltr" | "rtl";
+}) {
+  return (
+    <ThemeProvider theme={theme} density={density} dir={dir}>
+      <div
+        style={{
+          display: "grid",
+          gap: 8,
+          padding: 16,
+          justifyItems: "start",
+          background: "var(--primitives-colors-background-0)",
+        }}
+      >
+        {(
+          [
+            "default",
+            "secondary",
+            "subtle",
+            "outline",
+            "ghost",
+            "destructive",
+          ] as const
+        ).map((variant) => (
+          <SplitButton
+            key={variant}
+            variant={variant}
+            data-testid={variant}
+            menuItems={[{ label: "Save draft" }]}
+          >
+            Publish
+          </SplitButton>
+        ))}
+        {(["sm", "lg"] as const).map((size) => (
+          <SplitButton
+            key={size}
+            size={size}
+            data-testid={size}
+            menuItems={[{ label: "Save draft" }]}
+          >
+            Publish
+          </SplitButton>
+        ))}
+      </div>
+    </ThemeProvider>
+  );
+}
+
+/** Links at two sizes, and one that opens a new tab, in words round them. */
+export function LinkLines({
+  theme,
+  dir = "ltr",
+}: {
+  theme: Theme;
+  dir?: "ltr" | "rtl";
+}) {
+  return (
+    <ThemeProvider theme={theme} dir={dir}>
+      <div
+        style={{
+          padding: 16,
+          width: 360,
+          background: "var(--primitives-colors-background-0)",
+        }}
+      >
+        <Text size="sm">
+          Read the{" "}
+          <Link href="#a" data-testid="small">
+            opening hours
+          </Link>
+          .
+        </Text>
+        <Text size="lg">
+          Read the{" "}
+          <Link href="#b" data-testid="large" variant="subtle">
+            opening hours
+          </Link>
+          .
+        </Text>
+        <Text size="lg">
+          Read the{" "}
+          <Link href="#c" data-testid="external" external>
+            opening hours
+          </Link>
+          .
+        </Text>
+      </div>
+    </ThemeProvider>
+  );
+}
+
+/** A Skeleton in one theme, or in one nested in the other. */
+export function SkeletonBand({
+  theme,
+  inside,
+}: {
+  theme: Theme;
+  inside?: Theme;
+}) {
+  const line = <Skeleton shape="block" height={40} data-testid="skeleton" />;
+  return (
+    <ThemeProvider theme={inside ?? theme}>
+      <div style={{ width: 200 }}>
+        {inside ? <ThemeProvider theme={theme}>{line}</ThemeProvider> : line}
+      </div>
+    </ThemeProvider>
+  );
+}

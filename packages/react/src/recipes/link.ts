@@ -5,10 +5,14 @@
 
 export type LinkVariant = "default" | "subtle";
 
-/** The anchor's classes, before a caller's, by variant. */
+/**
+ * The anchor's classes, before a caller's, by variant. Underlined at rest:
+ * colour alone does not tell a link from the words round it (WCAG 1.4.1),
+ * and a touch screen has no pointer to find it with.
+ */
 export function linkClasses(variant: LinkVariant | undefined) {
   return [
-    "kozmos-tap-target font-medium hover:underline underline-offset-4 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:ring-offset-background rounded-marker",
+    "kozmos-tap-target font-medium underline underline-offset-4 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:ring-offset-background rounded-marker",
     variant === "default" && "text-primary",
     variant === "subtle" && "text-muted-foreground hover:text-foreground",
   ];
@@ -35,8 +39,9 @@ export const LINK_NEW_TAB_REL = "noopener noreferrer";
 
 /**
  * The new-tab mark at the link's end: a no-break space joins the icon to the
- * link's last word, so the icon never wraps onto a line alone, and is the gap
- * before it. It also parts the name from the announcement where WebKit runs a
+ * link's last word, so the icon never wraps onto a line alone. The
+ * stylesheet takes its width back and gives the gap to the icon, so the
+ * link's underline stops at its last word. It also parts the name from the announcement where WebKit runs a
  * visually hidden span into the text before it.
  */
 export const LINK_EXTERNAL_CLASS = "kozmos-link-external";

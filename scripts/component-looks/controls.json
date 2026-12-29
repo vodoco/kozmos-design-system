@@ -770,7 +770,7 @@
       "rest": {
         "height": 32,
         "corner": "round",
-        "edge": { "width": 1 },
+        "edge": { "width": 1, "role": "semantics-border-subtle" },
         "fill": "primitives-colors-background-0",
         "words": "primitives-colors-foreground-0"
       },
@@ -840,19 +840,20 @@
     },
     "ToggleButton": {
       "rest": {
-        "height": 36,
+        "height": 44,
         "corner": 16,
+        "fill": "primitives-colors-background-100",
         "words": "primitives-colors-foreground-0"
       },
       "disabled": {
-        "height": 36,
+        "height": 44,
         "corner": 16,
         "fill": "primitives-colors-background-50",
         "words": "semantics-disabled-foreground",
         "mark": "semantics-disabled-foreground"
       },
       "disabled-on": {
-        "height": 36,
+        "height": 44,
         "corner": 16,
         "fill": "semantics-disabled-fill",
         "words": "semantics-disabled-foreground",

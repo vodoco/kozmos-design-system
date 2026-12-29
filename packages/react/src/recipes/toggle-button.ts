@@ -15,7 +15,9 @@ export type ToggleButtonSize = "default" | "sm" | "lg";
  * data-state (GAP-261): a trigger this button is the child of
  * (TooltipTrigger asChild) writes its own data-state over Toggle's "on",
  * and the pressed fill was lost. Mixed is aria-pressed="mixed", which ARIA
- * gives a toggle button. The sizes stay utilities.
+ * gives a toggle button. The sizes are Button's own (decision 82): 44 tall
+ * at each on touch, words that wrap inside it when they must, and 12 or 16
+ * from its sides; 24, not Button's 32, when large, as in Figma.
  */
 export function toggleButtonClasses(
   variant: ToggleButtonVariant,
@@ -25,9 +27,9 @@ export function toggleButtonClasses(
     "kozmos-toggle-button",
     "kozmos-tap-target",
     ...(variant === "outline" ? ["kozmos-toggle-button-outline"] : []),
-    ...(size === "default" ? ["h-9 px-3"] : []),
-    ...(size === "sm" ? ["h-8 px-2"] : []),
-    ...(size === "lg" ? ["h-10 px-3"] : []),
+    ...(size === "default" ? ["kozmos-button-size-default"] : []),
+    ...(size === "sm" ? ["kozmos-button-size-sm"] : []),
+    ...(size === "lg" ? ["kozmos-button-size-lg px-6"] : []),
   ];
 }
 

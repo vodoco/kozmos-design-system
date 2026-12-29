@@ -107,7 +107,7 @@ SIZED_OVER_DENSITY.push({
 
 for (const property of ["height", "width"])
   SIZED_OVER_DENSITY.push({
-    selector: ".kozmos-button.rounded-pill.shadow-lg.h-14.w-14",
+    selector: ".kozmos-button.rounded-pill.shadow-overlay.h-14.w-14",
     property,
     px: 56,
     reason:

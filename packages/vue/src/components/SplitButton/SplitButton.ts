@@ -16,7 +16,6 @@ import {
   SPLIT_BUTTON_ITEM_WITH_ICON_CLASS,
   SPLIT_BUTTON_MAIN_CLASS,
   SPLIT_BUTTON_MENU_CLASS,
-  splitButtonSeamClass,
 } from "#kozmos-recipes";
 import { useKozmosAnalytics } from "../AnalyticsProvider/AnalyticsProvider";
 import { KozmosButton } from "../Button/Button";
@@ -112,10 +111,7 @@ export const KozmosSplitButton = defineComponent({
             h(
               KozmosButton,
               {
-                class: cn(
-                  SPLIT_BUTTON_MAIN_CLASS,
-                  splitButtonSeamClass(props.variant),
-                ),
+                class: SPLIT_BUTTON_MAIN_CLASS,
                 onClick: (event: MouseEvent) => {
                   trackEvent("SplitButton", "split_button_main_clicked");
                   emit("mainClick", event);

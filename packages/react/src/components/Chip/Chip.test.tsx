@@ -349,11 +349,14 @@ describe("Chip emotion", () => {
     expect(chipOf("Plain")).not.toHaveAttribute("data-emotion");
     expect(chipOf("Plain")).not.toHaveAttribute("style");
     expect(chipOf("Plain")).toHaveClass(
-      "border-input",
+      "border-border",
       "bg-background",
       "hover:bg-hover-fill",
     );
-    expect(chipOf("Brand")).toHaveClass("bg-primary/10", "text-primary");
+    expect(chipOf("Brand")).toHaveClass(
+      "bg-[var(--primitives-colors-theme-0)]",
+      "text-brand-700",
+    );
     expect(chipOf("Gone")).toHaveClass("bg-destructive");
   });
 });
@@ -375,7 +378,11 @@ describe("Chip remove hover", () => {
 
   it.each([
     [undefined, false, "has-[.kozmos-chip-remove:hover]:bg-background"],
-    ["brand", false, "has-[.kozmos-chip-remove:hover]:bg-primary/10"],
+    [
+      "brand",
+      false,
+      "has-[.kozmos-chip-remove:hover]:bg-[var(--primitives-colors-theme-0)]",
+    ],
     ["destructive", false, "has-[.kozmos-chip-remove:hover]:bg-destructive/10"],
     [undefined, true, "has-[.kozmos-chip-remove:hover]:bg-theme-fill"],
     ["destructive", true, "has-[.kozmos-chip-remove:hover]:bg-destructive"],

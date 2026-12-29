@@ -4231,7 +4231,7 @@ assertContains(
 );
 // One grey on every surface: Figma's Colors/background/200, which Olcay chose
 // on 2026-09-27 when React and Android drew 100 and iOS 300. On the web the
-// grey and the pulse live in the owned rule, so they survive the build
+// grey and its band live in the owned rule, so they survive the build
 // without @scope; natively they are the token.
 assertContains(
   files.reactSkeletonRecipe,
@@ -4243,8 +4243,8 @@ assertContains(
 assertContains(
   ownedCssPath,
   ownedCss,
-  /\.kozmos-skeleton\s*\{\s*@apply animate-pulse bg-\[var\(--primitives-colors-background-200\)\];/,
-  "React Skeleton pulse and background/200",
+  /\.kozmos-skeleton\s*\{\s*background: linear-gradient\([^;]*var\(--semantics-surface-300\)[^;]*var\(--primitives-colors-background-200\);/,
+  "React Skeleton background/200 and its band",
 );
 for (const [path, platform] of [
   ["packages/ios/Sources/Components/Skeleton/Skeleton.swift", "iOS"],
