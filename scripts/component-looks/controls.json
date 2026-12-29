@@ -1,0 +1,1116 @@
+{
+  "about": "What each control and field looks like when it cannot be used, cannot be typed in, or is in error, beside how it rests (decisions 301, 310 and 311): the same on the web, iPhone and Android. A disabled part is drawn in one grey and never faded: the disabled fill, the subtle edge and the disabled foreground; a field keeps its own edge, and its label stays as it is. A read-only field has the same grey fill, its own edge, and its value in full ink. Sizes are CSS pixels, points and dp at the touch density. `height` is the part's own, `corner` its radius (`round`: half its height), `edge` its line. `fill`, `words` and `mark` (a chevron, a tick, a dot, a thumb, a star) name the token they are drawn in, so one row holds in light and in dark; `fill` is what is seen, the page's own where the part draws none. `apart` is from one star's middle to the next. A row leaves out what the platforms do not draw alike yet. `disabled-on` is disabled and chosen. React's test draws each part and holds it to its row.",
+  "parts": {
+    "Input": {
+      "rest": {
+        "height": 44,
+        "corner": 16,
+        "edge": { "width": 1, "role": "semantics-border-input" },
+        "fill": "primitives-colors-background-0",
+        "words": "primitives-colors-foreground-0"
+      },
+      "disabled": {
+        "height": 44,
+        "corner": 16,
+        "edge": { "width": 1, "role": "semantics-border-input" },
+        "fill": "semantics-disabled-fill",
+        "words": "semantics-disabled-foreground"
+      },
+      "read-only": {
+        "height": 44,
+        "corner": 16,
+        "edge": { "width": 1, "role": "semantics-border-input" },
+        "fill": "primitives-colors-background-100",
+        "words": "primitives-colors-foreground-0"
+      },
+      "error": {
+        "height": 44,
+        "corner": 16,
+        "edge": {
+          "width": 1,
+          "role": "primitives-colors-emotional-danger-600"
+        },
+        "fill": "primitives-colors-background-0",
+        "words": "primitives-colors-foreground-0"
+      }
+    },
+    "PasswordInput": {
+      "rest": {
+        "height": 44,
+        "corner": 16,
+        "edge": { "width": 1, "role": "semantics-border-input" },
+        "fill": "primitives-colors-background-0",
+        "words": "primitives-colors-foreground-0",
+        "mark": "primitives-colors-foreground-400"
+      },
+      "disabled": {
+        "height": 44,
+        "corner": 16,
+        "edge": { "width": 1, "role": "semantics-border-input" },
+        "fill": "semantics-disabled-fill",
+        "words": "semantics-disabled-foreground",
+        "mark": "semantics-disabled-foreground"
+      },
+      "error": {
+        "height": 44,
+        "corner": 16,
+        "edge": {
+          "width": 1,
+          "role": "primitives-colors-emotional-danger-600"
+        },
+        "fill": "primitives-colors-background-0",
+        "words": "primitives-colors-foreground-0",
+        "mark": "primitives-colors-foreground-400"
+      }
+    },
+    "Textarea": {
+      "rest": {
+        "height": 80,
+        "corner": 16,
+        "edge": { "width": 1, "role": "semantics-border-input" },
+        "fill": "primitives-colors-background-0",
+        "words": "primitives-colors-foreground-0"
+      },
+      "disabled": {
+        "height": 80,
+        "corner": 16,
+        "edge": { "width": 1, "role": "semantics-border-input" },
+        "fill": "semantics-disabled-fill",
+        "words": "semantics-disabled-foreground"
+      },
+      "read-only": {
+        "height": 80,
+        "corner": 16,
+        "edge": { "width": 1, "role": "semantics-border-input" },
+        "fill": "primitives-colors-background-100",
+        "words": "primitives-colors-foreground-0"
+      },
+      "error": {
+        "height": 80,
+        "corner": 16,
+        "edge": {
+          "width": 1,
+          "role": "primitives-colors-emotional-danger-600"
+        },
+        "fill": "primitives-colors-background-0",
+        "words": "primitives-colors-foreground-0"
+      }
+    },
+    "NumberInput": {
+      "rest": {
+        "height": 44,
+        "edge": { "width": 1, "role": "semantics-border-input" },
+        "fill": "primitives-colors-background-0",
+        "words": "primitives-colors-foreground-0"
+      },
+      "disabled": {
+        "height": 44,
+        "edge": { "width": 1, "role": "semantics-border-input" },
+        "fill": "semantics-disabled-fill",
+        "words": "semantics-disabled-foreground"
+      },
+      "read-only": {
+        "height": 44,
+        "edge": { "width": 1, "role": "semantics-border-input" },
+        "fill": "primitives-colors-background-100",
+        "words": "primitives-colors-foreground-0"
+      },
+      "error": {
+        "height": 44,
+        "edge": {
+          "width": 1,
+          "role": "primitives-colors-emotional-danger-600"
+        },
+        "fill": "primitives-colors-background-0",
+        "words": "primitives-colors-foreground-0"
+      }
+    },
+    "NumberInput step": {
+      "rest": {
+        "height": 44,
+        "corner": 16,
+        "edge": { "width": 1, "role": "semantics-border-input" },
+        "fill": "primitives-colors-background-0",
+        "mark": "primitives-colors-foreground-0"
+      },
+      "mixed": {
+        "height": 44,
+        "corner": 16,
+        "edge": { "width": 1, "role": "semantics-border-input" },
+        "fill": "primitives-colors-background-0",
+        "mark": "semantics-disabled-foreground"
+      },
+      "disabled": {
+        "height": 44,
+        "corner": 16,
+        "edge": { "width": 1, "role": "semantics-border-input" },
+        "fill": "semantics-disabled-fill",
+        "mark": "semantics-disabled-foreground"
+      },
+      "read-only": {
+        "height": 44,
+        "corner": 16,
+        "edge": { "width": 1, "role": "semantics-border-input" },
+        "fill": "primitives-colors-background-100",
+        "mark": "semantics-disabled-foreground"
+      },
+      "error": {
+        "height": 44,
+        "corner": 16,
+        "edge": {
+          "width": 1,
+          "role": "primitives-colors-emotional-danger-600"
+        },
+        "fill": "primitives-colors-background-0",
+        "mark": "primitives-colors-foreground-0"
+      }
+    },
+    "OTPInput": {
+      "rest": {
+        "height": 44,
+        "corner": 16,
+        "edge": { "width": 1, "role": "semantics-border-input" },
+        "fill": "primitives-colors-background-0",
+        "words": "primitives-colors-foreground-0"
+      },
+      "disabled": {
+        "height": 44,
+        "corner": 16,
+        "edge": { "width": 1, "role": "semantics-border-input" },
+        "fill": "semantics-disabled-fill",
+        "words": "semantics-disabled-foreground"
+      },
+      "read-only": {
+        "height": 44,
+        "corner": 16,
+        "edge": { "width": 1, "role": "semantics-border-input" },
+        "fill": "primitives-colors-background-100",
+        "words": "primitives-colors-foreground-0"
+      },
+      "error": {
+        "height": 44,
+        "corner": 16,
+        "edge": {
+          "width": 1,
+          "role": "primitives-colors-emotional-danger-600"
+        },
+        "fill": "primitives-colors-background-0",
+        "words": "primitives-colors-foreground-0"
+      }
+    },
+    "Search": {
+      "rest": {
+        "height": 44,
+        "corner": 16,
+        "edge": { "width": 1, "role": "semantics-border-input" },
+        "fill": "primitives-colors-background-0",
+        "words": "primitives-colors-foreground-0",
+        "mark": "primitives-colors-foreground-400"
+      },
+      "disabled": {
+        "height": 44,
+        "corner": 16,
+        "edge": { "width": 1, "role": "semantics-border-input" },
+        "fill": "semantics-disabled-fill",
+        "words": "semantics-disabled-foreground",
+        "mark": "semantics-disabled-foreground"
+      },
+      "read-only": {
+        "height": 44,
+        "corner": 16,
+        "edge": { "width": 1, "role": "semantics-border-input" },
+        "fill": "primitives-colors-background-100",
+        "words": "primitives-colors-foreground-0",
+        "mark": "primitives-colors-foreground-400"
+      },
+      "error": {
+        "height": 44,
+        "corner": 16,
+        "edge": {
+          "width": 1,
+          "role": "primitives-colors-emotional-danger-600"
+        },
+        "fill": "primitives-colors-background-0",
+        "words": "primitives-colors-foreground-0",
+        "mark": "primitives-colors-foreground-400"
+      }
+    },
+    "SearchBar": {
+      "rest": {
+        "height": 44,
+        "corner": 16,
+        "edge": { "width": 1, "role": "semantics-border-input" },
+        "fill": "primitives-colors-background-0",
+        "words": "primitives-colors-foreground-0",
+        "mark": "primitives-colors-foreground-400"
+      },
+      "disabled": {
+        "height": 44,
+        "corner": 16,
+        "edge": { "width": 1, "role": "semantics-border-input" },
+        "fill": "primitives-colors-background-0",
+        "words": "semantics-disabled-foreground"
+      }
+    },
+    "Select": {
+      "rest": {
+        "height": 44,
+        "corner": 16,
+        "edge": { "width": 1, "role": "semantics-border-input" },
+        "fill": "primitives-colors-background-0",
+        "words": "primitives-colors-foreground-0",
+        "mark": "primitives-colors-foreground-400"
+      },
+      "disabled": {
+        "height": 44,
+        "corner": 16,
+        "edge": { "width": 1, "role": "semantics-border-input" },
+        "fill": "semantics-disabled-fill",
+        "words": "semantics-disabled-foreground",
+        "mark": "semantics-disabled-foreground"
+      },
+      "error": {
+        "height": 44,
+        "corner": 16,
+        "edge": {
+          "width": 1,
+          "role": "primitives-colors-emotional-danger-600"
+        },
+        "fill": "primitives-colors-background-0",
+        "words": "primitives-colors-foreground-0",
+        "mark": "primitives-colors-foreground-400"
+      }
+    },
+    "Combobox": {
+      "rest": {
+        "height": 44,
+        "corner": 16,
+        "edge": { "width": 1, "role": "semantics-border-input" },
+        "fill": "primitives-colors-background-0",
+        "words": "primitives-colors-foreground-0",
+        "mark": "primitives-colors-foreground-400"
+      },
+      "disabled": {
+        "height": 44,
+        "corner": 16,
+        "edge": { "width": 1, "role": "semantics-border-input" },
+        "fill": "semantics-disabled-fill",
+        "words": "semantics-disabled-foreground",
+        "mark": "semantics-disabled-foreground"
+      },
+      "read-only": {
+        "height": 44,
+        "corner": 16,
+        "edge": { "width": 1, "role": "semantics-border-input" },
+        "fill": "primitives-colors-background-100",
+        "words": "primitives-colors-foreground-0",
+        "mark": "semantics-disabled-foreground"
+      },
+      "error": {
+        "height": 44,
+        "corner": 16,
+        "edge": {
+          "width": 1,
+          "role": "primitives-colors-emotional-danger-600"
+        },
+        "fill": "primitives-colors-background-0",
+        "words": "primitives-colors-foreground-0",
+        "mark": "primitives-colors-foreground-400"
+      }
+    },
+    "MultiSelect": {
+      "rest": {
+        "height": 44,
+        "corner": 16,
+        "edge": { "width": 1, "role": "semantics-border-input" },
+        "fill": "primitives-colors-background-0",
+        "words": "primitives-colors-foreground-0",
+        "mark": "primitives-colors-foreground-400"
+      },
+      "disabled": {
+        "height": 44,
+        "corner": 16,
+        "edge": { "width": 1, "role": "semantics-border-input" },
+        "fill": "semantics-disabled-fill",
+        "words": "semantics-disabled-foreground",
+        "mark": "semantics-disabled-foreground"
+      },
+      "read-only": {
+        "height": 44,
+        "corner": 16,
+        "edge": { "width": 1, "role": "semantics-border-input" },
+        "fill": "primitives-colors-background-100",
+        "words": "primitives-colors-foreground-0",
+        "mark": "semantics-disabled-foreground"
+      },
+      "error": {
+        "height": 44,
+        "corner": 16,
+        "edge": {
+          "width": 1,
+          "role": "primitives-colors-emotional-danger-600"
+        },
+        "fill": "primitives-colors-background-0",
+        "words": "primitives-colors-foreground-0",
+        "mark": "primitives-colors-foreground-400"
+      }
+    },
+    "ChipInput": {
+      "rest": {
+        "height": 44,
+        "corner": 16,
+        "edge": { "width": 1, "role": "semantics-border-input" },
+        "fill": "primitives-colors-background-0",
+        "words": "primitives-colors-foreground-0"
+      },
+      "disabled": {
+        "height": 44,
+        "corner": 16,
+        "edge": { "width": 1, "role": "semantics-border-input" },
+        "fill": "semantics-disabled-fill",
+        "words": "semantics-disabled-foreground"
+      },
+      "read-only": {
+        "height": 44,
+        "corner": 16,
+        "edge": { "width": 1, "role": "semantics-border-input" },
+        "fill": "primitives-colors-background-100",
+        "words": "primitives-colors-foreground-0"
+      },
+      "error": {
+        "height": 44,
+        "corner": 16,
+        "edge": {
+          "width": 1,
+          "role": "primitives-colors-emotional-danger-600"
+        },
+        "fill": "primitives-colors-background-0",
+        "words": "primitives-colors-foreground-0"
+      }
+    },
+    "DatePicker": {
+      "rest": {
+        "height": 44,
+        "corner": 16,
+        "edge": { "width": 1, "role": "semantics-border-input" },
+        "fill": "primitives-colors-background-0",
+        "words": "primitives-colors-foreground-0",
+        "mark": "primitives-colors-foreground-400"
+      },
+      "disabled": {
+        "height": 44,
+        "corner": 16,
+        "edge": { "width": 1, "role": "semantics-border-input" },
+        "fill": "semantics-disabled-fill",
+        "words": "semantics-disabled-foreground",
+        "mark": "semantics-disabled-foreground"
+      },
+      "read-only": {
+        "height": 44,
+        "corner": 16,
+        "edge": { "width": 1, "role": "semantics-border-input" },
+        "fill": "primitives-colors-background-100",
+        "words": "primitives-colors-foreground-0",
+        "mark": "semantics-disabled-foreground"
+      },
+      "error": {
+        "height": 44,
+        "corner": 16,
+        "edge": {
+          "width": 1,
+          "role": "primitives-colors-emotional-danger-600"
+        },
+        "fill": "primitives-colors-background-0",
+        "words": "primitives-colors-foreground-0",
+        "mark": "primitives-colors-foreground-400"
+      }
+    },
+    "DateRangePicker": {
+      "rest": {
+        "height": 44,
+        "corner": 16,
+        "edge": { "width": 1, "role": "semantics-border-input" },
+        "fill": "primitives-colors-background-0",
+        "words": "primitives-colors-foreground-0",
+        "mark": "primitives-colors-foreground-400"
+      },
+      "disabled": {
+        "height": 44,
+        "corner": 16,
+        "edge": { "width": 1, "role": "semantics-border-input" },
+        "fill": "semantics-disabled-fill",
+        "words": "semantics-disabled-foreground",
+        "mark": "semantics-disabled-foreground"
+      },
+      "read-only": {
+        "height": 44,
+        "corner": 16,
+        "edge": { "width": 1, "role": "semantics-border-input" },
+        "fill": "primitives-colors-background-100",
+        "words": "primitives-colors-foreground-0",
+        "mark": "semantics-disabled-foreground"
+      },
+      "error": {
+        "height": 44,
+        "corner": 16,
+        "edge": {
+          "width": 1,
+          "role": "primitives-colors-emotional-danger-600"
+        },
+        "fill": "primitives-colors-background-0",
+        "words": "primitives-colors-foreground-0",
+        "mark": "primitives-colors-foreground-400"
+      }
+    },
+    "TimePicker": {
+      "rest": {
+        "height": 44,
+        "corner": 16,
+        "edge": { "width": 1, "role": "semantics-border-input" },
+        "fill": "primitives-colors-background-0",
+        "words": "primitives-colors-foreground-0",
+        "mark": "primitives-colors-foreground-400"
+      },
+      "disabled": {
+        "height": 44,
+        "corner": 16,
+        "edge": { "width": 1, "role": "semantics-border-input" },
+        "fill": "semantics-disabled-fill",
+        "words": "semantics-disabled-foreground",
+        "mark": "semantics-disabled-foreground"
+      },
+      "read-only": {
+        "height": 44,
+        "corner": 16,
+        "edge": { "width": 1, "role": "semantics-border-input" },
+        "fill": "primitives-colors-background-100",
+        "words": "primitives-colors-foreground-0",
+        "mark": "semantics-disabled-foreground"
+      },
+      "error": {
+        "height": 44,
+        "corner": 16,
+        "edge": {
+          "width": 1,
+          "role": "primitives-colors-emotional-danger-600"
+        },
+        "fill": "primitives-colors-background-0",
+        "words": "primitives-colors-foreground-0",
+        "mark": "primitives-colors-foreground-400"
+      }
+    },
+    "ColorPicker": {
+      "rest": {
+        "height": 44,
+        "corner": 16,
+        "edge": { "width": 1, "role": "semantics-border-input" },
+        "fill": "primitives-colors-background-0",
+        "words": "primitives-colors-foreground-0",
+        "mark": "primitives-colors-foreground-400"
+      },
+      "disabled": {
+        "height": 44,
+        "corner": 16,
+        "edge": { "width": 1, "role": "semantics-border-input" },
+        "fill": "semantics-disabled-fill",
+        "words": "semantics-disabled-foreground",
+        "mark": "semantics-disabled-foreground"
+      },
+      "read-only": {
+        "height": 44,
+        "corner": 16,
+        "edge": { "width": 1, "role": "semantics-border-input" },
+        "fill": "primitives-colors-background-100",
+        "words": "primitives-colors-foreground-0",
+        "mark": "primitives-colors-foreground-400"
+      },
+      "error": {
+        "height": 44,
+        "corner": 16,
+        "edge": {
+          "width": 1,
+          "role": "primitives-colors-emotional-danger-600"
+        },
+        "fill": "primitives-colors-background-0",
+        "words": "primitives-colors-foreground-0",
+        "mark": "primitives-colors-foreground-400"
+      }
+    },
+    "FileUpload": {
+      "rest": {
+        "height": 144,
+        "corner": 20,
+        "edge": { "width": 1, "role": "semantics-border-input" },
+        "fill": "primitives-colors-background-0",
+        "words": "primitives-colors-foreground-0",
+        "mark": "primitives-colors-foreground-400"
+      },
+      "disabled": {
+        "height": 144,
+        "corner": 20,
+        "edge": { "width": 1, "role": "semantics-border-input" },
+        "fill": "semantics-disabled-fill",
+        "words": "semantics-disabled-foreground",
+        "mark": "semantics-disabled-foreground"
+      },
+      "error": {
+        "height": 144,
+        "corner": 20,
+        "edge": {
+          "width": 1,
+          "role": "primitives-colors-emotional-danger-600"
+        },
+        "fill": "primitives-colors-background-0",
+        "words": "primitives-colors-foreground-0",
+        "mark": "primitives-colors-foreground-400"
+      }
+    },
+    "MultiSelect chip": {
+      "disabled": {
+        "height": 28,
+        "corner": "round",
+        "edge": { "width": 1, "role": "semantics-border-subtle" },
+        "fill": "semantics-disabled-fill",
+        "words": "semantics-disabled-foreground",
+        "mark": "semantics-disabled-foreground"
+      },
+      "read-only": {
+        "height": 28,
+        "corner": "round",
+        "edge": { "width": 1, "role": "semantics-border-subtle" },
+        "fill": "semantics-disabled-fill",
+        "words": "primitives-colors-foreground-0",
+        "mark": "semantics-disabled-foreground"
+      }
+    },
+    "ChipInput chip": {
+      "disabled": {
+        "height": 28,
+        "corner": "round",
+        "edge": { "width": 1, "role": "semantics-border-subtle" },
+        "fill": "semantics-disabled-fill",
+        "words": "semantics-disabled-foreground",
+        "mark": "semantics-disabled-foreground"
+      },
+      "read-only": {
+        "height": 28,
+        "corner": "round",
+        "edge": { "width": 1, "role": "semantics-border-subtle" },
+        "fill": "semantics-disabled-fill",
+        "words": "primitives-colors-foreground-0",
+        "mark": "semantics-disabled-foreground"
+      }
+    },
+    "Checkbox": {
+      "rest": {
+        "height": 20,
+        "corner": 4,
+        "edge": { "width": 1, "role": "semantics-border-input" },
+        "fill": "primitives-colors-background-0",
+        "words": "primitives-colors-foreground-0"
+      },
+      "disabled": {
+        "height": 20,
+        "corner": 4,
+        "edge": { "width": 1, "role": "semantics-border-subtle" },
+        "fill": "primitives-colors-background-0",
+        "words": "semantics-disabled-foreground"
+      },
+      "disabled-on": {
+        "height": 20,
+        "corner": 4,
+        "edge": { "width": 1, "role": "semantics-border-subtle" },
+        "fill": "semantics-disabled-fill",
+        "words": "semantics-disabled-foreground",
+        "mark": "semantics-disabled-foreground"
+      },
+      "error": {
+        "height": 20,
+        "corner": 4,
+        "edge": {
+          "width": 1,
+          "role": "primitives-colors-emotional-danger-600"
+        },
+        "fill": "primitives-colors-background-0",
+        "words": "semantics-emotion-danger-text"
+      }
+    },
+    "Radio": {
+      "rest": {
+        "height": 20,
+        "corner": "round",
+        "edge": { "width": 1, "role": "semantics-border-input" },
+        "fill": "primitives-colors-background-0",
+        "words": "primitives-colors-foreground-0"
+      },
+      "disabled": {
+        "height": 20,
+        "corner": "round",
+        "edge": { "width": 1, "role": "semantics-border-subtle" },
+        "fill": "primitives-colors-background-0",
+        "words": "semantics-disabled-foreground"
+      },
+      "disabled-on": {
+        "height": 20,
+        "corner": "round",
+        "edge": { "width": 1, "role": "semantics-border-subtle" },
+        "fill": "semantics-disabled-fill",
+        "words": "semantics-disabled-foreground",
+        "mark": "primitives-colors-foreground-500"
+      },
+      "error": {
+        "height": 20,
+        "corner": "round",
+        "edge": {
+          "width": 1,
+          "role": "primitives-colors-emotional-danger-600"
+        },
+        "fill": "primitives-colors-background-0",
+        "words": "semantics-emotion-danger-text"
+      }
+    },
+    "Radio card": {
+      "rest": {
+        "corner": 20,
+        "edge": { "width": 1, "role": "semantics-border-subtle" },
+        "fill": "primitives-colors-background-0",
+        "words": "primitives-colors-foreground-0"
+      },
+      "disabled": {
+        "corner": 20,
+        "edge": { "width": 1, "role": "semantics-border-subtle" },
+        "fill": "primitives-colors-background-0",
+        "words": "semantics-disabled-foreground"
+      },
+      "disabled-on": {
+        "corner": 20,
+        "edge": { "width": 1, "role": "semantics-border-subtle" },
+        "fill": "semantics-disabled-fill",
+        "words": "semantics-disabled-foreground",
+        "mark": "primitives-colors-foreground-500"
+      },
+      "error": {
+        "corner": 20,
+        "edge": {
+          "width": 1,
+          "role": "primitives-colors-emotional-danger-600"
+        },
+        "fill": "primitives-colors-background-0",
+        "words": "primitives-colors-foreground-0"
+      }
+    },
+    "Radio tile": {
+      "rest": {
+        "corner": 20,
+        "edge": { "width": 1, "role": "semantics-border-subtle" },
+        "fill": "primitives-colors-background-0",
+        "words": "primitives-colors-foreground-0"
+      },
+      "disabled": {
+        "corner": 20,
+        "edge": { "width": 1, "role": "semantics-border-subtle" },
+        "fill": "primitives-colors-background-0",
+        "words": "semantics-disabled-foreground"
+      },
+      "disabled-on": {
+        "corner": 20,
+        "edge": { "width": 1, "role": "semantics-border-subtle" },
+        "fill": "semantics-disabled-fill",
+        "words": "semantics-disabled-foreground",
+        "mark": "semantics-disabled-foreground"
+      },
+      "error": {
+        "corner": 20,
+        "edge": {
+          "width": 1,
+          "role": "primitives-colors-emotional-danger-600"
+        },
+        "fill": "primitives-colors-background-0",
+        "words": "primitives-colors-foreground-0"
+      }
+    },
+    "Switch": {
+      "rest": {
+        "height": 24,
+        "corner": "round",
+        "edge": { "width": 2, "role": "primitives-colors-foreground-400" },
+        "fill": "primitives-colors-foreground-400",
+        "words": "primitives-colors-foreground-0",
+        "mark": "primitives-colors-background-0"
+      },
+      "disabled": {
+        "height": 24,
+        "corner": "round",
+        "edge": { "width": 1, "role": "semantics-border-subtle" },
+        "fill": "semantics-disabled-fill",
+        "words": "semantics-disabled-foreground",
+        "mark": "primitives-colors-background-0"
+      },
+      "disabled-on": {
+        "height": 24,
+        "corner": "round",
+        "edge": { "width": 1, "role": "semantics-border-subtle" },
+        "fill": "primitives-colors-background-200",
+        "words": "semantics-disabled-foreground",
+        "mark": "primitives-colors-background-0"
+      },
+      "error": {
+        "height": 24,
+        "corner": "round",
+        "edge": {
+          "width": 2,
+          "role": "primitives-colors-emotional-danger-600"
+        },
+        "fill": "primitives-colors-foreground-400",
+        "words": "semantics-emotion-danger-text",
+        "mark": "primitives-colors-background-0"
+      }
+    },
+    "Chip": {
+      "rest": {
+        "height": 32,
+        "corner": "round",
+        "edge": { "width": 1 },
+        "fill": "primitives-colors-background-0",
+        "words": "primitives-colors-foreground-0"
+      },
+      "disabled": {
+        "height": 32,
+        "corner": "round",
+        "edge": { "width": 1, "role": "semantics-border-subtle" },
+        "fill": "primitives-colors-background-0",
+        "words": "semantics-disabled-foreground",
+        "mark": "semantics-disabled-foreground"
+      },
+      "disabled-on": {
+        "height": 32,
+        "corner": "round",
+        "edge": { "width": 1, "role": "semantics-border-subtle" },
+        "fill": "semantics-disabled-fill",
+        "words": "semantics-disabled-foreground",
+        "mark": "semantics-disabled-foreground"
+      }
+    },
+    "SegmentedControl": {
+      "rest": {
+        "height": 52,
+        "corner": 16,
+        "edge": { "width": 1, "role": "semantics-border-subtle" },
+        "fill": "primitives-colors-background-100",
+        "words": "primitives-colors-foreground-400"
+      },
+      "disabled": {
+        "height": 52,
+        "corner": 16,
+        "edge": { "width": 1, "role": "semantics-border-subtle" },
+        "fill": "semantics-disabled-fill",
+        "words": "semantics-disabled-foreground"
+      },
+      "error": {
+        "height": 52,
+        "corner": 16,
+        "edge": {
+          "width": 1,
+          "role": "primitives-colors-emotional-danger-600"
+        },
+        "fill": "primitives-colors-background-100",
+        "words": "primitives-colors-foreground-400"
+      }
+    },
+    "SegmentedControl chosen": {
+      "rest": {
+        "height": 44,
+        "corner": 12,
+        "fill": "primitives-colors-background-0",
+        "words": "primitives-colors-foreground-0"
+      },
+      "disabled": {
+        "height": 44,
+        "corner": 12,
+        "fill": "primitives-colors-background-200",
+        "words": "semantics-disabled-foreground"
+      }
+    },
+    "SegmentedControl one segment": {
+      "disabled": {
+        "height": 44,
+        "corner": 12,
+        "words": "primitives-colors-foreground-500"
+      }
+    },
+    "ToggleButton": {
+      "rest": {
+        "height": 36,
+        "corner": 16,
+        "words": "primitives-colors-foreground-0"
+      },
+      "disabled": {
+        "height": 36,
+        "corner": 16,
+        "fill": "primitives-colors-background-50",
+        "words": "semantics-disabled-foreground",
+        "mark": "semantics-disabled-foreground"
+      },
+      "disabled-on": {
+        "height": 36,
+        "corner": 16,
+        "fill": "semantics-disabled-fill",
+        "words": "semantics-disabled-foreground",
+        "mark": "semantics-disabled-foreground"
+      }
+    },
+    "Slider track": {
+      "rest": {
+        "height": 8,
+        "corner": "round",
+        "edge": { "width": 1, "role": "semantics-border-input" },
+        "fill": "primitives-colors-background-200"
+      },
+      "disabled": {
+        "height": 8,
+        "corner": "round",
+        "edge": { "width": 1, "role": "semantics-border-subtle" },
+        "fill": "semantics-disabled-fill"
+      }
+    },
+    "Slider range": {
+      "rest": { "fill": "primitives-colors-theme-600" },
+      "disabled": { "fill": "primitives-colors-background-200" },
+      "error": { "fill": "primitives-colors-emotional-danger-600" }
+    },
+    "Slider thumb": {
+      "rest": {
+        "height": 20,
+        "corner": "round",
+        "edge": { "width": 2, "role": "primitives-colors-theme-600" },
+        "fill": "primitives-colors-background-0"
+      },
+      "disabled": {
+        "height": 20,
+        "corner": "round",
+        "edge": { "width": 2, "role": "semantics-border-input" },
+        "fill": "primitives-colors-background-0"
+      },
+      "error": {
+        "height": 20,
+        "corner": "round",
+        "edge": {
+          "width": 2,
+          "role": "primitives-colors-emotional-danger-600"
+        },
+        "fill": "primitives-colors-background-0"
+      }
+    },
+    "Listbox option": {
+      "rest": {
+        "height": 44,
+        "corner": 4,
+        "fill": "primitives-colors-background-0",
+        "words": "primitives-colors-foreground-0"
+      },
+      "disabled": {
+        "height": 44,
+        "corner": 4,
+        "fill": "primitives-colors-background-0",
+        "words": "semantics-disabled-foreground"
+      },
+      "disabled-on": {
+        "height": 44,
+        "corner": 4,
+        "fill": "semantics-disabled-fill",
+        "words": "semantics-disabled-foreground",
+        "mark": "semantics-disabled-foreground"
+      }
+    },
+    "Rating star": {
+      "rest": { "height": 44, "apart": 44, "mark": "semantics-data-yellow" },
+      "read-only": { "apart": 28, "mark": "semantics-data-yellow" }
+    },
+    "Tabs tab": {
+      "rest": { "corner": 12, "words": "primitives-colors-foreground-400" },
+      "disabled": { "corner": 12, "words": "primitives-colors-foreground-500" }
+    },
+    "NavigationItem": {
+      "rest": {
+        "words": "primitives-colors-foreground-0",
+        "mark": "primitives-colors-foreground-0"
+      },
+      "disabled": {
+        "words": "semantics-disabled-foreground",
+        "mark": "semantics-disabled-foreground"
+      }
+    },
+    "NavigationItem rail": {
+      "rest": {
+        "words": "primitives-colors-foreground-400",
+        "mark": "primitives-colors-foreground-400"
+      },
+      "disabled": {
+        "words": "primitives-colors-foreground-500",
+        "mark": "primitives-colors-foreground-500"
+      }
+    },
+    "Menu item": {
+      "rest": { "words": "primitives-colors-foreground-0" },
+      "disabled": { "words": "semantics-disabled-foreground" }
+    },
+    "Tree row": {
+      "rest": {
+        "words": "primitives-colors-foreground-0",
+        "mark": "primitives-colors-foreground-400"
+      },
+      "disabled": {
+        "words": "semantics-disabled-foreground",
+        "mark": "semantics-disabled-foreground"
+      }
+    },
+    "Tree check": {
+      "disabled": {
+        "height": 20,
+        "corner": 4,
+        "edge": { "width": 1, "role": "semantics-border-subtle" },
+        "fill": "primitives-colors-background-0"
+      },
+      "disabled-on": {
+        "height": 20,
+        "corner": 4,
+        "edge": { "width": 1, "role": "semantics-border-subtle" },
+        "fill": "semantics-disabled-fill",
+        "mark": "semantics-disabled-foreground"
+      }
+    },
+    "Calendar day": {
+      "rest": {
+        "height": 36,
+        "corner": 16,
+        "words": "primitives-colors-foreground-0"
+      },
+      "disabled": {
+        "height": 36,
+        "corner": 16,
+        "words": "semantics-disabled-foreground"
+      },
+      "disabled-on": {
+        "height": 36,
+        "corner": 16,
+        "fill": "semantics-disabled-fill",
+        "words": "semantics-disabled-foreground"
+      }
+    },
+    "Calendar month button": {
+      "rest": {
+        "height": 32,
+        "corner": 16,
+        "mark": "primitives-colors-foreground-400"
+      },
+      "disabled": {
+        "height": 32,
+        "corner": 16,
+        "fill": "semantics-disabled-fill",
+        "mark": "semantics-disabled-foreground"
+      }
+    },
+    "CategoryTile": {
+      "rest": {
+        "height": 64,
+        "corner": 16,
+        "edge": { "width": 1, "role": "semantics-border-subtle" },
+        "fill": "primitives-colors-background-0",
+        "words": "primitives-colors-foreground-0",
+        "mark": "primitives-colors-theme-600"
+      },
+      "disabled": {
+        "height": 64,
+        "corner": 16,
+        "edge": { "width": 1, "role": "semantics-border-subtle" },
+        "fill": "primitives-colors-background-0",
+        "words": "semantics-disabled-foreground",
+        "mark": "semantics-disabled-foreground"
+      },
+      "disabled-on": {
+        "height": 64,
+        "corner": 16,
+        "edge": { "width": 1, "role": "semantics-border-subtle" },
+        "fill": "semantics-disabled-fill",
+        "words": "semantics-disabled-foreground",
+        "mark": "semantics-disabled-foreground"
+      }
+    },
+    "RouteOptionCard": {
+      "rest": {
+        "corner": 20,
+        "edge": { "width": 1, "role": "semantics-border-subtle" },
+        "fill": "primitives-colors-background-0",
+        "words": "primitives-colors-foreground-0",
+        "mark": "primitives-colors-theme-600"
+      },
+      "disabled": {
+        "corner": 20,
+        "edge": { "width": 1, "role": "semantics-border-subtle" },
+        "fill": "primitives-colors-background-0",
+        "words": "semantics-disabled-foreground",
+        "mark": "semantics-disabled-foreground"
+      },
+      "disabled-on": {
+        "corner": 20,
+        "edge": { "width": 1, "role": "semantics-border-subtle" },
+        "fill": "semantics-disabled-fill",
+        "words": "semantics-disabled-foreground",
+        "mark": "semantics-disabled-foreground"
+      }
+    },
+    "Toast action": {
+      "rest": {
+        "height": 32,
+        "corner": 16,
+        "edge": { "width": 1, "role": "semantics-border-subtle" },
+        "words": "primitives-colors-foreground-0"
+      },
+      "disabled": {
+        "height": 32,
+        "corner": 16,
+        "edge": { "width": 1, "role": "semantics-border-subtle" },
+        "words": "semantics-disabled-foreground"
+      }
+    },
+    "LocationPin": {
+      "rest": {
+        "height": 32,
+        "corner": "round",
+        "edge": { "width": 2, "role": "primitives-colors-theme-600" },
+        "fill": "primitives-colors-background-0",
+        "words": "primitives-colors-theme-600"
+      },
+      "disabled": {
+        "height": 32,
+        "corner": "round",
+        "edge": { "width": 2, "role": "semantics-border-subtle" },
+        "fill": "primitives-colors-background-0",
+        "words": "semantics-disabled-foreground"
+      },
+      "disabled-on": {
+        "height": 32,
+        "corner": "round",
+        "edge": { "width": 2, "role": "semantics-border-subtle" },
+        "fill": "semantics-disabled-fill",
+        "words": "semantics-disabled-foreground"
+      }
+    },
+    "Accordion trigger": {
+      "rest": {
+        "height": 44,
+        "corner": 16,
+        "edge": { "width": 1, "role": "semantics-border-subtle" },
+        "fill": "primitives-colors-background-0",
+        "words": "primitives-colors-foreground-0"
+      },
+      "disabled": {
+        "height": 44,
+        "corner": 16,
+        "edge": { "width": 1, "role": "semantics-border-subtle" },
+        "fill": "semantics-disabled-fill",
+        "words": "semantics-disabled-foreground"
+      }
+    }
+  }
+}
