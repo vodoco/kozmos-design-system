@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import com.kozmos.components.adaptivemapshell.LocalMapPopupRegion
 import com.kozmos.components.icon.KozmosPointrIcons
+import com.kozmos.components.surface.KozmosDisabled
 import com.kozmos.components.surface.KozmosInk
 import kotlin.math.roundToInt
 import androidx.compose.ui.platform.LocalDensity
@@ -318,7 +319,7 @@ fun KozmosFloorSelector(
         // The marker lies over the square rather than in it, so the square's
         // round clip does not take its corner off; the two are one control's
         // size, so the marker is still inside the level's button.
-        Box(modifier = if (floor.disabled) Modifier.alpha(0.4f) else Modifier) {
+        Box {
             Box(
                 modifier = Modifier
                     .size(side)
@@ -327,7 +328,8 @@ fun KozmosFloorSelector(
                     // the theme foreground, the same in both themes (decision
                     // 59): background/0 turned the label black on it in the dark.
                     .background(
-                        if (isSelected) KozmosThemeTokens.componentsPrimaryButtonsThemedButtonBackgroundIdle else Color.Transparent
+                        if (floor.disabled) KozmosDisabled.Fill
+                        else if (isSelected) KozmosThemeTokens.componentsPrimaryButtonsThemedButtonBackgroundIdle else Color.Transparent
                     )
                     .clickable(enabled = !floor.disabled) { select(floor) }
                     .semantics {
@@ -341,7 +343,9 @@ fun KozmosFloorSelector(
             ) {
                 Text(
                     text = floor.shortLabel,
-                    color = if (isSelected) {
+                    color = if (floor.disabled) {
+                        KozmosDisabled.Ink
+                    } else if (isSelected) {
                         KozmosThemeTokens.componentsPrimaryButtonsThemedButtonForegroundContentIdle
                     } else {
                         KozmosInk.Default
@@ -362,7 +366,6 @@ fun KozmosFloorSelector(
         Box(
             modifier = Modifier
                 .size(side)
-                .alpha(if (target != null) 1f else 0.4f)
                 .clickable(enabled = target != null) { target?.let { select(floors[it]) } }
                 .semantics { contentDescription = description },
             contentAlignment = Alignment.Center
@@ -374,7 +377,7 @@ fun KozmosFloorSelector(
                     KozmosPointrIcons.ChevronDown
                 },
                 contentDescription = null,
-                tint = KozmosThemeTokens.primitivesColorsForeground500,
+                tint = if (target != null) KozmosThemeTokens.primitivesColorsForeground500 else KozmosDisabled.Ink,
                 modifier = Modifier.size(14.dp)
             )
         }
@@ -696,11 +699,11 @@ internal fun KozmosFloorSwitcherColumn(
                             .matchParentSize()
                             .clip(levelShape)
                             .background(
-                                if (floor.disabled) KozmosThemeTokens.primitivesColorsBackground100 else Color.Transparent
+                                if (floor.disabled) KozmosDisabled.Fill else Color.Transparent
                             )
                             .then(
                                 if (isCurrent) {
-                                    Modifier.border(1.dp, KozmosThemeTokens.primitivesColorsTheme600, levelShape)
+                                    Modifier.border(1.dp, if (floor.disabled) KozmosDisabled.Edge else KozmosThemeTokens.primitivesColorsTheme600, levelShape)
                                 } else {
                                     Modifier
                                 }
@@ -716,8 +719,8 @@ internal fun KozmosFloorSwitcherColumn(
                         Text(
                             text = floor.shortLabel,
                             color = when {
+                                floor.disabled -> KozmosDisabled.Ink
                                 isCurrent -> KozmosThemeTokens.primitivesColorsTheme600
-                                floor.disabled -> KozmosThemeTokens.primitivesColorsForeground400
                                 else -> KozmosInk.Default
                             },
                             style = labelStyle,

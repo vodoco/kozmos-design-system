@@ -64,7 +64,7 @@ class KozmosLanguageSwitcherTest {
         val pending = state(pending = true)
         assertFalse(pending.unavailable)
         assertFalse(pending.canChange)
-        assertTrue(pending.dimmed)
+        assertTrue(pending.grey)
         assertEquals("Changing language…", pending.accessibleState)
     }
 

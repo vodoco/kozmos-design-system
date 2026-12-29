@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
@@ -14,25 +15,27 @@ import com.kozmos.components.KeptFrames
 import com.kozmos.components.drawn
 import com.kozmos.components.pixelsPaparazzi
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
+import com.kozmos.tokens.KozmosColors
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
- * The switcher as it is drawn: dimmed, while unavailable or pending, the
- * whole trigger is drawn at half, its lift with it, as React's trigger at
- * opacity 50 is: the shadow still runs round its corners and under it.
+ * The switcher as it is drawn while it is unavailable or pending: on the
+ * disabled fill, not faded (decision 301), its shadow round its corners and
+ * under it as at rest.
  */
 class KozmosLanguageSwitcherDrawnTest {
     private val frames = KeptFrames()
 
     @get:Rule val paparazzi = pixelsPaparazzi(frames)
 
-    // Two, so the first can change and is drawn undimmed.
+    // Two, so the first can change and is drawn enabled.
     private val languages = listOf(KozmosLanguageOption("en-GB", "English (UK)"), KozmosLanguageOption("de-DE", "Deutsch"))
 
-    @Test fun aDimmedTriggerKeepsItsShadowUncutAtHalfStrength() {
+    @Test fun aDisabledTriggerIsGreyAndKeepsItsShadow() {
         var density = 0f
         var laidOut = 0
         val drawn = paparazzi.drawn(frames) {
@@ -54,15 +57,14 @@ class KozmosLanguageSwitcherDrawnTest {
         val ground = DrawnPixels.lightness(at(8f, 8f))
         // 4 under each trigger's 48, 64 in from its start.
         val lifted = DrawnPixels.lightness(at(16f + 64f, 200f + 48f + 4f))
-        val dimmed = DrawnPixels.lightness(at(196f + 64f, 200f + 48f + 4f))
+        val off = DrawnPixels.lightness(at(196f + 64f, 200f + 48f + 4f))
         assertTrue("the trigger's shadow shows under it ($lifted on $ground)", lifted < ground - 6)
-        assertTrue("dimmed, its shadow still shows under it, not cut at its edge ($dimmed on $ground)", dimmed < ground - 3)
-        assertTrue("at about half the strength ($dimmed, $lifted)", dimmed > lifted)
-        // Its fill is white at half over the ground, with no shadow showing through it.
+        assertTrue("disabled, its shadow is as it was ($off, not $lifted)", abs(off - lifted) <= 9)
+        // Its fill is the disabled fill, with no shadow showing through it.
         val fill = at(196f + 4f, 200f + 24f)
         assertTrue(
-            "the dimmed fill is ${DrawnPixels.hex(fill)}, not white at half over the ground",
-            DrawnPixels.matches(fill, 0xFFF0F0F0.toInt(), tolerance = 3)
+            "the disabled fill is ${DrawnPixels.hex(fill)}, not background/100",
+            DrawnPixels.matches(fill, KozmosColors.semanticsDisabledFill.toArgb(), tolerance = 3)
         )
     }
 }

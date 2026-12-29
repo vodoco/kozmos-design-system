@@ -53,8 +53,8 @@ import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.button.KozmosButtonVariant
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.select.KozmosSelect
+import com.kozmos.components.surface.KozmosDisabled
 import com.kozmos.components.surface.KozmosInk
-import com.kozmos.components.surface.fadedWithShadow
 import com.kozmos.components.surface.kozmosShadow
 import com.kozmos.providers.KozmosAnalyticsEvent
 import com.kozmos.providers.LocalKozmosAnalytics
@@ -116,8 +116,8 @@ internal data class KozmosLanguageSwitcherState(
     /** Retry waits while disabled or pending. */
     val retryBlocked: Boolean get() = disabled || pending
 
-    /** Pending looks as unavailable as disabled does: at half. */
-    val dimmed: Boolean get() = unavailable || pending
+    /** Pending looks as unavailable as disabled does: in the disabled grey. */
+    val grey: Boolean get() = unavailable || pending
 
     /** What TalkBack calls the trigger: the label, then the language. */
     val accessibleName: String get() = "$label, $display"
@@ -148,7 +148,7 @@ internal fun kozmosLanguageName(language: KozmosLanguageOption): AnnotatedString
  *
  * It never changes the language itself: a choice is [onLocaleRequest], and
  * the host applies it, rolls it back or keeps it, and passes the committed
- * locale back as [selectedLocale]. While [pending] the trigger is dimmed,
+ * locale back as [selectedLocale]. While [pending] the trigger is grey,
  * opens nothing and keeps focus, says [pendingLabel] as its state, and
  * [pendingLabel] is drawn 8 under it; an [error] is drawn 8 under it in the
  * danger text role with a ghost Retry, which waits while disabled or
@@ -258,9 +258,8 @@ fun KozmosLanguageSwitcher(
 /**
  * The closed switcher: the map control's surface, 48 high and at least 128
  * wide, 12 in at each end and 8 above and below, the language's name in the
- * field's words and the Select's 16dp chevron in foreground/400. Dimmed to
- * half while unavailable or pending, its lift with it, uncut, as React's
- * trigger at opacity 50 is. One TalkBack
+ * field's words and the Select's 16dp chevron in foreground/400. Unavailable
+ * or pending, it is the disabled grey (decision 301), its lift kept. One TalkBack
  * stop, a drop-down list named "Language, Deutsch", disabled while it cannot
  * change but focusable while pending; a tap, TalkBack's double tap, and
  * Enter or Space open it.
@@ -286,9 +285,8 @@ internal fun ExposedDropdownMenuBoxScope.KozmosLanguageSwitcherTrigger(
             .then(if (state.canChange) Modifier.menuAnchor() else Modifier)
             .width(IntrinsicSize.Max)
             .defaultMinSize(minWidth = 128.dp, minHeight = 48.dp)
-            .fadedWithShadow(if (state.dimmed) 0.5f else 1f, KozmosShadowRole.MapControl)
             .kozmosShadow(KozmosShadowRole.MapControl, shape)
-            .background(KozmosThemeTokens.primitivesColorsBackground0, shape)
+            .background(if (state.grey) KozmosDisabled.Fill else KozmosThemeTokens.primitivesColorsBackground0, shape)
             .onKeyEvent { event ->
                 val opens = state.canChange && event.type == KeyEventType.KeyUp &&
                     event.key in setOf(Key.Enter, Key.NumPadEnter, Key.Spacebar, Key.DirectionCenter)
@@ -310,7 +308,11 @@ internal fun ExposedDropdownMenuBoxScope.KozmosLanguageSwitcherTrigger(
                 style = MaterialTheme.typography.bodyMedium,
                 // Nothing chosen, the placeholder's grey, as every field's: in
                 // full ink it read as a choice made.
-                color = if (state.showsPlaceholder) KozmosThemeTokens.primitivesColorsForeground400 else KozmosInk.Default,
+                color = when {
+                    state.grey -> KozmosDisabled.Ink
+                    state.showsPlaceholder -> KozmosThemeTokens.primitivesColorsForeground400
+                    else -> KozmosInk.Default
+                },
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -328,7 +330,7 @@ internal fun ExposedDropdownMenuBoxScope.KozmosLanguageSwitcherTrigger(
         Icon(
             imageVector = KozmosPointrIcons.ChevronDown,
             contentDescription = null,
-            tint = KozmosThemeTokens.primitivesColorsForeground400,
+            tint = if (state.grey) KozmosDisabled.Ink else KozmosThemeTokens.primitivesColorsForeground400,
             modifier = Modifier.size(16.dp)
         )
     }

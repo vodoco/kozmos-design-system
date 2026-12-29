@@ -1,5 +1,6 @@
 package com.kozmos.components.daterangepicker
 
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import com.kozmos.components.fieldwrapper.kozmosFieldMessageColor
 import androidx.compose.foundation.background
@@ -35,8 +36,8 @@ import com.kozmos.components.fieldwrapper.KozmosFieldLabel
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.input.fieldWords
-import com.kozmos.components.pickerInitialValue
 import com.kozmos.components.popover.KozmosPickerPopover
+import com.kozmos.components.surface.KozmosDisabled
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
@@ -143,10 +144,14 @@ fun KozmosDateRangePicker(
         onOpenChange?.invoke(next)
         if (!next) runCatching { (if (fromEnd) endFocus else startFocus).requestFocus() }
     }
-    // The app's locale's own short date, in its own digits, for a field half
-    // the row wide: "5/25/26", "25.05.26". It was "MMM d, yyyy" in Locale.US.
+    // The app's locale's own medium date, in its own digits, as DatePicker
+    // writes it: "May 25, 2026", "25.05.2026". Where either end's does not fit
+    // its half of the row, at large text, both take the short one, "5/25/26",
+    // so no year is cut off.
     val appLocale = LocalConfiguration.current.locales[0]
-    val dates = DateTimeFormatter.ofLocalizedDate(FormatStyle.SHORT)
+    val fontScale = LocalDensity.current.fontScale
+    var tight by remember(value, appLocale, fontScale) { mutableStateOf(false) }
+    val dates = DateTimeFormatter.ofLocalizedDate(if (tight) FormatStyle.SHORT else FormatStyle.MEDIUM)
         .withLocale(appLocale)
         .withDecimalStyle(DecimalStyle.of(appLocale))
     // The message keeps the status, or foreground/400 at rest, disabled or
@@ -195,7 +200,8 @@ fun KozmosDateRangePicker(
                     required = required,
                     requiredLabel = requiredLabel,
                     marked = false,
-                    labelStyle = endLabelStyle
+                    labelStyle = endLabelStyle,
+                    onOverflow = { tight = true }
                 )
                 KozmosPickerField(
                     label = endLabel,
@@ -214,7 +220,8 @@ fun KozmosDateRangePicker(
                     required = required,
                     requiredLabel = requiredLabel,
                     marked = false,
-                    labelStyle = endLabelStyle
+                    labelStyle = endLabelStyle,
+                    onOverflow = { tight = true }
                 )
             }
             KozmosPickerPopover(
@@ -290,7 +297,7 @@ private fun DateRangePreview(
     val textColor = if (enabled) {
         KozmosInk.Default
     } else {
-        KozmosThemeTokens.primitivesColorsForeground500
+        KozmosDisabled.Ink
     }
     val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
     Row(

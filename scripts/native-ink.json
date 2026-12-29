@@ -130,7 +130,7 @@
     {
       "platform": "android",
       "file": "packages/android/src/main/java/com/kozmos/components/LocationPin/LocationPin.kt",
-      "use": "val rim = KozmosThemeTokens.primitivesColorsForeground0",
+      "use": "val rim = if (enabled) KozmosThemeTokens.primitivesColorsForeground0 else KozmosDisabled.Edge",
       "token": "foreground0",
       "why": "Not ink: the logo tile's 3dp rim and its 6dp anchor dot; the logo inside takes KozmosInk.Default."
     }

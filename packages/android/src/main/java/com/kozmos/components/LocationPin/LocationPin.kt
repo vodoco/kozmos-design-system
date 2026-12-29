@@ -18,6 +18,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -60,8 +61,8 @@ import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import com.kozmos.components.poiresultcard.KozmosResultTapGate
+import com.kozmos.components.surface.KozmosDisabled
 import com.kozmos.components.surface.KozmosInk
-import com.kozmos.components.surface.fadedWithShadow
 import com.kozmos.components.surface.kozmosShadow
 import com.kozmos.providers.KozmosAnalyticsEvent
 import com.kozmos.providers.LocalKozmosAnalytics
@@ -183,7 +184,8 @@ fun Modifier.kozmosLocationPinAt(position: Density.() -> IntOffset): Modifier = 
  *   the selection. A place always reads as selected.
  * @param featured A featured place: the logo tile.
  * @param place A place on its own, its details open: the green pin.
- * @param enabled False draws the whole marker at 50% and takes no taps.
+ * @param enabled False draws the marker in one grey, a featured tile's logo at
+ *   half, and takes no taps (decision 301).
  * @param externalLabel Words drawn beside the marker, at [labelPlacement];
  *   not read by TalkBack, which hears [label].
  * @param onClick The marker's tap: select the result.
@@ -340,9 +342,9 @@ fun KozmosLocationPin(
                     .size(geometry.drawWidth, geometry.drawHeight)
             ) {
                 when (kind) {
-                    MarkerKind.Result -> ResultMarker(geometry.drawWidth, selected, numberLayout)
-                    MarkerKind.Featured -> FeaturedMarker(geometry.drawWidth, markerContent)
-                    MarkerKind.Place -> PlaceMarker()
+                    MarkerKind.Result -> ResultMarker(geometry.drawWidth, selected, enabled, numberLayout)
+                    MarkerKind.Featured -> FeaturedMarker(geometry.drawWidth, enabled, markerContent)
+                    MarkerKind.Place -> PlaceMarker(enabled)
                 }
             }
             // The target, over the drawing: at least 48 each way, centred on
@@ -365,15 +367,14 @@ fun KozmosLocationPin(
                     text = externalLabel,
                     style = kozmosTextStyle(12.sp),
                     fontWeight = FontWeight.SemiBold,
-                    color = KozmosInk.Default,
+                    color = if (enabled) KozmosInk.Default else KozmosDisabled.Ink,
                     maxLines = 1,
                     // TalkBack hears the marker's label instead.
                     modifier = Modifier.clearAndSetSemantics { }
                 )
             }
         },
-        // Dimmed as a whole, once, its shadow with it.
-        modifier = modifier.fadedWithShadow(if (enabled) 1f else 0.5f, KozmosShadowRole.Floating)
+        modifier = modifier
     ) { measurables, constraints ->
         // A marker keeps its size wherever it is put, as the sprite does:
         // squeezed, it overflows rather than squashing its geometry.
@@ -545,10 +546,18 @@ private fun teardropPath(radius: Float): Path = Path().apply {
 }
 
 @Composable
-private fun ResultMarker(pillWidth: Dp, selected: Boolean, number: TextLayoutResult?) {
-    val theme600 = KozmosThemeTokens.primitivesColorsTheme600
-    val fill = if (selected) theme600 else KozmosThemeTokens.primitivesColorsBackground0
-    val mark = if (selected) KozmosThemeTokens.primitivesColorsForeground1000 else theme600
+private fun ResultMarker(pillWidth: Dp, selected: Boolean, enabled: Boolean, number: TextLayoutResult?) {
+    val line = if (enabled) KozmosThemeTokens.primitivesColorsTheme600 else KozmosDisabled.Edge
+    val fill = when {
+        !selected -> KozmosThemeTokens.primitivesColorsBackground0
+        enabled -> line
+        else -> KozmosDisabled.Fill
+    }
+    val mark = when {
+        !enabled -> KozmosDisabled.Ink
+        selected -> KozmosThemeTokens.primitivesColorsForeground1000
+        else -> line
+    }
     Canvas(
         Modifier
             .size(pillWidth, POINTER_TIP)
@@ -560,13 +569,13 @@ private fun ResultMarker(pillWidth: Dp, selected: Boolean, number: TextLayoutRes
         drawRoundRect(fill, size = Size(size.width, pillHeight), cornerRadius = CornerRadius(pillHeight / 2))
         // The border, 2 inside the pill's edge.
         drawRoundRect(
-            theme600,
+            line,
             topLeft = Offset(border / 2, border / 2),
             size = Size(size.width - border, pillHeight - border),
             cornerRadius = CornerRadius((pillHeight - border) / 2),
             style = Stroke(border)
         )
-        drawPath(pointerPath(middle), theme600)
+        drawPath(pointerPath(middle), line)
         if (number != null) {
             // Centred on the pill, its line box as SVG's central baseline.
             drawText(number, color = mark, topLeft = Offset(middle - number.size.width / 2f, pillHeight / 2 - number.size.height / 2f))
@@ -577,8 +586,8 @@ private fun ResultMarker(pillWidth: Dp, selected: Boolean, number: TextLayoutRes
 }
 
 @Composable
-private fun FeaturedMarker(tile: Dp, logo: (@Composable () -> Unit)?) {
-    val rim = KozmosThemeTokens.primitivesColorsForeground0
+private fun FeaturedMarker(tile: Dp, enabled: Boolean, logo: (@Composable () -> Unit)?) {
+    val rim = if (enabled) KozmosThemeTokens.primitivesColorsForeground0 else KozmosDisabled.Edge
     val shape = RoundedCornerShape(TILE_RADIUS)
     Box(Modifier.fillMaxSize()) {
         Box(
@@ -593,6 +602,8 @@ private fun FeaturedMarker(tile: Dp, logo: (@Composable () -> Unit)?) {
                         .padding(TILE_RIM)
                         .fillMaxSize()
                         .clip(RoundedCornerShape(TILE_RADIUS - TILE_RIM))
+                        // A logo has no grey of ours: it is dimmed.
+                        .alpha(KozmosDisabled.pictureAlpha(enabled))
                         // The label names the marker; a logo is not read twice.
                         .clearAndSetSemantics { },
                     contentAlignment = Alignment.Center
@@ -617,8 +628,8 @@ private fun FeaturedMarker(tile: Dp, logo: (@Composable () -> Unit)?) {
 }
 
 @Composable
-private fun PlaceMarker() {
-    val green = KozmosThemeTokens.primitivesColorsEmotionalSuccess800
+private fun PlaceMarker(enabled: Boolean) {
+    val body = if (enabled) KozmosThemeTokens.primitivesColorsEmotionalSuccess800 else KozmosDisabled.Edge
     val disc = KozmosThemeTokens.primitivesColorsBackground0
     Box(Modifier.fillMaxSize()) {
         Canvas(
@@ -627,10 +638,10 @@ private fun PlaceMarker() {
                 .kozmosShadow(KozmosShadowRole.Floating, TeardropShape)
         ) {
             val radius = size.width / 2
-            drawPath(teardropPath(radius), green)
+            drawPath(teardropPath(radius), body)
             drawCircle(disc, radius = PLACE_DISC.toPx() / 2, center = Offset(radius, radius))
         }
-        AnchorDot(green, top = PLACE_CIRCLE + PLACE_DOT_GAP)
+        AnchorDot(body, top = PLACE_CIRCLE + PLACE_DOT_GAP)
     }
 }
 

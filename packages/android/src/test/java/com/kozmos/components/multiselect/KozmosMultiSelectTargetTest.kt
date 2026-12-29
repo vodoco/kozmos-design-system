@@ -91,10 +91,9 @@ class KozmosMultiSelectTargetTest {
                     val chevron = read().named("Open options").frame.inDp()
                     measured["$case: the chevron"] = chevron.size()
                     expected["$case: the chevron"] = "44.0×44.0"
-                    // The field as it was laid out with 36dp buttons: 48dp, and
-                    // 82dp with a row of chips above the search field.
+                    // Every field's height, its first chips on the line its words are typed on.
                     measured["$case: the field's height"] = "%.1f".format(box.height)
-                    expected["$case: the field's height"] = if (selected.isEmpty()) "48.0" else "82.0"
+                    expected["$case: the field's height"] = "44.0"
                     measured["$case: from the chevron's end to the field's"] =
                         "%.1f".format(if (rtl) chevron.left - box.left else box.right - chevron.right)
                     expected["$case: from the chevron's end to the field's"] = "0.0"

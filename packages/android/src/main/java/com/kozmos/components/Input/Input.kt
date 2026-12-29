@@ -40,7 +40,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -52,13 +51,13 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import com.kozmos.components.fieldwrapper.KozmosMixedReset
 import com.kozmos.components.fieldwrapper.KozmosMixedValue
 import com.kozmos.components.fieldwrapper.kozmosUnsaidWhen
 import com.kozmos.components.icon.KozmosPointrIcons
-import com.kozmos.components.surface.KozmosInk
+import com.kozmos.components.surface.KozmosDisabled
+import com.kozmos.components.fieldwrapper.kozmosFieldLook
 import kotlinx.coroutines.delay
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
@@ -204,22 +203,9 @@ fun KozmosInput(
     val supportingText = kozmosFieldMessageLine(counted?.text, shownErrorMessage ?: helperText)
     val fieldShape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
     val statusColor = effectiveStatus.fieldWords
-    val borderColor = effectiveStatus.fieldEdge ?: KozmosThemeTokens.semanticsBorderInput
-    val fieldBackground = if (!enabled || readOnly) {
-        KozmosThemeTokens.primitivesColorsBackground100
-    } else {
-        KozmosThemeTokens.primitivesColorsBackground0
-    }
-    // The typed value: plain, as at rest, in every status (decision 255); the
-    // label and the message carry the status.
-    val textColor = when {
-        !enabled -> KozmosThemeTokens.primitivesColorsForeground500
-        else -> KozmosInk.Default
-    }
-    val placeholderColor = when {
-        !enabled -> KozmosThemeTokens.primitivesColorsForeground500
-        else -> KozmosThemeTokens.primitivesColorsForeground400
-    }
+    val look = kozmosFieldLook(enabled, readOnly, effectiveStatus)
+    // The typed value is plain, as at rest, in every status (decision 255);
+    // the label and the message carry the status.
     // The message keeps the status, or foreground/400 at rest, disabled or
     // not, as React's FieldWrapper draws it: only the field dims.
     val helperColor = kozmosFieldMessageColor(effectiveStatus)
@@ -251,7 +237,7 @@ fun KozmosInput(
             singleLine = true,
             keyboardOptions = keyboardOptions,
             keyboardActions = keyboardActions,
-            textStyle = MaterialTheme.typography.bodyMedium.copy(color = textColor),
+            textStyle = MaterialTheme.typography.bodyMedium.copy(color = look.words),
             cursorBrush = SolidColor(KozmosThemeTokens.primitivesColorsTheme600),
             // Said as its state while mixed, set in one semantics block so the
             // field is the same node as it stops being mixed and keeps focus.
@@ -273,8 +259,8 @@ fun KozmosInput(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(44.dp)
-                        .background(fieldBackground, fieldShape)
-                        .border(1.dp, borderColor, fieldShape),
+                        .background(look.fill, fieldShape)
+                        .border(1.dp, look.edge, fieldShape),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
@@ -290,7 +276,7 @@ fun KozmosInput(
                             Text(
                                 text = if (mixed) mixedLabel else placeholder,
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = placeholderColor,
+                                color = look.hint,
                                 // Mixed, the field says it as its state: the
                                 // drawn words are not said again.
                                 modifier = Modifier.kozmosUnsaidWhen(mixed)
@@ -369,7 +355,7 @@ private fun KozmosInputActionButton(action: KozmosInputAction, value: String, en
                     Icon(
                         imageVector = if (copies > 0) KozmosPointrIcons.Check else KozmosPointrIcons.Copy01,
                         contentDescription = null,
-                        tint = if (enabled) KozmosThemeTokens.primitivesColorsForeground400 else KozmosThemeTokens.primitivesColorsForeground500,
+                        tint = if (enabled) KozmosThemeTokens.primitivesColorsForeground400 else KozmosDisabled.Ink,
                         modifier = Modifier.size(16.dp)
                     )
                 }
@@ -395,7 +381,7 @@ private fun KozmosInputActionButton(action: KozmosInputAction, value: String, en
                 Icon(
                     imageVector = KozmosPointrIcons.Pencil01,
                     contentDescription = null,
-                    tint = if (enabled) KozmosThemeTokens.primitivesColorsForeground400 else KozmosThemeTokens.primitivesColorsForeground500,
+                    tint = if (enabled) KozmosThemeTokens.primitivesColorsForeground400 else KozmosDisabled.Ink,
                     modifier = Modifier.size(16.dp)
                 )
             }
@@ -420,9 +406,13 @@ private fun KozmosInputActionButton(action: KozmosInputAction, value: String, en
                     Modifier
                         .matchParentSize()
                         .padding(KozmosFieldActionInset)
-                        .alpha(if (!enabled && pressed) 0.5f else 1f)
                         .background(
-                            if (pressed) KozmosThemeTokens.componentsPrimaryButtonsThemedButtonBackgroundIdle else Color.Transparent,
+                            when {
+                                !pressed -> Color.Transparent
+                                // The field is the disabled fill: pressed stands on it.
+                                !enabled -> KozmosDisabled.FillOnFill
+                                else -> KozmosThemeTokens.componentsPrimaryButtonsThemedButtonBackgroundIdle
+                            },
                             fillShape
                         )
                 )
@@ -430,11 +420,11 @@ private fun KozmosInputActionButton(action: KozmosInputAction, value: String, en
                     imageVector = action.icon,
                     contentDescription = null,
                     tint = when {
+                        !enabled -> KozmosDisabled.Ink
                         pressed -> KozmosThemeTokens.componentsPrimaryButtonsThemedButtonForegroundContentIdle
-                        !enabled -> KozmosThemeTokens.primitivesColorsForeground500
                         else -> KozmosThemeTokens.primitivesColorsForeground400
                     },
-                    modifier = Modifier.size(16.dp).alpha(if (!enabled && pressed) 0.5f else 1f)
+                    modifier = Modifier.size(16.dp)
                 )
             }
         }

@@ -53,6 +53,7 @@ import com.kozmos.components.iconbutton.KozmosIconButtonVariant
 import com.kozmos.components.iconbutton.LocalKozmosIconButtonGlyphSize
 import com.kozmos.components.kozmosFocusRing
 import com.kozmos.components.spinner.KozmosSpinner
+import com.kozmos.components.surface.KozmosDisabled
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.KozmosSurfaceStyle
 import com.kozmos.components.surface.kozmosMutedForeground
@@ -285,7 +286,7 @@ private fun KozmosAIInputField(
     // The field's words on its own fill, never the glass panel's.
     val muted = kozmosMutedForeground(KozmosSurfaceStyle.Solid)
     val style = MaterialTheme.typography.bodyMedium.copy(
-        color = if (rules.disabled) muted else KozmosInk.Default
+        color = if (rules.disabled) KozmosDisabled.Ink else KozmosInk.Default
     )
     Row(
         modifier = modifier
@@ -294,7 +295,7 @@ private fun KozmosAIInputField(
             .kozmosFocusRing(focusWithin, pill)
             .heightIn(min = 44.dp)
             .background(
-                if (rules.disabled) KozmosThemeTokens.primitivesColorsBackground100 else KozmosThemeTokens.primitivesColorsBackground0,
+                if (rules.disabled) KozmosDisabled.Fill else KozmosThemeTokens.primitivesColorsBackground0,
                 pill
             )
             .border(1.dp, KozmosThemeTokens.semanticsBorderSubtle, pill)
@@ -321,7 +322,7 @@ private fun KozmosAIInputField(
             decorationBox = { field ->
                 Box(contentAlignment = Alignment.CenterStart) {
                     if (rules.value.isEmpty()) {
-                        Text(rules.shownPlaceholder, style = style.copy(color = muted), maxLines = 1)
+                        Text(rules.shownPlaceholder, style = style.copy(color = if (rules.disabled) KozmosDisabled.Ink else muted), maxLines = 1)
                     }
                     field()
                 }
@@ -343,8 +344,8 @@ private fun KozmosAIMicrophone(
     val card = KozmosThemeTokens.primitivesColorsBackground0
     val (fill, ink, edge) = when {
         rules.unavailable -> Triple(
-            KozmosThemeTokens.primitivesColorsBackground100,
-            kozmosMutedForeground(KozmosSurfaceStyle.Solid),
+            KozmosDisabled.Fill,
+            KozmosDisabled.Ink,
             KozmosThemeTokens.semanticsBorderSubtle
         )
         rules.live -> Triple(

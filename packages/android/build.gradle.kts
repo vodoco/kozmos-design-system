@@ -68,6 +68,10 @@ dependencies {
     // and Dispatchers.Main keeps the first. 1.9.0 is the coroutines version
     // the unit tests already resolve.
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
+    // Gives the palette other colours for one test, as Paparazzi itself
+    // rewrites Android's classes: the version it already brings.
+    testImplementation("net.bytebuddy:byte-buddy:1.15.10")
+    testImplementation("net.bytebuddy:byte-buddy-agent:1.15.10")
 }
 
 // A failing test says why in the log: a snapshot that differs names by how

@@ -37,7 +37,7 @@ class KozmosTimePickerWordsTest {
 
     @Test fun theDefaultFieldIsOneButtonNamedByItsLabel() {
         assertEquals(
-            listOf("role=Button description=Select Time state=null texts=[] click=true"),
+            listOf("role=Button description=Select Time state=null texts=[Choose time] click=true"),
             stops { KozmosTimePicker(time = null, onTimeSelected = {}) }
         )
     }
