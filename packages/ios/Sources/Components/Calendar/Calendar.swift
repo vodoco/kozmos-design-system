@@ -782,10 +782,17 @@ private struct KozmosCalendarMonthButtonLabel: View {
         configuration.label
             .environment(
                 \.kozmosIconHostInk,
-                !enabled ? KozmosDisabledLook.quietInk
-                    : configuration.isPressed || hovered ? KozmosInk.default : KozmosColors.primitivesColorsForeground400
+                // At its limit, or in a disabled calendar, the arrow alone in
+                // the grey of a day that cannot be chosen: a working one is in
+                // full ink, as the web's.
+                enabled ? KozmosInk.default : KozmosDisabledLook.ink
             )
             .frame(width: size, height: size)
+            .background {
+                if enabled, hovered || configuration.isPressed {
+                    RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl).fill(KozmosColors.semanticsHoverFill)
+                }
+            }
             .overlay {
                 if focused { KozmosCalendarFocusRing(radius: KozmosDimensions.semanticsRadiusControl) }
             }

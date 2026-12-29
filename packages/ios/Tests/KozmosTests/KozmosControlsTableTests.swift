@@ -114,7 +114,6 @@ final class KozmosControlsTableTests: XCTestCase {
         for button in ["Calendar month button / rest", "Calendar month button / disabled", "Calendar month button at its limit / disabled",
                        "DateRangePicker month button at its limit / disabled"] {
             name(["\(button) / height", "\(button) / corner"], "it has no plate to show either: KozmosCalendarTests has its box")
-            name(["\(button) / mark"], "being asked: a working arrow is muted here, and one that is not a step paler")
         }
         name(["LocationPin featured / disabled / mark"],
              "SwiftUI cannot tell a picture from an icon, and the logo is a picture: the whole of it is dimmed")

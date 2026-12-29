@@ -56,6 +56,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - SwiftUI's `.plain` button style still draws a disabled label at half. A Kozmos part you put inside a plain button of
     your own is faded by that button.
 
+- **`KozmosCalendar`'s month arrows say which one works.** A working arrow is in full ink, where it was muted, and one at the
+  first or the last month, or in a disabled calendar, is the disabled grey. Under a pointer or a press an arrow stands on
+  the hover fill, as a day does.
 - **Changed look: a read-only field is grey, with its words in full ink (decision 310).** It looked as one to type in.
   Every field with a `readOnly` is filled with background 100 and keeps its own edge, `KozmosTextarea` too; a read-only
   `KozmosSearchBar` stays white. Its words are still selectable, and VoiceOver still says "Read only".
