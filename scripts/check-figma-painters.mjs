@@ -28841,16 +28841,22 @@ section("The settled looks, over the file the last plugin drew");
       )
         fault(`line ${index + 1} is ${connector.width} by ${connector.height}`);
     });
+    const detailed = /Content=Detailed/.test(variant.name);
     for (const [layer, size, height, style, ink] of [
-      ["Time Text", 14, 20, "Regular", "Colors/foreground/400"],
-      ["Title Text", 16, 24, "Semi Bold", "Colors/foreground/0"],
-      ["Description Text", 14, 20, "Regular", "Colors/foreground/400"],
+      ["Time", 14, 20, "Regular", "Colors/foreground/400"],
+      ["Title", 16, 24, "Semi Bold", "Colors/foreground/0"],
+      ["Description", 14, 20, "Regular", "Colors/foreground/400"],
     ]) {
-      for (const text of variant.findAll((node) =>
-        new RegExp(`${layer}$|^${layer.replace(" Text", "")} \\d Text$`).test(
-          node.name,
-        ),
-      )) {
+      const texts = variant.findAll(
+        (node) =>
+          node.type === "TEXT" &&
+          new RegExp(`^Item \\d ${layer}$`).test(node.name),
+      );
+      // Basic has no time.
+      const expected = layer === "Time" && !detailed ? 0 : items.length;
+      if (texts.length !== expected)
+        fault(`${texts.length} of ${expected} texts named ${layer}`);
+      for (const text of texts) {
         if (
           text.fontSize !== size ||
           line(text) !== height ||
@@ -28858,14 +28864,14 @@ section("The settled looks, over the file the last plugin drew");
           boundVariableName(text.fills[0]) !== ink
         )
           fault(
-            `${text.name} is ${text.fontSize}/${line(text)} ${text.fontName.style}`,
+            `${text.name} is ${text.fontSize}/${line(text)} ${text.fontName.style} in ${boundVariableName(text.fills[0])}`,
           );
       }
     }
   }
   ok(
     timelineFaults.length === 0,
-    `Timeline: a 10 blue dot for every event, a 2 line in the subtle border, the time 14 grey, the title 16 semibold, the description 14 grey (${timelineFaults.length} faults: ${timelineFaults.slice(0, 3).join("; ")})`,
+    `Timeline: a 10 blue dot for every event, a 2 line in the subtle border, the time 14 grey, the title 16 semibold, the description 14 grey (${timelineFaults.length} faults: ${timelineFaults.slice(0, 12).join("; ")})`,
   );
 
   // What figma:verify and the plugin's own colour audit read off the live file
