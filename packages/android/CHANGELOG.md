@@ -6,6 +6,40 @@ Kozmos is consumed from this repository's `packages/android` source as an Androi
 
 Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is tagged yet.
 
+- **What is disabled is one grey, never faded (decision 301), as React's.** The disabled fill, words and icons in the
+  disabled foreground, and a line in the subtle border: chips, tiles, pins, rows, tabs, a slider and a calendar were drawn
+  at half, or in a second, paler grey. Nothing disabled is blue. A checkbox or a radio that is off has no fill; one that
+  is on has the grey one. A field keeps its own edge, its label and its status. A shadow stays whole. A picture has no
+  grey: a place's logo or photo, a radio card's media and a `KozmosSpriteIcon` are still dimmed. An icon an app gives a
+  `KozmosCategoryTile` or a `KozmosRouteOptionCard` is grey when it takes the content colour; an app's own `Image` there
+  keeps its colours, so dim it yourself.
+- **A read-only field has the disabled fill under full ink (decision 310), as React's,** `KozmosTextarea` and
+  `KozmosSearch` too, which were white. Its chips are grey with their words in full ink. `KozmosSearchBar` stays white.
+- **A star to choose is a target of 44 and the next one touches it (decision 311), as React's.** It was 32, so five are 220
+  wide, 60 more. Stars that are only read are 28 apart, and were 32.
+- **Every field is 44 tall.** `KozmosCombobox`, `KozmosMultiSelect` and `KozmosChipInput` were 48, `KozmosSearch` 56, and
+  `KozmosOTPInput`'s cells 50. A `KozmosTextarea` is 80 at least, and was 92. The clear and the chevron of a Combobox and a
+  Search's clear are still pressed in 48. `KozmosNumberInput` has a line between each button and the number.
+- **What is chosen and what is typed share a line in `KozmosMultiSelect` and `KozmosChipInput`.** With one line of chips
+  both are 44 tall, and were 82. The hint starts 12 in, and was 8.
+- **`KozmosChip`'s words stand 12, 16 and 20 from its ends, by size,** and were 8, 12 and 16; its icon is 6 from them (4).
+  A chip is 8 wider.
+- **`KozmosCheckbox` is Kozmos's own box:** 20, its corner 4 and its line 1, where Material's was squarer with a line of 2.
+  A table and a tree draw the same one. A radio's ring is 1 too.
+- **`KozmosSlider` is a track of 8 with a line round it, and a thumb of 20 ringed in the theme,** where it was Material's
+  thin track and filled thumb. It answers and says what it did.
+- **A list of options stands 12 inside its panel, each row's corner 4,** where they were 4 and 16, and its panel casts the
+  overlay's shadow: `KozmosListbox`, and what `KozmosCombobox`, `KozmosMultiSelect` and `KozmosTimePicker` open.
+- **An empty `KozmosDatePicker` and `KozmosTimePicker` say "Choose date" and "Choose time",** in the hint's colour, where the
+  field was blank. `placeholder`, new and last, takes your words; it is `chooseDateLabel` or `chooseTimeLabel` until then,
+  so an app that translates those has it translated. TalkBack says it as the field's words.
+- **`KozmosDateRangePicker` writes its dates as `KozmosDatePicker` does,** "May 25, 2026", where it wrote "5/25/26". Where
+  one does not fit, at a large font size, both take the short date.
+- **`KozmosColorPicker`'s presets are circles of 32, 44 apart,** the chosen one ringed in the theme, where they were squares
+  eight to a row. "Hue" and "Opacity" are in full ink. A disabled field keeps the colour's swatch whole.
+- **`KozmosRouteOptionCard`'s corner is 20,** the container's, and was 24.
+  - **What to check in all of these.** Screenshot tests; a layout that counts on a field of 48 or 56 or on five stars in
+    160; and an app that dims a disabled Kozmos part itself, which now does so over the grey.
 - **Every text takes the web's size, line and weight (decision 300), and still grows with the reader's font size.** The
   parts drew Material's nearest step, and a line was drawn shorter than its style said: a 14 text stood 19 tall where
   its line is 20, and a 16 text 21.7 where it is 24. The sizes below are at the default font size, as size on line.
@@ -129,8 +163,7 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   theme fill once saved.
 - **`KozmosColorPicker`'s field swatch is Figma's (decision 294), as React's.** A 24 square with corners of 6, 10 from
   the field's start edge, filled with the colour to its one ring; it was 32 with corners of 4, 12 in. The value starts
-  48 in, where React's does, and was 52. The whole field is still the button, 44 tall, and the panel and its presets are
-  drawn as they were.
+  48 in, where React's does, and was 52. The whole field is still the button, 44 tall.
 - **An open `KozmosPOIResultGroup` scrolls inside itself (decision 293), as React's.** Show more turns into Hide in its
   place, and the members scroll between the group's top and it: at most as tall as what its list shows, less when it needs
   less, and in full, as before, where one whole member and Hide do not fit. Opening brings its top to the list's, Hide
@@ -150,8 +183,7 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   every field's label, the glass surface's muted text and every other part whose ink React draws in
   `text-foreground`, or inherits from the page, read it. Material's `onSurface` and `onBackground` in
   `KozmosThemeProvider` are `KozmosInk.Default` too, so Material's own text inside Kozmos draws it; `inverseSurface`
-  is unchanged. Muted, tone, on-colour and disabled inks are unchanged (a disabled CategoryTile's label is the default
-  ink at half, as React's `disabled:opacity-50`), as are Pagination's links and the outline
+  is unchanged. Muted, tone, on-colour and disabled inks are unchanged, as are Pagination's links and the outline
   `KozmosToggleButton` while checked, which React draws in its themed ink and fill (GAP-528), and the route form's
   next waypoint, foreground/100 as React's. **Breaking for a `KozmosText` that took its colour from what is around
   it:** it no longer reads `LocalContentColor`, so inside a filled Surface, a Material Button or a
@@ -195,8 +227,7 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 - **A side `KozmosNavigationItem` that shows only its icon is a 44 square, as SwiftUI's,** so the next one stands beside
   it: it filled its row and pushed the next out of view. An app that wants it as wide as its list says
   `Modifier.fillMaxWidth()`.
-- **A fading or disabled part's shadow fades with it.** A disabled `KozmosLocationPin`'s was cut at its edge, and a toast
-  had none until it had faded in.
+- **A fading part's shadow fades with it.** A toast had none until it had faded in.
 - **`KozmosCheckbox`, a `KozmosRadioGroupItem`'s ring and `KozmosSwitch` start at their own edge, as React's and
   SwiftUI's,** in line with the fields above and below them: they stood 6, 2 and 4 in. Their words are 8 after them. An
   app that pulled one back with a negative offset takes it out.
@@ -207,11 +238,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   the checkbox and were 77 tall: they are 53, as every other row, with 16 from the box to the first cell. The checkbox's
   touch target is still 44.
 - **A disabled part looks disabled, as React's.** `KozmosChip`, `KozmosCategoryTile`, `KozmosRouteOptionCard`, a
-  disabled `KozmosTree` row (at half) and an unavailable `KozmosPOIResultCard` (at 0.6) fade whole, once; they drew as
-  one that can be pressed, or faded some of their words. A disabled `KozmosAISearchButton` and `KozmosSlider` take the
-  disabled fill and ink, and a disabled option of `KozmosListbox`, a disabled `KozmosAccordionTrigger` and a disabled
-  `KozmosColorPicker` the disabled ink. `KozmosRadioGroup(enabled = false)` draws its options disabled, and a disabled
-  empty `KozmosCheckbox` keeps an empty one's edge, where it had a chosen one's.
+  disabled `KozmosTree` row, an unavailable `KozmosPOIResultCard`, `KozmosAISearchButton`, `KozmosSlider`, a disabled
+  option of `KozmosListbox`, `KozmosAccordionTrigger` and `KozmosColorPicker` drew as ones that can be pressed, or faded
+  some of their words: they are grey, as above. `KozmosRadioGroup(enabled = false)` draws its options disabled.
 - **`KozmosChip`'s icon is 16,** as React's, and was 20 beside words of 14.
 - **`KozmosProgress` is as wide as its room and 8 tall, as React's:** it was 240 by 4, whatever it stood in.
   `KozmosProgressTrack` is 6 tall, was 10, and draws its fill inside its own box, not over what is beside it.
