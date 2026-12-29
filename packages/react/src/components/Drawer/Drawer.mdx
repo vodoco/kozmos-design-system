@@ -81,14 +81,14 @@ The close sits at the inline end and the header's room for it with it, so they m
 whichever `side` the drawer is on. `closeLabel` names the close, "Close drawer" by default, on every
 platform, as Dialog's does. Drawer's close and Dialog's are one on every platform: Figma's 16
 `x-close` in muted grey, in a 44 target on the web and SwiftUI and a 48 one on Compose, its minimum
-touch target (decisions 251 and 253). On the web the close follows the drawer's corner (decision
+touch target (decisions 251 and 253). The close follows the drawer's corner (decision
 313): 8 from the top and the side, the title level with it, and the drawer's contents 16 in.
 
 <Canvas of={DrawerStories.Inline} />
 
 ## Corners
 
-A drawer at an edge rounds only the two corners that face the page, the panel's 24 on the web, and keeps
+A drawer at an edge rounds only the two corners that face the page, the panel's 24, and keeps
 its corners at the screen's edge square, on logical sides: right to left, a left drawer sits on the
 right and rounds its left corners. SwiftUI's drawer drew all four round until 0.17.0 (GAP-252). A
 floating inline side drawer rounds all four on every platform.
