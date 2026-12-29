@@ -2684,7 +2684,7 @@ for (const [folder, parts] of [
     assertContains(
       files.iosCategoryField,
       source.iosCategoryField,
-      /KozmosCloseMark\(size: 16\)\s*\.foregroundColor\(KozmosInk\.default\)/,
+      /KozmosCloseMark\(size: 16\)\s*\.kozmosInk\(KozmosInk\.default\)/,
       "iOS CategoryField clear, Pointr's x-close at 16 (decision 253), in foreground/0, the default ink",
     );
     assertContains(
@@ -7660,8 +7660,8 @@ assertContains(
 assertContains(
   files.iosMultiSelect,
   source.iosMultiSelect,
-  "KozmosChipGroup",
-  "iOS MultiSelect composes selected values with native ChipGroup",
+  "KozmosChipFieldLayout(",
+  "iOS MultiSelect lays its chips and its typing line out inside the field",
 );
 assertContains(
   files.androidMultiSelect,
@@ -10738,8 +10738,8 @@ assertContains(
   assertContains(
     files.iosCategoryTile,
     source.iosCategoryTile,
-    `KozmosCounter("\\(count)", tone: .${tone}, fill: tint?.fill)`,
-    `iOS CategoryTile counter, ${tone} tone, the tint as its fill`,
+    `KozmosCounter("\\(count)", tone: .${tone}, fill: drawsDisabled ? KozmosDisabledLook.count : tint?.fill)`,
+    `iOS CategoryTile counter, ${tone} tone, the tint as its fill, grey when disabled (decision 301)`,
   );
   assertContains(
     files.iosCategoryTile,
@@ -10780,8 +10780,8 @@ assertContains(
     assertContains(
       files.iosCategoryTile,
       source.iosCategoryTile,
-      ".foregroundColor(tint?.accent ?? KozmosColors.primitivesColorsTheme600)",
-      "iOS CategoryTile icon in the tint, theme 600 by default (decision 59)",
+      "drawsDisabled ? KozmosDisabledLook.ink : tint?.accent ?? KozmosColors.primitivesColorsTheme600",
+      "iOS CategoryTile icon in the tint, theme 600 by default (decision 59), the disabled grey when disabled (decision 301)",
     );
     assertContains(
       files.reactCategoryTintRecipe,
@@ -10916,11 +10916,11 @@ if (counter.fill) {
   );
   for (const [pattern, label] of [
     [
-      /Capsule\(\)\.fill\(selected \? KozmosColors\.primitivesColorsTheme600 : KozmosColors\.primitivesColorsBackground0\)/,
-      "the pill: theme 600 when selected, else background/0",
+      /Capsule\(\)\.fill\(!selected \? KozmosColors\.primitivesColorsBackground0 : isDisabled \? KozmosDisabledLook\.fill : KozmosColors\.primitivesColorsTheme600\)/,
+      "the pill: theme 600 when selected, the disabled fill when it is disabled too, else background/0",
     ],
     [
-      /strokeBorder\(KozmosColors\.primitivesColorsForeground0, lineWidth: Metrics\.rim\)/,
+      /strokeBorder\(line\(KozmosColors\.primitivesColorsForeground0\), lineWidth: Metrics\.rim\)/,
       "the featured tile's rim: foreground/0",
     ],
     [
@@ -12127,8 +12127,15 @@ assertContains(
   has(
     ios("PasswordInput"),
     toggleSwift,
-    "primitivesColorsForeground400",
-    "SwiftUI PasswordInput's toggle is not foreground 400",
+    "KozmosFieldLook.muted(",
+    "SwiftUI PasswordInput's toggle is not the field's muted ink, foreground 400",
+  );
+  const lookSwift = "packages/ios/Sources/Utilities/KozmosDisabledLook.swift";
+  has(
+    lookSwift,
+    read(lookSwift),
+    "disabled ? KozmosDisabledLook.ink : KozmosColors.primitivesColorsForeground400",
+    "SwiftUI's muted field ink is not foreground 400",
   );
   lacks(
     ios("NumberInput"),

@@ -29,7 +29,7 @@
     {
       "platform": "ios",
       "file": "packages/ios/Sources/Components/Pagination/Pagination.swift",
-      "use": ".foregroundColor(KozmosColors.primitivesColorsForeground100)",
+      "use": ".foregroundColor(isEnabled ? KozmosColors.primitivesColorsForeground100 : KozmosDisabledLook.ink)",
       "token": "foreground100",
       "count": 2,
       "why": "GAP-528: Previous and Next, which React draws as ghost buttons, in the themed secondary ink, not foreground/0; decision 284 leaves them."
@@ -116,14 +116,14 @@
     {
       "platform": "ios",
       "file": "packages/ios/Sources/Components/LocationPin/LocationPin.swift",
-      "use": ".strokeBorder(KozmosColors.primitivesColorsForeground0, lineWidth: Metrics.rim)",
+      "use": ".strokeBorder(line(KozmosColors.primitivesColorsForeground0), lineWidth: Metrics.rim)",
       "token": "foreground0",
       "why": "Not ink: the logo tile's 3 rim."
     },
     {
       "platform": "ios",
       "file": "packages/ios/Sources/Components/LocationPin/LocationPin.swift",
-      "use": ".fill(KozmosColors.primitivesColorsForeground0)",
+      "use": ".fill(line(KozmosColors.primitivesColorsForeground0))",
       "token": "foreground0",
       "why": "Not ink: the 6 anchor dot under the logo tile."
     },

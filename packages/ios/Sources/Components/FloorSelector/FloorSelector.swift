@@ -340,11 +340,12 @@ public struct KozmosFloorSelector: View {
                 // Decision 59: the selected level is a prominent fill — the
                 // theme fill, with the theme foreground on it, white in both
                 // themes (background/0 turned black on it in the dark).
-                .background(isSelected ? KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle : Color.clear)
+                // A level that cannot be chosen is grey, fill and words
+                // (decision 301).
+                .background(drawsDisabled(floor) ? KozmosDisabledLook.fill : isSelected ? KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle : Color.clear)
                 .foregroundColor(
-                    isSelected
-                        ? KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle
-                        : KozmosInk.default
+                    drawsDisabled(floor) ? KozmosDisabledLook.ink
+                        : isSelected ? KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle : KozmosInk.default
                 )
                 .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
                 .overlay(alignment: .topTrailing) { resultMarker(for: floor, onFill: isSelected) }
@@ -352,13 +353,12 @@ public struct KozmosFloorSelector: View {
                 // hit shape only the glyph itself would accept a tap.
                 .contentShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
         }
-        // A disabled level is drawn at 0.4, as Compose's is, and only here:
-        // the plain style drew it at half again, to 0.2.
+        // A disabled level is grey above: the plain style drew it at half
+        // again.
         .buttonStyle(KozmosPlainPressButtonStyle(
             hoverShape: RoundedRectangle(cornerRadius: corner, style: .continuous)
         ))
         .disabled(floor.disabled)
-        .opacity(drawsDisabled(floor) ? 0.4 : 1)
         // The button shows the short label; assistive technology gets the full
         // one, which is the only place the level is spelled out — and the
         // result count with it, where the button marks one.
@@ -570,16 +570,13 @@ public struct KozmosFloorSelector: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
                 .foregroundColor(
-                    isCurrent
-                        ? KozmosColors.primitivesColorsTheme600
-                        : drawsDisabled(floor)
-                            ? KozmosColors.primitivesColorsForeground400
-                            : KozmosInk.default
+                    drawsDisabled(floor) ? KozmosDisabledLook.ink
+                        : isCurrent ? KozmosColors.primitivesColorsTheme600 : KozmosInk.default
                 )
                 .frame(width: tileSize.width, height: tileSize.height)
-                .background(drawsDisabled(floor) ? KozmosColors.primitivesColorsBackground100 : Color.clear, in: shape)
+                .background(drawsDisabled(floor) ? KozmosDisabledLook.fill : Color.clear, in: shape)
                 .overlay {
-                    if isCurrent { shape.strokeBorder(KozmosColors.primitivesColorsTheme600, lineWidth: 1) }
+                    if isCurrent { shape.strokeBorder(drawsDisabled(floor) ? KozmosDisabledLook.edge : KozmosColors.primitivesColorsTheme600, lineWidth: 1) }
                 }
                 .overlay(alignment: .topTrailing) {
                     if floor.id == userFloor { userFloorDot }
@@ -678,7 +675,7 @@ public struct KozmosFloorSelector: View {
     @ViewBuilder
     private func resultMarker(for floor: KozmosFloorPresentation, onFill: Bool = false) -> some View {
         if let count = markedResultCount(floor) {
-            KozmosFloorCount(count: count, onFill: onFill)
+            KozmosFloorCount(count: count, onFill: onFill, disabled: drawsDisabled(floor))
         }
     }
 
@@ -692,20 +689,23 @@ public struct KozmosFloorSelector: View {
     /// entry above the current one.
     private func stepperButton(_ mark: String, step: Int) -> some View {
         let target = reachableIndex(step: step)
+        let dead = target == nil || !isEnabled
 
         return Button {
             if let target { select(floors[target]) }
         } label: {
             KozmosPartMark(mark, size: 14)
                 .frame(width: controlSize, height: controlSize)
-                .foregroundColor(KozmosColors.primitivesColorsForeground500)
+                // With nowhere to step it is drawn as a closed level is.
+                .foregroundColor(dead ? KozmosDisabledLook.ink : KozmosColors.primitivesColorsForeground500)
+                .background(
+                    RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusPanel, style: .continuous)
+                        .fill(dead ? KozmosDisabledLook.fill : .clear)
+                )
                 .contentShape(Rectangle())
         }
-        // With nowhere to step, drawn at 0.4, as Compose's is, and only
-        // here: the plain style drew it at half again, to 0.2.
         .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: Rectangle()))
         .disabled(target == nil)
-        .opacity(target == nil || !isEnabled ? 0.4 : 1)
         .accessibilityLabel(stepperLabel(step: step))
     }
 }
@@ -917,22 +917,24 @@ final class KozmosFloorSwitcherAnchor: ObservableObject {
 private struct KozmosFloorCount: View {
     let count: Int
     let onFill: Bool
+    let disabled: Bool
     @ScaledMetric(relativeTo: .subheadline)
     private var size: CGFloat = KozmosDimensions.primitivesLayoutSizing200
     @ScaledMetric(relativeTo: .subheadline)
     private var padding: CGFloat = KozmosDimensions.primitivesLayoutSpacing50
 
     var body: some View {
-        let fill = KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle
-        let ink = KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle
+        // On a level that cannot be chosen, the disabled greys turned round.
+        let fill = disabled ? KozmosDisabledLook.count.fill : KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle
+        let ink = disabled ? KozmosDisabledLook.count.ink : KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle
         Text(verbatim: String(count))
             .monospacedDigit()
             .kozmosFont(.floorCount, weight: .semibold, lineBox: false)
             .lineLimit(1)
             .padding(.horizontal, padding)
             .frame(minWidth: size, minHeight: size)
-            .background(onFill ? ink : fill, in: Capsule())
-            .foregroundColor(onFill ? fill : ink)
+            .background(onFill && !disabled ? ink : fill, in: Capsule())
+            .foregroundColor(onFill && !disabled ? fill : ink)
             .accessibilityHidden(true)
     }
 }

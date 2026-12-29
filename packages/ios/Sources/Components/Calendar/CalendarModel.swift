@@ -294,14 +294,17 @@ struct KozmosCalendarMetrics: Equatable {
 /// the themed button's words (decision 59). A closed day (out of bounds or
 /// unavailable, and the calendar not disabled) and a neighbouring month's
 /// day are foreground/400, the closed rule after the chosen one, as React's.
-enum KozmosCalendarDayFill: Equatable { case none, today, hover, band, chosen }
-enum KozmosCalendarDayInk: Equatable { case text, muted, onChosen }
+enum KozmosCalendarDayFill: Equatable { case none, today, hover, band, chosen, disabledBand, disabledChosen }
+enum KozmosCalendarDayInk: Equatable { case text, disabled, onChosen }
 
 extension KozmosCalendarDayFill {
     static func of(selected: Bool, inRange: Bool, today: Bool, hovered: Bool, closed: Bool, disabled: Bool) -> Self {
+        // Disabled, the choice is still read, in grey; today, which nothing
+        // can be done with, is a day as any other.
+        if disabled { return selected ? .disabledChosen : inRange ? .disabledBand : .none }
         if selected { return .chosen }
         if inRange { return .band }
-        if hovered && !closed && !disabled { return .hover }
+        if hovered && !closed { return .hover }
         return today ? .today : .none
     }
 
@@ -312,20 +315,22 @@ extension KozmosCalendarDayFill {
         case .hover: return KozmosColors.semanticsHoverFill
         case .band: return KozmosColors.primitivesColorsTheme100
         case .chosen: return KozmosColors.primitivesColorsTheme500
+        case .disabledBand: return KozmosDisabledLook.quietFill
+        case .disabledChosen: return KozmosDisabledLook.fill
         }
     }
 }
 
 extension KozmosCalendarDayInk {
-    static func of(selected: Bool, closed: Bool) -> Self {
-        if closed { return .muted }
+    static func of(selected: Bool, closed: Bool, disabled: Bool = false) -> Self {
+        if closed || disabled { return .disabled }
         return selected ? .onChosen : .text
     }
 
     var color: Color {
         switch self {
         case .text: return KozmosInk.default
-        case .muted: return KozmosColors.primitivesColorsForeground400
+        case .disabled: return KozmosDisabledLook.ink
         case .onChosen: return KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle
         }
     }

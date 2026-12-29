@@ -25,11 +25,11 @@ public struct KozmosWayfindingCard<Content: View>: View {
                     Button(action: onClose) {
                         // Pointr's x-close at 16, as the web's (decision 253).
                         KozmosCloseMark(size: 16)
-                            .foregroundColor(KozmosColors.primitivesColorsForeground500)
+                            .kozmosInk(KozmosColors.primitivesColorsForeground500)
                             .frame(width: 44, height: 44)
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: Rectangle()))
                     .accessibilityLabel(closeLabel)
                     .kozmosCornerButton(beside: .small)
                 }
@@ -116,7 +116,7 @@ public struct KozmosWayfindingInputRow: View {
                     onSwap()
                 }) {
                     KozmosPartMark("switch-vertical-01", size: 16)
-                        .foregroundColor(KozmosInk.default)
+                        .kozmosInk(KozmosInk.default)
                         .frame(width: 44, height: 44)
                         .background(
                             Circle()
@@ -124,7 +124,7 @@ public struct KozmosWayfindingInputRow: View {
                                 .kozmosElevation(KozmosShadows.semanticsElevationRaised)
                         )
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: Circle()))
                 .accessibilityLabel(swapLabel)
                 .padding(.trailing, 12)
             }

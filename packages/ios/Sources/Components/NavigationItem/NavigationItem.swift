@@ -208,7 +208,7 @@ public struct KozmosNavigationItem: View {
             // The selected rail item's 2pt bar, down its trailing edge: the
             // right, and the left in a right-to-left layout.
             .overlay(alignment: .trailing) {
-                if placement == .rail && isSelected {
+                if placement == .rail && isSelected && !isDisabled {
                     Rectangle()
                         .fill(KozmosColors.primitivesColorsTheme600)
                         .frame(width: 2)
@@ -263,8 +263,8 @@ public struct KozmosNavigationItem: View {
 
             if shouldRenderTrailing, let trailing = trailing {
                 trailing
-                    .foregroundColor(KozmosColors.primitivesColorsForeground400)
-                    .environment(\.kozmosIconHostInk, KozmosColors.primitivesColorsForeground400)
+                    .foregroundColor(KozmosFieldLook.muted(disabled: isDisabled))
+                    .environment(\.kozmosIconHostInk, KozmosFieldLook.muted(disabled: isDisabled))
             }
         }
     }
@@ -342,6 +342,9 @@ public struct KozmosNavigationItem: View {
     }
 
     private var backgroundColor: Color {
+        // Disabled, its words are grey and it stands on nothing, selected or
+        // not.
+        if isDisabled { return Color.clear }
         // Selected, a rail item is on theme/0, the lightest theme step: with
         // theme/600 on it, a pair the contrast contract holds at 4.5:1 in
         // both themes. Theme/500 is one colour in both, and on dark theme/0
@@ -366,7 +369,9 @@ public struct KozmosNavigationItem: View {
 
     private var foregroundColor: Color {
         if isDisabled {
-            return KozmosColors.primitivesColorsForeground500
+            // A rail's item rests in the disabled grey's own shade, so
+            // disabled it takes the next paler one (decision 301).
+            return placement == .rail ? KozmosDisabledLook.quietInk : KozmosDisabledLook.ink
         }
         if placement == .rail {
             return isSelected ? KozmosColors.primitivesColorsTheme600 : KozmosColors.primitivesColorsForeground400

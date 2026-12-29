@@ -165,8 +165,7 @@ public struct KozmosIconButton: View {
     @ViewBuilder private var counterMark: some View {
         if let counter {
             KozmosCounter(String(counter), tone: .brand, size: .sm,
-                          fill: drawsDisabled ? KozmosInkedFill(fill: KozmosColors.semanticsDisabledForeground,
-                                                                ink: KozmosColors.semanticsDisabledFill) : nil)
+                          fill: drawsDisabled ? KozmosDisabledLook.count : nil)
                 .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                 .fixedSize()
                 // From the top-leading corner: half the button and 2 across,
@@ -203,7 +202,7 @@ public struct KozmosIconButton: View {
         // icon-only default, so it never reads as an enabled grey ghost.
         // Outline, link and glass gain none.
         if drawsDisabled {
-            return fillEmotion != nil || variant == .ghost ? KozmosColors.semanticsDisabledFill : backgroundColor
+            return fillEmotion != nil || variant == .ghost ? KozmosDisabledLook.fill : backgroundColor
         }
         guard let fillEmotion else { return backgroundColor }
         return KozmosFillStates.background(fillEmotion, isPressed: isPressed, isFocused: isFocused)
@@ -214,7 +213,7 @@ public struct KozmosIconButton: View {
     /// dark, as React and Compose do (decision 61; Olcay, 2026-10-08). It
     /// drew foreground/100, #17191C and #E8E6E3.
     private func foregroundColor(isPressed: Bool, isFocused: Bool) -> Color {
-        if drawsDisabled { return KozmosColors.semanticsDisabledForeground }
+        if drawsDisabled { return KozmosDisabledLook.ink }
         guard let fillEmotion else { return foregroundColor }
         return KozmosFillStates.foreground(fillEmotion, isPressed: isPressed, isFocused: isFocused)
     }
@@ -251,7 +250,7 @@ public struct KozmosIconButton: View {
     }
 
     private var borderColor: Color {
-        if drawsDisabled, variant == .outline { return KozmosColors.semanticsDisabledForeground }
+        if drawsDisabled, variant == .outline { return KozmosDisabledLook.ink }
         switch variant {
         // The words' own colour, as React's edge (GAP-561).
         case .outline: return KozmosColors.componentsSecondaryButtonsThemedButtonForegroundContentIdle

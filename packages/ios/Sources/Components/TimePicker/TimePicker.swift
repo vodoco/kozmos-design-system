@@ -265,12 +265,7 @@ struct KozmosTimeList: View {
                 if let index, options.indices.contains(index) { proxy.scrollTo(options[index].minutes) }
             }
         }
-        .background(KozmosColors.primitivesColorsBackground0)
-        .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
-        .overlay(
-            RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                .strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1)
-        )
+        .kozmosOptionPanel(casts: false)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(verbatim: name))
         .modifier(KozmosTimeListKeys(
@@ -300,14 +295,14 @@ struct KozmosTimeRows: View {
         // Every row is laid out, as React's Listbox renders every option: a
         // lazy stack only guesses where a row it has not made yet is, so the
         // chosen time scrolled to fell short of the view.
-        VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing25) {
+        VStack(alignment: .leading, spacing: KozmosOptionPanel.apart) {
             ForEach(Array(options.enumerated()), id: \.element.id) { index, option in
                 row(option, active: index == active)
                     .id(option.minutes)
                     .modifier(KozmosTimeRowSpoken(focus: spoken, minutes: option.minutes))
             }
         }
-        .padding(KozmosDimensions.primitivesLayoutSpacing50)
+        .padding(KozmosOptionPanel.inset)
     }
 
     private func row(_ option: KozmosTimeOption, active: Bool) -> some View {
@@ -333,18 +328,18 @@ struct KozmosTimeRows: View {
                 chosen ? KozmosColors.primitivesColorsBackground100
                     : active ? KozmosColors.semanticsHoverFill : Color.clear
             )
-            .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
+            .clipShape(KozmosOptionPanel.row)
             .overlay {
                 // Listbox's `box-shadow: inset 0 0 0 2px theme-600` on the
                 // keyboard's row.
                 if active && ringed {
-                    RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
+                    KozmosOptionPanel.row
                         .strokeBorder(KozmosColors.primitivesColorsTheme600, lineWidth: 2)
                 }
             }
-            .contentShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
+            .contentShape(KozmosOptionPanel.row)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: KozmosOptionPanel.row))
         .accessibilityLabel(Text(verbatim: option.label))
         .accessibilityAddTraits(chosen ? .isSelected : [])
     }

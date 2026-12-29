@@ -69,7 +69,7 @@ struct KozmosLanguageSwitcherState: Equatable {
     /// Retry waits while disabled or pending.
     var retryBlocked: Bool { disabled || pending }
 
-    /// Pending looks as unavailable as disabled does: at half.
+    /// Pending looks as unavailable as disabled does: grey.
     var dimmed: Bool { unavailable || pending }
 
     /// What VoiceOver calls the trigger: the label, then the language.
@@ -263,8 +263,8 @@ struct KozmosLanguageSwitcherItem: View {
 /// The closed switcher: the map control's surface (background/0, the control
 /// radius, the map control's lift, no edge), 48 high and at least 128 wide,
 /// 12 in at each end and 8 above and below, the language's name in the field's words and the
-/// Select's chevron at the end. Dimmed to half while unavailable or pending,
-/// as React's trigger is.
+/// Select's chevron at the end. Grey while unavailable or pending, as React's
+/// trigger is; the lift stays, so it is still the map's control.
 struct KozmosLanguageSwitcherTrigger: View {
     let state: KozmosLanguageSwitcherState
 
@@ -281,11 +281,11 @@ struct KozmosLanguageSwitcherTrigger: View {
                     .kozmosFont(.small)
                     // The placeholder is muted, as every field's is: in the
                     // ink it read as a language chosen.
-                    .foregroundColor(state.showsPlaceholder ? KozmosColors.primitivesColorsForeground400 : KozmosInk.default)
+                    .foregroundColor(state.dimmed ? KozmosDisabledLook.ink : state.showsPlaceholder ? KozmosColors.primitivesColorsForeground400 : KozmosInk.default)
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 KozmosPartMark("chevron-down", size: 16, growsWith: .footnote)
-                    .foregroundColor(KozmosColors.primitivesColorsForeground400)
+                    .foregroundColor(KozmosFieldLook.muted(disabled: state.dimmed))
             }
             .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing150)
             // 8 above and below, as React's py-2: a larger text size grows the
@@ -293,11 +293,10 @@ struct KozmosLanguageSwitcherTrigger: View {
             .padding(.vertical, KozmosDimensions.primitivesLayoutSpacing100)
             .frame(minWidth: Self.minWidth, minHeight: Self.height)
         }
-        .background(KozmosColors.primitivesColorsBackground0)
+        .background(KozmosFieldLook.fill(disabled: state.dimmed))
         .clipShape(shape)
         .contentShape(shape)
-        .kozmosElevation(KozmosShadows.semanticsElevationMapControl, in: shape, fill: KozmosColors.primitivesColorsBackground0)
-        .opacity(state.dimmed ? 0.5 : 1)
+        .kozmosElevation(KozmosShadows.semanticsElevationMapControl, in: shape, fill: KozmosFieldLook.fill(disabled: state.dimmed))
         // One element: "Language, Deutsch", then the error or the pending
         // words, as React's aria-label and aria-describedby.
         .accessibilityElement(children: .ignore)

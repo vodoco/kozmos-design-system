@@ -230,6 +230,7 @@ public struct KozmosRadioGroupItem<Media: View>: View {
         ZStack {
             Circle()
                 .strokeBorder(controlColor, lineWidth: 1)
+                .background(Circle().fill(groundColor))
                 .frame(width: 20, height: 20)
 
             if isSelected {
@@ -253,6 +254,8 @@ public struct KozmosRadioGroupItem<Media: View>: View {
                     // which on macOS is a translucent white, not Kozmos's.
                     .foregroundColor(titleColor)
                     .environment(\.kozmosIconHostInk, titleColor)
+                    // A card's is a picture: dimmed, for it has no grey of ours.
+                    .kozmosPicture(disabled: disabled)
                     .frame(maxWidth: .infinity)
                     // Concentric with the card: its radius less its 12
                     // inset (docs/nested-radius.md), 20 - 12 = 8.
@@ -267,6 +270,7 @@ public struct KozmosRadioGroupItem<Media: View>: View {
         }
         .padding(KozmosDimensions.primitivesLayoutSpacing150)
         .frame(maxWidth: .infinity, minHeight: 44, alignment: .topLeading)
+        .background(ground)
         .overlay(edge)
         .contentShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusContainer, style: .continuous))
     }
@@ -286,6 +290,7 @@ public struct KozmosRadioGroupItem<Media: View>: View {
         .padding(KozmosDimensions.primitivesLayoutSpacing150)
         // At least 96, as React's min-h-24 and Figma's tile.
         .frame(maxWidth: .infinity, minHeight: 96)
+        .background(ground)
         .overlay(edge)
         .overlay(alignment: .topTrailing) {
             if isSelected {
@@ -316,10 +321,22 @@ public struct KozmosRadioGroupItem<Media: View>: View {
     }
 
     /// The card's and tile's edge: the subtle border, or chosen theme 600
-    /// at 2pt, drawn inside the box so the choice moves nothing.
+    /// at 2pt, drawn inside the box so the choice moves nothing. Disabled,
+    /// the pale line at 1, chosen or not.
     private var edge: some View {
         RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusContainer, style: .continuous)
-            .strokeBorder(edgeColor, lineWidth: isSelected ? 2 : 1)
+            .strokeBorder(edgeColor, lineWidth: isSelected && !disabled ? 2 : 1)
+    }
+
+    private var ground: some View {
+        RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusContainer, style: .continuous)
+            .fill(groundColor)
+    }
+
+    /// The page's own ground; the disabled fill where the choice is a
+    /// disabled one.
+    private var groundColor: Color {
+        disabled && isSelected ? KozmosDisabledLook.fill : KozmosColors.primitivesColorsBackground0
     }
 
     private var checkBadge: some View {
@@ -327,30 +344,30 @@ public struct KozmosRadioGroupItem<Media: View>: View {
             Circle()
                 .fill(badgeColor)
             KozmosPartMark("check", size: 14)
-                .foregroundColor(disabled ? KozmosColors.primitivesColorsBackground0 : KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle)
+                .foregroundColor(disabled ? KozmosDisabledLook.ink : KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle)
         }
         .frame(width: 20, height: 20)
         .accessibilityHidden(true)
     }
 
     private var edgeColor: Color {
+        if disabled { return KozmosDisabledLook.edge }
         if error { return KozmosColors.primitivesColorsEmotionalDanger600 }
-        if isSelected { return disabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsTheme600 }
-        return KozmosColors.semanticsBorderSubtle
+        return isSelected ? KozmosColors.primitivesColorsTheme600 : KozmosColors.semanticsBorderSubtle
     }
 
     private var badgeColor: Color {
-        if error { return KozmosColors.primitivesColorsEmotionalDanger600 }
-        return disabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle
+        if disabled { return KozmosDisabledLook.raised }
+        return error ? KozmosColors.primitivesColorsEmotionalDanger600 : KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle
     }
 
     private var iconColor: Color {
-        if disabled { return KozmosColors.primitivesColorsForeground500 }
+        if disabled { return KozmosDisabledLook.ink }
         return isSelected ? KozmosColors.primitivesColorsTheme600 : KozmosInk.default
     }
 
     private var titleColor: Color {
-        disabled ? KozmosColors.primitivesColorsForeground500 : KozmosInk.default
+        disabled ? KozmosDisabledLook.ink : KozmosInk.default
     }
 
     /// What it says while an answer is needed: its own words, else its
@@ -367,24 +384,25 @@ public struct KozmosRadioGroupItem<Media: View>: View {
     /// Decision 59: the ring is a border on the surface, theme 600, as
     /// React's; the dot is a fill, the theme fill, theme 500 in both themes.
     private var controlColor: Color {
+        if disabled { return KozmosDisabledLook.edge }
         if error { return KozmosColors.primitivesColorsEmotionalDanger600 }
-        if isSelected { return disabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsTheme600 }
-        return KozmosColors.primitivesColorsForeground500
+        return isSelected ? KozmosColors.primitivesColorsTheme600 : KozmosColors.semanticsBorderInput
     }
 
     /// In error, the danger text role, as React's
     /// `aria-checked:text-destructive-text` is (decision 256): it was danger
     /// 600. The ring stays danger 600, `border-destructive`.
     private var dotColor: Color {
-        if error { return KozmosColors.semanticsEmotionDangerText }
-        return disabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle
+        if disabled { return KozmosDisabledLook.quietInk }
+        return error ? KozmosColors.semanticsEmotionDangerText : KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle
     }
 
     private var labelColor: Color {
+        if disabled { return KozmosDisabledLook.ink }
         if error { return KozmosColors.semanticsEmotionDangerText }
         // Full ink, foreground/0, as React's text-foreground label is: every
         // control's label is the same colour on every platform (11 Nov).
-        return disabled ? KozmosColors.primitivesColorsForeground500 : KozmosInk.default
+        return KozmosInk.default
     }
 }
 

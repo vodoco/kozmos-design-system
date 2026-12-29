@@ -108,14 +108,14 @@ public struct KozmosSwitch: View {
                     Capsule()
                         .fill(trackColor)
                         .overlay(
-                            Capsule().strokeBorder(trackStrokeColor, lineWidth: 2)
+                            Capsule().strokeBorder(trackStrokeColor, lineWidth: drawsDisabled ? 1 : 2)
                         )
                         .frame(width: 44, height: 24)
 
                     if mixed {
                         // No thumb: Checkbox's dash, in the thumb's colour,
                         // in the middle of the track (decision 189).
-                        KozmosMixedDash(color: thumbColor)
+                        KozmosMixedDash(color: drawsDisabled ? KozmosDisabledLook.ink : thumbColor)
                     } else {
                         Circle()
                             .fill(thumbColor)
@@ -131,7 +131,7 @@ public struct KozmosSwitch: View {
                 if showStateLabel {
                     Text(stateWords)
                         .kozmosFont(.small)
-                        .foregroundColor(drawsDisabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsForeground400)
+                        .foregroundColor(KozmosFieldLook.muted(disabled: drawsDisabled))
                         .frame(minHeight: 24)
                         .accessibilityHidden(true)
                 }
@@ -168,18 +168,20 @@ public struct KozmosSwitch: View {
 
     /// Decision 59: checked, the track is a prominent fill, the theme fill.
     /// Unchecked, it is the muted colour, foreground/400, as React's
-    /// `border-muted-foreground bg-muted-foreground` is (owner, 24 Oct); it was
-    /// foreground/500, which a disabled switch keeps.
+    /// `border-muted-foreground bg-muted-foreground` is (owner, 24 Oct).
+    /// Disabled, the disabled fill off and the next grey on, each in a pale
+    /// edge, so that the two are still told apart (decision 301).
     private var trackColor: Color {
+        if drawsDisabled { return filled ? KozmosDisabledLook.raised : KozmosDisabledLook.fill }
         if error && filled { return KozmosColors.primitivesColorsEmotionalDanger600 }
-        if filled { return drawsDisabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle }
-        return drawsDisabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsForeground400
+        return filled ? KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle : KozmosColors.primitivesColorsForeground400
     }
 
     /// Whether the track is the theme fill, which the thumb then sits on.
     private var isThemeFilled: Bool { filled && !error && !drawsDisabled }
 
     private var trackStrokeColor: Color {
+        if drawsDisabled { return KozmosDisabledLook.edge }
         if error { return KozmosColors.primitivesColorsEmotionalDanger600 }
         return trackColor
     }
@@ -192,9 +194,10 @@ public struct KozmosSwitch: View {
     }
 
     private var labelColor: Color {
+        if drawsDisabled { return KozmosDisabledLook.ink }
         if error { return KozmosColors.semanticsEmotionDangerText }
         // Full ink, foreground/0, as React's text-foreground label is: every
         // control's label is the same colour on every platform (11 Nov).
-        return drawsDisabled ? KozmosColors.primitivesColorsForeground500 : KozmosInk.default
+        return KozmosInk.default
     }
 }

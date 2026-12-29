@@ -135,7 +135,8 @@ public struct KozmosTreeNode: Identifiable, Hashable {
     /// heading, and its `children` drawn under it at the section's own depth.
     /// Always open; never selected, focused or expanded.
     public let isSection: Bool
-    /// The row is drawn at half strength and cannot be picked; ranges skip it.
+    /// The row is drawn in the disabled grey and cannot be picked; ranges skip
+    /// it.
     public let isDisabled: Bool
 
     public init(
@@ -839,6 +840,7 @@ private let kozmosTreeIndent: CGFloat = 20
 /// language writes it, text as given.
 struct KozmosTreeCount: View {
     let node: KozmosTreeNode
+    @Environment(\.isEnabled) private var isEnabled
     @Environment(\.locale) private var locale
 
     var body: some View {
@@ -846,7 +848,7 @@ struct KozmosTreeCount: View {
             .monospacedDigit()
             .kozmosFont(.sectionCount, weight: .medium)
             .lineLimit(1)
-            .foregroundColor(KozmosInk.default)
+            .foregroundColor(KozmosFieldLook.words(disabled: !isEnabled))
             .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing75)
             .frame(minWidth: 20, minHeight: 20)
             .background(Capsule().fill(KozmosColors.primitivesColorsBackground100))
@@ -882,6 +884,10 @@ struct KozmosTreeDividedRow: View {
     /// VoiceOver's Expand or Collapse action; nil where the row's tap does.
     let onDisclosure: (() -> Void)?
     let action: () -> Void
+    @Environment(\.isEnabled) private var isEnabled
+
+    /// Drawn disabled: its own node's, or from outside the tree.
+    private var drawsDisabled: Bool { node.isDisabled || !isEnabled }
 
     init(node: KozmosTreeNode, depth: Int, isParent: Bool, open: Bool, density: KozmosTreeDensity, bleed: CGFloat,
          divided: Bool = true, selected: Bool = false, focused: Bool = false,
@@ -909,7 +915,7 @@ struct KozmosTreeDividedRow: View {
         Button(action: action) {
             HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
                 if disclosurePosition == .start { disclosure }
-                if let checked { KozmosTreeCheckBox(state: checked) }
+                if let checked { KozmosTreeCheckBox(state: checked, disabled: drawsDisabled) }
                 icon
                 text
                 // A note beside the name has its own spacer; two shared the
@@ -933,7 +939,7 @@ struct KozmosTreeDividedRow: View {
             )
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: RoundedRectangle(cornerRadius: rowFill.focusRingRadius, style: .continuous)))
         .disabled(node.isDisabled)
         .padding(.horizontal, bleed)
         // The open row's surface, and the stroke under the row, outside its
@@ -971,7 +977,7 @@ struct KozmosTreeDividedRow: View {
                 // branch is closed, as React's is; open, it points down.
                 KozmosPartMark("chevron-right", size: 16, growsWith: .caption, upTo: 24, mirrored: true)
                     .rotationEffect(.degrees(open ? 90 : 0))
-                    .foregroundColor(KozmosColors.primitivesColorsForeground400)
+                    .foregroundColor(KozmosFieldLook.muted(disabled: drawsDisabled))
             } else {
                 // A leaf keeps the chevron's room, so its icon, or its box,
                 // lines up with its siblings', as React's does; an empty
@@ -988,10 +994,10 @@ struct KozmosTreeDividedRow: View {
             if node.children != nil {
                 // A theme-coloured icon: theme 600 (decision 59).
                 KozmosPartMark(part: "Folder", size: 16, growsWith: .body)
-                    .foregroundColor(KozmosColors.primitivesColorsTheme600)
+                    .foregroundColor(drawsDisabled ? KozmosDisabledLook.ink : KozmosColors.primitivesColorsTheme600)
             } else {
                 KozmosPartMark(part: "File01", size: 16, growsWith: .body)
-                    .foregroundColor(KozmosColors.primitivesColorsForeground400)
+                    .foregroundColor(KozmosFieldLook.muted(disabled: drawsDisabled))
             }
         }
     }
@@ -1001,14 +1007,14 @@ struct KozmosTreeDividedRow: View {
         let name = HStack(spacing: KozmosDimensions.primitivesLayoutSpacing75) {
             Text(node.value)
                 .kozmosFont(.small)
-                .foregroundColor(KozmosInk.default)
+                .foregroundColor(KozmosFieldLook.words(disabled: drawsDisabled))
                 .lineLimit(node.meta != nil && metaPlacement == .inline ? 1 : nil)
             if node.count != nil { KozmosTreeCount(node: node) }
         }
         if let meta = node.meta {
             let words = Text(meta)
                 .kozmosFont(.caption)
-                .foregroundColor(KozmosColors.primitivesColorsForeground400)
+                .foregroundColor(KozmosFieldLook.muted(disabled: drawsDisabled))
             switch metaPlacement {
             case .inline:
                 name
@@ -1176,24 +1182,29 @@ private struct KozmosTreeToggleTrait: ViewModifier {
 /// mixed (decision 211), the same fill with Checkbox's dash.
 struct KozmosTreeCheckBox: View {
     let state: KozmosCheckboxState
+    /// Drawn as a disabled Checkbox is.
+    var disabled = false
 
     private var checked: Bool { state != .unchecked }
+    private var mark: Color {
+        disabled ? KozmosDisabledLook.ink : KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle
+    }
 
     var body: some View {
         ZStack {
             RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusMarker)
-                .strokeBorder(checked ? KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle
-                        : KozmosColors.semanticsBorderInput, lineWidth: 1)
-                .background(checked ? KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle : Color.clear)
+                .strokeBorder(disabled ? KozmosDisabledLook.edge
+                        : checked ? KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle : KozmosColors.semanticsBorderInput, lineWidth: 1)
+                .background(!checked ? KozmosColors.primitivesColorsBackground0 : disabled ? KozmosDisabledLook.fill : KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle)
                 .frame(width: 20, height: 20)
                 .cornerRadius(KozmosDimensions.semanticsRadiusMarker)
             if state == .checked {
                 KozmosPartMark("check", size: 16)
-                    .foregroundColor(KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle)
+                    .foregroundColor(mark)
             } else if state == .indeterminate {
                 // The one mixed dash Checkbox, Switch and ToggleButton draw
                 // (React's Minus at 16, 4/3 thick, round caps).
-                KozmosMixedDash(color: KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle)
+                KozmosMixedDash(color: mark)
             }
         }
         .accessibilityHidden(true)
