@@ -18,11 +18,11 @@ import SwiftUI
 /// larger text size keeps its lines; a smaller one never makes it less than
 /// 80.
 ///
-/// Disabled (`.disabled`), the whole box is drawn at half, as React's
-/// `disabled:opacity-50`, and takes no typing; its label and message stay as
-/// they are. `readOnly` draws the words read only, not disabled, as Input's
-/// are (decision 222): at full strength, selectable, said "Read only", in the
-/// same box. `required` draws FieldWrapper's mark beside the label and is
+/// Disabled (`.disabled`), the box and its words are the disabled greys
+/// (decision 301), and it takes no typing; its edge, its label and its message
+/// stay as they are. `readOnly` draws the words read only, not disabled, as
+/// Input's are (decisions 222 and 310): in full ink, selectable, said "Read
+/// only", in a grey box. `required` draws FieldWrapper's mark beside the label and is
 /// said "Required" (decision 265, GAP-469). `maxLength` takes at most that
 /// many characters, as the browser's `maxlength` (GAP-471). `count` draws a
 /// character count under it, and says when the words are wrong, as React's

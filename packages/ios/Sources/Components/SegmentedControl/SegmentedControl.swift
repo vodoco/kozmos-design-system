@@ -30,8 +30,9 @@ public enum KozmosSegmentedControlSize {
 /// ring are, and the chosen option's words are the danger text role, as
 /// React's are; its label and its message, drawn under the track, are the
 /// danger text role (decision 255). VoiceOver hears the message on each
-/// option, as its hint. Disabled, the track is drawn at half, edge and all,
-/// as React's group is; its label and its message keep the status.
+/// option, as its hint. Disabled, its words are the disabled grey and its
+/// chosen option stands on background/200 (decision 301); its label and its
+/// message keep the status.
 public struct KozmosSegmentedControl: View {
     @Binding private var selection: Int
     private let disabled: Bool

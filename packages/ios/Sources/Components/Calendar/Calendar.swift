@@ -33,7 +33,7 @@ import UIKit
 /// `isDateUnavailable` close days: they can be reached, and read, and not
 /// chosen, and the months stop at the bounds. `today` names the day drawn as
 /// today, by default the device's own. `disabled`: nothing can be chosen or
-/// reached, drawn at half. `readOnly`: the days can be reached and read, and
+/// reached, drawn in the disabled greys. `readOnly`: the days can be reached and read, and
 /// not chosen.
 ///
 /// `locale` (else the environment's) names the months, the weekdays and the

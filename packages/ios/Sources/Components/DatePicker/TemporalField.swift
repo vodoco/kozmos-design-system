@@ -15,9 +15,9 @@ import SwiftUI
 /// from it. When the panel closes, UIKit gives VoiceOver's focus and the
 /// keyboard's back to the field, as React's Popover hands focus back.
 ///
-/// Disabled, the field is background/100 and its words foreground/500, and
-/// it opens nothing. Read only (decision 222), its value is drawn at full
-/// strength, selectable, and said with its name and "Read only"; it opens
+/// Disabled, the field and its words are the disabled greys (decision 301),
+/// and it opens nothing. Read only (decisions 222 and 310), the field is grey
+/// and its value is drawn in full ink, selectable, and said with its name and "Read only"; it opens
 /// nothing either. Neither shows its panel even held open by its caller
 /// (`open`, `defaultOpen`), and a panel open as the field turns disabled or
 /// read only closes, as React's `open = !locked && …`.
@@ -346,7 +346,7 @@ enum KozmosTemporalFormat {
 /// The field's colours by its status, as the other Kozmos fields colour them.
 enum KozmosTemporalFieldColors {
     /// The status's text role, or the default ink at rest (decision 284),
-    /// disabled or not, as React's label: only the field dims.
+    /// disabled or not, as React's label: only the field goes grey.
     static func label(status: KozmosInputStatus, disabled: Bool) -> Color {
         words(status) ?? KozmosInk.default
     }

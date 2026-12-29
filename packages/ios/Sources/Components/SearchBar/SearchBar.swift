@@ -3,8 +3,8 @@ import SwiftUI
 /// The SDK's search row: a magnifier, the query, and a clear once there is
 /// one.
 ///
-/// Disabled (`.disabled`), the query takes no typing and is drawn in
-/// foreground 400, and its clear is drawn at half and takes no tap, as
+/// Disabled (`.disabled`), the query takes no typing and is drawn in the
+/// disabled grey, and its clear is drawn at half and takes no tap, as
 /// React's disabled clear. `readOnly` (GAP-449) draws the query read only, as
 /// Input's (decision 222): at full strength, selectable, said "Read only",
 /// with its clear drawn at half and inert, as React's. `clearLabel` names the

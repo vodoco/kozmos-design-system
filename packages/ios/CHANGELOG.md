@@ -33,6 +33,46 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     little less than Kozmos's parts do. `KozmosText` hyphenates and grows as the parts do.
   - A frame of a fixed height round a Kozmos part, and a snapshot of a screen, may need a new number.
 
+- **Changed look: what is disabled is one grey, and never faded (decision 301).** A disabled part was drawn at half
+  strength, or at 0.4 or 0.6, and a button in one at half again, so white words on a blue fill went to 1.7:1 and a field's
+  grey read as white. Every part now takes the web's greys: the disabled fill, `KozmosColors.semanticsDisabledFill`, under
+  words and marks in `semanticsDisabledForeground`, with a pale edge. Nothing disabled is blue.
+
+  | part                                                               | disabled, it was       | is                                                                |
+  | ------------------------------------------------------------------ | ---------------------- | ----------------------------------------------------------------- |
+  | a field, and a text area                                           | grey or at half        | the grey fill, grey words, its own edge and its label at full ink |
+  | `KozmosCheckbox`, `KozmosRadioGroupItem`, `KozmosSwitch`           | a grey fill, on or off | no fill while off, the grey fill while on, a pale edge            |
+  | `KozmosChip`, `KozmosCategoryTile`, `KozmosRouteOptionCard`, a pin | at half                | the grey fill, selected or not                                    |
+  | `KozmosSegmentedControl`                                           | at half                | grey words, the chosen one on a step darker                       |
+  | `KozmosToggleButton`, a toast's action, the page buttons           | at half                | grey fill or pale edge, grey words                                |
+  | a closed level, an unavailable result, a tree's row                | at 0.4, 0.6 and half   | grey words                                                        |
+  | `KozmosCalendar`, `KozmosListbox`                                  | at half                | grey words, the chosen one on the grey fill                       |
+  | `KozmosSlider`                                                     | blue, fainter          | a grey range                                                      |
+
+  A picture in a disabled part has no grey of its own and is still dimmed: a result's logo, a radio card's media and what
+  you draw in a featured pin. What to check in an app that uses Kozmos:
+  - `.disabled(true)` round a Kozmos part draws it as its own `disabled:` does. An `.opacity` of your own on a disabled
+    part now fades the grey: take it off.
+  - SwiftUI's `.plain` button style still draws a disabled label at half. A Kozmos part you put inside a plain button of
+    your own is faded by that button.
+
+- **Changed look: a read-only field is grey, with its words in full ink (decision 310).** It looked as one to type in.
+  Every field with a `readOnly` is filled with background 100 and keeps its own edge, `KozmosTextarea` too; a read-only
+  `KozmosSearchBar` stays white. Its words are still selectable, and VoiceOver still says "Read only".
+- **A star to choose is a target of 44 (decision 311).** `KozmosRating` with a binding stands its 24 stars 44 apart with no
+  gap between two, so five are 220 wide, where they were 136. A read-only rating is as it was.
+- **Chips stand inside their field.** `KozmosChipInput` and `KozmosMultiSelect` drew what was chosen in a row above the
+  field; it now wraps inside it and the words are typed after the last chip, so the field grows with its rows. A screen
+  that kept room above one has it below.
+- **An open list has room round it.** The lists of `KozmosListbox`, `KozmosCombobox`, `KozmosMultiSelect` and
+  `KozmosTimePicker` are 12 inside their edge, where they were 4, with rows of a corner of 4 under the overlay shadow.
+- **`KozmosColorPicker`'s ready colours are circles,** 32 across in targets of 44, the chosen one ringed in the theme's
+  colour, and VoiceOver hears which one is chosen. Its two sliders' names are in full ink.
+- **`KozmosChip`'s words start where the web's do:** 12, 16 or 20 from its ends by size, and 6 after an icon.
+- **`KozmosRouteOptionCard`'s corner is 20,** the container's, where it was 24.
+- **A checkbox, a radio, its card and its tile, and a text area are filled with the page's colour at rest.** They were
+  clear, and took the colour of what they stood on.
+
 - **A direction symbol has no circle behind it (decision 315).** `KozmosRouteSummary`'s estimate and `KozmosDirectionStep`
   drew a tinted circle of 40 behind it; the symbol now stands on the card, 24 in the middle of a box of 32, in the theme's
   colour, 12 before the words.
@@ -99,19 +139,6 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   `.outline` drew blue words in a grey ring, foreground/300; the edge is now the themed secondary ink the words are. The
   parts that hold one follow: FileUpload's button, SaveLocationCard's, the route form's. A disabled one's edge, and an
   emotion's, are as they were.
-- **A disabled part is dimmed once.** The plain button style draws a disabled button's label at half, so a part that is a
-  button and picks its own disabled colours was dimmed twice: the date, time, range and colour fields' grey fill read as
-  white, and a disabled checkbox's box all but went. They, `KozmosSwitch`, `KozmosRadioGroupItem`, `KozmosListbox`'s
-  options, an Input's copy, edit and toggle, `KozmosNavigationItem` and a closed level in `KozmosFloorSelector`'s open
-  column now draw their disabled colours whole; a disabled option's tick takes its label's colour. A disabled
-  `KozmosSegmentedControl`, a disabled selected `KozmosChip` and a disabled `KozmosCalendar` or `KozmosListbox` are drawn
-  whole and then dimmed, as CSS's opacity is: their words and the selected segment had moved half way to the fill under
-  them, white on blue at 1.7:1. Under SwiftUI's own `.disabled(true)`, set from outside, a field, a checkbox, a
-  switch, a radio, a list, a segmented control, a navigation item, a chip and the assistant's input bar look as they do
-  with their own `disabled: true`, the control in a disabled `KozmosSettingsRow` among them, and a result as an
-  unavailable one. Parts with no such argument have a disabled look too: `KozmosToggleButton`, a toast's action and
-  `KozmosPaginationPrevious` and `Next` are drawn at half, and `KozmosFloorSelector` draws every level as a closed one,
-  where VoiceOver hears its switcher's tile dimmed.
 - **A rule is 1 pt of the subtle border, as the web's is.** `KozmosSeparator` drew SwiftUI's `Divider` with
   the colour laid over it, a third of a point thick and in dark all but gone, and so did the rules in
   `KozmosAccordion`, `KozmosTable`, `KozmosPOIResultCard`, `KozmosPOIResultGroup`, the place's summary,

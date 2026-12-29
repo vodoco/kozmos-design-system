@@ -299,7 +299,7 @@ public struct KozmosChipInput: View {
 
     private var labelColor: Color {
         // The status's, or at rest the words' or the muted colour,
-        // disabled or not, as React's FieldWrapper: only the field dims.
+        // disabled or not, as React's FieldWrapper: only the field goes grey.
         switch effectiveStatus {
         case .error: return KozmosColors.semanticsEmotionDangerText
         case .warning: return KozmosColors.semanticsEmotionAlertText
@@ -310,7 +310,7 @@ public struct KozmosChipInput: View {
 
     private var supportingTextColor: Color {
         // The status's, or at rest the words' or the muted colour,
-        // disabled or not, as React's FieldWrapper: only the field dims.
+        // disabled or not, as React's FieldWrapper: only the field goes grey.
         switch effectiveStatus {
         case .error: return KozmosColors.semanticsEmotionDangerText
         case .warning: return KozmosColors.semanticsEmotionAlertText

@@ -135,7 +135,8 @@ public struct KozmosTreeNode: Identifiable, Hashable {
     /// heading, and its `children` drawn under it at the section's own depth.
     /// Always open; never selected, focused or expanded.
     public let isSection: Bool
-    /// The row is drawn at half strength and cannot be picked; ranges skip it.
+    /// The row is drawn in the disabled grey and cannot be picked; ranges skip
+    /// it.
     public let isDisabled: Bool
 
     public init(

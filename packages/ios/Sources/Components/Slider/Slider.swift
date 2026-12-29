@@ -8,8 +8,8 @@ import SwiftUI
 /// numbers with no decimal point, as React shows a number. The readout is
 /// hidden from VoiceOver, which hears the slider's own value: with a
 /// `formatValue`, that formatted text in place of the number, so the two say
-/// the same once. Disabled, the readout is dimmed with the slider, and its
-/// label, its message and its ring keep the status, as React's do; the
+/// the same once. Disabled, the range and the readout are grey (decision
+/// 301), and its label, its message and its ring keep the status, as React's do; the
 /// track and the thumb are the system's disabled slider.
 ///
 /// `label` is drawn over it and names it to VoiceOver, as React's names its
