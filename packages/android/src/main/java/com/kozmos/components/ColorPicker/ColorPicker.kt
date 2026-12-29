@@ -1,7 +1,6 @@
 package com.kozmos.components.colorpicker
 
 import androidx.compose.ui.text.font.FontWeight
-import com.kozmos.components.KozmosInertAlpha
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.absoluteOffset
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -57,10 +55,11 @@ import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.fieldwrapper.KozmosFieldLabel
 import com.kozmos.components.fieldwrapper.KozmosFieldState
 import com.kozmos.components.fieldwrapper.kozmosFieldState
-import com.kozmos.components.input.fieldEdge
 import com.kozmos.components.input.fieldWords
 import com.kozmos.components.slider.KozmosSlider
+import com.kozmos.components.surface.KozmosFieldLook
 import com.kozmos.components.surface.KozmosInk
+import com.kozmos.components.surface.kozmosFieldLook
 import com.kozmos.components.surface.kozmosShadow
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosShadowRole
@@ -104,12 +103,7 @@ fun KozmosColorPicker(
     val color = colorFromHex(normalizedValue)
     val hsl = rgbToHsl(hexToRgb(normalizedValue))
     val fieldShape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
-    val borderColor = status.fieldEdge ?: KozmosThemeTokens.semanticsBorderInput
-    val fieldBackground = if (!enabled || readOnly) {
-        KozmosThemeTokens.primitivesColorsBackground100
-    } else {
-        KozmosThemeTokens.primitivesColorsBackground0
-    }
+    val look = kozmosFieldLook(enabled, readOnly, status)
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -130,8 +124,8 @@ fun KozmosColorPicker(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(44.dp)
-                .background(fieldBackground, fieldShape)
-                .border(1.dp, borderColor, fieldShape)
+                .background(look.fill, fieldShape)
+                .border(1.dp, look.edge, fieldShape)
                 .clickable(enabled = enabled && !readOnly) { setExpanded(!isExpanded) }
                 // Required, said on the field (GAP-469).
                 .semantics {
@@ -147,20 +141,19 @@ fun KozmosColorPicker(
                 .padding(start = fieldSwatchInset, end = KozmosDimensions.primitivesLayoutSpacing150),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Disabled, the swatch at half and the value and the arrow in the
-            // disabled words' grey, as Input's: only the fill had changed.
-            FieldSwatch(color, Modifier.alpha(if (enabled) 1f else KozmosInertAlpha))
+            // The colour is the value: it stays itself where the field is grey.
+            FieldSwatch(color)
             Spacer(modifier = Modifier.width(fieldValueInset - fieldSwatchInset - KozmosDimensions.primitivesLayoutSizing300))
             Text(
                 text = normalizedValue,
                 style = MaterialTheme.typography.bodyMedium,
-                color = if (enabled) KozmosInk.Default else KozmosThemeTokens.primitivesColorsForeground500
+                color = look.words
             )
             Spacer(modifier = Modifier.weight(1f))
             androidx.compose.material3.Icon(
                 imageVector = KozmosPointrIcons.ChevronDown,
                 contentDescription = if (isExpanded) "Close color picker" else "Open color picker",
-                tint = if (enabled) KozmosThemeTokens.primitivesColorsForeground400 else KozmosThemeTokens.primitivesColorsForeground500,
+                tint = look.hint,
                 modifier = Modifier
                     .padding(start = KozmosDimensions.primitivesLayoutSpacing200)
                     .size(16.dp)
@@ -205,10 +198,11 @@ fun KozmosColorPicker(
                     value = normalizedValue,
                     alpha = alpha,
                     hsl = hsl,
-                    enabled = enabled && !readOnly
+                    enabled = enabled && !readOnly,
+                    look = look
                 )
 
-                PaletteSelector(label = paletteLabel)
+                PaletteSelector(label = paletteLabel, look = look)
                 PresetGrid(
                     presets = presets,
                     selectedValue = normalizedValue,
@@ -238,10 +232,10 @@ private val fieldValueInset = 48.dp
  * a centre, filled with the colour to its one ring.
  */
 @Composable
-private fun FieldSwatch(color: Color, modifier: Modifier = Modifier) {
+private fun FieldSwatch(color: Color) {
     val corner = KozmosDimensions.semanticsRadiusControl - fieldSwatchInset
     Box(
-        modifier = modifier
+        modifier = Modifier
             .size(KozmosDimensions.primitivesLayoutSizing300)
             .background(KozmosThemeTokens.semanticsBorderInput, RoundedCornerShape(corner))
             .padding(1.dp)
@@ -251,7 +245,9 @@ private fun FieldSwatch(color: Color, modifier: Modifier = Modifier) {
 
 @Composable
 private fun ColorArea(color: Color, hsl: HslColor) {
-    val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
+    // The panel's corner less the 12 and the line it stands in from the edge,
+    // so the two curves share a centre, as the web's.
+    val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl - KozmosDimensions.primitivesLayoutSpacing150 - 1.dp)
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
@@ -292,7 +288,7 @@ private fun LabeledKozmosSlider(
         Text(
             text = label,
             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-            color = KozmosThemeTokens.primitivesColorsForeground400
+            color = KozmosInk.Default
         )
         KozmosSlider(
             value = value.coerceIn(range.start, range.endInclusive),
@@ -311,7 +307,8 @@ private fun FormatControls(
     value: String,
     alpha: Float,
     hsl: HslColor,
-    enabled: Boolean
+    enabled: Boolean,
+    look: KozmosFieldLook
 ) {
     FormatRowLayout(
         spacing = KozmosDimensions.primitivesLayoutSpacing75,
@@ -326,6 +323,7 @@ private fun FormatControls(
         }
         CompactValueBox(
             text = formatLabel,
+            look = look,
             // Named "Color format", the format its value, as React's select
             // is (`aria-label="Color format"`); TalkBack heard only "HSL".
             // Disabled with the picker, as React's select is
@@ -356,15 +354,16 @@ private fun FormatControls(
         channels.forEach { channel ->
             CompactValueBox(
                 text = channel,
+                look = look,
                 modifier = if (format == KozmosColorPickerFormat.Hex) Modifier.layoutId(FormatRowFill) else Modifier.widthIn(min = 44.dp)
             )
         }
 
-        CompactValueBox(text = alpha.coerceIn(0f, 100f).toInt().toString())
+        CompactValueBox(text = alpha.coerceIn(0f, 100f).toInt().toString(), look = look)
         Text(
             text = "%",
             style = kozmosTextStyle(14.sp),
-            color = KozmosThemeTokens.primitivesColorsForeground400,
+            color = look.hint,
             modifier = Modifier.layoutId(FormatRowUnit)
         )
     }
@@ -510,16 +509,16 @@ private fun MeasureScope.formatRowColumns(
 }
 
 @Composable
-private fun CompactValueBox(text: String, modifier: Modifier = Modifier) {
+private fun CompactValueBox(text: String, look: KozmosFieldLook, modifier: Modifier = Modifier) {
     Text(
         text = text,
         style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
-        color = KozmosInk.Default,
+        color = look.words,
         // At least 36dp, and taller with its text: a fixed 36 cut the text
         // top and bottom from font scale 1.3.
         modifier = modifier
             .heightIn(min = 36.dp)
-            .background(KozmosThemeTokens.primitivesColorsBackground0, RoundedCornerShape(KozmosDimensions.semanticsRadiusControl))
+            .background(look.fill, RoundedCornerShape(KozmosDimensions.semanticsRadiusControl))
             .border(1.dp, KozmosThemeTokens.semanticsBorderInput, RoundedCornerShape(KozmosDimensions.semanticsRadiusControl))
             .padding(horizontal = KozmosDimensions.primitivesLayoutSpacing100, vertical = KozmosDimensions.primitivesLayoutSpacing75)
     )
@@ -536,12 +535,12 @@ private fun CompactValueBox(text: String, modifier: Modifier = Modifier) {
  * between them, as SwiftUI's Spacer(minLength: 8) keeps.
  */
 @Composable
-private fun PaletteSelector(label: String) {
+private fun PaletteSelector(label: String, look: KozmosFieldLook) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 40.dp)
-            .background(KozmosThemeTokens.primitivesColorsBackground0, RoundedCornerShape(KozmosDimensions.semanticsRadiusControl))
+            .background(look.fill, RoundedCornerShape(KozmosDimensions.semanticsRadiusControl))
             .border(1.dp, KozmosThemeTokens.semanticsBorderInput, RoundedCornerShape(KozmosDimensions.semanticsRadiusControl))
             .padding(horizontal = KozmosDimensions.primitivesLayoutSpacing150, vertical = KozmosDimensions.primitivesLayoutSpacing100),
         verticalAlignment = Alignment.CenterVertically,
@@ -553,7 +552,7 @@ private fun PaletteSelector(label: String) {
             Text(
                 text = label,
                 style = MaterialTheme.typography.bodyMedium,
-                color = KozmosInk.Default,
+                color = look.words,
                 maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
             )
@@ -561,12 +560,17 @@ private fun PaletteSelector(label: String) {
         androidx.compose.material3.Icon(
             imageVector = KozmosPointrIcons.ChevronDown,
             contentDescription = null,
-            tint = KozmosThemeTokens.primitivesColorsForeground500,
+            tint = look.mark,
             modifier = Modifier.size(16.dp)
         )
     }
 }
 
+/**
+ * The presets: circles of 32, each in a target of 44, as the web's stand 44
+ * apart, as many to a row as fit. The chosen one has a ring of 2 in the theme,
+ * 2 off the colour.
+ */
 @Composable
 private fun PresetGrid(
     presets: List<String>,
@@ -574,36 +578,40 @@ private fun PresetGrid(
     enabled: Boolean,
     onValueChange: (String) -> Unit
 ) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)
-    ) {
-        presets.map(::normalizeHexColor).chunked(8).forEach { row ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)
-            ) {
-                row.forEach { preset ->
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .aspectRatio(1f)
-                            .background(colorFromHex(preset), RoundedCornerShape(KozmosDimensions.semanticsRadiusMarker))
-                            .border(
-                                if (preset == selectedValue) 2.dp else 1.dp,
-                                KozmosThemeTokens.semanticsBorderInput,
-                                RoundedCornerShape(KozmosDimensions.semanticsRadiusMarker)
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val columns = (maxWidth / PresetTarget).toInt().coerceAtLeast(1)
+        Column(modifier = Modifier.fillMaxWidth()) {
+            presets.map(::normalizeHexColor).chunked(columns).forEach { row ->
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    row.forEach { preset ->
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(PresetTarget)
+                                .clickable(enabled = enabled) { onValueChange(preset) },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (preset == selectedValue) {
+                                Box(Modifier.size(PresetTarget - 4.dp).border(2.dp, KozmosThemeTokens.primitivesColorsTheme600, CircleShape))
+                            }
+                            Box(
+                                Modifier
+                                    .size(KozmosDimensions.primitivesLayoutSpacing400)
+                                    .background(colorFromHex(preset), CircleShape)
+                                    .border(1.dp, KozmosThemeTokens.semanticsBorderInput, CircleShape)
                             )
-                            .clickable(enabled = enabled) { onValueChange(preset) }
-                    )
-                }
-                repeat(8 - row.size) {
-                    Spacer(modifier = Modifier.weight(1f).aspectRatio(1f))
+                        }
+                    }
+                    repeat(columns - row.size) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
                 }
             }
         }
     }
 }
+
+private val PresetTarget = 44.dp
 
 val kozmosColorPickerDefaultPresets = listOf(
     "#135BEC", "#8FB4FF", "#7C3AED", "#0F766E",

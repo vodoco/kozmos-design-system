@@ -1,6 +1,7 @@
 package com.kozmos.components
 
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextOverflow
 import com.kozmos.components.fieldwrapper.kozmosFieldLabelStyle
 import com.kozmos.components.fieldwrapper.kozmosFieldMessageColor
 import androidx.compose.foundation.background
@@ -42,9 +43,9 @@ import com.kozmos.components.fieldwrapper.kozmosUnsaidWhen
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.input.KozmosInputStatus
-import com.kozmos.components.input.fieldEdge
 import com.kozmos.components.input.fieldWords
 import com.kozmos.components.surface.KozmosInk
+import com.kozmos.components.surface.kozmosFieldLook
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 
@@ -101,25 +102,21 @@ internal fun KozmosPickerField(
     marked: Boolean = required,
     // A range's two fields' labels are medium, under its own semibold one.
     labelStyle: TextStyle = kozmosFieldLabelStyle,
+    // Drawn while there is no value, in the hint's colour, as every empty field's.
+    hint: String? = null,
+    // Told when [value] does not fit on its line.
+    onOverflow: () -> Unit = {},
     panel: @Composable () -> Unit = {}
 ) {
     val statusColor = status.fieldWords
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
-    val statusEdge = status.fieldEdge
+    val look = kozmosFieldLook(enabled, readOnly, status)
     val edge = when {
-        statusEdge != null -> statusEdge
-        (focused || open) && enabled && !readOnly -> KozmosThemeTokens.primitivesColorsTheme600
-        else -> KozmosThemeTokens.semanticsBorderInput
+        status == KozmosInputStatus.Default && (focused || open) && enabled && !readOnly -> KozmosThemeTokens.primitivesColorsTheme600
+        else -> look.edge
     }
-    val fill = if (!enabled || readOnly) {
-        KozmosThemeTokens.primitivesColorsBackground100
-    } else {
-        KozmosThemeTokens.primitivesColorsBackground0
-    }
-    val words = if (enabled) KozmosInk.Default else KozmosThemeTokens.primitivesColorsForeground500
-    val mark = if (enabled) KozmosThemeTokens.primitivesColorsForeground400 else KozmosThemeTokens.primitivesColorsForeground500
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -143,7 +140,7 @@ internal fun KozmosPickerField(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(44.dp)
-                    .background(fill, shape)
+                    .background(look.fill, shape)
                     .border(1.dp, edge, shape)
                     // Read-only, it shows its value and opens nothing, and is not
                     // a disabled button; disabled, it is.
@@ -175,13 +172,13 @@ internal fun KozmosPickerField(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)
             ) {
-                Icon(imageVector = icon, contentDescription = null, tint = mark, modifier = Modifier.size(16.dp))
+                Icon(imageVector = icon, contentDescription = null, tint = look.mark, modifier = Modifier.size(16.dp))
                 if (mixed) {
                     Text(
                         text = mixedLabel,
                         style = MaterialTheme.typography.bodyMedium,
                         // The placeholder's colour, as a mixed Select's words.
-                        color = mark,
+                        color = look.hint,
                         maxLines = 1,
                         modifier = Modifier.weight(1f).kozmosUnsaidWhen(true)
                     )
@@ -189,8 +186,19 @@ internal fun KozmosPickerField(
                     Text(
                         text = value,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = words,
+                        color = look.words,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        onTextLayout = { if (it.hasVisualOverflow) onOverflow() },
+                        modifier = Modifier.weight(1f)
+                    )
+                } else if (!hint.isNullOrBlank()) {
+                    Text(
+                        text = hint,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = look.hint,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
                 } else {
@@ -201,7 +209,7 @@ internal fun KozmosPickerField(
                     // Up while the panel is open, as React's.
                     Icon(
                         if (open) KozmosPointrIcons.ChevronUp else KozmosPointrIcons.ChevronDown,
-                        contentDescription = null, tint = mark, modifier = Modifier.size(16.dp)
+                        contentDescription = null, tint = look.mark, modifier = Modifier.size(16.dp)
                     )
                 }
             }

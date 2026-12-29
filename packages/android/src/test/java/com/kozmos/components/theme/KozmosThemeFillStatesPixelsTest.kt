@@ -204,26 +204,19 @@ class KozmosThemeFillStatesPixelsTest {
     )
 
     /**
-     * The fill at half over the grey, and its white mark at half over the
-     * grey too: the whole control at 50%, as React's opacity draws it, so
-     * the mark is not a half-white over a half-blue.
+     * None of the fill, whole or at half, and none of its white mark at half:
+     * what is disabled is grey, not faded (decision 301).
+     * `KozmosControlTableTest` reads which grey.
      */
     @Test
-    fun aDisabledCheckboxOrSwitchFillIsTheFillAtHalf() {
-        val fillAtHalf = half(themeFill, grey)
-        val markAtHalf = half(0xFFFFFFFF.toInt(), grey)
+    fun aDisabledCheckboxOrSwitchHasNoneOfTheFill() {
+        val gone = listOf(themeFill, half(themeFill, grey), half(0xFFFFFFFF.toInt(), grey))
         val wrong = mutableListOf<String>()
-        for (dark in listOf(false, true)) {
-            for ((name, part) in inert) {
-                val drawn = draw(dark, part)
-                val fill = drawn.count(fillAtHalf, 3)
-                val mark = drawn.count(markAtHalf, 3)
-                println(
-                    "Decision 59 Android, ${mode(dark)}: $name: $fill pixels of ${DrawnPixels.hex(fillAtHalf)}, " +
-                        "$mark of ${DrawnPixels.hex(markAtHalf)}"
-                )
-                if (fill < 100) wrong += "${mode(dark)}: $name draws only $fill pixels of the fill at half, ${DrawnPixels.hex(fillAtHalf)}"
-                if (mark < 3) wrong += "${mode(dark)}: $name draws no white mark at half, ${DrawnPixels.hex(markAtHalf)} ($mark pixels)"
+        for (dark in listOf(false, true)) for ((name, part) in inert) {
+            val drawn = draw(dark, part)
+            for (colour in gone) {
+                val found = drawn.count(colour, 3)
+                if (found > 2) wrong += "${mode(dark)}: $name draws $found pixels of ${DrawnPixels.hex(colour)}"
             }
         }
         assertTrue(wrong.joinToString("\n"), wrong.isEmpty())

@@ -1,5 +1,9 @@
 package com.kozmos.components.numberinput
 
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import com.kozmos.components.fieldwrapper.kozmosFieldLabelColor
 import com.kozmos.components.fieldwrapper.kozmosFieldMessageColor
 import com.kozmos.components.fieldwrapper.kozmosFieldState
@@ -31,7 +35,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -48,9 +51,9 @@ import com.kozmos.components.fieldwrapper.KozmosMixedReset
 import com.kozmos.components.fieldwrapper.KozmosMixedValue
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.input.KozmosInputStatus
-import com.kozmos.components.input.fieldEdge
 import com.kozmos.components.input.fieldWords
-import com.kozmos.components.surface.KozmosInk
+import com.kozmos.components.surface.KozmosDisabled
+import com.kozmos.components.surface.kozmosFieldLook
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 
@@ -99,21 +102,7 @@ fun KozmosNumberInput(
     val supportingText = errorMessage ?: helperText
     val fieldShape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
     val statusColor = effectiveStatus.fieldWords
-    val borderColor = effectiveStatus.fieldEdge ?: KozmosThemeTokens.semanticsBorderInput
-    val fieldBackground = if (!enabled || readOnly) {
-        KozmosThemeTokens.primitivesColorsBackground100
-    } else {
-        KozmosThemeTokens.primitivesColorsBackground0
-    }
-    val textColor = if (!enabled) {
-        KozmosThemeTokens.primitivesColorsForeground500
-    } else {
-        KozmosInk.Default
-    }
-    val placeholderColor = when {
-        !enabled -> KozmosThemeTokens.primitivesColorsForeground500
-        else -> KozmosThemeTokens.primitivesColorsForeground400
-    }
+    val look = kozmosFieldLook(enabled, readOnly, effectiveStatus)
     // The message keeps the status, or foreground/400 at rest, disabled or
     // not, as React's FieldWrapper draws it: only the field dims.
     val helperColor = kozmosFieldMessageColor(effectiveStatus)
@@ -178,20 +167,21 @@ fun KozmosNumberInput(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(44.dp)
-                .background(fieldBackground, fieldShape)
-                .border(1.dp, borderColor, fieldShape),
+                .background(look.fill, fieldShape)
+                .then(if (showSteppers) Modifier.stepperLines(look.edge) else Modifier)
+                .border(1.dp, look.edge, fieldShape),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (showSteppers) {
                 IconButton(
                     onClick = { onValueChange(clampValue((shownValue ?: 0.0) - step)) },
                     enabled = stepperEnabled,
-                    modifier = Modifier.size(44.dp),
+                    modifier = Modifier.size(StepperWidth),
                     // As at rest in every status, an action, not words
                     // (decision 255).
                     colors = IconButtonDefaults.iconButtonColors(
-                        contentColor = textColor,
-                        disabledContentColor = KozmosThemeTokens.primitivesColorsForeground500
+                        contentColor = look.words,
+                        disabledContentColor = KozmosDisabled.Ink
                     )
                 ) {
                     Icon(
@@ -209,7 +199,7 @@ fun KozmosNumberInput(
                 readOnly = readOnly,
                 singleLine = true,
                 textStyle = MaterialTheme.typography.bodyMedium.copy(
-                    color = textColor,
+                    color = look.words,
                     textAlign = if (showSteppers) TextAlign.Center else TextAlign.Start
                 ),
                 cursorBrush = SolidColor(KozmosThemeTokens.primitivesColorsTheme600),
@@ -257,7 +247,7 @@ fun KozmosNumberInput(
                                 Text(
                                     text = if (mixed) mixedLabel else placeholder,
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = placeholderColor,
+                                    color = look.hint,
                                     // Mixed, the field says it as its state.
                                     modifier = Modifier.kozmosUnsaidWhen(mixed)
                                 )
@@ -268,7 +258,7 @@ fun KozmosNumberInput(
                             Text(
                                 text = unit,
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = placeholderColor,
+                                color = look.hint,
                                 maxLines = 1,
                                 modifier = Modifier
                                     .padding(start = KozmosDimensions.primitivesLayoutSpacing50)
@@ -284,12 +274,12 @@ fun KozmosNumberInput(
                 IconButton(
                     onClick = { onValueChange(clampValue((shownValue ?: 0.0) + step)) },
                     enabled = stepperEnabled,
-                    modifier = Modifier.size(44.dp),
+                    modifier = Modifier.size(StepperWidth),
                     // As at rest in every status, an action, not words
                     // (decision 255).
                     colors = IconButtonDefaults.iconButtonColors(
-                        contentColor = textColor,
-                        disabledContentColor = KozmosThemeTokens.primitivesColorsForeground500
+                        contentColor = look.words,
+                        disabledContentColor = KozmosDisabled.Ink
                     )
                 ) {
                     Icon(
@@ -317,6 +307,18 @@ fun KozmosNumberInput(
         }
     }
 }
+
+/**
+ * The line between each stepper and the number, in the field's edge, as the
+ * web's three boxes side by side draw it: 1 thick, past the stepper's 44.
+ */
+private fun Modifier.stepperLines(colour: Color): Modifier = drawBehind {
+    val line = 1.dp.toPx()
+    val step = StepperWidth.toPx()
+    for (x in listOf(step - line, size.width - step)) drawRect(colour, Offset(x, 0f), Size(line, size.height))
+}
+
+private val StepperWidth = 44.dp
 
 private fun formatNumberInputValue(value: Double?): String {
     if (value == null) return ""

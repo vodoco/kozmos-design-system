@@ -1,5 +1,6 @@
 package com.kozmos.components.otpinput
 
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.kozmos.components.fieldwrapper.kozmosFieldLabelColor
@@ -40,7 +41,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setText
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
@@ -50,7 +50,7 @@ import androidx.compose.ui.unit.dp
 import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.input.fieldEdge
 import com.kozmos.components.input.fieldWords
-import com.kozmos.components.surface.KozmosInk
+import com.kozmos.components.surface.kozmosFieldLook
 import com.kozmos.providers.KozmosAnalyticsEvent
 import com.kozmos.providers.LocalKozmosAnalytics
 import com.kozmos.tokens.KozmosDimensions
@@ -67,7 +67,7 @@ import com.kozmos.tokens.kozmosTextStyle
  * so does more than one character a keyboard inserts at once (its clipboard
  * chip, an SMS code), as SwiftUI's field takes it.
  * Read-only, the field can be focused and read, and takes no edit; disabled,
- * it is dimmed. TalkBack hears one field: named by [label], or [fieldLabel]
+ * its cells are grey. TalkBack hears one field: named by [label], or [fieldLabel]
  * without one, with the code as its text and [digitCountLabel] as its state.
  *
  * @param digitCountLabel The words TalkBack reads as the field's state for its
@@ -125,18 +125,9 @@ fun KozmosOTPInput(
     val paste = remember { KozmosOtpPaste() }
     val watchedClipboard = remember(clipboard) { paste.watching(clipboard) }
     val statusColor = effectiveStatus.fieldWords
-    val inactiveBorderColor = effectiveStatus.fieldEdge ?: KozmosThemeTokens.semanticsBorderInput
-    val fieldBackground = if (!enabled || readOnly) {
-        KozmosThemeTokens.primitivesColorsBackground100
-    } else {
-        KozmosThemeTokens.primitivesColorsBackground0
-    }
-    // The digits: plain, as at rest, in every status (decision 255); the
+    val look = kozmosFieldLook(enabled, readOnly, effectiveStatus)
+    // The digits are plain, as at rest, in every status (decision 255); the
     // label, the message and the cells' edges carry the status.
-    val textColor = when {
-        !enabled -> KozmosThemeTokens.primitivesColorsForeground500
-        else -> KozmosInk.Default
-    }
     // The message keeps the status, or foreground/400 at rest, disabled or
     // not, as React's FieldWrapper draws it: only the field dims.
     val helperColor = kozmosFieldMessageColor(effectiveStatus)
@@ -268,14 +259,13 @@ fun KozmosOTPInput(
                                 val borderColor = if (isActive) {
                                     effectiveStatus.fieldEdge ?: KozmosThemeTokens.primitivesColorsTheme600
                                 } else {
-                                    inactiveBorderColor
+                                    look.edge
                                 }
 
                                 Box(
                                     modifier = Modifier
-                                        .width(44.dp)
-                                        .height(50.dp)
-                                        .background(fieldBackground, RoundedCornerShape(KozmosDimensions.semanticsRadiusControl))
+                                        .size(CellSize)
+                                        .background(look.fill, RoundedCornerShape(KozmosDimensions.semanticsRadiusControl))
                                         .border(
                                             width = if (isActive) 2.dp else 1.dp,
                                             color = borderColor,
@@ -288,7 +278,7 @@ fun KozmosOTPInput(
                                             text = char.toString(),
                                             style = kozmosTextStyle(18.sp, weight = FontWeight.Normal),
                                             textAlign = TextAlign.Center,
-                                            color = textColor
+                                            color = look.words
                                         )
                                     }
                                 }
@@ -298,7 +288,7 @@ fun KozmosOTPInput(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(50.dp)
+                                .height(CellSize)
                                 .alpha(0f)
                         ) {
                             innerTextField()
@@ -317,6 +307,9 @@ fun KozmosOTPInput(
         }
     }
 }
+
+/** A cell: a field's height, and as wide. */
+private val CellSize = 44.dp
 
 /**
  * The code an OTP edit is measured against. [code] is what the field last

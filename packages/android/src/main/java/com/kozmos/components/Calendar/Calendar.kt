@@ -84,6 +84,7 @@ import androidx.compose.ui.unit.sp
 import com.kozmos.components.daterangepicker.KozmosDateRangeValue
 import com.kozmos.components.icon.KozmosPartMarks
 import com.kozmos.components.kozmosFocusRing
+import com.kozmos.components.surface.KozmosDisabled
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
 import com.kozmos.tokens.KozmosDimensions
@@ -106,7 +107,7 @@ import kotlinx.coroutines.launch
  * on or after [min], on or before [max], and when [isDateUnavailable] is not
  * true of it; such a day can still be reached and read, and the months stop
  * at the bounds. [readOnly]: the days are reached and read, and nothing is
- * chosen. [disabled]: nothing can be chosen or reached, drawn at half.
+ * chosen. [disabled]: nothing can be chosen or reached, and every day is grey (decision 301).
  *
  * [months] shows one month or two, 12 apart, side by side where there is
  * room and stacked where there is not, as React's wrap; where even one is
@@ -286,20 +287,25 @@ internal data class CalendarMetrics(
  * rest; under the pointer or the finger the hover fill, unless it is closed,
  * chosen or in the range; the range's days theme/100; a chosen day and a
  * range's ends theme/500 under the themed button's words (decision 59). A
- * closed day is foreground/400, the closed rule after the chosen one.
+ * closed day is foreground/400, the closed rule after the chosen one. In a
+ * disabled calendar every day is in the disabled ink (decision 301), a chosen
+ * one on the disabled fill and a range's days a step paler; today's own fill
+ * is that same grey, so there it is a day as any other.
  */
-internal enum class CalendarDayFill { None, Today, Hover, Band, Chosen }
-internal enum class CalendarDayInk { Text, Muted, OnChosen }
+internal enum class CalendarDayFill { None, Today, Hover, Band, Chosen, OffBand, OffChosen }
+internal enum class CalendarDayInk { Text, Muted, OnChosen, Off }
 
 internal fun calendarDayFill(selected: Boolean, inRange: Boolean, today: Boolean, hovered: Boolean, closed: Boolean, disabled: Boolean) = when {
+    disabled -> if (selected) CalendarDayFill.OffChosen else if (inRange) CalendarDayFill.OffBand else CalendarDayFill.None
     selected -> CalendarDayFill.Chosen
     inRange -> CalendarDayFill.Band
-    hovered && !closed && !disabled -> CalendarDayFill.Hover
+    hovered && !closed -> CalendarDayFill.Hover
     today -> CalendarDayFill.Today
     else -> CalendarDayFill.None
 }
 
-internal fun calendarDayInk(selected: Boolean, closed: Boolean) = when {
+internal fun calendarDayInk(selected: Boolean, closed: Boolean, disabled: Boolean = false) = when {
+    disabled -> CalendarDayInk.Off
     closed -> CalendarDayInk.Muted
     selected -> CalendarDayInk.OnChosen
     else -> CalendarDayInk.Text
@@ -312,6 +318,8 @@ private fun CalendarDayFill.color(): Color = when (this) {
     CalendarDayFill.Hover -> KozmosThemeTokens.semanticsHoverFill
     CalendarDayFill.Band -> KozmosThemeTokens.primitivesColorsTheme100
     CalendarDayFill.Chosen -> KozmosThemeTokens.primitivesColorsTheme500
+    CalendarDayFill.OffBand -> KozmosThemeTokens.primitivesColorsBackground50
+    CalendarDayFill.OffChosen -> KozmosDisabled.Fill
 }
 
 @Composable
@@ -319,6 +327,7 @@ private fun CalendarDayInk.color(): Color = when (this) {
     CalendarDayInk.Text -> KozmosInk.Default
     CalendarDayInk.Muted -> KozmosThemeTokens.primitivesColorsForeground400
     CalendarDayInk.OnChosen -> KozmosThemeTokens.componentsPrimaryButtonsThemedButtonForegroundContentIdle
+    CalendarDayInk.Off -> KozmosDisabled.Ink
 }
 
 /** The keys the grid takes, as React's. */
@@ -484,7 +493,7 @@ private fun CalendarCore(
     val rem = with(LocalDensity.current) { 16.sp.toDp() }
     val metrics = CalendarMetrics.of(range, rem)
 
-    BoxWithConstraints(modifier.alpha(if (disabled) 0.5f else 1f)) {
+    BoxWithConstraints(modifier) {
         val sideBySide = shownMonths == 2 && maxWidth >= metrics.monthWidth * 2 + CalendarMetrics.monthGap
         val fits = maxWidth >= metrics.monthWidth
         // The days are reached with the keys on their month's grid, the
@@ -582,7 +591,7 @@ private fun CalendarMonth(
                 text = names.title(month),
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Medium,
-                color = KozmosInk.Default,
+                color = if (disabled) KozmosDisabled.Ink else KozmosInk.Default,
                 modifier = Modifier
                     .weight(1f)
                     // A heading, and a new month is said, as React's polite live title.
@@ -671,7 +680,7 @@ private fun CalendarDay(
             Text(
                 text = names.number(cell.day),
                 style = MaterialTheme.typography.bodyMedium,
-                color = KozmosThemeTokens.primitivesColorsForeground400,
+                color = if (disabled) KozmosDisabled.Ink else KozmosThemeTokens.primitivesColorsForeground400,
                 maxLines = 1
             )
         }
@@ -688,7 +697,7 @@ private fun CalendarDay(
         if (keyMoves > 0 && cell.active) inView.bringIntoView()
     }
     val fill = calendarDayFill(cell.ends, cell.inRange, cell.today, hovered || (pressed && !readOnly), cell.closed, disabled)
-    val ink = calendarDayInk(cell.ends, cell.closed)
+    val ink = calendarDayInk(cell.ends, cell.closed, disabled)
     val name = if (cell.today) "${names.full(cell.day)}, ${names.today}" else names.full(cell.day)
     Box(
         Modifier
