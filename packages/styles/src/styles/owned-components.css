@@ -1392,6 +1392,23 @@
     white-space: normal;
     overflow-wrap: anywhere;
   }
+  /* A direction's symbol, in a route's estimate and in a step (decision
+     315): 24 in the middle of a clear 32, straight on the card. The
+     estimate's is the app's own node, so an svg in it is sized here; the
+     class twice, to outweigh a size class of its own. */
+  .kozmos-direction-symbol {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    color: var(--primitives-colors-theme-600);
+  }
+  .kozmos-direction-symbol.kozmos-direction-symbol svg {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
   /* A route option is a card of its own: the background colour, and the
      chosen one the theme's 5% tint on it. The tint was bg-primary/5 over
      nothing, so on a glass sheet the map showed through the chosen option
