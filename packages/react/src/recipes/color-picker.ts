@@ -307,9 +307,11 @@ export function colorPickerValueColumns(format: string) {
     : "repeat(auto-fit, minmax(3.5rem, 1fr))";
 }
 
-/** The presets' columns. */
-export const COLOR_PICKER_PRESET_COLUMNS =
-  "repeat(auto-fit, minmax(2rem, 1fr))";
+/**
+ * The presets' columns: as many swatches as fit, the first on the panel's
+ * start edge and the last on its end (owned CSS spreads them).
+ */
+export const COLOR_PICKER_PRESET_COLUMNS = "repeat(auto-fill, 2rem)";
 
 /** The field and its panel. */
 export const COLOR_PICKER_CLASS =
@@ -365,10 +367,11 @@ export const COLOR_PICKER_TARGET_CLASS =
   "kozmos-color-picker-target flex min-w-0";
 /**
  * The hue and opacity sliders' label, which holds its words, drawn as a
- * field's label is, and its range.
+ * field's label is, and its range, which stands under them as a field under
+ * its label (owned CSS: WebKit gives an <input> no scoped margin).
  */
 export const COLOR_PICKER_RANGE_LABEL_CLASS =
-  "kozmos-color-picker-target block space-y-1 text-sm font-semibold text-foreground";
+  "kozmos-color-picker-target block text-sm font-semibold text-foreground";
 /**
  * The panel's controls, its sliders, the swatch and the field's room are
  * owned CSS: WebKit applies no scoped utility to an <input> (GAP-174).
@@ -381,10 +384,14 @@ export const COLOR_PICKER_VALUE_CLASS = "kozmos-color-picker-value";
 export const COLOR_PICKER_VALUES_CLASS = "grid w-full min-w-0 gap-2";
 export const COLOR_PICKER_PALETTE_CLASS = "w-full";
 export const COLOR_PICKER_PRESETS_CLASS = "kozmos-color-picker-presets";
-/** A preset swatch, ringed while it is the colour chosen. */
+/**
+ * A preset swatch, ringed while it is the colour chosen. A rounded square,
+ * as the field's is (decision 318), its corner the same quarter of its side:
+ * 8 of 32, where the field's is 6 of 24. On the control's 16 it drew a circle.
+ */
 export function colorPickerPresetClass(selected: boolean) {
   return cn(
-    "h-8 w-full min-w-8 rounded-control border border-input ring-offset-background transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed",
+    "h-8 w-8 rounded-[calc(var(--primitives-layout-radius-100)*1px)] border border-input ring-offset-background transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed",
     selected && "ring-2 ring-ring ring-offset-2",
   );
 }
