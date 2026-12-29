@@ -166,7 +166,7 @@ fun DeleteSource(onDelete: () -> Unit, onDismiss: () -> Unit) {
 
 `DialogHeader` takes `media`, an illustration or a photo above the title (decision 195, GAP-214), 16 over it. With `mediaBleed` it reaches the dialog's edges and top corners, past the dialog's 24 of padding, and the dialog's corner rounds it; the header is then the dialog's first child. The dialog's padding and its close stay as they are: the close keeps its corner, over the media, inside the padding or bled, borderless still, on the dialog's surface so it reads over a picture. The media is decorative, hidden from assistive technology, unless `mediaLabel` names it, when it is read as one image. Analytics' "Interested in Analytics?" is one.
 
-SwiftUI takes the media through `.media(label:bleeds:_:)` on `KozmosDialog`, and Compose through `media`, a `KozmosDialogMedia(label, bleed) { … }`; both keep the close in the dialog's top corner, 24 in, on the dialog's surface with no edge, and hide unnamed media from VoiceOver and TalkBack.
+SwiftUI takes the media through `.media(label:bleeds:_:)` on `KozmosDialog`, and Compose through `media`, a `KozmosDialogMedia(label, bleed) { … }`; both keep the close in the dialog's top corner, 8 from the top and the side, on the dialog's surface with no edge, and hide unnamed media from VoiceOver and TalkBack.
 
 <PlatformSnippets
     react={`
