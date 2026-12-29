@@ -35,11 +35,15 @@ import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.iconbutton.KozmosIconButton
 import com.kozmos.components.iconbutton.KozmosIconButtonVariant
 import com.kozmos.components.iconbutton.LocalKozmosIconButtonGlyphSize
+import com.kozmos.components.surface.KozmosCorner
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.KozmosShadowedSurface
 import com.kozmos.contracts.KozmosLiveStatusPresentation
 import com.kozmos.components.surface.KozmosSurfaceDefaults
 import com.kozmos.components.surface.KozmosSurfaceStyle
+import com.kozmos.components.surface.kozmosCornerEnd
+import com.kozmos.components.surface.kozmosCornerTitle
+import com.kozmos.components.surface.kozmosDrawnHeight
 import com.kozmos.components.surface.kozmosMutedForeground
 import com.kozmos.components.button.KozmosButtonEmotion
 import com.kozmos.components.button.KozmosButtonSize
@@ -226,23 +230,27 @@ fun KozmosRouteSummary(
 ) {
     val placed = presentation
         ?: if (LocalKozmosPanelSurface.current == null) KozmosRoutePresentation.Standalone else KozmosRoutePresentation.Hosted
+    // On its own the summary is the card, and End is in its corner, level with
+    // the name (decision 313). Hosted, the corner is the host's.
+    val alone = placed == KozmosRoutePresentation.Standalone
+    val corner = alone && onEndRoute != null
     KozmosRoutePanelSurface(placed, surface, modifier) {
         Column(
             modifier = Modifier
                 .fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing150)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Row(verticalAlignment = if (corner) Alignment.Top else Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 if (!destinationImage.isNullOrEmpty()) {
                     KozmosDestinationImage(destinationImage)
                     Spacer(Modifier.size(KozmosDimensions.primitivesLayoutSpacing150))
                 }
                 val status = destinationStatus?.takeIf { it.text != null }
                 if (locationText.isNullOrEmpty() && status == null) {
-                    RouteSummaryTitle(destination, Modifier.weight(1f))
+                    RouteSummaryTitle(destination, corner, Modifier.weight(1f))
                 } else {
                     Column(Modifier.weight(1f)) {
-                        RouteSummaryTitle(destination)
+                        RouteSummaryTitle(destination, corner)
                         if (status != null) KozmosLiveStatusText(
                             status = status,
                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
@@ -254,9 +262,10 @@ fun KozmosRouteSummary(
                     }
                 }
                 if (onEndRoute != null) {
-                    Spacer(modifier = Modifier.size(KozmosDimensions.primitivesLayoutSpacing150))
+                    Spacer(modifier = Modifier.size(KozmosCorner.Before))
                     KozmosButton(
                         onClick = onEndRoute,
+                        modifier = if (corner) Modifier.kozmosCornerEnd() else Modifier,
                         variant = KozmosButtonVariant.Outline,
                         emotion = KozmosButtonEmotion.Danger,
                         size = KozmosButtonSize.Sm
@@ -287,19 +296,24 @@ fun KozmosRouteSummary(
                 }
             }
             progress?.invoke()
-            if (actions != null) KozmosEqualColumns(KozmosDimensions.primitivesLayoutSpacing100, Modifier.fillMaxWidth(), actions)
+            if (actions != null) KozmosEqualColumns(
+                KozmosDimensions.primitivesLayoutSpacing100,
+                Modifier.fillMaxWidth().then(if (alone) Modifier.kozmosDrawnHeight() else Modifier),
+                actions
+            )
         }
     }
 }
 
 @Composable
-private fun RouteSummaryTitle(destination: String, modifier: Modifier = Modifier) {
+private fun RouteSummaryTitle(destination: String, corner: Boolean, modifier: Modifier = Modifier) {
+    // 20 on React's 25, closer than a title's 28.
+    val style = kozmosTextStyle(20.sp, line = 25.sp, weight = FontWeight.SemiBold)
     Text(
         text = destination,
-        // 20 on React's 25, closer than a title's 28.
-        style = kozmosTextStyle(20.sp, line = 25.sp, weight = FontWeight.SemiBold),
+        style = style,
         color = KozmosInk.Default,
-        modifier = modifier.semantics { heading() }
+        modifier = modifier.then(if (corner) Modifier.kozmosCornerTitle(style) else Modifier).semantics { heading() }
     )
 }
 

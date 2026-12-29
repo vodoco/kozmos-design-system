@@ -20,10 +20,12 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.routesummary.KozmosRoutePresentation
+import com.kozmos.components.surface.KozmosCorner
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.KozmosShadowedSurface
 import com.kozmos.components.surface.KozmosSurfaceStyle
 import com.kozmos.components.surface.LocalKozmosSurfaceStyle
+import com.kozmos.components.surface.kozmosInsideEdge
 import com.kozmos.tokens.KozmosShadowRole
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosDimensions
@@ -33,9 +35,9 @@ import com.kozmos.tokens.KozmosDimensions
     content: @Composable () -> Unit
 ) {
     if (presentation == KozmosRoutePresentation.Hosted) Box(modifier) { content() } else {
-        KozmosShadowedSurface(surface, RoundedCornerShape(KozmosDimensions.semanticsRadiusPanel), KozmosShadowRole.Overlay, modifier, tonalElevation = 6.dp) {
+        KozmosShadowedSurface(surface, RoundedCornerShape(KozmosCorner.Radius), KozmosShadowRole.Overlay, modifier, tonalElevation = 6.dp) {
             CompositionLocalProvider(LocalKozmosSurfaceStyle provides surface) {
-                Box(Modifier.padding(KozmosDimensions.primitivesLayoutSpacing200)) { content() }
+                Box(Modifier.kozmosInsideEdge().padding(KozmosCorner.Pad)) { content() }
             }
         }
     }
