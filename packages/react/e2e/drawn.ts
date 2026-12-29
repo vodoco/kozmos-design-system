@@ -42,6 +42,41 @@ export const apart = (a: Rgb, b: Rgb) =>
   Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]);
 
 /**
+ * How far apart two pictures of an element are where they differ most: the
+ * greatest difference in red, green or blue at any pixel, from 0 to 255. Two
+ * sizes are 255 apart.
+ */
+export async function furthestApart(
+  target: Locator,
+  one: Buffer,
+  other: Buffer,
+): Promise<number> {
+  return target.evaluate(
+    async (_, pictures) => {
+      const [a, b] = await Promise.all(
+        pictures.map(async (png) => {
+          const image = new Image();
+          image.src = `data:image/png;base64,${png}`;
+          await image.decode();
+          const canvas = document.createElement("canvas");
+          canvas.width = image.width;
+          canvas.height = image.height;
+          const context = canvas.getContext("2d")!;
+          context.drawImage(image, 0, 0);
+          return context.getImageData(0, 0, image.width, image.height);
+        }),
+      );
+      if (a.width !== b.width || a.height !== b.height) return 255;
+      return a.data.reduce(
+        (most, value, i) => Math.max(most, Math.abs(value - b.data[i])),
+        0,
+      );
+    },
+    [one.toString("base64"), other.toString("base64")],
+  );
+}
+
+/**
  * The lines an element's words are drawn on, as boxes in the page: one per
  * line, whatever elements the words are in.
  */
