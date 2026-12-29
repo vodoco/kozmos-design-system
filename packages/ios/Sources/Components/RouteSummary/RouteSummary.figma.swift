@@ -28,7 +28,7 @@ struct KozmosRouteSummaryConnect: FigmaConnect {
             onEndRoute: {},
             onStartNavigation: {}
         ) {
-            KozmosIcon("walking")
+            KozmosIcon("walking", size: .lg)
         }
     }
 }

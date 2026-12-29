@@ -73,19 +73,11 @@ public struct KozmosDirectionStep: View {
     }
     
     public var body: some View {
-        HStack(spacing: KozmosDimensions.primitivesLayoutSpacing150) {
-            // The glyph is a theme-coloured icon on a surface, theme 600, and
-            // its quiet tint takes the same base, as React's (decision 59).
-            Circle()
-                .fill(KozmosColors.primitivesColorsTheme600.opacity(0.1))
-                .frame(width: KozmosDimensions.primitivesLayoutSizing500, height: KozmosDimensions.primitivesLayoutSizing500)
-                .overlay(
-                    KozmosDirectionGlyph(type: type, size: 24)
-                        .foregroundColor(KozmosColors.primitivesColorsTheme600)
-                )
-                .accessibilityHidden(true)
-            
-            VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing25) {
+        HStack(spacing: KozmosDirectionBox.gap) {
+            KozmosDirectionGlyph(type: type, size: KozmosDirectionBox.symbol)
+                .kozmosDirectionBox()
+
+            VStack(alignment: .leading, spacing: 0) {
                 KozmosInstructionText(parts: instructionParts)
                     .kozmosFont(.body, weight: .medium)
                 
@@ -98,7 +90,8 @@ public struct KozmosDirectionStep: View {
             }
             Spacer()
         }
-        .padding()
+        // 12 inside the card's 1 edge, as the web's and Figma's.
+        .padding(KozmosCorner.edge + KozmosDimensions.primitivesLayoutSpacing150)
         .background(KozmosColors.primitivesColorsBackground0)
         .cornerRadius(KozmosDimensions.primitivesLayoutSpacing150)
         .overlay(

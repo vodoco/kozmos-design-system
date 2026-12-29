@@ -45,6 +45,11 @@ public struct KozmosRouteSummary<TransportModeIcon: View>: View {
     /// the End icon button and `startNavigationLabel` is Start's label, as
     /// React's props of the same names; both come before the trailing
     /// `transportModeIcon`.
+    ///
+    /// The transport mode's icon is drawn at 24, in the theme's colour, with
+    /// nothing behind it (decision 315): pass `KozmosIcon("bus", size: .lg)`.
+    /// A `KozmosIcon` of another size is drawn at 24 all the same; a view of
+    /// your own is centred at the size it has, so give it 24.
     public init(
         etaText: String,
         distanceText: String,
@@ -235,33 +240,22 @@ public struct KozmosRouteSummary<TransportModeIcon: View>: View {
     /// the middle of its height and as far from the top and the foot as from
     /// the side (decision 314).
     private var endsInRow: Bool { state == .active && onEndRoute != nil }
-    /// The transport mode's circle, and End's square.
-    private static var markSide: CGFloat { 40 }
-    private static var endSide: CGFloat { 48 }
 
-    /// From the card's line to what the row starts with: the words 16; the
-    /// circle as far from the side as from the top, 12.
+    /// From the card's line to what its row starts with, beside End: the words
+    /// 16, and the transport mode's box 12, so its symbol is 16 in.
     private var rowStart: CGFloat {
-        showsTransportModeIcon ? KozmosCorner.gap + (Self.endSide - Self.markSide) / 2 : KozmosCorner.inset
+        showsTransportModeIcon ? KozmosDirectionBox.gap : KozmosCorner.inset
     }
 
     private var summary: some View {
         VStack(spacing: KozmosDimensions.primitivesLayoutSpacing200) {
-            HStack(spacing: KozmosDimensions.primitivesLayoutSpacing150) {
+            HStack(spacing: KozmosDirectionBox.gap) {
                 if showsTransportModeIcon {
-                    transportModeIcon
-                        .frame(width: Self.markSide, height: Self.markSide)
-                        // A theme-coloured icon on its quiet tint: theme 600
-                        // for both, as React's (decision 59).
-                        .foregroundColor(KozmosColors.primitivesColorsTheme600)
-                        .background(KozmosColors.primitivesColorsTheme600.opacity(0.12))
-                        .clipShape(Circle())
-                        // The words beside it carry the meaning.
-                        .accessibilityHidden(true)
+                    transportModeIcon.kozmosDirectionBox()
                 }
 
-                // Beside End the two lines are as tall as it is, 48.
-                VStack(alignment: .leading, spacing: endsInRow ? 0 : KozmosDimensions.primitivesLayoutSpacing25) {
+                // The two lines are as tall as End, 48.
+                VStack(alignment: .leading, spacing: 0) {
                     Text(etaText)
                         .kozmosFont(.title, weight: .bold)
                         .foregroundColor(KozmosInk.default)
@@ -288,7 +282,7 @@ public struct KozmosRouteSummary<TransportModeIcon: View>: View {
             }
         }
         .padding(.leading, endsInRow ? rowStart - KozmosCorner.gap : 0)
-        .padding(endsInRow ? KozmosCorner.edge + KozmosCorner.gap : KozmosDimensions.primitivesLayoutSpacing200)
+        .padding(endsInRow ? KozmosCorner.edge + KozmosCorner.gap : KozmosCorner.padding)
         .kozmosSurface(RoundedRectangle(cornerRadius: KozmosCorner.card, style: .continuous), style: surface)
         .kozmosElevation(KozmosShadows.semanticsElevationOverlay)
     }

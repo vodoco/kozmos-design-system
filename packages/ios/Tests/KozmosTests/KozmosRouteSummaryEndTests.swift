@@ -29,7 +29,7 @@ final class KozmosRouteSummaryEndTests: XCTestCase {
     @MainActor func testEndHasTheSameGapOverItUnderItAndBesideIt() async throws {
         for (name, view, start) in [
             ("words alone", AnyView(KozmosRouteSummary(etaText: "4 min", distanceText: "280 m", onEndRoute: {})), CGFloat(16)),
-            ("with its circle", AnyView(marked()), CGFloat(12 + 40 + 12)),
+            ("with its symbol", AnyView(marked()), CGFloat(12 + 32 + 12)),
         ] {
             for rightToLeft in [false, true] {
                 let drawn = try await KozmosCornerButtonTests.draw(card(view), rightToLeft: rightToLeft)
@@ -52,13 +52,14 @@ final class KozmosRouteSummaryEndTests: XCTestCase {
         }
     }
 
-    /// The circle is as far from the card's side as from its top.
-    @MainActor func testTheCircleIsAsFarFromTheSideAsFromTheTop() async throws {
+    /// Beside End the symbol's 24 starts 16 in, where words alone start, in the
+    /// middle of the card's height (decision 315).
+    @MainActor func testTheSymbolStartsWhereWordsAloneDo() async throws {
         let drawn = try await KozmosCornerButtonTests.draw(card(marked()))
-        let circle = try XCTUnwrap(drawn.pixels.boundingBox(in: drawn.inner.insetBy(dx: 2, dy: 2)) { r, g, b in b > 200 && r < 90 && g < 160 })
-        XCTAssertEqual(circle.width, 40, accuracy: 0.5)
-        XCTAssertEqual(drawn.start(circle), 12, accuracy: 0.5)
-        XCTAssertEqual(circle.minY - drawn.inner.minY, 12, accuracy: 0.5)
+        let symbol = try XCTUnwrap(drawn.pixels.boundingBox(in: drawn.inner.insetBy(dx: 2, dy: 2)) { r, g, b in b > 200 && r < 90 && g < 160 })
+        XCTAssertEqual(symbol.width, 24, accuracy: 0.5)
+        XCTAssertEqual(drawn.start(symbol), 16, accuracy: 0.5)
+        XCTAssertEqual(symbol.midY, drawn.inner.midY, accuracy: 0.5)
     }
 
     /// Larger words make the card taller; End keeps its size and stays in the
@@ -73,11 +74,11 @@ final class KozmosRouteSummaryEndTests: XCTestCase {
     }
 
     /// With no `onEndRoute`, or in a preview, there is no End and the card is
-    /// what it was: 82 tall, its contents 16 in.
-    @MainActor func testWithNoEndTheCardIsUnchanged() async throws {
+    /// as tall as it was, 82.
+    @MainActor func testWithNoEndTheCardKeepsItsHeight() async throws {
         for (name, view) in [
             ("no handler", AnyView(KozmosRouteSummary(etaText: "4 min", distanceText: "280 m"))),
-            ("no handler, with its circle", AnyView(KozmosRouteSummary(etaText: "4 min", distanceText: "280 m") { Color.blue })),
+            ("no handler, with its symbol", AnyView(KozmosRouteSummary(etaText: "4 min", distanceText: "280 m") { Color.blue })),
             ("a preview", AnyView(KozmosRouteSummary(etaText: "4 min", distanceText: "280 m", state: .preview, onEndRoute: {}))),
         ] {
             let drawn = try await KozmosCornerButtonTests.draw(card(view))
@@ -111,7 +112,7 @@ final class KozmosRouteSummaryEndTests: XCTestCase {
         XCTAssertNil(end(without))
         let asked = KozmosRouteSummary(etaText: "4 min", distanceText: "280 m", onEndRoute: {}, transportModeIcon: {})
         let words = try KozmosCornerButtonTests.title(card(asked), "4 min")
-        XCTAssertEqual(words.x, 16 + 1 + 16, accuracy: 0.5, "the row starts where a circle would")
+        XCTAssertEqual(words.x, 16 + 1 + 16, accuracy: 0.5, "the row starts where a symbol would")
     }
 }
 #endif
