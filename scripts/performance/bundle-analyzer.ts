@@ -173,7 +173,10 @@ const MAX_TOTAL_GZIP_KB = 134.34;
 // (#571), and wave B (#577: the disabled pair, the inverse tooltip, DescriptionList, EmptyState's and Chip's
 // tones, Dialog's media and full size, the dividers under a selected row) takes it to 35.81, 0.19 under 36,
 // before wave C's fixes and wave D's Table, SplitButton and Grid. One raise for the release.
-const MAX_CSS_GZIP_KB = 40;
+// 44 KB on 2026-12-29 (decision 317, Olcay's): the text sizes, the corner buttons and the one disabled grey
+// (decisions 300, 301, 310, 311, 313 to 315) took it to 40.20 KB, 0.20 over. A disabled or read-only part now names
+// its fill, edge and words where it was faded as a whole. The room above is for the rest of the visual parity work.
+const MAX_CSS_GZIP_KB = 44;
 const MIN_ESM_MODULES = 50;
 // @kozmos-ds/vue (Vue 3 Phase 0, P0.5), measured as React is: an app's
 // production build of every export at once, its dependencies (vue, reka-ui,

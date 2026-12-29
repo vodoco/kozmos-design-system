@@ -62,13 +62,13 @@ gzipped:
 | Any one public export, with its dependencies | 51 KB     |
 | `Button` alone                               | 2 KB      |
 | Every export at once                         | 134.34 KB |
-| The stylesheet                               | 40 KB     |
+| The stylesheet                               | 44 KB     |
 | `./dashboard`, every export at once          | 11.5 KB   |
 | `dashboard.css`                              | 2.5 KB    |
 
 The whole library's budget went from 64 to 68 KB on 2026-09-28 (decision 53), to 80 KB on 2026-09-30
 to 88 KB on 2026-10-06 (decision 56), to 92 KB on 2026-10-21 (decision 114), for the web's date and time panels, to 94 KB on 2026-10-26 (decision 117), for MAP-64's tour family, to 100 KB on 2026-10-28 (decision 126), for 0.15.0's approved APIs, to 112 KB on 2026-11-09 (decision 175), for 0.16.0's promised items, and to 120 KB on 2026-11-17 (decision 213), for 0.17.0; since 23 Nov it follows decision 229's rule, CI's measurement plus 0.5 KB at each step the log below records; the stylesheet's from 30 to 30.5 KB on 2026-10-02, to 32 KB on 2026-10-16 (decision 97), when Track 2's markers
-and compact density together measured 30.63 KB, with room for the next density groups, to 36 KB on 2026-11-09 (decision 175), for 0.16.0, and to 40 KB on 2026-11-18 (decision 214), for 0.17.0; and the per-export budget from 8 to 8.5 KB on 2026-10-16 (decision
+and compact density together measured 30.63 KB, with room for the next density groups, to 36 KB on 2026-11-09 (decision 175), for 0.16.0, to 40 KB on 2026-11-18 (decision 214), for 0.17.0, and to 44 KB on 2026-12-29 (decision 317), for 0.21.0; and the per-export budget from 8 to 8.5 KB on 2026-10-16 (decision
 90), when compact density's `DensityScope` took `AdaptiveMapShell` to 8.03 KB on CI. Each was Olcay's decision. The `Button` budget is unchanged.
 
 ### Package-Level Budgets
@@ -382,6 +382,7 @@ The published versions are what `npm view @kozmos-ds/react versions` lists: 0.1.
 | 2026-12-22 | `./react-bridge`'s budget went from 6.68 to 6.36 KB (decision 228's rule); with eight parts left on it (#728) it measured 5.86 KB on CI                                                                                                                     |
 | 2026-12-23 | Everything's budget went from 131.94 to 134.34 KB, by decision 229's rule; decisions 291 to 295 (an open result group scrolls inside itself, #729) measured 133.84 KB on CI                                                                                 |
 | 2026-12-23 | `@kozmos-ds/vue`'s main entry budget went from 148.52 to 150.82 KB (decision 229's rule); the same change, through the shared recipes, measured 150.32 KB on CI                                                                                             |
+| 2026-12-29 | The stylesheet's budget went from 40 to 44 KB (decision 317), for 0.21.0; the one disabled grey, the read-only fields and the corner buttons (decisions 301, 310 and 313) measured 40.20 KB on a Mac                                                        |
 
 No render or Core Web Vitals history is recorded.
 
