@@ -67,6 +67,41 @@ final class KozmosListItemCentringTests: XCTestCase {
         XCTAssertGreaterThan(drawn.height, 44)
     }
 
+    /// What stands beside the title makes its line taller, and the mark stayed
+    /// on a line of 20: 2 off beside a tag, 12 off beside a help button.
+    @MainActor func testTheMarkIsLevelWithATitleBesideATagOrAButton() throws {
+        let mark = Self.blue.frame(width: 16, height: 16)
+        for (name, addon, line) in [
+            ("a tag", AnyView(KozmosTag("New")), CGFloat(24)),
+            ("a help button", AnyView(KozmosIconButton(iconName: "help-circle") {}), CGFloat(44)),
+        ] {
+            for description in [nil, "Notices for this venue, its lifts and its closed doors, in the visitor's own language, morning and evening"] {
+                let what = name + (description == nil ? "" : ", over a description")
+                let row = KozmosListItem("HHH", description: description).leading { mark }.titleAddon { addon }
+                let pixels = try DrawnPixels.draw(row.padding(10).frame(width: 340).background(Color.white)
+                    .environment(\.colorScheme, .light), scale: 3)
+                // The title alone: after the mark, before what is beside it.
+                let words = try XCTUnwrap(pixels.boundingBox(in: CGRect(x: 30, y: 10, width: 46, height: line)) { r, g, b, a in
+                    a > 200 && r < 110 && g < 110 && b < 130 }, what)
+                let drawn = try XCTUnwrap(pixels.boundingBox { r, g, b, _ in b > 240 && r < 20 && g < 20 }, what)
+                XCTAssertEqual(drawn.midY, words.midY, accuracy: 1, "the mark beside \(what)")
+                XCTAssertEqual(drawn.midY, 10 + line / 2, accuracy: 1, "on the line beside \(what)")
+            }
+        }
+    }
+
+    /// The first line of a title that wraps, not the middle of what it and its
+    /// tag take.
+    @MainActor func testTheMarkIsOnTheFirstLineOfAWrappedTitleBesideATag() throws {
+        let row = KozmosListItem("Notices for this venue, its lifts and its closed doors")
+            .leading { Self.blue.frame(width: 16, height: 16) }.titleAddon { KozmosTag("New") }
+        let pixels = try DrawnPixels.draw(row.padding(10).frame(width: 260).background(Color.white)
+            .environment(\.colorScheme, .light), scale: 3)
+        let mark = try XCTUnwrap(pixels.boundingBox { r, g, b, _ in b > 240 && r < 20 && g < 20 })
+        XCTAssertGreaterThan(pixels.size.height, 20 + 39, "the title does not wrap")
+        XCTAssertEqual(mark.midY, 10 + 10, accuracy: 1)
+    }
+
     /// The status row a phone draws most: a 20 mark and one line, no control.
     @MainActor func testAOneLineStatusRowIsLevel() throws {
         let pixels = try DrawnPixels.draw(
