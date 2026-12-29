@@ -353,8 +353,7 @@ fun KozmosRouteSummary(
                 }
             }
             progress?.invoke()
-            if (actions != null) KozmosEqualColumns(
-                KozmosDimensions.primitivesLayoutSpacing100,
+            if (actions != null) KozmosEqualColumns(KozmosDimensions.primitivesLayoutSpacing100,
                 Modifier.fillMaxWidth().then(if (alone) Modifier.kozmosDrawnHeight() else Modifier),
                 actions
             )
