@@ -11582,8 +11582,14 @@ assertContains(
 assertContains(
   files.androidCounter,
   source.androidCounter,
-  "if (size == KozmosCounterSize.Sm) 18.dp else 20.dp",
-  "Android Counter 18dp/20dp dimensions",
+  "if (size == KozmosCounterSize.Sm) 18.dp else KozmosCounterDefaultHeight",
+  "Android Counter 18dp height at Sm",
+);
+assertContains(
+  files.androidCounter,
+  source.androidCounter,
+  "val KozmosCounterDefaultHeight: Dp = 20.dp",
+  "Android Counter 20dp default height",
 );
 assertContains(
   files.androidCounter,
@@ -11600,8 +11606,8 @@ assertContains(
 assertContains(
   files.androidCounter,
   source.androidCounter,
-  ".widthIn(min = minWidth)",
-  "Android Counter minimum width",
+  "minWidth = constraints.constrainWidth(tall)",
+  "Android Counter never narrower than it is tall",
 );
 assertContains(
   files.androidCounter,
@@ -11656,8 +11662,8 @@ assertAllVariants(
 assertContains(
   files.androidBadge,
   source.androidBadge,
-  ".height(height)",
-  "Android Badge height by size, Chip's scale (decision 93)",
+  "Modifier.heightIn(min = height)",
+  "Android Badge height by size, Chip's scale (decision 93), and taller with its words",
 );
 assertContains(
   files.androidBadge,
@@ -11668,7 +11674,7 @@ assertContains(
 assertContains(
   files.androidBadge,
   source.androidBadge,
-  "Modifier.width(height)",
+  "Modifier.kozmosCountPill(height)",
   "Android Badge icon square (decision 93)",
 );
 assertContains(
@@ -13207,7 +13213,7 @@ for (const [part, chevrons] of [
         // draw, named by its label (the status-colour audit's item 7).
         "contentDescription = endRouteLabel,",
         "variant = KozmosIconButtonVariant.Destructive",
-        "Text(startNavigationLabel)",
+        "Text(startNavigationLabel,",
       ],
     ],
   ])
