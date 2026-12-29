@@ -9,7 +9,7 @@ public struct KozmosRouteSummary<TransportModeIcon: View>: View {
     private let etaText: String
     private let distanceText: String?
     private let state: KozmosRouteSummaryState
-    /// Nil in the route preview: the navigation layout draws no End.
+    /// Nil draws no End.
     private let onEndRoute: (() -> Void)?
     private let onStartNavigation: (() -> Void)?
     private let transportModeIcon: TransportModeIcon
@@ -38,8 +38,10 @@ public struct KozmosRouteSummary<TransportModeIcon: View>: View {
     private var destinationImage: String? = nil
     @Environment(\.kozmosPanelSurface) private var panelSurface
 
-    /// The estimate layout: the time over the distance, End as an icon while
-    /// the route is active, Start while it is previewed. `endRouteLabel` names
+    /// The estimate layout: the time over the distance, Start while the route
+    /// is previewed, and End, an icon in the middle of the card's height,
+    /// only with `onEndRoute` and only while the route is active (decision
+    /// 314). `endRouteLabel` names
     /// the End icon button and `startNavigationLabel` is Start's label, as
     /// React's props of the same names; both come before the trailing
     /// `transportModeIcon`.
@@ -47,7 +49,7 @@ public struct KozmosRouteSummary<TransportModeIcon: View>: View {
         etaText: String,
         distanceText: String,
         state: KozmosRouteSummaryState = .active,
-        onEndRoute: @escaping () -> Void,
+        onEndRoute: (() -> Void)? = nil,
         onStartNavigation: (() -> Void)? = nil,
         surface: KozmosSurfaceStyle = .solid,
         endRouteLabel: String = "End route",
@@ -59,8 +61,10 @@ public struct KozmosRouteSummary<TransportModeIcon: View>: View {
         self.state = state
         self.onEndRoute = onEndRoute
         self.onStartNavigation = onStartNavigation
-        self.transportModeIcon = transportModeIcon()
-        self.showsTransportModeIcon = true
+        let icon = transportModeIcon()
+        self.transportModeIcon = icon
+        // An empty slot is no transport mode, not an empty circle.
+        self.showsTransportModeIcon = !(icon is EmptyView)
         self.endRouteLabel = endRouteLabel
         self.startNavigationLabel = startNavigationLabel
         self.destination = nil
@@ -227,12 +231,26 @@ public struct KozmosRouteSummary<TransportModeIcon: View>: View {
         }
     }
 
+    /// The estimate's End is drawn: the card is then one row, its button in
+    /// the middle of its height and as far from the top and the foot as from
+    /// the side (decision 314).
+    private var endsInRow: Bool { state == .active && onEndRoute != nil }
+    /// The transport mode's circle, and End's square.
+    private static var markSide: CGFloat { 40 }
+    private static var endSide: CGFloat { 48 }
+
+    /// From the card's line to what the row starts with: the words 16; the
+    /// circle as far from the side as from the top, 12.
+    private var rowStart: CGFloat {
+        showsTransportModeIcon ? KozmosCorner.gap + (Self.endSide - Self.markSide) / 2 : KozmosCorner.inset
+    }
+
     private var summary: some View {
         VStack(spacing: KozmosDimensions.primitivesLayoutSpacing200) {
             HStack(spacing: KozmosDimensions.primitivesLayoutSpacing150) {
                 if showsTransportModeIcon {
                     transportModeIcon
-                        .frame(width: 40, height: 40)
+                        .frame(width: Self.markSide, height: Self.markSide)
                         // A theme-coloured icon on its quiet tint: theme 600
                         // for both, as React's (decision 59).
                         .foregroundColor(KozmosColors.primitivesColorsTheme600)
@@ -242,7 +260,8 @@ public struct KozmosRouteSummary<TransportModeIcon: View>: View {
                         .accessibilityHidden(true)
                 }
 
-                VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing25) {
+                // Beside End the two lines are as tall as it is, 48.
+                VStack(alignment: .leading, spacing: endsInRow ? 0 : KozmosDimensions.primitivesLayoutSpacing25) {
                     Text(etaText)
                         .kozmosFont(.title, weight: .bold)
                         .foregroundColor(KozmosInk.default)
@@ -253,13 +272,13 @@ public struct KozmosRouteSummary<TransportModeIcon: View>: View {
                         .kozmosFont(.small, weight: .medium)
                         .kozmosMutedText()
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
 
-                Spacer()
-
-                if state == .active, let onEndRoute {
+                if endsInRow, let onEndRoute {
                     // Pointr's x-close at 20, as the web's (decision 253).
-                    KozmosIconButton(closeMarkSize: 20, variant: .destructive, action: onEndRoute)
-                    .accessibilityLabel(endRouteLabel)
+                    KozmosIconButton(closeMarkSize: 20, variant: .destructive, size: .lg, action: onEndRoute)
+                        .followingCardCorner()
+                        .accessibilityLabel(endRouteLabel)
                 }
             }
 
@@ -268,20 +287,22 @@ public struct KozmosRouteSummary<TransportModeIcon: View>: View {
                     .labelled(.body, weight: .semibold)
             }
         }
-        .padding(KozmosDimensions.primitivesLayoutSpacing200)
-        .kozmosSurface(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusPanel, style: .continuous), style: surface)
+        .padding(.leading, endsInRow ? rowStart - KozmosCorner.gap : 0)
+        .padding(endsInRow ? KozmosCorner.edge + KozmosCorner.gap : KozmosDimensions.primitivesLayoutSpacing200)
+        .kozmosSurface(RoundedRectangle(cornerRadius: KozmosCorner.card, style: .continuous), style: surface)
         .kozmosElevation(KozmosShadows.semanticsElevationOverlay)
     }
 }
 
 public extension KozmosRouteSummary where TransportModeIcon == EmptyView {
-    /// The estimate layout with no transport mode; `endRouteLabel` and
-    /// `startNavigationLabel` as in the init that takes one.
+    /// The estimate layout with no transport mode; `onEndRoute`,
+    /// `endRouteLabel` and `startNavigationLabel` as in the init that takes
+    /// one.
     init(
         etaText: String,
         distanceText: String,
         state: KozmosRouteSummaryState = .active,
-        onEndRoute: @escaping () -> Void,
+        onEndRoute: (() -> Void)? = nil,
         onStartNavigation: (() -> Void)? = nil,
         surface: KozmosSurfaceStyle = .solid,
         endRouteLabel: String = "End route",
