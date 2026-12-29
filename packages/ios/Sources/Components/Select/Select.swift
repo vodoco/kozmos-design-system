@@ -247,11 +247,11 @@ public struct KozmosSelectField: View {
         .accessibilityValue(shownText)
     }
 
-    /// The field's fill: none on a ghost, background/100 disabled, else
-    /// background/0.
+    /// The field's fill: none on a ghost, else the field's, enabled or
+    /// disabled.
     var fillColor: Color {
         if variant == .ghost { return .clear }
-        return disabled ? KozmosColors.primitivesColorsBackground100 : KozmosColors.primitivesColorsBackground0
+        return KozmosFieldLook.fill(disabled: disabled)
     }
 
     /// The field's edge: danger/600 in error, whatever the form; none on a
@@ -286,7 +286,7 @@ public struct KozmosSelectField: View {
     }
 
     private var placeholderColor: Color {
-        disabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsForeground400
+        KozmosFieldLook.muted(disabled: disabled)
     }
 
     /// The label: the danger text role in error, as every field's label in a
@@ -297,9 +297,7 @@ public struct KozmosSelectField: View {
 
     /// The value, or the placeholder: as at rest in error (decision 255).
     private var textColor: Color {
-        if disabled { return KozmosColors.primitivesColorsForeground500 }
-        if showsPlaceholder { return KozmosColors.primitivesColorsForeground400 }
-        return KozmosInk.default
+        showsPlaceholder ? KozmosFieldLook.muted(disabled: disabled) : KozmosFieldLook.words(disabled: disabled)
     }
 }
 

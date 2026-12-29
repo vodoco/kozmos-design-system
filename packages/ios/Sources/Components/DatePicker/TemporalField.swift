@@ -136,6 +136,8 @@ struct KozmosTemporalFieldBox: View {
     var readOnlyLabel: String = KozmosFieldState.readOnlyLabel
     var required: Bool = false
     var requiredLabel: String = KozmosFieldState.requiredLabel
+    /// Off in a range, whose two fields have no room for one each.
+    var showsChevron = true
     let onOpen: () -> Void
     @Environment(\.isEnabled) private var isEnabled
 
@@ -151,7 +153,7 @@ struct KozmosTemporalFieldBox: View {
 
     var body: some View {
         if readOnly && !drawsDisabled && !mixed {
-            KozmosTemporalFieldFrame(iconName: iconName, status: status, disabled: false, filled: true, open: false) {
+            KozmosTemporalFieldFrame(iconName: iconName, status: status, disabled: false, readOnly: true, open: false, showsChevron: showsChevron) {
                 // Read only (decision 222): its value drawn at full strength,
                 // selectable, said with its name and "Read only".
                 KozmosReadOnlyValue(
@@ -168,7 +170,8 @@ struct KozmosTemporalFieldBox: View {
         } else {
             Button(action: onOpen) {
                 KozmosTemporalFieldFrame(
-                    iconName: iconName, status: status, disabled: drawsDisabled, filled: drawsDisabled || readOnly, open: open
+                    iconName: iconName, status: status, disabled: drawsDisabled, readOnly: readOnly, open: open,
+                    showsChevron: showsChevron
                 ) {
                     Text(mixed ? mixedLabel : value)
                         .kozmosFont(.small)
@@ -227,12 +230,13 @@ private struct KozmosTemporalFieldFrame<Words: View>: View {
     let iconName: String
     let status: KozmosInputStatus
     let disabled: Bool
-    let filled: Bool
+    let readOnly: Bool
     let open: Bool
+    let showsChevron: Bool
     @ViewBuilder let words: () -> Words
 
     var body: some View {
-        let mark = disabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsForeground400
+        let mark = KozmosFieldLook.muted(disabled: disabled || readOnly)
         HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
             // Kozmos's icon in the field's muted ink, as React's field draws it.
             KozmosIcon(iconName, size: .sm)
@@ -241,13 +245,15 @@ private struct KozmosTemporalFieldFrame<Words: View>: View {
             words()
             // Figma's chevron, as Compose's field draws it; up while the
             // panel is open, as React's.
-            KozmosIcon(open ? "chevron-up" : "chevron-down", size: .sm)
-                .environment(\.kozmosIconHostInk, mark)
-                .accessibilityHidden(true)
+            if showsChevron {
+                KozmosIcon(open ? "chevron-up" : "chevron-down", size: .sm)
+                    .environment(\.kozmosIconHostInk, mark)
+                    .accessibilityHidden(true)
+            }
         }
         .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing150)
         .frame(maxWidth: .infinity, minHeight: 44, alignment: .center)
-        .background(filled ? KozmosColors.primitivesColorsBackground100 : KozmosColors.primitivesColorsBackground0)
+        .background(KozmosFieldLook.fill(disabled: disabled, readOnly: readOnly))
         .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
         .overlay(
             RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
@@ -355,14 +361,13 @@ enum KozmosTemporalFieldColors {
     /// The value at full strength; mixed, the placeholder's colour; disabled,
     /// the disabled text's.
     static func words(mixed: Bool, disabled: Bool) -> Color {
-        if disabled { return KozmosColors.primitivesColorsForeground500 }
-        return mixed ? KozmosColors.primitivesColorsForeground400 : KozmosInk.default
+        mixed ? KozmosFieldLook.muted(disabled: disabled) : KozmosFieldLook.words(disabled: disabled)
     }
 
     /// The status's edge, else theme/600 while the panel is open, as a
     /// focused field's, else the field's own.
     static func border(status: KozmosInputStatus, open: Bool = false) -> Color {
-        edge(status) ?? (open ? KozmosColors.primitivesColorsTheme600 : KozmosColors.primitivesColorsForeground500)
+        edge(status) ?? (open ? KozmosColors.primitivesColorsTheme600 : KozmosColors.semanticsBorderInput)
     }
 
     /// A status's words, the label and the message, in its emotion's text

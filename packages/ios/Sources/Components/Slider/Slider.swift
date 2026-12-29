@@ -89,8 +89,9 @@ public struct KozmosSlider: View {
                 }
             })
                 // Theme 600, as React's and Figma's: at 500 the range read under
-                // 3:1 against its track (decision 59). Danger 600 in error.
-                .accentColor(rangeColor)
+                // 3:1 against its track (decision 59). Danger 600 in error;
+                // disabled, grey (decision 301).
+                .accentColor(isEnabled ? rangeColor : KozmosDisabledLook.raised)
                 .modifier(KozmosSliderSpokenValue(text: formatValue.map { $0(value) }))
                 .modifier(KozmosSliderName(label: label))
                 .accessibilityHint(fieldHint)
@@ -101,10 +102,9 @@ public struct KozmosSlider: View {
                 Text(readout)
                     .monospacedDigit()
                     .kozmosFont(.small)
-                    // Dimmed with the slider when it is disabled, as
+                    // Grey with the slider when it is disabled, as
                     // NumberInput's unit and React's readout are.
-                    .foregroundColor(isEnabled ? KozmosColors.primitivesColorsForeground400
-                                               : KozmosColors.primitivesColorsForeground500)
+                    .foregroundColor(KozmosFieldLook.muted(disabled: !isEnabled))
                     .lineLimit(1)
                     .fixedSize()
                     // The slider says its value: heard here too, it is said twice.

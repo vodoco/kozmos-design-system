@@ -310,7 +310,7 @@ final class KozmosCalendarTests: XCTestCase {
         XCTAssertEqual(Fill.of(selected: false, inRange: false, today: true, hovered: false, closed: false, disabled: false), .today)
         XCTAssertEqual(Fill.of(selected: false, inRange: false, today: false, hovered: false, closed: false, disabled: false), .none)
         XCTAssertEqual(KozmosCalendarDayInk.of(selected: true, closed: false), .onChosen)
-        XCTAssertEqual(KozmosCalendarDayInk.of(selected: true, closed: true), .muted, "the closed rule after the chosen one")
+        XCTAssertEqual(KozmosCalendarDayInk.of(selected: true, closed: true), .disabled, "the closed rule after the chosen one")
         XCTAssertEqual(KozmosCalendarDayInk.of(selected: false, closed: false), .text)
     }
 

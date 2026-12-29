@@ -96,9 +96,9 @@ public struct KozmosSegmentedControl: View {
     }
 
     /// The track's edge: danger 600 in error, 2 wide on its outline, 1 in
-    /// and 1 out, as React's border and ring; background 200 at rest, 1 wide.
+    /// and 1 out, as React's border and ring; the pale line at rest, 1 wide.
     var edgeColor: Color {
-        inError ? KozmosColors.primitivesColorsEmotionalDanger600 : KozmosColors.primitivesColorsBackground200
+        inError ? KozmosColors.primitivesColorsEmotionalDanger600 : KozmosColors.semanticsBorderSubtle
     }
 
     var edgeWidth: CGFloat { inError ? 2 : 1 }
@@ -178,17 +178,12 @@ public struct KozmosSegmentedControl: View {
         .padding(4)
         .frame(maxWidth: fullWidth ? .infinity : nil)
         .frame(minHeight: metrics.containerHeight)
-        .background(KozmosColors.primitivesColorsBackground100)
+        .background(drawsDisabled ? KozmosDisabledLook.fill : KozmosColors.primitivesColorsBackground100)
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .strokeBorder(edgeColor, lineWidth: edgeWidth)
         )
-        // Disabled, the control is drawn whole and then at half, as CSS's
-        // opacity is. Dimmed part by part, the selected segment moved half
-        // way to the track under it and was all but lost on it.
-        .compositingGroup()
-        .opacity(drawsDisabled ? 0.5 : 1)
         .accessibilityElement(children: .contain)
         .modifier(KozmosSegmentedName(label: shownLabel))
     }
@@ -222,18 +217,20 @@ public struct KozmosSegmentedControl: View {
         }
     }
 
+    /// The surface over the track, and disabled the grey next to the track's.
     private var selectedBackground: Color {
-        KozmosColors.primitivesColorsBackground0
+        drawsDisabled ? KozmosDisabledLook.raised : KozmosColors.primitivesColorsBackground0
     }
 
     /// The chosen option's words: foreground 0, and the danger text role in
     /// error, as React's `data-[state=on]:text-destructive-text`.
     var selectedForeground: Color {
-        inError ? KozmosColors.semanticsEmotionDangerText : KozmosInk.default
+        if drawsDisabled { return KozmosDisabledLook.ink }
+        return inError ? KozmosColors.semanticsEmotionDangerText : KozmosInk.default
     }
 
     private var idleForeground: Color {
-        KozmosColors.primitivesColorsForeground400
+        KozmosFieldLook.muted(disabled: drawsDisabled)
     }
 
     private struct Metrics {

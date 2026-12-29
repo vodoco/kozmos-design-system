@@ -233,6 +233,7 @@ public struct KozmosDateRangePicker: View {
                 name: name, value: value, hint: nil, status: status, disabled: drawsDisabled, readOnly: readOnly,
                 iconName: "calendar", open: shown.wrappedValue && fromEnd == openedFromEnd, mixed: mixed, mixedLabel: mixedLabel,
                 readOnlyLabel: readOnlyLabel, required: required, requiredLabel: requiredLabel,
+                showsChevron: false,
                 onOpen: {
                     openedFromEnd = fromEnd
                     shown.wrappedValue = true
@@ -287,7 +288,7 @@ public struct KozmosDateRangePicker: View {
         // Mixed, there is no one range to sum up.
         Text(mixed ? mixedLabel : summary)
             .kozmosFont(.small)
-            .foregroundColor(drawsDisabled ? KozmosColors.primitivesColorsForeground500 : KozmosInk.default)
+            .foregroundColor(KozmosFieldLook.words(disabled: drawsDisabled))
             .padding(KozmosDimensions.primitivesLayoutSpacing150)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(KozmosColors.primitivesColorsBackground0)

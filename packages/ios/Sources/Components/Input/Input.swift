@@ -255,11 +255,11 @@ public struct KozmosInput: View {
                     .background(
                         RoundedRectangle(cornerRadius: KozmosFieldAction.fillCornerRadius)
                             .fill(isPressed.wrappedValue
-                                  ? KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle
+                                  ? (drawsDisabled ? KozmosDisabledLook.raised
+                                     : KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle)
                                   : Color.clear)
                             .padding(KozmosFieldAction.inset)
                     )
-                    .opacity(drawsDisabled && isPressed.wrappedValue ? 0.5 : 1)
                     .contentShape(Rectangle())
             }
             .buttonStyle(KozmosFieldAction.style)
@@ -300,11 +300,10 @@ public struct KozmosInput: View {
     }
 
     /// The icon's colour: muted at rest, as the reveal's; the theme
-    /// foreground on the pressed fill; dimmed when disabled.
+    /// foreground on the pressed fill; the disabled grey when disabled.
     private func actionColor(pressed: Bool) -> Color {
-        if pressed { return KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle }
-        if drawsDisabled || (mixed && isCopy) { return KozmosColors.primitivesColorsForeground500 }
-        return KozmosColors.primitivesColorsForeground400
+        if pressed && !drawsDisabled { return KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle }
+        return KozmosFieldLook.muted(disabled: drawsDisabled || (mixed && isCopy))
     }
 
     /// "Required", the count, "Read only", then the error message
@@ -330,7 +329,7 @@ public struct KozmosInput: View {
     }
 
     private var fieldBackgroundColor: Color {
-        (drawsDisabled || readOnly) ? KozmosColors.primitivesColorsBackground100 : KozmosColors.primitivesColorsBackground0
+        KozmosFieldLook.fill(disabled: drawsDisabled, readOnly: readOnly)
     }
 
     /// The edge in a status, as React's `border-destructive`,
@@ -348,7 +347,7 @@ public struct KozmosInput: View {
         case .success:
             return KozmosColors.primitivesColorsEmotionalSuccess800
         case .default:
-            return KozmosColors.primitivesColorsForeground500
+            return KozmosColors.semanticsBorderInput
         }
     }
 
@@ -385,6 +384,6 @@ public struct KozmosInput: View {
     /// The typed value: plain, as at rest, in every status (decision 255);
     /// the label and the message carry the status.
     var textColor: Color {
-        drawsDisabled ? KozmosColors.primitivesColorsForeground500 : KozmosInk.default
+        KozmosFieldLook.words(disabled: drawsDisabled)
     }
 }

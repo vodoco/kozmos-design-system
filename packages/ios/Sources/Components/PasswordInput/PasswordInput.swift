@@ -183,7 +183,7 @@ public struct KozmosPasswordInput: View {
     }
 
     private var fieldBackgroundColor: Color {
-        (drawsDisabled || readOnly) ? KozmosColors.primitivesColorsBackground100 : KozmosColors.primitivesColorsBackground0
+        KozmosFieldLook.fill(disabled: drawsDisabled, readOnly: readOnly)
     }
 
     private var fieldBorderColor: Color {
@@ -195,7 +195,7 @@ public struct KozmosPasswordInput: View {
         case .success:
             return KozmosColors.primitivesColorsEmotionalSuccess800
         case .default:
-            return KozmosColors.primitivesColorsForeground500
+            return KozmosColors.semanticsBorderInput
         }
     }
 
@@ -232,12 +232,12 @@ public struct KozmosPasswordInput: View {
     /// The typed value: plain, as at rest, in every status (decision 255);
     /// the label and the message carry the status.
     var textColor: Color {
-        drawsDisabled ? KozmosColors.primitivesColorsForeground500 : KozmosInk.default
+        KozmosFieldLook.words(disabled: drawsDisabled)
     }
 
     /// The show and hide toggle: foreground 400 in every status, an action
     /// icon, as React's is (decision 255).
     private var toggleColor: Color {
-        drawsDisabled || readOnly ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsForeground400
+        KozmosFieldLook.muted(disabled: drawsDisabled || readOnly)
     }
 }

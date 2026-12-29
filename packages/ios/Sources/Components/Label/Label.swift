@@ -22,7 +22,7 @@ public struct KozmosLabel: View {
         HStack(alignment: .firstTextBaseline, spacing: 4) {
             Text(text)
                 .kozmosFont(.small, weight: .medium)
-                .foregroundColor(disabled ? KozmosColors.primitivesColorsForeground500 : KozmosInk.default)
+                .foregroundColor(KozmosFieldLook.words(disabled: disabled))
 
             if required {
                 Text("*")
@@ -33,7 +33,7 @@ public struct KozmosLabel: View {
                 // Muted; disabled, the disabled label's colour, never darker than it.
                 Text(optionalText)
                     .kozmosFont(.caption)
-                    .foregroundColor(disabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsForeground400)
+                    .foregroundColor(KozmosFieldLook.muted(disabled: disabled))
             }
         }
         .accessibilityElement(children: .combine)

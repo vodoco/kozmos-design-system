@@ -197,8 +197,13 @@ public struct KozmosTabsTrigger: View {
     
     private var isSelected: Bool { selection == value }
 
+    @Environment(\.isEnabled) private var isEnabled
+
     private var ink: Color {
-        isSelected ? KozmosInk.default : KozmosColors.primitivesColorsForeground400
+        // A tab rests in the disabled grey's own shade, so disabled it takes
+        // the next paler one (decision 301).
+        if !isEnabled { return KozmosDisabledLook.quietInk }
+        return isSelected ? KozmosInk.default : KozmosColors.primitivesColorsForeground400
     }
 
     public var body: some View {
@@ -244,9 +249,7 @@ public struct KozmosTabsTrigger: View {
                 .padding(.vertical, KozmosTabsMetrics.inset)
                 .contentShape(Rectangle())
         }
-        // The plain style draws a disabled tab at half, as React's
-        // `disabled:opacity-50`; a second opacity here would dim it twice.
-        .buttonStyle(.plain)
+        .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: RoundedRectangle(cornerRadius: KozmosTabsMetrics.segmentRadius)))
         // A list too wide for its space scrolls to the selected tab by its
         // value (GAP-254).
         .id(value)

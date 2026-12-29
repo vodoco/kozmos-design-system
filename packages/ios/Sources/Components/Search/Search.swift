@@ -119,7 +119,7 @@ public struct KozmosSearch: View {
     private var field: some View {
         HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
             KozmosPartMark("search-md", size: 16, growsWith: .body, upTo: KozmosPartMark.boxLimit)
-                .foregroundColor(KozmosColors.primitivesColorsForeground400)
+                .foregroundColor(KozmosFieldLook.muted(disabled: !isEnabled))
 
             if drawsReadOnly {
                 KozmosReadOnlyValue(
@@ -134,11 +134,10 @@ public struct KozmosSearch: View {
             } else {
                 // At most `maxLength` characters (GAP-471).
                 KozmosLimitedText(text: $text, limit: maxLength) { (query: Binding<String>) in
-                    TextField("", text: query, prompt: .kozmosHint(placeholder))
+                    TextField("", text: query, prompt: .kozmosHint(placeholder, disabled: !isEnabled))
                 }
-                    // Disabled, the query is foreground 400, as React's
-                    // `disabled:text-muted-foreground`.
-                    .foregroundColor(isEnabled ? nil : KozmosColors.primitivesColorsForeground400)
+                    // Disabled, the query is in the disabled grey.
+                    .foregroundColor(isEnabled ? nil : KozmosDisabledLook.ink)
                     .focused($focused)
                     .submitLabel(submitLabel)
                     .modifier(KozmosEscapeClears(enabled: showsClear, clear: clear))
@@ -155,8 +154,8 @@ public struct KozmosSearch: View {
                         .frame(width: Self.clearHitArea, height: Self.clearHitArea)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
-                .foregroundColor(KozmosColors.primitivesColorsForeground400)
+                .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: Rectangle()))
+                .foregroundColor(KozmosFieldLook.muted(disabled: !isEnabled))
                 .accessibilityLabel(clearLabel)
                 // The button is the field's height and sits on its trailing
                 // edge: the padding it would have is its own inset.
@@ -169,9 +168,9 @@ public struct KozmosSearch: View {
         // without, so it does not grow when the first letter is typed.
         .frame(minHeight: Self.clearHitArea - 2 * KozmosDimensions.primitivesLayoutSpacing100)
         .padding(EdgeInsets(top: KozmosDimensions.primitivesLayoutSpacing100, leading: KozmosDimensions.primitivesLayoutSpacing150, bottom: KozmosDimensions.primitivesLayoutSpacing100, trailing: KozmosDimensions.primitivesLayoutSpacing150))
-        // Disabled, background 100, as React's `disabled:bg-muted`; the edge
+        // Disabled or read-only, filled (decisions 301 and 310); the edge
         // stays as enabled, the input border or danger 600.
-        .background(isEnabled ? KozmosColors.primitivesColorsBackground0 : KozmosColors.primitivesColorsBackground100)
+        .background(KozmosFieldLook.fill(disabled: !isEnabled, readOnly: readOnly))
         .cornerRadius(KozmosDimensions.semanticsRadiusControl)
         .overlay(
             RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)

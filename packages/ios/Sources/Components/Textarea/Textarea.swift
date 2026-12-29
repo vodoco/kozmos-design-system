@@ -161,9 +161,9 @@ public struct KozmosTextarea: View {
                     }
                 } else {
                     if text.isEmpty {
-                        // Drawn over the TextEditor, whose own background
-                        // covered it, and never in the way of a tap.
-                        Text.kozmosHint(placeholder)
+                        // Drawn over the TextEditor, and never in the way of
+                        // a tap.
+                        Text.kozmosHint(placeholder, disabled: !isEnabled)
                             .padding(Self.textInset)
                             .allowsHitTesting(false)
                             .zIndex(1)
@@ -173,6 +173,10 @@ public struct KozmosTextarea: View {
                     KozmosLimitedText(text: $text, limit: maxLength) { (words: Binding<String>) in
                         TextEditor(text: words)
                     }
+                        // The box below draws the ground: the editor's own is
+                        // white, whatever the field's state.
+                        .scrollContentBackground(.hidden)
+                        .foregroundColor(KozmosFieldLook.words(disabled: !isEnabled))
                         .padding(Self.editorInset)
                         .modifier(KozmosFieldName(label: label))
                         .accessibilityHint(fieldHint)
@@ -182,12 +186,12 @@ public struct KozmosTextarea: View {
             // React's height, whatever room it is given (GAP-398).
             .frame(maxWidth: .infinity, alignment: .topLeading)
             .frame(height: boxHeight, alignment: .topLeading)
+            .background(KozmosFieldLook.fill(disabled: !isEnabled, readOnly: readOnly))
+            .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
             .overlay(
                 RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
                     .strokeBorder(edgeColor, lineWidth: 1)
             )
-            // Disabled, the box at half, as React's `disabled:opacity-50`.
-            .opacity(isEnabled ? 1 : 0.5)
         }
     }
 }

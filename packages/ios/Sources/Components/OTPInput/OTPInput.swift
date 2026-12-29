@@ -53,6 +53,10 @@ public struct KozmosOTPInput: View {
     /// The product's analytics: `otp_code_completed`, as React's OTPInput sends it.
     @Environment(\.kozmosAnalytics) private var trackEvent
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.isEnabled) private var isEnabled
+
+    /// Drawn disabled: by its own argument, or from outside it.
+    private var drawsDisabled: Bool { disabled || !isEnabled }
 
     public init(
         length: Int = 6,
@@ -184,7 +188,7 @@ public struct KozmosOTPInput: View {
                 caret
             }
         }
-        .frame(width: 44, height: 50)
+        .frame(width: 44, height: 44)
         .background(cellBackgroundColor)
         .cornerRadius(KozmosDimensions.semanticsRadiusControl)
         .overlay(
@@ -283,7 +287,7 @@ public struct KozmosOTPInput: View {
     }
 
     private var cellBackgroundColor: Color {
-        (disabled || readOnly) ? KozmosColors.primitivesColorsBackground100 : KozmosColors.primitivesColorsBackground0
+        KozmosFieldLook.fill(disabled: drawsDisabled, readOnly: readOnly)
     }
 
     private func cellBorderColor(active: Bool) -> Color {
@@ -301,7 +305,7 @@ public struct KozmosOTPInput: View {
         case .success:
             return KozmosColors.primitivesColorsEmotionalSuccess800
         case .default:
-            return KozmosColors.primitivesColorsForeground500
+            return KozmosColors.semanticsBorderInput
         }
     }
 
@@ -338,7 +342,7 @@ public struct KozmosOTPInput: View {
     /// The digits: plain, as at rest, in every status (decision 255); the
     /// label, the message and the cells' edges carry the status.
     var textColor: Color {
-        disabled ? KozmosColors.primitivesColorsForeground500 : KozmosInk.default
+        KozmosFieldLook.words(disabled: drawsDisabled)
     }
 }
 
@@ -412,7 +416,7 @@ struct KozmosOTPField: UIViewRepresentable {
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: KozmosOTPTextField, context: Context) -> CGSize? {
-        CGSize(width: proposal.width ?? 0, height: proposal.height ?? 50)
+        CGSize(width: proposal.width ?? 0, height: proposal.height ?? 44)
     }
 
     final class Coordinator: NSObject, UITextFieldDelegate, UITextPasteDelegate {

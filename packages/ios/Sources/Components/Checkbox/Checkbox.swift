@@ -148,7 +148,7 @@ public struct KozmosCheckbox: View {
                 ZStack {
                     RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusMarker)
                         .strokeBorder(borderColor, lineWidth: 1)
-                        .background(filled ? fillColor : Color.clear)
+                        .background(fillColor)
                         .frame(width: 20, height: 20)
                         .cornerRadius(KozmosDimensions.semanticsRadiusMarker)
                     
@@ -193,23 +193,26 @@ public struct KozmosCheckbox: View {
     // `border-destructive`; checked or mixed, the theme fill's, as React's
     // checked fill and edge win over it (decision 256).
     private var borderColor: Color {
+        if drawsDisabled { return KozmosDisabledLook.edge }
         if error && !filled { return KozmosColors.primitivesColorsEmotionalDanger600 }
-        if filled { return drawsDisabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle }
-        return KozmosColors.primitivesColorsForeground500
+        return filled ? KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle : KozmosColors.semanticsBorderInput
     }
 
     private var fillColor: Color {
-        drawsDisabled ? KozmosColors.primitivesColorsBackground200 : KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle
+        // Off, the page's own ground, disabled or not.
+        guard filled else { return KozmosColors.primitivesColorsBackground0 }
+        return drawsDisabled ? KozmosDisabledLook.fill : KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle
     }
 
     private var markColor: Color {
-        drawsDisabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle
+        drawsDisabled ? KozmosDisabledLook.ink : KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle
     }
 
     private var labelColor: Color {
+        if drawsDisabled { return KozmosDisabledLook.ink }
         if error { return KozmosColors.semanticsEmotionDangerText }
         // Full ink, foreground/0, as React's text-foreground label is: every
         // control's label is the same colour on every platform (11 Nov).
-        return drawsDisabled ? KozmosColors.primitivesColorsForeground500 : KozmosInk.default
+        return KozmosInk.default
     }
 }

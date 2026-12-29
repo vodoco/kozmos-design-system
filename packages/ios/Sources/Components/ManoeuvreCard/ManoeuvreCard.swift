@@ -307,7 +307,7 @@ public struct KozmosManoeuvreCard<Itinerary: View>: View {
                     }
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: Rectangle()))
                 .kozmosInstructionAccessibility(instructionParts, suffix: [detail].compactMap { $0 },
                                                 hint: expandLabel, activate: toggle)
                 .kozmosVoiceOverFocus($voiceOverFocus, .instruction)
@@ -386,7 +386,7 @@ public struct KozmosManoeuvreCard<Itinerary: View>: View {
                 .frame(maxWidth: .infinity, minHeight: Self.barTargetHeight, alignment: .bottom)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: Rectangle()))
         .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing200)
         .accessibilityLabel(isExpanded ? collapseLabel : expandLabel)
         // Closed, the instruction row already offers the way in.

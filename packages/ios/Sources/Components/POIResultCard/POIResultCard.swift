@@ -188,6 +188,9 @@ public struct KozmosPOIResultCard: View {
     }
 
     var tabPaint: TabPaint? {
+        if tab != nil, drawsDisabled {
+            return TabPaint(fill: KozmosDisabledLook.fill, ink: KozmosDisabledLook.ink, edge: KozmosDisabledLook.edge)
+        }
         switch tab {
         case .featured:
             return TabPaint(
@@ -237,7 +240,15 @@ public struct KozmosPOIResultCard: View {
     /// more on the card in both themes; every other band, and the exact
     /// minutes, in the card's text colour. The word is Nearby, so the colour
     /// is never the only signal.
+    /// It cannot be chosen, by its own argument or from outside the card: its
+    /// words, its tab and its attributes are grey (decision 301).
+    private var drawsDisabled: Bool { !available || !isEnabled }
+
+    /// `enabled`, or the disabled grey.
+    private func ink(_ enabled: Color) -> Color { drawsDisabled ? KozmosDisabledLook.ink : enabled }
+
     private var travelTimeColor: Color {
+        if drawsDisabled { return KozmosDisabledLook.ink }
         switch result.travelEstimate?.band?.tone {
         case .success:
             return KozmosColors.semanticsEmotionSuccessText
@@ -322,6 +333,7 @@ public struct KozmosPOIResultCard: View {
     /// legacy one drew the success and alert Buttons' fills, words at 3.95:1
     /// and 3.59:1.
     private var availabilityTone: Color {
+        if drawsDisabled { return KozmosDisabledLook.ink }
         switch poi.availability {
         case .open:
             return KozmosColors.semanticsEmotionSuccessText
@@ -363,21 +375,24 @@ public struct KozmosPOIResultCard: View {
     /// One attribute's pill: muted, or the alert emotion's for a restriction,
     /// which is a reason not to go. Said with the row, not on its own.
     private func attributeChip(_ attribute: KozmosPOIServicePresentation) -> some View {
-        let restricts = attribute.kind == .restriction
+        let restricts = attribute.kind == .restriction && !drawsDisabled
         let alert = KozmosColors.primitivesColorsEmotionalAlert800
         return HStack(spacing: KozmosDimensions.primitivesLayoutSpacing50) {
             if attribute.iconUrl != nil {
                 POIDetailIcon(systemImage: nil, url: attribute.iconUrl, monochrome: attribute.iconMonochrome, size: .xs)
+                    // One in its own colours is a picture; one in the words'
+                    // is grey with them.
+                    .kozmosPicture(disabled: drawsDisabled && !attribute.iconMonochrome, at: KozmosDisabledLook.resultPicture)
             }
             Text(attribute.label)
                 .kozmosFont(.caption, weight: .medium)
                 .lineLimit(1)
         }
-        .foregroundColor(restricts ? KozmosColors.semanticsEmotionAlertText : KozmosColors.primitivesColorsForeground400)
+        .foregroundColor(restricts ? KozmosColors.semanticsEmotionAlertText : KozmosFieldLook.muted(disabled: drawsDisabled))
         // 8 and 2 inside the edge.
         .padding(.horizontal, 9)
         .padding(.vertical, 3)
-        .background(Capsule().fill(restricts ? alert.opacity(0.1) : KozmosColors.primitivesColorsBackground100))
+        .background(Capsule().fill(restricts ? alert.opacity(0.1) : drawsDisabled ? KozmosDisabledLook.fill : KozmosColors.primitivesColorsBackground100))
         .overlay(Capsule().strokeBorder(restricts ? alert.opacity(0.5) : KozmosColors.semanticsBorderSubtle, lineWidth: 1))
     }
 
@@ -487,14 +502,14 @@ public struct KozmosPOIResultCard: View {
                     VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing25) {
                         Text(poi.name)
                             .kozmosFont(.resultName)
-                            .foregroundColor(KozmosInk.default)
+                            .foregroundColor(ink(KozmosInk.default))
                             .lineLimit(sdk ? nil : 1)
                             .fixedSize(horizontal: false, vertical: true)
 
                         if let categoryLabel = poi.categoryLabel {
                             Text(categoryLabel)
                                 .kozmosFont(.small)
-                                .foregroundColor(KozmosColors.primitivesColorsForeground400)
+                                .foregroundColor(ink(KozmosColors.primitivesColorsForeground400))
                                 .kozmosLines()
                         }
 
@@ -503,7 +518,7 @@ public struct KozmosPOIResultCard: View {
                             // shows: a mark on the card, theme 600, as React's.
                             if onCurrentFloor {
                                 Circle()
-                                    .fill(KozmosColors.primitivesColorsTheme600)
+                                    .fill(ink(KozmosColors.primitivesColorsTheme600))
                                     .frame(width: KozmosDimensions.primitivesLayoutSpacing75, height: KozmosDimensions.primitivesLayoutSpacing75)
                                     .accessibilityHidden(true)
                             }
@@ -511,7 +526,7 @@ public struct KozmosPOIResultCard: View {
                                 .kozmosFont(.small)
                                 .kozmosLines()
                         }
-                        .foregroundColor(KozmosColors.primitivesColorsForeground400)
+                        .foregroundColor(ink(KozmosColors.primitivesColorsForeground400))
 
                         if let summaryText {
                             // One generated line about this result, as on the
@@ -519,7 +534,7 @@ public struct KozmosPOIResultCard: View {
                             // grows moves the results below it (GAP-029).
                             Text(summaryText)
                                 .kozmosFont(.small)
-                                .foregroundColor(KozmosColors.primitivesColorsForeground400)
+                                .foregroundColor(ink(KozmosColors.primitivesColorsForeground400))
                                 .kozmosLines(2)
                                 .fixedSize(horizontal: false, vertical: true)
                                 .padding(.top, KozmosDimensions.primitivesLayoutSpacing25)
@@ -549,6 +564,7 @@ public struct KozmosPOIResultCard: View {
 
                     VStack(alignment: .trailing, spacing: KozmosDimensions.primitivesLayoutSpacing100) {
                         logo
+                            .kozmosPicture(disabled: drawsDisabled, at: KozmosDisabledLook.resultPicture)
 
                         if let travelTimeText {
                             Text(travelTimeText)
@@ -565,7 +581,7 @@ public struct KozmosPOIResultCard: View {
                             KozmosCappedWidthLayout(cap: KozmosDimensions.primitivesLayoutSpacing1000) {
                                 Text(breakdownText)
                                     .kozmosFont(.caption)
-                                    .foregroundColor(KozmosColors.primitivesColorsForeground400)
+                                    .foregroundColor(ink(KozmosColors.primitivesColorsForeground400))
                                     .multilineTextAlignment(.trailing)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
@@ -584,12 +600,10 @@ public struct KozmosPOIResultCard: View {
                 // between them swallow taps.
                 .contentShape(Rectangle())
             }
-            // An unavailable result is drawn at 0.6, as React's
-            // `disabled:opacity-60`, and only here: the plain style drew it
-            // at half again, to 0.3. One disabled from outside the card is
-            // drawn, and heard, the same.
+            // An unavailable result is grey, and one disabled from outside the
+            // card is drawn, and heard, the same: the plain style drew either
+            // at half.
             .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: Rectangle()))
-            .opacity(available && isEnabled ? 1 : 0.6)
             // The collapse belongs to the SELECT ROW, not the card.
             //
             // It used to sit on the outer VStack, which flattened everything

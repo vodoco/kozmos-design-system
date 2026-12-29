@@ -110,6 +110,7 @@ public struct KozmosPaginationLink: View {
     let text: String
     let action: () -> Void
     @Environment(\.kozmosAnalytics) var trackEvent
+    @Environment(\.isEnabled) private var isEnabled
     
     public init(text: String, isActive: Bool = false, action: @escaping () -> Void) {
         self.text = text
@@ -131,16 +132,16 @@ public struct KozmosPaginationLink: View {
                 .frame(minWidth: 44, minHeight: 44)
                 // The active page's words, edge and tint are theme 600, as
                 // React's (decision 59).
-                .background(isActive ? KozmosColors.primitivesColorsTheme600.opacity(0.1) : Color.clear)
-                .foregroundColor(isActive ? KozmosColors.primitivesColorsTheme600 : KozmosColors.primitivesColorsForeground100)
+                .background(!isEnabled ? KozmosDisabledLook.fill : isActive ? KozmosColors.primitivesColorsTheme600.opacity(0.1) : Color.clear)
+                .foregroundColor(!isEnabled ? KozmosDisabledLook.ink : isActive ? KozmosColors.primitivesColorsTheme600 : KozmosColors.primitivesColorsForeground100)
                 .cornerRadius(KozmosDimensions.semanticsRadiusControl)
                 .overlay(
                     RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                        .stroke(isActive ? KozmosColors.primitivesColorsTheme600 : Color.clear, lineWidth: 1)
+                        .stroke(!isActive ? Color.clear : isEnabled ? KozmosColors.primitivesColorsTheme600 : KozmosDisabledLook.edge, lineWidth: 1)
                 )
                 .contentShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
         }
-        .buttonStyle(PlainButtonStyle())
+        .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)))
     }
 }
 
@@ -168,10 +169,9 @@ public struct KozmosPaginationPrevious: View {
             // As tall as the page links, 44pt, as React's are (decision 82).
             // The borderless style takes a tap across the whole label.
             .frame(minHeight: 44)
-            .foregroundColor(KozmosColors.primitivesColorsForeground100)
-            // Disabled, at half, as the page links beside it: the borderless
-            // style leaves a coloured label as it is.
-            .opacity(isEnabled ? 1 : 0.5)
+            .foregroundColor(isEnabled ? KozmosColors.primitivesColorsForeground100 : KozmosDisabledLook.ink)
+            // Disabled, on the disabled fill, as a ghost Button is.
+            .background(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl).fill(isEnabled ? Color.clear : KozmosDisabledLook.fill))
         }
         .kozmosBorderlessButtonStyle()
     }
@@ -199,10 +199,9 @@ public struct KozmosPaginationNext: View {
             }
             .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing100)
             .frame(minHeight: 44)
-            .foregroundColor(KozmosColors.primitivesColorsForeground100)
-            // Disabled, at half, as the page links beside it: the borderless
-            // style leaves a coloured label as it is.
-            .opacity(isEnabled ? 1 : 0.5)
+            .foregroundColor(isEnabled ? KozmosColors.primitivesColorsForeground100 : KozmosDisabledLook.ink)
+            // Disabled, on the disabled fill, as a ghost Button is.
+            .background(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl).fill(isEnabled ? Color.clear : KozmosDisabledLook.fill))
         }
         .kozmosBorderlessButtonStyle()
     }

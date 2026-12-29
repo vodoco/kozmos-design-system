@@ -325,10 +325,6 @@ public struct KozmosCalendar: View {
                     panelScroller?.scrollTo(KozmosCalendarKeyboardRow())
                 }
         }
-        // Whole, then at half, as CSS's opacity is: the chosen day's number
-        // is not dimmed towards the day's own fill.
-        .compositingGroup()
-        .opacity(disabled ? 0.5 : 1)
         .onPreferenceChange(KozmosCalendarMonthButtonFocus.self) { monthButtonFocused = $0 }
         .modifier(KozmosCalendarKeyboard(
             focused: $gridFocused,
@@ -527,7 +523,7 @@ struct KozmosCalendarMonth: View {
         HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
             Text(title)
                 .kozmosFont(.small, weight: .medium)
-                .foregroundColor(KozmosInk.default)
+                .foregroundColor(KozmosFieldLook.words(disabled: disabled))
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityAddTraits(.isHeader)
@@ -563,7 +559,7 @@ struct KozmosCalendarMonth: View {
                 ForEach(0..<7, id: \.self) { index in
                     Text(names.weekdays[index])
                         .kozmosFont(.caption)
-                        .foregroundColor(KozmosColors.primitivesColorsForeground400)
+                        .foregroundColor(KozmosFieldLook.muted(disabled: disabled))
                         .lineLimit(1)
                         // No wrap, as React's `nowrap`: a long name runs past its column.
                         .fixedSize()
@@ -620,12 +616,12 @@ struct KozmosCalendarDayView: View {
         if cell.outside {
             Text(number)
                 .kozmosFont(.small)
-                .foregroundColor(KozmosColors.primitivesColorsForeground400)
+                .foregroundColor(KozmosFieldLook.muted(disabled: disabled))
                 .lineLimit(1)
                 .frame(width: metrics.day, height: metrics.day)
                 .accessibilityHidden(true)
         } else {
-            let ink = KozmosCalendarDayInk.of(selected: cell.ends, closed: cell.closed)
+            let ink = KozmosCalendarDayInk.of(selected: cell.ends, closed: cell.closed, disabled: disabled)
             let fill = KozmosCalendarDayFill.of(selected: cell.ends, inRange: cell.inRange, today: cell.today,
                                                 hovered: hovered, closed: cell.closed, disabled: disabled)
             let pressed = KozmosCalendarDayFill.of(selected: cell.ends, inRange: cell.inRange, today: cell.today,
@@ -758,7 +754,8 @@ struct KozmosCalendarRingBand: Shape {
 }
 
 /// The previous- and next-month buttons: a 32 square, its chevron in ink
-/// 400, ink 0 under the pointer or the finger; disabled at half; the days'
+/// 400, ink 0 under the pointer or the finger; at its limit, or disabled,
+/// ink 500, a step lighter than one that works; the days'
 /// ring while the keyboard has it, as React's
 /// `.kozmos-calendar-nav-button:focus-visible` (the calendar turns the
 /// system's focus effect off).
@@ -785,15 +782,14 @@ private struct KozmosCalendarMonthButtonLabel: View {
         configuration.label
             .environment(
                 \.kozmosIconHostInk,
-                enabled && (configuration.isPressed || hovered)
-                    ? KozmosInk.default : KozmosColors.primitivesColorsForeground400
+                !enabled ? KozmosDisabledLook.quietInk
+                    : configuration.isPressed || hovered ? KozmosInk.default : KozmosColors.primitivesColorsForeground400
             )
             .frame(width: size, height: size)
             .overlay {
                 if focused { KozmosCalendarFocusRing(radius: KozmosDimensions.semanticsRadiusControl) }
             }
             .contentShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
-            .opacity(enabled ? 1 : 0.5)
             .onHover { hovered = $0 }
             .padding(reach)
             .contentShape(Rectangle())
