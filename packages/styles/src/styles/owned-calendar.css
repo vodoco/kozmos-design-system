@@ -50,11 +50,10 @@
   .kozmos-calendar-nav-button:hover {
     color: var(--primitives-colors-foreground-0);
   }
-  /* At its limit, or in a disabled calendar: at rest its chevron is grey
-     already, so the fill is what says it is off, as a ghost Button's does. */
+  /* At its limit, or in a disabled calendar: the arrow alone. A disabled
+     ghost Button's plate would weigh more than the working arrow beside it. */
   .kozmos-calendar-nav-button:disabled {
     cursor: not-allowed;
-    background-color: var(--semantics-disabled-fill);
     color: var(--semantics-disabled-foreground);
   }
   .kozmos-calendar-nav-icon {

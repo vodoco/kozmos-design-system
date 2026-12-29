@@ -301,6 +301,17 @@ const DRAW: Record<string, (look: Look) => React.ReactNode> = {
   "Tree check": tree,
   "Calendar day": calendar,
   "Calendar month button": calendar,
+  "Calendar month button at its limit": () => (
+    <Calendar defaultValue="2026-12-10" min="2026-12-01" />
+  ),
+  "DateRangePicker month button at its limit": () => (
+    <DateRangePicker
+      aria-label="Dates"
+      defaultOpen
+      defaultValue={{ start: "2026-12-10", end: "2026-12-12" }}
+      min="2026-12-01"
+    />
+  ),
   CategoryTile: (look) => (
     <CategoryTile
       category={{ id: "a", label: "Cafes", selected: look.on }}

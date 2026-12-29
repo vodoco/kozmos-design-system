@@ -160,6 +160,14 @@ const WHERE: Record<string, Where | ((state: string) => Where)> = {
     box: `.kozmos-calendar-nav-button:${state === "rest" ? "enabled" : "disabled"}`,
     mark: `.kozmos-calendar-nav-button:${state === "rest" ? "enabled" : "disabled"} svg`,
   }),
+  "Calendar month button at its limit": {
+    box: ".kozmos-calendar-nav-button:disabled",
+    mark: ".kozmos-calendar-nav-button:disabled svg",
+  },
+  "DateRangePicker month button at its limit": {
+    box: ".kozmos-calendar-nav-button:disabled",
+    mark: ".kozmos-calendar-nav-button:disabled svg",
+  },
   CategoryTile: {
     box: ".kozmos-category-tile-square",
     words: "button > :nth-child(2)",

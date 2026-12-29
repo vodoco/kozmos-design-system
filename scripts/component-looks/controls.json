@@ -1004,12 +1004,33 @@
       "rest": {
         "height": 32,
         "corner": 16,
+        "edge": { "width": 0 },
+        "fill": "primitives-colors-background-0",
         "mark": "primitives-colors-foreground-400"
       },
       "disabled": {
         "height": 32,
         "corner": 16,
-        "fill": "semantics-disabled-fill",
+        "edge": { "width": 0 },
+        "fill": "primitives-colors-background-0",
+        "mark": "semantics-disabled-foreground"
+      }
+    },
+    "Calendar month button at its limit": {
+      "disabled": {
+        "height": 32,
+        "corner": 16,
+        "edge": { "width": 0 },
+        "fill": "primitives-colors-background-0",
+        "mark": "semantics-disabled-foreground"
+      }
+    },
+    "DateRangePicker month button at its limit": {
+      "disabled": {
+        "height": 32,
+        "corner": 16,
+        "edge": { "width": 0 },
+        "fill": "primitives-colors-background-0",
         "mark": "semantics-disabled-foreground"
       }
     },
