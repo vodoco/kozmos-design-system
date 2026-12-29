@@ -271,8 +271,11 @@ private val forms = listOf(
     TextPart("TimePicker", "time" to "12:30 AM") {
         KozmosTimeList(kozmosTimeOptions(Duration.ofMinutes(30), null, null, kozmosTimeFormatter(US, false)), 0, "Opens at", Modifier) {}
     },
-    TextPart("DateRangePicker", "label" to "Travel window", "date label" to "Start date", "value" to "21/05/2026", "message" to "Choose two dates.") {
-        KozmosDateRangePicker(KozmosDateRangeValue(may(21), may(25)), {}, label = "Travel window", helperText = "Choose two dates.", locale = US)
+    TextPart("DateRangePicker", "label" to "Travel window", "date label" to "Start date", "value" to "5/21/26", "message" to "Choose two dates.") {
+        // A range's dates are written as the app's language writes them, which is this machine's here.
+        CompositionLocalProvider(LocalConfiguration provides Configuration(LocalConfiguration.current).apply { setLocale(US) }) {
+            KozmosDateRangePicker(KozmosDateRangeValue(may(21), may(25)), {}, label = "Travel window", helperText = "Choose two dates.", locale = US)
+        }
     },
     TextPart("Calendar", "month" to "May 2026", "weekday" to "Mon", "day" to "14") { KozmosCalendar(may(25), {}, locale = US, today = may(22)) },
     TextPart("FileUpload", "action" to "Tap to upload file", "file name" to "ground.pdf", "file size" to "240 KB") {

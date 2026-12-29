@@ -1160,6 +1160,7 @@
       "component": "RouteSummary",
       "exports": [
         "Active",
+        "ActiveWithEnd",
         "Preview",
         "Navigation_",
         "Hosted",
