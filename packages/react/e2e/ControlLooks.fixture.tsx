@@ -415,3 +415,59 @@ export function ControlLook({
     </ThemeProvider>
   );
 }
+
+/** What the table has no row for: words of a disabled part's own second kind. */
+export function DisabledWords({ tokens }: { tokens: Record<string, string> }) {
+  return (
+    <ThemeProvider theme="light" tokens={tokens as never}>
+      <div data-testid="look" style={{ width: 360 }}>
+        <Select disabled>
+          <SelectTrigger aria-label="Fruit">
+            <SelectValue placeholder="Select a fruit" />
+          </SelectTrigger>
+        </Select>
+        <FileUpload
+          aria-label="Plan"
+          disabled
+          onChange={noop}
+          emptyDescription="PNG, 2 MB"
+        />
+        <Calendar defaultValue="2026-12-10" min="2026-12-05" />
+      </div>
+    </ThemeProvider>
+  );
+}
+
+/** A disabled action on a toast the app has made `destructive`, on its own red. */
+export function RedToast() {
+  return (
+    <ThemeProvider theme="light">
+      <ToastProvider>
+        <Toast
+          open
+          className="destructive"
+          style={{
+            background: "var(--primitives-colors-emotional-danger-600)",
+          }}
+        >
+          <ToastTitle>Not saved</ToastTitle>
+          <ToastAction altText="Undo" disabled>
+            Undo
+          </ToastAction>
+        </Toast>
+        <ToastViewport />
+      </ToastProvider>
+    </ThemeProvider>
+  );
+}
+
+/** Ten stars in the room a 320 page leaves them. */
+export function TenStars() {
+  return (
+    <ThemeProvider theme="light">
+      <div data-testid="look" style={{ width: 288 }}>
+        <Rating max={10} value={3} />
+      </div>
+    </ThemeProvider>
+  );
+}

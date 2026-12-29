@@ -627,6 +627,9 @@
   .kozmos-select-trigger[data-placeholder] > span {
     color: var(--primitives-colors-foreground-400);
   }
+  .kozmos-select-trigger[data-placeholder]:disabled > span {
+    color: var(--semantics-disabled-foreground);
+  }
   .kozmos-field-hidden {
     @apply sr-only;
   }
@@ -901,6 +904,19 @@
   }
   [data-kozmos-root][data-theme="dark"] {
     --kozmos-glass-success-text: var(--semantics-emotion-success-text);
+  }
+  /* Forced colours (Windows' high contrast) keep only the system's own
+     colours, so the disabled pair (decision 301) becomes GrayText on Canvas
+     there. A browser greys a disabled native control by itself; a menu's row,
+     a Tree's, a list's option and a Chip are none, and nothing else would say
+     they are off now that none is faded. !important: an app's own theme must
+     not undo it. */
+  @media (forced-colors: active) {
+    [data-kozmos-root],
+    [data-kozmos-root][data-theme="dark"] {
+      --semantics-disabled-fill: Canvas !important;
+      --semantics-disabled-foreground: GrayText !important;
+    }
   }
   /* The glass surface. It says what text that is muted elsewhere draws in
      on it, --kozmos-surface-muted-foreground: the foreground colour, so it

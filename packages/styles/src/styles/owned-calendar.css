@@ -120,10 +120,13 @@
       --components-primary-buttons-themed-button-foreground-content-idle
     );
   }
-  .kozmos-calendar-day[data-outside],
-  .kozmos-calendar-day[aria-disabled] {
+  .kozmos-calendar-day[data-outside] {
     cursor: default;
     color: var(--primitives-colors-foreground-400);
+  }
+  .kozmos-calendar-day[aria-disabled] {
+    cursor: default;
+    color: var(--semantics-disabled-foreground);
   }
   /* Disabled, everything in it is grey (decision 301): what is chosen on the
      disabled fill, what is between a range's ends a step paler. Today's own

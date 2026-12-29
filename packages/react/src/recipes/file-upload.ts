@@ -122,11 +122,12 @@ export function fileUploadButtonClass(dragActive: boolean, status: Status) {
 /** The drop area's upload mark and words. */
 export const FILE_UPLOAD_DROPZONE_ICON_CLASS =
   "mb-3 h-7 w-7 text-muted-foreground [:disabled>&]:text-disabled-foreground";
-export const FILE_UPLOAD_DROPZONE_TEXT_CLASS = "text-sm text-muted-foreground";
+export const FILE_UPLOAD_DROPZONE_TEXT_CLASS =
+  "text-sm text-muted-foreground [:disabled>&]:text-disabled-foreground";
 export const FILE_UPLOAD_DROPZONE_BROWSE_CLASS =
   "font-semibold text-foreground [:disabled_&]:text-disabled-foreground";
 export const FILE_UPLOAD_DROPZONE_HINT_CLASS =
-  "mt-1 text-xs leading-5 text-muted-foreground";
+  "mt-1 text-xs leading-5 text-muted-foreground [:disabled>&]:text-disabled-foreground";
 /** The button's upload mark. */
 export const FILE_UPLOAD_BUTTON_ICON_CLASS = "h-4 w-4";
 
