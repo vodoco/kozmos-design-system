@@ -33,6 +33,7 @@ import com.kozmos.components.KozmosFillSurface
 import com.kozmos.components.spinner.KozmosSpinner
 import com.kozmos.components.spinner.KozmosSpinnerSize
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.BorderStroke
@@ -67,6 +68,13 @@ enum class KozmosIconButtonSize {
  * at 24, as the web's (decision 253). Null, the button's size's.
  */
 internal val LocalKozmosIconButtonGlyphSize = compositionLocalOf<Dp?> { null }
+
+/**
+ * The shape a [KozmosIconButton] with an edge or a fill is drawn in: a circle,
+ * but where a part puts one in its card's corner, whose curve a button's own
+ * 16 follows (decision 313): RouteSetupPanel's close and RouteSummary's End.
+ */
+internal val LocalKozmosIconButtonShape = compositionLocalOf<Shape> { CircleShape }
 
 /**
  * @param counter A count at the button's top-end corner (GAP-197): the tours
@@ -106,6 +114,7 @@ fun KozmosIconButton(
     loadingLabel: String = "Loading"
 ) {
     val source = interactionSource ?: remember { MutableInteractionSource() }
+    val shape = LocalKozmosIconButtonShape.current
     // The count is read with the button's name, as React's "Help, 3".
     val said = counter?.let(counterLabel)
     val description = when {
@@ -174,7 +183,7 @@ fun KozmosIconButton(
                 modifier = rootModifier,
                 enabled = enabled && !isLoading,
                 interactionSource = source,
-                shape = CircleShape,
+                shape = shape,
                 colors = IconButtonDefaults.outlinedIconButtonColors(
                     contentColor = KozmosThemeTokens.componentsSecondaryButtonsThemedButtonForegroundContentIdle,
                     disabledContentColor = if (disabled) disabledInk else themedInk
@@ -217,7 +226,7 @@ fun KozmosIconButton(
                     onClick = onClick,
                     modifier = rootModifier,
                     enabled = enabled && !isLoading,
-                    shape = CircleShape,
+                    shape = shape,
                     fill = fill,
                     interactionSource = source,
                     busy = busy
@@ -233,7 +242,7 @@ fun KozmosIconButton(
                     onClick = onClick,
                     modifier = rootModifier,
                     enabled = enabled && !isLoading,
-                    shape = CircleShape,
+                    shape = shape,
                     color = KozmosSurfaceDefaults.tint(KozmosSurfaceStyle.Glass),
                     contentColor = if (disabled) disabledInk else KozmosInk.Default,
                     interactionSource = source,
