@@ -28,6 +28,9 @@ public struct KozmosIconButton: View {
     /// A part's own mark, at the size its web twin draws it, in place of the
     /// one `iconName` names: a close, AIInputBar's send.
     private var mark: KozmosPartMark?
+    /// The corner of the button's box: nil, a circle; 16 for one that follows
+    /// its card's corner (decision 313).
+    private var corner: CGFloat?
     /// False under a `.disabled` set round the button: drawn as `isDisabled` is.
     @Environment(\.isEnabled) private var isEnabled
 
@@ -92,6 +95,20 @@ public struct KozmosIconButton: View {
         self.mark = mark
     }
     
+    /// The button at the Button's own corner, for one in a card's corner or
+    /// centred at its end: the card's curve runs parallel to it
+    /// (`KozmosCorner`). A circle has no corner to follow.
+    func followingCardCorner(_ follows: Bool = true) -> KozmosIconButton {
+        var button = self
+        button.corner = follows ? KozmosCorner.button : nil
+        return button
+    }
+
+    /// A circle, or the corner given: half the side draws the circle.
+    private var shape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: corner ?? side / 2, style: .circular)
+    }
+
     public var body: some View {
         Button(action: action) {
             KozmosButtonInteractionReader { isPressed, isFocused in
@@ -118,7 +135,7 @@ public struct KozmosIconButton: View {
                     fill: backgroundColor(isPressed: isPressed, isFocused: isFocused),
                     stroke: borderColor,
                     strokeWidth: variant == .outline ? 1 : 0,
-                    shape: Circle()
+                    shape: shape
                 )
                 .overlay(alignment: .topLeading) { counterMark }
             }
@@ -132,7 +149,7 @@ public struct KozmosIconButton: View {
         .accessibilityValue(Text(verbatim: counter.map(counterLabel) ?? ""))
         // Disabled, it is drawn from the disabled pair (decision 197), not at
         // half. Loading, it takes no touch but keeps its variant's look.
-        .kozmosFillButtonStyle(fillEmotion, hoverShape: Circle())
+        .kozmosFillButtonStyle(fillEmotion, hoverShape: shape)
     }
 
     private var side: CGFloat { size == .lg ? 48 : 44 }
