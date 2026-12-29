@@ -209,19 +209,11 @@ public struct KozmosColorPicker: View {
         .accessibilityValue("\(Int(currentHsl.s)) percent saturation, \(Int(currentHsl.l)) percent lightness")
     }
 
-    private func labeledSlider(
-        label: String,
-        value: Binding<Double>,
-        range: ClosedRange<Double>
-    ) -> some View {
-        VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing50) {
-            Text(label)
-                .kozmosFont(.small, weight: .semibold)
-                // A label, as every field's is.
-                .foregroundColor(KozmosInk.default)
-            KozmosSlider(value: value, range: range)
-                .disabled(disabled || readOnly)
-        }
+    /// Hue and Opacity: a slider with its own label, 6 over its thumb and its
+    /// name to VoiceOver.
+    private func labeledSlider(label: String, value: Binding<Double>, range: ClosedRange<Double>) -> some View {
+        KozmosSlider(value: value, range: range, label: label)
+            .disabled(disabled || readOnly)
     }
 
     // Each box fills the width the row gives it; the row decides that width
@@ -309,28 +301,25 @@ public struct KozmosColorPicker: View {
     }
 
     private var presetGrid: some View {
-        // Circles of 32, each in a 44 target of its own: as many columns as
-        // the panel has room for, and no space left between the targets.
-        LazyVGrid(
-            columns: [GridItem(.adaptive(minimum: Self.presetTarget), spacing: 0)],
-            alignment: .center,
-            spacing: 0
-        ) {
+        // Swatches of 32, each in a 44 target of its own, from one edge of the
+        // panel's contents to the other.
+        KozmosSwatchGridLayout(swatch: Self.presetSize, target: Self.presetTarget) {
             ForEach(presets.map(normalizedHexColor), id: \.self) { preset in
                 Button(action: { commitValue(preset) }) {
-                    Circle()
+                    Self.swatchShape(Self.presetSize)
                         .fill(colorFromHex(preset))
-                        .overlay(Circle().strokeBorder(KozmosColors.semanticsBorderInput, lineWidth: 1))
+                        .overlay(Self.swatchShape(Self.presetSize).strokeBorder(KozmosColors.semanticsBorderInput, lineWidth: 1))
                         .frame(width: Self.presetSize, height: Self.presetSize)
                         // The one chosen has the theme's ring, 2 wide and 2
-                        // clear of it, as the web's.
+                        // clear of it, its corner the swatch's and that 4.
                         .padding(4)
                         .overlay {
                             if preset == normalizedValue {
-                                Circle().strokeBorder(KozmosColors.primitivesColorsTheme600, lineWidth: 2)
+                                RoundedRectangle(cornerRadius: Self.swatchCorner(Self.presetSize) + 4, style: .continuous)
+                                    .strokeBorder(KozmosColors.primitivesColorsTheme600, lineWidth: 2)
                             }
                         }
-                        .frame(maxWidth: .infinity, minHeight: Self.presetTarget)
+                        .frame(width: Self.presetTarget, height: Self.presetTarget)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: Rectangle()))
@@ -339,13 +328,17 @@ public struct KozmosColorPicker: View {
                 .accessibilityAddTraits(preset == normalizedValue ? .isSelected : [])
             }
         }
-        // The outer circles stand where the panel's contents do.
-        .padding(.horizontal, -(Self.presetTarget - Self.presetSize) / 2)
-        .frame(maxWidth: .infinity)
     }
 
     private static var presetSize: CGFloat { 32 }
     private static var presetTarget: CGFloat { 44 }
+
+    /// A swatch is a rounded square whose corner is a quarter of its side
+    /// (decision 318): 6 on the field's 24, 8 on a preset's 32.
+    private static func swatchCorner(_ side: CGFloat) -> CGFloat { side / 4 }
+    private static func swatchShape(_ side: CGFloat) -> RoundedRectangle {
+        RoundedRectangle(cornerRadius: swatchCorner(side), style: .continuous)
+    }
 
     /// Drawn disabled: by its own argument, or from outside it.
     private var drawsDisabled: Bool { disabled || !isEnabled }
@@ -476,10 +469,9 @@ public struct KozmosColorPicker: View {
     /// are the field's less the 10 it stands in from the edge, so the two
     /// curves share a centre, filled with the colour to its one ring.
     private var swatch: some View {
-        let corner = KozmosDimensions.semanticsRadiusControl - Self.swatchInset
-        return RoundedRectangle(cornerRadius: corner)
+        Self.swatchShape(Self.swatchSize)
             .fill(KozmosColors.semanticsBorderInput)
-            .overlay(RoundedRectangle(cornerRadius: corner - 1).fill(color).padding(1))
+            .overlay(RoundedRectangle(cornerRadius: Self.swatchCorner(Self.swatchSize) - 1, style: .continuous).fill(color).padding(1))
             .frame(width: Self.swatchSize, height: Self.swatchSize)
     }
 
@@ -772,5 +764,38 @@ struct KozmosColorFormatMenu: View {
             .frame(minHeight: 36)
             .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing100)
             .contentShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
+    }
+}
+
+/// The presets in columns: a target of 44 round each swatch, as many columns
+/// as leave the targets clear of one another, the first swatch of a row on
+/// the start edge and the last column's on the end edge, with even spaces
+/// between. The outer targets reach past those edges, by 6. A short last row
+/// keeps the columns.
+struct KozmosSwatchGridLayout: Layout {
+    let swatch: CGFloat
+    let target: CGFloat
+
+    static func columns(_ width: CGFloat, swatch: CGFloat, target: CGFloat) -> Int {
+        max(1, Int(((width + target - swatch) / target + 0.001).rounded(.down)))
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        // Asked for its ideal width, one row of all of them.
+        let ideal = CGFloat(max(1, subviews.count)) * target - (target - swatch)
+        let width = proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? ideal
+        let columns = Self.columns(width, swatch: swatch, target: target)
+        return CGSize(width: width, height: CGFloat((subviews.count + columns - 1) / columns) * target)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let columns = Self.columns(bounds.width, swatch: swatch, target: target)
+        let pitch = columns > 1 ? (bounds.width - swatch) / CGFloat(columns - 1) : 0
+        for index in subviews.indices {
+            subviews[index].place(
+                at: CGPoint(x: bounds.minX + swatch / 2 + CGFloat(index % columns) * pitch,
+                            y: bounds.minY + (CGFloat(index / columns) + 0.5) * target),
+                anchor: .center, proposal: ProposedViewSize(width: target, height: target))
+        }
     }
 }

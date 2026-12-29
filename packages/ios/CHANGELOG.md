@@ -69,8 +69,13 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   that kept room above one has it below.
 - **An open list has room round it.** The lists of `KozmosListbox`, `KozmosCombobox`, `KozmosMultiSelect` and
   `KozmosTimePicker` are 12 inside their edge, where they were 4, with rows of a corner of 4 under the overlay shadow.
-- **`KozmosColorPicker`'s ready colours are circles,** 32 across in targets of 44, the chosen one ringed in the theme's
-  colour, and VoiceOver hears which one is chosen. Its two sliders' names are in full ink.
+- **`KozmosColorPicker`'s ready colours are rounded squares (decision 318),** 32 with corners of 8, as the field's own
+  swatch is 24 with corners of 6, in targets of 44. A row runs from one edge of the panel's contents to the other. The
+  chosen one has a ring of 40 in the theme's colour, and VoiceOver hears which one is chosen. Its two sliders' names are
+  in full ink, and VoiceOver names each slider by them.
+- **A slider's label stands 6 over its thumb,** as a field's stands over the field; it stood 10 over it, and 8 in
+  `KozmosColorPicker`. `KozmosSlider` is laid out as tall as its thumb, 24 on iOS 26 where it was 31, and its message and
+  its ring in error follow the thumb. It takes a touch where it did.
 - **`KozmosChip`'s words start where the web's do:** 12, 16 or 20 from its ends by size, and 6 after an icon.
 - **`KozmosRouteOptionCard`'s corner is 20,** the container's, where it was 24.
 - **A checkbox, a radio, its card and its tile, and a text area are filled with the page's colour at rest.** They were

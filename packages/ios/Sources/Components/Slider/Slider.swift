@@ -95,6 +95,7 @@ public struct KozmosSlider: View {
                 .modifier(KozmosSliderSpokenValue(text: formatValue.map { $0(value) }))
                 .modifier(KozmosSliderName(label: label))
                 .accessibilityHint(fieldHint)
+                .modifier(KozmosSliderThumbFrame())
                 // React's ring, 1 outside the slider, as tall as its thumb.
                 .overlay(Capsule().inset(by: -0.5).stroke(ringColor, lineWidth: 1))
 
@@ -111,6 +112,52 @@ public struct KozmosSlider: View {
                     .accessibilityHidden(true)
             }
         }
+    }
+}
+
+/// Lays the system's slider out as tall as its thumb, so what stands over it
+/// or under it is as far from the thumb as from any field: the system's frame
+/// is taller, 31 round a thumb of 24 on iOS 26, and a label stood 10 over the
+/// thumb where it is 6 over a field. The slider keeps its whole frame, and
+/// takes a touch in all of it: only the layout is told less.
+private struct KozmosSliderThumbFrame: ViewModifier {
+    func body(content: Content) -> some View {
+        #if canImport(UIKit) && !os(watchOS) && !os(tvOS)
+        KozmosSliderThumbLayout(thumb: Self.thumb) { content }
+        #else
+        content
+        #endif
+    }
+
+    #if canImport(UIKit) && !os(watchOS) && !os(tvOS)
+    /// The thumb's height, as this system's own slider gives it.
+    @MainActor private static let thumb: CGFloat = {
+        let slider = UISlider(frame: CGRect(x: 0, y: 0, width: 200, height: 44))
+        return slider.thumbRect(forBounds: slider.bounds, trackRect: slider.trackRect(forBounds: slider.bounds), value: 0).height
+    }()
+    #endif
+}
+
+private struct KozmosSliderThumbLayout: Layout {
+    let thumb: CGFloat
+
+    /// What the slider's frame has over its thumb and under it. The system
+    /// puts the thumb on a whole point: 4 over it and 3 under, of 7.
+    private func room(_ height: CGFloat) -> (over: CGFloat, both: CGFloat) {
+        let both = max(0, height - thumb)
+        return ((both / 2).rounded(), both)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let size = subviews.first?.sizeThatFits(proposal) else { return .zero }
+        return CGSize(width: size.width, height: size.height - room(size.height).both)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard let slider = subviews.first else { return }
+        let height = slider.sizeThatFits(proposal).height
+        slider.place(at: CGPoint(x: bounds.minX, y: bounds.minY - room(height).over), anchor: .topLeading,
+                     proposal: ProposedViewSize(width: bounds.width, height: height))
     }
 }
 
