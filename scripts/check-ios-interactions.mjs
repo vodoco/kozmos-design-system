@@ -60,7 +60,19 @@ export function simulatorCpu(ps, udid) {
   return new Map(
     processes
       .filter(({ parent }) => parent === launchd.pid)
-      .map(({ pid, seconds }) => [pid, seconds]),
+      .map(({ pid, seconds, command }) => [
+        pid,
+        // Its own name: the runtime's folder has a space in it, arguments follow.
+        {
+          seconds,
+          name: command
+            .split("/RuntimeRoot/")
+            .at(-1)
+            .split(" ")[0]
+            .split("/")
+            .at(-1),
+        },
+      ]),
   );
 }
 
@@ -74,8 +86,13 @@ export function simulatorCpu(ps, udid) {
  * failed three tests in two runs, all in a half's first four minutes (29 Dec
  * 2026); before, the component tests had kept it running for half an hour.
  *
- * Quiet is under a quarter of one core for half a minute. One that is still
- * busy after eight minutes is said to be, and the tests then decide.
+ * Settled is under three quarters of a core for a whole minute. A simulator on
+ * GitHub's machines never goes quieter than about half a core: `apsd` retries
+ * Apple's push service some 40 times a second there, for as long as it runs,
+ * and never reaches it. Both halves measured on 29 Dec 2026 came down from as
+ * much as two cores to that level in 200 seconds, by any mark from 0.65 to 0.8.
+ * What used the most is named. One that is still busy after eight minutes is
+ * said to be, and the tests then decide.
  */
 export function settleSimulator({
   udid,
@@ -94,35 +111,44 @@ export function settleSimulator({
     ),
   log = console.log,
 }) {
-  const [EVERY, QUIET_CORES, QUIET_READS, LONGEST] = [10, 0.25, 3, 480];
+  const [EVERY, SETTLED_CORES, SETTLED_READS, LONGEST] = [10, 0.75, 6, 480];
   const started = now();
   let before = simulatorCpu(read(), udid);
   if (!before) throw new Error(`Simulator ${udid} is not running`);
   let at = started;
-  const cores = [];
-  while (now() - started < LONGEST) {
+  const reads = [];
+  const settled = () =>
+    reads.length >= SETTLED_READS &&
+    reads.slice(-SETTLED_READS).every(({ cores }) => cores < SETTLED_CORES);
+  while (!settled() && now() - started < LONGEST) {
     sleep(EVERY);
     const used = simulatorCpu(read(), udid);
     if (!used) throw new Error(`Simulator ${udid} stopped`);
     const time = now();
-    let seconds = 0;
-    for (const [pid, total] of used)
-      seconds += Math.max(0, total - (before.get(pid) ?? 0));
-    cores.push(seconds / (time - at));
+    const by = [...used].map(([pid, { seconds, name }]) => ({
+      name,
+      cores:
+        Math.max(0, seconds - (before.get(pid)?.seconds ?? 0)) / (time - at),
+    }));
+    reads.push({ by, cores: by.reduce((sum, { cores }) => sum + cores, 0) });
     [before, at] = [used, time];
-    if (
-      cores.length >= QUIET_READS &&
-      cores.slice(-QUIET_READS).every((value) => value < QUIET_CORES)
-    )
-      break;
   }
-  const quiet = cores.slice(-QUIET_READS).every((value) => value < QUIET_CORES);
+  const busiest = new Map();
+  for (const { by } of reads.slice(-SETTLED_READS))
+    for (const { name, cores } of by)
+      busiest.set(name, (busiest.get(name) ?? 0) + cores / SETTLED_READS);
   log(
-    `${quiet ? "" : "::warning::"}Simulator ${quiet ? "quiet" : "still busy"} after ` +
+    `${settled() ? "Simulator settled" : "::warning::Simulator still busy"} after ` +
       `${Math.round(now() - started)} s; cores it used, every ${EVERY} s: ` +
-      cores.map((value) => value.toFixed(2)).join(" "),
+      reads.map(({ cores }) => cores.toFixed(2)).join(" ") +
+      "; most in the last minute: " +
+      [...busiest]
+        .sort(([, a], [, b]) => b - a)
+        .slice(0, 5)
+        .map(([name, cores]) => `${name} ${cores.toFixed(2)}`)
+        .join(", "),
   );
-  return quiet;
+  return settled();
 }
 
 /** Run the offline public-XCUITest host and reject absent or skipped tests. */
