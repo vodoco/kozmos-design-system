@@ -9,12 +9,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -32,6 +30,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import com.kozmos.components.KozmosLiveStatusText
 import com.kozmos.components.button.KozmosButton
+import com.kozmos.components.directionstep.KozmosDirectionSymbol
 import com.kozmos.components.iconbutton.KozmosIconButton
 import com.kozmos.components.iconbutton.KozmosIconButtonSize
 import com.kozmos.components.iconbutton.KozmosIconButtonVariant
@@ -52,7 +51,6 @@ import com.kozmos.components.button.KozmosButtonEmotion
 import com.kozmos.components.button.KozmosButtonSize
 import com.kozmos.components.button.KozmosButtonVariant
 import com.kozmos.tokens.KozmosShadowRole
-import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.components.adaptivemapshell.LocalKozmosPanelSurface
 import com.kozmos.tokens.kozmosTextStyle
@@ -76,6 +74,11 @@ enum class KozmosRouteSummaryState {
  *
  * For a card with no End, or an [onEndRoute] that may be null, name
  * `etaText` and `distanceText`: the overload below takes both.
+ *
+ * [transportModeIcon] is drawn at 24, in the theme's colour, with nothing
+ * behind it (decision 315). A `KozmosIcon` is 24 there whatever its size; give
+ * an `Icon` of your own `Modifier.size(24.dp)`, and no tint. Content larger
+ * than 32 is held to 32.
  */
 @Composable
 fun KozmosRouteSummary(
@@ -95,6 +98,7 @@ fun KozmosRouteSummary(
  * The estimate layout with no End, or with one only when [onEndRoute] is
  * passed (decision 314), and then only while the route is active: in the
  * middle of the card's height, 8 from the top, the foot and the end.
+ * [transportModeIcon] is drawn at 24, as in the layout above.
  *
  * Its words are given by name: `KozmosRouteSummary(etaText = "6 min",
  * distanceText = "320 m")`. Two words with no names are a destination and the
@@ -145,7 +149,7 @@ private fun KozmosRouteEstimate(
                 .kozmosInsideEdge()
                 .then(
                     // One row as tall as End: its corner runs along the card's,
-                    // and a mark's circle is as far from the side as from the top.
+                    // and the symbol starts where the words would.
                     if (ends) Modifier.padding(
                         start = if (transportModeIcon != null) KozmosCorner.RowMark else KozmosCorner.Pad,
                         top = KozmosCorner.Gap, end = KozmosCorner.Gap, bottom = KozmosCorner.Gap
@@ -158,16 +162,7 @@ private fun KozmosRouteEstimate(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 if (transportModeIcon != null) {
-                    Surface(
-                        modifier = Modifier.size(40.dp),
-                        shape = CircleShape,
-                        // A quiet tint, not a fill: theme/600's, as React's bg-primary/10 is (decision 59).
-                        color = KozmosThemeTokens.primitivesColorsTheme600.copy(alpha = 0.12f)
-                    ) {
-                        androidx.compose.foundation.layout.Box(contentAlignment = Alignment.Center) {
-                            transportModeIcon()
-                        }
-                    }
+                    KozmosDirectionSymbol(transportModeIcon)
                     Spacer(modifier = Modifier.size(KozmosDimensions.primitivesLayoutSpacing150))
                 }
 

@@ -8,15 +8,16 @@ import com.kozmos.utils.instructionAnnotatedText
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Box
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
+
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -100,25 +101,15 @@ fun KozmosDirectionStep(
             .clip(RoundedCornerShape(KozmosDimensions.semanticsRadiusControl))
             .background(KozmosThemeTokens.primitivesColorsBackground0)
             .border(1.dp, KozmosThemeTokens.primitivesColorsBackground300, RoundedCornerShape(KozmosDimensions.semanticsRadiusControl))
-            .padding(KozmosDimensions.primitivesLayoutSpacing150),
+            .padding(KozmosDimensions.primitivesLayoutSpacing150)
+            // Two lines tall, one line or two: steps in a list are as tall as each other.
+            .heightIn(min = 40.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .size(KozmosDimensions.primitivesLayoutSizing500)
-                .clip(CircleShape)
-                // A mark on a surface on a quiet tint of it: theme/600 (decision 59).
-                .background(KozmosThemeTokens.primitivesColorsTheme600.copy(alpha = 0.1f)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = KozmosThemeTokens.primitivesColorsTheme600,
-                modifier = Modifier.size(KozmosDimensions.primitivesLayoutSizing300)
-            )
+        KozmosDirectionSymbol {
+            Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(KozmosDirectionSymbolSize))
         }
-        
+
         Spacer(modifier = Modifier.width(KozmosDimensions.primitivesLayoutSpacing150))
         
         Column(Modifier.weight(1f)) {

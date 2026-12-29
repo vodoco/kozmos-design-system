@@ -56,6 +56,11 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   16; the card is 66 tall with it (80) and 82 without. New: an overload with every word named,
   `KozmosRouteSummary(etaText = "6 min", distanceText = "320 m")`, has no End, and its `onEndRoute` may be null. A call
   that compiled before takes the layout it took: with no names, two words alone are still a destination and its time.
+- **A direction's symbol has no circle behind it (decision 315), as React's.** `KozmosDirectionStep`'s and the symbol in
+  `KozmosRouteSummary`'s estimate stand on the card itself, 24 in the middle of a space of 32, where a tinted circle of 40 was;
+  the words start 8 sooner and the cards are as tall as they were. `transportModeIcon` is drawn at 24, in the theme's
+  colour where it names none (it took the ink's): a `KozmosIcon` is 24 there whatever its `size`, and an `Icon` of your own
+  that names a size keeps it, so give it `Modifier.size(24.dp)`. Content larger than 32 is held to 32 (40).
 - **A `KozmosListItem`'s mark is level with its title beside a tag or a button.** It was 2 high beside a tag and 12 beside a
   button of 44 or more, and is on the first line of a title that wraps.
 - **`KozmosMapInfoPanel`'s cross is level with its title.** It stood 8 under it.

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -27,6 +28,13 @@ enum class KozmosIconColor {
 }
 
 /**
+ * The size a [KozmosIcon] is drawn at inside a part that has one size for its
+ * symbol, whatever the icon names: a route estimate's and a direction's 24
+ * (decision 315). Null, the icon's own.
+ */
+internal val LocalKozmosIconDrawnSize = compositionLocalOf<Dp?> { null }
+
+/**
  * One of Kozmos's own icons, by name: the glyph the web draws under the same
  * name, from the same paths (decision 299). A name Kozmos does not know draws
  * nothing and takes no room, as on the web.
@@ -44,7 +52,7 @@ fun KozmosIcon(
         imageVector = glyph,
         contentDescription = contentDescription,
         tint = resolveIconTint(color),
-        modifier = modifier.size(size.dp)
+        modifier = modifier.size(LocalKozmosIconDrawnSize.current ?: size.dp)
     )
 }
 

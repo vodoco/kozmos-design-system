@@ -62,8 +62,8 @@ internal object KozmosCorner {
      */
     val RowButton: Dp = 48.dp
 
-    /** A 40 mark before that row's words: as far from the side as from the top. */
-    val RowMark: Dp = Gap + (RowButton - 40.dp) / 2
+    /** Before that row's symbol, whose box keeps 4 round it: the symbol is 16 in, as the words are (decision 315). */
+    val RowMark: Dp = KozmosDimensions.primitivesLayoutSpacing150
 
     /** What [side] of a laid out button keeps round the drawing: 2 of a 48 target's, else nothing. */
     fun Density.beyondDrawing(side: Int): Int =

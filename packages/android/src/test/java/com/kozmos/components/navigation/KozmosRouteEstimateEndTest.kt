@@ -45,7 +45,7 @@ class KozmosRouteEstimateEndTest {
     @get:Rule val paparazzi = pixelsPaparazzi(frames)
 
     private val mark: @Composable () -> Unit = {
-        Icon(KozmosPointrIcons.NavigationPointer01, contentDescription = "Walking", modifier = Modifier.size(20.dp))
+        Icon(KozmosPointrIcons.NavigationPointer01, contentDescription = "Walking", modifier = Modifier.size(24.dp))
     }
 
     private fun draw(rtl: Boolean = false, fontScale: Float = 1f, content: @Composable () -> Unit) =
@@ -95,14 +95,15 @@ class KozmosRouteEstimateEndTest {
         assertTrue("and not at 3", !filled(3f))
     }
 
-    @Test fun theWordsStartSixteenInAndTheMarkTwelve() {
+    /** The symbol's box is 12 in and keeps 4 round it, so the symbol starts where the words do with none (decision 315). */
+    @Test fun theWordsStartSixteenInAndSoDoesTheSymbol() {
         val bare = draw { Estimate(icon = null) }
         assertEquals("the time", 17f, bare.words("4 min").left - bare.card().left, 0.75f)
         val marked = draw { Estimate() }
         val glyph = marked.boxOf(marked.tree.unmerged.first { it.description == "Walking" })
-        assertEquals("the mark's middle", 13f + 20f, glyph.center.x - marked.card().left, 0.75f)
-        assertEquals("the time beside it", 13f + 40f + 12f, marked.words("4 min").left - marked.card().left, 0.75f)
-        assertEquals("as far under it as beside it", 13f + 20f, marked.card().bottom - glyph.center.y, 0.75f)
+        assertEquals("the symbol's middle", 17f + 12f, glyph.center.x - marked.card().left, 0.75f)
+        assertEquals("the time beside it", 13f + 32f + 12f, marked.words("4 min").left - marked.card().left, 0.75f)
+        assertEquals("the symbol in the middle of the height", marked.card().center.y, glyph.center.y, 0.75f)
     }
 
     /** With nothing to do End is not drawn, and the card is 16 in all round. */
@@ -113,7 +114,7 @@ class KozmosRouteEstimateEndTest {
         assertNull("End's fill", drawn.end())
         assertTrue("a button", drawn.tree.merged.none { it.click != null })
         assertEquals("the card's height", 82f, drawn.card().height, 0.5f)
-        assertEquals("the time beside the mark", 17f + 40f + 12f, drawn.words("4 min").left - drawn.card().left, 0.75f)
+        assertEquals("the time beside the symbol", 17f + 32f + 12f, drawn.words("4 min").left - drawn.card().left, 0.75f)
         assertEquals("the time from the top", 17f, drawn.words("4 min").top - drawn.card().top, 0.75f)
     }
 
