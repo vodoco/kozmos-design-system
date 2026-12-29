@@ -61,6 +61,30 @@ for (const touch of [false, true])
           });
       });
 
+    test("a chip's cross stands 12 from its words, as in Figma", async ({
+      mount,
+      page,
+    }) => {
+      await mount(<ChipFields />);
+      const gaps = await page.getByTestId("fields").evaluate((root) =>
+        [...root.querySelectorAll(".kozmos-chip-remove")].map((remove) => {
+          const words = document.createRange();
+          words.selectNodeContents(
+            remove.parentElement!.querySelector(".truncate")!,
+          );
+          return (
+            Math.round(
+              (remove.querySelector("svg")!.getBoundingClientRect().left -
+                words.getBoundingClientRect().right) *
+                2,
+            ) / 2
+          );
+        }),
+      );
+      expect(gaps).toHaveLength(18);
+      expect([...new Set(gaps)]).toEqual([12]);
+    });
+
     test("a slider's label is as far from its thumb as a field's from its field", async ({
       mount,
       page,
