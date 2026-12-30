@@ -92,6 +92,15 @@ export function alike(html: string) {
     const words = copy.textContent;
     copy.textContent = words;
   }
+  // A dialog opened by no trigger of its own: Radix gives it an id even so,
+  // which nothing on the page names; Reka's Dialog writes the attribute
+  // empty. One that a trigger names is kept, and compared.
+  for (const dialog of document.querySelectorAll('[role="dialog"][id]'))
+    if (
+      /^(radix-|reka-|$)/.test(dialog.id) &&
+      !html.includes(`aria-controls="${dialog.id}"`)
+    )
+      dialog.removeAttribute("id");
   for (const element of document.body.querySelectorAll("*")) {
     for (const { name, value } of [...element.attributes]) {
       if (name === "data-v-app" || name === "data-dismissable-layer")

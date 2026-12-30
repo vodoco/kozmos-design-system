@@ -5,6 +5,7 @@
  */
 import { defineComponent, h, type Component } from "vue";
 import type * as React from "react";
+import { FlipBackward, Transform } from "@kozmos-ds/icons/vue";
 import { Button } from "@kozmos-ds/react";
 import * as Kozmos from "@kozmos-ds/vue";
 import * as Dashboard from "@kozmos-ds/vue/dashboard";
@@ -44,6 +45,24 @@ const week: Dashboard.KozmosOpeningHours = {
   ...Dashboard.DEFAULT_OPENING_HOURS,
   sunday: { alwaysOpen: true },
 };
+const tools: Dashboard.KozmosMapEditToolbarItem[] = [
+  {
+    type: "tool",
+    id: "adjust",
+    label: "Adjust",
+    icon: Transform,
+    disabled: true,
+    disabledReason: "Draw a shape first",
+  },
+  { type: "divider" },
+  { type: "action", id: "undo", label: "Undo", icon: FlipBackward },
+];
+const properties: Dashboard.KozmosPropertyPickerProperty[] = [
+  { id: "phone", name: "Phone Number", type: "Text", suggested: true },
+];
+const images: Dashboard.KozmosImageFieldImage[] = [
+  { id: "a", src: "https://cdn.example/a.jpg", alt: "Main entrance" },
+];
 declare const save: (value: unknown) => void;
 
 export const App = defineComponent({
@@ -78,6 +97,26 @@ export const App = defineComponent({
       modelValue: week,
       mixedDays: [Dashboard.WEEKDAYS[6]],
       "onUpdate:modelValue": (next, day) => save(next[day]),
+    }),
+    h(Dashboard.KozmosMapEditToolbar, {
+      label: "Geometry tools",
+      items: tools,
+      modelValue: null,
+      "onUpdate:modelValue": (tool) => save(tool?.length),
+      onAction: (id) => save(id.length),
+    }),
+    h(Dashboard.KozmosPropertyPicker, {
+      properties,
+      open: false,
+      onSelect: (property) => save(property.type),
+      onCustomField: () => save(null),
+      "onUpdate:open": (open) => save(!open),
+    }),
+    h(Dashboard.KozmosImageField, {
+      label: "Images",
+      modelValue: images,
+      labels: { remove: (position) => `Remove ${position}` },
+      "onUpdate:modelValue": (next) => save(next.map((image) => image.file)),
     }),
     h(Bridge.KozmosWayfindingInputRow),
   ],

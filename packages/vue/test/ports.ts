@@ -3207,6 +3207,86 @@ export const PORTS: Port[] = [
       "update:modelValue": "parity/opening-hours-editor.parity.spec.ts",
     },
   },
+  {
+    vue: "KozmosMapEditToolbar",
+    react: "MapEditToolbar",
+    entry: "dashboard",
+    stories: "dashboard/MapEditToolbar/MapEditToolbar.stories.tsx",
+    elsewhere: {
+      NarrowMap: "parity/map-edit-toolbar.parity.spec.ts",
+      RightToLeft: "parity/map-edit-toolbar.parity.spec.ts",
+      Create: "parity/map-edit-toolbar.parity.spec.ts",
+      DrawPolygon: "parity/map-edit-toolbar.parity.spec.ts",
+      DrawCircle: "parity/map-edit-toolbar.parity.spec.ts",
+      DrawPoint: "parity/map-edit-toolbar.parity.spec.ts",
+      GeometrySet: "parity/map-edit-toolbar.parity.spec.ts",
+      Json: "parity/map-edit-toolbar.parity.spec.ts",
+      EditExisting: "parity/map-edit-toolbar.parity.spec.ts",
+    },
+    drawnIn: "parity/map-edit-toolbar.parity.spec.ts",
+    sample: {
+      label: "Geometry tools",
+      items: [
+        // An element's name, which both draw: an icon is each framework's.
+        { type: "tool", id: "adjust", label: "Adjust", icon: "svg" },
+        { type: "divider" },
+        { type: "action", id: "undo", label: "Undo", icon: "svg" },
+      ],
+    },
+    events: {
+      "update:modelValue": "parity/map-edit-toolbar.parity.spec.ts",
+      action: "parity/map-edit-toolbar.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosPropertyPicker",
+    react: "PropertyPicker",
+    entry: "dashboard",
+    stories: "dashboard/PropertyPicker/PropertyPicker.stories.tsx",
+    elsewhere: {
+      InAForm: "parity/property-picker.parity.spec.ts",
+      Default: "parity/property-picker.parity.spec.ts",
+      Suggested: "parity/property-picker.parity.spec.ts",
+      Open: "parity/property-picker.parity.spec.ts",
+    },
+    drawnIn: "parity/property-picker.parity.spec.ts",
+    sample: {
+      properties: [
+        { id: "phone", name: "Phone Number", type: "Text" },
+        { id: "wifi", name: "Has Wifi", type: "Boolean" },
+      ],
+    },
+    events: {
+      "update:open": "parity/property-picker.parity.spec.ts",
+      select: "parity/property-picker.parity.spec.ts",
+      customField: "parity/property-picker.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosImageField",
+    react: "ImageField",
+    entry: "dashboard",
+    stories: "dashboard/ImageField/ImageField.stories.tsx",
+    elsewhere: {
+      Default: "parity/image-field.parity.spec.ts",
+      Logo: "parity/image-field.parity.spec.ts",
+      Full: "parity/image-field.parity.spec.ts",
+      NoRatio: "parity/image-field.parity.spec.ts",
+      Disabled: "parity/image-field.parity.spec.ts",
+      RightToLeft: "parity/image-field.parity.spec.ts",
+    },
+    drawnIn: "parity/image-field.parity.spec.ts",
+    sample: {
+      label: "Images",
+      max: 7,
+      defaultValue: [
+        { id: "a", src: "https://cdn.example/a.jpg", alt: "Main entrance" },
+      ],
+    },
+    events: {
+      "update:modelValue": "parity/image-field.parity.spec.ts",
+    },
+  },
 ];
 
 /** The entry a port, a function or a constant ships from. */
@@ -3224,14 +3304,12 @@ export const LEAVING_BRIDGE: Record<string, string> = {};
 /**
  * The wave a part reaches Vue in: V3 overlays, feedback and menus; V4
  * navigation and data; V5 pickers; the SDK track after the core parts
- * (decision of 22 Nov); D the Dashboard modules; or never, with why.
+ * (decision of 22 Nov); or never, with why.
  */
-export type Wave = "V3" | "V4" | "V5" | "SDK" | "D" | "never";
+export type Wave = "V3" | "V4" | "V5" | "SDK" | "never";
 
 const SDK_PART =
   "an SDK part with no Vue port and no bridge entry; the SDK parts come after every core part";
-const DASHBOARD_MODULE =
-  "a Dashboard module with no Vue port yet; it ships from @kozmos-ds/react/dashboard, and Vue's from @kozmos-ds/vue/dashboard once ported";
 const NOT_EXPORTED_OVERLAY =
   "not exported from Vue, by decision (27 Nov): React's content part always draws its own portal and overlay (DialogContent, DrawerContent), and Vue's native one draws Reka's, with portalContainer for the target, as React's does. The separate part is useful only beside a content built from Radix itself, which no story, example or app in this repository does";
 
@@ -3266,13 +3344,6 @@ export const NOT_IN_VUE: Record<string, { wave: Wave; why: string }> = {
       "RouteProgressRail",
       "RouteSetupPanel",
     ].map((name) => [name, { wave: "SDK", why: SDK_PART }]),
-  ),
-
-  ...Object.fromEntries(
-    ["PropertyPicker", "MapEditToolbar", "ImageField"].map((name) => [
-      name,
-      { wave: "D", why: DASHBOARD_MODULE },
-    ]),
   ),
 };
 

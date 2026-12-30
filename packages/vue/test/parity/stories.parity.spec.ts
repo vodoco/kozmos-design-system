@@ -50,6 +50,10 @@ const SERVER_POPOVER_TRIGGERS: Record<
     button: "kozmos-date-picker-trigger",
     spec: "parity/opening-hours-editor.parity.spec.ts",
   },
+  KozmosPropertyPicker: {
+    button: "kozmos-property-picker-trigger",
+    spec: "parity/property-picker.parity.spec.ts",
+  },
 };
 
 /** A server render with a named popover trigger's button read without its ids. */

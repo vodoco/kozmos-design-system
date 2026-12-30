@@ -251,8 +251,14 @@ describe.each(Object.entries(bundlers))(
       expect(kept(code)).toContain("KozmosText");
       expect(kept(code)).not.toContain("KozmosBackdrop");
       // What the modules share by name is not carried with one of them.
-      expect(code).not.toContain("kozmos-opening-hours");
-      expect(code).not.toContain("kozmos-key-value");
+      for (const other of [
+        "kozmos-opening-hours",
+        "kozmos-key-value",
+        "kozmos-map-edit-toolbar",
+        "kozmos-property-picker",
+        "kozmos-image-field",
+      ])
+        expect(code).not.toContain(other);
     }, 60_000);
 
     // The control: every module's name is found when the entry is there.

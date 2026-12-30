@@ -399,4 +399,9 @@ export const EXCEPTIONS: Record<string, string> = {
     "each default is a function of its own, `Monday opening time`; opening-hours-editor.parity.spec.ts reads both edges' names in both",
   "KozmosOpeningHoursEditor.chooseTimeLabel:default":
     "each default is a function of its own, `Choose Monday opening time`; opening-hours-editor.parity.spec.ts opens a list by that name in both",
+  // Vue Dashboard D2. The toolbar's items hold their icons, as a place's do.
+  "KozmosMapEditToolbar.items:type":
+    "an item's icon is one of @kozmos-ds/icons/vue's Vue components, where React's is the React entry's; types.check.ts holds the rest of an item to the shared recipe, and map-edit-toolbar.parity.spec.ts draws the same <svg> in both, in the row and in More",
+  "KozmosImageField.accept:default":
+    "React's default is a constant of its own, `image/jpeg,image/png`; image-field.parity.spec.ts reads the picker's accept in both, and has a PDF refused by it",
 };
