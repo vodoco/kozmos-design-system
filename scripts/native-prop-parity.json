@@ -308,7 +308,7 @@
     {
       "part": "Accordion",
       "prop": "collapsible",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-403",
       "why": "Natives always collapse: pressing the open trigger sets the selection to nil. React's single accordion keeps its open item open unless collapsible is set (Radix's default is not collapsible), and the natives cannot."
@@ -351,7 +351,7 @@
       "platform": "android",
       "kind": "idiom",
       "via": "KozmosAccordionTrigger.onValueChange",
-      "why": "Each KozmosAccordionTrigger takes `onValueChange: (String?) -> Unit`, called with its value on opening and null on closing: React's onValueChange, on the triggers."
+      "why": "Each KozmosAccordionTrigger takes `onValueChange: (String?) -> Unit`, called with its value on opening and null on closing: React's onValueChange, on the triggers. With `selectedValues` it is `onValuesChange`, called with the whole new set."
     },
     {
       "part": "Accordion",
@@ -365,10 +365,18 @@
     {
       "part": "Accordion",
       "prop": "type",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-403",
       "why": "One open item at a time only: each trigger compares its value with one `String?` selection, so React's type=\"multiple\", several items open at once, cannot be drawn."
+    },
+    {
+      "part": "Accordion",
+      "prop": "type",
+      "platform": "android",
+      "kind": "idiom",
+      "via": "KozmosAccordionTrigger.selectedValues",
+      "why": "The trigger's kind of selection says it: `selectedValue`, one string or null, is React's single, and `selectedValues`, a set with `onValuesChange`, its multiple. The content takes the same."
     },
     {
       "part": "Accordion",
@@ -384,7 +392,7 @@
       "platform": "android",
       "kind": "idiom",
       "via": "KozmosAccordionTrigger.selectedValue",
-      "why": "The open item's value is carried by each KozmosAccordionTrigger as `selectedValue: String?`, which the caller passes to every trigger: React's single value. Several open items are `type`'s gap."
+      "why": "The open item's value is carried by each KozmosAccordionTrigger as `selectedValue: String?`, which the caller passes to every trigger: React's single value. Several are its `selectedValues: Set<String>`."
     },
     {
       "part": "AccordionItem",
@@ -407,8 +415,8 @@
       "prop": "disabled",
       "platform": "android",
       "kind": "idiom",
-      "source": "LocalAccordionItemDisabled.current",
-      "why": "A Compose trigger is disabled by its item, as Radix's is: KozmosAccordionItem's `disabled`, read here, makes it take no tap and draw inert."
+      "via": "KozmosAccordionItem.disabled",
+      "why": "A Compose trigger is disabled by its item, as Radix's is: KozmosAccordionItem's `disabled` makes it take no tap and draw inert."
     },
     {
       "part": "AccordionTrigger",

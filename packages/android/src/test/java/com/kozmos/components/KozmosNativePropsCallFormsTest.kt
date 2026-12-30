@@ -5,6 +5,10 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.kozmos.components.accordion.KozmosAccordion
+import com.kozmos.components.accordion.KozmosAccordionContent
+import com.kozmos.components.accordion.KozmosAccordionTrigger
+import com.kozmos.components.accordion.KozmosAccordionVariant
 import com.kozmos.components.select.KozmosSelectItem
 import com.kozmos.components.radio.KozmosRadioGroup
 import com.kozmos.components.listbox.KozmosListboxOption
@@ -564,5 +568,16 @@ class KozmosNativePropsCallFormsTest {
         KozmosToastAction(label = "Undo", onClick = { })
         KozmosToastAction("Undo")
         KozmosToastAction("Undo", { }, "Save it again", false)
+        KozmosAccordion { }
+        KozmosAccordion(Modifier) { }
+        KozmosAccordion(Modifier, KozmosAccordionVariant.Boxed) { }
+        KozmosAccordion(Modifier, KozmosAccordionVariant.Boxed, { })
+        KozmosAccordion(collapsible = false) { }
+        KozmosAccordionTrigger("a", null, { }, "A", Modifier, "Step 1/2", { }, false, "Loading")
+        KozmosAccordionTrigger("a", "a", { }, "A", expandedLabel = "Open")
+        KozmosAccordionTrigger("a", setOf("a"), { }, "A")
+        KozmosAccordionContent("a", null) { }
+        KozmosAccordionContent("a", null, Modifier, { })
+        KozmosAccordionContent("a", setOf("a")) { }
     }
 }

@@ -141,6 +141,10 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **`KozmosToast` and `KozmosToastAction`** (GAP-464): `actionAltText`, on the action `altText`, what TalkBack says of the action as it
     announces the toast; `actionEnabled` and `closeEnabled`, on the action `enabled`, grey while they cannot be pressed.
   - **`KozmosToaster`** (GAP-464): `toastLabel`, said before each toast's words, "Notification" say. None by default.
+  - **`KozmosAccordionTrigger` and `KozmosAccordionContent`** (GAP-403): a form with `selectedValues`, a set, and `onValuesChange`, for
+    several sections open at once.
+  - **`KozmosAccordion`** (GAP-403): `collapsible = false` keeps the open section open until another is opened. Its header looks and
+    keeps its focus as before; TalkBack says that it is open, in the trigger's `expandedLabel`, and disabled.
 - **Routes and the assistant look as React's do.** Sizes are at the default font size; what was is in brackets.
   - **`KozmosRouteLocationField`'s buttons are drawn on the label's line, over the field, which does not move when they
     appear (decision 321).** Clear, once something is typed, was a button as wide as the field under it, and Cancel was under
