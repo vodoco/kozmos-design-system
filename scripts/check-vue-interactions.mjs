@@ -4867,7 +4867,8 @@ const INTERACTIONS = {
   /**
    * A warning's header (GAP-531): the same modal, whose name says the status
    * before the title, the tint reaching the dialog's edges and no further
-   * down than the title's own area (decision 323).
+   * down than the title's own area (decision 323), which ends where the
+   * words under it begin, 8 below (decision 325).
    */
   async "dialog-warning"(page) {
     const done = await modal(page, "Close dialog");
@@ -4881,14 +4882,25 @@ const INTERACTIONS = {
       const title = dialog.querySelector(".kozmos-corner-title");
       const { left, right, bottom } = getComputedStyle(title, "::before");
       const reach = (side) => Number.parseFloat(side);
+      const words = dialog.querySelector(
+        `#${CSS.escape(dialog.getAttribute("aria-describedby"))}`,
+      );
       return {
         beside: Math.round(
           dialog.clientWidth - title.offsetWidth + reach(left) + reach(right),
         ),
         under: -reach(bottom),
+        words: Math.round(
+          words.getBoundingClientRect().top -
+            title.getBoundingClientRect().bottom,
+        ),
       };
     });
-    assert.deepEqual(tint, { beside: 0, under: 16 }, "the tint's edges");
+    assert.deepEqual(
+      tint,
+      { beside: 0, under: 8, words: 8 },
+      "the tint's edges",
+    );
     await page.keyboard.press("Escape");
     await settle(page);
     return `${done}; named "Warning, Leave without saving?"`;
@@ -4988,6 +5000,10 @@ const INTERACTIONS = {
       await touch("touchStart", { x, y });
       for (let step = 1; step <= 5; step++)
         await touch("touchMove", { x: x + (by * step) / 5, y });
+      // The finger rests before it lifts, as one that has set a width does.
+      // Lifted on the move it flicks, and Chromium on Linux takes a tap in
+      // the next 50 ms for the hand that stops the flick: no click follows.
+      await page.waitForTimeout(200);
       await touch("touchEnd");
       await cdp.detach();
       await at(least + 40, "a finger's drag");
