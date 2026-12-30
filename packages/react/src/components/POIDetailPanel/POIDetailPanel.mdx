@@ -591,7 +591,9 @@ two need 252px and close alone 152px. On a narrower card, a 320px phone's with a
 under the grip as every other part's first control does (decision 14): 20px down and 16px in. The
 header decides by a container query on the card's own width: hosted in the shell's panel, the card
 is an inline-size container and fills the panel's content box, so it follows the panel, not the
-viewport. iOS and Android still keep the grip's row over the card, 16 and 16 or 20 and 16.
+viewport. Android does the same with its own targets of 48: three buttons stand beside the grip on a
+card 356dp wide, two on 256dp and close alone on 156dp. iOS still keeps the grip's row over the card,
+16 and 16 or 20 and 16.
 
 With a single detent there is no grip, and the buttons stand in the corner the same way. Under a
 `panelHeader`, or under content of your own, the corner is not the card's, and it keeps its own 16.
