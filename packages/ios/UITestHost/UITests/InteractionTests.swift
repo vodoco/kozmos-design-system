@@ -276,9 +276,8 @@ final class InteractionTests: XCTestCase {
         let clear = app.buttons["Clear origin"]
         XCTAssertGreaterThanOrEqual(clear.frame.width, 44)
         assertEndpointAccessibilityHeight(clear)
-        XCTAssertEqual(clear.frame.midY,
-            (app.staticTexts["From"].frame.minY + app.staticTexts["North Terminal · Ground floor"].frame.maxY) / 2,
-            accuracy: 1, "The endpoint action is centered across label and location, not the label row")
+        XCTAssertEqual(clear.frame.midY, app.staticTexts["From"].frame.midY, accuracy: 1, "Clear is at the end of the label's line")
+        XCTAssertLessThanOrEqual(clear.frame.maxY, app.staticTexts["Lobby"].frame.minY, "Clear is over the place's name")
         clear.tap()
         received("select lobby|clear")
         XCTAssertTrue(field.exists)
