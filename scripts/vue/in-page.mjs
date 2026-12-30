@@ -1192,8 +1192,10 @@ export function installVueProbes() {
    * cannot press: disabled, inert, hidden from assistive technology (Reka's
    * form-mirroring inputs), taking no pointer events, a composite widget's
    * container (NOT_A_TARGET), or visually hidden (a pixel or less). `inline` is a
-   * control laid out in a sentence (WCAG 2.5.5's inline exception), and
-   * `density` the nearest density mark's.
+   * control laid out in a sentence (WCAG 2.5.5's inline exception),
+   * `density` the nearest density mark's, and `cut` a control whose middle
+   * is too near the viewport's edge, or past it, for a press all round it to
+   * be read: tapTargetsInView reads it whole.
    */
   function tapTarget(element, selectors = []) {
     const control = element.closest?.(INTERACTIVE);
@@ -1239,6 +1241,7 @@ export function installVueProbes() {
         control
           .closest("[data-kozmos-density]")
           ?.getAttribute("data-kozmos-density") ?? "touch",
+      cut: cutByViewport(control),
       matches: selectors.filter((selector) => control.matches(selector)),
     };
   }
@@ -1285,6 +1288,36 @@ export function installVueProbes() {
     return drawn()
       .filter((element) => element.matches(INTERACTIVE))
       .map((element) => tapTarget(element, selectors))
+      .filter(Boolean);
+  }
+
+  /** Whether a 44 square on a control's middle passes the viewport's edge. */
+  function cutByViewport(control) {
+    const box = control.getBoundingClientRect();
+    const x = box.left + box.width / 2;
+    const y = box.top + box.height / 2;
+    return x < 22 || y < 22 || x > innerWidth - 22 || y > innerHeight - 22;
+  }
+
+  /**
+   * The tap targets of the first drawn control of each of `names`, as the
+   * suite reads them, scrolled to the middle of the viewport first: a link the story draws at the foot
+   * of the screen has half its target below it (MapInfoPanel's, on an
+   * iPhone), and one below it has none to hit.
+   */
+  function tapTargetsInView(names, selectors = []) {
+    const controls = drawn().filter((element) => element.matches(INTERACTIVE));
+    return [...new Set(names)]
+      .map((name) => controls.find((element) => describe(element) === name))
+      .filter(Boolean)
+      .map((element) => {
+        element.scrollIntoView({
+          block: "center",
+          inline: "nearest",
+          behavior: "instant",
+        });
+        return tapTarget(element, selectors);
+      })
       .filter(Boolean);
   }
 
@@ -1340,6 +1373,7 @@ export function installVueProbes() {
     clicks,
     tapTarget,
     tapTargets,
+    tapTargetsInView,
     overflow,
     look,
     describe,

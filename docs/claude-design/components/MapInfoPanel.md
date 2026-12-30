@@ -2,7 +2,7 @@
 
 # MapInfoPanel
 
-Information about a map: host-provided introduction, optional branding, FAQs, copyright/provider credits, support/legal links and explicitly labelled versions. Available as React MapInfoPanel, SwiftUI KozmosMapInfoPanel and Compose KozmosMapInfoPanel. MapInfo / KozmosMapInfo supplies the trigger and responsive presentation around a map shell.
+Information about a map: host-provided introduction, optional branding, FAQs, copyright/provider credits, support/legal links and explicitly labelled versions. Available as React MapInfoPanel, and KozmosMapInfoPanel in Vue, SwiftUI and Compose. MapInfo / KozmosMapInfo supplies the trigger and responsive presentation around a map shell.
 
 - **Import:** `import { MapInfo, MapInfoPanel } from "@kozmos-ds/react";`
 - **Group:** SDK

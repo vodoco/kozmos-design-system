@@ -211,10 +211,11 @@ export async function storiesFor(suite) {
   return { base, ids, covered };
 }
 
-// One grey pixel for any image from outside the Storybook, as the visual
-// review gives it: the suites depend on no CDN.
-const outsideImage = Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mN4+P/ffwAJhgPdJDWOdgAAAABJRU5ErkJggg==",
+// One grey pixel for any image from outside the Storybook: the suites depend
+// on no CDN. Whole, checksums and all: Firefox paints no other
+// (in-page.test.mjs draws it in each engine).
+export const outsideImage = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNoaGj4DwAFhAKAU5N0NgAAAABJRU5ErkJggg==",
   "base64",
 );
 

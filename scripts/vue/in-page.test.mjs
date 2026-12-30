@@ -16,6 +16,7 @@ import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { launchFixtureBrowser } from "../lib/built-react-fixture.mjs";
 import { installVueProbes } from "./in-page.mjs";
+import { outsideImage } from "./stories.mjs";
 
 let browser;
 let page;
@@ -39,6 +40,75 @@ after(async () => {
   await browser?.close();
 });
 
+/**
+ * A page a phone's height, a link at its foot and one past it, each 17 tall
+ * with a 44 target of its own under it, one 17 tall with none, and one with
+ * none that shares a name.
+ */
+async function footerLinks() {
+  const page = await browser.newPage({ viewport: { width: 390, height: 600 } });
+  await page.setContent(
+    `<!doctype html><html><body style="margin:0">
+      <style>
+        a { position: absolute; left: 100px; height: 17px; width: 100px; display: block }
+        .target::after { content: ""; position: absolute; inset: -13.5px 0 }
+      </style>
+      <a id="foot" class="target" href="#a" style="top:590px">At the foot</a>
+      <a id="past" class="target" href="#b" style="top:900px">Past it</a>
+      <a id="small" href="#c" style="top:1000px">No target</a>
+      <a id="shown" class="target" href="#d" style="top:100px">In view</a>
+      <a id="again" href="#e" style="top:1200px">Past it</a>
+      <div style="height:1500px"></div>
+    </body></html>`,
+  );
+  await page.evaluate(installVueProbes);
+  return page;
+}
+
+test("a tap target the viewport cuts says so, and is read whole in view", async () => {
+  const page = await footerLinks();
+  try {
+    const { first, again } = await page.evaluate(() => {
+      const { tapTargets, tapTargetsInView } = window.__kozmosVue;
+      const short = ({ element, height, cut }) => ({
+        element: element.match(/"(.*)"/)[1],
+        height: Math.round(height),
+        cut,
+      });
+      const first = tapTargets();
+      const names = first.filter(({ cut }) => cut).map((t) => t.element);
+      return {
+        first: first
+          .map(short)
+          .filter(
+            ({ element }, at, all) =>
+              all.findIndex((other) => other.element === element) === at,
+          ),
+        again: tapTargetsInView(names).map(short),
+      };
+    });
+    const by = (all) =>
+      Object.fromEntries(all.map(({ element, ...rest }) => [element, rest]));
+    assert.equal(by(first)["In view"].cut, false);
+    for (const name of ["At the foot", "Past it", "No target"]) {
+      assert.equal(by(first)[name].cut, true, `${name} is cut`);
+      assert(by(first)[name].height < 43, `${name} reads short`);
+    }
+    // Each name once: the first control of it, which is the one the suite read.
+    assert.deepEqual(again.map(({ element }) => element).sort(), [
+      "At the foot",
+      "No target",
+      "Past it",
+    ]);
+    assert(by(again)["At the foot"].height >= 43);
+    assert(by(again)["Past it"].height >= 43);
+    // One that has no target is still found small (read a pixel at a time).
+    assert(by(again)["No target"].height < 22);
+  } finally {
+    await page.close();
+  }
+});
+
 const drawnIds = () =>
   page.evaluate(() =>
     window.__kozmosVue
@@ -58,4 +128,25 @@ test("sr-only text (clip: rect(0 0 0 0)) is not drawn", async () => {
 test("text inside a clip-path: inset(50%) box is not drawn", async () => {
   const ids = await drawnIds();
   assert.ok(!ids.includes("clip-path") && !ids.includes("inside"));
+});
+
+// Firefox refuses a picture whose pixels are damaged, once a mask has it paint
+// one. The suites' own was damaged until 30 Dec 2026, and a place card's
+// one-colour icons fell back in Firefox, a different few on each load.
+test("the picture the suites give for an outside one can be painted, a mask included", async () => {
+  const src = `data:image/png;base64,${outsideImage.toString("base64")}`;
+  const read = await page.evaluate(async (src) => {
+    const image = new Image();
+    image.src = src;
+    const decoded = await image.decode().then(
+      () => "decoded",
+      (error) => error.message,
+    );
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 1;
+    const context = canvas.getContext("2d");
+    if (decoded === "decoded") context.drawImage(image, 0, 0);
+    return { decoded, pixel: [...context.getImageData(0, 0, 1, 1).data] };
+  }, src);
+  assert.deepEqual(read, { decoded: "decoded", pixel: [128, 128, 128, 255] });
 });

@@ -73,23 +73,6 @@ export const POI_RESULT_ATTRIBUTE_TONE: Record<POIAttributeKind, string> = {
   restriction: "border-warning/50 bg-warning/10 text-warning-text",
 };
 
-/**
- * A host action's icon, from the components the product gave by name. Not
- * `<Icon name>`: a lookup by name keeps every icon a name reaches in the
- * app's bundle (86, about 20 KB gzip), where a result list alone is 19 KB
- * (tests/bundle/result-icons.spec.ts). Only the map's own keys: an inherited
- * name such as `constructor` draws nothing. Each framework passes its own
- * icon components.
- */
-export function poiResultHostActionIcon<Icon>(
-  icons: Readonly<Partial<Record<string, Icon>>> | undefined,
-  name: string | undefined,
-): Icon | undefined {
-  if (!icons || !name || !Object.prototype.hasOwnProperty.call(icons, name))
-    return undefined;
-  return icons[name];
-}
-
 /** What the card's one tab shows: Featured, the number, or a badge. */
 export interface POIResultTab {
   kind: "featured" | "number" | "badge";
