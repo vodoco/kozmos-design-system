@@ -6,7 +6,7 @@ import XCTest
 
 /// GAP-419: React's `disabled` on a context menu's trigger: there is no menu
 /// on the view, and the view is as it was. A finger held on it is the
-/// interaction host's (testADisabledContextMenuDoesNotOpen).
+/// interaction host's (testAMenuThatIsOffDoesNotOpen).
 final class KozmosContextMenuDisabledTests: XCTestCase {
     private final class App: ObservableObject {
         @Published var off = false

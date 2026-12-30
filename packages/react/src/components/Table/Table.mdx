@@ -454,8 +454,8 @@ and the caller passes the new direction and the rows in their new order.
 percentages line up. A numeric header that sorts puts its arrow before its words, at the column's end.
 
 SwiftUI's `KozmosTableHeaderCell` takes `onSort` and `sortDirection`, and it and `KozmosTableCell` take `numeric`, drawn as
-the web's. A number ends 16 before the next column, as it does on the web. VoiceOver hears the name as a heading and a
-button, and the order as its value, in the words `sortLabel` gives: "Sorted ascending", "Sorted descending" or "Not
+the web's. A number ends 16 before the next column's words. VoiceOver hears the name as a heading and a button, and the
+order as its value, in the words `sortLabel` gives: "Sorted ascending", "Sorted descending" or "Not
 sorted".
 
 Compose's table has no sortable header or numeric column: GAP-037 is for the web and Vue. Its tab below orders the rows
