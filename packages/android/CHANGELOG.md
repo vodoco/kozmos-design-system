@@ -137,6 +137,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **`KozmosListbox`** (GAP-434): `onActiveValueChange`, told the option a hardware keyboard's focus comes to, the one a
     mouse comes over and the one that is chosen, for a product that holds `activeValue`. Home and End now move the focus to
     the first and the last option that can be chosen, asked for or not.
+  - **`KozmosMapOverlay`** (GAP-436): `collisionInsets`, what the map draws at its own edges, each added to the 16 and the
+    safe area the overlay keeps. What is centred stays on the map's middle line, and the two sides make it narrower.
 - **Routes and the assistant look as React's do.** Sizes are at the default font size; what was is in brackets.
   - **`KozmosRouteLocationField`'s buttons are drawn on the label's line, over the field, which does not move when they
     appear (decision 321).** Clear, once something is typed, was a button as wide as the field under it, and Cancel was under

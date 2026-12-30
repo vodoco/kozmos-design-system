@@ -33,6 +33,8 @@ import com.kozmos.components.navbar.KozmosNavbar
 import com.kozmos.components.navbar.KozmosNavbarNavigationAlign
 import com.kozmos.components.pagination.KozmosPagination
 import com.kozmos.components.categoryfield.KozmosCategoryField
+import com.kozmos.components.mapoverlay.KozmosMapOverlay
+import com.kozmos.components.mapoverlay.KozmosOverlayPosition
 import com.kozmos.components.poicard.KozmosPOICard
 import com.kozmos.components.poidetailpanel.KozmosPOIDetailPanel
 import com.kozmos.components.poidetailpanel.KozmosPOIDetailPanelPresentation
@@ -516,6 +518,12 @@ class KozmosNativePropsCallFormsTest {
         KozmosCategoryField("Cafes", {}) { Text("Icon") }
         KozmosCategoryField("Cafes", {}, trailing = { Text("Ask") }) { Text("Icon") }
         KozmosListbox(listOf(KozmosListboxOption("a", "A")), listOf("a"), { _, _ -> }, Modifier, false, true, 200.dp, emptyList(), null, false, "a")
+        val over: @Composable () -> Unit = { Text("Zoom") }
+        KozmosMapOverlay(Modifier, KozmosOverlayPosition.TOP_END, over)
+        KozmosMapOverlay(Modifier, KozmosOverlayPosition.TOP_END) { Text("Zoom") }
+        KozmosMapOverlay { Text("Zoom") }
+        KozmosMapOverlay(content = over)
+        KozmosMapOverlay(collisionInsets = KozmosMapCollisionInsets(bottom = 24.0)) { Text("Zoom") }
         val results = emptyList<KozmosPOIResultListItem>()
         KozmosPOIResultList(results, "None", {}) { _, _ -> }
         KozmosPOIResultList(emptyList(), "None", {}, emptyState = { Text("None") })

@@ -2905,10 +2905,10 @@
     {
       "part": "MapOverlay",
       "prop": "collisionInsets",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-436",
-      "why": "Both natives keep one fixed clearance at the bottom, for the home indicator and the map's compass, and take no extra clearance from the map adapter."
+      "why": "SwiftUI's keeps one fixed clearance at the bottom, for the home indicator and the map's compass, and takes no extra clearance from the map adapter."
     },
     {
       "part": "MapOverlay",
