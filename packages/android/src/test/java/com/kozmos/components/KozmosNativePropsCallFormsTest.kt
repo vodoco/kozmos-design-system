@@ -66,6 +66,7 @@ import com.kozmos.components.alert.KozmosAlertStatus
 import com.kozmos.components.avatar.KozmosAvatar
 import com.kozmos.components.avatar.KozmosAvatarLoadingStatus
 import com.kozmos.components.avatar.KozmosAvatarSize
+import com.kozmos.components.clientappbanner.KozmosClientAppBanner
 import org.junit.Test
 
 /**
@@ -327,5 +328,7 @@ class KozmosNativePropsCallFormsTest {
         KozmosAlert(live = KozmosAlertLive.Polite) { Text("Body") }
         KozmosAvatar("https://a.test/1.png", "PC", Modifier, KozmosAvatarSize.Sm)
         KozmosAvatar("https://a.test/1.png", "PC", delayMs = 300, onLoadingStatusChange = { it == KozmosAvatarLoadingStatus.Error })
+        KozmosClientAppBanner("App", "Open", {}, Modifier)
+        KozmosClientAppBanner("App", "Open", {}, appIconAlt = "Airport of the year")
     }
 }

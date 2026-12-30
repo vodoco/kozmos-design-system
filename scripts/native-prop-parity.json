@@ -936,10 +936,10 @@
     {
       "part": "ClientAppBanner",
       "prop": "appIconAlt",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-415",
-      "why": "Natives always hide the icon from VoiceOver and TalkBack, React's default: a product whose icon says something its name does not cannot name it."
+      "why": "SwiftUI always hides the icon from VoiceOver, React's default: a product whose icon says something its name does not cannot name it."
     },
     {
       "part": "ClientAppBanner",

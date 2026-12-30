@@ -13,6 +13,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **`KozmosAvatar`** (GAP-406): `delayMs`, how long the initials wait for the picture, so that a fast one never flashes
     them; nothing is drawn in its place until then. And `onLoadingStatusChange`, told `KozmosAvatarLoadingStatus.Loading`,
     `Loaded` or `Error` as the picture goes.
+  - **`KozmosClientAppBanner`** (GAP-415): `appIconAlt`, for an icon that says something the app's name does not. TalkBack
+    then reads the icon, or the initial in its place, as an image with that name.
 - **Fields take more of what React's do.** Every option is new, comes after those that were there and before a part's
   content, and is off until you pass it: a call that compiled before draws and says what it did.
   - **`KozmosFieldWrapper` and `KozmosFormField`** (GAP-424): `labelAction`, a link or a button at the end of the label's
