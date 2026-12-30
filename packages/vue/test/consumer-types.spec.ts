@@ -5,8 +5,8 @@ import { describe, expect, it } from "vitest";
 
 /**
  * The declarations `@kozmos-ds/vue` ships type-check in a consumer that
- * checks its libraries' (`skipLibCheck: false`, `strict: true`): both
- * entries, reached through package.json's `exports`, as a bundler resolves
+ * checks its libraries' (`skipLibCheck: false`, `strict: true`): every
+ * entry, reached through package.json's `exports`, as a bundler resolves
  * them and as Node's ESM and CommonJS do. test/consumer/ is that consumer;
  * a package resolves its own name through its own `exports`, so it reads
  * the built `dist` (`pnpm build`, which `test` depends on), as an app that
@@ -68,9 +68,13 @@ describe("a consumer type-checks the built declarations, library types included"
       const { options, program } = compile(config);
       expect(options.skipLibCheck).toBe(false);
       expect(options.strict).toBe(true);
-      // What it compiled is what ships: both entries' declarations, from dist.
+      // What it compiled is what ships: every entry's declarations, from dist.
       const files = program.getSourceFiles().map((file) => file.fileName);
-      for (const entry of ["index.d.ts", "react-bridge/index.d.ts"])
+      for (const entry of [
+        "index.d.ts",
+        "dashboard/index.d.ts",
+        "react-bridge/index.d.ts",
+      ])
         expect(files).toContain(path.join(fs.realpathSync(DIST), entry));
       expect(errors(program)).toEqual([]);
     },

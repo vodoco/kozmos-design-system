@@ -64,16 +64,24 @@ const config: StorybookConfig & PinsReact = {
     });
 
     // The stories import packages/vue's source, which builds in the shared
-    // recipes through this alias, as packages/vue/vite.config.mts does.
-    const recipes = join(
-      __dirname,
-      "../../../packages/react/src/recipes/index.ts",
-    );
+    // recipes, and the Dashboard modules' own, through these aliases, as
+    // packages/vue/vite.config.mts does.
+    const react = join(__dirname, "../../../packages/react/src");
+    const recipes = {
+      "#kozmos-recipes": join(react, "recipes/index.ts"),
+      "#kozmos-dashboard-recipes": join(react, "dashboard/recipes/index.ts"),
+    };
     config.resolve = config.resolve || {};
     const alias = config.resolve.alias;
     config.resolve.alias = Array.isArray(alias)
-      ? [...alias, { find: "#kozmos-recipes", replacement: recipes }]
-      : { ...(alias || {}), "#kozmos-recipes": recipes };
+      ? [
+          ...alias,
+          ...Object.entries(recipes).map(([find, replacement]) => ({
+            find,
+            replacement,
+          })),
+        ]
+      : { ...(alias || {}), ...recipes };
 
     // Dynamically inject the Vue parser into the solitary Storybook Vite bundler
     const vue = (await import("@vitejs/plugin-vue")).default;

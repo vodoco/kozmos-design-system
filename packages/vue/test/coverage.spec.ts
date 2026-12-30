@@ -2,24 +2,26 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import ts from "typescript";
-import * as KozmosReact from "@kozmos-ds/react";
-import * as KozmosVue from "../src/index";
 import * as KozmosBridge from "../src/react-bridge/index";
+import { ENTRIES, REACT_EXPORTS, VUE_EXPORTS } from "./entries";
 import {
   COMPOSABLES,
   CONSTANTS,
+  entryOf,
   FUNCTIONS,
   LEAVING_BRIDGE,
   NOT_IN_VUE,
   PORTS,
   REACT_SOURCE,
+  type Entry,
   type Port,
 } from "./ports";
 import { readStoryArgs } from "./parity/story-args";
 
 /**
- * Vue 3 Phase 0, P0.4: nothing the main entry exports escapes the API
- * contract (`contract/`) or the DOM parity check (`parity/`). Each export
+ * Vue 3 Phase 0, P0.4: nothing an entry exports, the package's own or
+ * `./dashboard`, escapes the API contract (`contract/`) or the DOM parity
+ * check (`parity/`). Each export
  * answers to a React export; each React story of a ported part is drawn in
  * both, or names the spec that draws what it shows; a part with no args
  * stories names where it is drawn; and each event names the spec that makes
@@ -28,16 +30,39 @@ import { readStoryArgs } from "./parity/story-args";
 const TEST = __dirname;
 const exported = (module: object) => Object.keys(module).sort();
 
+const entries = Object.keys(ENTRIES) as Entry[];
+
+/** What ports.ts names in an entry, on one side. */
+const named = (entry: Entry, side: "react" | "vue") => [
+  ...[...PORTS, ...FUNCTIONS]
+    .filter((item) => entryOf(item) === entry)
+    .map((item) => item[side]),
+  // Composables are the main entry's.
+  ...(entry === "main" ? COMPOSABLES.map((pair) => pair[side]) : []),
+  ...CONSTANTS.filter((item) => entryOf(item) === entry).map(
+    (item) => item.name,
+  ),
+];
+
 describe("every Vue export answers to React", () => {
-  it("is a port, a composable, a function or a constant, each named once", () => {
-    const known = [
-      ...PORTS.map((port) => port.vue),
-      ...COMPOSABLES.map((pair) => pair.vue),
-      ...FUNCTIONS.map((pair) => pair.vue),
-      ...CONSTANTS,
-    ];
-    expect(new Set(known).size).toBe(known.length);
-    expect(exported(KozmosVue)).toEqual([...known].sort());
+  it.each(entries)(
+    "is a port, a composable, a function or a constant of its entry, each named once: %s",
+    (entry) => {
+      const known = named(entry, "vue");
+      expect(known.length).toBeGreaterThan(0);
+      expect(new Set(known).size).toBe(known.length);
+      expect(exported(ENTRIES[entry].vue)).toEqual([...known].sort());
+    },
+  );
+
+  it("exports no name from two entries", () => {
+    for (const side of ["react", "vue"] as const) {
+      const names = entries.flatMap((entry) => exported(ENTRIES[entry][side]));
+      expect(
+        names.filter((name, at) => names.indexOf(name) !== at),
+        side,
+      ).toEqual([]);
+    }
   });
 
   it("calls each function in both, in the spec it names", () => {
@@ -47,33 +72,33 @@ describe("every Vue export answers to React", () => {
         new RegExp(`\\b${pair.vue}\\(`),
       );
       expect(source, `${pair.drawnIn} calls no React ${pair.react}`).toMatch(
-        new RegExp(`KozmosReact\\.${pair.react}\\b`),
+        new RegExp(
+          `${entryOf(pair) === "main" ? "KozmosReact" : "KozmosReactDashboard"}\\.${pair.react}\\b`,
+        ),
       );
     }
   });
 
   it("gives each constant React's value", () => {
-    for (const name of CONSTANTS) {
-      const react = (KozmosReact as Record<string, unknown>)[name];
-      expect(react, `@kozmos-ds/react exports no ${name}`).toBeDefined();
-      expect((KozmosVue as Record<string, unknown>)[name], name).toEqual(react);
+    for (const item of CONSTANTS) {
+      const { react, reactName, vue } = ENTRIES[entryOf(item)];
+      const { name } = item;
+      expect(react[name], `${reactName} exports no ${name}`).toBeDefined();
+      expect(vue[name], name).toEqual(react[name]);
     }
   });
 
-  it("names a React export that exists", () => {
-    const react = new Set(exported(KozmosReact));
-    for (const name of [
-      ...PORTS.map((port) => port.react),
-      ...COMPOSABLES.map((pair) => pair.react),
-      ...FUNCTIONS.map((pair) => pair.react),
-    ])
-      expect(react.has(name), `@kozmos-ds/react exports no ${name}`).toBe(true);
+  it.each(entries)("names a React export that exists: %s", (entry) => {
+    const { react, reactName } = ENTRIES[entry];
+    for (const name of named(entry, "react"))
+      expect(name in react, `${reactName} exports no ${name}`).toBe(true);
   });
 });
 
 /**
  * The reverse: every React part a Vue app can use, natively or through the
- * bridge, by the name React gives it with `Kozmos` before it. A React
+ * bridge, by the name React gives it with `Kozmos` before it, whichever
+ * entry React ships it from. A React
  * export is a part when it is a function component or a forwardRef, memo or
  * lazy one; a constant or a context provider (`EmptyStateDensity`) is not.
  * A part that is another export under a second name (`FormField` is
@@ -92,24 +117,24 @@ const isPart = (value: unknown) =>
     value !== null &&
     COMPONENT_TYPES.has((value as { $$typeof?: symbol }).$$typeof!));
 const reactParts = () =>
-  Object.entries(KozmosReact)
+  Object.entries(REACT_EXPORTS)
     .filter(([name, value]) => /^[A-Z]/.test(name) && isPart(value))
     .map(([name]) => name)
     .sort();
 const reachable = (name: string): boolean => {
   if (
     PORTS.some((port) => port.react === name) ||
-    `Kozmos${name}` in KozmosVue ||
+    `Kozmos${name}` in VUE_EXPORTS ||
     `Kozmos${name}` in KozmosBridge
   )
     return true;
-  const value = (KozmosReact as Record<string, unknown>)[name];
-  return Object.entries(KozmosReact).some(
+  const value = REACT_EXPORTS[name];
+  return Object.entries(REACT_EXPORTS).some(
     ([other, same]) =>
       other !== name &&
       same === value &&
       (PORTS.some((port) => port.react === other) ||
-        `Kozmos${other}` in KozmosVue ||
+        `Kozmos${other}` in VUE_EXPORTS ||
         `Kozmos${other}` in KozmosBridge),
   );
 };
@@ -135,16 +160,17 @@ describe("every React part is reachable from Vue", () => {
 
 /**
  * One name is one component (`src/react-bridge/index.ts`): a part leaves
- * the bridge when its Vue port lands in the main entry, so an app that
+ * the bridge when its Vue port lands in an entry of its own, so an app that
  * imports `KozmosBadge` from either gets the same part. A port whose bridge
  * entry is still to be taken out is named in `LEAVING_BRIDGE`, with why;
  * a name there that is not both native and bridged fails, so the list
  * never outlives what it excuses.
  */
-describe("the bridge exports no part the main entry exports", () => {
-  const both = () => exported(KozmosVue).filter((name) => name in KozmosBridge);
+describe("the bridge exports no part another entry exports", () => {
+  const both = () =>
+    exported(VUE_EXPORTS).filter((name) => name in KozmosBridge);
 
-  it("exports each native part from the main entry only", () => {
+  it("exports each native part from its own entry only", () => {
     expect(both().filter((name) => !(name in LEAVING_BRIDGE))).toEqual([]);
   });
 
@@ -161,10 +187,14 @@ describe("the bridge exports no part the main entry exports", () => {
 
 /**
  * A spec, relative to test/, that exists and draws the part in both: it
- * imports the Vue part from the package's source and uses it, and it uses
- * React's part from `@kozmos-ds/react`. A comment or a string naming either
- * is not a drawing of it.
+ * imports the Vue part from its entry's source and uses it, and it uses
+ * React's part from React's entry of the same name. A comment or a string
+ * naming either is not a drawing of it.
  */
+const VUE_SOURCE: Record<Entry, RegExp> = {
+  main: /(^|\/)src\/index$|^\.\.\/\.\.\/index$/,
+  dashboard: /(^|\/)src\/dashboard\/index$/,
+};
 function drawsIn(spec: string, port: Port) {
   const file = path.join(TEST, spec);
   expect(fs.existsSync(file), `${spec} does not exist`).toBe(true);
@@ -188,12 +218,9 @@ function drawsIn(spec: string, port: Port) {
     const from = statement.moduleSpecifier.text;
     const bindings = statement.importClause?.namedBindings;
     if (!bindings) continue;
-    if (
-      /(^|\/)src\/index$|^\.\.\/\.\.\/index$/.test(from) &&
-      ts.isNamedImports(bindings)
-    )
+    if (VUE_SOURCE[entryOf(port)].test(from) && ts.isNamedImports(bindings))
       vueImported ||= bindings.elements.some((e) => e.name.text === port.vue);
-    if (from === "@kozmos-ds/react") {
+    if (from === ENTRIES[entryOf(port)].reactName) {
       if (ts.isNamespaceImport(bindings)) reactNamespace = bindings.name.text;
       else
         reactNamed ||= bindings.elements.some(
@@ -296,7 +323,7 @@ describe("every React story of a ported part is drawn in both", () => {
 describe("every event a port declares is seen to fire", () => {
   for (const port of PORTS)
     it(port.vue, () => {
-      const component = (KozmosVue as Record<string, unknown>)[port.vue] as {
+      const component = VUE_EXPORTS[port.vue] as {
         emits?: string[] | Record<string, unknown>;
       };
       const declared = Array.isArray(component.emits)

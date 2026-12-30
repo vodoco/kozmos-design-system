@@ -2,6 +2,7 @@ import path from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import * as KozmosReact from "@kozmos-ds/react";
 import * as KozmosVue from "../../src/index";
+import { REACT_EXPORTS, VUE_EXPORTS } from "../entries";
 import { PORTS, REACT_SOURCE, type Port } from "../ports";
 import { isNode, planOf, reactSides } from "../contract/read-contract";
 import { readStoryArgs, type StoryArgs } from "./story-args";
@@ -95,8 +96,8 @@ const withoutChildren = (args: StoryArgs) =>
     Object.entries(args).filter(([key]) => key !== "children"),
   ) as StoryArgs;
 
-const lookup = (exports: object, name: string) =>
-  (exports as Record<string, unknown>)[name];
+const lookup = (exports: Record<string, unknown>, name: string) =>
+  exports[name];
 
 /** How each port's React props are said in Vue, read as the contract reads them. */
 let sayings: Map<
@@ -156,8 +157,8 @@ export function drawn(port: Port, { children, ...args }: StoryArgs): Drawn {
         : value;
   }
   return {
-    react: lookup(KozmosReact, port.react) as Drawn["react"],
-    vue: lookup(KozmosVue, port.vue) as Drawn["vue"],
+    react: lookup(REACT_EXPORTS, port.react) as Drawn["react"],
+    vue: lookup(VUE_EXPORTS, port.vue) as Drawn["vue"],
     props: args,
     vueProps,
     vueSlots,

@@ -2,14 +2,21 @@ import path from "node:path";
 import type { StoryArgs } from "./parity/story-args";
 
 /**
+ * The entry of each package a part ships from: `main` is `@kozmos-ds/vue`
+ * and `@kozmos-ds/react`, `dashboard` their `./dashboard` (Pointr Cloud's
+ * Dashboard modules, decision 183). `entries.ts` has what each exports.
+ */
+export type Entry = "main" | "dashboard";
+
+/**
  * Every part `@kozmos-ds/vue` ports natively (Vue 3 Phase 0, P0.4), with the
  * React export it answers to. The API contract (`contract/`) holds each Vue
  * part's props, events and slots to its React part's; the DOM parity check
  * (`parity/stories.parity.spec.ts`) draws each React story's args in both,
  * and draws each part with attributes added to see they land as React's.
- * `coverage.spec.ts` fails when the main entry exports a part that is not
- * here, or when this file leaves a story, an event or a part undrawn, so a
- * new port cannot skip any of it.
+ * `coverage.spec.ts` fails when an entry exports a part that is not here
+ * under that entry, or when this file leaves a story, an event or a part
+ * undrawn, so a new port cannot skip any of it.
  *
  * Specs named here are relative to `test/`; each must import the Vue part
  * and use it (`coverage.spec.ts`).
@@ -19,6 +26,8 @@ export interface Port {
   vue: string;
   /** The React export it answers to (`Button`). */
   react: string;
+  /** The entry both ship from. `main` when it is not said. */
+  entry?: Entry;
   /**
    * React's stories file for the part, relative to `packages/react/src`, or
    * null when React has none of its own. Every story drawn from its args is
@@ -3117,7 +3126,23 @@ export const PORTS: Port[] = [
       dismiss: "parity/client-app-banner.parity.spec.ts",
     },
   },
+
+  // `@kozmos-ds/vue/dashboard`: Pointr Cloud's Dashboard modules.
+  {
+    vue: "KozmosBrandLoader",
+    react: "BrandLoader",
+    entry: "dashboard",
+    stories: "dashboard/BrandLoader/BrandLoader.stories.tsx",
+    elsewhere: {
+      // In a design config whose motion is reduced; over a page of the app's.
+      Still: "parity/brand-loader.parity.spec.ts",
+      Overlay: "parity/brand-loader.parity.spec.ts",
+    },
+  },
 ];
+
+/** The entry a port, a function or a constant ships from. */
+export const entryOf = (item: { entry?: Entry }): Entry => item.entry ?? "main";
 
 /**
  * Native parts the bridge still exports, by their Vue name, with why: one
@@ -3131,18 +3156,20 @@ export const LEAVING_BRIDGE: Record<string, string> = {};
 /**
  * The wave a part reaches Vue in: V3 overlays, feedback and menus; V4
  * navigation and data; V5 pickers; the SDK track after the core parts
- * (decision of 22 Nov); or never, with why.
+ * (decision of 22 Nov); D the Dashboard modules; or never, with why.
  */
-export type Wave = "V3" | "V4" | "V5" | "SDK" | "never";
+export type Wave = "V3" | "V4" | "V5" | "SDK" | "D" | "never";
 
 const SDK_PART =
   "an SDK part with no Vue port and no bridge entry; the SDK parts come after every core part";
+const DASHBOARD_MODULE =
+  "a Dashboard module with no Vue port yet; it ships from @kozmos-ds/react/dashboard, and Vue's from @kozmos-ds/vue/dashboard once ported";
 const NOT_EXPORTED_OVERLAY =
   "not exported from Vue, by decision (27 Nov): React's content part always draws its own portal and overlay (DialogContent, DrawerContent), and Vue's native one draws Reka's, with portalContainer for the target, as React's does. The separate part is useful only beside a content built from Radix itself, which no story, example or app in this repository does";
 
 /**
- * React parts a Vue app can reach neither from the main entry nor from the
- * bridge, by their React export, each with why and the wave that brings it
+ * React parts a Vue app can reach neither from an entry of its own nor from
+ * the bridge, by their React export, each with why and the wave that brings it
  * (`Wave`). `coverage.spec.ts` fails on a React part that is neither
  * reachable nor here, and on a name here that is not a React part or that
  * Vue now reaches, so the list only shrinks as the waves land.
@@ -3172,6 +3199,18 @@ export const NOT_IN_VUE: Record<string, { wave: Wave; why: string }> = {
       "RouteSetupPanel",
     ].map((name) => [name, { wave: "SDK", why: SDK_PART }]),
   ),
+
+  ...Object.fromEntries(
+    [
+      "PropertyField",
+      "RatingEditor",
+      "KeyValueList",
+      "OpeningHoursEditor",
+      "PropertyPicker",
+      "MapEditToolbar",
+      "ImageField",
+    ].map((name) => [name, { wave: "D", why: DASHBOARD_MODULE }]),
+  ),
 };
 
 /**
@@ -3186,12 +3225,17 @@ export const COMPOSABLES: { vue: string; react: string }[] = [
 ];
 
 /**
- * Functions the main entry exports beside its parts and composables, with
- * the React export each answers to, and the spec that calls both: Vue's
+ * Functions an entry exports beside its parts and composables, with the
+ * React export each answers to, and the spec that calls both: Vue's
  * toast() is a queue of its own, which KozmosToaster draws, as React's is
  * React's Toaster's.
  */
-export const FUNCTIONS: { vue: string; react: string; drawnIn: string }[] = [
+export const FUNCTIONS: {
+  vue: string;
+  react: string;
+  drawnIn: string;
+  entry?: Entry;
+}[] = [
   { vue: "toast", react: "toast", drawnIn: "parity/toast.parity.spec.ts" },
   // The map shell's detent rules, one function each in the shared recipe.
   ...[
@@ -3210,15 +3254,15 @@ export const FUNCTIONS: { vue: string; react: string; drawnIn: string }[] = [
 ];
 
 /**
- * Constants the main entry exports, each named as React's and equal to it
+ * Constants an entry exports, each named as React's and equal to it
  * (`coverage.spec.ts`): the map shell's detents, their measures, and the
  * attribute that marks a sheet's peek anchor.
  */
-export const CONSTANTS = [
-  "DEFAULT_PANEL_DETENTS",
-  "PANEL_DETENT_RULES",
-  "PANEL_DRAG_SLOP",
-  "panelPeekAnchorProps",
+export const CONSTANTS: { name: string; entry?: Entry }[] = [
+  { name: "DEFAULT_PANEL_DETENTS" },
+  { name: "PANEL_DETENT_RULES" },
+  { name: "PANEL_DRAG_SLOP" },
+  { name: "panelPeekAnchorProps" },
 ];
 
 export const REPOSITORY = path.resolve(__dirname, "../../..");

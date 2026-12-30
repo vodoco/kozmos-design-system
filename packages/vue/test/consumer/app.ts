@@ -7,6 +7,7 @@ import { defineComponent, h, type Component } from "vue";
 import type * as React from "react";
 import { Button } from "@kozmos-ds/react";
 import * as Kozmos from "@kozmos-ds/vue";
+import * as Dashboard from "@kozmos-ds/vue/dashboard";
 import * as Bridge from "@kozmos-ds/vue/react-bridge";
 import {
   createVueWrapper,
@@ -24,8 +25,9 @@ type NotComponents<M> = {
 
 export const everyPartIsAComponent: [
   NotComponents<typeof Kozmos>,
+  NotComponents<typeof Dashboard>,
   NotComponents<typeof Bridge>,
-] extends [never, never]
+] extends [never, never, never]
   ? true
   : false = true;
 
@@ -38,6 +40,7 @@ export const App = defineComponent({
     h(Kozmos.KozmosThemeProvider, null, () => h(Kozmos.KozmosButton)),
     h(Kozmos.KozmosAnchoredPopover),
     h(Kozmos.KozmosTourStep, null, { title: () => "Open a site" }),
+    h(Dashboard.KozmosBrandLoader, { label: "Loading Pointr Cloud" }),
     h(Bridge.KozmosWayfindingInputRow),
   ],
 });

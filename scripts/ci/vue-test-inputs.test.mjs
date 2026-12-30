@@ -28,7 +28,9 @@ test("Vue's tests count their own folder, React's stories and recipes, and the A
     "test/react-free.spec.ts",
     "src/components/Button/Button.spec.ts",
     "../react/src/components/Button/Button.stories.tsx",
+    "../react/src/dashboard/BrandLoader/BrandLoader.stories.tsx",
     "../react/src/recipes/button.ts",
+    "../react/src/dashboard/recipes/brand-loader.ts",
     // The API contract reads React's props as the Claude Design cards do.
     "../../scripts/skills/claude-design-api.mjs",
     "../../scripts/skills/claude-design-source.mjs",
@@ -44,6 +46,7 @@ test("Vue's build counts the shared recipes it builds in as inputs", () => {
   const inputs = Object.keys(task("@kozmos-ds/vue#build").inputs);
   for (const file of [
     "../react/src/recipes/button.ts",
+    "../react/src/dashboard/recipes/brand-loader.ts",
     "../react/src/utils.ts",
   ])
     assert.ok(

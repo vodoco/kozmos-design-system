@@ -5,7 +5,10 @@
     "declarationDir": "dist",
     "declarationMap": false,
     "paths": {
-      "#kozmos-recipes": [".recipes-types/recipes/index.d.ts"]
+      "#kozmos-recipes": [".recipes-types/recipes/index.d.ts"],
+      "#kozmos-dashboard-recipes": [
+        ".recipes-types/dashboard/recipes/index.d.ts"
+      ]
     }
   },
   "include": ["src/**/*.ts", "src/**/*.d.ts", "src/**/*.tsx", "src/**/*.vue"],
