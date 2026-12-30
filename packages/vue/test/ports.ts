@@ -1143,6 +1143,7 @@ export const PORTS: Port[] = [
     elsewhere: {
       Default: "parity/dialog.parity.spec.ts",
       WithoutClose: "parity/dialog.parity.spec.ts",
+      Statuses: "parity/dialog.parity.spec.ts",
       Warning: "parity/dialog.parity.spec.ts",
     },
     drawnIn: "parity/dialog.parity.spec.ts",

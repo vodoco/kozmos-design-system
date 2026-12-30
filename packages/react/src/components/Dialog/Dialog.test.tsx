@@ -270,24 +270,35 @@ describe("Dialog", () => {
       screen.getByTestId("header").querySelector(".kozmos-dialog-media"),
     ).toBeNull();
   });
-  it("says a warning before its title, in the dialog's name, with Alert's mark (GAP-531)", () => {
-    render(
-      <Dialog open>
-        <DialogContent>
-          <DialogHeader tone="warning" data-testid="header">
-            <DialogTitle>Leave without saving?</DialogTitle>
-          </DialogHeader>
-          <DialogDescription>Your changes will be lost.</DialogDescription>
-        </DialogContent>
-      </Dialog>,
-    );
-    expect(screen.getByTestId("header")).toHaveClass("kozmos-dialog-band");
-    const title = screen.getByRole("heading");
-    expect(title.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
-    expect(screen.getByRole("dialog")).toHaveAccessibleName(
-      /^Warning, ?Leave without saving\?$/,
-    );
-  });
+  it.each([
+    ["warning", "Warning"],
+    ["critical", "Critical"],
+    ["success", "Success"],
+    ["info", "Information"],
+  ] as const)(
+    "says a %s before its title, in the dialog's name, with its mark (GAP-531)",
+    (tone, word) => {
+      render(
+        <Dialog open>
+          <DialogContent>
+            <DialogHeader tone={tone} data-testid="header">
+              <DialogTitle>Leave without saving?</DialogTitle>
+            </DialogHeader>
+            <DialogDescription>Your changes will be lost.</DialogDescription>
+          </DialogContent>
+        </Dialog>,
+      );
+      expect(screen.getByTestId("header")).toHaveClass(
+        "kozmos-dialog-tone",
+        `kozmos-dialog-tone-${tone}`,
+      );
+      const title = screen.getByRole("heading");
+      expect(title.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+      expect(screen.getByRole("dialog")).toHaveAccessibleName(
+        new RegExp(`^${word}, ?Leave without saving\\?$`),
+      );
+    },
+  );
   it("localizes the warning, and draws it inside an asChild title (GAP-531)", () => {
     render(
       <Dialog open>
@@ -308,7 +319,7 @@ describe("Dialog", () => {
       /^Achtung, ?Ohne Speichern verlassen\?$/,
     );
   });
-  it("draws the plain header by default: no band, no mark, the title's words alone (GAP-531)", () => {
+  it("draws the plain header by default: no tint, no mark, the title's words alone (GAP-531)", () => {
     render(
       <Dialog open>
         <DialogContent>
@@ -319,7 +330,7 @@ describe("Dialog", () => {
         </DialogContent>
       </Dialog>,
     );
-    expect(screen.getByTestId("header")).not.toHaveClass("kozmos-dialog-band");
+    expect(screen.getByTestId("header")).not.toHaveClass("kozmos-dialog-tone");
     expect(screen.getByRole("heading").innerHTML).toBe("Edit profile");
   });
 });

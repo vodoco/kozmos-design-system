@@ -2,7 +2,13 @@ import { createThemePortal } from "../../theme/ThemePortal";
 import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Slottable } from "@radix-ui/react-slot";
-import { AlertTriangle, XClose } from "@kozmos-ds/icons";
+import {
+  AlertCircle,
+  AlertTriangle,
+  Check,
+  InfoCircle,
+  XClose,
+} from "@kozmos-ds/icons";
 
 import { cn } from "../../utils";
 import {
@@ -23,6 +29,7 @@ import {
   dialogFooterLayoutClass,
   dialogHeaderClass,
   dialogTitleClass,
+  dialogTone,
   dialogToneWords,
   type DialogHeaderTone,
 } from "../../recipes/dialog";
@@ -156,11 +163,17 @@ const DialogContent = React.forwardRef<
 );
 DialogContent.displayName = DialogPrimitive.Content.displayName;
 
+// Each status's mark (recipes/dialog.ts names it), in the status's ink.
+const MARKS = { AlertCircle, AlertTriangle, Check, InfoCircle } as const;
+
 /**
- * A warning's tone in words, for the title in its header: the title is the
- * dialog's name, so a screen reader hears it as the dialog opens (GAP-531).
+ * A status's mark and its word, for the title in its header: the title is the
+ * dialog's name, so a screen reader hears the word as the dialog opens
+ * (GAP-531).
  */
-const DialogWarningContext = React.createContext<string | undefined>(undefined);
+const DialogToneContext = React.createContext<
+  { mark: keyof typeof MARKS; label: string } | undefined
+>(undefined);
 
 export type { DialogHeaderTone };
 
@@ -182,16 +195,18 @@ export interface DialogHeaderProps extends React.HTMLAttributes<HTMLDivElement> 
    */
   mediaBleed?: boolean;
   /**
-   * `warning` for what may be lost or cannot be undone, such as changes that
-   * are not saved (GAP-531): the header stands on a tinted band, with
-   * Alert's warning mark before the title. The header is then the dialog's
-   * first child; put the DialogDescription after it to keep the band behind
-   * the title alone. `default`, the plain header, without it.
+   * The status the dialog is about (GAP-531): `warning` for what may be lost,
+   * such as changes that are not saved, `critical` for what cannot be undone,
+   * `success` and `info`. A tint of the status's colour fades out behind the
+   * title, and its mark stands before it. The header is then the dialog's
+   * first child, and the DialogTitle the header's own. `default`, the plain
+   * header, without it.
    */
   tone?: DialogHeaderTone;
   /**
-   * The warning in words, "Warning" by default, read before the title as
-   * part of the dialog's name. Localize it here.
+   * The status in words, read before the title as part of the dialog's name:
+   * "Warning", "Critical", "Success" or "Information" by default. Localize it
+   * here.
    */
   toneLabel?: string;
 }
@@ -202,29 +217,36 @@ const DialogHeader = ({
   mediaLabel,
   mediaBleed = false,
   tone = "default",
-  toneLabel = "Warning",
+  toneLabel,
   children,
   ...props
-}: DialogHeaderProps) => (
-  <div className={cn(dialogHeaderClass(tone), className)} {...props}>
-    {media !== undefined && media !== null && media !== false ? (
-      <div
-        className={DIALOG_MEDIA_CLASS}
-        data-bleed={mediaBleed ? "" : undefined}
-        {...(mediaLabel
-          ? { role: "img", "aria-label": mediaLabel }
-          : { "aria-hidden": true })}
-      >
-        {media}
-      </div>
-    ) : null}
-    <DialogWarningContext.Provider
-      value={tone === "warning" ? toneLabel : undefined}
-    >
-      {children}
-    </DialogWarningContext.Provider>
-  </div>
-);
+}: DialogHeaderProps) => {
+  const status = dialogTone(tone);
+  const mark = status?.[0];
+  const label = toneLabel ?? status?.[1];
+  const marked = React.useMemo(
+    () => (mark && label !== undefined ? { mark, label } : undefined),
+    [mark, label],
+  );
+  return (
+    <div className={cn(dialogHeaderClass(tone), className)} {...props}>
+      {media !== undefined && media !== null && media !== false ? (
+        <div
+          className={DIALOG_MEDIA_CLASS}
+          data-bleed={mediaBleed ? "" : undefined}
+          {...(mediaLabel
+            ? { role: "img", "aria-label": mediaLabel }
+            : { "aria-hidden": true })}
+        >
+          {media}
+        </div>
+      ) : null}
+      <DialogToneContext.Provider value={marked}>
+        {children}
+      </DialogToneContext.Provider>
+    </div>
+  );
+};
 DialogHeader.displayName = "DialogHeader";
 
 const DialogFooter = ({
@@ -253,21 +275,22 @@ const DialogTitle = React.forwardRef<
 >(({ className, children, ...props }, ref) => {
   // Room for the close at its end only while the close is drawn.
   const closeShown = React.useContext(DialogCloseShownContext);
-  const warning = React.useContext(DialogWarningContext);
+  const status = React.useContext(DialogToneContext);
+  const Mark = status && MARKS[status.mark];
   return (
     <DialogPrimitive.Title
       ref={ref}
       className={cn(dialogTitleClass(closeShown), className)}
       {...props}
     >
-      {warning === undefined ? null : (
-        <AlertTriangle aria-hidden="true" className={DIALOG_TITLE_MARK_CLASS} />
-      )}
-      {warning === undefined ? null : (
+      {Mark ? (
+        <Mark aria-hidden="true" className={DIALOG_TITLE_MARK_CLASS} />
+      ) : null}
+      {status ? (
         <span className={DIALOG_TITLE_TONE_CLASS}>
-          {dialogToneWords(warning)}
+          {dialogToneWords(status.label)}
         </span>
-      )}
+      ) : null}
       <Slottable>{children}</Slottable>
     </DialogPrimitive.Title>
   );

@@ -4551,8 +4551,9 @@ const INTERACTIONS = {
     return `${done}; no close is drawn`;
   },
   /**
-   * A warning's header (GAP-531): the same modal, whose name says the tone
-   * before the title, the band reaching the dialog's edges.
+   * A warning's header (GAP-531): the same modal, whose name says the status
+   * before the title, the tint reaching the dialog's edges and no further
+   * down than the title's own area (decision 323).
    */
   async "dialog-warning"(page) {
     const done = await modal(page, "Close dialog");
@@ -4562,14 +4563,42 @@ const INTERACTIONS = {
       name: "Warning, Leave without saving?",
     });
     assert.equal(await overlay.count(), 1, "its name says the warning");
-    const inset = await overlay.evaluate((dialog) => {
-      const band = dialog.querySelector(".kozmos-dialog-band");
-      return band ? dialog.clientWidth - band.offsetWidth : null;
+    const tint = await overlay.evaluate((dialog) => {
+      const title = dialog.querySelector(".kozmos-corner-title");
+      const { left, right, bottom } = getComputedStyle(title, "::before");
+      const reach = (side) => Number.parseFloat(side);
+      return {
+        beside: Math.round(
+          dialog.clientWidth - title.offsetWidth + reach(left) + reach(right),
+        ),
+        under: -reach(bottom),
+      };
     });
-    assert.equal(inset, 0, "the band reaches both edges");
+    assert.deepEqual(tint, { beside: 0, under: 16 }, "the tint's edges");
     await page.keyboard.press("Escape");
     await settle(page);
     return `${done}; named "Warning, Leave without saving?"`;
+  },
+  /** The four statuses (decision 323): each opens named for its own. */
+  async "dialog-statuses"(page) {
+    const triggers = controls(page, "button");
+    const names = [
+      "Warning, Leave without saving?",
+      "Critical, Delete this building?",
+      "Success, Building published",
+      "Information, A new map version is ready",
+    ];
+    assert.equal(await triggers.count(), names.length, "one trigger each");
+    for (const [index, name] of names.entries()) {
+      await press(triggers.nth(index));
+      await settle(page);
+      const overlay = page.getByRole("dialog", { name, exact: true });
+      assert.equal(await overlay.count(), 1, `opened as "${name}"`);
+      await page.keyboard.press("Escape");
+      await settle(page);
+      assert.equal(await page.getByRole("dialog").count(), 0, "Escape closes");
+    }
+    return `opens ${names.join("; ")}`;
   },
   async drawer(page) {
     return modal(page, "Close drawer");

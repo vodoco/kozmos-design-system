@@ -236,6 +236,9 @@ describe("KozmosDialog draws what React's Dialog draws", () => {
       "Warning (GAP-531)",
       { header: { tone: "warning" }, title: "Leave without saving?" },
     ],
+    ["Critical", { header: { tone: "critical" }, title: "Delete it?" }],
+    ["Success", { header: { tone: "success" }, title: "Published" }],
+    ["Information", { header: { tone: "info" }, title: "A new version" }],
     [
       "a localized warning on a title of the app's own (GAP-531)",
       { header: { tone: "warning", toneLabel: "Achtung" }, titleAs: "h3" },

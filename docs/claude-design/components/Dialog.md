@@ -200,16 +200,18 @@ Its props are `DialogHeaderProps`, which extends `React.HTMLAttributes<HTMLDivEl
 
 - `tone`: `DialogHeaderTone`, optional, default `"default"`.
 
-  `warning` for what may be lost or cannot be undone, such as changes that
-  are not saved (GAP-531): the header stands on a tinted band, with
-  Alert's warning mark before the title. The header is then the dialog's
-  first child; put the DialogDescription after it to keep the band behind
-  the title alone. `default`, the plain header, without it.
+  The status the dialog is about (GAP-531): `warning` for what may be lost,
+  such as changes that are not saved, `critical` for what cannot be undone,
+  `success` and `info`. A tint of the status's colour fades out behind the
+  title, and its mark stands before it. The header is then the dialog's
+  first child, and the DialogTitle the header's own. `default`, the plain
+  header, without it.
 
-- `toneLabel`: `string`, optional, default `"Warning"`.
+- `toneLabel`: `string`, optional.
 
-  The warning in words, "Warning" by default, read before the title as
-  part of the dialog's name. Localize it here.
+  The status in words, read before the title as part of the dialog's name:
+  "Warning", "Critical", "Success" or "Information" by default. Localize it
+  here.
 
 - `children`: `ReactNode`, optional.
 
@@ -261,6 +263,9 @@ type DialogContentSize = "default" | "full";
 From `@kozmos-ds/react`.
 
 ```ts
-/** What a dialog's header says of it: nothing, or that it is a warning. */
-type DialogHeaderTone = "default" | "warning";
+/**
+ * What a dialog's header says of it (GAP-531), in Toast's and Notice's names:
+ * nothing, or the status it is about.
+ */
+type DialogHeaderTone = "default" | "warning" | "critical" | "success" | "info";
 ```

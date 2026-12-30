@@ -27,12 +27,18 @@ See **Examples / Navigation journey** for five controlled failure states and act
 
 <Controls />
 
-## A warning
+## About a status
 
-`tone="warning"` on `DialogHeader` is for what may be lost or cannot be undone: changes that are not saved, a floor about to be replaced (GAP-531). The header stands on a tinted band to the dialog's edges, over Alert's warning edge, with Alert's mark before the title. The colour never says it alone: a screen reader hears "Warning" before the title, as part of the dialog's name, and `toneLabel` localizes the word. Make the header the dialog's first child, and put the `DialogDescription` after it to keep the band behind the title alone; inside the header the description stands on the band too, in line with the title's words. `tone` takes `default` and `warning`. It draws the header and nothing else, so name what each button does and let the safe one come first. SwiftUI and Compose have no tone yet.
+`tone` on `DialogHeader` says what the dialog is about (GAP-531): `warning` for what may be lost, such as changes that are not saved; `critical` for what cannot be undone; `success` and `info`. `default` is the plain header. A tint of the status's colour fades out behind the title, and goes no further down than the title's area; the rest of the dialog, and where everything stands, is the plain dialog's. The status's mark stands before the title. The colour never says it alone: a screen reader hears "Warning", "Critical", "Success" or "Information" before the title, as part of the dialog's name, and `toneLabel` localizes the word. In forced colours the tint goes and the mark stays.
+
+Make the header the dialog's first child and the `DialogTitle` the header's own child, so the tint starts at the dialog's top edge. Under `media` there is no tint: the picture is at the top, and the mark and the word say it. `tone` draws the header and nothing else, so name what each button does and let the safe one come first. SwiftUI and Compose have no tone yet.
 
 <Canvas>
   <Story of={DialogStories.Warning} />
+</Canvas>
+
+<Canvas>
+  <Story of={DialogStories.Statuses} />
 </Canvas>
 
 <PlatformSnippets
