@@ -56,6 +56,16 @@ class KozmosChipInputTypedTest {
         assertEquals(listOf("café"), entries)
     }
 
+    @Test fun withoutTheAppsTextTheFieldKeepsItsOwn() = paparazzi.live(content = {
+        KozmosMaterialTheme { KozmosChipInput(entries, { entries = it }) }
+    }) {
+        type("tea")
+        assertEquals("tea", input().editableText)
+        type("tea,")
+        assertEquals(listOf("tea"), entries)
+        assertEquals("", input().editableText)
+    }
+
     /** Backspace takes an entry only where the app's text is empty; Enter adds the app's text. */
     @Test fun theKeysReadTheAppsText() = field {
         entries = listOf("tea")

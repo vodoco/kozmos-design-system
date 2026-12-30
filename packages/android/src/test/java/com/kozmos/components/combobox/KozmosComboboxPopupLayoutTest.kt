@@ -23,6 +23,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
@@ -63,9 +65,15 @@ class KozmosComboboxPopupLayoutTest {
         tall: Dp = 640.dp,
         direction: LayoutDirection = LayoutDirection.Ltr,
         exploring: Boolean = false,
-        emptyText: String = "No results found"
+        emptyText: String = "No results found",
+        zoom: Float = 1f
     ): @Composable () -> Unit = {
-        CompositionLocalProvider(LocalLayoutDirection provides direction, LocalKozmosTouchExploration provides exploring) {
+        val density = LocalDensity.current
+        CompositionLocalProvider(
+            LocalLayoutDirection provides direction,
+            LocalKozmosTouchExploration provides exploring,
+            LocalDensity provides Density(density.density * zoom, density.fontScale)
+        ) {
             KozmosMaterialTheme {
                 Box(Modifier.fillMaxSize()) {
                     Box(Modifier.fillMaxSize().clickable { under++ }.testTag("page"))
@@ -175,6 +183,19 @@ class KozmosComboboxPopupLayoutTest {
             assertEquals("its foot is on the screen", true, panel().bottom <= 640f - 8f)
             assertEquals("under, where there is more room", field().bottom + 6f, panel().top, 0.5f)
         }
+        // Half as large again, as the page is: neither side has room for all of it.
+        open = false
+        paparazzi.live(content = page(count = 20, at = Alignment.CenterStart, zoom = 1.5f)) {
+            open = true
+            frames(10)
+            val panel = panel()
+            val field = field().let { it.copy(bottom = it.top + 44f * 1.5f) }
+            assertEquals("drawn at the page's size", 44f * 1.5f, onScreen(list()) { "Building 0" in it.texts }.height, 0.5f)
+            val room = maxOf(field.top, 640f - field.bottom) - (6f + 8f) * 1.5f
+            assertTrue("less than it would be", room < 256f * 1.5f)
+            assertEquals("all the room there is", room, panel.height, 0.5f)
+            assertTrue("beside its field", panel.top > field.bottom || panel.bottom < field.top)
+        }
     }
 
     @Test fun rightToLeftItIsOnItsField() = paparazzi.live(content = page(direction = LayoutDirection.Rtl)) {
@@ -184,6 +205,8 @@ class KozmosComboboxPopupLayoutTest {
         assertEquals("16 from the right, as wide as the field", 104f to 344f, panel.left to panel.right)
         val row = onScreen(list()) { "Building 0" in it.texts }
         assertEquals("its rows inside it", panel.right - 12f, row.right, 0.5f)
+        val words = readSemanticsOf(list()).unmerged.last { "Building 0" in it.texts }.bounds
+        assertTrue("their words from the right", words.center.x > readSemanticsOf(list()).merged.first { "Building 0" in it.texts }.bounds.center.x)
     }
 
     @Test fun choosingFillsTheFieldAndClosesIt() = paparazzi.live(content = page()) {
