@@ -4488,6 +4488,14 @@
     },
     {
       "part": "POIDetailPanel",
+      "prop": "icons",
+      "platform": ["ios", "android"],
+      "kind": "decided",
+      "row": "GAP-294",
+      "why": "Decision 290, as decision 140 for the results' `hostActionIcons`: on the web the panel takes `icons`, the icon components for its host actions' and tags' names. SwiftUI and Compose draw `iconName` by name and take no map."
+    },
+    {
+      "part": "POIDetailPanel",
       "prop": "mediaControlsLabel",
       "platform": "android",
       "kind": "gap",

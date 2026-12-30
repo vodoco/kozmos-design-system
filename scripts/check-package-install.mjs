@@ -408,7 +408,8 @@ for (const { manifest } of packed) {
 // without widening legacy action labels or importing workspace source.
 samples.push({
   file: "poi-details.tsx",
-  body: `import { POIDetailPanel } from "@kozmos-ds/react";
+  body: `import { Wifi } from "@kozmos-ds/icons";
+import { POIDetailPanel } from "@kozmos-ds/react";
 import type { POIDetailsPresentation, POIPresentation } from "@kozmos-ds/product-contracts";
 const poi: POIPresentation = { id: "entry", name: "Entrance", floorId: "1", floorLabel: "Floor 1", media: [], actions: ["navigate"] };
 const details: POIDetailsPresentation = {
@@ -418,7 +419,7 @@ const details: POIDetailsPresentation = {
   supplementaryActions: [{ action: "call", label: "Call" }],
 };
 export function Example() {
-  return <POIDetailPanel poi={poi} details={details}
+  return <POIDetailPanel poi={poi} details={details} icons={{ wifi: Wifi }}
     actionLabels={{ navigate: "Go", favourite: "Favourite", bookmark: "Bookmark", share: "Share", order: "Order" }}
     onAction={() => undefined} onSupplementaryAction={(action, id) => { console.log(action, id); }} />;
 }`,

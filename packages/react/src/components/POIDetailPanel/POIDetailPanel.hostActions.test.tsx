@@ -4,6 +4,7 @@ import type {
   POIDetailsPresentation,
   POIPresentation,
 } from "@kozmos-ds/product-contracts";
+import { Phone } from "@kozmos-ds/icons";
 import { describe, expect, it, vi } from "vitest";
 import { POIDetailPanel } from "./POIDetailPanel";
 
@@ -55,6 +56,7 @@ describe("POIDetailPanel's host actions (GAP-130)", () => {
         onAction={vi.fn()}
         onSupplementaryAction={vi.fn()}
         onHostAction={vi.fn()}
+        icons={{ phone: Phone }}
       />,
     );
     const strip = screen.getByRole("group", { name: "Place actions" });
@@ -84,6 +86,57 @@ describe("POIDetailPanel's host actions (GAP-130)", () => {
         .getByRole("button", { name: "Report a problem" })
         .querySelector("svg"),
     ).toBeNull();
+  });
+
+  // Decision 290: as POIResultCard's `hostActionIcons`, the icons are the
+  // product's own components, and no name is looked up.
+  it("draws the icon the product gave for its name, 24 across, and none for a name it did not give", () => {
+    render(
+      <POIDetailPanel
+        poi={poi}
+        details={{
+          hostActions: [
+            { id: "call", label: "Call the desk", iconName: "phone" },
+            { id: "odd", label: "Odd", iconName: "nope" },
+            // A registry name the product gave no icon for draws none on the web.
+            { id: "share", label: "Share it", iconName: "share-01" },
+            // An inherited name is never a component.
+            { id: "proto", label: "Proto", iconName: "constructor" },
+          ],
+        }}
+        actionLabels={labels}
+        onAction={vi.fn()}
+        onHostAction={vi.fn()}
+        icons={{ phone: Phone }}
+      />,
+    );
+    const icon = screen
+      .getByRole("button", { name: "Call the desk" })
+      .querySelector("svg");
+    expect(icon).toHaveClass("h-6", "w-6");
+    expect(icon).toHaveAttribute("aria-hidden", "true");
+    for (const name of ["Odd", "Share it", "Proto"])
+      expect(
+        screen.getByRole("button", { name }).querySelector("svg"),
+        name,
+      ).toBeNull();
+  });
+
+  it("draws no icon without `icons`, only the words", () => {
+    render(
+      <POIDetailPanel
+        poi={poi}
+        details={details}
+        actionLabels={labels}
+        onAction={vi.fn()}
+        onHostAction={vi.fn()}
+      />,
+    );
+    const handOff = screen.getByRole("button", {
+      name: "Get live directions in Pointr Express",
+    });
+    expect(handOff.querySelector("svg")).toBeNull();
+    expect(handOff).toHaveTextContent("Get live directions in Pointr Express");
   });
 
   it("reports the pressed action's id and the POI's, apart from the panel's own handlers", () => {
@@ -177,6 +230,7 @@ describe("POIDetailPanel's host actions (GAP-130)", () => {
         actionLabels={labels}
         onAction={vi.fn()}
         onHostAction={vi.fn()}
+        icons={{ phone: Phone }}
         hostActionStates={{
           "open-in-app": { loading: true, loadingLabel: "Opening the app…" },
         }}
