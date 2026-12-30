@@ -222,32 +222,37 @@ public struct KozmosDialog<Content: View>: View {
             if let media {
                 mediaView(media)
             }
-            HStack(alignment: .top, spacing: KozmosCorner.spacing) {
-                VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing100) {
-                    if let title {
-                        // Level with the close, and 28 at least, as the web's:
-                        // a description under one line starts where the
-                        // close's target ends, 52 from the dialog's top, and
-                        // with no close the words stay where they are.
-                        titleWords(title)
-                            .kozmosCornerTitle(.overlayTitle)
-                            .frame(minHeight: Self.titleHeight, alignment: .top)
-                            // Whole, and never offered as less: with a least
-                            // height alone a text is cut to it, and the words
-                            // under it are cut to what it was thought to take.
-                            .fixedSize(horizontal: false, vertical: true)
-                            .anchorPreference(key: KozmosDialogTitlePlace.self, value: .bounds) { $0 }
-                    }
-
-                    if let description {
-                        Text(description)
-                            .kozmosFont(.relaxed)
-                            .foregroundColor(KozmosColors.primitivesColorsForeground400)
-                    }
+            // The description runs under the title and its close, from edge to
+            // edge, as the web's: the close is laid over the title's row, and
+            // only the title keeps clear of it.
+            VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing100) {
+                if let title {
+                    // Level with the close, and 28 at least, as the web's: a
+                    // description under one line starts where the close's
+                    // target ends, 52 from the dialog's top, and with no close
+                    // the words stay where they are.
+                    titleWords(title)
+                        .kozmosCornerTitle(.overlayTitle)
+                        .frame(minHeight: Self.titleHeight, alignment: .top)
+                        // Whole, and never offered as less: with a least
+                        // height alone a text is cut to it, and the words
+                        // under it are cut to what it was thought to take.
+                        .fixedSize(horizontal: false, vertical: true)
+                        .anchorPreference(key: KozmosDialogTitlePlace.self, value: .bounds) { $0 }
+                        .padding(.trailing, closeInCorner ? KozmosCorner.room : 0)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
 
-                if showsCloseButton && media == nil {
+                if let description {
+                    Text(description)
+                        .kozmosFont(.relaxed)
+                        .foregroundColor(KozmosColors.primitivesColorsForeground400)
+                }
+            }
+            // With no title of the dialog's own, the close's row is its own.
+            .frame(maxWidth: .infinity, minHeight: title == nil && closeInCorner ? KozmosCorner.gap + KozmosCorner.target - KozmosCorner.inset : nil,
+                   alignment: .topLeading)
+            .overlay(alignment: .topTrailing) {
+                if closeInCorner {
                     closeButton
                         .kozmosCornerButton(beside: title == nil ? nil : .overlayTitle)
                 }
@@ -295,6 +300,10 @@ public struct KozmosDialog<Content: View>: View {
         }
         .kozmosElevation(KozmosShadows.semanticsElevationOverlay)
     }
+
+    /// The close is in the dialog's corner, beside its title; over media it is
+    /// the media's.
+    private var closeInCorner: Bool { showsCloseButton && media == nil }
 
     /// The title, and with a status its mark before it: 20 on the middle of
     /// the title's first line, 8 from the words, which wrap beside it. The

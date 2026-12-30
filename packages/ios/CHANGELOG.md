@@ -212,6 +212,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   could lie over them. Toasts that show together stand 8 apart, the newest the lowest; the older ones lay under it.
 - **`KozmosDialog`'s two actions are 8 apart,** where they were 12, and stack at the end, the main one on top, when their words do
   not fit one row. They were squeezed into it, each on several lines.
+- **`KozmosDialog`'s description runs from edge to edge,** under its close, as on the web; it stopped 12 before the close and
+  broke a line early.
 - **`KozmosDialog`'s main action is the ordinary Button,** 16 at its label's sides, as the other one and as the web's; it was the
   large one, with 32.
 - **A fixed `KozmosDrawer` has a line only where it faces the page.** It had one along the screen's edges too, and its contents and

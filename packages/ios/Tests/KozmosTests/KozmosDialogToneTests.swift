@@ -189,6 +189,28 @@ final class KozmosDialogToneTests: XCTestCase {
         for tone in Self.tones { XCTAssertEqual(try words(tone), plain, "\(tone)") }
     }
 
+    /// The description runs from edge to edge under the title and its close, as
+    /// the web's and Android's do; the title alone keeps clear of the close. It
+    /// stopped 12 before the close, and broke a line early.
+    @MainActor func testTheDescriptionRunsUnderTheClose() throws {
+        let muted = DrawnPixels.matches(try DrawnPixels.resolved(KozmosColors.primitivesColorsForeground400, in: .light), tolerance: 40)
+        let ink = DrawnPixels.matches(try DrawnPixels.resolved(KozmosInk.default, in: .light), tolerance: 40)
+        for direction in [LayoutDirection.leftToRight, .rightToLeft] {
+            for tone in [KozmosDialogTone.default, .critical] {
+                let drawn = try draw(dialog(tone, title: "HEH HEH HEH HEH HEH HEH", description: "i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i i"),
+                                     .light, direction)
+                let box = try box(drawn, .light), rtl = direction == .rightToLeft, name = "\(tone), \(direction)"
+                func toEnd(_ r: CGRect) -> CGFloat { rtl ? r.minX - box.minX : box.maxX - r.maxX }
+                let title = try XCTUnwrap(drawn.boundingBox(in: box.insetBy(dx: 4, dy: 4), where: ink), "\(name): no title")
+                let under = CGRect(x: box.minX + 4, y: title.maxY + 6, width: box.width - 8, height: 40)
+                let words = try XCTUnwrap(drawn.boundingBox(in: under, where: muted), "\(name): no description")
+                // Within a word, 4 and its space 4, of the contents' edge.
+                XCTAssertEqual(toEnd(words), 17, accuracy: 9, "\(name): the description ends \(toEnd(words)) from the edge")
+                XCTAssertGreaterThanOrEqual(toEnd(title), 8 + 44 + 12, "\(name): the title runs under the close")
+            }
+        }
+    }
+
     /// Under media there is no tint: the mark and the word say it.
     @MainActor func testUnderMediaThereIsNoTint() throws {
         let ground = DrawnPixels.matches(try DrawnPixels.resolved(KozmosColors.semanticsSurface0, in: .light), tolerance: 0)
