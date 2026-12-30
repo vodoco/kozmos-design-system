@@ -871,14 +871,6 @@
     },
     {
       "part": "ClientAppBanner",
-      "prop": "appIconAlt",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-415",
-      "why": "SwiftUI always hides the icon from VoiceOver, React's default: a product whose icon says something its name does not cannot name it."
-    },
-    {
-      "part": "ClientAppBanner",
       "prop": "appIconSrc",
       "platform": "ios",
       "kind": "idiom",

@@ -56,6 +56,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     words change, after what it is saying or at once; and `KozmosAlertTitle` takes `level:`, which makes it a heading.
   - **`KozmosAvatar`** (GAP-406): `delayMs`, how long the initials wait for the picture, so that one that comes at once
     never flashes them; and `onLoadingStatusChange`, told `.loading`, then `.loaded` or `.error`, for each picture.
+  - **`KozmosClientAppBanner`** (GAP-415): `appIconAlt`, what the icon shows, for one that says something the app's name
+    does not: it is then an image with that name.
 
 - **Changed look: every text is the size it is on the web (decision 300, GAP-567).** Kozmos drew Apple's text styles, 15
   and 17 where the web and Figma have 14 and 16. A control's label, a field's words and a description are now 14 on a
