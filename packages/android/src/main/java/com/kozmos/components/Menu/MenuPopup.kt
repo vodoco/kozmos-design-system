@@ -1,0 +1,284 @@
+package com.kozmos.components.menu
+
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.updateTransition
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.PopupPositionProvider
+import com.kozmos.components.motion.KozmosTransitions
+import com.kozmos.components.motion.rememberKozmosAnimationsOn
+import com.kozmos.components.surface.KozmosDisabled
+import com.kozmos.components.surface.KozmosInk
+import com.kozmos.components.surface.KozmosShadowPopup
+import com.kozmos.components.surface.insideShadowRoom
+import com.kozmos.components.surface.kozmosInsideEdge
+import com.kozmos.components.surface.kozmosShadow
+import com.kozmos.components.surface.shadowRoom
+import com.kozmos.tokens.KozmosDimensions
+import com.kozmos.tokens.KozmosShadowRole
+import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.tokens.kozmosTextStyle
+
+private val MenuShadow = KozmosShadowRole.Overlay
+
+/** A menu's window, Menu's, ContextMenu's and SplitButton's (decision 307), round Kozmos's panel: see [KozmosPanelPopup]. */
+@Composable
+internal fun KozmosMenuPopup(
+    expanded: Boolean,
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    fromEnd: Boolean = false,
+    gap: Dp = KozmosDimensions.primitivesLayoutSpacing50,
+    content: @Composable ColumnScope.() -> Unit
+) = KozmosPanelPopup(expanded, onDismissRequest, fromEnd, gap) { surface ->
+    KozmosMenuPanel(modifier = modifier, surface = surface, content = content)
+}
+
+/**
+ * The window of what pops up from a part, a menu's rows or a select's
+ * options: Android's own popup, which takes the focus, closes on Back and on a
+ * press outside, and is read by TalkBack as one, round a [panel] of Kozmos's,
+ * which it fades and grows by the modifier it hands it. Material's
+ * DropdownMenu has no parameter for its shadow, its corner or its line.
+ *
+ * It opens [gap] under what it is composed in, or under [anchor] where that is
+ * known, from its start, or from its end where [fromEnd], and goes where
+ * Material's would when that has no room, [margin] clear of the window's top
+ * and bottom.
+ */
+@Composable
+internal fun KozmosPanelPopup(
+    expanded: Boolean,
+    onDismissRequest: () -> Unit,
+    fromEnd: Boolean = false,
+    gap: Dp = KozmosDimensions.primitivesLayoutSpacing50,
+    margin: Dp = KozmosPanelWindowMargin,
+    anchor: () -> IntRect? = { null },
+    panel: @Composable (surface: Modifier) -> Unit
+) {
+    // Still here while it fades away.
+    val open = remember { MutableTransitionState(false) }
+    open.targetState = expanded
+    if (!open.currentState && !open.targetState) return
+
+    var corner by remember { mutableStateOf(TransformOrigin.Center) }
+    val density = LocalDensity.current
+    val position = remember(density, fromEnd, gap, margin, anchor) {
+        with(density) { KozmosMenuPosition(gap.roundToPx(), margin.roundToPx(), fromEnd, anchor) { corner = it } }
+    }
+    val animationsOn = rememberKozmosAnimationsOn()
+    KozmosShadowPopup(MenuShadow, position, onDismissRequest) {
+        val shown by updateTransition(open, label = "menu").animateFloat(
+            transitionSpec = { if (animationsOn) KozmosTransitions.quick() else snap() },
+            label = "shown"
+        ) { if (it) 1f else 0f }
+        panel(
+            // The fade's layer has room for the shadow, which it cut.
+            Modifier
+                .shadowRoom(MenuShadow)
+                .graphicsLayer {
+                    alpha = shown
+                    scaleX = 0.95f + 0.05f * shown
+                    scaleY = scaleX
+                    transformOrigin = corner
+                }
+                .insideShadowRoom(MenuShadow)
+        )
+    }
+}
+
+/**
+ * The panel a menu's rows are in, as React's and Figma's: background/0 on the
+ * control's corner with a subtle line, 12 round its rows, 128 wide at least
+ * and as wide as the widest of them. Taller than its window, it scrolls.
+ */
+@Composable
+internal fun KozmosMenuPanel(
+    modifier: Modifier = Modifier,
+    surface: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
+    Surface(
+        modifier = surface.kozmosShadow(MenuShadow, shape),
+        shape = shape,
+        color = KozmosThemeTokens.primitivesColorsBackground0,
+        contentColor = KozmosInk.Default,
+        border = BorderStroke(1.dp, KozmosThemeTokens.semanticsBorderSubtle)
+    ) {
+        Column(
+            modifier = modifier
+                .widthIn(min = KozmosPanelMinWidth)
+                .kozmosInsideEdge()
+                .width(IntrinsicSize.Max)
+                .verticalScroll(rememberScrollState())
+                .padding(KozmosDimensions.primitivesLayoutSpacing150),
+            content = content
+        )
+    }
+}
+
+/**
+ * One row of a menu: its words 8 in on a marker's corner, 48 tall, Android's
+ * target, where the web's is 44. [mark] stands in the 14 before the words of a
+ * menu whose rows can be ticked, with 8 before it and 10 after; [icon] takes
+ * 16 with 8 after it; [end] is at the row's end, 8 after the words or more.
+ */
+@Composable
+internal fun KozmosMenuRow(
+    text: String,
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+    clickLabel: String? = null,
+    mark: (@Composable () -> Unit)? = null,
+    icon: (@Composable () -> Unit)? = null,
+    end: (@Composable () -> Unit)? = null
+) {
+    val gap = KozmosDimensions.primitivesLayoutSpacing100
+    CompositionLocalProvider(LocalContentColor provides if (enabled) KozmosInk.Default else KozmosDisabled.Ink) {
+        Row(
+            modifier = Modifier
+                .clip(RoundedCornerShape(KozmosDimensions.semanticsRadiusMarker))
+                // Guarded too: in Compose 1.6 a disabled node's semantics
+                // click still runs its handler.
+                .clickable(enabled = enabled, onClickLabel = clickLabel) { if (enabled) onClick() }
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .padding(horizontal = gap, vertical = KozmosDimensions.primitivesLayoutSpacing75),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (mark != null) {
+                Box(Modifier.padding(end = 10.dp).size(14.dp), contentAlignment = Alignment.Center) { mark() }
+            }
+            if (icon != null) {
+                // Whatever the icon's own size, it is drawn 16.
+                Box(Modifier.padding(end = gap).size(16.dp), propagateMinConstraints = true) { icon() }
+            }
+            Text(text, modifier = Modifier.weight(1f), style = kozmosTextStyle(14.sp, weight = FontWeight.Normal))
+            if (end != null) {
+                Row(
+                    modifier = Modifier.padding(start = gap),
+                    horizontalArrangement = Arrangement.spacedBy(gap),
+                    verticalAlignment = Alignment.CenterVertically
+                ) { end() }
+            }
+        }
+    }
+}
+
+/** The name of a menu's rows, over them: words, which take no press. */
+@Composable
+internal fun KozmosMenuLabel(text: String) = Text(
+    text,
+    modifier = Modifier.padding(horizontal = KozmosDimensions.primitivesLayoutSpacing100, vertical = KozmosDimensions.primitivesLayoutSpacing75),
+    style = kozmosTextStyle(14.sp, weight = FontWeight.SemiBold),
+    color = KozmosInk.Default
+)
+
+/** A line between rows, 4 over it and under it, and 4 past them at each end: 8 in from the panel's own line. */
+@Composable
+internal fun KozmosMenuSeparator() {
+    val color = KozmosThemeTokens.semanticsBorderSubtle
+    Box(
+        Modifier
+            .padding(vertical = KozmosDimensions.primitivesLayoutSpacing50)
+            .fillMaxWidth()
+            .height(1.dp)
+            .drawBehind {
+                val past = KozmosDimensions.primitivesLayoutSpacing50.toPx()
+                drawRect(color, Offset(-past, 0f), Size(size.width + 2 * past, size.height))
+            }
+    )
+}
+
+/** What pops up is this wide at least, as the web's `min-w-32`. */
+internal val KozmosPanelMinWidth = 128.dp
+
+/** What a menu keeps between itself and the window's top and bottom, as Material's does. */
+internal val KozmosPanelWindowMargin = 48.dp
+
+/**
+ * Where a menu opens: under its [anchor], or what it is composed in where that
+ * is not known, from the anchor's start, or its end
+ * where [fromEnd]; from the other side where that passes the window; and over
+ * the anchor where there is no room under it. The order, and the [margin] kept
+ * over and under, are Material's own menu's. [onPlaced] hears which of its
+ * corners is at the anchor, from which it grows.
+ */
+internal class KozmosMenuPosition(
+    private val gap: Int,
+    private val margin: Int,
+    private val fromEnd: Boolean,
+    private val anchor: () -> IntRect? = { null },
+    private val onPlaced: (TransformOrigin) -> Unit = {}
+) : PopupPositionProvider {
+    override fun calculatePosition(
+        anchorBounds: IntRect,
+        windowSize: IntSize,
+        layoutDirection: LayoutDirection,
+        popupContentSize: IntSize
+    ): IntOffset {
+        val from = anchor() ?: anchorBounds
+        val fromLeft = from.left
+        val fromRight = from.right - popupContentSize.width
+        val startsLeft = (layoutDirection == LayoutDirection.Ltr) != fromEnd
+        val x = (if (startsLeft) listOf(fromLeft, fromRight) else listOf(fromRight, fromLeft))
+            .firstOrNull { it >= 0 && it + popupContentSize.width <= windowSize.width }
+            // Neither: against the edge of the window the anchor is nearest.
+            ?: if (startsLeft) (windowSize.width - popupContentSize.width).coerceAtLeast(0) else 0
+
+        val under = maxOf(from.bottom + gap, margin)
+        val over = from.top - gap - popupContentSize.height
+        val y = listOf(under, over, from.top - popupContentSize.height / 2, windowSize.height - popupContentSize.height - margin)
+            .firstOrNull { it >= margin && it + popupContentSize.height <= windowSize.height - margin }
+            ?: over
+
+        onPlaced(TransformOrigin(if (x == fromRight && x != fromLeft) 1f else 0f, if (y == over) 1f else 0f))
+        return IntOffset(x, y)
+    }
+}

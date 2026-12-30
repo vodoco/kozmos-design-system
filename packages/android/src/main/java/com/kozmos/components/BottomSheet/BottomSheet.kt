@@ -1,8 +1,13 @@
 package com.kozmos.components.bottomsheet
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.R as MaterialR
@@ -17,13 +22,28 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import com.kozmos.components.surface.KozmosCorner
+import com.kozmos.components.surface.KozmosEdge
+import com.kozmos.components.surface.KozmosInk
+import com.kozmos.components.surface.edgeLine
+import com.kozmos.components.surface.kozmosInsideEdge
+import com.kozmos.tokens.KozmosDimensions
+import com.kozmos.tokens.KozmosThemeTokens
 import kotlinx.coroutines.launch
 
 /**
+ * Material's sheet, its drag, Back and TalkBack, in Kozmos's look (decision
+ * 307), as React's and Figma's: the panel's corner at its top with a line
+ * there, a 48 by 5 grip, and the overlay scrim over the page.
+ *
  * @param dismissible false refuses every dismissal but the caller's own
  *   (decision 273): a drag down, a tap on the scrim and back, which TalkBack's
  *   back gesture sends, leave the sheet open, and the
@@ -71,7 +91,12 @@ fun KozmosBottomSheet(
         // Material 3's grab bar offers TalkBack a Dismiss that a refused
         // sheet cannot do; refused, the sheet draws its own bar in the same
         // place, first in its column, with only the expand or collapse.
-        dragHandle = if (dismissible) ({ BottomSheetDefaults.DragHandle() }) else null,
+        dragHandle = if (dismissible) ({ SheetGrip() }) else null,
+        shape = SheetShape,
+        containerColor = KozmosThemeTokens.primitivesColorsBackground0,
+        contentColor = KozmosInk.Default,
+        tonalElevation = 0.dp,
+        scrimColor = KozmosThemeTokens.semanticsOverlayScrim,
         modifier = modifier
     ) {
         if (!dismissible) RefusedSheetGrabBar(modalBottomSheetState)
@@ -79,8 +104,40 @@ fun KozmosBottomSheet(
     }
 }
 
+private val SheetShape = RoundedCornerShape(topStart = KozmosCorner.Radius, topEnd = KozmosCorner.Radius)
+
 /**
- * The grab bar of a sheet that refuses a dismissal: Material 3 1.1.2's, with
+ * The sheet's grip, a pill 48 by 5 with 8 over it and under it, and the line
+ * along the sheet's top, which Material's sheet has no place for: it is drawn
+ * from here, the first thing in the sheet, as wide as the sheet is, and round
+ * its corners, which are taller than this. Named in Material's own words.
+ */
+@Composable
+private fun SheetGrip() {
+    val description = stringResource(MaterialR.string.bottom_sheet_drag_handle_description)
+    val line = KozmosThemeTokens.semanticsBorderSubtle
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .drawWithCache {
+                val edge = edgeLine(KozmosEdge.Top, SheetShape, Size(size.width, KozmosCorner.Radius.toPx() * 2))
+                onDrawBehind { drawPath(edge, line) }
+            }
+            .kozmosInsideEdge(KozmosEdge.Top)
+            .padding(vertical = KozmosDimensions.primitivesLayoutSpacing100),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            Modifier
+                .semantics { contentDescription = description }
+                .size(width = 48.dp, height = 5.dp)
+                .background(KozmosThemeTokens.primitivesColorsForeground400.copy(alpha = 0.4f), CircleShape)
+        )
+    }
+}
+
+/**
+ * The grab bar of a sheet that refuses a dismissal: a dismissible one's, with
  * its expand and collapse and without its Dismiss.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -106,7 +163,7 @@ private fun ColumnScope.RefusedSheetGrabBar(state: SheetState) {
                 }
             }
     ) {
-        BottomSheetDefaults.DragHandle()
+        SheetGrip()
     }
 }
 

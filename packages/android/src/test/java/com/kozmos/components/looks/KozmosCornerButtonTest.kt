@@ -52,6 +52,7 @@ import com.kozmos.components.tourstep.KozmosTourStep
 import com.kozmos.components.wayfindingcard.KozmosWayfindingCard
 import com.kozmos.contracts.KozmosPOIPresentation
 import kotlin.math.abs
+import com.kozmos.components.surface.KozmosEdge
 import kotlin.math.sqrt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -74,6 +75,7 @@ class KozmosCornerButtonTest {
      * @param first the words level with the button; [title] where it is null.
      * @param foot whether the card ends under its contents, and not at the
      *   window's edge.
+     * @param line the one edge the card's line is on; null, all round it.
      */
     private class Card(
         val name: String,
@@ -81,6 +83,7 @@ class KozmosCornerButtonTest {
         val button: String,
         val first: String? = null,
         val foot: Boolean = true,
+        val line: KozmosEdge? = null,
         val draw: @Composable (title: String, press: () -> Unit) -> Unit
     )
 
@@ -94,7 +97,13 @@ class KozmosCornerButtonTest {
             )
         }
     ) + KozmosDrawerSide.values().map { side ->
-        Card("Drawer, $side", "Layers", "Close drawer", foot = side == KozmosDrawerSide.Top || side == KozmosDrawerSide.Bottom) { title, press ->
+        val facing = when (side) {
+            KozmosDrawerSide.Left -> KozmosEdge.End
+            KozmosDrawerSide.Right -> KozmosEdge.Start
+            KozmosDrawerSide.Top -> KozmosEdge.Bottom
+            KozmosDrawerSide.Bottom -> KozmosEdge.Top
+        }
+        Card("Drawer, $side", "Layers", "Close drawer", foot = side == KozmosDrawerSide.Top || side == KozmosDrawerSide.Bottom, line = facing) { title, press ->
             Box(Modifier.height(400.dp)) {
                 KozmosFixedDrawerLayer(side, true, "card", "Close drawer", press) {
                     KozmosDrawerWords(KozmosDrawerContent(title, "What to show.", side = side)) {}
@@ -151,7 +160,13 @@ class KozmosCornerButtonTest {
             drawn.tree.unmerged.firstOrNull { it.tag == "card" }
                 ?: drawn.tree.unmerged.first { it.paneTitle == "card" || it.paneTitle == title }
         )
-        val inner = Rect(outer.left + 1f, outer.top + 1f, outer.right - 1f, outer.bottom - 1f)
+
+        /** How thick its line is on an edge. */
+        fun line(edge: KozmosEdge) = if (card.line == null || card.line == edge) 1f else 0f
+        val inner = Rect(
+            outer.left + line(if (rtl) KozmosEdge.End else KozmosEdge.Start), outer.top + line(KozmosEdge.Top),
+            outer.right - line(if (rtl) KozmosEdge.Start else KozmosEdge.End), outer.bottom - line(KozmosEdge.Bottom)
+        )
         val title: ReadNode = node(title)
         val first: ReadNode = node(card.first ?: title)
 
@@ -243,15 +258,19 @@ class KozmosCornerButtonTest {
     /**
      * Read a little under the card's line, where its surface starts at
      * r - √((r - 1)² - (r - y)²) along the row y under its top: 2.2 under it,
-     * 16.7 in for 24, 13.4 for 20 and 10 for 16.
+     * 16.7 in for 24, 13.4 for 20 and 10 for 16. A line on one of the corner's
+     * two edges alone runs out along it, and leaves the other r its own.
      */
     @Test fun theCardsCornerIsThePanels() {
-        fun start(radius: Float, y: Float) = radius - sqrt((radius - 1) * (radius - 1) - (radius - y) * (radius - y))
+        fun start(radius: Float, y: Float, side: Float, over: Float) =
+            radius - (radius - side) * sqrt(1 - (radius - y) * (radius - y) / ((radius - over) * (radius - over)))
         val wrong = cards.mapNotNull { card ->
             // A top drawer rounds its foot, and a left one its end.
             val atFoot = card.name == "Drawer, Top"
             val atEnd = card.name == "Drawer, Left"
             val read = read(card)
+            val side = read.line(if (atEnd) KozmosEdge.End else KozmosEdge.Start)
+            val over = read.line(if (atFoot) KozmosEdge.Bottom else KozmosEdge.Top)
             val fill = read.drawn.at(read.outer.center.x, if (atFoot) read.inner.bottom - 3f else read.inner.top + 3f)
             val y = if (atFoot) read.outer.bottom - 2.2f else read.outer.top + 2.2f
             val row = read.drawn.middle(y).let { if (atFoot) read.outer.bottom - it else it - read.outer.top }
@@ -260,7 +279,7 @@ class KozmosCornerButtonTest {
                 .let { x -> read.drawn.middle(x).let { if (atEnd) read.outer.right - it else it - read.outer.left } }
             // The first pixel that is all surface: its outer corner is on the curve.
             val half = generateSequence(0f) { it + 0.05f }.map(read.drawn::middle).run { (first { it > first() } - first()) / 2 }
-            off(card.name, "where its curve ends", start(24f, row - half) + half, along, 1.3f)
+            off(card.name, "where its curve ends", start(24f, row - half, side, over) + half, along, 1.3f)
         }
         assertEquals(emptyList<String>(), wrong)
     }

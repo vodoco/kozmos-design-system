@@ -29,7 +29,6 @@ import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -71,9 +70,6 @@ enum class KozmosAccordionVariant(val value: String) {
 
 private val LocalAccordionVariant = staticCompositionLocalOf { KozmosAccordionVariant.Default }
 private val LocalAccordionItemDisabled = staticCompositionLocalOf { false }
-
-/** What an accordion's titles are drawn at: 16, as React's; MapInfoPanel's questions are 14. */
-internal val LocalKozmosAccordionTitleSize = compositionLocalOf { 16.sp }
 
 /** Whether a trigger is in a [KozmosAccordionItem], which draws the rule under it and its content. */
 private val LocalAccordionInItem = staticCompositionLocalOf { false }
@@ -198,8 +194,8 @@ fun KozmosAccordionTrigger(
         return
     }
 
-    // A disabled row's ink, as Listbox's and NavigationItem's.
-    val ink = if (LocalAccordionItemDisabled.current) KozmosDisabled.Ink else KozmosInk.Default
+    // A row that takes no press, disabled or loading, is grey (decision 301).
+    val ink = if (inert) KozmosDisabled.Ink else KozmosInk.Default
     Column(modifier = modifier) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -208,7 +204,8 @@ fun KozmosAccordionTrigger(
         ) {
             Text(
                 text = title,
-                style = kozmosTextStyle(LocalKozmosAccordionTitleSize.current, weight = FontWeight.Medium),
+                // The answer's size, told from it by its weight and its ink.
+                style = kozmosTextStyle(14.sp, weight = FontWeight.Medium),
                 color = ink,
                 modifier = Modifier.weight(1f)
             )
@@ -216,7 +213,7 @@ fun KozmosAccordionTrigger(
                 KozmosSpinner(
                     modifier = Modifier.clearAndSetSemantics {},
                     size = KozmosSpinnerSize.Sm,
-                    color = KozmosInk.Default
+                    color = ink
                 )
             } else {
                 // Decoration, as React's chevron: the state is the trigger's. It
@@ -225,7 +222,7 @@ fun KozmosAccordionTrigger(
                 Icon(
                     imageVector = KozmosPointrIcons.ChevronDown,
                     contentDescription = null,
-                    tint = ink,
+                    tint = if (inert) ink else KozmosThemeTokens.primitivesColorsForeground400,
                     modifier = Modifier.size(16.dp).rotate(rotation)
                 )
             }
@@ -349,9 +346,11 @@ fun KozmosAccordionContent(
         return
     }
     AnimatedVisibility(visible = isExpanded) {
-        // Level with the title and 16 over the rule, 14 on 20, as React's.
+        // Level with the title and 16 over the rule, grey, 14 on 20, as React's.
         Column(modifier = modifier.fillMaxWidth().padding(bottom = KozmosDimensions.primitivesLayoutSpacing200)) {
-            ProvideTextStyle(kozmosTextStyle(14.sp)) { content() }
+            CompositionLocalProvider(LocalContentColor provides KozmosThemeTokens.primitivesColorsForeground400) {
+                ProvideTextStyle(kozmosTextStyle(14.sp)) { content() }
+            }
         }
     }
 }

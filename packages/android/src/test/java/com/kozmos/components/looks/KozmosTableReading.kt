@@ -115,8 +115,8 @@ internal fun apart(a: Int, b: Int): Int = listOf(16, 8, 0).sumOf { abs((a shr it
  * colour, with no line, has no corner to see. A round one begins by 0.15 of
  * its height; past a quarter of it is what stands in the part.
  */
-internal fun PartDrawing.radius(box: Rect, atTheRight: Boolean): Float? {
-    fun down(by: Float) = at(if (atTheRight) box.right - by else box.left + by, box.top + by)
+internal fun PartDrawing.radius(box: Rect, atTheRight: Boolean, atTheFoot: Boolean = false): Float? {
+    fun down(by: Float) = at(if (atTheRight) box.right - by else box.left + by, if (atTheFoot) box.bottom - by else box.top + by)
     val outside = down(0.4f)
     val begins = generateSequence(0.4f) { it + TableStep / 2 }.takeWhile { it < box.height * 0.25f }
         .firstOrNull { apart(down(it), outside) > 24 } ?: return null

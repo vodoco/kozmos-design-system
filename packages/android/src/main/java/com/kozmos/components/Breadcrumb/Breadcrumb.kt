@@ -1,62 +1,91 @@
 package com.kozmos.components.breadcrumb
 
-import androidx.compose.foundation.layout.size
-import com.kozmos.components.icon.KozmosPartMarks
-import com.kozmos.components.surface.KozmosInk
-import com.kozmos.tokens.KozmosDimensions
-
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
+import com.kozmos.components.icon.KozmosPartMarks
+import com.kozmos.components.surface.KozmosInk
+import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 
+/**
+ * The trail to the page the visitor is on, from the start edge, 8 between a
+ * name and its chevron. A trail longer than its room goes on to another line,
+ * as React's does: on one line the page the visitor is on was the part cut
+ * off. A chevron stays with the name before it.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun KozmosBreadcrumb(
     items: List<String>,
     onItemClick: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Row(
+    FlowRow(
         modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically
+        horizontalArrangement = Arrangement.spacedBy(CrumbGap),
+        verticalArrangement = Arrangement.spacedBy(CrumbGap)
     ) {
         items.forEachIndexed { index, item ->
             val isLast = index == items.size - 1
-            
-            Text(
-                text = item,
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (isLast) KozmosInk.Default else KozmosThemeTokens.primitivesColorsForeground400,
-                modifier = Modifier
-                    .clickable(enabled = !isLast) { onItemClick(index) }
-                    // The page the visitor is on, as React's
-                    // `aria-current="page"`: selected, as the navigation
-                    // item marks its current destination.
-                    .semantics { if (isLast) selected = true }
-                    .padding(horizontal = KozmosDimensions.primitivesLayoutSpacing50),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            
-            if (!isLast) {
-                Icon(
-                    imageVector = KozmosPartMarks.ChevronForward,
-                    contentDescription = null,
-                    tint = KozmosThemeTokens.primitivesColorsForeground400,
-                    // With the crumb's own 4, the web's 6 either side.
-                    modifier = Modifier.padding(horizontal = KozmosDimensions.primitivesLayoutSpacing25).size(14.dp)
+            Crumb(goesOn = !isLast) {
+                Text(
+                    text = item,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (isLast) KozmosInk.Default else KozmosThemeTokens.primitivesColorsForeground400,
+                    modifier = Modifier
+                        .clickable(enabled = !isLast) { onItemClick(index) }
+                        // The page the visitor is on, as React's
+                        // `aria-current="page"`: selected, as the navigation
+                        // item marks its current destination.
+                        .semantics { if (isLast) selected = true }
                 )
             }
         }
     }
 }
+
+/**
+ * A name and, where the trail goes on, the chevron after it. The name takes
+ * the lines it needs in what the chevron leaves: a Row's `weight` gives it
+ * nothing where the room has no end.
+ */
+@Composable
+private fun Crumb(goesOn: Boolean, name: @Composable () -> Unit) {
+    Layout(content = {
+        name()
+        if (goesOn) {
+            Icon(
+                imageVector = KozmosPartMarks.ChevronForward,
+                contentDescription = null,
+                tint = KozmosThemeTokens.primitivesColorsForeground400,
+                modifier = Modifier.size(14.dp)
+            )
+        }
+    }) { measurables, constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val chevron = measurables.getOrNull(1)?.measure(loose)
+        val after = if (chevron == null) 0 else CrumbGap.roundToPx() + chevron.width
+        val words = measurables[0].measure(loose.offset(horizontal = -after))
+        val height = maxOf(words.height, chevron?.height ?: 0)
+        layout(words.width + after, height) {
+            words.placeRelative(0, (height - words.height) / 2)
+            chevron?.placeRelative(words.width + after - chevron.width, (height - chevron.height) / 2)
+        }
+    }
+}
+
+/** Between a name and a chevron, and between two lines of a trail: Figma's 8. */
+private val CrumbGap = KozmosDimensions.primitivesLayoutSpacing100

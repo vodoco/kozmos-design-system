@@ -372,8 +372,8 @@ class KozmosTreeSelectionTest {
      */
     @Test fun pageKeysMoveByAPageOfDefaultRows() = pages(KozmosTreeDensity.Default, page = 5)
 
-    /** A compact row is 28 (24 and 2 above and below): 10 fit, a page is 9. */
-    @Test fun pageKeysMoveByAPageOfCompactRows() = pages(KozmosTreeDensity.Compact, page = 9)
+    /** A compact row is a finger's 44 too. */
+    @Test fun pageKeysMoveByAPageOfCompactRows() = pages(KozmosTreeDensity.Compact, page = 5)
 
     private fun pages(density: KozmosTreeDensity, page: Int) {
         selected = emptySet()
