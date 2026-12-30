@@ -21,7 +21,7 @@
  * hit; the trailing padding is 2, so the circle sits 8 from the edge.
  */
 export const CATEGORY_FIELD_CLASS =
-  "kozmos-reset kozmos-category-field flex h-12 min-w-0 items-center gap-2 rounded-control border pl-3 pr-0.5 text-foreground";
+  "kozmos-reset kozmos-category-field flex h-12 min-w-0 items-center gap-2 rounded-control border ps-3 pe-0.5 text-foreground";
 /**
  * In a row the field takes what is left; `min-w-0` is already on it, so a
  * long category name truncates instead of widening the row.

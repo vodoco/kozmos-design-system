@@ -421,7 +421,9 @@ const CollapsibleFloorSelector = React.forwardRef<
           <div
             ref={ref}
             aria-label={label}
-            className={cn("w-fit", className)}
+            // A flex box: on a line of text the tile stood on its words'
+            // baseline, 2 lower at the top level, which has no cue above.
+            className={cn("flex w-fit", className)}
             role="group"
             {...props}
           >

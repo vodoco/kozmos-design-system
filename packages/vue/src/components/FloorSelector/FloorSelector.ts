@@ -404,7 +404,8 @@ const KozmosCollapsibleFloorSelector = defineComponent({
             "div",
             {
               "aria-label": props.label,
-              class: cn("w-fit", normalizeClass(className)),
+              // As React's: a flex box, so the tile stands still at every level.
+              class: cn("flex w-fit", normalizeClass(className)),
               role: "group",
               ...rest,
             },

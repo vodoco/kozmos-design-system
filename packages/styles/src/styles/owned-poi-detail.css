@@ -465,7 +465,10 @@
   .kozmos-poi-hours {
     @apply border border-border rounded-control;
   }
+  /* 44 with its padding in it: said here, as Safari's own summary counted the
+     padding on top and was 24 taller. */
   .kozmos-poi-hours summary {
+    box-sizing: border-box;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -483,8 +486,6 @@
     inline-size: 1rem;
     block-size: 1rem;
     color: var(--primitives-colors-foreground-400);
-    transition: transform var(--semantics-motion-duration-standard)
-      var(--semantics-motion-easing-standard);
   }
   .kozmos-poi-hours[open] .kozmos-poi-hours-chevron {
     transform: rotate(180deg);

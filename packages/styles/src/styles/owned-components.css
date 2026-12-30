@@ -2001,8 +2001,9 @@
     outline-offset: -2px;
     pointer-events: none;
   }
-  /* The chevron turns with the group's height, on the standard motion. */
-  .kozmos-poi-result-group-chevron {
+  /* The chevron turns with the group's height, on the standard motion, and a
+     place's hours' as they open. */
+  :is(.kozmos-poi-result-group-chevron, .kozmos-poi-hours-chevron) {
     transition: transform
       calc(
         var(--semantics-motion-duration-standard) *
@@ -2011,11 +2012,12 @@
       var(--semantics-motion-easing-standard);
   }
   @media (prefers-reduced-motion: reduce) {
-    .kozmos-poi-result-group-chevron {
+    :is(.kozmos-poi-result-group-chevron, .kozmos-poi-hours-chevron) {
       transition: none;
     }
   }
-  [data-kozmos-motion="reduced"] .kozmos-poi-result-group-chevron {
+  [data-kozmos-motion="reduced"]
+    :is(.kozmos-poi-result-group-chevron, .kozmos-poi-hours-chevron) {
     transition: none;
   }
   .kozmos-poi-result-card[data-presentation-style="sdk"][data-selected],
@@ -3641,10 +3643,10 @@
       -1px 1px var(--kozmos-pin-halo),
       -1px -1px var(--kozmos-pin-halo);
   }
+  /* High contrast draws no shadow, so the words stand on the page's colour. */
   @media (forced-colors: active) {
     .kozmos-location-pin-label {
-      background: Canvas;
-      text-shadow: none;
+      background-color: Canvas;
     }
   }
   .kozmos-location-pin-label[data-placement="top"] {
@@ -3849,6 +3851,9 @@
       forced-color-adjust: none;
       border-color: GrayText;
       background-color: Canvas;
+      color: GrayText;
+    }
+    .kozmos-location-pin[data-disabled] > .kozmos-location-pin-label {
       color: GrayText;
     }
   }

@@ -2670,7 +2670,7 @@ for (const [folder, parts] of [
     assertContains(
       files.reactCategoryFieldRecipe,
       source.reactCategoryFieldRecipe,
-      "rounded-control border pl-3 pr-0.5 text-foreground",
+      "rounded-control border ps-3 pe-0.5 text-foreground",
       "React CategoryField label and clear in the foreground",
     );
     assertNotContains(

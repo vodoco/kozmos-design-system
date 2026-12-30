@@ -34,7 +34,7 @@ export const saveLocationDiscClass = (isSaved: boolean): string =>
 export const SAVE_LOCATION_DISC_ICON_CLASS = "w-6 h-6";
 export const SAVE_LOCATION_TITLES_CLASS = "min-w-0 flex flex-col flex-1";
 export const SAVE_LOCATION_TITLE_CLASS =
-  "kozmos-corner-title font-semibold text-base text-foreground tracking-tight";
+  "kozmos-corner-title font-semibold text-base text-foreground";
 /** Muted, and on glass the foreground colour (decision 48). */
 export const SAVE_LOCATION_DESCRIPTION_CLASS = "kozmos-muted-text text-sm";
 /** The note's button: a ghost Button, muted, with the quiet hover (decision 292). */
