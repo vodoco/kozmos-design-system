@@ -203,7 +203,7 @@ Pointr Cloud's Dashboard modules (decision 88): web parts built from Core, shipp
 | PropertyPicker     | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ❌         | ❌                      | ❌                        | ❌             | ❌                          | ❌                            |
 | RatingEditor       | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ❌         | ❌                      | ❌                        | ❌             | ❌                          | ❌                            |
 
-Vue has BrandLoader, KeyValueList, OpeningHoursEditor, PropertyField, RatingEditor, each with a component, a story file and an export from `@kozmos-ds/vue/dashboard`. Not in Vue yet: ImageField, MapEditToolbar, PropertyPicker.
+Vue has BrandLoader, ImageField, KeyValueList, MapEditToolbar, OpeningHoursEditor, PropertyField, PropertyPicker, RatingEditor, each with a component, a story file and an export from `@kozmos-ds/vue/dashboard`. Not in Vue yet: none.
 
 ## Code Connect Not Applicable
 
