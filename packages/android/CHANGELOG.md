@@ -30,7 +30,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **A `KozmosLocationPin`'s name has a thin line of the ground's colour round it (decision 305),** as the map's own names
     have, and is medium (semibold). It is read over any map, by day and by night.
   - **`KozmosFloorSelectorVariant.CompactStepper` is deprecated (decision 304)** and looks as it did. Use `Collapsible`: one
-    tile that opens into every level. The lists' levels are 4 apart (8).
+    tile that opens into every level. The lists' levels are 4 apart (8), and a level's number of results is 2 in from its corner
+    (0).
   - **A chosen `KozmosCategoryTile`** has an edge of 1 (2) and a faint line round that. The icon you pass is 24 whatever size
     it asks for. **`KozmosCategoryField` says "1 place"** (1 places); pass `countLabel` in another language, as before.
   - **`KozmosSaveLocationCard`: `saveLabel`, `removeLabel`, `routeLabel` and `editNoteLabel`** take your words for its buttons

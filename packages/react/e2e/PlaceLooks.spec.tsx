@@ -65,6 +65,7 @@ const listed = (state: string) =>
         ? "[aria-pressed=true]"
         : ":disabled"
   }`;
+const levelsCount = "[role=group] button > .rounded-pill";
 const column = (state: string) =>
   `.kozmos-floor-selector-list button${
     state === "rest"
@@ -112,6 +113,7 @@ const WHERE: Record<string, (state: string) => Where> = {
   }),
   "FloorSelector list": () => ({ box: "[role=group]" }),
   "FloorSelector level": (state) => same(listed(state))(),
+  "FloorSelector count": same(levelsCount),
   "FloorSelector tile": () => ({
     box: map,
     words: ".kozmos-floor-selector-short-label",
@@ -513,6 +515,14 @@ const MEASURE: Record<
       apart: steps(all, state === "vertical" ? below : next),
     };
   },
+  "FloorSelector count": async (look, dir) => {
+    const { top, end } = insets(
+      await boxOf(look.getByRole("button", { name: "Level 2" })),
+      await boxOf(look.locator(levelsCount)),
+      dir,
+    );
+    return { top, end };
+  },
   "FloorSelector tile": async (look) => ({
     moved:
       (await boxOf(look.locator(map))).top -
@@ -645,6 +655,7 @@ const MEASURE: Record<
       ...read,
       image: image.height,
       top: below(image, title),
+      under: below(subtitle, actions[0]),
       apart: steps(actions, next),
       bottom: insets(outer, actions[0], dir).bottom,
     };
@@ -742,13 +753,15 @@ const MEASURE: Record<
       level: middle(mark) - middle(words),
     };
   },
-  "POIDetailPanel Read more": async (look, dir) => ({
-    start: insets(
-      await boxOf(look.locator(".kozmos-poi-description")),
-      await line(look.locator(".kozmos-poi-description-more")),
-      dir,
-    ).start,
-  }),
+  "POIDetailPanel Read more": async (look, dir) => {
+    const words = await boxOf(look.locator(".kozmos-poi-description"));
+    const more = await line(look.locator(".kozmos-poi-description-more"));
+    // From the description's line to the link's own, of 20.
+    return {
+      start: insets(words, more, dir).start,
+      under: middle(more) - 10 - words.bottom,
+    };
+  },
   "POIDetailPanel foot": async (look) => ({
     under: (await within(look.locator("article"))).bottom - (await foot(look)),
   }),

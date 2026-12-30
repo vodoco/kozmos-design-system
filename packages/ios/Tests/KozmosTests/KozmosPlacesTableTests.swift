@@ -19,6 +19,7 @@ final class KozmosPlacesTableTests: KozmosLooksTableTestCase {
         func name(_ rows: [String], _ reason: String) { for row in rows { why[row] = reason } }
 
         name(["width", "height", "corner"].map { "FloorSelector level / rest / \($0)" }, "a level at rest has no fill: testAFloorListIsTheTables reads it")
+        name(["FloorSelector count / chosen"], "its white runs into the list's at the level's corner: testALevelsCountStandsInItsCorner reads it")
         name(["rest", "chosen", "disabled"].map { "FloorSelector column level / \($0)" }, "it opens in a window only: KozmosPlacesInPanelTests.testALevelColumnIsTheTables")
         name(["BrowseCategoriesPanel header / rest"], "it has no ground of its own: testTheBrowseHeaderIsTheTables reads it")
         name(["MapInfoPanel question / open / edge"], "one line under the answer: testMapInformationStandsAsTheTableSays reads it")
@@ -62,7 +63,7 @@ final class KozmosPlacesTableTests: KozmosLooksTableTestCase {
     @MainActor func testTheTypesAreTheTextTables() throws {
         let text = try KozmosTextTableTests.table()
         let rows = [("CategoryTile", "CategoryTile", "label"), ("CategoryField", "CategoryField", "label"), ("ClientAppBanner", "ClientAppBanner", "name"),
-                    ("FloorSelector level", "FloorSelector", "level"), ("FloorSelector tile", "FloorSelector", "marker"), ("LanguageSwitcher", "LanguageSwitcher", "language"),
+                    ("FloorSelector level", "FloorSelector", "level"), ("FloorSelector tile", "FloorSelector", "marker"), ("FloorSelector count", "FloorSelector", "count"), ("LanguageSwitcher", "LanguageSwitcher", "language"),
                     ("LocationPin", "LocationPin", "number"), ("LocationPin name", "LocationPin", "name"), ("MapAttribution credit", "MapAttribution", "credit"),
                     ("MapAttribution linked credit", "MapAttribution", "linked credit"), ("MapInfoPanel", "MapInfoPanel", "title"), ("MapInfoPanel heading", "MapInfoPanel", "heading"),
                     ("MapInfoPanel link", "MapInfoPanel", "link"), ("MapStatusPill", "MapStatusPill", "words"), ("MetaStrip", "MetaStrip", "value"),
@@ -106,6 +107,8 @@ final class KozmosPlacesTableTests: KozmosLooksTableTestCase {
     // MARK: Browsing
 
     private static let floors = ["2", "1", "0"].map { KozmosFloorPresentation(id: $0, label: "Level \($0)", shortLabel: $0) }
+    /// The same levels, with four results on the second.
+    private static let counted = floors.map { KozmosFloorPresentation(id: $0.id, label: $0.label, shortLabel: $0.shortLabel, resultCount: $0.id == "1" ? 4 : nil) }
     private static let someClosed = [
         KozmosFloorPresentation(id: "2", label: "Level 2", shortLabel: "2"), KozmosFloorPresentation(id: "1", label: "Level 1", shortLabel: "1", disabled: true),
         KozmosFloorPresentation(id: "0", label: "Level 0", shortLabel: "0", disabled: true),
@@ -156,6 +159,10 @@ final class KozmosPlacesTableTests: KozmosLooksTableTestCase {
         })
         all.append(draw("FloorSelector level", "disabled and chosen", width: 54, height: 200, within: level(1), on: ground, said: "1") {
             KozmosFloorSelector(floors: someClosed, selectedFloor: .constant("1"))
+        })
+        // The trailing half of the second level, above its middle.
+        all.append(draw("FloorSelector count", "rest", width: 54, height: 200, within: CGRect(x: 29, y: 52, width: 21, height: 20), on: ground, said: "4") {
+            KozmosFloorSelector(floors: counted, selectedFloor: .constant("2"), showResultCounts: true)
         })
         for (state, floor) in [("rest", "1"), ("at the top level", "2")] {
             all.append(draw("FloorSelector tile", state, width: 48, height: 90, also: [muted], said: floor) {
@@ -254,6 +261,31 @@ final class KozmosPlacesTableTests: KozmosLooksTableTestCase {
                 XCTAssertEqual(next.width, level, accuracy: 0.4, state)
             }
             XCTAssertEqual(chosen[0].minY - 1, try measure("inset", "FloorSelector list", state), accuracy: 0.4, "\(state): inside its line")
+        }
+    }
+
+    /// A level's count is inside its square, the same way in from both sides.
+    @MainActor func testALevelsCountStandsInItsCorner() async throws {
+        for direction in [LayoutDirection.leftToRight, .rightToLeft] {
+            for (state, selected) in [("rest", "2"), ("chosen", "1")] {
+                let name = "\(state), \(direction)"
+                let drawn = try await scene(KozmosFloorSelector(floors: Self.counted, selectedFloor: .constant(selected), showResultCounts: true), width: 54, height: 200, direction: direction)
+                let level = CGRect(x: 5, y: 53, width: 44, height: 44)
+                let row = try XCTUnwrap(Self.table()["FloorSelector count"]?[state], name)
+                let role = try XCTUnwrap(row.fill), number = try XCTUnwrap(row.words)
+                // Through its middle, both ways, clear of the level's word. A chosen level's
+                // count is the list's own white, so also clear of the level's corner.
+                let clear: CGFloat = state == "chosen" ? 1.5 : 0
+                func strip(_ near: CGFloat, _ far: CGFloat, _ top: CGFloat, _ bottom: CGFloat) throws -> CGRect {
+                    let x = direction == .leftToRight ? level.maxX - far : level.minX + near
+                    return try XCTUnwrap(drawn.box(of: role, tolerance: 4, in: CGRect(x: x, y: level.minY + top, width: far - near, height: bottom - top)), "\(name): no count")
+                }
+                let across = try strip(clear, 22, 10.5, 12), down = try strip(10, 12, clear, 21)
+                XCTAssertEqual(down.minY - level.minY, try measure("top", "FloorSelector count", state), accuracy: 0.6, name)
+                XCTAssertEqual(down.height, try XCTUnwrap(row.height?.points), accuracy: 0.7, name)
+                XCTAssertNotNil(try drawn.box(of: number, tolerance: 4, in: across.insetBy(dx: 4, dy: 0)), "\(name): its number is not \(number)")
+                XCTAssertEqual(direction == .leftToRight ? level.maxX - across.maxX : across.minX - level.minX, try measure("end", "FloorSelector count", state), accuracy: 0.6, name)
+            }
         }
     }
 
@@ -434,6 +466,38 @@ final class KozmosPlacesTableTests: KozmosLooksTableTestCase {
         XCTAssertEqual(first.middle == next.middle ? 1 : 2, try measure("rows", "MapInfoPanel link"))
     }
 
+    /// The questions close under their heading, and the foot's lines apart, as the web's.
+    @MainActor func testMapInformationsPartsStandAsFarApartAsTheWebs() async throws {
+        let whole = KozmosMapInfoContent(title: "A", faqs: [.init(id: "a", question: "Is it step-free?", answer: "Yes.")], credits: [.init(id: "a", label: "Map data")],
+                                         links: [.init(id: "a", label: "Support", href: "https://example.com/a")], versions: [.init(id: "a", label: "App", value: "10"), .init(id: "b", label: "Map", value: "12")])
+        let drawn = try await scene(Self.info(whole).fixedSize(horizontal: false, vertical: true), width: 360, height: 420)
+        let heading = try drawn.words("Questions", line: 20), question = try drawn.words("Is it step-free?", line: 20)
+        XCTAssertEqual(question.top - heading.bottom, 8 + 16, accuracy: 0.6, "8, and the question's own 16")
+        let line = try XCTUnwrap(drawn.bands(of: Self.subtle, in: CGRect(x: 100, y: question.bottom, width: 100, height: 40)).first, "no line under the question")
+        let foot = try drawn.words("Copyright", line: 20), credit = try drawn.words("Map data", line: 20), link = try drawn.words("Support", line: 20)
+        let app = try drawn.words("App: 10", line: 16), map = try drawn.words("Map: 12", line: 16)
+        XCTAssertEqual(foot.top - line.maxY, 48, accuracy: 0.6, "the least room over the foot")
+        XCTAssertEqual(credit.top - foot.bottom, 8, accuracy: 0.6)
+        for (over, under, name) in [(credit, link, "links"), (link, app, "the app"), (app, map, "the map")] {
+            XCTAssertEqual(under.top - over.bottom, 12, accuracy: 0.6, name)
+        }
+    }
+
+    /// A brand takes its own height, so words over the title start where the panel's do.
+    @MainActor func testABrandOfWordsIsAsTallAsItsWords() async throws {
+        let panel = KozmosMapInfoPanel(content: .init(title: "About this map"), brand: AnyView(KozmosText("Example venue")), onClose: {})
+        let drawn = try await scene(panel, width: 360, height: 160)
+        let brand = try drawn.words("Example venue", line: 24), title = try drawn.words("About this map", line: 28)
+        XCTAssertEqual(brand.top, 24, accuracy: 0.6, "from the panel's top")
+        XCTAssertEqual(title.top - brand.bottom, 16, accuracy: 0.6, "and the title under it")
+        // A picture still has the 48 it may have, and 160 across.
+        let logo = KozmosMapInfoPanel(content: .init(title: "About this map"), brand: AnyView(Image(uiImage: Self.wide).resizable().scaledToFit()), onClose: {})
+        let pictured = try await scene(logo, width: 360, height: 160)
+        let red = try XCTUnwrap(pictured.pixels.boundingBox { r, g, b, _ in r > 200 && g < 80 && b < 80 }, "no logo")
+        XCTAssertEqual(red, CGRect(x: 24, y: 24, width: 96, height: 48))
+    }
+    private static let wide = UIGraphicsImageRenderer(size: CGSize(width: 400, height: 200)).image { UIColor.red.setFill(); $0.fill(CGRect(x: 0, y: 0, width: 400, height: 200)) }
+
     /// Each credit may be a link, so they stand apart.
     @MainActor func testMapCreditsStandEightApart() async throws {
         let credits = KozmosMapInfoContent(title: "A", credits: [.init(id: "a", label: "Map data"), .init(id: "b", label: "Tiles", href: "https://example.com"), .init(id: "c", label: "Photos")])
@@ -554,7 +618,7 @@ final class KozmosPlacesTableTests: KozmosLooksTableTestCase {
             KozmosPOICard(title: "Harbour", category: "Level 1", descriptionContent: { Text("Bread and pastries.") })
         })
         for (state, off) in [("rest", false), ("disabled", true)] {
-            all.append(draw("POICard action", state, width: 300, height: 220, within: CGRect(x: 14, y: 76, width: 270, height: 70), on: ground, said: "Share") {
+            all.append(draw("POICard action", state, width: 300, height: 220, within: CGRect(x: 14, y: 70, width: 270, height: 62), on: ground, said: "Share") {
                 KozmosPOICard(title: "Harbour", category: "Level 1", actionsContent: { AnyView(KozmosButton("Share", variant: .outline, emotion: .neutral, isDisabled: off) {}) })
             })
         }
@@ -694,9 +758,9 @@ final class KozmosPlacesTableTests: KozmosLooksTableTestCase {
         let more = POIDetailExtendedContent(details: .init(description: .init(preview: "Read it.", full: "Read it all.")), readMoreLabel: "Read more", readLessLabel: "Read less", tagsLabel: "Tags")
         let drawn = try await scene(more, width: 300, height: 120)
         XCTAssertEqual(try drawn.words("Read more", line: 20).text.x - (try drawn.words("Read it.", line: 20).text.x), try measure("start", "POIDetailPanel Read more"), accuracy: 0.6)
-        // The text, 4 and the link.
+        // The text and the link.
         let whole = UIHostingController(rootView: more.frame(width: 300)).sizeThatFits(in: CGSize(width: 300, height: 900)).height
-        XCTAssertEqual(whole - 24, try XCTUnwrap(Self.table()["POIDetailPanel Read more"]?["rest"]?.height?.points), accuracy: 0.4)
+        XCTAssertEqual(whole - 20, try XCTUnwrap(Self.table()["POIDetailPanel Read more"]?["rest"]?.height?.points), accuracy: 0.4)
     }
 
     @MainActor func testAGallerysArrowsAreEightApart() async throws {
@@ -725,14 +789,26 @@ final class KozmosPlacesTableTests: KozmosLooksTableTestCase {
             XCTAssertEqual(level.top - title.bottom, try measure("between", "POICard", state), accuracy: 0.5, state)
             let end = UIHostingController(rootView: card.frame(width: 300)).sizeThatFits(in: CGSize(width: 300, height: 900)).height
             var last = level.bottom
-            if picture { last = try XCTUnwrap(drawn.bands(of: Self.subtle, in: CGRect(x: 40, y: level.bottom, width: 4, height: 90)).dropLast().last).maxY }
+            if picture {
+                let button = try drawn.bands(of: Self.subtle, in: CGRect(x: 40, y: level.bottom, width: 4, height: 90)).dropLast()
+                XCTAssertEqual(try XCTUnwrap(button.first).minY - level.bottom, try measure("under", "POICard", state), accuracy: 0.5, "its buttons")
+                last = try XCTUnwrap(button.last).maxY
+            }
             XCTAssertEqual(end - 1 - last, try measure("bottom", "POICard", state), accuracy: 0.5, state)
         }
         let two = KozmosPOICard(title: "H", actionsContent: { AnyView(HStack(spacing: 8) { KozmosButton("Share", variant: .outline, emotion: .neutral) {}; KozmosButton("Call", variant: .outline, emotion: .neutral) {} }) })
         let drawn = try await scene(two, width: 300, height: 160)
-        let lines = try drawn.columns(of: Self.subtle, in: CGRect(x: 6, y: 78, width: 280, height: 14))
+        let lines = try drawn.columns(of: Self.subtle, in: CGRect(x: 6, y: 74, width: 280, height: 10))
         XCTAssertEqual(lines.count, 4, "\(lines)")
         if lines.count == 4 { XCTAssertEqual(lines[2].minX - lines[1].maxX, try measure("apart", "POICard"), accuracy: 0.7, "the example's own row") }
+    }
+
+    /// 12 from the description's line to the link's own: its target is what lies between.
+    @MainActor func testReadMoreStandsUnderItsDescription() async throws {
+        let details = KozmosPOIDetailsPresentation(description: .init(preview: "Family-run.", full: "Family-run since 1998."))
+        let drawn = try await scene(POIDetailExtendedContent(details: details, readMoreLabel: "Read more", readLessLabel: "Read less", tagsLabel: "Tags"), width: 300, height: 120)
+        let words = try drawn.words("Family-run.", line: 20), more = try drawn.words("Read more", line: 20)
+        XCTAssertEqual(more.top - words.bottom, try measure("under", "POIDetailPanel Read more"), accuracy: 0.6)
     }
 
     @MainActor func testASavedPlaceStandsAsTheTableSays() async throws {

@@ -137,6 +137,24 @@
         "fill": "semantics-disabled-fill"
       }
     },
+    "FloorSelector count": {
+      "rest": {
+        "height": 16,
+        "corner": "round",
+        "fill": "primitives-colors-theme-500",
+        "type": { "size": 10, "line": 16, "weight": 600 },
+        "words": "components-primary-buttons-themed-button-foreground-content-idle",
+        "measures": { "top": 2, "end": 2 }
+      },
+      "chosen": {
+        "height": 16,
+        "corner": "round",
+        "fill": "components-primary-buttons-themed-button-foreground-content-idle",
+        "type": { "size": 10, "line": 16, "weight": 600 },
+        "words": "primitives-colors-theme-500",
+        "measures": { "top": 2, "end": 2 }
+      }
+    },
     "FloorSelector tile": {
       "rest": {
         "width": 48,
@@ -496,6 +514,7 @@
           "start": 16,
           "top": 16,
           "between": 2,
+          "under": 12,
           "apart": 8,
           "bottom": 16
         }
@@ -776,7 +795,7 @@
         "height": 44,
         "type": { "size": 14, "line": 20, "weight": 500 },
         "words": "primitives-colors-theme-700",
-        "measures": { "start": 0 }
+        "measures": { "start": 0, "under": 12 }
       }
     },
     "POIDetailPanel foot": {

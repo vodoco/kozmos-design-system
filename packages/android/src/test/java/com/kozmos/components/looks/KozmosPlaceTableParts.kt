@@ -287,6 +287,28 @@ private val levels = listOf(
 @Composable private fun Levels(variant: KozmosFloorSelectorVariant, selected: String) =
     KozmosFloorSelector(levels, selected, {}, tag, variant = variant)
 
+/** The list with four results on level 2. */
+@Composable private fun CountedLevels(selected: String) = KozmosFloorSelector(
+    levels.map { if (it.id == "2") it.copy(resultCount = 4) else it }, selected, {}, tag,
+    variant = KozmosFloorSelectorVariant.VerticalList, showResultCounts = true, resultCountLabel = { "$it" }
+)
+
+private val countedLevel: ListDrawing.() -> Rect = { node { it.description?.startsWith("Level 2") == true && it.selected != null }!! }
+
+private val levelsCount: ListDrawing.() -> Rect? = {
+    val (level, chosen) = countedLevel() to (state == "chosen")
+    val fill = role(if (chosen) "components-primary-buttons-themed-button-foreground-content-idle" else Theme500)
+    val half = apart(fill, role(if (chosen) Theme500 else "primitives-colors-background-0")) / 2
+    // Read through its middle, both ways, clear of the level's word. A chosen
+    // level's count is the list's own white, so also clear of the level's corner.
+    val clear = if (chosen) 1.3f else -1f
+    fun strip(near: Float, far: Float, top: Float, bottom: Float) = drawing.extent(
+        Rect(if (rtl) level.left + near else level.right - far, level.top + top, if (rtl) level.left + far else level.right - near, level.top + bottom)
+    ) { apart(it, fill) < half }
+    val (across, down) = strip(clear, 22f, 9f, 12f) to strip(10f, 12f, clear, 21f)
+    if (across == null || down == null) null else Rect(across.left, down.top, across.right, down.bottom)
+}
+
 private val levelButtons: ListDrawing.() -> List<Rect> = { levels.map { level -> node { it.description == level.label && it.selected != null }!! } }
 
 private fun levelOf(state: String) = when (state) {
@@ -386,6 +408,10 @@ private val pins = listOf(
         mapOf("inset" to if (abs(over - side) < 0.6f) over else Float.NaN, "apart" to steps(all, if (state == "vertical") below else ::between))
     }) { Levels(if (it == "vertical") KozmosFloorSelectorVariant.VerticalList else KozmosFloorSelectorVariant.HorizontalList, "2") },
     PlacePart("FloorSelector level", box = level, words = ::levelOf) { Levels(KozmosFloorSelectorVariant.VerticalList, if (it == "disabled and chosen") "g" else "2") },
+    PlacePart("FloorSelector count", box = levelsCount, unheard = "FloorSelector: count" to levelsCount, measures = {
+        val (level, count) = countedLevel() to levelsCount()!!
+        mapOf("top" to count.top - level.top, "end" to endOf(level, count))
+    }) { CountedLevels(if (it == "chosen") "2" else "3") },
     PlacePart(
         "FloorSelector tile", box = { pressable(if (state == "rest") "Level 2" else "Level 3") }, ground = Pink,
         words = { if (it == "rest") "2" else "3" },
@@ -624,7 +650,7 @@ private val placeCard = listOf(
         else {
             val image = drawing.extent { DrawnPixels.matches(it, Red.toArgb(), 3) }!!
             val actions = listOf("Navigate", "Share").map { drawnButton(it)!! }
-            read + mapOf("image" to image.height, "top" to title.top - image.bottom, "apart" to steps(actions, ::between), "bottom" to card().bottom - actions[1].bottom)
+            read + mapOf("image" to image.height, "top" to title.top - image.bottom, "under" to actions[0].top - subtitle.bottom, "apart" to steps(actions, ::between), "bottom" to card().bottom - actions[1].bottom)
         }
     }) { SmallCard(it) },
     PlacePart("POICard subtitle", words = { "Level 1, Main Mall" }) { SmallCard(it) },
@@ -702,7 +728,8 @@ private val placeCard = listOf(
         mapOf("start" to startOf(box, words("Open until 21:00")), "end" to (if (rtl) mark.center.x - 8f - box.left else box.right - mark.center.x - 8f), "level" to mark.center.y - words("Open until").center.y)
     }, press = { if (it == "open") "Open until" else null }, draw = hours),
     PlacePart("POIDetailPanel Read more", box = { bare("Read more") }, words = { "Read more" }, measures = {
-        mapOf("start" to startOf(card(), words("Read more")) - startOf(card(), words("Family-run since 1998.")))
+        val (over, more) = words("Family-run since 1998.") to words("Read more")
+        mapOf("start" to startOf(card(), more) - startOf(card(), over), "under" to more.top - over.bottom)
     }, draw = details(KozmosPOIDetailsPresentation(description = KozmosPOIDetailDescription("Family-run since 1998.", "Family-run since 1998. Bread is baked here every morning.")))),
     PlacePart("POIDetailPanel foot", zoom = PixelsWhole, measures = {
         val last = when (state) {
