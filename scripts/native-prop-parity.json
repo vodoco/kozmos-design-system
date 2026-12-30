@@ -1897,14 +1897,6 @@
     },
     {
       "part": "DatePicker",
-      "prop": "description",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-420",
-      "why": "Natives take no description between the label and the field: only helperText, under it."
-    },
-    {
-      "part": "DatePicker",
       "prop": "error",
       "platform": ["ios", "android"],
       "kind": "idiom",
@@ -1961,20 +1953,11 @@
     },
     {
       "part": "DateRangePicker",
-      "prop": "description",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-421",
-      "why": "Natives take no description between the label and the fields: only helperText, under them."
-    },
-    {
-      "part": "DateRangePicker",
       "prop": "endValue",
       "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-421",
-      "why": "SwiftUI's ends are `Binding<Date>`s, which cannot be empty, so an end with no day, React's empty end, cannot be held; its source calls this a platform difference, which no decision rules.",
-      "uncertain": "SwiftUI's own source calls the non-empty `Binding<Date>` a platform difference, and no decision rules it: built (an optional binding that can hold an empty end), or ruled the platform's."
+      "kind": "idiom",
+      "binding": "value",
+      "why": "SwiftUI's takes both ends as `value: Binding<KozmosDateRangeValue>`, each a Date? that may be empty; `startDate` and `endDate` are two that may not."
     },
     {
       "part": "DateRangePicker",
@@ -1991,14 +1974,6 @@
       "kind": "idiom",
       "alias": "status",
       "why": "`status: .error` colours the fields and their helperText, which carries the message: React's string error is that line in the error's status, and its `true` the status alone."
-    },
-    {
-      "part": "DateRangePicker",
-      "prop": "hideFieldLabels",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-421",
-      "why": "Natives always show the start's and the end's labels over their fields: a one-line filter bar, where the range's one label names both (GAP-051), cannot be drawn."
     },
     {
       "part": "DateRangePicker",
@@ -2028,10 +2003,9 @@
       "part": "DateRangePicker",
       "prop": "startValue",
       "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-421",
-      "why": "SwiftUI's ends are `Binding<Date>`s, which cannot be empty, so an end with no day, React's empty end, cannot be held; its source calls this a platform difference, which no decision rules.",
-      "uncertain": "SwiftUI's own source calls the non-empty `Binding<Date>` a platform difference, and no decision rules it: built (an optional binding that can hold an empty end), or ruled the platform's."
+      "kind": "idiom",
+      "binding": "value",
+      "why": "SwiftUI's takes both ends as `value: Binding<KozmosDateRangeValue>`, each a Date? that may be empty; `startDate` and `endDate` are two that may not."
     },
     {
       "part": "DateRangePicker",
@@ -2040,15 +2014,6 @@
       "kind": "idiom",
       "alias": "value",
       "why": "Compose's takes both ends as `value: KozmosDateRangeValue`, each a LocalDate? that may be empty."
-    },
-    {
-      "part": "DateRangePicker",
-      "prop": "value",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-421",
-      "why": "SwiftUI's takes the range as two `Binding<Date>`s, which cannot be empty, so a range with no start or no end, React's empty value, cannot be held: the first day chosen is written to both ends. Its source calls this a platform difference, which no decision rules.",
-      "uncertain": "SwiftUI's own source calls the non-empty `Binding<Date>` a platform difference, and no decision rules it: built (an optional binding that can hold an empty end), or ruled the platform's."
     },
     {
       "part": "DesignConfigProvider",
@@ -6179,14 +6144,6 @@
       "kind": "gap",
       "row": "GAP-462",
       "why": "Neither native ThemeProvider takes token overrides: both draw from the generated KozmosColors and KozmosThemeTokens alone."
-    },
-    {
-      "part": "TimePicker",
-      "prop": "description",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-463",
-      "why": "Neither native TimePicker draws a description between its label and the field; both take only `helperText`, under it."
     },
     {
       "part": "TimePicker",

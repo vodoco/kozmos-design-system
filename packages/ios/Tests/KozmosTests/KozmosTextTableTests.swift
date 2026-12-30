@@ -252,11 +252,15 @@ extension KozmosTextTableTests {
         all.append(draw("Slider", ["value": "50 of 100"]) { KozmosSlider(value: .constant(50), range: 0...100, showValue: true, label: "Volume", formatValue: { "\(Int($0)) of 100" }) })
         all.append(draw("ColorPicker", ["value": "#135BEC", "channel label": "Hue", "channel value": "220"]) { KozmosColorPicker(label: "Brand color", defaultOpen: true) })
         all.append(draw("DatePicker", ["value": "May 25, 2026"]) { KozmosDatePicker(selection: .constant(day(25)), label: "Visit date", locale: us) })
+        // FieldWrapper's words, drawn by the parts that take them.
+        all.append(draw("FieldWrapper", ["description": "Shut on\nMondays"]) { KozmosDatePicker(selection: .constant(day(25)), description: "Shut on\nMondays") })
+        all.append(draw("FieldWrapper", ["description": "Shut\nat night"]) { KozmosTimePicker(selection: .constant(day(25)), description: "Shut\nat night") })
         all.append(draw("TimePicker", ["value": "9:30 AM"]) { KozmosTimePicker(selection: .constant(day(25, 9, 30)), label: "Opens at", locale: us) })
         all.append(draw("TimePicker", ["time": "9:00 AM"]) {
             // The list itself: a popover opens in a window of the system's.
             KozmosTimeList(options: [.init(minutes: 540, label: "9:00 AM")], selected: nil, name: "Opens at", choose: { _ in }, close: {})
         })
+        all.append(draw("FieldWrapper", ["description": "Up to\na week"]) { KozmosDateRangePicker(value: .constant(KozmosDateRangeValue()), description: "Up to\na week") })
         all.append(draw("DateRangePicker", ["label": "Travel\nwindow", "date label": "The first day", "value": "May 21, 2026", "message": "Choose\ntwo dates"]) {
             KozmosDateRangePicker(startDate: .constant(day(21)), endDate: .constant(day(25)), label: "Travel\nwindow", startLabel: "The first day", helperText: "Choose\ntwo dates", locale: us)
         })

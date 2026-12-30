@@ -13,6 +13,12 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     one named group; `count`, the words of a count ahead of the message, "28/512 · Too short."; and `mixed`, `mixedLabel`,
     `onResetMixed` and `resetMixedLabel`, for a control of your own that stands for several values. A long label now
     ends 12 from the words at its line's end, as on the web, where it kept 36.
+  - **`KozmosDatePicker` and `KozmosTimePicker`** (GAP-420, GAP-463): `description`, the words between the label and the
+    field, grey whatever the field's status.
+  - **`KozmosDateRangePicker`** (GAP-421): `description`; `hideFieldLabels`, for a filter bar one field tall whose one
+    label names the range, where VoiceOver still names each field and an empty one draws its label as its hint; and
+    `value`, a binding to a `KozmosDateRangeValue`, either end of which may be empty, in place of `startDate` and
+    `endDate`, which cannot be.
 
 - **Changed look: every text is the size it is on the web (decision 300, GAP-567).** Kozmos drew Apple's text styles, 15
   and 17 where the web and Figma have 14 and 16. A control's label, a field's words and a description are now 14 on a
