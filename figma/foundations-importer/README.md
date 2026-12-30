@@ -35,7 +35,7 @@ Select **Kbd** and click **Build** after text styles are available. It creates `
 
 Select **ListItem** and click **Build** after text styles are available. It creates `ListItem` (GAP-195, decision 135), React's `ListItem` with its slots filled in, the Get started checklist row: a row 360 wide (`List/width/default`), padded 16 across and 12 down (`List/item/padding/x`, `List/item/padding/y/default`), its columns 12 apart (`ListItem/gap`). `Leading` is the status mark, 20 across (`ListItem/status/size`), Done the theme fill with a check; the body takes the rest, its lines 2 apart (`ListItem/body/gap`): `Title Text` 14/20 medium with a tag (`Addon Text`) 8 after it (`ListItem/heading/gap`), `Description Text` 14/20 and `Meta Text` 12/16 in `Colors/foreground/400`; `Trailing` is one 32-tall outline action (`Action Text`). `Show Leading`, `Show Title Addon`, `Show Description`, `Show Meta` and `Show Trailing` show each slot. Its `Selected` axis is `False` or `True`, the row tinted `Colors/theme/0`, as React's `selected` is. Its `Status` axis (GAP-357, decision 244) is the leading `ListItemStatus`'s `status`, the one step status for Pointr Cloud's publish steps and MapScale's processing: `Done` (the default, and what a row drawn before the axis reads as, so Update renames it in place), `Not Started` (a 1 ring in `Colors/foreground/500`), `In Progress` (a 2 ring in `Colors/theme/600` round an 8 dot), `Running` (Spinner's arc in `Colors/theme/600`, still in the file; code turns it, and stills it under reduced motion; the title takes `Text / Small / Semibold`), `Failed` (the `alert-circle` icon at 20 in `Emotion/danger/text`) and `Skipped` (the not started ring with an 8 by 2 dash in `Colors/foreground/500`). Only the mark is coloured; every title stays `Colors/foreground/0`.
 
-Select **SettingsRow** and click **Build** after ListItem. It creates `SettingsRow` (GAP-040, decision 135), ListItem's row with a setting in it, 560 wide (`SettingsRow/width/default`): `Label Text` and, beside it, the state's tag (`Inherited` outlined, `Overridden` on the muted fill), `Description Text` under it (`Show Description`), and Switch's 44 by 24 track at the end (`Switch/track/width`, `Switch/track/height`), standing for the control. Its axes are `State` (`None`, `Inherited`, `Overridden`) and `Disabled` (`False`, `True`): Overridden draws Reset to default in `Colors/theme/600`; Disabled draws `Reason Text` instead, the label in the muted foreground and the switch at half.
+Select **SettingsRow** and click **Build** after ListItem. It creates `SettingsRow` (GAP-040, decision 135), ListItem's row with a setting in it, 560 wide (`SettingsRow/width/default`): `Label Text` and, beside it, the state's tag (`Inherited` outlined, `Overridden` on the muted fill), `Description Text` under it (`Show Description`), and Switch's 44 by 24 track at the end (`Switch/track/width`, `Switch/track/height`), standing for the control. Its axes are `State` (`None`, `Inherited`, `Overridden`) and `Disabled` (`False`, `True`): Overridden draws Reset to default in `Colors/theme/600`; Disabled draws `Reason Text` instead, the label in the disabled grey and the switch a disabled one.
 
 Select **PageHeader** and click **Build** after Breadcrumb, Button, IconButton and Curated Icons. It creates `PageHeader` (GAP-036, decision 135), the top of a page as React's `PageHeader` draws it: 960 wide (`PageHeader/width/default`), padded as its Container is, 24 a side (`Container/padding/x/window`), 32 above (`Container/padding/y/large`) and 24 below (`Container/padding/y/medium`, GAP-116). Its `Tone` axis is `Subtle`, the band in `Colors/theme/0`, or `Default`, none; its `Size` axis is `Medium`, the title in Heading / H3 (24/32), or `Large`, Heading / H2 (30/36). A live `Breadcrumb` sits 8 above the title (`PageHeader/breadcrumb/gap`); the title's line holds `Title Text` and, 8 after it (`PageHeader/title/gap`), the Info button, IconButton's Ghost at Small with info-circle; `Description Text` is 4 under it (`PageHeader/text/gap`), 14/20 in `Colors/foreground/400`; and a live `Button` sits 16 after the text (`PageHeader/gap`), centred on the title's line. The `Breadcrumb`, `Info` (off), `Description` and `Actions` booleans show each. Update it after IconButton, which it tints inside.
 
@@ -185,7 +185,7 @@ convention that avoids variant explosion:
   green pin on a dot. A pin's name is its `Pin Label` layer, hidden until a design
   shows it: 12 medium with a thin outline and no pill, as the map style draws a
   name (decision 305). Products take these markers from the map style's sprites;
-  Kozmos draws them for prototypes. `labelPlacement` is renderer layout, not an
+  Kozmos draws them for prototypes. A name is 4 under its pin. `labelPlacement` is renderer layout, not an
   axis. Like Tag, Tree and the other planned sets, it is built by the
   planned-matrix builder.
 - **ManoeuvreCard** — `State` Closed and Open by `Appearance` Theme and Background:
@@ -206,7 +206,7 @@ convention that avoids variant explosion:
 - **LanguageSwitcher** — `State` of Default, Pending, Failed and Disabled: the
   map's closed language control (GAP-206, SDK-UI-003), Select's trigger at 48
   with no edge and the floating elevation, `Language Text`; Pending and
-  Disabled at half strength, Pending with `Pending Text` under it, Failed with
+  Disabled the disabled pair, Pending with `Pending Text` under it, Failed with
   `Error Text` and a live ghost Button, Retry. The open list is Select's.
 - **MapView** — `Content` of Empty and Overlay, plus editable attribution text.
   Figma models only the surface, its insets, and the overlay slot; the map canvas
@@ -223,10 +223,16 @@ convention that avoids variant explosion:
   `Show Estimate` (off) shows its travel estimate under it, its words
   `Estimate Text`. `Host Action` and `Host Action Text` show the product's own
   action (GAP-130). Panel is a card of its own, so its close is in its corner,
-  44, 8 from the top and 8 from the side (decision 313); Sheet keeps its header.
+  44, 8 from the top and 8 from the side (decision 313), and Sheet's is as far
+  from the sheet's corner, beside the small bar (decision 316). Inline is a card
+  with no close. Go is the one coloured button; the others are black in a pale
+  edge (decision 303).
   An Update renames the three variants drawn before GoState
   to GoState=Ready, keeping their node ids, and adds six.
-- **POIResultCard** — `State` of Default, Selected, Featured and Unavailable by
+- **POIResultCard** — the name, `Category Text`, `Meta Text` (the unit, the
+  level and the building) and the logo at the end, on a corner of 16. Chosen is
+  told by its fill, `Result/selected surface`; Featured by the accent edge and a
+  tab in its top corner. `State` of Default, Selected, Featured and Unavailable by
   `Appearance` of Card and Row, and `LiveStatus` (decision 241, GAP-348) of
   None, Available, Busy, Unknown and Stale, a status drawn on the Default card
   and the Default row (the row POIResultGroup draws its members with): the
@@ -265,12 +271,12 @@ RouteLocationField before RouteSetupPanel, as Update All Product / SDK does.
 
 - **MapStatusPill** — `Tone` of Neutral, Progress, Success, Danger and Warning
   (decision 39): the map controls' surface, 48 tall, the 13/16 words in
-  foreground/300. Progress is a nested Spinner; Success a check and the words
+  foreground/300. Progress is the loading ring, 20; Success a check and the words
   in Emotion/success/text; Danger a warning triangle in Emotion/danger/text;
   Warning, Turn Back, Emotion/alert/fill under Emotion/alert/onFill. Status Text
   and Show Mark.
 - **MapAttribution** — `Appearance` of Map and Surface: the brand slot over one
-  line of 10/12 credits, in Map attribution/text on the map (its halo is a
+  line of 11/14 credits, in Map attribution/text on the map (its halo is a
   text shadow Figma cannot bind) and the ink on the surface. Show Brand, on by
   default, and Show Credits, off by default: a phone draws the Pointr logo
   alone unless the product turns the credits on (decision 246), so a board
@@ -349,9 +355,9 @@ Form-Factor, and **Update All Product / SDK** updates them with the rest.
   thumbnail beside its alt-text Input slot and its Preview (`eye`), Frame
   (`crop-01`) and Remove (`trash-01`) ghost icon buttons; the FileUpload slot,
   112 tall; and the URL row, an Input slot and an outline Add. `State` is
-  Default, Full (the count at max, the drop zone and URL field at 50%, Add a
+  Default, Full (the count at max, the drop zone and URL field the disabled pair, Add a
   disabled Button) and Disabled (Frame, Remove and Add disabled, the disabled
-  pair, Preview enabled, and the slots as Full's; the field itself undimmed). The cropper and the full-screen preview
+  pair, Preview enabled, and the slots as Full's; the field itself as it is). The cropper and the full-screen preview
   are dialogs React opens, not drawn. Run Curated Icons first: it carries
   `crop-01` from the Pointr icon library, which the Frame button draws.
 

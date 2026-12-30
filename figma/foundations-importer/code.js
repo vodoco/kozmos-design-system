@@ -19,7 +19,7 @@ const RUN_NAMESPACE = "kozmos_ds_importer";
  * Derived from a hash of this file by `pnpm figma:stamp`, and held current by
  * `pnpm figma:stamp --check`. Never edit it by hand.
  */
-const PLUGIN_BUILD = "8e8442844a5d";
+const PLUGIN_BUILD = "f12cca659311";
 const EXAMPLE_CHILD_SIZING_DATA_KEY = "exampleChildSizing";
 // Inter, because Figma takes one real family and the System role is a stack.
 // `ui-sans-serif, system-ui, -apple-system, ... Roboto ...` resolves to SF Pro
@@ -3368,7 +3368,7 @@ const COMPONENT_DOCS = [
     ],
     accessibility: [
       "Success replaces the form, so nothing reads as still editable after submitting.",
-      "Submitting must be announced; the dimmed button alone is not sufficient.",
+      "Submitting must be announced; the spinner on the button alone is not sufficient.",
       "The rating control owns its own accessible value.",
     ],
   },
@@ -52541,7 +52541,7 @@ const LOCATION_PIN_DESCRIPTION = [
   "Content maps to number: Number shows Number Text, Dot shows none; a Featured tile and a Place are None.",
   "Label Text maps to LocationPin.label or externalLabel; Number Text maps to LocationPin.number.",
   "The name is the Pin Label layer, hidden until a design shows it: 12 medium with an outline 1 wide at 80% of the ground and no pill (decision 305).",
-  "Disabled has no variant: draw the variant at 50% layer opacity, as code dims a disabled pin, which takes no press.",
+  "Disabled has no variant: code draws a disabled pin in the grey of everything disabled, Disabled/foreground on the ground with a Border/Subtle edge, and it takes no press (decision 301).",
   "A Result's anchor is its pointer's tip; a Featured tile's and a Place's is their dot's centre.",
   "Marker placement and collision handling stay with the map renderer.",
 ];
@@ -56562,7 +56562,7 @@ const POI_DETAIL_PANEL_DESCRIPTION = [
   "Show Estimate shows Go's travel estimate under its label in Ready, details.travelEstimate; its words are Estimate Text, the time and distance as the code joins them.",
   "Host Action, last in the Actions Slot, is a product's own action, details.hostActions (GAP-130): its words are Host Action Text, its icon the product's.",
   "GoState maps to actionStates.navigate while the SDK waits after a tap on Go (decision 248): Ready is Go as it is; Finding location and Finding route are Go loading with its state's loadingLabel, \"Finding your location…\" then \"Finding your route…\", drawn on Go's second line in the estimate's 11/14, the spinner in the arrow's place, Go in its own colours and taking no press.",
-  "Sheet paints no surface, border or shadow of its own — it sits on the sheet's grey, which draws the handle — rounds only its top corners at the control radius, and its inset blocks (media, services) go white; Inline has no surface chrome.",
+  "Sheet paints no surface, border or shadow of its own — it sits on the sheet's grey, which draws the handle — rounds only its top corners at the control radius, and its inset blocks (media, services) go white. Its close is 44, 8 from the sheet's top and side, beside the small bar (decision 316). Inline is a card with no close.",
 ];
 
 async function buildPOIDetailPanelComponent() {
@@ -59594,7 +59594,7 @@ async function configureCategoryTileProperties(componentSet, stats) {
 
 const CATEGORY_TILE_DESCRIPTION = [
   "Kozmos CategoryTile generated from the React CategoryTile API.",
-  "State maps to category.selected and category.disabled; a disabled tile is at 50 %.",
+  "State maps to category.selected and category.disabled; a disabled tile's icon, words and count are the disabled grey, and nothing fades (decision 301).",
   "Tint maps to tint: Theme is a tile without one; the eight are Semantics.Category, the taxonomy's quick-access colours. The accent takes the icon and the selection's stroke, the inked fill the counter; the square stays neutral.",
   "Label Text maps to category.label, 11/14 and two lines at most; Icon maps to icon and swaps from the Icons page, the taxonomy's quick-access symbols among them.",
   "A symbol swapped in by hand comes in its source's black, since the tint was set on the icon it replaced: fill its shape with the tile's Category/Accent, as BrowseCategoriesPanel's tiles show.",
@@ -61662,7 +61662,7 @@ function configureMapStatusPillProperties(componentSet, stats) {
 const MAP_STATUS_PILL_DESCRIPTION = [
   "Kozmos MapStatusPill generated from the React MapStatusPill API (decision 39).",
   "Tone maps to tone: Neutral, Progress, Success, Danger, Warning, Info.",
-  "Status Text maps to children; Show Mark off is icon={null}. The mark is a nested instance: swap it for the product's icon (icon).",
+  "Status Text maps to children; Show Mark off is icon={null}. The mark is a nested instance: swap it for the product's icon (icon). Progress has the loading ring, 20, in Emotion/themed/text.",
   "Warning is Turn Back: Emotion/alert/fill under Emotion/alert/onFill, amber under black in both themes, with the turn-back glyph (GAP-338).",
   "Info is a route notice: Emotion/informative/surface under its onSurface, with an info circle. A notice says at most 60 characters; the words show three lines at most.",
   "live (polite, assertive, off) is announcement only and draws nothing.",
@@ -63529,7 +63529,7 @@ const SAVE_LOCATION_CARD_DESCRIPTION = [
   "Kozmos SaveLocationCard generated from the React SaveLocationCard API.",
   "State maps to SaveLocationCard.isSaved.",
   "Title Text maps to title; Description Text maps to description.",
-  "Save Toggle Button maps to onSaveToggle, Route to onRouteToLocation, Edit Note to onEditNote.",
+  "Save Toggle Button maps to onSaveToggle, Route to onRouteToLocation, Edit Note to onEditNote. The icon on the disc is the product's own.",
   "Edit Note is in the Saved card's corner, 8 from the top and 8 from the side, level with the title (decision 313); the card before it is saved has none.",
   "Saved changes the glyph and the label, so the state is not carried by colour alone.",
 ];
@@ -64538,7 +64538,7 @@ async function rebuildBrandLoaderComponent() {
 // Input and an outline Add. The Core parts are slots, as FeedbackCard draws
 // its Rating and Textarea: they are Core's sets, not this one's. State is
 // what changes the drawing: Default; Full, the count at max, the drop zone
-// and the URL field off (their slots at 50%) and Add a disabled Button;
+// and the URL field off (their slots the disabled pair) and Add a disabled Button;
 // Disabled, the Buttons React disables drawn disabled (decision 197: Frame
 // and Remove disabled ghosts, the pair's fill under its foreground, and Add
 // a disabled outline; Preview stays enabled) with the slots off as Full's,
@@ -64784,7 +64784,7 @@ function configureImageFieldProperties(componentSet, stats) {
 
 const IMAGE_FIELD_DESCRIPTION = [
   "Kozmos ImageField generated from the React ImageField API (@kozmos-ds/react/dashboard), a Dashboard module (decision 183), CLOUD-UI-004's image part.",
-  "Label maps to label. State: Default; Full, the count at max with the drop zone and URL field off and Add disabled; Disabled maps to disabled: Frame, Remove and Add disabled (decision 197, the disabled pair), Preview enabled, the slots off, the field itself undimmed.",
+  "Label maps to label. State: Default; Full, the count at max with the drop zone and URL field the disabled pair and Add disabled; Disabled maps to disabled: Frame, Remove and Add disabled (decision 197, the disabled pair), Preview enabled, the slots as Full's, the field itself as it is.",
   "Each image: a thumbnail at aspectRatio, its alt text (an Input), Preview, Frame (the cropper) and Remove. The slots are Core's FileUpload, Input and Button.",
   "The cropper and the full-screen preview are Dialogs React opens; max, accept, maxSize and aspectRatio are set in code.",
 ];
@@ -67522,7 +67522,7 @@ function configureToggleButtonProperties(componentSet, stats) {
 // Decision 209 (17 Nov 2026), GAP-168: SplitButton's menu takes Menu's
 // items. Menu Open, a boolean off by default, shows the open menu under the
 // button, at its end, as React's MenuContent align="end" with its 4 offset:
-// an item with an icon, a separator and a disabled item at half, as React's
+// an item with an icon, a separator and a disabled item in the disabled grey, as React's
 // SplitButton `menuItems` draw them.
 const SPLIT_BUTTON_MENU_PROPERTY_NAME = "Menu Open";
 const SPLIT_BUTTON_MENU = "Split Menu";
@@ -73814,7 +73814,7 @@ async function updatePopoverVariant(
 // - First step: 1 of 4, Next.
 // - Step: 2 of 4, Back and Next.
 // - Last step: 4 of 4, Back and Next drawn disabled (D11: a step its own
-//   action completes), the Default Button at 50 %.
+//   action completes), the disabled pair.
 // - Warning: 4 of 4, the instruction in the alert tone, Back and Finish
 //   without adding as the secondary action, no Next (US2-SaveFail, D24).
 // - Coachmark: no position, no progress, no instruction, no Back or Next
@@ -77859,7 +77859,7 @@ async function rebuildListItemComponent() {
 // and the control at the end: Switch's track 44 by 24, on in the theme fill.
 // Overridden draws Reset to default under the description, in the theme's
 // 600 at 14 medium; Disabled draws the reason there instead, the label in the
-// muted foreground and the switch at half, as React draws a disabled row.
+// disabled grey and the switch a disabled one, as React draws a disabled row.
 const SETTINGS_ROW_CONTROL_NAME = "Control";
 
 async function createSettingsRowVariant({
@@ -82394,7 +82394,7 @@ async function rebuildActionCardComponent() {
 // Colors/background/100; the chosen day, or a range's two ends, on the theme
 // fill in its foreground; the days between on Colors/theme/100; the days of
 // the months either side in Colors/foreground/400. Two months sit 12 apart
-// (Calendar/months/gap). Disabled (the whole grid at half strength) and
+// (Calendar/months/gap). Disabled (every day in the disabled grey) and
 // unavailable days (as the months either side) are not variants.
 const CALENDAR_EXAMPLE = {
   year: 2026,
@@ -82429,7 +82429,7 @@ const CALENDAR_DESCRIPTION = [
   "Kozmos Calendar component set generated from React Calendar API (GAP-206, decision 104).",
   "Mode maps to mode: Single (the default) or Range. Months maps to months: One (the default) or Two.",
   "Drawn in en-US, May 2026, today the 22nd; Single chooses the 25th, Range the 21st to the 25th. The days, months and week's first day are code's, from locale.",
-  "It draws no surface: DatePicker opens it in a Popover, and a page can set it on a Card. disabled (half strength) and unavailable days are not variants.",
+  "It draws no surface: DatePicker opens it in a Popover, and a page can set it on a Card. disabled (every day in the disabled grey, the chosen one filled with it) and unavailable days are not variants.",
 ];
 
 /** A day's edge in a range, or a single chosen day, is 40; otherwise 36. */
@@ -83203,7 +83203,7 @@ async function rebuildClientAppBannerComponent() {
 // 12 across, the Control corner, Colors/background/0 with no edge and map
 // chrome's floating elevation, the committed language's native name in Text
 // Small and Select's 16 chevron-down in Colors/foreground/400. Pending and
-// Disabled draw the trigger at half strength; Pending says so 8 under it in
+// Disabled draw the trigger in the disabled pair; Pending says so 8 under it in
 // Text Small muted. Failed says why 8 under it in Text Small in
 // Emotion/danger/text, over a live ghost Button, Retry. The open list is
 // Select's and the host's: it is not drawn here.
