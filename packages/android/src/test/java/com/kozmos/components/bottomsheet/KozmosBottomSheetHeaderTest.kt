@@ -18,8 +18,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.dp
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
@@ -176,6 +180,54 @@ class KozmosBottomSheetHeaderTest {
 
         // Material's own name for a sheet with none, in the phone's language.
         assertEquals(listOf("Bottom Sheet"), heard { KozmosBottomSheet({}) { Text("Levels") } }.names)
+    }
+
+    /** Compose works the order out only while a screen reader is on, which layoutlib never is: its own switch for a test says so. */
+    private fun hearing(sheet: View) {
+        val delegate = sheet.javaClass.getDeclaredField("composeAccessibilityDelegate").apply { isAccessible = true }.get(sheet)
+        delegate.javaClass.getMethod("setAccessibilityForceEnabledForTesting\$ui_release", Boolean::class.javaPrimitiveType).invoke(delegate, true)
+        delegate.javaClass.getDeclaredField("currentSemanticsNodesInvalidated").apply { isAccessible = true }.setBoolean(delegate, true)
+    }
+
+    /** The order TalkBack goes in, by what each stop says: Compose tells it which one comes before which. */
+    private fun order(content: @Composable () -> Unit): List<String> {
+        var said = emptyList<String>()
+        paparazzi.live(content = { KozmosMaterialTheme { content() } }) {
+            frames(20)
+            val sheet = compositionsIn(checkNotNull(sheetWindow(view.rootView))).single()
+            hearing(sheet)
+            val provider = checkNotNull(sheet.accessibilityNodeProvider)
+            val key = "android.view.accessibility.extra.EXTRA_DATA_TEST_TRAVERSALBEFORE_VAL"
+            val names = mutableMapOf<Int, String>()
+            val next = mutableMapOf<Int, Int>()
+            fun walk(node: SemanticsNode) {
+                val words = node.config.getOrNull(SemanticsProperties.Text)?.joinToString { it.text } ?: node.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString()
+                if (words != null) names[node.id] = words
+                provider.createAccessibilityNodeInfo(node.id)?.let { info ->
+                    provider.addExtraDataToAccessibilityNodeInfo(node.id, info, key, null)
+                    if (info.extras.containsKey(key)) next[node.id] = info.extras.getInt(key)
+                }
+                node.children.forEach(::walk)
+            }
+            walk((sheet as ViewRootForTest).semanticsOwner.rootSemanticsNode)
+            val first = checkNotNull(next.keys.firstOrNull { it !in next.values }) { "no order: $names" }
+            said = generateSequence(first) { next[it] }.mapNotNull { names[it] }.toList()
+        }
+        return said
+    }
+
+    @Test fun talkBackReadsTheTitleAndTheCloseBeforeWhatIsUnderThem() {
+        for (dismissible in listOf(true, false)) assertEquals(
+            "dismissible: $dismissible",
+            listOf("Drag handle", "Directions", "Close bottom sheet", "On level 2", "Lift 4"),
+            order {
+                KozmosBottomSheet({}, dismissible = dismissible, title = "Directions", showCloseButton = true) {
+                    // From the sheet's very edge, and level with the close's foot.
+                    Text("On level 2", Modifier.fillMaxWidth().height(80.dp).clickable { })
+                    Text("Lift 4", Modifier.padding(16.dp))
+                }
+            }
+        )
     }
 
     // Pressed.
