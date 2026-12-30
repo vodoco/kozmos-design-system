@@ -17,8 +17,9 @@
  * - a `Path` or an `UnevenRoundedRectangle` is not drawn as a shape of its
  *   own, since neither declares one: either is fine where it builds a path,
  *   inside a function or property that returns a `Path` or one of Kozmos's
- *   shapes (a shape's `path(in:)`, a glyph built from path data), or inside
- *   a `Canvas`, whose drawing SwiftUI never mirrors. Elsewhere it is drawn
+ *   shapes (a shape's `path(in:)`, a glyph built from path data), inside an
+ *   initialiser of `Path`'s own (`extension Path`), or inside a `Canvas`,
+ *   whose drawing SwiftUI never mirrors. Elsewhere it is drawn
  *   with the default, and is listed with its reason or wrapped in a shape
  *   that declares one.
  *
@@ -125,15 +126,21 @@ function declarations(code) {
 
 /**
  * Bodies that build a path: functions and properties that return a `Path` or
- * one of `shapeNames`, and `Canvas` closures.
+ * one of `shapeNames`, `Path`'s own initialisers, and `Canvas` closures.
  */
-function pathBuilders(code, shapeNames) {
+function pathBuilders(code, shapeNames, types) {
   const ranges = [];
   const returned = ["Path", ...shapeNames].join("|");
   const builder = new RegExp(`(->|\\bvar\\s+\\w+\\s*:)\\s*(?:${returned})\\??\\s*\\{`, "g");
   for (const match of code.matchAll(builder)) {
     const open = match.index + match[0].length - 1;
     ranges.push([open, closing(code, open)]);
+  }
+  for (const extension of types.filter((t) => t.kind === "extension" && /^(SwiftUI\.)?Path$/.test(t.name))) {
+    for (const match of code.slice(extension.start, extension.end).matchAll(/\binit[?!]?\s*(?=[(<])/g)) {
+      const open = code.indexOf("{", extension.start + match.index);
+      ranges.push([open, closing(code, open)]);
+    }
   }
   for (const match of code.matchAll(/\bCanvas\s*(\([^()]*\))?\s*\{/g)) {
     const open = match.index + match[0].length - 1;
@@ -153,7 +160,7 @@ export function shapeNamesIn(source) {
 export function scan(source, file, shapeNames = shapeNamesIn(source)) {
   const code = stripSwift(source);
   const types = declarations(code);
-  const builders = pathBuilders(code, shapeNames);
+  const builders = pathBuilders(code, shapeNames, types);
   const enclosing = (offset) =>
     types
       .filter((t) => t.kind !== "extension" && t.start < offset && offset < t.end)
@@ -170,7 +177,7 @@ export function scan(source, file, shapeNames = shapeNamesIn(source)) {
     .filter((t) => t.kind === "extension" && /\bvar\s+layoutDirectionBehavior\b/.test(code.slice(t.start, t.end)))
     .map((t) => t.name);
   const drawn = [];
-  for (const match of code.matchAll(/(?<!->\s*)(?<!:\s*)\b(Path|UnevenRoundedRectangle)\s*[({]|\.rect\s*\(\s*(?:topLeadingRadius|bottomLeadingRadius|cornerRadii)\b/g)) {
+  for (const match of code.matchAll(/(?<!->\s*)(?<!:\s*)(?<!\bextension\s+)\b(Path|UnevenRoundedRectangle)\s*[({]|\.rect\s*\(\s*(?:topLeadingRadius|bottomLeadingRadius|cornerRadii)\b/g)) {
     if (builders.some(([from, to]) => from < match.index && match.index < to)) continue;
     const owner = enclosing(match.index);
     drawn.push({ key: `${file}:${owner}`, what: match[1] ?? "UnevenRoundedRectangle", owner, line: lineOf(code, match.index) });
