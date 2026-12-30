@@ -859,6 +859,30 @@ describe("POIDetailPanel", () => {
     });
   });
 
+  it("draws no box of sections when its details hold none", () => {
+    const { container, rerender } = render(
+      <POIDetailPanel
+        poi={poi}
+        details={{ groups: [{ id: "none", heading: "None", items: [] }] }}
+        actionLabels={labels}
+        onAction={vi.fn()}
+      />,
+    );
+    expect(container.querySelector(".kozmos-poi-body")).not.toBeNull();
+    expect(container.querySelector(".kozmos-poi-sections")).toBeNull();
+    rerender(
+      <POIDetailPanel
+        poi={poi}
+        details={{ description: { preview: "Family-run since 1998." } }}
+        actionLabels={labels}
+        onAction={vi.fn()}
+      />,
+    );
+    expect(container.querySelector(".kozmos-poi-sections")).toHaveTextContent(
+      "Family-run since 1998.",
+    );
+  });
+
   // GAP-131: the product's own content, a place's QR code on desktop and
   // kiosk, is drawn last in the body, inside its padding and the card's
   // scroll. It was dropped.

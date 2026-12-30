@@ -221,6 +221,20 @@ export const poiDetailRestriction = (
     poi.accessRestrictionsLabel) ||
   undefined;
 
+/**
+ * Whether the details hold a section. With none its box is not drawn: empty,
+ * it kept the body's gap over it, 20 under whatever was last.
+ */
+export const poiDetailHasSections = (
+  details: POIDetailsPresentation | undefined,
+): boolean =>
+  Boolean(
+    details?.groups?.some((group) => group.items.length > 0) ||
+    details?.openingHours ||
+    details?.description?.preview ||
+    details?.tags?.length,
+  );
+
 /** Whether the place gives the body anything to draw. */
 export const poiDetailHasBody = (
   poi: POIPresentation,
@@ -230,10 +244,7 @@ export const poiDetailHasBody = (
     poiDetailRestriction(poi) ||
     poi.media.length > 0 ||
     poi.services?.length ||
-    details?.groups?.some((group) => group.items.length > 0) ||
-    details?.openingHours ||
-    details?.description?.preview ||
-    details?.tags?.length,
+    poiDetailHasSections(details),
   );
 
 /** Whether a description has more to read than its preview. */

@@ -56,17 +56,24 @@ private struct KozmosPanelRoomKey: EnvironmentKey {
     static let defaultValue: KozmosPanelRoom? = nil
 }
 
-/// Lays its one part out as it is, and keeps the height it was offered.
+/// Lays its one scroll view out as tall as what it holds, up to the height it
+/// was offered, which it keeps. The scroll view is asked for its content's
+/// height in the same layout pass: measured by a preference, that came a pass
+/// late, and the camera was first told of a sheet over nearly all of the map.
 private struct KozmosPanelOffer: Layout {
     let room: KozmosPanelRoom
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        subviews.first?.sizeThatFits(proposal) ?? .zero
+        guard let scroller = subviews.first else { return .zero }
+        let own = scroller.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
+        return CGSize(width: proposal.width ?? own.width, height: min(own.height, proposal.height ?? .infinity))
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         room.offer(proposal.height)
-        subviews.first?.place(at: bounds.origin, proposal: proposal)
+        // As tall as it was found to be, not as tall as it was offered: a
+        // scroll view takes all of that, and would run on under the panel.
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
     }
 }
 
@@ -104,11 +111,6 @@ extension EnvironmentValues {
     }
 }
 
-private struct KozmosScrollContentHeightKey: PreferenceKey {
-    static var defaultValue: CGFloat = 0
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
-}
-
 public extension EnvironmentValues {
     var kozmosPanelScrollEnabled: Bool {
         get { self[KozmosPanelScrollEnabledKey.self] }
@@ -137,7 +139,10 @@ public extension EnvironmentValues {
     /// it, as `KozmosPOIDetailPanel` and `KozmosBrowseCategoriesPanel` do in
     /// their sheet presentations and `KozmosRoutePreviewPanel` does; a part
     /// that draws its own bordered surface keeps its padding inside the
-    /// border, since this space lies outside it. Zero outside a shell. It
+    /// border, since this space lies outside it. A part with a button in the
+    /// panel's corner, a place's card, a route's setup and a route's summary,
+    /// has that button reach into this space, 8 from the panel's top and its
+    /// side (decision 316). Zero outside a shell. It
     /// describes the panel's top: a product that puts such a part under a row
     /// of its own sets this and `kozmosPanelClearanceTop` to zero for it, or
     /// the part tops up to a space that is not above it.
@@ -149,11 +154,10 @@ public extension EnvironmentValues {
     /// How far the panel content's first control must still sit below
     /// `kozmosPanelInsetTop` (GAP-083): 4 points under a grabber — half of
     /// what its 16-point row falls short of 24 — so the grabber's target keeps
-    /// its WCAG 2.5.8 spacing; zero everywhere else. It is also how far below
-    /// the row the 24-point circle on the grabber's centre reaches, so a part
-    /// that knows where its controls sit across the panel may keep it only
-    /// where they would meet that circle: `KozmosPOIDetailPanel`'s header does
-    /// (decision 51).
+    /// its WCAG 2.5.8 spacing; zero everywhere else. The grabber takes a press
+    /// that far below its row, on the 44 points in the panel's middle. A part
+    /// with a button in the panel's corner stands beside the grabber and keeps
+    /// it only where it has to stand under it (decision 316).
     var kozmosPanelClearanceTop: CGFloat {
         get { self[KozmosPanelClearanceTopKey.self] }
         set { self[KozmosPanelClearanceTopKey.self] = newValue }
@@ -295,43 +299,64 @@ struct KozmosMapShellPanelHeaderBottomKey: PreferenceKey {
 /// shell can grow the sheet under an upward drag and hand a downward drag to
 /// the content until the content is back at its top. Outside a shell it is a
 /// plain scroll view.
+///
+/// It starts under the 16 the panel leaves above its content, the grip's row
+/// in a sheet. Where it holds a part whose button stands in the panel's corner,
+/// a route's setup or its summary (decision 316), it reaches up to the panel's
+/// top instead, or it would cut that button; what it holds stays where it was.
 public struct KozmosPanelScrollView<Content: View>: View {
     @Environment(\.kozmosPanelScrollEnabled) private var scrollEnabled
     @Environment(\.kozmosPanelFitsContent) private var fitsContent
-    @State private var contentHeight: CGFloat?
+    @Environment(\.kozmosPanelInsetTop) private var insetTop
+    @Environment(\.kozmosIsAtPanelTop) private var isAtPanelTop
     @State private var room = KozmosPanelRoom()
+    @State private var holdsCornerPart = false
     private let showsIndicators: Bool
+    private let reachesTop: Bool
     private let content: Content
 
     public init(showsIndicators: Bool = true, @ViewBuilder content: () -> Content) {
         self.showsIndicators = showsIndicators
+        self.reachesTop = false
         self.content = content()
     }
 
+    /// `reachesTop` for a part that knows it is at the panel's top, so that its
+    /// first frame is right too.
+    init(reachesTop: Bool, @ViewBuilder content: () -> Content) {
+        self.showsIndicators = true
+        self.reachesTop = reachesTop
+        self.content = content()
+    }
+
+    private var reach: CGFloat { isAtPanelTop && (reachesTop || holdsCornerPart) ? insetTop : 0 }
+
     public var body: some View {
-        if fitsContent {
-            KozmosPanelOffer(room: room) { scroller }
-                .environment(\.kozmosPanelRoom, room)
-        } else {
-            scroller
+        Group {
+            if fitsContent {
+                KozmosPanelOffer(room: room) { scroller }
+                    .environment(\.kozmosPanelRoom, room)
+            } else {
+                scroller
+            }
         }
+        .padding(.top, -reach)
+        .onPreferenceChange(KozmosPanelCornerPartKey.self) { holdsCornerPart = $0 }
     }
 
     private var scroller: some View {
         ScrollView(.vertical, showsIndicators: showsIndicators) {
             content
+                .padding(.top, reach)
                 .background(
                     GeometryReader { proxy in
                         Color.clear.preference(
                             key: KozmosPanelScrollOffsetKey.self,
                             value: max(-proxy.frame(in: .named(KozmosPanelScrollView.spaceName)).minY, 0)
                         )
-                        .preference(key: KozmosScrollContentHeightKey.self, value: proxy.size.height)
                     }
                 )
         }
-        .frame(maxHeight: fitsContent ? contentHeight : nil)
-        .onPreferenceChange(KozmosScrollContentHeightKey.self) { contentHeight = $0 }
         .coordinateSpace(name: Self.spaceName)
         .scrollDisabled(!scrollEnabled)
         // The sheet's scrolling content runs under the home indicator, so a

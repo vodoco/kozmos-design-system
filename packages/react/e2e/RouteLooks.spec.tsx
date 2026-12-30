@@ -111,7 +111,12 @@ const preview = "[data-route-status]";
 const place = ".rounded-control.border";
 const setup = "[data-presentation]";
 const fields = "input";
-const points = `${all} > :first-child`;
+// A mark's place at the start of its own row, before its field.
+const points = `${all} > :first-child > * > :first-child`;
+const circle = `${points} > .border-2`;
+const pin = `${points} > svg`;
+/** Half a line under a mark, half over the next: they meet between the rows. */
+const lines = `${points} > .bg-border`;
 const island = ".kozmos-dynamic-island";
 const bubble = ".rounded-container";
 const field = "form > :first-child";
@@ -456,7 +461,10 @@ const WHERE: Record<string, (state: string) => Where> = {
     measures:
       state === "rest"
         ? { under: ["label | bottom", `${fields} | top`] }
-        : { level: level("words label", "button") },
+        : {
+            under: ["label | bottom", `${fields} | top`],
+            level: level("words label", "button"),
+          },
   }),
   "RouteLocationField field": () => ({ box: fields }),
   "RouteLocationField Clear search": () => ({
@@ -464,7 +472,6 @@ const WHERE: Record<string, (state: string) => Where> = {
     words: "button",
     measures: {
       end: ["button | end", `${all} | end`],
-      under: ["button | bottom", `${fields} | top`],
     },
   }),
   "RouteLocationField message": () => ({ words: "[role=alert]" }),
@@ -645,27 +652,35 @@ const WHERE: Record<string, (state: string) => Where> = {
     },
   }),
   "RoutingInputGroup start": () => ({
-    box: `${points} > span`,
+    box: circle,
     measures: {
-      offLine: [`${points} | centre`, `${points} > span | centre`],
+      offLine: [`${points} | centre`, `${circle} | centre`],
+      level: level(circle, fields),
     },
   }),
   "RoutingInputGroup stop": () => ({
-    box: `${points} > :nth-child(3)`,
+    box: `${circle} >> 2`,
     measures: {
-      offLine: [`${points} | centre`, `${points} > :nth-child(3) | centre`],
+      offLine: [`${points} | centre`, `${circle} >> 2 | centre`],
+      level: level(`${circle} >> 2`, `${fields} >> 2`),
     },
   }),
-  "RoutingInputGroup line": () => ({
-    box: `${points} > div`,
+  "RoutingInputGroup line": (state) => ({
+    box: lines,
     measures: {
-      over: [`${points} > span | bottom`, `${points} > div | top`],
-      under: [`${points} > div | bottom`, `${points} > svg | top`],
+      over: [`${circle} | bottom`, `${lines} | top`],
+      under: [
+        `${lines} >> ${state === "three points" ? 4 : 2} | bottom`,
+        `${pin} | top`,
+      ],
     },
   }),
-  "RoutingInputGroup pin": () => ({
-    mark: `${points} > svg`,
-    measures: { start: [`${all} | inner-start`, `${points} > svg | start`] },
+  "RoutingInputGroup pin": (state) => ({
+    mark: pin,
+    measures: {
+      start: [`${all} | inner-start`, `${pin} | start`],
+      level: level(pin, `${fields} >> ${state === "three points" ? 3 : 2}`),
+    },
   }),
   "RoutingInputGroup swap": () => ({
     box: "[aria-label^=Swap]",
@@ -673,7 +688,7 @@ const WHERE: Record<string, (state: string) => Where> = {
     measures: {
       end: ["[aria-label^=Swap] | end", `${all} | inner-end`],
       offMiddle: [
-        `${all} > :nth-child(2) | middle`,
+        `${all} > :first-child | middle`,
         "[aria-label^=Swap] | middle",
       ],
     },
@@ -1206,6 +1221,106 @@ for (const [part, states] of Object.entries(parts))
       }
     expect(found).toEqual([]);
   });
+
+// The first command carries the line, and a rounded row bends its ends down.
+test("the line over a list's commands is straight to its ends", async ({
+  mount,
+  page,
+}) => {
+  await mount(
+    <RouteLook
+      part="RouteLocationField list line"
+      state="open"
+      theme="light"
+      dir="ltr"
+    />,
+  );
+  await reach(page, "RouteLocationField list line", "open");
+  const row = page.locator("[role=option]:nth-last-child(2)");
+  await expect(row).toHaveCSS("border-top-width", "1px");
+  await expect(row).toHaveCSS("border-top-left-radius", "0px");
+  await expect(row).toHaveCSS("border-top-right-radius", "0px");
+});
+
+// The rail is drawn in halves, one row's to the next: no gap at any height.
+test("a route's marks are joined by whole lines, whatever a row's height", async ({
+  mount,
+  page,
+}) => {
+  await mount(
+    <RouteLook
+      part="RoutingInputGroup"
+      state="three points"
+      theme="light"
+      dir="ltr"
+    />,
+  );
+  await page.addStyleTag({
+    content: "input[aria-label=Origin] { height: 61px !important; }",
+  });
+  const boxes = await page
+    .locator(".bg-border")
+    .evaluateAll((all) =>
+      all.map((one) => one.getBoundingClientRect().toJSON()),
+    );
+  expect(boxes).toHaveLength(4);
+  for (const [above, below] of [
+    [boxes[0], boxes[1]],
+    [boxes[2], boxes[3]],
+  ]) {
+    expect(below.top - above.bottom).toBeCloseTo(0, 1);
+    expect(below.left).toBe(above.left);
+  }
+});
+
+// Clear search and Cancel are drawn on the label's line, so the field is where
+// it was before a person typed (decision 321); a press reaches 44 all the same.
+test("a route's field does not move when Clear search and Cancel appear", async ({
+  mount,
+  page,
+}) => {
+  const top = async (state: string) => {
+    const mounted = await mount(
+      <RouteLook
+        part="RouteLocationField field"
+        state={state}
+        theme="light"
+        dir="ltr"
+      />,
+    );
+    const field = page.locator("input");
+    const box = (await field.boundingBox())!;
+    const look = (await page.getByTestId("look").boundingBox())!;
+    const answers: Record<string, number> = {};
+    for (const button of await page.locator("label ~ * button").all()) {
+      const at = (await button.boundingBox())!;
+      const x = at.x + at.width / 2;
+      // Every step from well over it to the field's edge that answers a press.
+      answers[(await button.innerText()).trim()] = await button.evaluate(
+        (one, { x, from, to }) => {
+          let answered = 0;
+          for (let y = from + 0.5; y < to; y++)
+            if (one.contains(document.elementFromPoint(x, y))) answered++;
+          return answered;
+        },
+        { x, from: at.y - 30, to: box.y + 10 },
+      );
+    }
+    const covered = await field.evaluate((one) => {
+      const at = one.getBoundingClientRect();
+      return !one.contains(
+        document.elementFromPoint(at.right - 40, at.top + 1),
+      );
+    });
+    await mounted.unmount();
+    return { top: box.y - look.y, answers, covered };
+  };
+  const rest = await top("rest");
+  const query = await top("query, cancel");
+  expect(query.top).toBe(rest.top);
+  expect(query.covered).toBe(false);
+  expect(query.answers).toEqual({ "Clear search": 44, Cancel: 44 });
+});
 
 // Forced colours paint every fill in the page's own, so a part that is a fill
 // and no line was not there: a rail but for its symbols, a bubble, the island.

@@ -238,8 +238,6 @@ struct KozmosTextStep: Equatable {
 
     // MARK: One part's own
 
-    /// 10 on 12: the map's credits.
-    static let credit = KozmosTextStep("credit", 10, 12, .caption2)
     /// 10 on 16: a floor's count.
     static let floorCount = KozmosTextStep("floorCount", 10, 16, .caption2)
     /// 11 on 16: a result card's tab.
@@ -289,7 +287,7 @@ struct KozmosTextStep: Equatable {
 
     static let all: [KozmosTextStep] = [
         .tiny, .caption, .small, .body, .large, .title, .heading3, .heading2, .heading1, .display,
-        .credit, .floorCount, .tab, .sectionCount, .pill, .captionOnLabel, .placeChip, .footnote, .smallTight, .marker, .notice,
+        .floorCount, .tab, .sectionCount, .pill, .captionOnLabel, .placeChip, .footnote, .smallTight, .marker, .notice,
         .relaxed, .route, .bodyTight, .price, .manoeuvreDetail, .largeTight, .resultName, .overlayTitle, .titleTight,
         .compactInstruction, .heading3Tight, .instruction,
     ]

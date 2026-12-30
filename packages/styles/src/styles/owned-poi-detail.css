@@ -136,7 +136,9 @@
   }
   /* A place's other buttons are neutral: black words and icons in the subtle
      edge, so Go is the one coloured button (decision 303). The header's three,
-     the strip's, a quick card's, a result card's and the gallery's arrows,
+     the strip's, a quick card's, a result card's, the gallery's arrows, a
+     route setup's close, a saved place's Remove Location, the assistant's
+     and WayfindingCard's close and a route preview's Back (decision 319),
      wherever they are drawn; an app's own neutral Button keeps its grey.
      Hovered, only the fill changes. Disabled, the one grey (decision 301). */
   :is(
@@ -144,7 +146,8 @@
       .kozmos-poi-actions,
       .kozmos-poi-card-actions,
       .kozmos-poi-result-actions,
-      .kozmos-poi-gallery-controls
+      .kozmos-poi-gallery-controls,
+      .kozmos-place-actions
     )
     .kozmos-button-emotion-outline {
     border-color: var(--semantics-border-subtle);
@@ -155,7 +158,8 @@
       .kozmos-poi-actions,
       .kozmos-poi-card-actions,
       .kozmos-poi-result-actions,
-      .kozmos-poi-gallery-controls
+      .kozmos-poi-gallery-controls,
+      .kozmos-place-actions
     )
     .kozmos-button-emotion-outline:is(
       :disabled:not([data-loading]),
@@ -418,6 +422,12 @@
   .kozmos-poi-body:empty {
     display: none;
   }
+  /* The 8 under the pictures are their scrollbar's: it stands in the room
+     that follows, so they are as far from the next section, or from the
+     card's end, as any section is. */
+  .kozmos-poi-body .kozmos-poi-gallery-list {
+    margin-block-end: -0.5rem;
+  }
   .kozmos-poi-sections {
     display: flex;
     flex-direction: column;
@@ -544,6 +554,16 @@
     @apply bg-muted rounded-control;
     margin: 0.5rem 1rem;
     padding: 0.75rem;
+  }
+  /* The last thing in a card, it leaves the 16 the others end with. */
+  .kozmos-poi-detail
+    > :has(> .kozmos-poi-action-message):not(
+      :has(
+        ~ :is(.kozmos-poi-summary, .kozmos-poi-body:not(:empty)),
+        ~ * > .kozmos-poi-action-message
+      )
+    ) {
+    padding-bottom: 0.5rem;
   }
   /* An error message, in the alert region it is put into (GAP-226). */
   [role="alert"] > .kozmos-poi-action-message {

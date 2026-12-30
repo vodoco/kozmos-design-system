@@ -69,9 +69,12 @@ import com.kozmos.components.button.KozmosButtonVariant
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.notice.KozmosNotice
 import com.kozmos.components.notice.KozmosNoticeTone
+import com.kozmos.components.surface.KozmosEdge
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.KozmosSurfaceStyle
 import com.kozmos.components.surface.LocalKozmosSurfaceStyle
+import com.kozmos.components.surface.kozmosDrawnSize
+import com.kozmos.components.surface.kozmosInsideEdge
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
 import com.kozmos.components.usermessage.KozmosUserMessage
 import com.kozmos.tokens.KozmosDimensions
@@ -340,6 +343,7 @@ private fun KozmosAICompanionPanelBody(
                 modifier = Modifier
                     .fillMaxWidth()
                     .kozmosHairline(rule, top = false)
+                    .kozmosInsideEdge(KozmosEdge.Bottom)
                     .padding(
                         start = KozmosDimensions.primitivesLayoutSpacing200,
                         end = KozmosDimensions.primitivesLayoutSpacing200,
@@ -373,7 +377,8 @@ private fun KozmosAICompanionPanelBody(
                 if (onClose != null) {
                     KozmosButton(
                         onClick = { close?.invoke() },
-                        modifier = Modifier.semantics { contentDescription = closeLabel },
+                        // As it is drawn, 44: 16 from the end, 12 over it and under it.
+                        modifier = Modifier.kozmosDrawnSize().semantics { contentDescription = closeLabel },
                         variant = KozmosButtonVariant.Outline,
                         emotion = KozmosButtonEmotion.Neutral,
                         size = KozmosButtonSize.Icon
@@ -387,6 +392,7 @@ private fun KozmosAICompanionPanelBody(
                     Modifier
                         .fillMaxWidth()
                         .kozmosHairline(rule, top = false)
+                        .kozmosInsideEdge(KozmosEdge.Bottom)
                         .padding(
                             start = KozmosDimensions.primitivesLayoutSpacing200,
                             end = KozmosDimensions.primitivesLayoutSpacing200,

@@ -19,7 +19,8 @@ import org.junit.Test
 
 /**
  * A saved place's disc is the background, or the theme fill once saved, in
- * one dp of the subtle border either way (decision 295), as React draws it.
+ * one dp of the subtle border round it either way (decision 295), as React
+ * draws it.
  * The ring was foreground/900 at 8 %, which no theme names.
  *
  * The screen is 300 dp wide at three pixels to the dp, small enough that
@@ -51,8 +52,8 @@ class KozmosSaveLocationDiscPixelsTest {
             // Three pixels to the dp. The disc is 48, the card's line and its padding, 17, in and down.
             for ((dx, dy) in listOf(-1 to 0, 1 to 0, 0 to -1, 0 to 1)) {
                 for ((from, want, what) in listOf(
-                    Triple(73, card, "the card"), Triple(70, ring, "the subtle ring"),
-                    Triple(67, fill, "the disc's fill"), Triple(57, fill, "the disc's fill")
+                    Triple(84, card, "the card, past the shadow"), Triple(73, ring, "the subtle ring"),
+                    Triple(70, fill, "the disc's fill"), Triple(57, fill, "the disc's fill")
                 )) {
                     val x = 3 * 41 + dx * from
                     val y = 3 * 41 + dy * from

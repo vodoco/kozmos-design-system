@@ -37,7 +37,6 @@ public struct KozmosMapAttribution: View {
     let label: String
     let appearance: KozmosMapAttributionAppearance
     @Environment(\.displayScale) private var displayScale
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// In a map shell with no room for the whole attribution, it gives way.
     /// Beside a side panel, and with no brand drawn, the brand goes first and
     /// the credits keep their full height, never clipped (decision 58). On a
@@ -179,34 +178,15 @@ public struct KozmosMapAttribution: View {
         }
     }
 
-    /// The halo is painted, not extra Text views: SwiftUI's scroll accessibility
-    /// bridge can expose background Text copies even when their group is hidden.
     private func creditText(_ label: String, linked: Bool) -> some View {
-        // Medium where it is a link, as every link is. Set here, so the halo
-        // is drawn from the same letters.
-        let font = KozmosTextStep.credit.font(weight: linked ? .medium : .regular, at: dynamicTypeSize)
-        let text = Text(verbatim: label).font(font).underline(linked)
-        let width = KozmosDimensions.semanticsMapAttributionHaloWidth
-        return text
-            .foregroundColor(appearance == .map ? KozmosColors.semanticsMapAttributionText : KozmosColors.primitivesColorsForeground300)
-            .background {
-                if appearance == .map {
-                    Canvas { context, size in
-                        let glyphs = context.resolve(text
-                            .foregroundColor(KozmosColors.semanticsMapAttributionHalo))
-                        for index in 0..<8 {
-                            context.draw(glyphs, at: CGPoint(
-                                x: size.width / 2 + CGFloat([-1, 0, 1, -1, 1, -1, 0, 1][index]) * width,
-                                y: size.height / 2 + CGFloat([-1, -1, -1, 0, 0, 1, 1, 1][index]) * width
-                            ))
-                        }
-                    }
-                    .accessibilityHidden(true)
-                    .allowsHitTesting(false)
-                }
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(verbatim: label))
+        // Medium where it is a link, as every link is.
+        KozmosOutlinedText(
+            text: Text(verbatim: label).underline(linked), step: .tiny, weight: linked ? .medium : .regular,
+            ink: appearance == .map ? KozmosColors.semanticsMapAttributionText : KozmosInk.default,
+            outline: appearance == .map ? KozmosColors.semanticsMapAttributionHalo : nil
+        )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: label))
     }
 }
 

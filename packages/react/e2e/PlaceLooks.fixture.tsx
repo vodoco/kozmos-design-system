@@ -81,11 +81,19 @@ const LEVELS = [
 const levels = (
   variant: React.ComponentProps<typeof FloorSelector>["variant"],
   selected: string,
+  results = false,
 ) => (
   <FloorSelector
-    floors={LEVELS}
+    floors={
+      results
+        ? LEVELS.map((level) =>
+            level.id === "2" ? { ...level, resultCount: 4 } : level,
+          )
+        : LEVELS
+    }
     onFloorSelect={nothing}
     selectedFloor={selected}
+    showResultCounts={results}
     variant={variant}
   />
 );
@@ -136,9 +144,20 @@ const mapButton = (state: string) => (
   />
 );
 
-const info = (expanded?: string) => (
+const info = (expanded?: string, credits?: boolean) => (
   <MapInfoPanel
     content={{
+      credits: credits
+        ? [
+            {
+              id: "owner",
+              label: "Map data © Quay",
+              href: "https://quay.test",
+            },
+            { id: "tiles", label: "Tiles © Harbour" },
+            { id: "photos", label: "Photos © Mole" },
+          ]
+        : undefined,
       title: "About this map",
       introduction: "Find the places and services you need.",
       faqs: [
@@ -222,23 +241,31 @@ const all = (state: POIActionState) => ({
 const place = ({
   poi = {},
   states = {},
+  hostStates,
   details,
   presentation,
+  children,
 }: {
   poi?: Partial<POIPresentation>;
   states?: React.ComponentProps<typeof POIDetailPanel>["actionStates"];
+  hostStates?: React.ComponentProps<typeof POIDetailPanel>["hostActionStates"];
   details?: POIDetailsPresentation;
   presentation?: "inline" | "sheet" | "panel";
+  children?: React.ReactNode;
 } = {}) => (
   <POIDetailPanel
     actionLabels={NAMES}
     actionStates={states}
     details={details}
+    hostActionStates={hostStates}
     onAction={nothing}
     onClose={nothing}
+    onHostAction={nothing}
     poi={{ ...POI, ...poi }}
     presentation={presentation}
-  />
+  >
+    {children}
+  </POIDetailPanel>
 );
 const FACTS: POIDetailsPresentation["summary"] = [
   { id: "rating", kind: "rating", label: "Rating", value: "4.7" },
@@ -290,6 +317,118 @@ function InShell({
 const inShell = (state: string, part: React.ReactNode) => (
   <InShell side={state === "in a side panel"}>{part}</InShell>
 );
+
+/** A place whose card ends with one thing, by the thing's name. */
+const LAST = {
+  "its level": {},
+  "a description": { poi: { description: "Bread and coffee, from six." } },
+  actions: { poi: { actions: ["share"] } },
+  "a note on the way": {
+    poi: { actions: ["navigate"] },
+    details: {
+      travelEstimate: {
+        durationSeconds: 360,
+        durationLabel: "6 min",
+        distanceLabel: "450 m",
+        breakdownLabel: "Includes 2 min to change level",
+      },
+    },
+  },
+  "a message": {
+    poi: { actions: ["share"] },
+    states: { share: { message: "Link copied" } },
+  },
+  "an error": {
+    poi: { actions: ["share"] },
+    states: { share: { message: "No link", messageTone: "error" } },
+  },
+  "an app's own action's message": {
+    details: { hostActions: [{ id: "menu", label: "Menu" }] },
+    hostStates: { menu: { message: "The menu is closed" } },
+  },
+  facts: { details: { summary: FACTS } },
+  // Its details are given and hold no section.
+  "a restriction": {
+    poi: {
+      accessRestrictions: "present",
+      accessRestrictionsLabel: "Boarding pass needed",
+    },
+    details: {},
+  },
+  pictures: {
+    poi: { media: [{ id: "1", src: PICTURE, alt: "The counter" }] },
+    details: {},
+  },
+  services: {
+    poi: { services: [{ id: "dine-in", label: "Dine-in" }] },
+    details: {},
+  },
+  hours: {
+    details: {
+      openingHours: { label: "Opening hours", summary: "Open", rows: [] },
+    },
+  },
+  words: { details: { description: { preview: "Family-run since 1998." } } },
+  tags: { details: { tags: [{ id: "wifi", label: "Free Wi-Fi" }] } },
+  "an app's own words": {
+    details: {},
+    children: <p className="m-0">Ask at the desk.</p>,
+  },
+} satisfies Record<string, Parameters<typeof place>[0]>;
+export type LastThing = keyof typeof LAST;
+const ending = (
+  last: LastThing,
+  presentation?: "inline" | "sheet" | "panel",
+  name = POI.name,
+) => {
+  const { poi, ...rest }: NonNullable<Parameters<typeof place>[0]> = LAST[last];
+  return place({ ...rest, poi: { actions: [], name, ...poi }, presentation });
+};
+
+/** A card that ends with one thing, on its own or in the map shell. */
+export function PlaceEnd({
+  dir,
+  last,
+  where,
+}: {
+  dir?: Dir;
+  last: LastThing;
+  where: "inline" | "panel" | "a sheet" | "a side panel";
+}) {
+  const alone = where === "inline" || where === "panel";
+  // Three lines, so no card is under the least height of a sheet.
+  const name = "Quay Bakery and Reading Room by the old harbour wall and mole";
+  return (
+    <ThemeProvider dir={dir} theme="light">
+      <div style={{ width: where === "a side panel" ? 900 : 370 }}>
+        {alone ? (
+          ending(last, where, name)
+        ) : (
+          <InShell height={720} side={where === "a side panel"}>
+            {ending(last, "sheet", name)}
+          </InShell>
+        )}
+      </div>
+    </ThemeProvider>
+  );
+}
+
+/** Pictures, a section of the card's and one of its details'. */
+export function PlaceSections() {
+  return (
+    <ThemeProvider theme="light">
+      <div style={{ width: 370 }}>
+        {place({
+          poi: {
+            media: LAST.pictures.poi.media,
+            services: LAST.services.poi.services,
+          },
+          details: LAST.hours.details,
+        })}
+      </div>
+    </ThemeProvider>
+  );
+}
 
 const quickAction = (state: string) =>
   state.startsWith("in a")
@@ -400,6 +539,8 @@ const DRAW: Record<string, (state: string) => React.ReactNode> = {
     levels(state === "vertical" ? "vertical-list" : "horizontal-list", "2"),
   "FloorSelector level": (state) =>
     levels("vertical-list", state === "disabled and chosen" ? "g" : "2"),
+  "FloorSelector count": (state) =>
+    levels("vertical-list", state === "chosen" ? "2" : "3", true),
   "FloorSelector tile": (state) =>
     tileOf(state === "at the top level" ? "3" : "2"),
   "FloorSelector column level": () => tileOf("2"),
@@ -437,6 +578,7 @@ const DRAW: Record<string, (state: string) => React.ReactNode> = {
   "MapInfoPanel heading": () => info(),
   "MapInfoPanel question": (state) => info(state === "open" ? "a" : undefined),
   "MapInfoPanel link": () => info(),
+  "MapInfoPanel credit": () => info(undefined, true),
   MapOverlay: () => (
     <div data-testid="map" style={{ position: "relative", height: 240 }}>
       {(["top-left", "top-right", "bottom-left", "bottom-right"] as const).map(
@@ -540,6 +682,14 @@ const DRAW: Record<string, (state: string) => React.ReactNode> = {
       full: "Family-run since 1998. Bread is baked here every morning.",
     },
   }),
+  "POIDetailPanel foot": (state) =>
+    ending(
+      state === "under a message"
+        ? "a message"
+        : state === "under pictures"
+          ? "pictures"
+          : "a restriction",
+    ),
   "POIMediaGallery arrow": () => (
     <POIMediaGallery
       label="Photos"

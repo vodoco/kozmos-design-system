@@ -40,7 +40,6 @@ import com.kozmos.components.surface.KozmosShadowedSurface
 import com.kozmos.contracts.KozmosLiveStatusPresentation
 import com.kozmos.components.surface.KozmosSurfaceDefaults
 import com.kozmos.components.surface.KozmosSurfaceStyle
-import com.kozmos.components.surface.kozmosCornerEnd
 import com.kozmos.components.surface.kozmosCornerTitle
 import com.kozmos.components.surface.kozmosDrawnHeight
 import com.kozmos.components.surface.kozmosInsideEdge
@@ -50,7 +49,9 @@ import com.kozmos.components.button.KozmosButtonSize
 import com.kozmos.components.button.KozmosButtonVariant
 import com.kozmos.tokens.KozmosShadowRole
 import com.kozmos.tokens.KozmosDimensions
+import com.kozmos.components.adaptivemapshell.LocalKozmosPanelClearanceTop
 import com.kozmos.components.adaptivemapshell.LocalKozmosPanelSurface
+import com.kozmos.components.adaptivemapshell.kozmosClaimPanelCorner
 import com.kozmos.tokens.kozmosTextStyle
 import com.kozmos.utils.KozmosRoutePanelSurface
 import com.kozmos.utils.KozmosDestinationImage
@@ -206,7 +207,7 @@ private fun KozmosRouteEstimate(
                     modifier = Modifier.fillMaxWidth().kozmosDrawnHeight()
                 ) {
                     Icon(KozmosPointrIcons.NavigationPointer01, contentDescription = null, modifier = Modifier.size(20.dp))
-                    Text(startNavigationLabel, style = kozmosTextStyle(16.sp, weight = FontWeight.SemiBold))
+                    Text(startNavigationLabel)
                 }
             }
         }
@@ -278,47 +279,47 @@ fun KozmosRouteSummary(
     val placed = presentation
         ?: if (LocalKozmosPanelSurface.current == null) KozmosRoutePresentation.Standalone else KozmosRoutePresentation.Hosted
     // On its own the summary is the card, and End is in its corner, level with
-    // the name (decision 313). Hosted, the corner is the host's.
+    // the name (decision 313). Hosted, the corner is the host's: the map
+    // shell's, where the summary is at the very top of it (decision 316).
     val alone = placed == KozmosRoutePresentation.Standalone
-    val corner = alone && onEndRoute != null
-    KozmosRoutePanelSurface(placed, surface, modifier) {
+    val claim = if (alone) null else kozmosClaimPanelCorner()
+    val corner = (alone || claim?.held == true) && onEndRoute != null
+    KozmosRoutePanelSurface(placed, surface, modifier, claim) {
         Column(
             modifier = Modifier
                 .fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing150)
         ) {
-            Row(verticalAlignment = if (corner) Alignment.Top else Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                if (!destinationImage.isNullOrEmpty()) {
-                    KozmosDestinationImage(destinationImage)
-                    Spacer(Modifier.size(KozmosDimensions.primitivesLayoutSpacing150))
-                }
-                val status = destinationStatus?.takeIf { it.text != null }
-                if (locationText.isNullOrEmpty() && status == null) {
-                    RouteSummaryTitle(destination, corner, Modifier.weight(1f))
-                } else {
-                    Column(Modifier.weight(1f)) {
+            RouteSummaryHead(
+                corner = corner,
+                besideHandle = claim?.held == true && LocalKozmosPanelClearanceTop.current > 0.dp,
+                image = { if (!destinationImage.isNullOrEmpty()) KozmosDestinationImage(destinationImage) },
+                words = {
+                    val status = destinationStatus?.takeIf { it.text != null }
+                    if (locationText.isNullOrEmpty() && status == null) {
                         RouteSummaryTitle(destination, corner)
-                        if (status != null) KozmosLiveStatusText(
-                            status = status,
-                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
-                        )
-                        // Muted, and on glass the foreground colour (decision 48).
-                        if (!locationText.isNullOrEmpty()) {
-                            Text(text = locationText, style = MaterialTheme.typography.bodyMedium, color = kozmosMutedForeground())
+                    } else {
+                        Column {
+                            RouteSummaryTitle(destination, corner)
+                            if (status != null) KozmosLiveStatusText(
+                                status = status,
+                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
+                            )
+                            // Muted, and on glass the foreground colour (decision 48).
+                            if (!locationText.isNullOrEmpty()) {
+                                Text(text = locationText, style = MaterialTheme.typography.bodyMedium, color = kozmosMutedForeground())
+                            }
                         }
                     }
                 }
-                if (onEndRoute != null) {
-                    Spacer(modifier = Modifier.size(KozmosCorner.Before))
-                    KozmosButton(
-                        onClick = onEndRoute,
-                        modifier = if (corner) Modifier.kozmosCornerEnd() else Modifier,
-                        variant = KozmosButtonVariant.Outline,
-                        emotion = KozmosButtonEmotion.Danger,
-                        size = KozmosButtonSize.Sm
-                    ) {
-                        Text(endLabel)
-                    }
+            ) {
+                if (onEndRoute != null) KozmosButton(
+                    onClick = onEndRoute,
+                    variant = KozmosButtonVariant.Outline,
+                    emotion = KozmosButtonEmotion.Danger,
+                    size = KozmosButtonSize.Sm
+                ) {
+                    Text(endLabel)
                 }
             }
             if (!durationText.isNullOrEmpty() || !distanceText.isNullOrEmpty() || !arrivalText.isNullOrEmpty()) FlowRow(
@@ -347,6 +348,65 @@ fun KozmosRouteSummary(
                 Modifier.fillMaxWidth().then(if (alone) Modifier.kozmosDrawnHeight() else Modifier),
                 actions
             )
+        }
+    }
+}
+
+/** The room the name keeps beside End, the web's 10rem; with less, End is under it. */
+private val NameBesideEnd = 160.dp
+
+/**
+ * The summary's first row: a picture, the [words], and End in the [corner] or
+ * in the middle of the row's height. End is whole on its line, as the web's: a
+ * longer one that would leave the name less than [NameBesideEnd], or that
+ * would reach a sheet's handle ([besideHandle], whose target is 24 to each
+ * side of the sheet's middle, the row being 16 in), goes under the words, and
+ * wraps only where it is wider than the row.
+ */
+@Composable
+private fun RouteSummaryHead(
+    corner: Boolean,
+    besideHandle: Boolean,
+    image: @Composable () -> Unit,
+    words: @Composable () -> Unit,
+    end: @Composable () -> Unit
+) = Layout(listOf(image, words, end), Modifier.fillMaxWidth()) { (images, texts, ends), constraints ->
+    val loose = constraints.copy(minWidth = 0, minHeight = 0)
+    val gap = KozmosDimensions.primitivesLayoutSpacing150.roundToPx()
+    val picture = images.firstOrNull()?.measure(loose)
+    val start = picture?.let { it.width + gap } ?: 0
+    val button = ends.firstOrNull()?.measure(loose)
+    val beside = button?.let { with(KozmosCorner) { beyondDrawing(it.width) } } ?: 0
+    val over = button?.let { with(KozmosCorner) { beyondDrawing(it.height) } } ?: 0
+    // In the corner it reaches out of the row's 16 to 8 from the card's edges.
+    val out = if (corner) (KozmosCorner.Pad - KozmosCorner.Gap).roundToPx() else 0
+    val taken = button?.let { it.width - 2 * beside - out + KozmosCorner.Before.roundToPx() } ?: 0
+    val row = constraints.maxWidth
+    val under = button != null && constraints.hasBoundedWidth && (
+        row - start - taken < NameBesideEnd.roundToPx() ||
+            besideHandle && button.width - 2 * beside > row / 2 + (KozmosCorner.Pad - KozmosCorner.Gap - KozmosCorner.Target / 2).roundToPx()
+        )
+    val room = if (!constraints.hasBoundedWidth) loose
+        else (row - start - if (under) 0 else taken).coerceAtLeast(0).let { loose.copy(minWidth = it, maxWidth = it) }
+    val text = texts.first().measure(room)
+    val width = if (constraints.hasBoundedWidth) row else start + text.width + taken
+    val first = maxOf(picture?.height ?: 0, text.height)
+    val drawn = button?.let { it.height - 2 * over } ?: 0
+    val height = when {
+        button == null -> first
+        under -> first + gap + drawn
+        else -> maxOf(first, drawn - out)
+    }
+    layout(width, height) {
+        val line = if (under) first else height
+        fun top(of: Int) = if (corner) 0 else (line - of) / 2
+        picture?.placeRelative(0, top(picture.height))
+        text.placeRelative(start, top(text.height))
+        when {
+            button == null -> Unit
+            under -> button.placeRelative(-beside, first + gap - over)
+            corner -> button.placeRelative(width + out - button.width + beside, -out - over)
+            else -> button.placeRelative(width - button.width + beside, top(drawn) - over)
         }
     }
 }

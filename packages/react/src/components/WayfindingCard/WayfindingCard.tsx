@@ -2,6 +2,7 @@ import React from "react";
 import { cn } from "../../utils";
 import { Card, CardContent, CardHeader, CardTitle } from "../Card/Card";
 import { Button } from "../Button/Button";
+import { IconButton } from "../IconButton";
 import {
   XClose,
   MarkerPin01 as MapPin,
@@ -70,19 +71,20 @@ const WayfindingCard = React.forwardRef<HTMLDivElement, WayfindingCardProps>(
             </CardTitle>
             {onClose && (
               // The header spaces its children by their top margin, so the
-              // corner's own margin is on the Button inside this box.
-              <div className="flex shrink-0">
+              // corner's own margin is on the button inside this box. Black
+              // in the pale edge, as a place's close (decision 319).
+              <div className="kozmos-place-actions flex shrink-0">
                 <WithoutGenericClick>
-                  <Button
-                    variant="ghost"
-                    size="icon"
+                  <IconButton
+                    variant="outline"
+                    emotion="neutral"
                     onClick={handleClose}
                     type="button"
                     aria-label={closeLabel}
-                    className="kozmos-corner-end h-11 w-11 shrink-0"
+                    className="kozmos-corner-end shrink-0"
                   >
-                    <XClose className="h-4 w-4" />
-                  </Button>
+                    <XClose aria-hidden="true" size={20} />
+                  </IconButton>
                 </WithoutGenericClick>
               </div>
             )}

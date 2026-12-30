@@ -137,9 +137,9 @@ public struct KozmosPOIResultList<EmptyStateContent: View>: View {
                     .frame(maxWidth: .infinity)
                     .padding(emptyState is KozmosPadsItself ? 0 : KozmosDimensions.primitivesLayoutSpacing300)
                     .background(KozmosColors.primitivesColorsBackground100.opacity(0.4))
-                    .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusPanel, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusContainer, style: .continuous))
                     .overlay(
-                        RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusPanel, style: .continuous)
+                        RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusContainer, style: .continuous)
                             .strokeBorder(
                                 KozmosColors.semanticsBorderSubtle,
                                 style: StrokeStyle(lineWidth: 1, dash: [4, 4])

@@ -27,7 +27,7 @@ public struct KozmosCategoryField<Icon: View>: View {
     public init(
         label: String,
         count: Int? = nil,
-        countLabel: @escaping (Int) -> String = { "\($0) places" },
+        countLabel: @escaping (Int) -> String = { $0 == 1 ? "1 place" : "\($0) places" },
         tint: KozmosCategoryTint = KozmosCategoryTint(accent: KozmosColors.primitivesColorsTheme600, fill: KozmosInkedFill(fill: KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle, ink: KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle)),
         clearLabel: String = "Clear category",
         onClear: @escaping () -> Void,

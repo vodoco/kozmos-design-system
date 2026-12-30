@@ -267,15 +267,6 @@ floors: ["2", "1", "G", "B1", "B2"],
 selectedFloor: .constant("G")
 )
 
-// The stepper's two buttons carry the product's names.
-KozmosFloorSelector(
-floors: ["2", "1", "G", "B1", "B2"],
-selectedFloor: .constant("G"),
-variant: .compactStepper,
-previousFloorLabel: String(localized: "Floor up"),
-nextFloorLabel: String(localized: "Floor down")
-)
-
 // The levels that hold results carry their count, said in the product's
 // words: a count needs a plural rule, and the product has the locale.
 KozmosFloorSelector(
