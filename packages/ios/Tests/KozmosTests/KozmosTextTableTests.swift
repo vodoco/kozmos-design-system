@@ -253,6 +253,8 @@ extension KozmosTextTableTests {
         all.append(draw("ColorPicker", ["value": "#135BEC", "channel label": "Hue", "channel value": "220"]) { KozmosColorPicker(label: "Brand color", defaultOpen: true) })
         all.append(draw("DatePicker", ["value": "May 25, 2026"]) { KozmosDatePicker(selection: .constant(day(25)), label: "Visit date", locale: us) })
         // FieldWrapper's words, drawn by the parts that take them.
+        all.append(draw("FieldWrapper", ["description": "Used on\nbuttons"]) { KozmosColorPicker(description: "Used on\nbuttons") })
+        all.append(draw("ColorPicker", ["value": "#135BEC"]) { KozmosColorPicker(value: .constant("#135BEC"), showPickerPanel: false) })
         all.append(draw("FieldWrapper", ["description": "Shut on\nMondays"]) { KozmosDatePicker(selection: .constant(day(25)), description: "Shut on\nMondays") })
         all.append(draw("FieldWrapper", ["description": "Shut\nat night"]) { KozmosTimePicker(selection: .constant(day(25)), description: "Shut\nat night") })
         all.append(draw("TimePicker", ["value": "9:30 AM"]) { KozmosTimePicker(selection: .constant(day(25, 9, 30)), label: "Opens at", locale: us) })

@@ -19,6 +19,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     label names the range, where VoiceOver still names each field and an empty one draws its label as its hint; and
     `value`, a binding to a `KozmosDateRangeValue`, either end of which may be empty, in place of `startDate` and
     `endDate`, which cannot be.
+  - **`KozmosColorPicker`** (GAP-416): `description`; `onFormatChange`, with which `format` is followed as you change it;
+    `open`, a binding, and `onOpenChange`; `placeholder`, for an empty `value`; and `showPickerPanel`, which false leaves
+    the swatch and a hex that is typed in the field.
 
 - **Changed look: every text is the size it is on the web (decision 300, GAP-567).** Kozmos drew Apple's text styles, 15
   and 17 where the web and Figma have 14 and 16. A control's label, a field's words and a description are now 14 on a

@@ -959,14 +959,6 @@
     },
     {
       "part": "ColorPicker",
-      "prop": "description",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-416",
-      "why": "Natives take no description between the label and the field: only helperText, under it."
-    },
-    {
-      "part": "ColorPicker",
       "prop": "error",
       "platform": ["ios", "android"],
       "kind": "idiom",
@@ -991,22 +983,6 @@
     },
     {
       "part": "ColorPicker",
-      "prop": "onFormatChange",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-416",
-      "why": "Natives' `format` only sets the format the panel opens in: the visitor's switch between its formats is kept inside, and no callback reports it."
-    },
-    {
-      "part": "ColorPicker",
-      "prop": "onOpenChange",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-416",
-      "why": "SwiftUI's reports no opening or closing of its panel."
-    },
-    {
-      "part": "ColorPicker",
       "prop": "onValueChange",
       "platform": "ios",
       "kind": "idiom",
@@ -1016,34 +992,10 @@
     {
       "part": "ColorPicker",
       "prop": "open",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-416",
-      "why": "SwiftUI's opens its panel only from `defaultOpen`: a caller cannot hold it open or closed."
-    },
-    {
-      "part": "ColorPicker",
-      "prop": "open",
       "platform": "android",
       "kind": "idiom",
       "alias": "expanded",
       "why": "Compose's names it `expanded`."
-    },
-    {
-      "part": "ColorPicker",
-      "prop": "placeholder",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-416",
-      "why": "Natives' hex field shows no placeholder when it is empty; React's spreads placeholder onto its text field."
-    },
-    {
-      "part": "ColorPicker",
-      "prop": "showPickerPanel",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-416",
-      "why": "Natives always offer their panel: a field that is only the hex value and its swatch, React's showPickerPanel={false}, cannot be drawn."
     },
     {
       "part": "ColorPicker",
