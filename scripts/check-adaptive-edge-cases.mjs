@@ -212,8 +212,11 @@ async function targetSizeFindings(page) {
 
 // The page every case starts from: the shell 390 wide and 600 tall, left to
 // right, in the light theme. A case that tries several parts in turn starts
-// each from it again.
+// each from it again, once the shell before it is gone: its page written over,
+// it is 0 wide, and it told so after the new one had told its own, which left
+// the wait below waiting for good, in Firefox.
 async function fresh(page) {
+  await page.evaluate(() => window.unmountAdaptiveHost?.());
   await page.setContent(
     `<!doctype html><html><head><style>${css}</style></head><body data-kozmos-root data-theme="light"><div id="fixture" style="width:390px;height:600px"></div></body></html>`,
   );

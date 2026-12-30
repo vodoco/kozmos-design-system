@@ -540,24 +540,31 @@ for (const scrollbars of chromium ? [false, true] : [false]) {
         const seenUnmarked = [];
         let running = true;
         // Each frame posts a message from its animation callbacks; the
-        // message is handled in the first task after the frame is painted, so
-        // what it reads is what that frame drew.
-        const tick = () => {
-          if (!running) return;
-          frames += 1;
-          const channel = new MessageChannel();
-          channel.port1.onmessage = () => {
-            painted += 1;
-            if (unmarkedOverflow()) seenUnmarked.push(frames);
-            if (scroller.hasAttribute("data-scrolls")) marked = true;
+        // message is handled in a task after the frame is painted, so what it
+        // reads is what that frame drew. The host shrinks in such a task too,
+        // with no other message on its way: a timer could shrink it between a
+        // frame and its message, which then read a column no frame had drawn
+        // (WebKit, one run in four).
+        await new Promise((done) => {
+          let shrunk = false;
+          const tick = () => {
+            if (!running) return;
+            frames += 1;
+            const channel = new MessageChannel();
+            channel.port1.onmessage = () => {
+              painted += 1;
+              if (unmarkedOverflow()) seenUnmarked.push(frames);
+              if (scroller.hasAttribute("data-scrolls")) marked = true;
+              if (shrunk || painted < 3 || painted !== frames) return;
+              shrunk = true;
+              shell.style.height = "300px";
+              setTimeout(done, 600);
+            };
+            channel.port2.postMessage(0);
+            requestAnimationFrame(tick);
           };
-          channel.port2.postMessage(0);
           requestAnimationFrame(tick);
-        };
-        requestAnimationFrame(tick);
-        await new Promise((done) => setTimeout(done, 50));
-        shell.style.height = "300px";
-        await new Promise((done) => setTimeout(done, 600));
+        });
         running = false;
         return { before, frames, painted, marked, seenUnmarked };
       });
