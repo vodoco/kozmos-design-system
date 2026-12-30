@@ -14,6 +14,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     puts the status's mark, 20, before the title and a tint of its colour behind it, which fades out where the title's area
     ends; `toneLabel` is what TalkBack says before the title, "Warning", "Critical", "Success" and "Information" by default.
     Over media there is no tint. The form whose content is all yours takes neither.
+  - **`KozmosRating`** (GAP-507): `size = KozmosRatingSize.Sm`, a star or a thumb of 16 and a thumb's disc of 28, each still 44 to
+    touch; and `thumbsUpFirst`, which draws and reads thumbs up before thumbs down. The values keep their meaning.
 - **Routes and the assistant look as React's do.** Sizes are at the default font size; what was is in brackets.
   - **`KozmosRouteLocationField`'s buttons are drawn on the label's line, over the field, which does not move when they
     appear (decision 321).** Clear, once something is typed, was a button as wide as the field under it, and Cancel was under

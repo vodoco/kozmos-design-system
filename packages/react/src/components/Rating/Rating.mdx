@@ -30,6 +30,9 @@ large as a small IconButton: 44 on touch, and 28 in compact density.
 so what an app stores does not change, and the arrow keys, Home and End follow the order drawn. Stars take no
 notice of it.
 
+Compose's `KozmosRating` takes both, as `size = KozmosRatingSize.Sm` and `thumbsUpFirst = true`: each mark is 44 to
+touch there too, and the read-only `KozmosRating(rating = …)` takes the size. SwiftUI has neither yet.
+
 <Canvas>
   <Story of={RatingStories.SmallThumbs} />
 </Canvas>
@@ -76,6 +79,30 @@ const value = ref(0)
     variant="thumbs"
   />
 </template>
+    `}
+    kotlin={`
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import com.kozmos.components.rating.KozmosRating
+import com.kozmos.components.rating.KozmosRatingSize
+import com.kozmos.components.rating.KozmosRatingVariant
+
+@Composable
+fun RateReply() {
+    // 0 unanswered, 1 down, 2 up, in either order.
+    var value by rememberSaveable { mutableIntStateOf(0) }
+    KozmosRating(
+        value = value,
+        onValueChange = { value = it },
+        variant = KozmosRatingVariant.Thumbs,
+        label = "Rate this reply",
+        size = KozmosRatingSize.Sm,
+        thumbsUpFirst = true
+    )
+}
     `}
 />
 

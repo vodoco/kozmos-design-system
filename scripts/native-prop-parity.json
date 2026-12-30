@@ -5098,18 +5098,18 @@
     {
       "part": "Rating",
       "prop": "size",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-507",
-      "why": "The web's Rating has a small size, 16 marks in a small icon button's box; both natives draw one size."
+      "why": "The web's Rating has a small size, 16 marks in a small icon button's box; SwiftUI's draws one size."
     },
     {
       "part": "Rating",
       "prop": "thumbsUpFirst",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-507",
-      "why": "The web's Rating can draw thumbs up before thumbs down; both natives draw down first."
+      "why": "The web's Rating can draw thumbs up before thumbs down; SwiftUI's draws down first."
     },
     {
       "part": "RouteOptionCard",

@@ -22,6 +22,9 @@ import com.kozmos.components.poidetailpanel.KozmosPOIDetailPanelPresentation
 import com.kozmos.components.popover.KozmosPopover
 import com.kozmos.components.dialog.KozmosDialogContent
 import com.kozmos.components.dialog.KozmosDialogTone
+import com.kozmos.components.rating.KozmosRating
+import com.kozmos.components.rating.KozmosRatingSize
+import com.kozmos.components.rating.KozmosRatingVariant
 import com.kozmos.components.toast.KozmosToaster
 import com.kozmos.contracts.KozmosPOIDetailsPresentation
 import com.kozmos.contracts.KozmosPOIPresentation
@@ -117,9 +120,18 @@ class KozmosNativePropsCallFormsTest {
     private fun RequestedForms() {
         KozmosDialog({}, "Title", Modifier, null, null, null, null, true, null, null, KozmosDialogSize.Default, null, "Close", true)
         KozmosDialogContent("Title", null, null, null, null, true, "Close", true)
+        KozmosRating(3, {}, Modifier, KozmosRatingVariant.Stars, 5, false, "Rating", { item, _, _ -> "$item" }, { value, _, _ -> "$value" })
+        KozmosRating(3, {}, Modifier, KozmosRatingVariant.Stars, 5, false, "Rating", { item, _, _ -> "$item" }) { value, _, _ -> "$value" }
+        KozmosRating(3, {}) { value, _, _ -> "$value" }
+        KozmosRating(3.5f, Modifier, 5, { value, _ -> "$value" })
+        KozmosRating(3.5f, Modifier, 5) { value, _ -> "$value" }
+        KozmosRating(3.5f) { value, _ -> "$value" }
         // The new ones.
         KozmosDialog({}, "Title", tone = KozmosDialogTone.Warning, toneLabel = "Attention")
         KozmosDialog({}, KozmosDialogContent("Title", tone = KozmosDialogTone.Info))
+        KozmosRating(2, {}, variant = KozmosRatingVariant.Thumbs, size = KozmosRatingSize.Sm, thumbsUpFirst = true)
+        KozmosRating(2, {}, Modifier, KozmosRatingVariant.Thumbs, 5, false, "Rating", { item, _, _ -> "$item" }, KozmosRatingSize.Sm, true) { value, _, _ -> "$value" }
+        KozmosRating(3.5f, Modifier, 5, KozmosRatingSize.Sm) { value, _ -> "$value" }
     }
 
     /**
