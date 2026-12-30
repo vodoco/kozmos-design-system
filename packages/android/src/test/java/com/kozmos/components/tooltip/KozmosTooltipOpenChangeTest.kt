@@ -38,14 +38,14 @@ class KozmosTooltipOpenChangeTest {
     private var clicks = 0
 
     /** A tooltip its app shows as it is asked to, on a button. */
-    private fun tooltip(watched: Boolean = true, name: String? = null, script: suspend LiveSemantics.() -> Unit) {
+    private fun tooltip(watched: Boolean = true, name: String? = null, obeys: Boolean = true, script: suspend LiveSemantics.() -> Unit) {
         shown = mutableStateOf(false)
         paparazzi.live(durationMillis = 6000, content = {
             KozmosMaterialTheme {
                 Box(Modifier.padding(120.dp)) {
                     KozmosTooltip(
                         "Centre map", visible = shown.value, contentDescription = name,
-                        onOpenChange = if (watched) { open -> asked += open; shown.value = open } else null
+                        onOpenChange = if (watched) { open -> asked += open; if (obeys) shown.value = open } else null
                     ) { KozmosButton(onClick = { clicks++ }) { Text("Map") } }
                 }
             }
@@ -133,6 +133,28 @@ class KozmosTooltipOpenChangeTest {
         finger(held = 2)
         assertEquals(listOf(true, false), asked)
         assertEquals("and is the button's all the same", 1, clicks)
+    }
+
+    /** Radix's `onOpenChange(false)` is asked whoever opened it. */
+    @Test fun aPressClosesOneItsAppOpened() = tooltip {
+        shown.value = true
+        frames(3)
+        assertEquals("nothing asked for it", emptyList<Boolean>(), asked)
+        finger(held = 2)
+        assertEquals(listOf(false), asked)
+        assertEquals(emptyList<String>(), bubble())
+        assertEquals("and is the button's all the same", 1, clicks)
+    }
+
+    /** The app's word is the last: one it keeps open is asked again at the next press. */
+    @Test fun oneItsAppKeepsOpenIsAskedAgain() = tooltip(obeys = false) {
+        shown.value = true
+        frames(3)
+        finger(held = 2)
+        assertEquals(listOf(false), asked)
+        assertEquals("still open", listOf("Centre map"), bubble())
+        finger(held = 2)
+        assertEquals(listOf(false, false), asked)
     }
 
     @Test fun withoutItNothingIsWatched() = tooltip(watched = false) {

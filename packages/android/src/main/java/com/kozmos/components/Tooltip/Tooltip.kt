@@ -19,6 +19,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
@@ -127,7 +128,8 @@ private fun KozmosTooltipTone.colors(): TooltipColors = when (this) {
  * watches [content] and asks for [visible]. True as a pointer rests on it, as
  * the keyboard's focus reaches it and as a finger holds it, which is then no
  * click; false as they leave, a second and a half after the finger lifts, and
- * at a press or Escape. Without it nothing is watched.
+ * at a press or Escape, which close one the app opened itself too. Without it
+ * nothing is watched.
  * @param contentDescription What TalkBack reads in place of [tooltip], for
  * words that read badly: React's `TooltipContent` `aria-label`.
  */
@@ -142,7 +144,7 @@ fun KozmosTooltip(
     contentDescription: String? = null,
     content: @Composable () -> Unit
 ) {
-    val watch = if (onOpenChange == null) null else rememberTooltipWatch(onOpenChange)
+    val watch = if (onOpenChange == null) null else rememberTooltipWatch(visible, onOpenChange)
     Box(modifier = if (watch == null) modifier else modifier.then(watch.modifier), contentAlignment = Alignment.Center) {
         content()
         if (visible) {
@@ -177,6 +179,8 @@ private const val TooltipLingerMillis = 1500L
 /** What a tooltip opens for, and what it asks of its app as they come and go. */
 private class TooltipWatch(private val scope: CoroutineScope) {
     var ask: (Boolean) -> Unit = {}
+    /** Whether the bubble is shown now, whoever asked for it. */
+    var shown = false
     private var pointed = false
     private var focused = false
     private var held = false
@@ -184,6 +188,7 @@ private class TooltipWatch(private val scope: CoroutineScope) {
     private var dismissed = false
     private var asked = false
     private var pressed = false
+    private var closing = false
     private var lingering: Job? = null
 
     private fun settle() {
@@ -192,6 +197,15 @@ private class TooltipWatch(private val scope: CoroutineScope) {
         val next = wanted && !dismissed
         if (next == asked) return
         asked = next
+        if (!next) {
+            // Once: a press that ends a hover, or that reaches the bubble too,
+            // comes again before the app has drawn its answer.
+            closing = true
+            scope.launch {
+                withFrameNanos { }
+                closing = false
+            }
+        }
         ask(next)
     }
 
@@ -199,6 +213,8 @@ private class TooltipWatch(private val scope: CoroutineScope) {
         lingering?.cancel()
         held = false
         dismissed = true
+        // One the app opened by itself is asked to close too, as Radix's is.
+        if (shown && !closing) asked = true
         settle()
     }
 
@@ -209,7 +225,7 @@ private class TooltipWatch(private val scope: CoroutineScope) {
             settle()
         }
         .onPreviewKeyEvent { event ->
-            val closes = asked && event.type == KeyEventType.KeyDown && event.key == Key.Escape
+            val closes = (asked || shown) && event.type == KeyEventType.KeyDown && event.key == Key.Escape
             if (closes) dismiss()
             closes
         }
@@ -261,10 +277,13 @@ private class TooltipWatch(private val scope: CoroutineScope) {
 }
 
 @Composable
-private fun rememberTooltipWatch(onOpenChange: (Boolean) -> Unit): TooltipWatch {
+private fun rememberTooltipWatch(shown: Boolean, onOpenChange: (Boolean) -> Unit): TooltipWatch {
     val scope = rememberCoroutineScope()
     val watch = remember { TooltipWatch(scope) }
-    SideEffect { watch.ask = onOpenChange }
+    SideEffect {
+        watch.ask = onOpenChange
+        watch.shown = shown
+    }
     return watch
 }
 

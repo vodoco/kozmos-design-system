@@ -37,6 +37,19 @@ class KozmosAvatarLoadingTest {
         }
     }
 
+    @Test fun theyWaitNoLongerOnceTheWaitIsTakenAway() {
+        StandInImages.answer(paparazzi) { awaitCancellation() }
+        var wait by mutableStateOf<Int?>(60_000)
+        paparazzi.live(content = { KozmosMaterialTheme { KozmosAvatar("https://a.test/1.png", "PC", delayMs = wait) } }) {
+            fun shown() = read().unmerged.flatMap { it.texts }
+            frames(4)
+            assertEquals(emptyList<String>(), shown())
+            wait = null
+            frames(2)
+            assertEquals(listOf("PC"), shown())
+        }
+    }
+
     @Test fun aPictureThatComesInTimeNeverShowsThem() {
         StandInImages.answer(paparazzi) { delay(100); StandInImages.loaded(it) }
         paparazzi.live(content = { KozmosMaterialTheme { KozmosAvatar("https://a.test/1.png", "PC", delayMs = 400) } }) {

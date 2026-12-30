@@ -83,7 +83,8 @@ fun KozmosAvatar(
         loaded = status == KozmosAvatarLoadingStatus.Loaded,
         modifier = modifier,
         size = size,
-        waiting = !waited
+        // Only while there is a wait: an app may take it away half way.
+        waiting = delayMs != null && !waited
     ) {
         if (imageUrl != null) {
             AsyncImage(
