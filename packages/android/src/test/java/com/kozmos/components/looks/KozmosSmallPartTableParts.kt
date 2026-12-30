@@ -33,6 +33,9 @@ import com.kozmos.components.counter.KozmosCounterSize
 import com.kozmos.components.counter.KozmosCounterTone
 import com.kozmos.components.floatingactionbutton.KozmosFloatingActionButton
 import com.kozmos.components.floatingactionbutton.KozmosFloatingActionButtonSize
+import com.kozmos.components.iconbutton.KozmosIconButton
+import com.kozmos.components.iconbutton.KozmosIconButtonSize
+import com.kozmos.components.iconbutton.KozmosIconButtonVariant
 import com.kozmos.components.link.KozmosLink
 import com.kozmos.components.progress.KozmosProgress
 import com.kozmos.components.segmentedcontrol.KozmosSegmentedControl
@@ -67,8 +70,8 @@ internal class SmallPart(
     val zoom: Float = 2f,
     /** Its first corner stands in another's, or is square where it meets another. */
     val cornerAtTheRight: Boolean = false,
-    /** What it is drawn on: the page, but under a part in the page's own colour. */
-    val ground: @Composable () -> Color = { KozmosThemeTokens.primitivesColorsBackground0 },
+    /** What it is drawn on in a state: the page, but under a part in the page's own colour. */
+    val ground: @Composable (String) -> Color = { KozmosThemeTokens.primitivesColorsBackground0 },
     val draw: @Composable (String) -> Unit
 )
 
@@ -182,10 +185,24 @@ internal val smallPartTableParts: List<SmallPart> = listOf(
     },
     SmallPart("ToggleButton", words = "Labels", mark = { box, fill -> (if (state.mixed) dashBefore("Labels") else beforeTheWords("Labels"))(box, fill) }) {
         KozmosToggleButton(
-            checked = it == "on", onCheckedChange = {}, label = "Labels", mixed = it == "mixed",
+            checked = it == "on" || it == "outline-on", onCheckedChange = {}, label = "Labels", mixed = it == "mixed",
             icon = if (it == "rest" || it == "on") WholeIcon else null,
-            variant = if (it == "outline") KozmosToggleButtonVariant.Outline else KozmosToggleButtonVariant.Default,
+            variant = if (it.startsWith("outline")) KozmosToggleButtonVariant.Outline else KozmosToggleButtonVariant.Default,
             size = sizeOf(it, KozmosToggleButtonSize.Small, KozmosToggleButtonSize.Default, KozmosToggleButtonSize.Large)
+        )
+    },
+    SmallPart(
+        "IconButton",
+        box = { node { it.description == "Add" } },
+        mark = { box, fill -> drawnIn(Rect(box.center.x - 13f, box.center.y - 13f, box.center.x + 13f, box.center.y + 13f), fill) },
+        // An outline one is filled with the page's own colour.
+        ground = { if (it.startsWith("outline")) KozmosThemeTokens.primitivesColorsBackground200 else KozmosThemeTokens.primitivesColorsBackground0 }
+    ) {
+        val variant = it.removeSuffix("disabled").removeSuffix("-")
+        KozmosIconButton(
+            WholeIcon, {}, contentDescription = "Add", enabled = !it.endsWith("disabled"),
+            variant = KozmosIconButtonVariant.entries.firstOrNull { known -> known.name.lowercase() == variant } ?: KozmosIconButtonVariant.Ghost,
+            size = if (variant == "large") KozmosIconButtonSize.Lg else KozmosIconButtonSize.Default
         )
     },
     SmallPart("SplitButton", words = "Publish") { Split(it) },

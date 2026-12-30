@@ -112,12 +112,13 @@ internal fun apart(a: Int, b: Int): Int = listOf(16, 8, 0).sumOf { abs((a shr it
 /**
  * The radius of [box]'s corner, from how far down its diagonal the part
  * begins; null where nothing is seen to begin: a part in its page's own
- * colour, with no line, has no corner to see.
+ * colour, with no line, has no corner to see. A round one begins by 0.15 of
+ * its height; past a quarter of it is what stands in the part.
  */
 internal fun PartDrawing.radius(box: Rect, atTheRight: Boolean, atTheFoot: Boolean = false): Float? {
     fun down(by: Float) = at(if (atTheRight) box.right - by else box.left + by, if (atTheFoot) box.bottom - by else box.top + by)
     val outside = down(0.4f)
-    val begins = generateSequence(0.4f) { it + TableStep / 2 }.takeWhile { it < box.height * 0.3f }
+    val begins = generateSequence(0.4f) { it + TableStep / 2 }.takeWhile { it < box.height * 0.25f }
         .firstOrNull { apart(down(it), outside) > 24 } ?: return null
     return begins / (1 - 1 / sqrt(2f))
 }
@@ -173,5 +174,9 @@ private val roleReaders: Map<String, @Composable () -> Color> = mapOf(
     "semantics-surface-300" to { KozmosThemeTokens.semanticsSurface300 },
     "components-primary-buttons-themed-button-foreground-content-idle" to { KozmosThemeTokens.componentsPrimaryButtonsThemedButtonForegroundContentIdle },
     "components-primary-buttons-neutral-button-background-idle" to { KozmosThemeTokens.componentsPrimaryButtonsNeutralButtonBackgroundIdle },
+    "components-primary-buttons-neutral-button-foreground-content-idle" to { KozmosThemeTokens.componentsPrimaryButtonsNeutralButtonForegroundContentIdle },
+    "components-primary-buttons-danger-button-background-idle" to { KozmosThemeTokens.componentsPrimaryButtonsDangerButtonBackgroundIdle },
+    "components-primary-buttons-danger-button-foreground-content-idle" to { KozmosThemeTokens.componentsPrimaryButtonsDangerButtonForegroundContentIdle },
+    "components-secondary-buttons-themed-button-foreground-content-idle" to { KozmosThemeTokens.componentsSecondaryButtonsThemedButtonForegroundContentIdle },
     "components-primary-buttons-neutral-button-foreground-content-idle" to { KozmosThemeTokens.componentsPrimaryButtonsNeutralButtonForegroundContentIdle }
 )

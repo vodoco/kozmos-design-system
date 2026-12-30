@@ -4,7 +4,7 @@ import SwiftUI
 public enum KozmosAvatarSize: Equatable, Sendable, CaseIterable {
     /// 40, the Avatar as it always was.
     case `default`
-    /// 24, its initials in the caption type: for a row that keeps its own
+    /// 24, its initials in the caption type, 12: for a row that keeps its own
     /// height, such as an option's media (decision 215).
     case sm
 
@@ -26,14 +26,15 @@ public struct KozmosAvatar: View {
         self.size = size
     }
 
-    /// The initials, larger with the reader's text size as far as the circle,
+    /// The initials, 14 medium in the page's ink on the pale grey, and 12 in
+    /// the small one: larger with the reader's text size as far as the circle,
     /// which does not grow, holds them.
     private var initials: some View {
         Text(fallbackText)
-            .kozmosFont(size == .sm ? .caption : .body, lineBox: false, shrinksToFit: true)
-            .foregroundColor(KozmosColors.primitivesColorsBackground0)
+            .kozmosFont(size == .sm ? .caption : .small, weight: size == .sm ? .regular : .medium, lineBox: false, shrinksToFit: true)
+            .foregroundColor(KozmosInk.default)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(KozmosColors.primitivesColorsBackground500)
+            .background(KozmosColors.primitivesColorsBackground200)
     }
     
     /// The photo fills the circle, cropped where it is not square.

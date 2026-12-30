@@ -4,9 +4,12 @@ import { Avatar, AvatarFallback } from "../src/components/Avatar";
 import { Badge } from "../src/components/Badge";
 import { Button } from "../src/components/Button";
 import { Chip, ChipGroup } from "../src/components/Chip";
+import { ClientAppBanner } from "../src/components/ClientAppBanner";
 import { Counter } from "../src/components/Counter";
 import { FloatingActionButton } from "../src/components/FloatingActionButton";
+import { IconButton } from "../src/components/IconButton";
 import { Link } from "../src/components/Link";
+import { MapAttribution } from "../src/components/MapAttribution";
 import { Progress } from "../src/components/Progress";
 import { SegmentedControl } from "../src/components/SegmentedControl";
 import { Separator } from "../src/components/Separator";
@@ -107,8 +110,8 @@ const DRAW: Record<string, (state: string) => React.ReactNode> = {
   ToggleButton: (state) => (
     <ToggleButton
       size={sizeOf(state)}
-      variant={state === "outline" ? "outline" : "default"}
-      pressed={state === "on"}
+      variant={state.startsWith("outline") ? "outline" : "default"}
+      pressed={state === "on" || state === "outline-on"}
       mixed={state === "mixed"}
     >
       {(state === "rest" || state === "on") && icon}
@@ -151,6 +154,24 @@ const DRAW: Record<string, (state: string) => React.ReactNode> = {
       size={state === "rest" ? "icon" : sizeOf(state)}
     />
   ),
+  // `rest`, `large`, or a variant's name, each alone or `-disabled`.
+  IconButton: (state) => {
+    const [look] = state.split("-");
+    return (
+      <IconButton
+        aria-label="Directions"
+        size={look === "large" ? "lg" : undefined}
+        variant={
+          ["rest", "large", "disabled"].includes(look)
+            ? undefined
+            : (look as "outline")
+        }
+        disabled={state.endsWith("disabled")}
+      >
+        {icon}
+      </IconButton>
+    );
+  },
 };
 
 /** One part of `scripts/component-looks/small-parts.json` in one state. */
@@ -309,6 +330,35 @@ export function FilledParts({ theme }: { theme: Theme }) {
   );
 }
 
+/** Links under the pointer, and a map credit's, whose box clips what hangs under its words. */
+export function LinkHovers() {
+  return (
+    <ThemeProvider theme="light">
+      <div style={{ padding: 16, width: 360, display: "grid", gap: 16 }}>
+        <Text>
+          Read the{" "}
+          <Link href="#a" data-testid="default">
+            opening hours
+          </Link>
+          .
+        </Text>
+        <Text>
+          Read the{" "}
+          <Link href="#b" data-testid="subtle" variant="subtle">
+            opening hours
+          </Link>
+          .
+        </Text>
+        <div data-testid="credits">
+          <MapAttribution
+            credits={[{ id: "c", label: "Map data", href: "https://a.test" }]}
+          />
+        </div>
+      </div>
+    </ThemeProvider>
+  );
+}
+
 /** Links at two sizes, and one that opens a new tab, in words round them. */
 export function LinkLines({
   theme,
@@ -366,6 +416,19 @@ export function SkeletonBand({
       <div style={{ width: 200 }}>
         {inside ? <ThemeProvider theme={theme}>{line}</ThemeProvider> : line}
       </div>
+    </ThemeProvider>
+  );
+}
+
+/** An app banner whose app has no icon: its initial stands in for it. */
+export function BannerInitial({ theme }: { theme: Theme }) {
+  return (
+    <ThemeProvider theme={theme}>
+      <ClientAppBanner
+        appName="Northfield"
+        actionLabel="Get the app"
+        onAction={() => {}}
+      />
     </ThemeProvider>
   );
 }

@@ -5,7 +5,9 @@ import type { Locator } from "@playwright/test";
 import React from "react";
 import { apart, boxOf, coloursAt, wordLines } from "./drawn";
 import {
+  BannerInitial,
   FilledParts,
+  LinkHovers,
   LinkLines,
   SkeletonBand,
   SmallPartLook,
@@ -85,6 +87,7 @@ const WHERE: Record<string, Where> = {
   "Progress done": { box: "[role=progressbar] > *" },
   Skeleton: { box: ".kozmos-skeleton" },
   FloatingActionButton: { box: "button", mark: "button svg" },
+  IconButton: { box: "button", mark: "button svg" },
 };
 
 /** What of a row the part does not draw, in words. */
@@ -471,6 +474,43 @@ for (const dir of ["ltr", "rtl"] as const)
     expect(await drawn(word), "under the words").toBe(true);
   });
 
+// The line was the default Link's hover until it showed at rest.
+test("a Link answers the pointer where it stands: a heavier line, or a subtle one's darker words", async ({
+  mount,
+  page,
+}) => {
+  const component = await mount(<LinkHovers />);
+  const look = (link: Locator) =>
+    link.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return { line: style.textDecorationThickness, words: style.color };
+    });
+  const credit = component.getByTestId("credits").getByRole("link");
+  const links = {
+    default: component.getByTestId("default"),
+    subtle: component.getByTestId("subtle"),
+    credit,
+  };
+  const seen: Record<string, unknown> = {};
+  for (const [id, link] of Object.entries(links)) {
+    await page.mouse.move(0, 0);
+    const rest = { ...(await look(link)), box: await boxOf(link) };
+    await link.hover();
+    const hovered = { ...(await look(link)), box: await boxOf(link) };
+    seen[id] = {
+      line: [rest.line, hovered.line],
+      words: rest.words === hovered.words ? "the same" : "changed",
+      place: JSON.stringify(rest.box) === JSON.stringify(hovered.box),
+    };
+  }
+  expect(seen).toEqual({
+    default: { line: ["auto", "2px"], words: "the same", place: true },
+    subtle: { line: ["auto", "auto"], words: "changed", place: true },
+    // Its credits' box cuts what hangs lower than the line it has.
+    credit: { line: ["auto", "auto"], words: "the same", place: true },
+  });
+});
+
 // A Skeleton pulsed where the phones pass a band of light across it.
 for (const [theme, inside] of [
   ["light", undefined],
@@ -631,3 +671,39 @@ for (const theme of ["light", "dark"] as const)
     expect(apart(done, left), "a bar's share done").toBeGreaterThan(60);
     expect(apart(done, system.Canvas), "on the page").toBeGreaterThan(200);
   });
+
+for (const theme of ["light", "dark"] as const) {
+  test(`an app's initial in its banner is on the muted fill, inside its edge, in ${theme}`, async ({
+    mount,
+  }) => {
+    // It is an Avatar's, whose own ground is the edge's grey: on that the
+    // edge was lost.
+    const component = await mount(<BannerInitial theme={theme} />);
+    const drawn = await component
+      .locator(".kozmos-client-app-banner-initial")
+      .evaluate((initial) => {
+        const probe = initial.ownerDocument.createElement("i");
+        initial.append(probe);
+        const role = (name: string) => {
+          probe.style.color = `var(--${name})`;
+          return getComputedStyle(probe).color;
+        };
+        const own = getComputedStyle(initial);
+        const said = {
+          fill: role("primitives-colors-background-100"),
+          words: role("primitives-colors-foreground-0"),
+          edge: role("semantics-border-subtle"),
+        };
+        return {
+          said,
+          got: {
+            fill: own.backgroundColor,
+            words: own.color,
+            edge: getComputedStyle(initial.parentElement!).borderTopColor,
+          },
+        };
+      });
+    expect(drawn.got).toEqual(drawn.said);
+    expect(drawn.got.fill).not.toBe(drawn.got.edge);
+  });
+}

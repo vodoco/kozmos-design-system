@@ -76,7 +76,32 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 - **A slider's label stands 6 over its thumb,** as a field's stands over the field; it stood 10 over it, and 8 in
   `KozmosColorPicker`. `KozmosSlider` is laid out as tall as its thumb, 24 on iOS 26 where it was 31, and its message and
   its ring in error follow the thumb. It takes a touch where it did.
-- **`KozmosChip`'s words start where the web's do:** 12, 16 or 20 from its ends by size, and 6 after an icon.
+- **`KozmosChip`'s words start where the web's do:** 12, 16 or 20 inside its edge by size, and 6 after an icon. Its edge at
+  rest is the pale one, and the brand's words are a step darker, theme 700.
+- **Changed look: a `KozmosChipGroup` wraps.** Chips that do not fit go on to a new row, where the group scrolled sideways,
+  so a screen with many chips is taller. The rows are 16 apart, so each chip keeps its whole target. For
+  one row that scrolls, put the group in a horizontal `ScrollView` of your own, and take off a height you gave it.
+- **`KozmosToggleButton` is 44 tall at every size,** as a button is; it was 36 to 67 by size. Its words are 12, 16 or 24 inside
+  its edge, its outline's edge is the pale one, and long words wrap in the middle.
+  An outline toggle that is on is the theme fill with white words, as the default one is; it was grey.
+- **`KozmosSplitButton` is one button with a line.** Its halves meet at a line 1 wide in the words' colour, where 2 of the
+  page showed between them.
+- **A `KozmosLink` is underlined,** in both variants, so colour alone does not mark it. The words round it stay as they are.
+- **`KozmosBadge` and `KozmosCounter`:** a ghost badge's words are in full ink, a link badge's in theme 600 with no line under
+  them, an outline badge's stand 1 further in, and the counter on a secondary badge is white, where it was the badge's grey.
+- **`KozmosAvatar`'s initials** are 14, medium, in full ink on a pale grey; they were 16, white on a darker one. At `.sm` they are 12, regular.
+- **`KozmosProgress` with a value is drawn as the bar that waits is:** 8 tall with round ends on a pale grey track, where it
+  was the system's 4. VoiceOver names it "Progress", or your `accessibilityName`, where it said the percentage alone.
+- **`KozmosSkeleton`'s light is its token's,** quieter in dark, and passes from left to right in every language, as on the web.
+- **`KozmosCardHeader`'s description is 6 under its title,** where it was 8.
+- **Every corner is smooth.** `KozmosPOIResultCard` and `KozmosPOIResultGroup`, a card's corner button, `KozmosDrawer`,
+  `KozmosPOIDetailPanel`, the map shell's panel and a day's focus ring drew a plain arc; they curve as the parts beside them.
+- **An icon name Kozmos does not know is logged,** once, in a debug build. It still draws nothing.
+- **Fixed: a double tap on a busy app opens the place (GAP-569).** With `onOpen`, `KozmosPOIResultCard`, a group's branch
+  and `KozmosLocationPin` time two taps by the touches. An app that took a second over the first tap read the second as a
+  new one, and selected the place twice. While one of these is on screen its window has a gesture recogniser of Kozmos's,
+  which recognises nothing and delays nothing.
+- **Fixed: `KozmosAIMessageList` ends 16 under its last turn,** where it was 24.
 - **`KozmosRouteOptionCard`'s corner is 20,** the container's, where it was 24.
 - **A checkbox, a radio, its card and its tile, and a text area are filled with the page's colour at rest.** They were
   clear, and took the colour of what they stood on.
@@ -310,8 +335,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   GAP-396).** `KozmosInk.default`, new, is the default ink, foreground/0: #000000 in light and #ffffff in dark, where
   the parts drew foreground/100 (#17191c and #e8e6e3). `KozmosText` and `KozmosHeading` at `.default`, every field's
   label, the glass surface's muted text and every other part whose ink React draws in `text-foreground`, or inherits
-  from the page, read it. Muted, tone, on-colour and disabled inks are unchanged, as are Pagination's links and the
-  outline `KozmosToggleButton` while on, which React draws in its themed ink and fill (GAP-528), POIDetailPanel's and
+  from the page, read it. Muted, tone, on-colour and disabled inks are unchanged, as are Pagination's links, which
+  React draws in its themed ink (GAP-528), POIDetailPanel's and
   AICompanionPanel's outline actions, which React draws in the neutral secondary ink (GAP-534), and the route form's
   next waypoint, foreground/100 as React's. `pnpm native:ink:check` fails on a part that names foreground/100
   or foreground/0 past `KozmosInk` unless `scripts/native-ink.json` says why. 24 snapshots in 5

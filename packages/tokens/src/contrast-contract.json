@@ -875,7 +875,7 @@
       ]
     },
     {
-      "name": "a selected NavigationItem (top and side) and BottomNavigation item keep the muted fill: their theme 600 label reads 3.83:1 on the dark hover fill (the owner's ruling of 9 Nov, decision 173)",
+      "name": "a selected NavigationItem (top and side) and BottomNavigation item keep the muted fill, and Pagination's current page takes it when hovered: their theme 600 label reads 3.83:1 on the dark hover fill (the owner's ruling of 9 Nov, decision 173)",
       "keeps": "primitives-colors-background-100",
       "inks": ["primitives-colors-theme-600"],
       "minimum": 4.5,
@@ -887,6 +887,10 @@
         {
           "file": "packages/react/src/recipes/bottom-navigation.ts",
           "contains": "true: \"bg-muted text-primary\""
+        },
+        {
+          "file": "packages/react/src/recipes/pagination.ts",
+          "contains": "border-primary text-primary hover:bg-muted"
         },
         {
           "file": "packages/ios/Sources/Components/NavigationItem/NavigationItem.swift",
@@ -937,6 +941,11 @@
       "name": "Button's emotion outline and text hover, a named exception (hoverFillExceptions)",
       "file": "packages/styles/src/styles/owned-components.css",
       "count": 2
+    },
+    {
+      "name": "Pagination's current page hovered, a named exception (hoverFillExceptions)",
+      "file": "packages/react/src/recipes/pagination.ts",
+      "count": 1
     }
   ]
 }

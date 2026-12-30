@@ -142,9 +142,9 @@ private fun KozmosToggleButtonSurface(
         KozmosToggleButtonSize.Large -> KozmosDimensions.primitivesLayoutSpacing300
     } + if (outline || mixed) 1.dp else 0.dp
 
-    // On, the default variant is the theme fill with the theme foreground on
-    // it, the same in both themes (decision 59): background/0 turned its
-    // label black on it in the dark.
+    // On, either variant is the theme fill with the theme foreground on it,
+    // the same in both themes (decision 59): background/0 turned its label
+    // black on it in the dark. An outline that was on was grey.
     // Mixed (decision 190): the muted fill, background/100, under the
     // page's ink, in either variant.
     // Disabled (decision 301), the disabled fill where it was on or mixed,
@@ -153,14 +153,14 @@ private fun KozmosToggleButtonSurface(
         !enabled && (mixed || checked) -> KozmosDisabled.Fill
         !enabled && !outline -> KozmosThemeTokens.primitivesColorsBackground50
         mixed -> KozmosThemeTokens.primitivesColorsBackground100
-        outline -> if (checked) KozmosThemeTokens.primitivesColorsBackground200 else KozmosThemeTokens.primitivesColorsBackground0
         checked -> KozmosThemeTokens.componentsPrimaryButtonsThemedButtonBackgroundIdle
+        outline -> KozmosThemeTokens.primitivesColorsBackground0
         else -> KozmosThemeTokens.primitivesColorsBackground100
     }
 
     val contentColor = when {
         !enabled -> KozmosDisabled.Ink
-        !mixed && checked -> if (outline) KozmosThemeTokens.primitivesColorsForeground100 else KozmosThemeTokens.componentsPrimaryButtonsThemedButtonForegroundContentIdle
+        !mixed && checked -> KozmosThemeTokens.componentsPrimaryButtonsThemedButtonForegroundContentIdle
         else -> KozmosInk.Default
     }
 
@@ -187,7 +187,7 @@ private fun KozmosToggleButtonSurface(
         // The surface's own border, on its shape: on the modifier it ran round
         // Material's 48 touch target.
         border = if (outline && !mixed) {
-            BorderStroke(1.dp, if (checked && enabled) KozmosThemeTokens.primitivesColorsBackground400 else KozmosThemeTokens.semanticsBorderSubtle)
+            BorderStroke(1.dp, if (checked && enabled) KozmosThemeTokens.componentsPrimaryButtonsThemedButtonBackgroundIdle else KozmosThemeTokens.semanticsBorderSubtle)
         } else {
             null
         }

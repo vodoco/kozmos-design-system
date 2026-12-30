@@ -74,6 +74,25 @@ test("an UnevenRoundedRectangle drawn as a shape is found", () => {
   assert.deepEqual(drawn(`struct R: Shape { func path(in rect: CGRect) -> Path { UnevenRoundedRectangle(topLeadingRadius: 4).path(in: rect) } }`), []);
 });
 
+test("a Path's own initialiser builds one; what else an extension of Path draws is found", () => {
+  assert.deepEqual(
+    drawn(`extension Path {
+      init(smooth rect: CGRect, topLeft: CGFloat = 0) {
+        self = UnevenRoundedRectangle(topLeadingRadius: topLeft, style: .continuous).path(in: rect)
+      }
+    }`),
+    [],
+  );
+  assert.deepEqual(
+    drawn(`extension Path {
+      init(smooth rect: CGRect) { self = Path(rect) }
+      var line: some View { Path { p in p.move(to: .zero) }.stroke(Color.red) }
+    }`),
+    ["Path@(file scope)"],
+  );
+  assert.deepEqual(drawn(`extension Card { init() { mark = Path(CGRect.zero) } }`), ["Path@(file scope)"]);
+});
+
 test("comments, strings and signatures are not read as drawing", () => {
   assert.deepEqual(drawn(`// Path { } and UnevenRoundedRectangle(\n/* Path() */ let s = "Path()"`), []);
   assert.deepEqual(drawn(`struct E: Shape { func path(in rect: CGRect) -> Path { .init() } }`), []);

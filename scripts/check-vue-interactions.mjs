@@ -6115,9 +6115,9 @@ const INTERACTIONS = {
         `Tab reaches ${name} (focus is on ${await focused(page)})`,
       );
       // A credit's link draws a focus, and Enter and a press each fire one
-      // click. It keeps its look under the pointer: React's credit link is
-      // underlined at rest and draws no hover (MAP_ATTRIBUTION_LINK_CLASS),
-      // so the hover followLink holds a Link to is not held here.
+      // click. It keeps its look under the pointer: the credits' box would
+      // cut a Link's heavier line (MAP_ATTRIBUTION_LINK_CLASS), so the hover
+      // followLink holds a Link to is not held here.
       await away(page);
       const focusLook = await lookOf(link);
       await link.evaluate((el) => el.blur());

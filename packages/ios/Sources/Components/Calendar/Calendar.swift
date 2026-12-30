@@ -709,8 +709,8 @@ struct KozmosCalendarDayStyle: ButtonStyle {
 }
 
 /// React's focus ring, `ring-2 ring-offset-2 ring-offset-background`, round
-/// a day or a month button: two bands of box-shadow, each filled, with CSS's
-/// circular corners growing by the band, as a browser draws them.
+/// a day or a month button: two bands of box-shadow, each filled, their
+/// corners the day's own, growing by the band.
 struct KozmosCalendarFocusRing: View {
     let radius: CGFloat
 
@@ -729,7 +729,7 @@ struct KozmosCalendarFocusRing: View {
 
 /// A band round a rounded rectangle, `from` to `to` outside its edge, as CSS
 /// draws a box-shadow's spread: each edge's corner is the shape's radius
-/// grown by the spread, a circular arc. Two rounded rectangles filled even
+/// grown by the spread, smooth as the day's. Two rounded rectangles filled even
 /// odd: a fill, so no stroke is laid along the edge in pieces.
 struct KozmosCalendarRingBand: Shape {
     let radius: CGFloat
@@ -742,7 +742,7 @@ struct KozmosCalendarRingBand: Shape {
             path.addRoundedRect(
                 in: rect.insetBy(dx: -spread, dy: -spread),
                 cornerSize: CGSize(width: radius + spread, height: radius + spread),
-                style: .circular
+                style: .continuous
             )
         }
         return path
