@@ -162,16 +162,50 @@ export function popupEntryKey(
 }
 
 /**
+ * What the list is filtered by: the field's text, or nothing while that text
+ * is the chosen option's name and the visitor has typed none since the list
+ * opened (GAP-588). A name is not a search: filtering by it hides every other
+ * choice. `name` is undefined for a choice whose option was never listed;
+ * its text is then its name unless the visitor wrote it.
+ */
+export function comboboxQuery({
+  text,
+  value,
+  name,
+  textByVisitor,
+  typed,
+}: {
+  text: string;
+  value: string;
+  name: string | undefined;
+  textByVisitor: boolean;
+  typed: boolean;
+}) {
+  const isName =
+    value !== "" &&
+    !typed &&
+    (name === undefined ? !textByVisitor : text === name);
+  return { query: isName ? "" : text, startsAt: isName ? value : undefined };
+}
+
+/**
  * The entry made active for the visitor, as the popup opens or the query
  * changes: the first option that can be chosen, never a command. A command
  * runs only when the visitor moves to it, or Enter on text that matches
  * nothing would run "Current position" or "Select from map" in its place.
+ * With `startsAt`, the value of the option chosen, it is that option, or the
+ * next that can be chosen when that one is disabled.
  */
 export function firstAutomaticKey(
   entries: PopupEntryOf<{ value: string }, { id: string }>[],
+  startsAt?: string,
 ) {
-  const first = entries.find(
-    (entry) => entry.kind === "value" && !entry.disabled,
+  const canStart = (entry: (typeof entries)[number]) =>
+    entry.kind === "value" && !entry.disabled;
+  const chosen = entries.findIndex(
+    (entry) => entry.kind === "value" && entry.option.value === startsAt,
   );
+  const first =
+    entries.slice(Math.max(chosen, 0)).find(canStart) ?? entries.find(canStart);
   return first ? popupEntryKey(first) : null;
 }

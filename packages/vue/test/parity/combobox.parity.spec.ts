@@ -687,6 +687,125 @@ describe("KozmosCombobox, mounted, as React's", () => {
     );
   });
 
+  /** What the open list holds: its rows, the marked and the active one. */
+  const listed = () => {
+    const words = (option: Element | null) => option?.textContent;
+    return {
+      rows: [...document.querySelectorAll("[role=option]")].map(words),
+      marked: words(
+        document.querySelector('[role=option][aria-selected="true"]'),
+      ),
+      active: words(
+        document.getElementById(
+          input().getAttribute("aria-activedescendant") ?? "",
+        ),
+      ),
+    };
+  };
+  const all = ["Apple", "Banana", "Cherry", "Date"];
+  it.each([
+    ["focus", {}, [() => input().focus()], "date", "Date"],
+    [
+      "ArrowDown",
+      {},
+      [
+        () => input().focus(),
+        () => void key("Escape"),
+        () => void key("ArrowDown"),
+      ],
+      "cherry",
+      "Cherry",
+    ],
+    [
+      "ArrowUp",
+      {},
+      [
+        () => input().focus(),
+        () => void key("Escape"),
+        () => void key("ArrowUp"),
+      ],
+      "cherry",
+      "Cherry",
+    ],
+    [
+      "the open button, under an app's own filter",
+      {
+        filterOption: ({ label }: { label: string }, text: string) =>
+          label.startsWith(text),
+      },
+      [
+        () =>
+          document
+            .querySelector<HTMLElement>('[aria-label="Open options"]')!
+            .click(),
+      ],
+      "cherry",
+      "Cherry",
+    ],
+    [
+      "focus, a chosen option that is disabled",
+      {},
+      [() => input().focus()],
+      "banana",
+      "Cherry",
+    ],
+  ] as [string, Props, (() => void)[], string, string][])(
+    "opened with a value by %s, shows every option, the chosen one marked, starting on it (GAP-588)",
+    async (_name, props, steps, start, active) => {
+      // Read in React's, then in Vue's.
+      const lists: unknown[] = [];
+      await inBoth(
+        { label: "Fruit", options: fruit, ...props },
+        [...steps, () => void lists.push(listed())],
+        { start },
+      );
+      const list = {
+        rows: all,
+        marked: fruit.find(({ value }) => value === start)!.label,
+        active,
+      };
+      expect(lists).toEqual([list, list]);
+    },
+  );
+
+  it("with a value, filters by what is typed, and by nothing once a choice closes the list (GAP-588)", async () => {
+    const lists: unknown[] = [];
+    const see = () => void lists.push(listed().rows);
+    await inBoth(
+      { label: "Fruit", options: fruit },
+      [
+        () => input().focus(),
+        see,
+        () => type("Da"),
+        see,
+        () => key("Escape"),
+        // Opened again on what was typed: still a search.
+        () => key("ArrowDown"),
+        see,
+        () => type("Cherry"),
+        see,
+        () => key("Enter"),
+        () => key("ArrowDown"),
+        see,
+      ],
+      { start: "apple" },
+    );
+    const seen = [all, ["Date"], ["Date"], ["Cherry"], all];
+    expect(lists).toEqual([...seen, ...seen]);
+  });
+
+  it("shows every option for a value that is not one of them, commands after them (GAP-588)", async () => {
+    const popupActions = [{ id: "map", label: "Pick", onAction: () => {} }];
+    const lists: unknown[] = [];
+    await inBoth(
+      { label: "Fruit", options: fruit, popupActions, inputValue: "Fig" },
+      [() => input().focus(), () => void lists.push(listed())],
+      { start: "fig" },
+    );
+    const list = { rows: [...all, "Pick"], active: "Apple" };
+    expect(lists).toMatchObject([list, list]);
+  });
+
   it("a choice with include-value-in-analytics false reports no value", async () => {
     const { heard } = await inBoth(
       { label: "Fruit", options: fruit, includeValueInAnalytics: false },

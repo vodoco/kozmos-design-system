@@ -313,6 +313,76 @@ try {
       await context.close();
     }
   }
+  // GAP-588: with a place chosen, the list opens on every place, the chosen
+  // one marked, active and wholly in view, in a short window too, where the
+  // list is fitted to the room after it is drawn. The first letters typed
+  // take the text's place and filter.
+  for (const [layout, viewport] of [
+    ["overlay", { width: 320, height: 800 }],
+    ["overlay", { width: 568, height: 320 }],
+    ["inline", { width: 320, height: 800 }],
+  ])
+    for (const how of ["click", "Tab", "ArrowDown", "button"]) {
+      const page = await browser.newPage({ viewport });
+      try {
+        await page.setContent(
+          `<div id="root" data-host="clip" data-layout="${layout}" data-chosen="place-9"></div>`,
+        );
+        await page.addStyleTag({ content: css });
+        await page.addScriptTag({ content: code });
+        const said = `${layout} ${viewport.width}x${viewport.height}, opened by ${how}`;
+        const field = page.getByRole("combobox", { name: "Origin" });
+        const list = page.getByRole("listbox", { name: "Origin" });
+        await expect(field, said).toHaveValue("Place 9");
+        if (how === "click") await field.click();
+        else if (how === "button")
+          await page
+            .getByRole("button", { name: "Open options" })
+            .first()
+            .click();
+        else await field.focus();
+        if (how === "ArrowDown") {
+          await page.keyboard.press("Escape");
+          await expect(list, said).toHaveCount(0);
+          await page.keyboard.press("ArrowDown");
+        }
+        await expect(list.getByRole("option"), said).toHaveCount(10);
+        const chosen = list.getByRole("option", { selected: true });
+        await expect(chosen, said).toHaveText("Place 9");
+        await expect(field, said).toHaveAttribute(
+          "aria-activedescendant",
+          await chosen.getAttribute("id"),
+        );
+        await page.evaluate(
+          () =>
+            new Promise((resolve) =>
+              requestAnimationFrame(() => requestAnimationFrame(resolve)),
+            ),
+        );
+        const seen = await chosen.evaluate((node) => {
+          const row = node.getBoundingClientRect();
+          const box = node.closest("[role=listbox]").getBoundingClientRect();
+          return {
+            above: box.top - row.top,
+            below: row.bottom - box.bottom,
+            window: row.bottom - innerHeight,
+          };
+        });
+        assert.ok(
+          seen.above <= 0.5 && seen.below <= 0.5 && seen.window <= 0.5,
+          `${said}: the chosen place is out of view (${JSON.stringify(seen)})`,
+        );
+        await field.selectText();
+        await page.keyboard.type("place 3");
+        await expect(list.getByRole("option"), said).toHaveText(["Place 3"]);
+        console.log(
+          `PASS GAP-588 ${said}: every place, the chosen one marked and in view; typed text filters`,
+        );
+        count++;
+      } finally {
+        await page.close();
+      }
+    }
 } finally {
   await browser.close();
 }

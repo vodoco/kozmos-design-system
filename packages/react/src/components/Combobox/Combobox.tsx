@@ -37,6 +37,7 @@ import {
   COMBOBOX_LIST_CLASS,
   COMBOBOX_POPUP_CLASS,
   COMBOBOX_POPUP_INLINE_CLASS,
+  comboboxQuery,
   defaultFilterOption,
   COMBOBOX_ACTION_GLYPH_CLASS,
   FIELD_CHEVRON_CLASS,
@@ -138,13 +139,15 @@ export interface ComboboxProps
 /** The overlay popup goes to the theme's portal; the inline one stays put. */
 function PopupFrame({
   overlay,
+  onPlaced,
   children,
 }: {
   overlay: boolean;
+  onPlaced: () => void;
   children: React.ReactNode;
 }) {
   return overlay ? (
-    <FieldPopupContent>{children}</FieldPopupContent>
+    <FieldPopupContent onPlaced={onPlaced}>{children}</FieldPopupContent>
   ) : (
     <>{children}</>
   );
@@ -234,6 +237,8 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(
     const [previousSelection, setPreviousSelection] = React.useState({
       value: selectedValue,
       label: selectedOption?.label,
+      // The choice's label, kept when its option leaves `options`.
+      name: selectedOption?.label,
     });
     const [uncontrolledInputValue, setUncontrolledInputValue] = React.useState(
       defaultInputValue ?? selectedOption?.label ?? "",
@@ -256,12 +261,13 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(
       previousSelection.value !== selectedValue ||
       previousSelection.label !== selectedOption?.label
     ) {
-      setPreviousSelection({
-        value: selectedValue,
-        label: selectedOption?.label,
-      });
       const choiceChanged = previousSelection.value !== selectedValue;
       const nextLabel = selectedOption?.label;
+      setPreviousSelection({
+        value: selectedValue,
+        label: nextLabel,
+        name: nextLabel ?? (choiceChanged ? undefined : previousSelection.name),
+      });
       if (
         inputValue === undefined &&
         (nextLabel === undefined
@@ -273,14 +279,23 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(
       }
     }
     const visibleInputValue = inputValue ?? uncontrolledInputValue;
+    // The visitor has typed since the list opened: false again as it closes.
+    const [typed, setTyped] = React.useState(false);
+    const { query, startsAt } = comboboxQuery({
+      text: visibleInputValue,
+      value: selectedValue,
+      name: previousSelection.name,
+      textByVisitor,
+      typed,
+    });
     // In the order they are drawn: under their groups (GAP-192).
     const filteredOptions = React.useMemo(
       () =>
         orderByGroup(
-          options.filter((option) => filterOption(option, visibleInputValue)),
+          options.filter((option) => filterOption(option, query)),
           options,
         ),
-      [filterOption, options, visibleInputValue],
+      [filterOption, options, query],
     );
     const validActions = React.useMemo(
       () => validPopupActions(popupActions),
@@ -302,27 +317,29 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(
       [filteredOptions, validActions],
     );
     const [activeKey, setActiveKey] = React.useState<string | null>(() =>
-      firstAutomaticKey(entries),
+      firstAutomaticKey(entries, startsAt),
     );
     // New typed text makes the first option active, and new entries keep the
     // active one only while it is still drawn and enabled: worked out in the
     // render that brings them, so no commit names a stale option (GAP-231).
-    const [activeFor, setActiveFor] = React.useState({
-      entries,
-      query: visibleInputValue,
-    });
+    // Opened on the chosen option's name, the list starts on that option,
+    // whichever key opened it (GAP-588).
+    const [activeFor, setActiveFor] = React.useState({ entries, query, open });
     if (
       activeFor.entries !== entries ||
-      activeFor.query !== visibleInputValue
+      activeFor.query !== query ||
+      activeFor.open !== open
     ) {
-      setActiveFor({ entries, query: visibleInputValue });
+      setActiveFor({ entries, query, open });
+      if (!open) setTyped(false);
       if (
-        activeFor.query !== visibleInputValue ||
+        activeFor.query !== query ||
+        (open && !activeFor.open && startsAt !== undefined) ||
         !entries.some(
           (entry) => !entry.disabled && entryKey(entry) === activeKey,
         )
       )
-        setActiveKey(firstAutomaticKey(entries));
+        setActiveKey(firstAutomaticKey(entries, startsAt));
     }
     const activeIndex = entries.findIndex(
       (entry) => !entry.disabled && entryKey(entry) === activeKey,
@@ -360,12 +377,14 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(
     const showsEmptyText =
       popupVisible && filteredOptions.length === 0 && showEmptyText;
 
+    const showActiveOption = React.useCallback(() => {
+      const field = rootRef.current?.querySelector("input");
+      const id = field?.getAttribute("aria-activedescendant");
+      if (id) scrollOptionIntoView(field?.ownerDocument.getElementById(id));
+    }, []);
     React.useEffect(() => {
-      if (activeOptionId)
-        scrollOptionIntoView(
-          rootRef.current?.ownerDocument.getElementById(activeOptionId),
-        );
-    }, [activeOptionId]);
+      if (activeOptionId) showActiveOption();
+    }, [activeOptionId, showActiveOption]);
     const canClear =
       clearable && !disabled && !readOnly && Boolean(visibleInputValue);
 
@@ -586,6 +605,7 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(
                   onChange={(event) => {
                     setInputValue(event.target.value);
                     if (inputValue === undefined) setTextByVisitor(true);
+                    setTyped(true);
                     if (!open) setOpen(true);
                   }}
                   onKeyDown={(event) => {
@@ -660,7 +680,12 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(
               // the combobox input. No onDismiss: keyboard dismissal belongs to
               // the field's bubble handler (after host/IME handling), not Radix's
               // document capture handler. Existing blur/outside handling remains.
-              <PopupFrame overlay={popupLayout === "overlay"}>
+              <PopupFrame
+                overlay={popupLayout === "overlay"}
+                // Placed, the list is fitted to the room the window leaves,
+                // which can cut off the option it was scrolled to (GAP-588).
+                onPlaced={showActiveOption}
+              >
                 <DismissableLayer asChild>
                   <div
                     ref={popupRef}

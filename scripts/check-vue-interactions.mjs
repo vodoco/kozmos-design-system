@@ -1798,8 +1798,9 @@ const INTERACTIONS = {
    * (in the theme's portal), focus staying in the field; typing filters the
    * list and makes the first match active; ArrowDown moves the active row
    * (aria-activedescendant); Enter chooses it, closing the list, and the
-   * field shows its label; Escape closes a list opened again. A field that
-   * ignores a key or a press fails.
+   * field shows its label; opened again, the list holds every option, the
+   * chosen one marked, active and in view (GAP-588); Escape closes it. A
+   * field that ignores a key or a press fails.
    */
   async combobox(page) {
     const field = controls(page, "input[role=combobox]").first();
@@ -1819,6 +1820,10 @@ const INTERACTIONS = {
     assert(labels.length > 1, "the list draws its options");
     await field.fill("");
     await settle(page);
+    // The grouped story opens on a query: every option is here.
+    const every = await list
+      .locator("[role=option] .kozmos-option-label")
+      .allTextContents();
     const query = labels[1].slice(0, 2);
     await page.keyboard.type(query);
     await settle(page);
@@ -1854,6 +1859,60 @@ const INTERACTIONS = {
     await page.keyboard.press("ArrowDown");
     await settle(page);
     assert.equal(await list.count(), 1, "ArrowDown opens the list again");
+    // GAP-588: the chosen option's name searches for nothing, so every
+    // option is there, the chosen one marked, active and in view.
+    assert.deepEqual(
+      await list
+        .locator("[role=option] .kozmos-option-label")
+        .allTextContents(),
+      every,
+      `with ${chosen} chosen, the list opens on every option`,
+    );
+    const kept = list.locator("[role=option][aria-selected=true]");
+    const inView = async (where) => {
+      const seen = await kept.evaluate((row) => {
+        const box = row.closest("[role=listbox]").getBoundingClientRect();
+        const at = row.getBoundingClientRect();
+        return {
+          above: box.top - at.top,
+          below: at.bottom - Math.min(box.bottom, innerHeight),
+        };
+      });
+      assert(
+        seen.above <= 0.5 && seen.below <= 0.5,
+        `the chosen option is in view${where} (${JSON.stringify(seen)})`,
+      );
+    };
+    assert.equal(
+      await kept.locator(".kozmos-option-label").textContent(),
+      chosen,
+      "the chosen option is marked",
+    );
+    assert.equal(
+      await field.getAttribute("aria-activedescendant"),
+      await kept.getAttribute("id"),
+      "the list starts on the chosen option",
+    );
+    await inView("");
+    // The last option chosen, and a window too short for the list: it is
+    // fitted to the room as it is placed, after it is drawn.
+    await page.keyboard.press("End");
+    await page.keyboard.press("Enter");
+    await settle(page);
+    const size = page.viewportSize();
+    const under = await field.evaluate(
+      (el) => el.getBoundingClientRect().bottom,
+    );
+    await page.setViewportSize({
+      width: size.width,
+      height: Math.ceil(under) + 110,
+    });
+    await page.keyboard.press("ArrowDown");
+    await settle(page);
+    assert.equal(await list.count(), 1, "the list opens in a short window");
+    await inView(" in a short window");
+    await page.setViewportSize(size);
+    await settle(page);
     await page.keyboard.press("Escape");
     await settle(page);
     assert.equal(await list.count(), 0, "Escape closes the list");
