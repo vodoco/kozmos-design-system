@@ -4,29 +4,18 @@ import type {
   POIServicePresentation,
 } from "@kozmos-ds/product-contracts";
 import {
+  Accessibility,
   ClockPlus,
   Feather,
-  isKozmosIconKey,
-  type KozmosIconKey,
+  Star01 as Star,
+  type KozmosIconComponent,
 } from "@kozmos-ds/icons";
-import { Star01 as Star } from "@kozmos-ds/icons";
-import { Accessibility } from "@kozmos-ds/icons";
+import { givenIcon } from "../../recipes/given-icon";
 import { Button } from "../Button";
-import { Icon } from "../Icon";
 import { MetaStrip, MetaStripItem } from "../MetaStrip";
 
-/**
- * A tag's icon name, or none for a name Kozmos does not know: the label
- * stands alone, never beside a stand-in. The registry knows every name
- * SwiftUI's and Compose's tags draw, the wayfinding glyphs, the four
- * outlines and the map controls' layers glyph and walking figure beyond the
- * curated library included (GAP-179, GAP-181): POIDetailPanel kept a map of
- * its own for them until 2026-10-22. An inherited name such as `constructor`
- * draws nothing.
- */
-function tagIconName(name: string | undefined): KozmosIconKey | undefined {
-  return name && isKozmosIconKey(name) ? name : undefined;
-}
+/** The panel's `icons`: the components the product gave, by `iconName`. */
+type PanelIcons = Readonly<Partial<Record<string, KozmosIconComponent>>>;
 
 const summaryIcons = {
   rating: Star,
@@ -90,12 +79,25 @@ export function POIDetailAssetIcon({
   );
 }
 
-export function POIDetailAttribute({ item }: { item: POIServicePresentation }) {
-  const iconName = tagIconName(item.iconName);
-  // The glyph the name draws, which an unsafe or failed `iconUrl` falls
-  // back to (GAP-178), and which a tag with no `iconUrl` draws.
-  const glyph = iconName ? (
-    <Icon name={iconName} size="sm" width={16} height={16} />
+export function POIDetailAttribute({
+  item,
+  icons,
+}: {
+  item: POIServicePresentation;
+  icons: PanelIcons | undefined;
+}) {
+  // The icon the product gave for the name (decision 290), which an unsafe
+  // or failed `iconUrl` falls back to (GAP-178), and which a tag with no
+  // `iconUrl` draws. A name it gave none for draws none: the label stands
+  // alone, never beside a stand-in.
+  const TagIcon = givenIcon(icons, item.iconName);
+  const glyph = TagIcon ? (
+    <TagIcon
+      aria-hidden="true"
+      className="h-4 w-4 text-current"
+      width={16}
+      height={16}
+    />
   ) : null;
   return (
     <>
@@ -169,12 +171,14 @@ export function POIDetailSummaryStrip({
 
 export function POIDetailContent({
   details,
+  icons,
   titleLevel,
   readMoreLabel,
   readLessLabel,
   tagsLabel,
 }: {
   details: POIDetailsPresentation;
+  icons: PanelIcons | undefined;
   titleLevel: 2 | 3;
   readMoreLabel: string;
   readLessLabel: string;
@@ -199,7 +203,7 @@ export function POIDetailContent({
             <ul className="kozmos-poi-chips">
               {group.items.map((item) => (
                 <li className="kozmos-reset" key={item.id}>
-                  <POIDetailAttribute item={item} />
+                  <POIDetailAttribute item={item} icons={icons} />
                 </li>
               ))}
             </ul>
@@ -254,7 +258,7 @@ export function POIDetailContent({
         <ul className="kozmos-poi-chips" aria-label={tagsLabel}>
           {details.tags!.map((tag) => (
             <li className="kozmos-reset" key={tag.id}>
-              <POIDetailAttribute item={tag} />
+              <POIDetailAttribute item={tag} icons={icons} />
             </li>
           ))}
         </ul>

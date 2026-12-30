@@ -50,6 +50,7 @@ export * from "./field";
 export * from "./file-upload";
 export * from "./floating-action-button";
 export * from "./floor-selector";
+export * from "./given-icon";
 export * from "./grid";
 export * from "./heading";
 export * from "./icon";

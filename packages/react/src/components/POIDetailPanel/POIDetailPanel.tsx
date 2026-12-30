@@ -5,15 +5,20 @@ import type {
   POIPresentation,
   POISupplementaryAction,
 } from "@kozmos-ds/product-contracts";
-import { NavigationPointer01 as Navigation, XClose } from "@kozmos-ds/icons";
-import { Bookmark, Heart, isKozmosIconKey } from "@kozmos-ds/icons";
+import {
+  Bookmark,
+  Heart,
+  NavigationPointer01 as Navigation,
+  XClose,
+  type KozmosIconComponent,
+} from "@kozmos-ds/icons";
+import { givenIcon } from "../../recipes/given-icon";
 import { cn, poiLocationLabel } from "../../utils";
 import { travelEstimateBreakdownLabel } from "../../utils/travel-estimate";
 import { impliedLive } from "../../utils/live-region";
 import { scrollHorizontalWithKeyboard } from "../../utils/keyboard-scroll";
 import { Button } from "../Button";
 import { IconButton } from "../IconButton";
-import { Icon } from "../Icon";
 import { Heading } from "../Heading";
 import { POIMediaGallery } from "../POIMediaGallery";
 import {
@@ -67,6 +72,23 @@ export interface POIDetailPanelProps extends Omit<
   onHostAction?: (actionId: string, poiId: string) => void;
   /** A host action's state, by its `id`: disabled, loading and a message, as a supplementary action's. */
   hostActionStates?: Readonly<Partial<Record<string, POIActionState>>>;
+  /**
+   * The icons the product's own actions and the place's tags draw, by the
+   * `iconName` each gives: `{ "map-01": Map01, wifi: Wifi }`, the components
+   * from `@kozmos-ds/icons`. The tags are `details.tags`, the items of
+   * `details.groups` and the POI's `services`. The panel draws their icons
+   * only from here; a name not given here draws no icon, and the label
+   * stands alone. An item with an `iconUrl` draws that, and falls back to
+   * its name's icon.
+   *
+   * Web only (decisions 140 and 290), as POIResultCard's `hostActionIcons`.
+   * On the web a UI icon is a named import (decision 121), so an app bundles
+   * the icons its places use: a lookup by name would bundle every icon a
+   * name can reach, about 20 KB gzip, into any app that shows a place.
+   * SwiftUI and Compose draw `iconName` by name themselves and take no such
+   * map; the contract's `iconName` is the same on all three.
+   */
+  icons?: Readonly<Partial<Record<string, KozmosIconComponent>>>;
   onClose?: () => void;
   closeLabel?: string;
   mediaLabel?: string;
@@ -160,6 +182,7 @@ const POIDetailPanel = React.forwardRef<HTMLElement, POIDetailPanelProps>(
       supplementaryActionStates = {},
       onHostAction,
       hostActionStates = {},
+      icons,
       onClose,
       closeLabel = "Close details",
       mediaLabel = `${poi.name} photos`,
@@ -402,6 +425,7 @@ const POIDetailPanel = React.forwardRef<HTMLElement, POIDetailPanelProps>(
               {hostActions.map(({ id, label, iconName, disabled }) => {
                 const state = hostActionStates[id];
                 const wait = waitFor(state);
+                const HostIcon = givenIcon(icons, iconName);
                 return (
                   <Button
                     key={`host-${id}`}
@@ -414,11 +438,12 @@ const POIDetailPanel = React.forwardRef<HTMLElement, POIDetailPanelProps>(
                     onClick={() => onHostAction?.(id, poi.id)}
                     aria-label={wait && `${label} ${wait}`}
                   >
-                    {!state?.loading &&
-                      iconName &&
-                      isKozmosIconKey(iconName) && (
-                        <Icon name={iconName} size="lg" />
-                      )}
+                    {!state?.loading && HostIcon && (
+                      <HostIcon
+                        aria-hidden="true"
+                        className="h-6 w-6 text-current"
+                      />
+                    )}
                     {label}
                   </Button>
                 );
@@ -475,7 +500,7 @@ const POIDetailPanel = React.forwardRef<HTMLElement, POIDetailPanelProps>(
                   <ul className="kozmos-poi-chips">
                     {poi.services!.map((service) => (
                       <li className="kozmos-reset" key={service.id}>
-                        <POIDetailAttribute item={service} />
+                        <POIDetailAttribute item={service} icons={icons} />
                       </li>
                     ))}
                   </ul>
@@ -485,6 +510,7 @@ const POIDetailPanel = React.forwardRef<HTMLElement, POIDetailPanelProps>(
                 <POIDetailContent
                   key={poi.id}
                   details={details}
+                  icons={icons}
                   titleLevel={titleLevel}
                   readMoreLabel={readMoreLabel}
                   readLessLabel={readLessLabel}
