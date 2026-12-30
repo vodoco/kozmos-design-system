@@ -3735,6 +3735,21 @@ final class InteractionTests: XCTestCase {
         XCTAssertTrue(close.waitForNonExistence(timeout: 3), "the close did not close the sheet")
     }
 
+    /// GAP-453: a collapsible sidebar's width moves between its two; any other
+    /// sidebar's jumps, as it did, and so does this one's under Reduce Motion.
+    func testACollapsibleSidebarsWidthMoves() {
+        for (scenario, how) in [("sidebar-collapsible", "moved"), ("sidebar-still", "at once"), ("sidebar-reduced", "at once")] {
+            launch(scenario)
+            let width = app.staticTexts["sidebar-width"]
+            for (press, room) in [("Collapse", "95"), ("Expand", "223")] {
+                app.buttons[press].tap()
+                _ = within(3) { width.label == "\(room), \(how)" }
+                XCTAssertEqual(width.label, "\(room), \(how)", "\(scenario), \(press)")
+            }
+            app.terminate()
+        }
+    }
+
     /// `received` itself: a callback the app reports a second after the touch
     /// is waited for. Read once, it was "none".
     func testACallbackTheAppReportsLateIsWaitedFor() {

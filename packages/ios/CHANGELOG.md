@@ -112,6 +112,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     and the sheet's name to VoiceOver; `label`, the name alone, for contents that draw their own title; and
     `showsCloseButton`, the close in the sheet's corner, named by `closeLabel`. It closes a sheet that is not `dismissible`
     too. The contents start where the title ends, and the room round them is still yours.
+  - **`KozmosSidebar`** (GAP-453): `collapsible`, with which its width moves as `variant` changes, in 0.15 s, and what
+    stands beside it moves with its edge. Where Reduce Motion is on it changes at once, as it does without the option.
 
 - **Changed look: every text is the size it is on the web (decision 300, GAP-567).** Kozmos drew Apple's text styles, 15
   and 17 where the web and Figma have 14 and 16. A control's label, a field's words and a description are now 14 on a

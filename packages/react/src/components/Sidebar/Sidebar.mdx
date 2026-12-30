@@ -22,6 +22,10 @@ border role at its inline end, the right, and the left right to left. It has no 
 so the `NavigationItem` rail items in its `navigation` fill it; stack them in a column with no gap
 between them. Its header and footer stay centred. See NavigationItem's Rail section for the items.
 
+On SwiftUI, `KozmosSidebar(collapsible: true)` moves the width between 256 and 96 as `variant` changes, in 0.15 s, and what
+stands beside the sidebar moves with its edge; where Reduce Motion is on it changes at once. What is inside takes its new
+form at once either way.
+
 <Canvas of={SidebarStories.Rail} />
 
 ## Flush under a header

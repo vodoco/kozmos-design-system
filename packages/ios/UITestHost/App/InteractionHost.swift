@@ -1215,6 +1215,8 @@ private struct InteractionFixture: View {
                         VStack(alignment: .leading) { ForEach(1..<30) { KozmosText("Desk \($0)") } }.padding()
                     }
                 }
+        case "sidebar-collapsible", "sidebar-still", "sidebar-reduced":
+            SidebarMotionFixture(collapsible: scenario != "sidebar-still", reduced: scenario == "sidebar-reduced")
         case "menu-checked", "menu-chosen":
             // A menu of items that are on or off, and one where one of several
             // is chosen: what VoiceOver is told, beside the mark drawn.
@@ -1935,6 +1937,35 @@ private struct FingerWatch: UIViewRepresentable {
             guard event.allTouches?.allSatisfy({ $0.phase == .ended || $0.phase == .cancelled }) ?? true else { return }
             report(false)
             state = .failed
+        }
+    }
+}
+
+/// GAP-453: a sidebar that becomes a rail and back, and how many widths
+/// between the two were drawn on the way: many where it moves, none where it
+/// jumps. The words in it are drawn in their new place at once.
+private struct SidebarMotionFixture: View {
+    let collapsible: Bool
+    let reduced: Bool
+    @State private var rail = false
+    @State private var between = 0
+    @State private var width: CGFloat = 0
+
+    var body: some View {
+        VStack {
+            Button(rail ? "Expand" : "Collapse") { between = 0; rail.toggle() }
+            Text("\(Int(width.rounded())), \(between == 0 ? "at once" : between > 2 ? "moved" : "\(between) between")").accessibilityIdentifier("sidebar-width")
+            KozmosSidebar(variant: rail ? .rail : .expanded, collapsible: collapsible) {
+                Color.blue.frame(height: 40).background(GeometryReader { room in
+                    Color.clear.onAppear { width = room.size.width }.onChange(of: room.size.width) { now in
+                        width = now
+                        // The rail's own room is 95 and the expanded one's 223.
+                        if now > 96, now < 222 { between += 1 }
+                    }
+                })
+            }
+            .frame(height: 300)
+            .environment(\._accessibilityReduceMotion, reduced)
         }
     }
 }
