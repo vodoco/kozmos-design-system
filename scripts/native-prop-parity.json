@@ -2544,14 +2544,6 @@
       "why": "SwiftUI reads the count as the button's accessibility value, after its name, and VoiceOver pauses between a name and a value itself, so there is nothing to put between them (IconButton.swift says so)."
     },
     {
-      "part": "IconButton",
-      "prop": "emotion",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-430",
-      "why": "KozmosButton takes `emotion` on SwiftUI; KozmosIconButton does not: its fill is its variant's alone, default the theme, destructive the danger and secondary the neutral."
-    },
-    {
       "part": "ImageCropper",
       "prop": "alt",
       "platform": "ios",
