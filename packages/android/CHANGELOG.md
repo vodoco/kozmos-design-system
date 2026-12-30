@@ -27,6 +27,10 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     true as a pointer rests on it, the keyboard's focus reaches it or a finger holds it, which is then no click; false as
     they leave, 1.5 seconds after the finger lifts, and at a press or Escape. Without it nothing is watched, as before.
     And `contentDescription`, what TalkBack reads in place of the bubble's words.
+- **Small parts take more of what React's do.** Every option is new, off until you pass it, and comes last or just before a
+  part's content: a call that compiled before draws and says what it did.
+  - **`KozmosBadge`** (GAP-407): `icon`, drawn before the words, 16 across in their colour, as far from the end as from the top
+    and bottom. TalkBack hears the words alone. In a Badge of size `Icon` it is drawn in the words' place, and they name it.
 - **Fields take more of what React's do.** Every option is new, comes after those that were there and before a part's
   content, and is off until you pass it: a call that compiled before draws and says what it did.
   - **`KozmosFieldWrapper` and `KozmosFormField`** (GAP-424): `labelAction`, a link or a button at the end of the label's

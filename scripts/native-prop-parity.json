@@ -605,10 +605,10 @@
     {
       "part": "Badge",
       "prop": "icon",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-407",
-      "why": "Natives' Badge takes words only: no icon beside them, as React's icon draws."
+      "why": "SwiftUI's Badge takes words only: no icon beside them, as React's icon draws."
     },
     {
       "part": "BottomNavigation",

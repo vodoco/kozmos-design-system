@@ -79,6 +79,9 @@ import com.kozmos.components.poimediagallery.KozmosPOIMediaGallery
 import com.kozmos.components.tooltip.KozmosTooltip
 import com.kozmos.components.tooltip.KozmosTooltipSide
 import com.kozmos.components.tooltip.KozmosTooltipTone
+import com.kozmos.components.badge.KozmosBadge
+import com.kozmos.components.badge.KozmosBadgeSize
+import com.kozmos.components.badge.KozmosBadgeVariant
 import org.junit.Test
 
 /**
@@ -369,5 +372,12 @@ class KozmosNativePropsCallFormsTest {
         KozmosTooltip("Words", Modifier, KozmosTooltipSide.Top, false, KozmosTooltipTone.Default) { Text("Map") }
         KozmosTooltip("Words", Modifier, KozmosTooltipSide.Top, false, KozmosTooltipTone.Default, { Text("Map") })
         KozmosTooltip("Words", onOpenChange = { }, contentDescription = "Longer words") { Text("Map") }
+    }
+
+    /** The parts before O3's options, by position and with a trailing lambda, and with them. */
+    @Composable
+    private fun SmallPartForms() {
+        KozmosBadge("New", KozmosBadgeVariant.Default, Modifier, KozmosBadgeSize.Default, "2", true)
+        KozmosBadge("New", icon = { Text("*") })
     }
 }
