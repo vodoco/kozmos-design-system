@@ -16,6 +16,13 @@ An image element with a fallback for representing the user.
 
 <Controls />
 
+## While the image loads
+
+`delayMs` on AvatarFallback holds the initials back that long, so an image that comes at once never
+flashes them, and AvatarImage's `onLoadingStatusChange` says how the image is doing. Compose's
+`KozmosAvatar` takes both: `delayMs`, and `onLoadingStatusChange` with a `KozmosAvatarLoadingStatus`
+of `Loading`, `Loaded` or `Error`, which it tells nothing for an avatar with no `imageUrl`.
+
 ## Sizes
 
 `size="sm"` draws the Avatar at 24, its initials at 12/16, where `default` is 40, its initials at 14/20 medium

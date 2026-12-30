@@ -64,6 +64,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import com.kozmos.components.fieldwrapper.KozmosMixedReset
 import com.kozmos.components.fieldwrapper.KozmosMixedValue
+import com.kozmos.components.fieldwrapper.kozmosFieldPress
 import com.kozmos.components.fieldwrapper.kozmosUnsaidWhen
 import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.listbox.KozmosListboxOption
@@ -76,14 +77,21 @@ import com.kozmos.components.icon.KozmosPointrIcons
 enum class KozmosComboboxPopupLayout {
     /**
      * In a window of its own under the field, over the page, as wide as the
-     * field; over the field where there is more room. The field keeps the
-     * focus and its keyboard. A press outside, Back, Escape and focus that
-     * leaves the field close it; the down arrow goes into its rows, and so
-     * does TalkBack when the list is opened by the field's button.
+     * field; over the field where there is more room. It opens as the field
+     * takes the focus, whoever gives it, and the field keeps the focus and its
+     * keyboard. A choice, a press outside, Back, Escape and focus that leaves
+     * the field close it. Closed with the focus still in the field, it stays
+     * closed until the field is pressed or typed in, or its button is pressed.
+     * The down arrow goes into its rows, and so does TalkBack by the field's
+     * button.
      */
     Overlay,
 
-    /** In the page under the field, which it moves down; today's, and the default. */
+    /**
+     * In the page under the field, which it moves down; the default. A press
+     * on the field opens it, and so do typing and the field's button; focus
+     * alone does not, nor does focus that leaves close it.
+     */
     Inline
 }
 
@@ -291,13 +299,19 @@ fun KozmosCombobox(
         if (expanded == null) internalExpanded = next
         onExpandedChange?.invoke(next)
     }
-    val overlaid = popupLayout == KozmosComboboxPopupLayout.Overlay && isExpanded
+    val overlays = popupLayout == KozmosComboboxPopupLayout.Overlay
+    val overlaid = overlays && isExpanded
+    // An overlaid list opens as the field takes the focus, but not as the reset hands it back.
+    var opensOnFocus by remember { mutableStateOf(true) }
     // The field, in the window: what an overlaid list opens from.
     var fieldBounds by remember { mutableStateOf<IntRect?>(null) }
     // An overlaid list's window takes the focus only for who asks to go in.
     var listTakesFocus by remember { mutableStateOf(false) }
     if (!overlaid && listTakesFocus) SideEffect { listTakesFocus = false }
     val exploring = rememberTouchExploration()
+    // TalkBack is told of a window that takes the focus. One that has not is
+    // still to open, to who hears it: the field's button says so, and goes in.
+    val entersList = overlays && !listTakesFocus && exploring()
     // Focus that leaves the field and its buttons closes it. Asked once it has
     // settled: on its way from one to another it is nowhere for a moment.
     var rowHasFocus by remember { mutableStateOf(false) }
@@ -370,7 +384,7 @@ fun KozmosCombobox(
             modifier = Modifier
                 .fillMaxWidth()
                 .then(
-                    if (popupLayout == KozmosComboboxPopupLayout.Inline) Modifier
+                    if (!overlays) Modifier
                     else Modifier
                         .onGloballyPositioned { fieldBounds = IntRect(it.positionInWindow().round(), it.size) }
                         // From the field and from its buttons.
@@ -411,9 +425,17 @@ fun KozmosCombobox(
                 modifier = Modifier
                     .focusRequester(inputFocus)
                     .onFocusChanged {
+                        val taken = it.isFocused && !inputFocused
                         inputFocused = it.isFocused
                         if (it.isFocused && isExpanded) restoresInputFocus = true
+                        if (taken && overlays && opensOnFocus && enabled && !readOnly && !isExpanded) setExpanded(true)
                     }
+                    .then(
+                        if (!enabled || readOnly) Modifier
+                        // The focus a press gives opens an overlaid list. A press outside leaves
+                        // it in the field, unlike the web's, so one with it there opens it too.
+                        else Modifier.kozmosFieldPress(inputFocus) { hadFocus -> if ((hadFocus || !overlays) && !isExpanded) setExpanded(true) }
+                    )
                     .semantics {
                         contentDescription = label ?: placeholder
                         // Mixed with nothing typed, said as its state; read
@@ -473,9 +495,8 @@ fun KozmosCombobox(
             IconButton(
                 onClick = {
                     if (enabled && !readOnly) {
-                        // TalkBack is told of a window that takes the focus, and goes in.
-                        listTakesFocus = !isExpanded && popupLayout == KozmosComboboxPopupLayout.Overlay && exploring()
-                        setExpanded(!isExpanded)
+                        listTakesFocus = entersList
+                        if (!entersList || !isExpanded) setExpanded(!isExpanded)
                     }
                 },
                 enabled = enabled && !readOnly,
@@ -487,7 +508,7 @@ fun KozmosCombobox(
             ) {
                 Icon(
                     imageVector = KozmosPointrIcons.ChevronDown,
-                    contentDescription = if (isExpanded) controlLabels.close else controlLabels.open,
+                    contentDescription = if (isExpanded && !entersList) controlLabels.close else controlLabels.open,
                     modifier = Modifier
                         .size(16.dp)
                         .rotate(if (isExpanded) 180f else 0f)
@@ -535,7 +556,9 @@ fun KozmosCombobox(
                     // goes back to the field, as on the web.
                     onInputValueChange("")
                     setExpanded(false)
+                    opensOnFocus = false
                     inputFocus.requestFocus()
+                    opensOnFocus = true
                     onResetMixed?.invoke()
                 }
             )

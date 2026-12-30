@@ -1,6 +1,7 @@
 package com.kozmos.components.combobox
 
 import android.os.SystemClock
+import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
@@ -31,11 +32,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.LiveSemantics
+import com.kozmos.components.Press
 import com.kozmos.components.ReadNode
 import com.kozmos.components.button.KozmosButton
+import com.kozmos.components.fieldwrapper.KozmosMixedValue
 import com.kozmos.components.listbox.KozmosListboxOption
 import com.kozmos.components.live
 import com.kozmos.components.looks.compositionsIn
+import com.kozmos.components.press
 import com.kozmos.components.readSemanticsOf
 import com.kozmos.components.semanticsPaparazzi
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
@@ -56,6 +60,7 @@ class KozmosComboboxPopupLayoutTest {
         var open by mutableStateOf(open)
         var chosen by mutableStateOf("")
         var typed by mutableStateOf("")
+        var mixed by mutableStateOf(false)
     }
 
     private var held = Held(false)
@@ -81,14 +86,19 @@ class KozmosComboboxPopupLayoutTest {
         exploring: Boolean = false,
         emptyText: String = "No results found",
         zoom: Float = 1f,
-        starts: Boolean = false
+        starts: Boolean = false,
+        enabled: Boolean = true,
+        readOnly: Boolean = false,
+        resets: Boolean = false
     ): @Composable () -> Unit {
         held = Held(starts)
-        return { Page(layout, count, at, tall, direction, exploring, emptyText, zoom) }
+        asked.clear()
+        return { Page(layout, count, at, tall, direction, exploring, emptyText, zoom, enabled, readOnly, resets) }
     }
 
     @Composable private fun Page(
-        layout: KozmosComboboxPopupLayout, count: Int, at: Alignment, tall: Dp, direction: LayoutDirection, exploring: Boolean, emptyText: String, zoom: Float
+        layout: KozmosComboboxPopupLayout, count: Int, at: Alignment, tall: Dp, direction: LayoutDirection, exploring: Boolean, emptyText: String, zoom: Float,
+        enabled: Boolean, readOnly: Boolean, resets: Boolean
     ) {
         val density = LocalDensity.current
         CompositionLocalProvider(
@@ -105,7 +115,9 @@ class KozmosComboboxPopupLayoutTest {
                                 chosen, { value, _ -> chosen = value }, typed, { typed = it },
                                 (0 until count).map { KozmosListboxOption("$it", "Building $it") },
                                 label = "Building", helperText = "Where the room is.", emptyText = emptyText,
-                                expanded = open, onExpandedChange = { asked += it; open = it }, popupLayout = layout
+                                enabled = enabled, readOnly = readOnly,
+                                expanded = open, onExpandedChange = { asked += it; open = it },
+                                mixed = held.mixed, onResetMixed = if (resets) ({ held.mixed = true }) else null, popupLayout = layout
                             )
                             KozmosButton({}) { Text("Next") }
                         }
@@ -167,7 +179,6 @@ class KozmosComboboxPopupLayoutTest {
     @Test fun overlaidItIsUnderItsFieldAndOverThePage() = paparazzi.live(content = page()) {
         val before = onScreen(view) { "Next" in it.texts }
         input().requestFocus!!()
-        open = true
         frames(10)
         val (field, panel) = field() to panel()
         assertEquals("6 under", field.bottom + 6f, panel.top, 0.5f)
@@ -235,6 +246,10 @@ class KozmosComboboxPopupLayoutTest {
 
     @Test fun choosingFillsTheFieldAndClosesIt() = paparazzi.live(content = page()) {
         input().requestFocus!!()
+        frames(5)
+        key(view, KeyEvent.KEYCODE_ESCAPE)
+        frames(5)
+        asked.clear()
         input().setText!!("building")
         frames(10)
         assertEquals("typing opens it", listOf(true), asked)
@@ -267,19 +282,18 @@ class KozmosComboboxPopupLayoutTest {
 
     @Test fun focusThatLeavesTheFieldClosesIt() = paparazzi.live(content = page()) {
         input().requestFocus!!()
-        open = true
         frames(10)
         button("Close options").requestFocus!!()
         frames(5)
-        assertEquals("its own button is not away", emptyList<Boolean>(), asked)
+        assertEquals("its own button is not away", listOf(true), asked)
         read().merged.single { "Next" in it.texts }.requestFocus!!()
         frames(5)
-        assertEquals(listOf(false), asked)
+        assertEquals(listOf(true, false), asked)
+        assertNull(window())
     }
 
     @Test fun theKeysGoInChooseAndClose() = paparazzi.live(content = page()) {
         input().requestFocus!!()
-        open = true
         frames(10)
         key(view, KeyEvent.KEYCODE_ESCAPE)
         frames(5)
@@ -291,6 +305,7 @@ class KozmosComboboxPopupLayoutTest {
         fun focused() = readSemanticsOf(list()).merged.filter { it.focused == true }.flatMap { it.texts }
         assertEquals("its window takes the keys", true, takesFocus())
         assertEquals(listOf("Building 0"), focused())
+        assertEquals("and going in has closed nothing", listOf(true, false), asked)
         key(list(), KeyEvent.KEYCODE_DPAD_DOWN)
         frames(3)
         assertEquals(listOf("Building 1"), focused())
@@ -301,6 +316,150 @@ class KozmosComboboxPopupLayoutTest {
         open = true
         frames(10)
         assertEquals("the next time it opens the field has them", false, takesFocus())
+    }
+
+    /** As React's and the iPhone's: whoever gives the field the focus, a finger, a key or the app. */
+    @Test fun takingTheFocusOpensIt() {
+        paparazzi.live(content = page()) {
+            input().requestFocus!!()
+            frames(10)
+            assertEquals("asked once", listOf(true), asked)
+            assertEquals("three rows", 3, readSemanticsOf(list()).merged.count { it.selected != null })
+            assertEquals("the field has the focus", true, input().focused)
+            assertEquals("and the keyboard", false, takesFocus())
+        }
+        paparazzi.live(content = page()) {
+            press(field().centerLeft.let { Offset(it.x + 40f, it.y) } * 3f, Press.Finger)
+            frames(10)
+            assertEquals("pressed, asked once", listOf(true), asked)
+            assertEquals(true, input().focused)
+        }
+        // A mouse gives a field with words in it the focus as it goes down, and may be up again within the frame.
+        paparazzi.live(content = page()) {
+            typed = "building"
+            frames(3)
+            listOf(view, view.parent as View).forEach { it.setLayerType(View.LAYER_TYPE_SOFTWARE, null) }
+            val at = Offset(field().left + 40f, field().center.y) * 3f
+            val now = SystemClock.uptimeMillis()
+            for ((action, button) in listOf(MotionEvent.ACTION_DOWN to MotionEvent.BUTTON_PRIMARY, MotionEvent.ACTION_UP to 0)) MotionEvent.obtain(
+                now, now, action, 1,
+                arrayOf(MotionEvent.PointerProperties().apply { id = 0; toolType = MotionEvent.TOOL_TYPE_MOUSE }),
+                arrayOf(MotionEvent.PointerCoords().apply { x = at.x; y = at.y; pressure = 1f; size = 1f }),
+                0, button, 1f, 1f, 0, 0, InputDevice.SOURCE_MOUSE, 0
+            ).let { view.dispatchTouchEvent(it); it.recycle() }
+            frames(10)
+            assertEquals("a mouse's click, asked once", listOf(true), asked)
+            assertEquals(true, input().focused)
+        }
+    }
+
+    /** Android leaves the focus in a field pressed away from: only a press on the field, or typing, opens it again. */
+    @Test fun closedWithTheFocusStillInTheFieldItStaysClosedUntilAsked() {
+        val ways = mapOf<String, suspend LiveSemantics.() -> Unit>(
+            "Escape" to { key(view, KeyEvent.KEYCODE_ESCAPE) },
+            "a press on the page" to { press(Offset(300f, 500f)) },
+            "a choice" to { press(onScreen(list()) { "Building 1" in it.texts }.center) },
+            "its button" to { button("Close options").click!!() },
+            "a choice from inside" to {
+                key(view, KeyEvent.KEYCODE_DPAD_DOWN)
+                frames(5)
+                readSemanticsOf(list()).merged.single { "Building 1" in it.texts }.click!!()
+            },
+            "Escape from inside, in from its button" to {
+                button("Close options").requestFocus!!()
+                frames(5)
+                key(view, KeyEvent.KEYCODE_DPAD_DOWN)
+                frames(5)
+                key(list(), KeyEvent.KEYCODE_ESCAPE)
+            }
+        )
+        for ((way, close) in ways) paparazzi.live(content = page()) {
+            input().requestFocus!!()
+            frames(10)
+            close()
+            frames(20)
+            assertEquals("closed by $way", listOf(true, false), asked)
+            assertNull(way, window())
+            assertEquals("the focus after $way", true, input().focused)
+            press(Offset(field().left + 40f, field().center.y) * 3f, Press.Finger)
+            frames(10)
+            assertEquals("pressed after $way", listOf(true, false, true), asked)
+        }
+    }
+
+    /** As on the web, the reset gives the field the focus and opens nothing. */
+    @Test fun theResetGivesTheFocusBackAndOpensNothing() = paparazzi.live(content = page(resets = true)) {
+        read().merged.single { KozmosMixedValue.RESET_LABEL in it.texts }.click!!()
+        frames(10)
+        assertEquals("reset, with the focus", true to true, held.mixed to input().focused)
+        assertNull(window())
+        assertEquals("only told to close", emptyList<Boolean>(), asked.filter { it })
+        read().merged.single { "Next" in it.texts }.requestFocus!!()
+        frames(5)
+        input().requestFocus!!()
+        frames(10)
+        assertEquals("the next time it opens", listOf(true), asked.filter { it })
+    }
+
+    /** Over all of the field but its buttons, and with the focus in it already, as on the iPhone. Focus alone moves no page. */
+    @Test fun inThePageAPressOnTheFieldOpensIt() {
+        for (at in listOf(Offset(4f, 22f), Offset(120f, 3f), Offset(120f, 41f))) paparazzi.live(content = page(KozmosComboboxPopupLayout.Inline)) {
+            val on = (field().topLeft + at) * 3f
+            press(on, Press.Finger)
+            frames(5)
+            assertEquals("pressed at $at", listOf(true), asked)
+            assertEquals(true, input().focused)
+            assertNull("no window", window())
+            assertEquals(3, read().merged.count { it.selected != null })
+            press(on, Press.Finger)
+            frames(5)
+            assertEquals("open, a press moves the caret", listOf(true), asked)
+            open = false
+            frames(5)
+            press(on, Press.Finger)
+            frames(5)
+            assertEquals("closed, one opens it with the focus in the field", listOf(true, true), asked)
+        }
+        paparazzi.live(content = page(KozmosComboboxPopupLayout.Inline)) {
+            input().requestFocus!!()
+            frames(5)
+            assertEquals("the focus alone", emptyList<Boolean>(), asked)
+            // TalkBack's press is an action, and no finger's.
+            input().click!!()
+            frames(5)
+            assertEquals("TalkBack's press", listOf(true), asked)
+        }
+        paparazzi.live(content = page(KozmosComboboxPopupLayout.Inline)) {
+            input().click!!()
+            frames(5)
+            assertEquals("TalkBack's press takes the focus", listOf(true) to true, asked.toList() to input().focused)
+        }
+    }
+
+    /** A finger that comes down on the field and goes on to scroll the page. */
+    @Test fun aScrollFromTheFieldOpensNothing() = paparazzi.live(content = page(KozmosComboboxPopupLayout.Inline)) {
+        listOf(view, view.parent as View).forEach { it.setLayerType(View.LAYER_TYPE_SOFTWARE, null) }
+        val from = field().center * 3f
+        val now = SystemClock.uptimeMillis()
+        for ((step, action) in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE, MotionEvent.ACTION_MOVE, MotionEvent.ACTION_UP).withIndex()) {
+            MotionEvent.obtain(now, now + 20L * step, action, from.x, from.y + 150f * step.coerceAtMost(2), 0).let { view.dispatchTouchEvent(it); it.recycle() }
+            frames(2)
+        }
+        frames(5)
+        assertEquals(emptyList<Boolean>(), asked)
+    }
+
+    @Test fun aFieldThatCannotBeUsedOpensNothing() {
+        for (layout in KozmosComboboxPopupLayout.entries) for (readOnly in listOf(true, false)) paparazzi.live(content = page(layout, enabled = readOnly, readOnly = readOnly)) {
+            press(Offset(field().left + 40f, field().center.y) * 3f, Press.Finger)
+            frames(5)
+            if (readOnly) {
+                assertEquals("read only, it takes the focus", true, input().focused)
+                input().click!!()
+                frames(5)
+            }
+            assertEquals("$layout, read only $readOnly", emptyList<Boolean>(), asked)
+        }
     }
 
     /** TalkBack goes into a window that takes the focus; one that does not it is not told of. Typing keeps its keyboard. */
@@ -315,6 +474,12 @@ class KozmosComboboxPopupLayoutTest {
                 input().setText!!("b")
                 frames(10)
                 assertEquals("typing", false, takesFocus())
+                // Open or not, TalkBack is not in it: the button takes it in.
+                asked.clear()
+                button(if (exploring) "Open options" else "Close options").click!!()
+                frames(10)
+                assertEquals("the button after typing, TalkBack $exploring", if (exploring) emptyList<Boolean>() else listOf(false), asked)
+                if (exploring) assertEquals(true, takesFocus())
             }
         }
     }

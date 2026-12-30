@@ -60,6 +60,54 @@ import com.kozmos.components.tree.KozmosTreeItem
 import com.kozmos.components.tree.KozmosTreeNode
 import com.kozmos.contracts.KozmosMapCollisionInsets
 import com.kozmos.contracts.KozmosMapReadiness
+import com.kozmos.components.alert.KozmosAlert
+import com.kozmos.components.alert.KozmosAlertLive
+import com.kozmos.components.alert.KozmosAlertStatus
+import com.kozmos.components.avatar.KozmosAvatar
+import com.kozmos.components.avatar.KozmosAvatarLoadingStatus
+import com.kozmos.components.avatar.KozmosAvatarSize
+import com.kozmos.components.clientappbanner.KozmosClientAppBanner
+import com.kozmos.components.feedbackcard.KozmosFeedbackCard
+import com.kozmos.components.fieldwrapper.KozmosCharacterCount
+import com.kozmos.components.rating.KozmosRatingVariant
+import com.kozmos.components.progress.KozmosProgress
+import com.kozmos.components.progress.KozmosProgressLabelPlacement
+import com.kozmos.components.progress.KozmosProgressPlacement
+import com.kozmos.components.progress.KozmosProgressShape
+import com.kozmos.components.progress.KozmosProgressSize
+import com.kozmos.components.poimediagallery.KozmosPOIMediaGallery
+import com.kozmos.components.tooltip.KozmosTooltip
+import com.kozmos.components.tooltip.KozmosTooltipSide
+import com.kozmos.components.tooltip.KozmosTooltipTone
+import com.kozmos.components.badge.KozmosBadge
+import com.kozmos.components.badge.KozmosBadgeSize
+import com.kozmos.components.badge.KozmosBadgeVariant
+import com.kozmos.components.bottomnavigation.KozmosBottomNavigation
+import com.kozmos.components.breadcrumb.KozmosBreadcrumb
+import com.kozmos.components.chip.KozmosChip
+import com.kozmos.components.chip.KozmosChipGroup
+import com.kozmos.components.chip.KozmosChipGroupSelectionMode
+import com.kozmos.components.chip.KozmosChipSize
+import com.kozmos.components.chip.KozmosChipVariant
+import androidx.compose.ui.unit.Dp
+import com.kozmos.components.floatingactionbutton.KozmosFloatingActionButton
+import com.kozmos.components.floatingactionbutton.KozmosFloatingActionButtonSize
+import com.kozmos.components.floatingactionbutton.KozmosFloatingActionButtonVariant
+import com.kozmos.components.button.KozmosButtonEmotion
+import com.kozmos.components.iconbutton.KozmosIconButton
+import com.kozmos.components.iconbutton.KozmosIconButtonSize
+import com.kozmos.components.iconbutton.KozmosIconButtonVariant
+import com.kozmos.components.link.KozmosLink
+import com.kozmos.components.link.KozmosLinkVariant
+import com.kozmos.components.metastrip.KozmosMetaStripItem
+import com.kozmos.components.segmentedcontrol.KozmosSegmentedControl
+import com.kozmos.components.segmentedcontrol.KozmosSegmentedControlItem
+import com.kozmos.components.segmentedcontrol.KozmosSegmentedControlSize
+import com.kozmos.components.splitbutton.KozmosSplitButton
+import com.kozmos.components.button.KozmosButtonSize
+import com.kozmos.components.button.KozmosButtonVariant
+import com.kozmos.components.stepper.KozmosStepper
+import com.kozmos.components.stepper.KozmosStepperVariant
 import org.junit.Test
 
 /**
@@ -311,5 +359,79 @@ class KozmosNativePropsCallFormsTest {
             topControlsLabel = "Top",
             controlsPadCamera = true
         ) { _ -> }
+    }
+
+    /** The parts before O1's options, by position and with a trailing lambda, and with them. */
+    @Composable
+    private fun WordAndNameForms() {
+        KozmosAlert(Modifier, KozmosAlertStatus.Info) { Text("Body") }
+        KozmosAlert(Modifier, KozmosAlertStatus.Info, { Text("Body") })
+        KozmosAlert(live = KozmosAlertLive.Polite) { Text("Body") }
+        KozmosAvatar("https://a.test/1.png", "PC", Modifier, KozmosAvatarSize.Sm)
+        KozmosAvatar("https://a.test/1.png", "PC", delayMs = 300, onLoadingStatusChange = { it == KozmosAvatarLoadingStatus.Error })
+        KozmosClientAppBanner("App", "Open", {}, Modifier)
+        KozmosClientAppBanner("App", "Open", {}, appIconAlt = "Airport of the year")
+        KozmosFeedbackCard(Modifier, KozmosSurfaceStyle.Solid, "Title", "Description", false, "Thanks") { _, _ -> }
+        KozmosFeedbackCard(Modifier, KozmosSurfaceStyle.Solid, "Title", "Description", false, "Thanks", { _, _ -> })
+        KozmosFeedbackCard { _, _ -> }
+        KozmosFeedbackCard(
+            variant = KozmosRatingVariant.Thumbs, count = KozmosCharacterCount(limit = 200),
+            submitLabel = "Envoyer", submittingLabel = "Envoi", commentPlaceholder = "Dites-nous tout"
+        ) { _, _ -> }
+        KozmosProgress(
+            0.5f, Modifier, KozmosProgressShape.Linear, KozmosProgressSize.Md, KozmosEmotion.Themed,
+            KozmosProgressLabelPlacement.Center, KozmosProgressPlacement.Inline, "Progress"
+        ) { Text("50%") }
+        KozmosProgress(
+            0.5f, Modifier, KozmosProgressShape.Linear, KozmosProgressSize.Md, KozmosEmotion.Themed,
+            KozmosProgressLabelPlacement.Center, KozmosProgressPlacement.Inline, "Progress", { Text("50%") }
+        )
+        KozmosProgress(
+            0.5f, Modifier, KozmosProgressShape.Linear, KozmosProgressSize.Md, KozmosEmotion.Themed,
+            KozmosProgressLabelPlacement.Center, KozmosProgressPlacement.Inline, "Progress"
+        )
+        KozmosProgress(0.5f, shape = KozmosProgressShape.Circular) { Text("50%") }
+        KozmosProgress(0.5f, getValueLabel = { "$it" })
+        KozmosPOIMediaGallery(emptyList(), "Photos", { a, b -> "$a/$b" }, Modifier, null, 0, "Previous", "Next") { }
+        KozmosPOIMediaGallery(emptyList(), "Photos", { a, b -> "$a/$b" }, Modifier, null, 0, "Previous", "Next", { })
+        KozmosPOIMediaGallery(emptyList(), "Photos", { a, b -> "$a/$b" }, controlsLabel = "Changer", unavailableLabel = "Indisponible") { }
+        KozmosTooltip("Words", Modifier, KozmosTooltipSide.Top, false, KozmosTooltipTone.Default) { Text("Map") }
+        KozmosTooltip("Words", Modifier, KozmosTooltipSide.Top, false, KozmosTooltipTone.Default, { Text("Map") })
+        KozmosTooltip("Words", onOpenChange = { }, contentDescription = "Longer words") { Text("Map") }
+    }
+
+    /** The parts before O3's options, by position and with a trailing lambda, and with them. */
+    @Composable
+    private fun SmallPartForms() {
+        KozmosBadge("New", KozmosBadgeVariant.Default, Modifier, KozmosBadgeSize.Default, "2", true)
+        KozmosBadge("New", icon = { Text("*") })
+        KozmosBottomNavigation(emptyList(), "map", {}, Modifier)
+        KozmosBottomNavigation(emptyList(), "map", {}, inset = true)
+        KozmosBreadcrumb(listOf("Home", "Gates"), {}, Modifier)
+        KozmosBreadcrumb(listOf("Home", "Gates"), {}) { Text("/") }
+        KozmosChipGroup(Modifier, Dp(8f), Dp(16f)) { Text("Chips") }
+        KozmosChipGroup(Modifier, Dp(8f), Dp(16f), { Text("Chips") })
+        KozmosChip("Vegan", null) { }
+        KozmosChip("Vegan", Modifier, KozmosChipVariant.Neutral, KozmosChipSize.Sm, true, null, true, null, null) { }
+        KozmosChipGroup(selectionMode = KozmosChipGroupSelectionMode.Single, value = "t2", onValueChange = { }) {
+            KozmosChip("Terminal 2", "t2", emotion = KozmosEmotion.Themed)
+        }
+        KozmosFloatingActionButton({}, Modifier, Icons.Default.Star, null, true, "Add", KozmosFloatingActionButtonVariant.Default, KozmosFloatingActionButtonSize.Sm)
+        KozmosFloatingActionButton({}, emotion = KozmosButtonEmotion.Success, isLoading = true, loadingLabel = "Chargement")
+        KozmosIconButton(Icons.Default.Star, {}, "Save", Modifier, KozmosIconButtonVariant.Ghost, KozmosIconButtonSize.Default, true, false, null, 3, { "$it" }, ", ", "Loading")
+        KozmosIconButton(Icons.Default.Star, {}, "Save", emotion = KozmosButtonEmotion.Danger)
+        KozmosLink("Terms", {}, Modifier, true, "open")
+        KozmosLink("Terms", {}, variant = KozmosLinkVariant.Subtle)
+        KozmosMetaStripItem("Rating", "4.5", true)
+        KozmosMetaStripItem("Rating", "4.5") { Text("*") }
+        KozmosSegmentedControl(listOf("A", "B"), 0, { })
+        KozmosSegmentedControl(listOf("A", "B"), 0, { }, Modifier, KozmosSegmentedControlSize.Sm, true, false, "Label")
+        KozmosSegmentedControl(listOf(KozmosSegmentedControlItem("a", "A"), KozmosSegmentedControlItem("b", "B", disabled = true)), "a", { })
+        KozmosSplitButton("Save", {}, emptyList(), Modifier, null, null, "More", true) { close -> close() }
+        KozmosSplitButton("Save", {}, emptyList(), Modifier, null, null, "More", true, { close -> close() })
+        KozmosSplitButton("Save", {}, emptyList()) { close -> close() }
+        KozmosSplitButton("Save", {}, emptyList(), variant = KozmosButtonVariant.Outline, size = KozmosButtonSize.Lg)
+        KozmosStepper(listOf("One", "Two"), 0, Modifier)
+        KozmosStepper(listOf("One", "Two"), 0, variant = KozmosStepperVariant.Dots, positionLabel = { step, count -> "$step/$count" })
     }
 }

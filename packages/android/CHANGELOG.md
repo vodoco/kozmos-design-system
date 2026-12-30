@@ -6,6 +6,51 @@ Kozmos is consumed from this repository's `packages/android` source as an Androi
 
 Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is tagged yet.
 
+- **Words, names and what is announced.** Every option is new, off until you pass it, and comes last or just before a part's
+  content or callback: a call that compiled before draws and says what it did, but for a photo that cannot be loaded.
+  - **`KozmosAlert`** (GAP-405): `live`, a `KozmosAlertLive`: `Polite` has TalkBack say the alert as it appears and as its
+    words change, `Assertive` interrupts what it is saying. It is then one stop, its title and description together.
+  - **`KozmosAvatar`** (GAP-406): `delayMs`, how long the initials wait for the picture, so that a fast one never flashes
+    them; nothing is drawn in its place until then. And `onLoadingStatusChange`, told `KozmosAvatarLoadingStatus.Loading`,
+    `Loaded` or `Error` as the picture goes.
+  - **`KozmosClientAppBanner`** (GAP-415): `appIconAlt`, for an icon that says something the app's name does not. TalkBack
+    then reads the icon, or the initial in its place, as an image with that name.
+  - **`KozmosFeedbackCard`** (GAP-423): `submitLabel`, `submittingLabel` and `commentPlaceholder`, its words in your language;
+    `variant`, Rating's `KozmosRatingVariant.Thumbs` for a yes or a no, 1 down and 2 up; and `count`, a
+    `KozmosCharacterCount` drawn under the comment. Past its limit the comment is in error, and Submit still works.
+  - **`KozmosProgress`** (GAP-445): `getValueLabel`, given the fraction, writes how far it has got in your words, "11 of 15",
+    which TalkBack says in place of the percentage, for the bar, the bar on top and the ring.
+  - **`KozmosPOIMediaGallery`** (GAP-441): a photo that cannot be loaded says so. **Your app will notice this one:** its tile
+    was empty and said its words alone; now it is muted, with `unavailableLabel` on it, "Image unavailable" by default,
+    and TalkBack hears "The terrace: Image unavailable". Pass it in your language. `controlsLabel` names the arrows' group.
+    A photo on its way stands on the same muted ground, as on the web; it was the page's.
+  - **`KozmosTooltip`** (GAP-466): `onOpenChange`. Given it, the tooltip watches its content and asks your app for `visible`:
+    true as a pointer rests on it, the keyboard's focus reaches it or a finger holds it, which is then no click; false as
+    they leave, 1.5 seconds after the finger lifts, and at a press or Escape. Without it nothing is watched, as before.
+    And `contentDescription`, what TalkBack reads in place of the bubble's words.
+- **Small parts take more of what React's do.** Every option is new, off until you pass it, and comes last or just before a
+  part's content: a call that compiled before draws and says what it did.
+  - **`KozmosBadge`** (GAP-407): `icon`, drawn before the words, 16 across in their colour, as far from the end as from the top
+    and bottom. TalkBack hears the words alone. In a Badge of size `Icon` it is drawn in the words' place, and they name it.
+  - **`KozmosBottomNavigation`** (GAP-408): `inset`, 8 between the bar's line and its places, which meet it otherwise.
+  - **`KozmosBreadcrumb`** (GAP-410): `separator`, drawn between two names in the chevron's place, in its colour. TalkBack
+    does not hear it. One that points is yours to turn right to left.
+  - **`KozmosChipGroup` and `KozmosChip`** (GAP-413): `selectionMode = KozmosChipGroupSelectionMode.Single`, with `value` and
+    `onValueChange`, makes the group one choice of several, and `KozmosChip(text, value)` is an option of it, which TalkBack
+    hears as a radio. A press on the chosen one keeps it, and an option has no remove.
+  - **`KozmosFloatingActionButton`** (GAP-426): `emotion`, which decides the fill over the variant, and `isLoading`, a spinner in
+    the icon's place and no press, with `loadingLabel`, what TalkBack says its state is then, "Loading" by default.
+  - **`KozmosIconButton`** (GAP-430): `emotion`, Button's own `KozmosButtonEmotion`, which decides the colour over the variant:
+    a filled one's fill, an outline's icon and edge, a ghost's and a link's icon. Glass keeps its own.
+  - **`KozmosLink`** (GAP-433): `variant = KozmosLinkVariant.Subtle`, muted and underlined, and in full ink under a pointer.
+  - **`KozmosMetaStripItem`** (GAP-438): `icon`, drawn 4 before the value in its colour. TalkBack hears the label and the value.
+  - **`KozmosSegmentedControl`** (GAP-450): a second function takes `items`, each a `KozmosSegmentedControlItem` with its
+    `value`, its `label` and `disabled`, and `value` and `onValueChange` for the chosen item's value: so its words may
+    change, and one option may be disabled alone. The one that takes a list of words is as it was.
+  - **`KozmosSplitButton`** (GAP-455): `variant` and `size`, Button's own, for both halves: an outline has one edge round the
+    pair. The size is the room beside the words, and every size is 44 tall; `Icon` is drawn as the default.
+  - **`KozmosStepper`** (GAP-457): `variant = KozmosStepperVariant.Dots`, one dot a step and no names, as a tour's progress is,
+    the current dot the long one. `positionLabel` writes what TalkBack hears it as, "Step 2 of 5" by default.
 - **Fields take more of what React's do.** Every option is new, comes after those that were there and before a part's
   content, and is off until you pass it: a call that compiled before draws and says what it did.
   - **`KozmosFieldWrapper` and `KozmosFormField`** (GAP-424): `labelAction`, a link or a button at the end of the label's
@@ -26,13 +71,17 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **`KozmosChipInput`** (GAP-414): a second function takes `inputValue` and `onInputValueChange` after `onValuesChange`,
     for an app that holds the text being typed.
   - **`KozmosCombobox`** (GAP-417): `popupLayout`, `KozmosComboboxPopupLayout.Overlay` for a list that opens over the
-    page, in a window of its own, and moves nothing. `Inline` is the default and what it was.
+    page, in a window of its own, and moves nothing. It opens as the field takes the focus, and focus that leaves, a press
+    outside, Back and Escape close it. `Inline` is the default, in the page, where it was.
   - **`KozmosMultiSelect`** (GAP-439): `maxSelected`, at which every option not chosen is disabled, and
     `maxSelectedLabel`, what TalkBack hears then, "Limit of 3 reached"; and `filterOption`, your own rule for which
     options are listed for what is typed.
   - **`KozmosRadioGroup`** (GAP-446): `label`, drawn over the options and the group's name to TalkBack, with the
     required mark; and `error` or `errorMessage`, which draws the label in the danger text and its words under the group.
   - **`KozmosSelectItem`** (GAP-451): `enabled`, false for an option that is listed and cannot be chosen.
+  - **A press on `KozmosCombobox`'s or `KozmosMultiSelect`'s field opens its list,** as on the web, TalkBack's too: on the
+    field's words, a chip's and all round them but its buttons, and in `KozmosRouteLocationField`, which has a Combobox. It
+    took typing or the chevron. A field that is disabled or read only still opens nothing.
   - **A required field's mark stays by a long label.** A label that filled its line or broke over two left the "\*" no
     room and lost it, on every field that draws a label; it follows the last word now, as on the web. And
     `KozmosFieldWrapper`'s label keeps 12 from the words at its line's end, which it could touch.

@@ -549,10 +549,10 @@
     {
       "part": "Alert",
       "prop": "live",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-405",
-      "why": "Natives never announce an alert: React's live=\"polite\" or \"assertive\" reads a notice out as it appears; SwiftUI posts no announcement and Compose sets no live region."
+      "why": "SwiftUI never announces an alert: React's live=\"polite\" or \"assertive\" reads a notice out as it appears, and SwiftUI posts no announcement."
     },
     {
       "part": "Alert",
@@ -573,18 +573,18 @@
     {
       "part": "AvatarFallback",
       "prop": "delayMs",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-406",
-      "why": "Each native's avatar draws its fallback at once while the image loads: React's waits `delayMs` first, so a fast image never flashes the initials."
+      "why": "SwiftUI's avatar draws its fallback at once while the image loads: React's waits `delayMs` first, so a fast image never flashes the initials."
     },
     {
       "part": "AvatarImage",
       "prop": "onLoadingStatusChange",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-406",
-      "why": "Each native's avatar tells its caller nothing as its image loads, loads or fails."
+      "why": "SwiftUI's avatar tells its caller nothing as its image loads, loads or fails."
     },
     {
       "part": "Backdrop",
@@ -605,10 +605,10 @@
     {
       "part": "Badge",
       "prop": "icon",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-407",
-      "why": "Natives' Badge takes words only: no icon beside them, as React's icon draws."
+      "why": "SwiftUI's Badge takes words only: no icon beside them, as React's icon draws."
     },
     {
       "part": "BottomNavigation",
@@ -617,14 +617,6 @@
       "kind": "decided",
       "decision": 82,
       "why": "Decision 82: compact density is for the web, \"Web only; SwiftUI and Compose stay touch\", and BottomNavigation is one of the parts with their own density prop it names. Both natives keep the 64 by 64 item, React's default."
-    },
-    {
-      "part": "BottomNavigation",
-      "prop": "inset",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-408",
-      "why": "Compose's bar has no inset: its items always meet its top line. SwiftUI's takes inset as React's does (GAP-245)."
     },
     {
       "part": "BottomSheet",
@@ -760,10 +752,10 @@
     {
       "part": "Breadcrumb",
       "prop": "separator",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-410",
-      "why": "Natives draw their own chevron between crumbs, SwiftUI's chevron.forward and Compose's KeyboardArrowRight: a product cannot give another, as React's separator takes."
+      "why": "SwiftUI draws its own chevron between crumbs, chevron.forward: a product cannot give another, as React's separator takes."
     },
     {
       "part": "Calendar",
@@ -856,34 +848,34 @@
     {
       "part": "Chip",
       "prop": "value",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-413",
-      "why": "Natives have no single-choice group for a chip to belong to: a chip is its own toggle, with its own selected and active and its own remove control, so it has no value to pick."
+      "why": "SwiftUI has no single-choice group for a chip to belong to: a chip is its own toggle, with its own selected and active and its own remove control, so it has no value to pick."
     },
     {
       "part": "ChipGroup",
       "prop": "onValueChange",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-413",
-      "why": "Natives' ChipGroup reports no choice: with no single-choice mode, each chip's own action is all there is."
+      "why": "SwiftUI's ChipGroup reports no choice: with no single-choice mode, each chip's own action is all there is."
     },
     {
       "part": "ChipGroup",
       "prop": "selectionMode",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-413",
-      "why": "Natives' ChipGroup only lays chips out: it has no single-choice mode, where the chips are one radio group, one stop, read as a choice of one, as React's selectionMode=\"single\" is."
+      "why": "SwiftUI's ChipGroup only lays chips out: it has no single-choice mode, where the chips are one radio group, one stop, read as a choice of one, as React's selectionMode=\"single\" is."
     },
     {
       "part": "ChipGroup",
       "prop": "value",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-413",
-      "why": "Natives' ChipGroup holds no chosen value: with no single-choice mode, the caller keeps each chip's selected itself."
+      "why": "SwiftUI's ChipGroup holds no chosen value: with no single-choice mode, the caller keeps each chip's selected itself."
     },
     {
       "part": "ChipInput",
@@ -928,10 +920,10 @@
     {
       "part": "ClientAppBanner",
       "prop": "appIconAlt",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-415",
-      "why": "Natives always hide the icon from VoiceOver and TalkBack, React's default: a product whose icon says something its name does not cannot name it."
+      "why": "SwiftUI always hides the icon from VoiceOver, React's default: a product whose icon says something its name does not cannot name it."
     },
     {
       "part": "ClientAppBanner",
@@ -2284,34 +2276,34 @@
     {
       "part": "FeedbackCard",
       "prop": "commentPlaceholder",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-423",
-      "why": "Natives write the comment's placeholder in English, \"Tell us more about your experience...\", whatever the interface's language: there is no parameter for it."
+      "why": "SwiftUI writes the comment's placeholder in English, \"Tell us more about your experience...\", whatever the interface's language: there is no parameter for it."
     },
     {
       "part": "FeedbackCard",
       "prop": "count",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-423",
-      "why": "Natives draw no character count on the comment, and take no limit for one."
+      "why": "SwiftUI draws no character count on the comment, and takes no limit for one."
     },
     {
       "part": "FeedbackCard",
       "prop": "submitLabel",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-423",
-      "why": "Natives write \"Submit Feedback\" in English, whatever the interface's language: there is no parameter for it."
+      "why": "SwiftUI writes \"Submit Feedback\" in English, whatever the interface's language: there is no parameter for it."
     },
     {
       "part": "FeedbackCard",
       "prop": "submittingLabel",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-423",
-      "why": "Natives write \"Submitting...\" in English, whatever the interface's language: there is no parameter for it."
+      "why": "SwiftUI writes \"Submitting...\" in English, whatever the interface's language: there is no parameter for it."
     },
     {
       "part": "FeedbackCard",
@@ -2332,10 +2324,10 @@
     {
       "part": "FeedbackCard",
       "prop": "variant",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-423",
-      "why": "Natives' card always asks for stars: the two-option thumbs form React's variant=\"thumbs\" draws, as the Express Maps prompt uses, has no card form, though KozmosRating takes a variant."
+      "why": "SwiftUI's card always asks for stars: the two-option thumbs form React's variant=\"thumbs\" draws, as the Express Maps prompt uses, has no card form, though KozmosRating takes a variant."
     },
     {
       "part": "FileUpload",
@@ -2372,18 +2364,18 @@
     {
       "part": "FloatingActionButton",
       "prop": "emotion",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-426",
-      "why": "Natives' FloatingActionButton takes only its variant's colours: React's emotion, which decides the colour over the variant (decision 61), has no native form."
+      "why": "SwiftUI's FloatingActionButton takes only its variant's colours: React's emotion, which decides the colour over the variant (decision 61), has no form there."
     },
     {
       "part": "FloatingActionButton",
       "prop": "isLoading",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-426",
-      "why": "Natives draw no loading state: no spinner in place of the icon and no busy state, as React's isLoading draws."
+      "why": "SwiftUI draws no loading state: no spinner in place of the icon and no busy state, as React's isLoading draws."
     },
     {
       "part": "FloatingActionButton",
@@ -2675,10 +2667,9 @@
       "part": "Icon",
       "prop": "absoluteStrokeWidth",
       "platform": ["ios", "android"],
-      "kind": "gap",
+      "kind": "decided",
       "row": "GAP-429",
-      "why": "Neither native keeps a glyph's stroke at 2 px whatever its size: SwiftUI's Pointr artwork strokes 2 × size / 24, SF Symbols are drawn by weight, and Compose's vectors scale with their box.",
-      "uncertain": "Lucide's own prop, passed through React's Icon: maybe web-only."
+      "why": "GAP-429 leaves it to the web: both natives draw Kozmos's own icons (decision 299), whose line is part of the drawing and grows with it. The prop is Lucide's own, passed through React's Icon."
     },
     {
       "part": "Icon",
@@ -2699,10 +2690,10 @@
     {
       "part": "IconButton",
       "prop": "emotion",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-430",
-      "why": "KozmosButton takes `emotion` on both natives; KozmosIconButton does not: its fill is its variant's alone, default the theme, destructive the danger and secondary the neutral."
+      "why": "KozmosButton takes `emotion` on SwiftUI; KozmosIconButton does not: its fill is its variant's alone, default the theme, destructive the danger and secondary the neutral."
     },
     {
       "part": "ImageCropper",
@@ -2908,10 +2899,10 @@
     {
       "part": "Link",
       "prop": "variant",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-433",
-      "why": "Both natives draw a link in the one link colour: React's `subtle`, muted until hovered, has no counterpart."
+      "why": "SwiftUI draws a link in the one link colour: React's `subtle`, muted until hovered, has no counterpart."
     },
     {
       "part": "List",
@@ -3912,14 +3903,6 @@
       "why": "SwiftUI's `systemImage` draws an SF Symbol by its name, and only that: a Kozmos glyph, which React's `icon` draws, cannot be given (decision 263 rules Kozmos glyphs by name, not SF Symbols)."
     },
     {
-      "part": "MetaStripItem",
-      "prop": "icon",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-438",
-      "why": "Compose's KozmosMetaStripItem takes a label and a value alone: no glyph in front of the value, as React's `icon` draws."
-    },
-    {
       "part": "MultiSelect",
       "prop": "onSearchValueChange",
       "platform": "ios",
@@ -4169,22 +4152,6 @@
       "why": "Decision 263, the owner's ruling of 19 Dec: on the natives this is the platform's own behaviour. Compose's headings are `semantics { heading() }`, with no rank. Compose's `heading()` has no rank: POIDetailPanel.kt says the web's titleLevel has no counterpart for that reason."
     },
     {
-      "part": "POIMediaGallery",
-      "prop": "controlsLabel",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-441",
-      "why": "Compose names the gallery's controls \"<label> controls\", in English, with no words of the product's."
-    },
-    {
-      "part": "POIMediaGallery",
-      "prop": "unavailableLabel",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-441",
-      "why": "Compose draws a tile that fails to load as Coil's AsyncImage leaves it: no unavailable tile, and no words for one."
-    },
-    {
       "part": "POIResultCard",
       "prop": "hostActionIcons",
       "platform": ["ios", "android"],
@@ -4269,10 +4236,9 @@
       "part": "PaginationLink",
       "prop": "size",
       "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-444",
-      "why": "Both natives draw page links at one touch size: React's sm, lg and default sizes have no counterpart.",
-      "uncertain": "A Button size passed through (Pick<ButtonProps, \"size\">); maybe decided under decision 82, natives staying touch."
+      "kind": "decided",
+      "decision": 82,
+      "why": "Decision 82: compact density is for the web, \"Web only; SwiftUI and Compose stay touch\". A page link is 44 on both natives, as every size of their Button is, so React's sm, lg and default would draw one thing."
     },
     {
       "part": "PaginationNext",
@@ -4286,10 +4252,9 @@
       "part": "PaginationNext",
       "prop": "isActive",
       "platform": ["ios", "android"],
-      "kind": "gap",
+      "kind": "decided",
       "row": "GAP-444",
-      "why": "Neither native can draw Next as the current page.",
-      "uncertain": "Web-only candidate: inherited from PaginationLink's props. Previous and Next as the current page (aria-current=\"page\") has no use, and React sets their size itself, so React may mean to omit both."
+      "why": "GAP-444 leaves it to the web: React's PaginationNext has it only because it spreads PaginationLink's props, and the next page is never the current one, so there is nothing for a native to draw."
     },
     {
       "part": "PaginationNext",
@@ -4311,10 +4276,9 @@
       "part": "PaginationPrevious",
       "prop": "isActive",
       "platform": ["ios", "android"],
-      "kind": "gap",
+      "kind": "decided",
       "row": "GAP-444",
-      "why": "Neither native can draw Previous as the current page.",
-      "uncertain": "Web-only candidate: inherited from PaginationLink's props. Previous and Next as the current page (aria-current=\"page\") has no use, and React sets their size itself, so React may mean to omit both."
+      "why": "GAP-444 leaves it to the web: React's PaginationPrevious has it only because it spreads PaginationLink's props, and the previous page is never the current one, so there is nothing for a native to draw."
     },
     {
       "part": "PaginationPrevious",
@@ -4584,10 +4548,10 @@
     {
       "part": "Progress",
       "prop": "getValueLabel",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-445",
-      "why": "Both natives say the value as a whole percentage, with no words of the product's: SwiftUI's accessibility value and Compose's range info."
+      "why": "SwiftUI says the value as a whole percentage, its accessibility value, with no words of the product's."
     },
     {
       "part": "Progress",
@@ -4923,14 +4887,6 @@
     },
     {
       "part": "SegmentedControl",
-      "prop": "items",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-450",
-      "why": "Compose takes `options: List<String>`, the labels alone: an option has no value of its own and cannot be disabled, as React's `items` entry can (`disabled`). SwiftUI's `items: [String]` has the same limit, though its name matches React's."
-    },
-    {
-      "part": "SegmentedControl",
       "prop": "loop",
       "platform": ["ios", "android"],
       "kind": "decided",
@@ -4945,14 +4901,6 @@
       "kind": "idiom",
       "binding": "selection",
       "why": "SwiftUI's `selection: Binding<Int>` is the chosen segment and its change; choosing the chosen segment again keeps it, the platform's way (decision 263): React's take-back, which un-chooses it, is not built."
-    },
-    {
-      "part": "SegmentedControl",
-      "prop": "onValueChange",
-      "platform": "android",
-      "kind": "idiom",
-      "alias": "onOptionSelected",
-      "why": "Compose's `onOptionSelected` is called with the chosen segment's index; choosing the chosen segment again keeps it, the platform's way (decision 263): React's take-back is not built."
     },
     {
       "part": "SegmentedControl",
@@ -4979,14 +4927,6 @@
       "kind": "idiom",
       "binding": "selection",
       "why": "SwiftUI's KozmosSegmentedControl holds the chosen segment as `selection: Binding<Int>`, an index into `items`; an index no item has (-1) is nothing chosen, React's `null`."
-    },
-    {
-      "part": "SegmentedControl",
-      "prop": "value",
-      "platform": "android",
-      "kind": "idiom",
-      "alias": "selectedIndex",
-      "why": "Compose's KozmosSegmentedControl takes the chosen segment as `selectedIndex`, an index into `options`; an index no option has is nothing chosen."
     },
     {
       "part": "Select",
@@ -5508,18 +5448,18 @@
     {
       "part": "SplitButton",
       "prop": "size",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-455",
-      "why": "Both natives draw the pair at the default size alone: neither takes Button's sm or lg."
+      "why": "SwiftUI draws the pair at the default size alone: it takes neither of Button's sm and lg."
     },
     {
       "part": "SplitButton",
       "prop": "variant",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-455",
-      "why": "Both natives draw the pair in the themed fill alone: neither takes Button's other variants (outline, secondary, ghost, destructive…) as React's does."
+      "why": "SwiftUI draws the pair in the themed fill alone: it takes none of Button's other variants (outline, secondary, ghost, destructive…) as React's does."
     },
     {
       "part": "Stack",
@@ -5593,18 +5533,18 @@
     {
       "part": "Stepper",
       "prop": "positionLabel",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-457",
-      "why": "With no dots, the natives have no \"Step 2 of 5\" group name to set."
+      "why": "With no dots, SwiftUI has no \"Step 2 of 5\" group name to set."
     },
     {
       "part": "Stepper",
       "prop": "variant",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-457",
-      "why": "Both natives draw the numbered stepper alone; React's `dots` (GAP-191, built for React with \"SwiftUI and Compose to come\", decision 116) is not drawn natively."
+      "why": "SwiftUI draws the numbered stepper alone; React's `dots` (GAP-191, built for React with \"SwiftUI and Compose to come\", decision 116) is not drawn there."
     },
     {
       "part": "Surface",
@@ -6329,14 +6269,6 @@
     },
     {
       "part": "Tooltip",
-      "prop": "onOpenChange",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-466",
-      "why": "Compose's KozmosTooltip opens only when its caller sets `visible`: it has no long press or hover of its own, so there is nothing to report."
-    },
-    {
-      "part": "Tooltip",
       "prop": "open",
       "platform": "ios",
       "kind": "gap",
@@ -6370,11 +6302,19 @@
     {
       "part": "TooltipContent",
       "prop": "aria-label",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-466",
-      "why": "Each native's tooltip is read as its own words: React's TooltipContent takes an `aria-label` read in their place.",
+      "why": "SwiftUI's tooltip is read as its own words: React's TooltipContent takes an `aria-label` read in their place.",
       "uncertain": "Radix reads aria-label in place of the tooltip's words, for words that read badly; a native reads the words: built, or ruled web-only."
+    },
+    {
+      "part": "TooltipContent",
+      "prop": "aria-label",
+      "platform": "android",
+      "kind": "idiom",
+      "alias": "contentDescription",
+      "why": "Compose's word for it: `contentDescription` on KozmosTooltip, read in place of the tooltip's words."
     },
     {
       "part": "TooltipContent",
