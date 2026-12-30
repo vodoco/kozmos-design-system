@@ -11,6 +11,10 @@ Route calculation and alternative-selection composition. The horizontal list
 uses snap points and a localized count cue; continuation is disabled until a
 selected route is ready and available.
 
+An option the keyboard reaches comes whole into view at the list's start; a press
+leaves the list where it is. When the page's direction changes, the list starts
+again from its first option. Only the list scrolls, not the panel or the document.
+
 Continuation requires ready status, unique non-empty route IDs and exactly one
 selected, available option. Multiple selected options never pick the first route
 silently. Invalid IDs disable selection and continuation; multiple selections still

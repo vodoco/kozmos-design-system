@@ -15,6 +15,8 @@ Set each point's `label` to its localized field name, independently of `placehol
 
 Swap, add and remove actions occupy at least 44px on web, 44pt on iOS and 48dp on Android. These are the control bounds, not an invisible overlapping hit-area extension.
 
+A field on the web is drawn 40px tall and takes a press in 44px: its label reaches 2px above and below it, in the 12px between two fields, so no two meet. The fields' wash is the root's `--kozmos-field-wash`, and `--kozmos-field-wash-focus` in focus, which a theme can set.
+
 ```tsx
 import { RoutingInputGroup } from '@kozmos-ds/react';
 
