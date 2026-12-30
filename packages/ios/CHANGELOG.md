@@ -83,6 +83,7 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   one row that scrolls, put the group in a horizontal `ScrollView` of your own, and take off a height you gave it.
 - **`KozmosToggleButton` is 44 tall at every size,** as a button is; it was 36 to 67 by size. Its words are 12, 16 or 24 inside
   its edge, its outline's edge is the pale one, and long words wrap in the middle.
+  An outline toggle that is on is the theme fill with white words, as the default one is; it was grey.
 - **`KozmosSplitButton` is one button with a line.** Its halves meet at a line 1 wide in the words' colour, where 2 of the
   page showed between them.
 - **A `KozmosLink` is underlined,** in both variants, so colour alone does not mark it. The words round it stay as they are.
@@ -334,8 +335,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   GAP-396).** `KozmosInk.default`, new, is the default ink, foreground/0: #000000 in light and #ffffff in dark, where
   the parts drew foreground/100 (#17191c and #e8e6e3). `KozmosText` and `KozmosHeading` at `.default`, every field's
   label, the glass surface's muted text and every other part whose ink React draws in `text-foreground`, or inherits
-  from the page, read it. Muted, tone, on-colour and disabled inks are unchanged, as are Pagination's links and the
-  outline `KozmosToggleButton` while on, which React draws in its themed ink and fill (GAP-528), POIDetailPanel's and
+  from the page, read it. Muted, tone, on-colour and disabled inks are unchanged, as are Pagination's links, which
+  React draws in its themed ink (GAP-528), POIDetailPanel's and
   AICompanionPanel's outline actions, which React draws in the neutral secondary ink (GAP-534), and the route form's
   next waypoint, foreground/100 as React's. `pnpm native:ink:check` fails on a part that names foreground/100
   or foreground/0 past `KozmosInk` unless `scripts/native-ink.json` says why. 24 snapshots in 5

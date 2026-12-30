@@ -201,7 +201,8 @@ extension KozmosSmallPartsTableTests {
         var all: [Drawing] = []
         let toggles: [(String, Bool, Bool, KozmosToggleButton.Variant, KozmosToggleButton.Size)] = [
             ("rest", false, false, .default, .default), ("small", false, false, .default, .sm), ("large", false, false, .default, .lg),
-            ("on", true, false, .default, .default), ("outline", false, false, .outline, .default), ("mixed", false, true, .default, .default),
+            ("on", true, false, .default, .default), ("outline", false, false, .outline, .default), ("outline-on", true, false, .outline, .default),
+            ("mixed", false, true, .default, .default),
         ]
         for (state, on, mixed, variant, size) in toggles {
             let marked = ["rest", "on"].contains(state)

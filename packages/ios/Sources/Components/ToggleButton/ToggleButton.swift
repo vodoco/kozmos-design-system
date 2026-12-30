@@ -86,20 +86,16 @@ public struct KozmosToggleButton: View {
             isOn.toggle()
             trackEvent(KozmosAnalyticsEvent(eventName: "toggle_pressed", component: "ToggleButton", properties: ["pressed": isOn]))
         }) {
-            // Decision 59: on, the default variant is a prominent fill — the
-            // theme fill, with the theme foreground on it, white in both
-            // themes (background/0 turned black on it in the dark).
+            // Decision 59: on, either variant is a prominent fill — the theme
+            // fill, with the theme foreground on it, white in both themes
+            // (background/0 turned black on it in the dark).
             drawn(
                 fill: plainFill,
-                // Off, the default ink (decision 284). On in the outline variant,
-                // foreground/100 on background/200, where React draws the theme
-                // fill under its ink in both variants (GAP-528).
+                // Off, the default ink (decision 284).
                 ink: !isEnabled ? KozmosDisabledLook.ink : isOn
-                    ? (variant == .outline ? KozmosColors.primitivesColorsForeground100
-                        : KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle)
+                    ? KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle
                     : KozmosInk.default,
-                // The outline's edge, drawn inside it: the subtle one.
-                edge: variant == .outline ? (isEnabled ? KozmosColors.semanticsBorderSubtle : KozmosDisabledLook.edge) : nil
+                edge: variant == .outline ? outlineEdge : nil
             ) { EmptyView() }
         }
         .kozmosBorderlessButtonStyle(hoverShape: RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
@@ -176,12 +172,14 @@ public struct KozmosToggleButton: View {
             if isOn { return KozmosDisabledLook.fill }
             return variant == .outline ? KozmosColors.primitivesColorsBackground0 : KozmosDisabledLook.quietFill
         }
-        switch variant {
-        case .default:
-            return isOn ? KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle : KozmosColors.primitivesColorsBackground100
-        case .outline:
-            return isOn ? KozmosColors.primitivesColorsBackground200 : KozmosColors.primitivesColorsBackground0
-        }
+        if isOn { return KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle }
+        return variant == .outline ? KozmosColors.primitivesColorsBackground0 : KozmosColors.primitivesColorsBackground100
+    }
+
+    /// The outline's edge, drawn inside it: the subtle one, and on, its fill's.
+    private var outlineEdge: Color {
+        guard isEnabled else { return KozmosDisabledLook.edge }
+        return isOn ? KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle : KozmosColors.semanticsBorderSubtle
     }
 
     /// The mixed edge's dashes and gaps, 3 and 3, as a 1px CSS dashed border
