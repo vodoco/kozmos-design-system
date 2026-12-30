@@ -86,43 +86,17 @@ public struct KozmosToggleButton: View {
             isOn.toggle()
             trackEvent(KozmosAnalyticsEvent(eventName: "toggle_pressed", component: "ToggleButton", properties: ["pressed": isOn]))
         }) {
-            HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
-                if let iconName = iconName {
-                    KozmosGivenMark(iconName, size: 16, growsWith: .subheadline)
-                }
-                Text(label)
-                    .kozmosFont(.small, weight: .medium)
-            }
-            .padding(.horizontal, size == .sm ? KozmosDimensions.primitivesLayoutSpacing150 : (size == .lg ? KozmosDimensions.primitivesLayoutSpacing400 : KozmosDimensions.primitivesLayoutSpacing200))
-            .padding(.vertical, size == .sm ? KozmosDimensions.primitivesLayoutSpacing100 : (size == .lg ? KozmosDimensions.primitivesLayoutSpacing200 : KozmosDimensions.primitivesLayoutSpacing150))
-            // Decision 59: on, the default variant is a prominent fill — the
-            // theme fill, with the theme foreground on it, white in both
-            // themes (background/0 turned black on it in the dark).
-            .background(
-                Group {
-                    if !isEnabled {
-                        disabledFill
-                    } else if isOn {
-                        variant == .outline ? KozmosColors.primitivesColorsBackground200 : KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle
-                    } else {
-                        variant == .outline ? Color.clear : KozmosColors.primitivesColorsBackground100
-                    }
-                }
-            )
-            // Off, the default ink (decision 284). On in the outline variant,
-            // foreground/100 on background/200, where React draws the theme
-            // fill under its ink in both variants (GAP-528).
-            .foregroundColor(
-                !isEnabled ? KozmosDisabledLook.ink : isOn
-                    ? (variant == .outline ? KozmosColors.primitivesColorsForeground100
-                        : KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle)
-                    : KozmosInk.default
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                    .strokeBorder(edgeColor, lineWidth: 1)
-            )
-            .cornerRadius(KozmosDimensions.semanticsRadiusControl)
+            // Decision 59: on, either variant is a prominent fill — the theme
+            // fill, with the theme foreground on it, white in both themes
+            // (background/0 turned black on it in the dark).
+            drawn(
+                fill: plainFill,
+                // Off, the default ink (decision 284).
+                ink: !isEnabled ? KozmosDisabledLook.ink : isOn
+                    ? KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle
+                    : KozmosInk.default,
+                edge: variant == .outline ? outlineEdge : nil
+            ) { EmptyView() }
         }
         .kozmosBorderlessButtonStyle(hoverShape: RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
         // On, the toggle is selected, as React's `aria-pressed` and the chip's
@@ -140,26 +114,12 @@ public struct KozmosToggleButton: View {
             isOn = true
             trackEvent(KozmosAnalyticsEvent(eventName: "toggle_pressed", component: "ToggleButton", properties: ["pressed": true]))
         }) {
-            HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
-                KozmosMixedDash(color: KozmosFieldLook.words(disabled: !isEnabled))
-                if let iconName = iconName {
-                    KozmosGivenMark(iconName, size: 16, growsWith: .subheadline)
-                }
-                Text(label)
-                    .kozmosFont(.small, weight: .medium)
-            }
-            .padding(.horizontal, size == .sm ? KozmosDimensions.primitivesLayoutSpacing150 : (size == .lg ? KozmosDimensions.primitivesLayoutSpacing400 : KozmosDimensions.primitivesLayoutSpacing200))
-            .padding(.vertical, size == .sm ? KozmosDimensions.primitivesLayoutSpacing100 : (size == .lg ? KozmosDimensions.primitivesLayoutSpacing200 : KozmosDimensions.primitivesLayoutSpacing150))
-            .background(isEnabled ? KozmosColors.primitivesColorsBackground100 : KozmosDisabledLook.fill)
-            .foregroundColor(KozmosFieldLook.words(disabled: !isEnabled))
-            .overlay(
-                RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                    .strokeBorder(
-                        isEnabled ? KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle : KozmosDisabledLook.edge,
-                        style: StrokeStyle(lineWidth: 1, dash: KozmosToggleButton.mixedEdgeDash)
-                    )
-            )
-            .cornerRadius(KozmosDimensions.semanticsRadiusControl)
+            drawn(
+                fill: isEnabled ? KozmosColors.primitivesColorsBackground100 : KozmosDisabledLook.fill,
+                ink: KozmosFieldLook.words(disabled: !isEnabled),
+                edge: isEnabled ? KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle : KozmosDisabledLook.edge,
+                dash: KozmosToggleButton.mixedEdgeDash
+            ) { KozmosMixedDash(color: KozmosFieldLook.words(disabled: !isEnabled)) }
         }
         .kozmosBorderlessButtonStyle(hoverShape: RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
         // Never selected: said as "Multiple values", its value.
@@ -167,17 +127,59 @@ public struct KozmosToggleButton: View {
         .kozmosResetFocus($toggleFocused, offered: onResetMixed != nil)
     }
 
-    /// Disabled (decision 301): grey, whatever its variant. On, the disabled
-    /// fill; off, a step lighter, or the outline's own ground. An outline
-    /// keeps its edge, gone pale.
-    private var disabledFill: Color {
-        if isOn { return KozmosDisabledLook.fill }
-        return variant == .outline ? KozmosColors.primitivesColorsBackground0 : KozmosDisabledLook.quietFill
+    /// The toggle's words and marks on its fill, as tall as a `KozmosButton`
+    /// of any size (decision 82): 44, and more where its words need it. The
+    /// words start 12, 16 or 24 in, inside its edge where it has one.
+    private func drawn<Mark: View>(
+        fill: Color, ink: Color, edge: Color?, dash: [CGFloat] = [], @ViewBuilder mark: () -> Mark
+    ) -> some View {
+        let shape = RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
+        return HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
+            mark()
+            if let iconName {
+                KozmosGivenMark(iconName, size: 16, growsWith: .subheadline)
+            }
+            Text(label)
+                .kozmosFont(.small, weight: .medium)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.horizontal, sidePadding + (edge == nil ? 0 : 1))
+        .padding(.vertical, KozmosDimensions.primitivesLayoutSpacing100)
+        .frame(minHeight: 44)
+        .foregroundColor(ink)
+        .background(fill, in: shape)
+        .overlay {
+            if let edge {
+                shape.strokeBorder(edge, style: StrokeStyle(lineWidth: 1, dash: dash))
+            }
+        }
     }
 
-    private var edgeColor: Color {
-        guard variant == .outline else { return .clear }
-        return isEnabled ? KozmosColors.primitivesColorsBackground400 : KozmosDisabledLook.edge
+    private var sidePadding: CGFloat {
+        switch size {
+        case .sm: return KozmosDimensions.primitivesLayoutSpacing150
+        case .default: return KozmosDimensions.primitivesLayoutSpacing200
+        case .lg: return KozmosDimensions.primitivesLayoutSpacing300
+        }
+    }
+
+    /// Off and on. Disabled (decision 301), it is grey, whatever its variant:
+    /// on, the disabled fill; off, a step lighter, or the outline's own
+    /// ground.
+    private var plainFill: Color {
+        guard isEnabled else {
+            if isOn { return KozmosDisabledLook.fill }
+            return variant == .outline ? KozmosColors.primitivesColorsBackground0 : KozmosDisabledLook.quietFill
+        }
+        if isOn { return KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle }
+        return variant == .outline ? KozmosColors.primitivesColorsBackground0 : KozmosColors.primitivesColorsBackground100
+    }
+
+    /// The outline's edge, drawn inside it: the subtle one, and on, its fill's.
+    private var outlineEdge: Color {
+        guard isEnabled else { return KozmosDisabledLook.edge }
+        return isOn ? KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle : KozmosColors.semanticsBorderSubtle
     }
 
     /// The mixed edge's dashes and gaps, 3 and 3, as a 1px CSS dashed border

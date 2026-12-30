@@ -59,13 +59,6 @@
     },
     {
       "platform": "ios",
-      "file": "packages/ios/Sources/Components/ToggleButton/ToggleButton.swift",
-      "use": "variant == .outline ? KozmosColors.primitivesColorsForeground100",
-      "token": "foreground100",
-      "why": "GAP-528: the outline variant while on, where React draws `bg-theme-fill text-theme-fill-foreground`, a fill and its ink; decision 284 leaves it."
-    },
-    {
-      "platform": "ios",
       "file": "packages/ios/Sources/Components/POIDetailPanel/POIDetailPanel.swift",
       "use": ": KozmosColors.primitivesColorsForeground100",
       "token": "foreground100",

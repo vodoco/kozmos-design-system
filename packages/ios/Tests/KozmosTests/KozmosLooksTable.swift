@@ -1,0 +1,564 @@
+#if os(iOS)
+import SwiftUI
+import XCTest
+@testable import Kozmos
+
+/// What holds iPhone's parts to a table the web, iPhone and Android share, in
+/// `scripts/component-looks`: `controls.json` (`KozmosControlsTableTests`) and
+/// `small-parts.json` (`KozmosSmallPartsTableTests`). It has no test of its
+/// own; a table's test names its file, its drawings and what is not drawn.
+///
+/// Each part is drawn on a magenta no Kozmos colour is near, in light and in
+/// dark, and what its row says is read from the drawing. A colour is read
+/// through the role the table names. Anything else drawn inside the part fails
+/// too, so a part faded over its colours, or one that keeps a blue, is found
+/// whatever the colour.
+class KozmosLooksTableTestCase: XCTestCase {
+    struct Edge: Decodable { let width: CGFloat; let role: String? }
+    enum Corner: Decodable, Equatable {
+        case points(CGFloat), round
+        init(from decoder: Decoder) throws {
+            let value = try decoder.singleValueContainer()
+            if let points = try? value.decode(CGFloat.self) { self = .points(points) } else { self = .round }
+        }
+    }
+    /// A text's size, line and weight: a number, or `text`, that of the text
+    /// round the part.
+    struct TypeRow: Decodable {
+        enum Measure: Decodable, Equatable {
+            case points(CGFloat), text
+            init(from decoder: Decoder) throws {
+                let value = try decoder.singleValueContainer()
+                if let points = try? value.decode(CGFloat.self) { self = .points(points) } else { self = .text }
+            }
+        }
+        let size: Measure
+        let line: Measure?
+        let weight: Int
+    }
+    struct Line: Decodable { let width: CGFloat; let role: String; let strength: Double }
+    struct Band: Decodable { let role: String; let seconds: Double }
+    /// A side: a number, or `room`, all the room the part is given.
+    enum Side: Decodable, Equatable {
+        case points(CGFloat), room
+        init(from decoder: Decoder) throws {
+            let value = try decoder.singleValueContainer()
+            if let points = try? value.decode(CGFloat.self) { self = .points(points) } else { self = .room }
+        }
+        var points: CGFloat? { if case .points(let points) = self { return points } else { return nil } }
+    }
+    struct Row: Decodable {
+        let width: Side?
+        let height: Side?
+        let corner: Corner?
+        let edge: Edge?
+        let fill: String?
+        let words: String?
+        let mark: String?
+        let apart: CGFloat?
+        let side: CGFloat?
+        let end: CGFloat?
+        let gap: CGFloat?
+        let rows: CGFloat?
+        let markSize: CGFloat?
+        let type: TypeRow?
+        let underline: Bool?
+        let shadow: String?
+        let line: Line?
+        let band: Band?
+        /// What the row says something about.
+        var fields: [String] {
+            [("width", width != nil), ("height", height != nil), ("corner", corner != nil), ("edge", edge != nil), ("fill", fill != nil),
+             ("words", words != nil), ("mark", mark != nil), ("apart", apart != nil), ("side", side != nil), ("end", end != nil), ("gap", gap != nil),
+             ("rows", rows != nil),
+             ("markSize", markSize != nil), ("type", type != nil), ("underline", underline != nil), ("shadow", shadow != nil),
+             ("line", line != nil), ("band", band != nil)].filter(\.1).map(\.0)
+        }
+        /// The roles it names.
+        var roles: [String] { [fill, words, mark, edge?.role, line?.role, band?.role].compactMap { $0 } }
+    }
+    private struct Table: Decodable { let parts: [String: [String: Row]] }
+
+    /// Where a part's words or its mark are: in its shape, beside it or under
+    /// it.
+    enum Place { case whole, leading(CGFloat), trailing(CGFloat), after, below }
+
+    /// One drawing of a part in one state, 16 in from the page's corner.
+    struct Drawing {
+        let part: String
+        let state: String
+        var width: CGFloat = 240
+        var height: CGFloat = 80
+        /// Where the shape is looked for, from the part's own corner; the
+        /// whole drawing when nil.
+        var within: CGRect?
+        /// What the part is laid on, where its own ground is its host's.
+        var on: String?
+        /// What fills the part, where its row does not say: its shape is
+        /// looked for by it, and its mark or its line is on it.
+        var filled: String?
+        /// The shape's fill is read here, from its leading edge when negative
+        /// of its trailing one: past the edge by default.
+        var fillAt: CGFloat = 1.5
+        var words = Place.whole
+        var mark = Place.whole
+        /// What else the part draws in the same place, by role.
+        var also: [String] = []
+        /// The part is as wide as the table's height: a pin's pointer adds to
+        /// its height.
+        var across = false
+        /// The corner is read at the part's end: a part that meets another at
+        /// its start is square there.
+        var cornerAtEnd = false
+        /// How far under the part its shadow is looked for: nearer where
+        /// something else stands there.
+        var under: [CGFloat] = [2, 6, 10, 14]
+        /// What is left unread in the part: a colour of the reader's own.
+        var skip: CGRect?
+        /// The words as the part draws them, where its row says where they
+        /// start or what they are set in.
+        var said: String?
+        /// The part's mark drawn alone, in a box of the table's `markSize`, 16
+        /// where it says none: where a glyph starts in its box is its own.
+        var glyph: AnyView?
+        /// The text round the part, for a row whose type is that text's.
+        var round: KozmosTextStep = .body
+        let view: @MainActor () -> AnyView
+        var name: String { "\(part) / \(state)" }
+    }
+
+    /// The table's roles, by the names it writes them in.
+    static let roles: [String: Color] = [
+        "primitives-colors-background-0": KozmosColors.primitivesColorsBackground0,
+        "primitives-colors-background-50": KozmosColors.primitivesColorsBackground50,
+        "primitives-colors-background-100": KozmosColors.primitivesColorsBackground100,
+        "primitives-colors-background-200": KozmosColors.primitivesColorsBackground200,
+        "primitives-colors-foreground-0": KozmosColors.primitivesColorsForeground0,
+        "primitives-colors-foreground-400": KozmosColors.primitivesColorsForeground400,
+        "primitives-colors-foreground-500": KozmosColors.primitivesColorsForeground500,
+        "primitives-colors-foreground-1000": KozmosColors.primitivesColorsForeground1000,
+        "primitives-colors-theme-0": KozmosColors.primitivesColorsTheme0,
+        "primitives-colors-theme-200": KozmosColors.primitivesColorsTheme200,
+        "primitives-colors-theme-500": KozmosColors.primitivesColorsTheme500,
+        "primitives-colors-theme-600": KozmosColors.primitivesColorsTheme600,
+        "primitives-colors-theme-700": KozmosColors.primitivesColorsTheme700,
+        "components-primary-buttons-themed-button-foreground-content-idle": KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle,
+        "components-primary-buttons-neutral-button-background-idle": KozmosColors.componentsPrimaryButtonsNeutralButtonBackgroundIdle,
+        "components-primary-buttons-neutral-button-foreground-content-idle": KozmosColors.componentsPrimaryButtonsNeutralButtonForegroundContentIdle,
+        "semantics-surface-300": KozmosColors.semanticsSurface300,
+        "primitives-colors-emotional-danger-600": KozmosColors.primitivesColorsEmotionalDanger600,
+        "semantics-border-input": KozmosColors.semanticsBorderInput,
+        "semantics-border-subtle": KozmosColors.semanticsBorderSubtle,
+        "semantics-disabled-fill": KozmosColors.semanticsDisabledFill,
+        "semantics-disabled-foreground": KozmosColors.semanticsDisabledForeground,
+        "semantics-emotion-danger-text": KozmosColors.semanticsEmotionDangerText,
+        "semantics-data-yellow": KozmosColors.semanticsDataYellow,
+    ]
+
+    /// The table's shadows, by the names it writes them in.
+    static let shadows: [String: KozmosShadowToken] = ["semantics-elevation-overlay": KozmosShadows.semanticsElevationOverlay]
+
+    /// The table's file.
+    class var file: String { fatalError("a table's test names its file") }
+    /// What iPhone does not follow, or what a drawing cannot show, with why: a
+    /// row, or one thing the row says.
+    class var notDrawn: [String: String] { [:] }
+
+    static func table() throws -> [String: [String: Row]] {
+        var folder = URL(fileURLWithPath: #filePath)
+        while folder.path != "/" {
+            folder.deleteLastPathComponent()
+            let table = folder.appendingPathComponent("scripts/component-looks/\(file)")
+            if let data = try? Data(contentsOf: table) { return try JSONDecoder().decode(Table.self, from: data).parts }
+        }
+        throw XCTSkip("the table is in a checkout of the repository only")
+    }
+
+    /// No row is left out unsaid, and no name stays on a list it has outgrown.
+    @MainActor func accountForEveryRow(_ drawings: [Drawing], atLeast least: Int) throws {
+        let table = try Self.table()
+        let rows = Set(table.flatMap { part, states in states.keys.map { "\(part) / \($0)" } })
+        let drawn = Set(drawings.map(\.name))
+        let named = Set(Self.notDrawn.keys)
+        XCTAssertGreaterThanOrEqual(rows.count, least, "the table")
+        XCTAssertEqual(rows.subtracting(drawn).subtracting(named).sorted(), [], "rows nothing is drawn for, and no reason given")
+        XCTAssertEqual(drawn.subtracting(rows).sorted(), [], "drawn here and not in the table")
+        XCTAssertEqual(drawn.intersection(named).sorted(), [], "named as not drawn, and drawn")
+        let fields = Set(table.flatMap { part, states in
+            states.flatMap { state, row in row.fields.map { "\(part) / \(state) / \($0)" } }
+        })
+        XCTAssertEqual(named.subtracting(rows).subtracting(fields).sorted(), [], "named, and not in the table")
+        let used = Set(table.values.flatMap { $0.values.flatMap(\.roles) })
+        XCTAssertEqual(used.subtracting(Self.roles.keys).sorted(), [], "roles this test cannot read")
+        let cast = Set(table.values.flatMap { $0.values.compactMap(\.shadow) })
+        XCTAssertEqual(cast.subtracting(["none"]).subtracting(Self.shadows.keys).sorted(), [], "shadows this test cannot read")
+    }
+
+    private typealias Pixel = (r: UInt8, g: UInt8, b: UInt8, a: UInt8)
+    private static let page = Color(.sRGB, red: 1, green: 0, blue: 1, opacity: 1)
+    private static let inset: CGFloat = 16
+
+    @MainActor func check(_ drawings: [Drawing]) async throws {
+        let table = try Self.table()
+        for drawing in drawings {
+            guard let row = table[drawing.part]?[drawing.state] else { XCTFail("\(drawing.name) is not in the table"); continue }
+            for scheme in [ColorScheme.light, .dark] {
+                let size = CGSize(width: drawing.width + 2 * Self.inset, height: drawing.height)
+                let ground = drawing.on.flatMap { Self.roles[$0] } ?? Self.page
+                let view = drawing.view()
+                    .frame(width: drawing.width, alignment: .topLeading)
+                    .padding(Self.inset)
+                    .frame(width: size.width, height: size.height, alignment: .topLeading)
+                    .background(ground)
+                    .ignoresSafeArea()
+                    .environment(\.colorScheme, scheme)
+                let rendered = try await RenderedPixels.render(view, size: size)
+                let pixels = try DrawnPixels(XCTUnwrap(rendered.image.cgImage), scale: rendered.scale)
+                var problems = try read(row, of: drawing, in: pixels, scheme: scheme)
+                problems += try more(row, of: drawing, in: pixels, scheme: scheme)
+                if let apart = row.apart { problems += try stars(apart, height: row.height?.points, of: drawing, in: rendered, scheme: scheme) }
+                guard !problems.isEmpty else { continue }
+                XCTFail("\(drawing.name), \(scheme): " + problems.joined(separator: "; "))
+                let shown = XCTAttachment(image: rendered.image)
+                shown.name = "\(drawing.name), \(scheme)"
+                shown.lifetime = .keepAlways
+                add(shown)
+            }
+        }
+    }
+
+    /// The part's shape: where its edge is drawn, or its fill, or anything at
+    /// all; nil where its row says none of them.
+    @MainActor private func shape(_ row: Row, of drawing: Drawing, in pixels: DrawnPixels, scheme: ColorScheme) throws -> CGRect? {
+        func isColour(_ role: String) throws -> (UInt8, UInt8, UInt8, UInt8) -> Bool {
+            try DrawnPixels.matches(DrawnPixels.resolved(XCTUnwrap(Self.roles[role], "\(role) has no colour here"), in: scheme), tolerance: 4)
+        }
+        let search = drawing.within.map { $0.offsetBy(dx: Self.inset, dy: Self.inset) } ?? CGRect(origin: .zero, size: pixels.size)
+        if let edge = row.edge, edge.width > 0 {
+            if let role = edge.role { return pixels.boundingBox(in: search, where: try isColour(role)) }
+            let page = try DrawnPixels.resolved(drawing.on.flatMap { Self.roles[$0] } ?? Self.page, in: scheme)
+            return pixels.boundingBox(in: search) { !DrawnPixels.matches(page, tolerance: 40)($0, $1, $2, $3) }
+        }
+        guard let fill = row.fill ?? drawing.filled, fill != drawing.on else { return nil }
+        return pixels.boundingBox(in: search, where: try isColour(fill))
+    }
+
+    /// What the drawing says that the row does not.
+    @MainActor private func read(_ row: Row, of drawing: Drawing, in pixels: DrawnPixels, scheme: ColorScheme) throws -> [String] {
+        func colour(_ role: String) throws -> Pixel {
+            try DrawnPixels.resolved(XCTUnwrap(Self.roles[role], "\(role) has no colour here"), in: scheme)
+        }
+        func held(_ field: String) -> Bool { Self.notDrawn["\(drawing.name) / \(field)"] == nil }
+        func hex(_ p: Pixel) -> String { String(format: "#%02x%02x%02x", Int(p.r), Int(p.g), Int(p.b)) }
+        func isColour(_ p: Pixel) -> (UInt8, UInt8, UInt8, UInt8) -> Bool { DrawnPixels.matches(p, tolerance: 4) }
+
+        var problems: [String] = []
+        let frame = CGRect(origin: .zero, size: pixels.size)
+        let search = drawing.within.map { $0.offsetBy(dx: Self.inset, dy: Self.inset) } ?? frame
+        let page = try DrawnPixels.resolved(drawing.on.flatMap { Self.roles[$0] } ?? Self.page, in: scheme)
+        let step = 1 / pixels.scale
+
+        let shape = try shape(row, of: drawing, in: pixels, scheme: scheme)
+        if shape == nil {
+            if let edge = row.edge, edge.width > 0, let role = edge.role { return ["no edge of \(role) \(hex(try colour(role)))"] }
+            if let fill = row.fill ?? drawing.filled, fill != drawing.on { return ["no fill of \(fill) \(hex(try colour(fill)))"] }
+        }
+        let line = row.edge?.width ?? 0
+        // The stars' targets are read by how far apart they stand.
+        if shape == nil, row.apart == nil {
+            for (field, said) in [("width", row.width != nil), ("height", row.height != nil), ("corner", row.corner != nil)] where said && held(field) {
+                problems.append("nothing drawn to read its \(field) from")
+            }
+        }
+
+        if let shape {
+            let tall = drawing.across ? shape.width : shape.height
+            // A circle's outermost pixel is a soft one, at either end.
+            let near = row.corner == .round ? 2 * step + 0.05 : 0.5
+            if let height = row.height, held("height") {
+                let want = height.points ?? drawing.height - 2 * Self.inset
+                if abs(tall - want) > near { problems.append("\(drawing.across ? "wide" : "tall") \(tall), not \(want)") }
+            }
+            if let width = row.width, held("width") {
+                let want = width.points ?? drawing.width
+                if abs(shape.width - want) > near { problems.append("wide \(shape.width), not \(want)") }
+            }
+            if let corner = row.corner, held("corner") {
+                // How far in along the diagonal the curve starts: 0.293 of a
+                // corner. One the shape is too small for is half the shape.
+                let want: CGFloat
+                switch corner {
+                case .points(let points): want = min(points, (row.height?.points ?? .infinity) / 2)
+                case .round: want = min(shape.width, shape.height) / 2
+                }
+                var gone: CGFloat = 0
+                func across(_ gone: CGFloat) -> CGFloat { drawing.cornerAtEnd ? shape.maxX - gone : shape.minX + gone }
+                let outside = pixels.pixel(at: CGPoint(x: across(-1), y: shape.minY - 1))
+                // Half way from what is outside to the edge or the fill, past
+                // a line of what the part lies in.
+                let own = try [row.edge?.role, row.fill ?? drawing.filled ?? drawing.on].compactMap { $0 }.map(colour)
+                let isOwn = own.compactMap { colour -> ((UInt8, UInt8, UInt8, UInt8) -> Bool)? in
+                    let far = max(abs(Int(outside.r) - Int(colour.r)), abs(Int(outside.g) - Int(colour.g)), abs(Int(outside.b) - Int(colour.b)))
+                    // A fill of what is outside it shows only its edge.
+                    return far < 3 ? nil : DrawnPixels.matches(colour, tolerance: min(60, far / 2))
+                }
+                while gone < 20 {
+                    let at = pixels.pixel(at: CGPoint(x: across(gone + step / 2), y: shape.minY + gone + step / 2))
+                    if isOwn.contains(where: { $0(at.r, at.g, at.b, 255) }) { break }
+                    gone += step
+                }
+                if abs(gone / 0.293 - want) > 2 { problems.append("a corner of \((gone / 0.293 * 10).rounded() / 10), not \(want)") }
+            }
+            if let edge = row.edge, edge.width > 0, let role = edge.role, held("edge") {
+                // An edge of the fill's own colour shows no width.
+                let ink = try colour(role)
+                let same = try row.fill.map { try isColour(ink)(colour($0).r, colour($0).g, colour($0).b, 255) } ?? false
+                if !same {
+                    var widest: CGFloat = 0
+                    // Over as much of the side as is straight, up to a dash
+                    // and its gap: a curve's line is wider across.
+                    let bend: CGFloat
+                    switch row.corner {
+                    case .points(let points)?: bend = points
+                    default: bend = shape.height / 2
+                    }
+                    let reach = min(6, max(0.5, shape.height / 2 - bend))
+                    for row in stride(from: shape.midY - reach, through: shape.midY + reach, by: 0.5) {
+                        var x = shape.minX + step / 2
+                        while x < shape.maxX, isColour(ink)(pixels.pixel(at: CGPoint(x: x, y: row)).r, pixels.pixel(at: CGPoint(x: x, y: row)).g,
+                                                            pixels.pixel(at: CGPoint(x: x, y: row)).b, 255) { x += step }
+                        widest = max(widest, x - step / 2 - shape.minX)
+                    }
+                    if abs(widest - edge.width) > 0.4 { problems.append("an edge of \((widest * 10).rounded() / 10), not \(edge.width)") }
+                }
+            }
+            if let fill = row.fill, held("fill") {
+                let x = drawing.fillAt < 0 ? shape.maxX + drawing.fillAt : shape.minX + line + drawing.fillAt
+                let drawn = pixels.pixel(at: CGPoint(x: x, y: shape.midY)), want = try colour(fill)
+                if !DrawnPixels.matches(want, tolerance: 3)(drawn.r, drawn.g, drawn.b, drawn.a) {
+                    problems.append("a fill of \(hex(drawn)), not \(hex(want)) \(fill)")
+                }
+            }
+        }
+
+        // Inside the edge and the corners' curves, or where it was looked for.
+        let curve: CGFloat
+        switch row.corner {
+        case .points(let points)?: curve = points * 0.3
+        case .round?: curve = shape.map { min($0.width, $0.height) * 0.15 } ?? 0
+        // A row that names no corner still has one: the part's own.
+        case nil: curve = shape == nil ? 0 : 5
+        }
+        let inside = shape.map { $0.insetBy(dx: line + 1 + curve, dy: line + 1 + curve) } ?? search
+        func area(_ place: Place) -> CGRect {
+            switch place {
+            case .whole: return inside
+            case .leading(let across): return CGRect(x: inside.minX, y: inside.minY, width: across, height: inside.height)
+            case .trailing(let across): return CGRect(x: inside.maxX - across, y: inside.minY, width: across, height: inside.height)
+            case .after:
+                let start = (shape?.maxX ?? search.maxX) + 3
+                return CGRect(x: start, y: 0, width: frame.maxX - start, height: frame.maxY)
+            case .below:
+                let start = (shape?.maxY ?? search.maxY) + 2
+                return CGRect(x: 0, y: start, width: frame.maxX, height: frame.maxY - start)
+            }
+        }
+        var inks = try [row.words, row.mark, row.edge?.role].compactMap { $0 }.map(colour)
+        inks += try drawing.also.map(colour)
+        for (field, role, place) in [("words", row.words, drawing.words), ("mark", row.mark, drawing.mark)] {
+            guard let role, held(field) else { continue }
+            let want = try colour(role)
+            if pixels.count(in: area(place), where: isColour(want)) < 12 { problems.append("no \(field) in \(hex(want)) \(role)") }
+        }
+        if held("words"), held("mark"), row.line == nil {
+            let ground = shape == nil ? page : try (row.fill ?? drawing.filled).map(colour) ?? page
+            for (region, ground) in [(inside, ground)] + (isOutside(drawing.words) ? [(area(drawing.words), page)] : []) {
+                // A part too thin to have an inside has nothing else in it.
+                if region.isNull || region.isEmpty { continue }
+                // Between a ground and an ink, on any ground the part has.
+                var strays = pixels.strays(in: region, ground: ground, inks: inks + [ground])
+                for other in try drawing.also.map(colour) where !strays.isEmpty {
+                    let still = Set(pixels.strays(in: region, ground: other, inks: inks + [other]).map { [$0.point.x, $0.point.y] })
+                    strays = strays.filter { still.contains([$0.point.x, $0.point.y]) }
+                }
+                if let skip = drawing.skip?.offsetBy(dx: Self.inset, dy: Self.inset) {
+                    strays = strays.filter { !skip.contains($0.point) }
+                }
+                if strays.count > 8, let first = strays.max(by: { spread($0.colour, ground) < spread($1.colour, ground) }) {
+                    problems.append("\(strays.count) pixels of no colour of its row, such as \(hex(first.colour)) at \(first.point)")
+                }
+            }
+        }
+        return problems
+    }
+
+    /// What the drawing says that the row does not, of the keys the small
+    /// parts' table adds: where its first thing starts, the mark's side, the
+    /// gap after it, what its words are set in, the line under them and the
+    /// shadow under the part.
+    @MainActor private func more(_ row: Row, of drawing: Drawing, in pixels: DrawnPixels, scheme: ColorScheme) throws -> [String] {
+        func colour(_ role: String) throws -> Pixel {
+            try DrawnPixels.resolved(XCTUnwrap(Self.roles[role], "\(role) has no colour here"), in: scheme)
+        }
+        func held(_ field: String) -> Bool { Self.notDrawn["\(drawing.name) / \(field)"] == nil }
+        func off(_ got: CGFloat, _ want: CGFloat, _ by: CGFloat = 0.6) -> Bool { abs(got - want) > by }
+        func tenth(_ value: CGFloat) -> CGFloat { (value * 10).rounded() / 10 }
+        var problems: [String] = []
+        let edge = row.edge?.width ?? 0
+
+        // The words, read from the drawing as text: their size and weight,
+        // where they start and where they stand.
+        var text: DrawnText?
+        if row.type != nil || row.gap != nil || row.end != nil || row.underline != nil || (row.side != nil && row.mark == nil) {
+            guard let said = drawing.said else { return ["no words given to look for"] }
+            text = DrawnTexts.read(drawing.view().environment(\.colorScheme, scheme), width: drawing.width, height: drawing.height)
+                .first { $0.words == said }
+            guard text != nil else { return ["\"\(said)\" is not drawn"] }
+        }
+        if let text, let type = row.type, held("type") {
+            let size: CGFloat
+            if case .points(let points) = type.size { size = points } else { size = drawing.round.size }
+            if off(text.size, size, 0.05) || text.weight != type.weight { problems.append("words in \(text), not \(size)/\(type.weight)") }
+        }
+
+        // The mark's box: its glyph is looked for from the part's start, and
+        // its box is as far round it as when it is drawn alone.
+        var mark: CGRect?
+        if let role = row.mark, row.side != nil || row.gap != nil || row.markSize != nil {
+            guard let glyph = drawing.glyph else { return ["no glyph given for the mark"] }
+            let side = row.markSize ?? 16
+            let ink = try colour(role), ground = try colour(XCTUnwrap(row.fill ?? drawing.filled ?? drawing.on, "a mark on nothing"))
+            let far = max(abs(Int(ink.r) - Int(ground.r)), abs(Int(ink.g) - Int(ground.g)), abs(Int(ink.b) - Int(ground.b)))
+            let isInk = DrawnPixels.matches(ink, tolerance: far / 2)
+            let alone = try DrawnPixels.draw(glyph.foregroundColor(Self.roles[role]).environment(\.kozmosIconHostInk, Self.roles[role])
+                .frame(width: side, height: side).background(Self.roles[row.fill ?? drawing.filled ?? drawing.on ?? ""])
+                .environment(\.colorScheme, scheme), scale: pixels.scale)
+            let area = (drawing.within ?? CGRect(x: 0, y: 0, width: drawing.width, height: drawing.height)).offsetBy(dx: Self.inset, dy: Self.inset)
+            let start = CGRect(x: area.minX + edge + 2, y: area.minY + 4 + edge, width: row.side.map { $0 + side + 2 } ?? area.width, height: (row.height?.points ?? 40) - 8)
+            if let own = alone.boundingBox(where: isInk), let drawn = pixels.boundingBox(in: start, where: isInk) {
+                let scale = drawn.width / own.width
+                mark = CGRect(x: drawn.minX - own.minX * scale - Self.inset, y: drawn.minY - own.minY * scale - Self.inset, width: side * scale, height: side * scale)
+            } else {
+                problems.append("no mark to read")
+            }
+        }
+        if let want = row.markSize, held("markSize"), let mark, off(mark.width, want) { problems.append("a mark of \(tenth(mark.width)), not \(want)") }
+        if let want = row.side, held("side"), let first = row.mark == nil ? text?.x : mark?.minX, off(first - edge, want) {
+            problems.append("its first thing \(tenth(first - edge)) in, not \(want)")
+        }
+        if let want = row.end, held("end"), let text, let shape = try shape(row, of: drawing, in: pixels, scheme: scheme) {
+            let end = shape.maxX - Self.inset - edge - text.x - wide(text)
+            if off(end, want) { problems.append("words \(tenth(end)) from its end, not \(want)") }
+        }
+        if let want = row.gap, held("gap"), let text, let mark, off(text.x - mark.maxX, want) {
+            problems.append("words \(tenth(text.x - mark.maxX)) after the mark, not \(want)")
+        }
+
+        if let want = row.underline, held("underline"), let text, let base = text.baselines.last, let role = row.words {
+            // The widest run of the words' colour under their baseline: words
+            // with no letter that goes under it.
+            let ink = try colour(role)
+            let isInk = DrawnPixels.matches(ink, tolerance: 60)
+            let wide = wide(text)
+            var line = CGRect.null
+            for y in stride(from: base + 1, through: base + 5, by: 1 / pixels.scale) {
+                let row = CGRect(x: 0, y: y + Self.inset, width: pixels.size.width, height: 1 / pixels.scale)
+                if let run = pixels.boundingBox(in: row, where: isInk), run.width > line.width || line.isNull { line = run }
+            }
+            let drawn = !line.isNull && line.width > wide / 2
+            if drawn != want { problems.append(want ? "no line under the words" : "a line under the words") }
+            if drawn, want, off(line.minX - Self.inset, text.x, 1) || off(line.width, wide, 1.5) {
+                problems.append("a line from \(tenth(line.minX - Self.inset)), \(tenth(line.width)) long, under words from \(tenth(text.x)), \(tenth(wide)) long")
+            }
+        }
+
+        if let line = row.line, held("line") {
+            // From the part's start to its end over and under its words, the
+            // fill, one line and the fill again: no page between, no other.
+            let fill = try colour(XCTUnwrap(drawing.filled, "the fill the line is on is given")), words = try colour(line.role)
+            func mixed(_ under: UInt8, _ over: UInt8) -> Double { Double(under) + (Double(over) - Double(under)) * line.strength }
+            let want = [mixed(fill.r, words.r), mixed(fill.g, words.g), mixed(fill.b, words.b)]
+            let whole = try XCTUnwrap(pixels.boundingBox(where: DrawnPixels.matches(fill, tolerance: 4)), "no fill")
+            for y in [whole.minY + 0.5, whole.minY + 6, whole.maxY - 0.5] {
+                // Clear of the ends' corners.
+                let row = stride(from: whole.minX + 20, to: whole.maxX - 20, by: 1 / pixels.scale).map { ($0, pixels.pixel(at: CGPoint(x: $0, y: y))) }
+                let other = row.filter { !DrawnPixels.matches(fill, tolerance: 4)($0.1.r, $0.1.g, $0.1.b, 255) }
+                guard let first = other.first, let last = other.last else { problems.append("no line \(y - whole.minY) down"); continue }
+                let wide = last.0 - first.0 + 1 / pixels.scale
+                if off(wide, line.width, 0.1) { problems.append("a line of \(tenth(wide)), \(y - whole.minY) down, not \(line.width)") }
+                let drawn = other[other.count / 2].1
+                if zip([drawn.r, drawn.g, drawn.b], want).contains(where: { abs(Double($0) - $1) > 5 }) {
+                    problems.append("a line of \(drawn), not \(want), \(line.role) at \(line.strength)")
+                }
+            }
+        }
+
+        if let name = row.shadow, held("shadow") {
+            // Down from the part's bottom edge, at its middle, on the page.
+            let area = (drawing.within ?? CGRect(x: 0, y: 0, width: drawing.width, height: drawing.height)).offsetBy(dx: Self.inset, dy: Self.inset)
+            let shape = try pixels.boundingBox(in: area, where: DrawnPixels.matches(colour(XCTUnwrap(row.fill ?? row.edge?.role)), tolerance: 4)) ?? .zero
+            func under(_ pixels: DrawnPixels, _ shape: CGRect) -> [Pixel] {
+                drawing.under.map { pixels.pixel(at: CGPoint(x: shape.midX, y: shape.maxY + $0)) }
+            }
+            let drawn = under(pixels, shape)
+            var want = drawn.map { _ in pixels.pixel(at: CGPoint(x: pixels.size.width - 1, y: 1)) }
+            if name != "none" {
+                let token = try XCTUnwrap(Self.shadows[name], "\(name) is no shadow here")
+                let alone = try DrawnPixels.draw(Circle().fill(Self.roles[row.fill!]!).frame(width: shape.width, height: shape.height)
+                    .kozmosElevation(token).padding(30).background(Self.page).environment(\.colorScheme, scheme), scale: pixels.scale)
+                want = under(alone, CGRect(x: 30, y: 30, width: shape.width, height: shape.height))
+            }
+            if zip(drawn, want).contains(where: { spread($0, $1) > 12 }) { problems.append("under it \(drawn), where \(name) is \(want)") }
+        }
+        return problems
+    }
+
+    /// How wide a text is, in the font it is drawn in.
+    private func wide(_ text: DrawnText) -> CGFloat {
+        let weights: [Int: UIFont.Weight] = [400: .regular, 500: .medium, 600: .semibold, 700: .bold]
+        let font = UIFont.systemFont(ofSize: text.size, weight: weights[text.weight] ?? .regular)
+        return (text.words as NSString).size(withAttributes: [.font: font]).width
+    }
+
+    private func isOutside(_ place: Place) -> Bool {
+        switch place {
+        case .after, .below: return true
+        case .whole, .leading, .trailing: return false
+        }
+    }
+    private func spread(_ a: Pixel, _ b: Pixel) -> Int {
+        abs(Int(a.r) - Int(b.r)) + abs(Int(a.g) - Int(b.g)) + abs(Int(a.b) - Int(b.b))
+    }
+
+    /// How far a star is from the next, and what one to choose takes a tap on.
+    @MainActor private func stars(
+        _ apart: CGFloat, height: CGFloat?, of drawing: Drawing, in pixels: RenderedPixels, scheme: ColorScheme
+    ) throws -> [String] {
+        let yellow = try DrawnPixels.resolved(KozmosColors.semanticsDataYellow, in: scheme)
+        let found = pixels.shapes(in: CGRect(x: 0, y: 0, width: drawing.width + 32, height: drawing.height)) { r, g, b in
+            abs(Int(r) - Int(yellow.r)) < 40 && abs(Int(g) - Int(yellow.g)) < 40 && abs(Int(b) - Int(yellow.b)) < 40
+        }.filter { $0.width > 12 }.map(\.midX).sorted()
+        var problems: [String] = []
+        if found.count != 5 { problems.append("\(found.count) stars, not 5") }
+        for (star, next) in zip(found, found.dropFirst()) where abs(next - star - apart) > 0.5 {
+            problems.append("a star \(next - star) from the next, not \(apart)")
+        }
+        if let height {
+            let tall = UIHostingController(rootView: drawing.view()).sizeThatFits(in: CGSize(width: 390, height: 200)).height
+            if abs(tall - height) > 0.5 { problems.append("a row of \(tall), not \(height)") }
+        }
+        return problems
+    }
+
+    static func draw<V: View>(
+        _ part: String, _ state: String, width: CGFloat = 240, height: CGFloat = 80, within: CGRect? = nil, on: String? = nil, filled: String? = nil,
+        fillAt: CGFloat = 1.5, words: Place = .whole, mark: Place = .whole, also: [String] = [], across: Bool = false, skip: CGRect? = nil,
+        cornerAtEnd: Bool = false, under: [CGFloat] = [2, 6, 10, 14], said: String? = nil, glyph: AnyView? = nil,
+        round: KozmosTextStep = .body, @ViewBuilder _ view: @escaping @MainActor () -> V
+    ) -> Drawing {
+        Drawing(part: part, state: state, width: width, height: height, within: within, on: on, filled: filled, fillAt: fillAt,
+                words: words, mark: mark, also: also, across: across, cornerAtEnd: cornerAtEnd, under: under, skip: skip,
+                said: said, glyph: glyph, round: round, view: { AnyView(view()) })
+    }
+}
+#endif
