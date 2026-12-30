@@ -7,6 +7,7 @@ import { Chip, ChipGroup } from "../src/components/Chip";
 import { Counter } from "../src/components/Counter";
 import { FloatingActionButton } from "../src/components/FloatingActionButton";
 import { Link } from "../src/components/Link";
+import { MapAttribution } from "../src/components/MapAttribution";
 import { Progress } from "../src/components/Progress";
 import { SegmentedControl } from "../src/components/SegmentedControl";
 import { Separator } from "../src/components/Separator";
@@ -107,8 +108,8 @@ const DRAW: Record<string, (state: string) => React.ReactNode> = {
   ToggleButton: (state) => (
     <ToggleButton
       size={sizeOf(state)}
-      variant={state === "outline" ? "outline" : "default"}
-      pressed={state === "on"}
+      variant={state.startsWith("outline") ? "outline" : "default"}
+      pressed={state === "on" || state === "outline-on"}
       mixed={state === "mixed"}
     >
       {(state === "rest" || state === "on") && icon}
@@ -310,6 +311,35 @@ export function FilledParts({ theme }: { theme: Theme }) {
 }
 
 /** Links at two sizes, and one that opens a new tab, in words round them. */
+/** Links under the pointer, and a map credit's, whose box clips what hangs under its words. */
+export function LinkHovers() {
+  return (
+    <ThemeProvider theme="light">
+      <div style={{ padding: 16, width: 360, display: "grid", gap: 16 }}>
+        <Text>
+          Read the{" "}
+          <Link href="#a" data-testid="default">
+            opening hours
+          </Link>
+          .
+        </Text>
+        <Text>
+          Read the{" "}
+          <Link href="#b" data-testid="subtle" variant="subtle">
+            opening hours
+          </Link>
+          .
+        </Text>
+        <div data-testid="credits">
+          <MapAttribution
+            credits={[{ id: "c", label: "Map data", href: "https://a.test" }]}
+          />
+        </div>
+      </div>
+    </ThemeProvider>
+  );
+}
+
 export function LinkLines({
   theme,
   dir = "ltr",

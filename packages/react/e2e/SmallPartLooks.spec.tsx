@@ -6,6 +6,7 @@ import React from "react";
 import { apart, boxOf, coloursAt, wordLines } from "./drawn";
 import {
   FilledParts,
+  LinkHovers,
   LinkLines,
   SkeletonBand,
   SmallPartLook,
@@ -470,6 +471,43 @@ for (const dir of ["ltr", "rtl"] as const)
     expect(await drawn(gap), "in the gap").toBe(false);
     expect(await drawn(word), "under the words").toBe(true);
   });
+
+// The line was the default Link's hover until it showed at rest.
+test("a Link answers the pointer where it stands: a heavier line, or a subtle one's darker words", async ({
+  mount,
+  page,
+}) => {
+  const component = await mount(<LinkHovers />);
+  const look = (link: Locator) =>
+    link.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return { line: style.textDecorationThickness, words: style.color };
+    });
+  const credit = component.getByTestId("credits").getByRole("link");
+  const links = {
+    default: component.getByTestId("default"),
+    subtle: component.getByTestId("subtle"),
+    credit,
+  };
+  const seen: Record<string, unknown> = {};
+  for (const [id, link] of Object.entries(links)) {
+    await page.mouse.move(0, 0);
+    const rest = { ...(await look(link)), box: await boxOf(link) };
+    await link.hover();
+    const hovered = { ...(await look(link)), box: await boxOf(link) };
+    seen[id] = {
+      line: [rest.line, hovered.line],
+      words: rest.words === hovered.words ? "the same" : "changed",
+      place: JSON.stringify(rest.box) === JSON.stringify(hovered.box),
+    };
+  }
+  expect(seen).toEqual({
+    default: { line: ["auto", "2px"], words: "the same", place: true },
+    subtle: { line: ["auto", "auto"], words: "changed", place: true },
+    // Its credits' box cuts what hangs lower than the line it has.
+    credit: { line: ["auto", "auto"], words: "the same", place: true },
+  });
+});
 
 // A Skeleton pulsed where the phones pass a band of light across it.
 for (const [theme, inside] of [
