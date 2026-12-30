@@ -172,10 +172,15 @@ Pointr Cloud's Map Content tree holds thousands of items under a level, in secti
   selection. With no `onItemContextMenu`, a right click leaves the selection alone.
 - **Meta below the name:** `metaPlacement="below"` (on Tree, or a row of its own) draws a row's `meta` on a line under
   its name, so the name keeps the row's width: 'Bean & Leaf Café' whole, with 'Changes awaiting publish' under it
-  (GAP-107). `"inline"`, the default, keeps the meta after the name.
+  (GAP-107). `"inline"`, the default, keeps the meta after the name. The line stands 4 under the name at every density,
+  so a Tag there does not touch it.
 
 <Canvas>
   <Story of={TreeStories.SectionsAndRanges} />
+</Canvas>
+
+<Canvas>
+  <Story of={TreeStories.MetaBelow} />
 </Canvas>
 
 <Canvas>

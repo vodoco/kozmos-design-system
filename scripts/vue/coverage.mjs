@@ -1107,6 +1107,7 @@ export const VUE_STORIES = {
   "vue-core-data-display-tree--sections-and-ranges": {
     interaction: "tree-multiple",
   },
+  "vue-core-data-display-tree--meta-below": { interaction: "tree" },
   "vue-core-data-display-tree--virtualized": { interaction: "tree-virtual" },
   "vue-core-data-display-tree--virtualized-in-panel": {
     interaction: "tree-virtual",

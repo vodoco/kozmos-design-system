@@ -64,6 +64,7 @@ const STORIES = [
   "RowPrimitive",
   "Divided",
   "SectionsAndRanges",
+  "MetaBelow",
   "Virtualized",
   "VirtualizedInPanel",
   "Checkable",

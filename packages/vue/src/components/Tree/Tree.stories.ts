@@ -14,6 +14,7 @@ import {
   KozmosContextMenuLabel,
   KozmosContextMenuSeparator,
   KozmosContextMenuTrigger,
+  KozmosTag,
   KozmosTree,
   KozmosTreeChildItemRow,
   KozmosTreeParentItemRow,
@@ -394,6 +395,39 @@ export const SectionsAndRanges: Story = {
           ],
         );
     },
+  }),
+};
+
+// GAP-505: a status under each name, one step of space, 4, below it: a Tag
+// stands clear of the name, and so does a line of words.
+const reviewTree = (): KozmosTreeItem[] => [
+  {
+    id: "terminal-a",
+    name: "Terminal A",
+    count: 2,
+    meta: h(KozmosTag, { emotion: "alert" }, () => "Changes to review"),
+    children: [
+      {
+        id: "terminal-a-1",
+        name: "Level 1",
+        meta: h(KozmosTag, { emotion: "success" }, () => "Published"),
+      },
+      { id: "terminal-a-2", name: "Level 2", meta: "Edited two days ago" },
+    ],
+  },
+  { id: "car-park", name: "Car park" },
+];
+
+export const MetaBelow: Story = {
+  render: () => ({
+    setup: () => () =>
+      h(KozmosTree, {
+        ariaLabel: "Buildings",
+        class: "max-w-sm",
+        data: reviewTree(),
+        defaultExpandedIds: ["terminal-a"],
+        metaPlacement: "below",
+      }),
   }),
 };
 

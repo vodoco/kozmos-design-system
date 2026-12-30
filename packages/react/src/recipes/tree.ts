@@ -145,8 +145,11 @@ export const TREE_ICON_CLASS =
 /** The name and count; the name truncates. */
 export const TREE_NAME_ROW_CLASS = "flex min-w-0 flex-1 items-center gap-1.5";
 export const TREE_NAME_CLASS = "min-w-0 truncate";
-/** GAP-107: below, the name and the meta in a column. */
-export const TREE_META_BELOW_CLASS = "flex min-w-0 flex-1 flex-col";
+/**
+ * GAP-107: below, the name and the meta in a column, one step of space, 4,
+ * between them at every density (GAP-505): a Tag under the name touched it.
+ */
+export const TREE_META_BELOW_CLASS = "flex min-w-0 flex-1 flex-col gap-1";
 export const TREE_META_BELOW_NAME_ROW_CLASS =
   "flex min-w-0 items-center gap-1.5";
 export const TREE_META_BELOW_TEXT_CLASS =
@@ -596,9 +599,12 @@ export const treeVirtualOffsets = (
         height = compact ? 24 : 32;
       } else {
         const hasMeta = visible.item.meta !== undefined || renderMeta;
+        // The name's line, 20, the 4 under it and the meta's, 16, in the
+        // row's padding: 52, or 48 compact, unless a row is taller.
         height =
-          (metaBelow && hasMeta ? rowHeight + (compact ? 12 : 8) : rowHeight) +
-          (divided ? 1 : 0);
+          (metaBelow && hasMeta
+            ? Math.max(rowHeight, 40 + (compact ? 8 : 12))
+            : rowHeight) + (divided ? 1 : 0);
       }
     }
     sums[index + 1] = sums[index] + height;
