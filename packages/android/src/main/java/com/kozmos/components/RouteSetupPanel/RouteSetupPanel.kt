@@ -5,21 +5,26 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import com.kozmos.components.adaptivemapshell.kozmosClaimPanelCorner
 import com.kozmos.components.button.KozmosButton
-import com.kozmos.components.iconbutton.KozmosIconButton
-import com.kozmos.components.iconbutton.KozmosIconButtonVariant
+import com.kozmos.components.button.KozmosButtonEmotion
+import com.kozmos.components.button.KozmosButtonSize
+import com.kozmos.components.button.KozmosButtonVariant
 import com.kozmos.components.routesummary.KozmosRoutePresentation
 import com.kozmos.components.surface.KozmosCorner
 import com.kozmos.components.surface.KozmosInk
+import com.kozmos.components.surface.KozmosPlaceButtons
 import com.kozmos.components.surface.KozmosSurfaceStyle
 import com.kozmos.components.surface.kozmosCornerEnd
 import com.kozmos.components.surface.kozmosCornerTitle
@@ -28,8 +33,6 @@ import com.kozmos.components.surface.kozmosMutedForeground
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.utils.KozmosRoutePanelSurface
 import com.kozmos.components.icon.KozmosPointrIcons
-import androidx.compose.runtime.CompositionLocalProvider
-import com.kozmos.components.iconbutton.LocalKozmosIconButtonGlyphSize
 import androidx.compose.ui.unit.dp
 
 /** Hosted setup. The host owns point validation, requests, cancellation, focus and dismissal. */
@@ -53,10 +56,12 @@ fun KozmosRouteSetupPanel(
                 val titleStyle = MaterialTheme.typography.titleLarge
                 Text(title, modifier = Modifier.weight(1f).then(if (corner) Modifier.kozmosCornerTitle(titleStyle) else Modifier).semantics { heading() },
                     style = titleStyle, fontWeight = FontWeight.SemiBold, color = KozmosInk.Default)
-                // Pointr's x-close at 24, as the web's (decision 253).
-                CompositionLocalProvider(LocalKozmosIconButtonGlyphSize provides 24.dp) {
-                    KozmosIconButton(KozmosPointrIcons.XClose, onClose, closeLabel, if (corner) Modifier.kozmosCornerEnd() else Modifier,
-                        variant = KozmosIconButtonVariant.Outline)
+                // As a place's card's: black in the subtle edge (decision 303), its x-close 20.
+                KozmosPlaceButtons {
+                    KozmosButton(onClose, (if (corner) Modifier.kozmosCornerEnd() else Modifier).semantics { contentDescription = closeLabel },
+                        variant = KozmosButtonVariant.Outline, emotion = KozmosButtonEmotion.Neutral, size = KozmosButtonSize.Icon) {
+                        Icon(KozmosPointrIcons.XClose, contentDescription = null, modifier = Modifier.size(20.dp))
+                    }
                 }
             }
             if (!description.isNullOrEmpty()) Text(description, style = MaterialTheme.typography.bodyMedium, color = kozmosMutedForeground())

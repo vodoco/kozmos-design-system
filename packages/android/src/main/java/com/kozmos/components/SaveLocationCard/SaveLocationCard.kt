@@ -28,6 +28,7 @@ import com.kozmos.components.button.KozmosButtonEmotion
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.surface.KozmosCorner
 import com.kozmos.components.surface.KozmosInk
+import com.kozmos.components.surface.KozmosPlaceButtons
 import com.kozmos.components.surface.KozmosShadowedSurface
 import com.kozmos.components.surface.kozmosCornerEnd
 import com.kozmos.components.surface.kozmosCornerTitle
@@ -134,15 +135,19 @@ fun KozmosSaveLocationCard(
 
             SaveLocationActions {
                 if (isSaved) {
-                    KozmosButton(
-                        onClick = {
-                            trackEvent(KozmosAnalyticsEvent(component = "SaveLocationCard", eventName = "save_toggled", properties = mapOf("isSaved" to (!isSaved).toString())))
-                            onSaveToggle?.invoke()
-                        },
-                        variant = KozmosButtonVariant.Outline
-                    ) {
-                        Icon(KozmosPointrIcons.MarkerPin01, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Text(removeLabel)
+                    // Black in the subtle edge, as a place's other buttons (decision 303).
+                    KozmosPlaceButtons {
+                        KozmosButton(
+                            onClick = {
+                                trackEvent(KozmosAnalyticsEvent(component = "SaveLocationCard", eventName = "save_toggled", properties = mapOf("isSaved" to (!isSaved).toString())))
+                                onSaveToggle?.invoke()
+                            },
+                            variant = KozmosButtonVariant.Outline,
+                            emotion = KozmosButtonEmotion.Neutral
+                        ) {
+                            Icon(KozmosPointrIcons.MarkerPin01, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Text(removeLabel)
+                        }
                     }
                 } else {
                     KozmosButton(

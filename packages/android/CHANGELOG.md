@@ -58,7 +58,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     `KozmosClientAppBanner`, and the start of a `KozmosCategoryField`.
   - **A place's buttons are black in the subtle edge, and Go is the one in colour (decision 303):** save, favourite and close in
     the header, the strip's actions, a result's, the gallery's arrows and a quick card's outlined button. They were theme
-    blue. A button of a quick card you colour yourself keeps its colour.
+    blue. A button of a quick card you colour yourself keeps its colour. **`KozmosRouteSetupPanel`'s close is one of them,**
+    its X 20 (24), and so is `KozmosSaveLocationCard`'s Remove Location; Save Location and Guide Me keep their colours.
   - **A `KozmosLocationPin`'s name has a thin line of the ground's colour round it (decision 305),** as the map's own names
     have, and is medium (semibold). It is read over any map, by day and by night.
   - **`KozmosFloorSelectorVariant.CompactStepper` is deprecated (decision 304)** and looks as it did. Use `Collapsible`: one
