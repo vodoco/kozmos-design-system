@@ -169,6 +169,18 @@ export const KozmosMapEditToolbar = defineComponent({
       observer = new ResizeObserver(() => fit());
       observer.observe(frame.value);
     });
+    // The field takes room from the items, which measure nothing of their own:
+    // they are fitted again as it appears or goes, before the page paints, and
+    // as it or the map changes size (GAP-576).
+    watch(
+      fieldBox,
+      (box, gone) => {
+        if (gone) observer?.unobserve(gone);
+        if (box) observer?.observe(box);
+        fit();
+      },
+      { flush: "post" },
+    );
     onUpdated(measure);
     onBeforeUnmount(() => observer?.disconnect());
 

@@ -1,4 +1,4 @@
-import { createApp, h, type VNode } from "vue";
+import { createApp, h, shallowRef, type VNode } from "vue";
 import { KozmosButton, KozmosThemeProvider } from "@kozmos-ds/vue";
 import {
   KozmosBrandLoader,
@@ -108,6 +108,35 @@ const STATES: KozmosMapEditToolbarItem[] = [
   },
 ];
 
+// A map 420 wide and six items, which fit until the field appears (GAP-576).
+// The check shows it, widens it and takes it away through `window`.
+const fieldWidth = shallowRef(0);
+(
+  window as unknown as { setToolbarField: (width: number) => void }
+).setToolbarField = (width) => {
+  fieldWidth.value = width;
+};
+const fieldToolbar = () =>
+  box("toolbar-field", 420, () =>
+    h(
+      KozmosMapEditToolbar,
+      {
+        label: "Geometry tools",
+        items: TOOLS.filter((item) => item.type !== "divider").slice(0, 6),
+      },
+      fieldWidth.value
+        ? {
+            field: () => [
+              h("input", {
+                "aria-label": "GeoJSON",
+                style: { width: `${fieldWidth.value}px` },
+              }),
+            ],
+          }
+        : {},
+    ),
+  );
+
 const ROWS: KozmosKeyValueRow[] = [
   { id: "a", name: "vendor", type: "text", value: "Acme" },
   { id: "b", name: "public", type: "boolean", value: true },
@@ -133,6 +162,7 @@ const Modules: Draw = () =>
         }),
       ),
     ),
+    fieldToolbar(),
     states("light"),
     themed("dark", () => states("dark")),
     h("div", { style: { width: "360px" } }, [

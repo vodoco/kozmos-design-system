@@ -464,9 +464,9 @@ describe("KozmosMapEditToolbar draws what React's MapEditToolbar draws", () => {
 
   describe("on a map too narrow for it", () => {
     // jsdom lays nothing out: every item is 56 wide, a divider 1 with the
-    // stylesheet's 4 + 4 inline margins, and the frame as wide as the map
-    // gives it.
-    function emulateMap(width: number) {
+    // stylesheet's 4 + 4 inline margins, the field as wide as it is told, and
+    // the frame as wide as the map gives it.
+    function emulateMap(width: number, fieldWidth = 56) {
       // Once in each framework: from the page's own, not the last one's.
       vi.restoreAllMocks();
       vi.unstubAllGlobals();
@@ -476,7 +476,13 @@ describe("KozmosMapEditToolbar draws what React's MapEditToolbar draws", () => {
         HTMLElement.prototype,
         "getBoundingClientRect",
       ).mockImplementation(function (this: HTMLElement) {
-        return new DOMRect(0, 0, isLine(this) ? 1 : 56, 48);
+        const field = this.classList.contains("kozmos-map-edit-toolbar-field");
+        return new DOMRect(
+          0,
+          0,
+          isLine(this) ? 1 : field ? fieldWidth : 56,
+          48,
+        );
       });
       const computed = window.getComputedStyle.bind(window);
       vi.spyOn(window, "getComputedStyle").mockImplementation(
@@ -499,18 +505,28 @@ describe("KozmosMapEditToolbar draws what React's MapEditToolbar draws", () => {
             : 0;
         },
       );
-      const observers = new Set<() => void>();
+      // What the toolbar watches, by the part of it: its frame, its field.
+      const watched = {
+        frame: new Map<Element, () => void>(),
+        field: new Map<Element, () => void>(),
+      };
       vi.stubGlobal(
         "ResizeObserver",
         class {
           constructor(private callback: () => void) {}
           observe(target: Element) {
-            if (target.className === "kozmos-map-edit-toolbar-frame")
-              observers.add(this.callback);
+            for (const part of ["frame", "field"] as const)
+              if (target.className === `kozmos-map-edit-toolbar-${part}`)
+                watched[part].set(target, this.callback);
           }
-          unobserve() {}
+          unobserve(target: Element) {
+            for (const part of [watched.frame, watched.field])
+              if (part.get(target) === this.callback) part.delete(target);
+          }
           disconnect() {
-            observers.delete(this.callback);
+            for (const part of [watched.frame, watched.field])
+              for (const [target, callback] of part)
+                if (callback === this.callback) part.delete(target);
           }
         },
       );
@@ -525,10 +541,14 @@ describe("KozmosMapEditToolbar draws what React's MapEditToolbar draws", () => {
         },
       );
       return {
-        observers,
+        watched,
         resize(next: number) {
           width = next;
-          for (const callback of observers) callback();
+          for (const callback of watched.frame.values()) callback();
+        },
+        resizeField(next: number) {
+          fieldWidth = next;
+          for (const callback of watched.field.values()) callback();
         },
       };
     }
@@ -605,6 +625,56 @@ describe("KozmosMapEditToolbar draws what React's MapEditToolbar draws", () => {
         expect(names()).toHaveLength(7);
       }));
 
+    describe("with its field", () => {
+      const field = {
+        react: () => e("input", { "aria-label": "GeoJSON" }),
+        vue: () => h("input", { "aria-label": "GeoJSON" }),
+      };
+
+      it("refits when the field appears, and gives the items back when it goes (GAP-576)", () =>
+        inBoth(PAIR, async (page) => {
+          // Seven items of 56 and two dividers of 9: 410. The field takes 56.
+          const map = emulateMap(420);
+          await page.mount({ ...TOOLS, items: CREATE });
+          expect(names()).toHaveLength(7);
+          expect(names()).not.toContain("More");
+          await page.set({ ...TOOLS, items: CREATE, field });
+          expect(names()).toContain("More");
+          expect(names()).not.toContain("Clear");
+          await page.set({ ...TOOLS, items: CREATE });
+          expect(names()).toHaveLength(7);
+          expect(names()).not.toContain("More");
+          // The field that went is not watched, the map still is.
+          expect(map.watched.field.size).toBe(0);
+          expect(map.watched.frame.size).toBe(1);
+        }));
+
+      it("refits as the field changes size, there from the first or not (GAP-576)", () =>
+        inBoth(PAIR, async (page) => {
+          for (const first of [field, undefined]) {
+            // The field takes 56, 160 and then 10, of 420; the items 410.
+            const map = emulateMap(420);
+            await page.mount({
+              ...TOOLS,
+              items: CREATE,
+              ...(first && { field: first }),
+            });
+            if (!first) await page.set({ ...TOOLS, items: CREATE, field });
+            const beside = names().length;
+            expect(names()).toContain("More");
+            await page.step(() => map.resizeField(160));
+            expect(names()).toContain("More");
+            expect(names().length).toBeLessThan(beside);
+            await page.step(() => map.resizeField(10));
+            expect(names()).toHaveLength(7);
+            expect(names()).not.toContain("More");
+            page.unmount();
+            expect(map.watched.field.size).toBe(0);
+            expect(map.watched.frame.size).toBe(0);
+          }
+        }));
+    });
+
     it("keeps More in the arrows' order", () =>
       inBoth(PAIR, async (page) => {
         emulateMap(230);
@@ -640,9 +710,9 @@ describe("KozmosMapEditToolbar draws what React's MapEditToolbar draws", () => {
       inBoth(PAIR, async (page) => {
         const map = emulateMap(1000);
         await page.mount({ ...TOOLS, items: CREATE });
-        expect(map.observers.size).toBe(1);
+        expect(map.watched.frame.size).toBe(1);
         page.unmount();
-        expect(map.observers.size).toBe(0);
+        expect(map.watched.frame.size).toBe(0);
       }));
   });
 });
