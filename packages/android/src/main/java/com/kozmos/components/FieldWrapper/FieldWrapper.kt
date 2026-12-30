@@ -143,14 +143,7 @@ fun KozmosFieldWrapper(
                     }
                 }
 
-                if (!description.isNullOrBlank()) {
-                    Text(
-                        text = description,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = metaColor
-                    )
-                }
-
+                KozmosFieldDescription(description)
                 content()
             },
             {

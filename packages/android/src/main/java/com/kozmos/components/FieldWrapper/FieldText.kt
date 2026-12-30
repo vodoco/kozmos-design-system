@@ -285,6 +285,18 @@ internal fun KozmosFieldLabel(
     }
 }
 
+/**
+ * A field's description, between its label and its control, as React's
+ * FieldWrapper draws it: the message's 14 on 20 in foreground/400, whatever
+ * the field's status. TalkBack reads it as text, before the control.
+ */
+@Composable
+internal fun KozmosFieldDescription(text: String?) {
+    if (!text.isNullOrBlank()) {
+        Text(text = text, style = MaterialTheme.typography.bodyMedium, color = KozmosThemeTokens.primitivesColorsForeground400)
+    }
+}
+
 /** FieldWrapper's "*": unheard, or heard as [says]. */
 @Composable
 internal fun KozmosRequiredMark(style: TextStyle, says: String?, modifier: Modifier = Modifier) {

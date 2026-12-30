@@ -1907,7 +1907,7 @@
     {
       "part": "DatePicker",
       "prop": "description",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-420",
       "why": "Natives take no description between the label and the field: only helperText, under it."
@@ -6314,7 +6314,7 @@
     {
       "part": "TimePicker",
       "prop": "description",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-463",
       "why": "Neither native TimePicker draws a description between its label and the field; both take only `helperText`, under it."

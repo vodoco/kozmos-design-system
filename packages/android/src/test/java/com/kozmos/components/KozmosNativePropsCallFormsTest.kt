@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.kozmos.components.adaptivemapshell.KozmosAdaptiveMapShell
 import com.kozmos.components.bottomsheet.KozmosBottomSheet
+import com.kozmos.components.datepicker.KozmosDatePicker
 import com.kozmos.components.dialog.KozmosDialog
 import com.kozmos.components.dialog.KozmosDialogSize
 import com.kozmos.contracts.KozmosDirectionKind
@@ -20,6 +21,7 @@ import com.kozmos.components.pagination.KozmosPagination
 import com.kozmos.components.poidetailpanel.KozmosPOIDetailPanel
 import com.kozmos.components.poidetailpanel.KozmosPOIDetailPanelPresentation
 import com.kozmos.components.popover.KozmosPopover
+import com.kozmos.components.timepicker.KozmosTimePicker
 import com.kozmos.components.toast.KozmosToaster
 import com.kozmos.contracts.KozmosPOIDetailsPresentation
 import com.kozmos.contracts.KozmosPOIPresentation
@@ -124,6 +126,11 @@ class KozmosNativePropsCallFormsTest {
         // The new ones.
         KozmosFieldWrapper(label = "Name", labelAction = { Text("Copy") }, group = true, count = "1/2", mixed = true, mixedLabel = "Several", onResetMixed = {}, resetMixedLabel = "Back") { Text("Body") }
         KozmosFormField(label = "Name", labelAction = { Text("Copy") }, group = true, count = "1/2", mixed = true, mixedLabel = "Several", onResetMixed = {}, resetMixedLabel = "Back") { Text("Body") }
+        // Before `description` (GAP-420, GAP-463), by position, and with it.
+        KozmosDatePicker(null, {}, Modifier, "Day", KozmosInputStatus.Default, null, true, false, false, "Several", null, "Back", null, null, null, null, null, null, null, "Choose", "Back", "On", false, "Required", "Choose")
+        KozmosDatePicker(null, {}, description = "Ask first.")
+        KozmosTimePicker(null, {}, Modifier, "Hour", KozmosInputStatus.Default, null, true, false, false, "Several", null, "Back", null, null, null, null, null, null, null, "Choose", false, "Required", "Choose")
+        KozmosTimePicker(null, {}, description = "Ask first.")
     }
 
     /**

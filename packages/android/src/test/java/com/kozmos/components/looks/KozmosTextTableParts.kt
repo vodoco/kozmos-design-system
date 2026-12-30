@@ -222,6 +222,8 @@ private val forms = listOf(
         KozmosInput("Cafe", {}, label = "Title", count = KozmosCharacterCount(limit = 40))
     },
     TextPart("FieldWrapper", "optional" to "Copy", "count" to "4/40") { KozmosFieldWrapper(label = "Name", labelAction = { Text("Copy") }, count = "4/40") {} },
+    TextPart("FieldWrapper", "description" to "Shut on Mondays.") { KozmosDatePicker(null, {}, description = "Shut on Mondays.") },
+    TextPart("FieldWrapper", "description" to "Shut at night.") { KozmosTimePicker(null, {}, description = "Shut at night.") },
     TextPart("Input", "mixed reset" to "Reset") { KozmosFieldWrapper(label = "Name", onResetMixed = {}, resetMixedLabel = "Reset") {} },
     TextPart("Input", "value" to "olivia", "mixed reset" to "Reset") {
         KozmosInput("olivia", {}, label = "Email", onResetMixed = {}, resetMixedLabel = "Reset")

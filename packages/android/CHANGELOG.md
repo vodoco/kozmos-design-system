@@ -12,6 +12,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     line, in the optional text's place; `group`, for several controls under one label, which TalkBack hears as one named
     group; `count`, the words of a count ahead of the message, "28/512 · Too short."; and `mixed`, `mixedLabel`,
     `onResetMixed` and `resetMixedLabel`, for a control of your own that stands for several values.
+  - **`KozmosDatePicker` and `KozmosTimePicker`** (GAP-420, GAP-463): `description`, the words between the label and the
+    field, grey whatever the field's status.
 - **Lists, notices, ways about and what opens over a page look as React's do.** Sizes are at the default font size; what was
   is in brackets.
   - **`KozmosMenu`, `KozmosContextMenuArea` and `KozmosSplitButton` open one Kozmos panel (decision 307),** where it was

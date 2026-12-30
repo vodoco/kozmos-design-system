@@ -66,9 +66,10 @@ field, each time selectable, the chosen one selected. A keyboard moves through i
 Down Arrows, round its ends, and Home and End, and chooses with Enter or Space, the row it is on in
 this one's inset ring of theme/600 while the keyboard is in use; SwiftUI's keys need iOS 17 or macOS
 14. A time chosen is that time of day on SwiftUI's day, on the days the clocks change too. `open`
-with `onOpenChange`, `locale` and `chooseTimeLabel` are this one's. SwiftUI's time is a `Date`,
-whose day is kept, and its `step` is in seconds, as this one's; Compose's time is a `LocalTime`, its
-`step` a `Duration`.
+with `onOpenChange`, `locale` and `chooseTimeLabel` are this one's, and so is Compose's
+`description`, words between the label and the field, which TalkBack reads before it. SwiftUI's time
+is a `Date`, whose day is kept, and its `step` is in seconds, as this one's; Compose's time is a
+`LocalTime`, its `step` a `Duration`.
 
 Where they differ: the field cannot be typed in, nor stepped with the arrow keys (decision 105,
 GAP-256): a time is chosen in the list. With no `hourCycle`, Compose takes the clock from the

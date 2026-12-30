@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import com.kozmos.components.fieldwrapper.KozmosMixedReset
+import com.kozmos.components.fieldwrapper.KozmosFieldDescription
 import com.kozmos.components.fieldwrapper.KozmosFieldLabel
 import com.kozmos.components.fieldwrapper.KozmosFieldState
 import com.kozmos.components.fieldwrapper.KozmosMixedValue
@@ -106,6 +107,10 @@ internal fun KozmosPickerField(
     hint: String? = null,
     // Told when [value] does not fit on its line.
     onOverflow: () -> Unit = {},
+    // Between the label and the field.
+    description: String? = null,
+    // False, the label is only said: a range's `hideFieldLabels`.
+    labelShown: Boolean = true,
     panel: @Composable () -> Unit = {}
 ) {
     val statusColor = status.fieldWords
@@ -122,7 +127,7 @@ internal fun KozmosPickerField(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing75)
     ) {
-        if (label != null) {
+        if (label != null && labelShown) {
             KozmosFieldLabel(
                 text = label,
                 required = required && marked,
@@ -134,6 +139,7 @@ internal fun KozmosPickerField(
                 modifier = Modifier.clearAndSetSemantics { }
             )
         }
+        KozmosFieldDescription(description)
         // The panel anchors to the field's box, the 44 row.
         Box {
             Row(

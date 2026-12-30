@@ -183,8 +183,10 @@ fun KozmosTimePicker(
     /** Said "Required" in the field's state, the mark after the label (decision 265, GAP-469). */
     required: Boolean = false,
     requiredLabel: String = KozmosFieldState.REQUIRED_LABEL,
-    /** The hint an empty field shows, in the hint's colour; [chooseTimeLabel]'s words by default. Last, so a call by position still compiles. */
-    placeholder: String = chooseTimeLabel
+    /** The hint an empty field shows, in the hint's colour; [chooseTimeLabel]'s words by default. */
+    placeholder: String = chooseTimeLabel,
+    /** Words between the label and the field, what to know before a time is chosen. Last, so a call by position still compiles. */
+    description: String? = null
 ) {
     val context = LocalContext.current
     val words = locale ?: LocalConfiguration.current.locales[0]
@@ -225,7 +227,8 @@ fun KozmosTimePicker(
         open = isOpen,
         required = required,
         requiredLabel = requiredLabel,
-        hint = placeholder
+        hint = placeholder,
+        description = description
     ) {
         KozmosPickerPopover(
             expanded = isOpen && enabled && !readOnly,
