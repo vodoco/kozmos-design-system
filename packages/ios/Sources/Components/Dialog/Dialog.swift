@@ -59,6 +59,17 @@ public enum KozmosDialogTone: String, CaseIterable, Sendable {
     static let tintStrength = 0.35
 }
 
+/// How a dialog's two buttons are laid out, as React's `DialogFooter layout`
+/// (GAP-422).
+public enum KozmosDialogFooterLayout: String, CaseIterable, Sendable {
+    /// A row at the contents' end, the main action last; where the two do not
+    /// fit one row, a column at the end, the main one on top.
+    case responsive
+    /// A column at every width, each button as wide as the contents, the main
+    /// action first: for a short choice of what to do next.
+    case stacked
+}
+
 public struct KozmosDialog<Content: View>: View {
     @Binding var isPresented: Bool
     let title: String?
@@ -86,6 +97,8 @@ public struct KozmosDialog<Content: View>: View {
     let toneLabel: String?
     /// The first button's look (GAP-531). `tone` never sets it.
     let primaryActionVariant: KozmosButtonVariant
+    /// How the two buttons are laid out (GAP-422).
+    let footerLayout: KozmosDialogFooterLayout
     let content: () -> Content
     /// Above the title (decision 195, GAP-214): set by `media(label:bleeds:_:)`.
     var media: AnyView?
@@ -116,6 +129,8 @@ public struct KozmosDialog<Content: View>: View {
         self.tone = .default
         self.toneLabel = nil
         self.primaryActionVariant = .default
+        // And its own actions.
+        self.footerLayout = .responsive
         self.content = content
     }
 
@@ -131,6 +146,9 @@ public struct KozmosDialog<Content: View>: View {
     ///   - primaryActionVariant: The first button's look: `.destructive`, red,
     ///     for what cannot be undone. `tone` never changes a button, so a
     ///     critical dialog's is the brand's until you say.
+    ///   - footerLayout: `.stacked` puts the buttons one over the other at
+    ///     every width, each as wide as the contents, the first action on top
+    ///     and read first.
     public init(
         isPresented: Binding<Bool>,
         title: String,
@@ -146,7 +164,8 @@ public struct KozmosDialog<Content: View>: View {
         dismissible: Bool = true,
         tone: KozmosDialogTone = .default,
         toneLabel: String? = nil,
-        primaryActionVariant: KozmosButtonVariant = .default
+        primaryActionVariant: KozmosButtonVariant = .default,
+        footerLayout: KozmosDialogFooterLayout = .responsive
     ) where Content == EmptyView {
         self._isPresented = isPresented
         self.title = title
@@ -163,6 +182,7 @@ public struct KozmosDialog<Content: View>: View {
         self.tone = tone
         self.toneLabel = toneLabel
         self.primaryActionVariant = primaryActionVariant
+        self.footerLayout = footerLayout
         self.content = { EmptyView() }
     }
 
@@ -388,18 +408,27 @@ public struct KozmosDialog<Content: View>: View {
 
     /// The actions in a row at the contents' end, 8 apart, the main one last;
     /// where the two do not fit one row, the main one on top, as the web's.
-    private var actions: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
-                secondaryAction
-                primaryAction
+    /// Stacked, a column from edge to edge at every width.
+    @ViewBuilder private var actions: some View {
+        if footerLayout == .stacked {
+            actionColumn
+        } else {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
+                    secondaryAction
+                    primaryAction
+                }
+                actionColumn
             }
-            VStack(alignment: .trailing, spacing: KozmosDimensions.primitivesLayoutSpacing100) {
-                primaryAction
-                secondaryAction
-            }
+            .frame(maxWidth: .infinity, alignment: .trailing)
         }
-        .frame(maxWidth: .infinity, alignment: .trailing)
+    }
+
+    private var actionColumn: some View {
+        VStack(alignment: .trailing, spacing: KozmosDimensions.primitivesLayoutSpacing100) {
+            primaryAction
+            secondaryAction
+        }
     }
 
     @ViewBuilder private var primaryAction: some View {
@@ -422,6 +451,7 @@ public struct KozmosDialog<Content: View>: View {
         KozmosButton(
             title,
             variant: variant,
+            fillsWidth: footerLayout == .stacked,
             action: action
         )
     }

@@ -2100,7 +2100,15 @@
     {
       "part": "DialogFooter",
       "prop": "layout",
-      "platform": ["ios", "android"],
+      "platform": "ios",
+      "kind": "idiom",
+      "alias": "footerLayout",
+      "why": "SwiftUI's KozmosDialog draws its own footer, so the option says whose layout it is: `footerLayout: .responsive` or `.stacked`, the main action first."
+    },
+    {
+      "part": "DialogFooter",
+      "prop": "layout",
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-422",
       "why": "Each native's dialog lays its actions out one way: React's DialogFooter stacks or rows them by `layout`."

@@ -106,6 +106,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     nothing.
   - **`.kozmosContextMenu`** (GAP-419): `disabled`, a menu that is off on its view: a long press and a secondary click open
     nothing, and the view keeps its own presses, its look and its state.
+  - **`KozmosDialog`** (GAP-422): `footerLayout: .stacked`, its two buttons one over the other at every width, each as wide
+    as the contents, the primary one on top and read first.
 
 - **Changed look: every text is the size it is on the web (decision 300, GAP-567).** Kozmos drew Apple's text styles, 15
   and 17 where the web and Figma have 14 and 16. A control's label, a field's words and a description are now 14 on a
