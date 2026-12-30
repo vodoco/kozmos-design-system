@@ -1301,6 +1301,37 @@ test("pictures in a place's card are as far from what follows as its sections ar
   expect(below(services, hours)).toBeCloseTo(20, 0);
 });
 
+// Read by role: each role's colour is given a value of its own.
+for (const [part, state, name] of [
+  ["RouteSetupPanel close", "in a sheet", "Close route setup"],
+  ["SaveLocationCard", "saved", "Remove Location"],
+] as const)
+  test(`${name} is black in the pale edge, as a place's other buttons are`, async ({
+    mount,
+    page,
+  }) => {
+    const black = "rgb(1, 2, 3)";
+    const pale = "rgb(4, 5, 6)";
+    for (const theme of ["light", "dark"] as const) {
+      const mounted = await mount(
+        <PlaceLook
+          part={part}
+          state={state}
+          theme={theme}
+          tokens={{
+            "--primitives-colors-foreground-0": black,
+            "--semantics-border-subtle": pale,
+          }}
+        />,
+      );
+      await settled(page);
+      const button = page.getByTestId("look").getByRole("button", { name });
+      await expect(button).toHaveCSS("color", black);
+      await expect(button).toHaveCSS("border-top-color", pale);
+      await mounted.unmount();
+    }
+  });
+
 test("the X of a route's setup is as large as the X of a place's card", async ({
   mount,
   page,
