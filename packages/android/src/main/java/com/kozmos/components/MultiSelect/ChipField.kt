@@ -2,6 +2,7 @@ package com.kozmos.components.multiselect
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,8 +10,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.unit.Dp
@@ -32,15 +36,19 @@ internal fun KozmosChipField(
     takesTyping: Boolean,
     chips: @Composable () -> Unit,
     typing: @Composable () -> Unit,
-    actions: (@Composable RowScope.() -> Unit)? = null
+    actions: (@Composable RowScope.() -> Unit)? = null,
+    /** A press on the box that nothing in it takes: beside the chips, and on their words. TalkBack has no stop for it. */
+    onPress: (() -> Unit)? = null
 ) {
+    val pressed by rememberUpdatedState(onPress)
     val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = ChipFieldHeight)
             .background(colors.background, shape)
-            .border(1.dp, colors.border, shape),
+            .border(1.dp, colors.border, shape)
+            .then(if (onPress == null) Modifier else Modifier.pointerInput(Unit) { detectTapGestures { pressed?.invoke() } }),
         verticalAlignment = Alignment.CenterVertically
     ) {
         ChipFieldLines(
