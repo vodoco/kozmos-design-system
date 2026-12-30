@@ -5,6 +5,7 @@ import type { Locator } from "@playwright/test";
 import React from "react";
 import { apart, boxOf, coloursAt, wordLines } from "./drawn";
 import {
+  FilledParts,
   LinkLines,
   SkeletonBand,
   SmallPartLook,
@@ -18,11 +19,13 @@ import {
 // right colour from the wrong token fails too (as ControlLooks.spec.tsx).
 
 interface Row {
-  width?: number;
-  height?: number;
+  width?: number | "room";
+  height?: number | "room";
   corner?: number | "round";
   side?: number;
+  end?: number;
   gap?: number;
+  rows?: number;
   edge?: { width: number; role?: string };
   fill?: string;
   words?: string;
@@ -60,6 +63,7 @@ const WHERE: Record<string, Where> = {
   Counter: { box: ":scope > *", words: ":scope > *" },
   Link: { box: "a", words: "a", mark: "a svg" },
   Avatar: { box: ".rounded-pill > *", words: ".rounded-pill > *" },
+  Separator: { box: "[data-orientation]" },
   ToggleButton: { box: "button", words: "button", mark: "button svg" },
   SplitButton: { box: "button", casts: ":scope > *", words: "button" },
   "SplitButton menu half": {
@@ -68,6 +72,7 @@ const WHERE: Record<string, Where> = {
   },
   "SplitButton line": { box: "button" },
   Chip: { box: ".rounded-pill.border", words: ".truncate", mark: "svg" },
+  ChipGroup: { box: ".kozmos-chip-group" },
   SegmentedControl: {
     box: ".rounded-\\[16px\\]",
     words: "[data-state=off]",
@@ -136,8 +141,34 @@ const unlike = (root: Locator, row: Row, where: Where) =>
       if (box) {
         const style = getComputedStyle(box);
         const rect = box.getBoundingClientRect();
-        if (row.width !== undefined) near("width", rect.width, row.width);
-        if (row.height !== undefined) near("height", rect.height, row.height);
+        // The room its parent gives it, inside the parent's own padding.
+        const parent = box.parentElement!;
+        const round = getComputedStyle(parent);
+        const [wide, tall] = [
+          parent.clientWidth -
+            parseFloat(round.paddingLeft) -
+            parseFloat(round.paddingRight),
+          parent.clientHeight -
+            parseFloat(round.paddingTop) -
+            parseFloat(round.paddingBottom),
+        ];
+        if (row.width !== undefined)
+          near("width", rect.width, row.width === "room" ? wide : row.width);
+        if (row.height !== undefined)
+          near(
+            "height",
+            rect.height,
+            row.height === "room" ? tall : row.height,
+          );
+        if (row.rows !== undefined) {
+          const [first, second, ...rest] = [...box.children].map((one) =>
+            one.getBoundingClientRect(),
+          );
+          near("gap", second.left - first.right, row.gap!);
+          const next = rest.find((one) => one.top > first.top + 1);
+          if (next) near("rows", next.top - first.bottom, row.rows);
+          else wrong.push("one row");
+        }
         if (row.corner !== undefined) {
           // The end's: a part that meets another at its start is square there.
           const corner = parseFloat(style.borderTopRightRadius);
@@ -214,6 +245,14 @@ const unlike = (root: Locator, row: Row, where: Where) =>
               parseFloat(style.borderLeftWidth),
             row.side,
           );
+        if (row.end !== undefined && words)
+          near(
+            "end",
+            rect.right -
+              parseFloat(style.borderRightWidth) -
+              firstWords(words).right,
+            row.end,
+          );
       }
       if (words) {
         const style = getComputedStyle(words);
@@ -283,7 +322,7 @@ test("every small part of the table is drawn here", () => {
   expect(Object.keys(WHERE).sort()).toEqual(Object.keys(parts).sort());
 });
 
-for (const [part, states] of Object.entries(parts))
+const holds = (part: string, states: Record<string, Row>) =>
   test(`${part} looks as the small parts' table says`, async ({
     mount,
     page,
@@ -313,6 +352,15 @@ for (const [part, states] of Object.entries(parts))
       }
     expect(found).toEqual([]);
   });
+
+const { ChipGroup: chipGroup, ...others } = parts;
+for (const [part, states] of Object.entries(others)) holds(part, states);
+
+// Under a mouse a group's rows are 8 apart: only a finger needs the 16.
+test.describe("on a touch screen", () => {
+  test.use({ hasTouch: true, isMobile: true });
+  holds("ChipGroup", chipGroup);
+});
 
 // A ToggleButton was 36 beside a Button's 44 on touch, and 8 or 12 from its
 // sides at every size.
@@ -485,3 +533,101 @@ test("a Skeleton is still, in its own grey, while motion is reduced", async ({
   ))
     expect(colour).toEqual([199, 202, 209]);
 });
+
+// Windows' high contrast repaints every fill in the page's own colour: a
+// ToggleButton at rest, a Skeleton and a Progress bar vanished there, and a
+// pressed toggle, a chosen chip and a chosen segment looked as the rest do.
+for (const theme of ["light", "dark"] as const)
+  test(`${theme}: in forced colours what a fill draws is still seen, and what is chosen shows`, async ({
+    mount,
+    page,
+    browserName,
+  }) => {
+    test.skip(
+      browserName !== "chromium",
+      "forced colours are emulated in Chromium",
+    );
+    await page.emulateMedia({ forcedColors: "active", colorScheme: theme });
+    const component = await mount(<FilledParts theme={theme} />);
+    // The system's colours as they show on its page: the emulated Highlight
+    // is see-through.
+    const system = await component.evaluate((root) => {
+      const probe = document.createElement("i");
+      root.append(probe);
+      const read = (name: string) => {
+        probe.style.color = name;
+        const [r, g, b, a = 1] = getComputedStyle(probe)
+          .color.match(/[\d.]+/g)!
+          .map(Number);
+        return { rgb: [r, g, b], a };
+      };
+      const page = read("Canvas").rgb;
+      const drawn = ["Canvas", "CanvasText", "GrayText", "Highlight"].map(
+        (name) => {
+          const { rgb, a } = read(name);
+          return [name, rgb.map((c, i) => c * a + page[i] * (1 - a))] as const;
+        },
+      );
+      probe.remove();
+      return Object.fromEntries(drawn) as Record<
+        string,
+        [number, number, number]
+      >;
+    });
+    const nearest = (colour: [number, number, number]) =>
+      Object.keys(system).sort(
+        (a, b) => apart(colour, system[a]) - apart(colour, system[b]),
+      )[0];
+    // Each part's edge, a pixel further in, and its fill beside its words.
+    const drawn: Record<string, string> = {};
+    const look = async (what: string, target: Locator, y: number) => {
+      const at = await coloursAt(target, [
+        [0.5, y],
+        [1.5, y],
+        [6, y],
+      ]);
+      drawn[what] = at.map(nearest).join(", ");
+    };
+    for (const id of ["toggle", "toggle-off", "toggle-off-on"])
+      await look(id, component.getByTestId(id), 22);
+    for (const id of ["chip", "chip-off", "chip-off-on"])
+      await look(id, component.getByTestId(id), 16);
+    await look("skeleton", component.getByTestId("skeleton"), 20);
+    expect.soft(drawn).toEqual({
+      toggle: "CanvasText, Canvas, Canvas",
+      "toggle-off": "GrayText, Canvas, Canvas",
+      "toggle-off-on": "GrayText, GrayText, Canvas",
+      chip: "CanvasText, Canvas, Canvas",
+      "chip-off": "GrayText, Canvas, Canvas",
+      "chip-off-on": "GrayText, GrayText, Canvas",
+      skeleton: "GrayText, Canvas, Canvas",
+    });
+    // What is chosen has another fill, and a bar's share done another than
+    // the rest of it.
+    const fill = async (target: Locator, x: number, y: number) =>
+      nearest((await coloursAt(target, [[x, y]]))[0]);
+    const segment = (state: string) =>
+      component.locator(`.rounded-\\[12px\\][data-state=${state}]`);
+    const bar = component.getByTestId("progress");
+    expect
+      .soft({
+        toggle: await fill(component.getByTestId("toggle-on"), 6, 22),
+        chip: await fill(component.getByTestId("chip-on"), 6, 16),
+        segment: await fill(segment("on"), 6, 22),
+        "another segment": await fill(segment("off"), 6, 22),
+        "left of a bar": await fill(bar, 160, 4),
+      })
+      .toEqual({
+        toggle: "Highlight",
+        chip: "Highlight",
+        segment: "Highlight",
+        "another segment": "Canvas",
+        "left of a bar": "GrayText",
+      });
+    const [done, left] = await coloursAt(bar, [
+      [40, 4],
+      [160, 4],
+    ]);
+    expect(apart(done, left), "a bar's share done").toBeGreaterThan(60);
+    expect(apart(done, system.Canvas), "on the page").toBeGreaterThan(200);
+  });

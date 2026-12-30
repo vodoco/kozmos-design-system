@@ -158,6 +158,7 @@ export function chipClass(state: ChipState, className?: string) {
   const removable = state.removable;
   return cn(
     chipVariants({ variant, size }),
+    selected && "kozmos-chip-chosen",
     selected && !emotion && selectedChipClasses(variant),
     emotion && (selected ? EMOTION_CHIP_SELECTED : EMOTION_CHIP_REST),
     interactive && !disabled && "cursor-pointer",

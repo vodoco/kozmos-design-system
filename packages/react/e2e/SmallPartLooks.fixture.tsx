@@ -3,12 +3,13 @@ import { MarkerPin02 as Pin } from "@kozmos-ds/icons";
 import { Avatar, AvatarFallback } from "../src/components/Avatar";
 import { Badge } from "../src/components/Badge";
 import { Button } from "../src/components/Button";
-import { Chip } from "../src/components/Chip";
+import { Chip, ChipGroup } from "../src/components/Chip";
 import { Counter } from "../src/components/Counter";
 import { FloatingActionButton } from "../src/components/FloatingActionButton";
 import { Link } from "../src/components/Link";
 import { Progress } from "../src/components/Progress";
 import { SegmentedControl } from "../src/components/SegmentedControl";
+import { Separator } from "../src/components/Separator";
 import { Skeleton } from "../src/components/Skeleton";
 import { SplitButton } from "../src/components/SplitButton";
 import { Text } from "../src/components/Text";
@@ -95,6 +96,14 @@ const DRAW: Record<string, (state: string) => React.ReactNode> = {
       <AvatarFallback>AA</AvatarFallback>
     </Avatar>
   ),
+  Separator: (state) =>
+    state === "vertical" ? (
+      <div style={{ display: "flex", height: 40 }}>
+        <Separator orientation="vertical" />
+      </div>
+    ) : (
+      <Separator />
+    ),
   ToggleButton: (state) => (
     <ToggleButton
       size={sizeOf(state)}
@@ -119,6 +128,15 @@ const DRAW: Record<string, (state: string) => React.ReactNode> = {
     >
       Cafes
     </Chip>
+  ),
+  ChipGroup: () => (
+    <ChipGroup aria-label="Services">
+      {["Wheelchairs", "Baby changing", "Cafes", "Lockers", "Taxis"].map(
+        (name) => (
+          <Chip key={name}>{name}</Chip>
+        ),
+      )}
+    </ChipGroup>
   ),
   SegmentedControl: segmented,
   "SegmentedControl chosen": segmented,
@@ -244,6 +262,48 @@ export function SplitLooks({
             Publish
           </SplitButton>
         ))}
+      </div>
+    </ThemeProvider>
+  );
+}
+
+/** The small parts a fill alone draws or marks as chosen, each by an id. */
+export function FilledParts({ theme }: { theme: Theme }) {
+  const chip = (id: string, props: object = {}) => (
+    <Chip data-testid={id} onClick={() => {}} {...props}>
+      Cafes
+    </Chip>
+  );
+  const toggle = (id: string, props: object = {}) => (
+    <ToggleButton data-testid={id} {...props}>
+      Labels
+    </ToggleButton>
+  );
+  return (
+    <ThemeProvider theme={theme}>
+      <div
+        style={{
+          display: "grid",
+          gap: 8,
+          padding: 16,
+          width: 360,
+          justifyItems: "start",
+          background: "var(--primitives-colors-background-0)",
+        }}
+      >
+        {toggle("toggle")}
+        {toggle("toggle-on", { pressed: true })}
+        {toggle("toggle-off", { disabled: true })}
+        {toggle("toggle-off-on", { disabled: true, pressed: true })}
+        {chip("chip")}
+        {chip("chip-on", { selected: true })}
+        {chip("chip-off", { disabled: true })}
+        {chip("chip-off-on", { disabled: true, selected: true })}
+        {segmented("rest")}
+        <Skeleton shape="block" width={80} height={40} data-testid="skeleton" />
+        <div data-testid="progress" style={{ width: 200 }}>
+          {progress()}
+        </div>
       </div>
     </ThemeProvider>
   );

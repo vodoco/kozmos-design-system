@@ -6423,7 +6423,7 @@ assertContains(
 assertContains(
   files.reactSegmentedControlRecipe,
   source.reactSegmentedControlRecipe,
-  '"inline-grid min-w-min ',
+  '"kozmos-segment inline-grid min-w-min ',
   "React SegmentedControl options shrink to their words, never past them (GAP-267)",
 );
 assertContains(

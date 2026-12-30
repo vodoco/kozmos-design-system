@@ -130,10 +130,15 @@
     height: calc(var(--primitives-layout-spacing-50) * 1px);
     border-radius: 0;
   }
+  /* A bar is two fills, which forced colours repaint in the page's own: it
+     takes the system's, as the track above does. */
   @media (forced-colors: active) {
-    .kozmos-progress-sweep {
+    .kozmos-progress-bar {
       forced-color-adjust: none;
-      background: Highlight;
+      background: GrayText !important;
+    }
+    .kozmos-progress-bar > * {
+      background: Highlight !important;
     }
   }
   /* Progress's ring (decision 131): a dial 48, 96 or 128 across (spacing
@@ -3878,6 +3883,41 @@
     ):disabled {
     border-color: var(--semantics-border-subtle);
     background-color: var(--semantics-disabled-fill);
+  }
+  /* Forced colours (Windows' high contrast) repaint a fill in the page's own.
+     What a fill alone draws takes a line there: a ToggleButton at rest, in
+     its words' colour, and a Skeleton. A pressed one, a chosen chip and a
+     chosen segment are the system's Highlight, and disabled a heavier edge
+     in its grey. !important: a scoped utility outweighs these. */
+  @media (forced-colors: active) {
+    .kozmos-toggle-button[aria-pressed="false"]:not(:focus-visible),
+    .kozmos-skeleton {
+      outline: 1px solid;
+      outline-offset: -1px;
+    }
+    .kozmos-skeleton {
+      color: GrayText;
+    }
+    :is(
+      .kozmos-toggle-button[aria-pressed="true"],
+      .kozmos-segment[data-state="on"],
+      .kozmos-chip-chosen
+    ) {
+      forced-color-adjust: none;
+      border-color: Highlight !important;
+      background: Highlight !important;
+      color: HighlightText !important;
+    }
+    :is(
+      .kozmos-toggle-button[aria-pressed="true"],
+      .kozmos-segment[data-state="on"],
+      .kozmos-chip-chosen
+    ):is(:disabled, [aria-disabled="true"]) {
+      outline: 2px solid;
+      outline-offset: -2px;
+      background: Canvas !important;
+      color: GrayText !important;
+    }
   }
   /* Backdrop's place and its scrim (GAP-262), owned so they hold where no
      @scope rule applies: fixed over the window, or absolute over its box
