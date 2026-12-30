@@ -16,13 +16,12 @@ import {
   KozmosCombobox,
   KozmosFloorSelector,
   KozmosLanguageSwitcher,
+  KozmosManoeuvreCard,
   KozmosMapAttribution,
   KozmosMultiSelect,
+  KozmosRouteSummary,
 } from "../../src/index";
-import {
-  injectMapShellPanel,
-  injectMapShellPanelFill,
-} from "../../src/components/shared/mapShell";
+import { injectMapShellPanelFill } from "../../src/components/shared/mapShell";
 import {
   focused,
   mountVue,
@@ -51,9 +50,8 @@ import { element } from "./slotted";
  * resize, a turn of the frame, a detent), which the consumer follows. No
  * test gives a key by hand: the consumers' own specs do.
  *
- * RouteSummary and AICompanionPanel, which read the panel's key and its
- * claim, are not native yet (SDK S7 and S8): a part of the test's stands for
- * each, reading the key as they will.
+ * AICompanionPanel, which reads the panel's claim, is not native yet (SDK
+ * S8): a part of the test's stands for it, reading the key as it will.
  */
 useOverlayPage();
 
@@ -185,6 +183,35 @@ describe("the presentation, provided by the shell", () => {
         ["Pointr", "© Example"],
         ["Pointr"],
       ]);
+      expect(vue).toEqual(react);
+    },
+    STEPS_TIMEOUT,
+  );
+});
+
+/** The presentation's last consumer, SDK S7's, in the slot the products give it. */
+describe("the presentation, provided to the top bar too", () => {
+  it(
+    "ManoeuvreCard: its open itinerary draws no lasting scrollbar on a phone, and the thin one beside a panel (decision 75)",
+    async () => {
+      const card = part(KozmosReact.ManoeuvreCard, KozmosManoeuvreCard, {
+        type: "left",
+        instruction: "Turn left",
+        expanded: true,
+        onToggle: () => {},
+      });
+      const { react, vue } = await shellBoth(
+        { slots: { map, topBar: [card], panel: ["Directions"] } },
+        [frame(1000, 600), frame(390, 600)],
+        {
+          reset: phone,
+          see: () =>
+            $('[role="group"][aria-label="Itinerary"]')?.getAttribute(
+              "data-kozmos-scrollbar",
+            ),
+        },
+      );
+      expect(react.seen).toEqual(["hidden", "thin", "hidden"]);
       expect(vue).toEqual(react);
     },
     STEPS_TIMEOUT,
@@ -350,37 +377,69 @@ describe("a corner's popup region, provided by the corner", () => {
 });
 
 describe("the panel, provided to its header and its content", () => {
-  // As RouteSummary will: a hosted presentation in the panel, its own
-  // elsewhere.
-  const Hosted = defineComponent({
-    setup() {
-      const inPanel = injectMapShellPanel();
-      return () => h("i", { "data-hosted": String(inPanel.value) });
-    },
-  });
-  it("RouteSummary's key: a part is hosted in the panel's header and content, and nowhere else", async () => {
-    const hosted = () => [h(Hosted)];
-    await mountVue(() =>
-      h(KozmosAdaptiveMapShell, null, {
-        map: hosted,
-        topBar: hosted,
-        status: hosted,
-        attribution: hosted,
-        controls: hosted,
-        controlsTopEnd: hosted,
-        controlsBottomStart: hosted,
-        panelHeader: hosted,
-        panel: hosted,
-      }),
-    );
-    const read = (within: string) =>
-      [...document.querySelectorAll<HTMLElement>(within)].map(
-        (each) => each.dataset.hosted,
+  it(
+    "RouteSummary: is hosted in the panel's header and content, and stands alone anywhere else (decision 43)",
+    async () => {
+      const summary = (name: string) => [
+        part(KozmosReact.RouteSummary, KozmosRouteSummary, {
+          destination: name,
+          durationText: "4 min",
+        }),
+      ];
+      const inPanel = ["panelHeader", "panel"];
+      const elsewhere = [
+        "map",
+        "topBar",
+        "status",
+        "attribution",
+        "controls",
+        "controlsTopEnd",
+        "controlsBottomStart",
+      ];
+      const { react, vue } = await shellBoth(
+        {
+          slots: Object.fromEntries(
+            [...elsewhere, ...inPanel].map((name) => [name, summary(name)]),
+          ),
+        },
+        [frame(1000, 600), frame(390, 600)],
+        {
+          reset: phone,
+          see: () =>
+            Object.fromEntries(
+              [
+                ...document.querySelectorAll<HTMLElement>(
+                  "[data-presentation]:has(> div > h2)",
+                ),
+              ].map((each) => [
+                each.querySelector("h2")!.textContent,
+                each.dataset.presentation,
+              ]),
+            ),
+        },
       );
-    expect(read("aside [data-hosted]")).toEqual(["true", "true"]);
-    expect(read(":not(aside *)[data-hosted]")).toEqual(
-      Array<string>(7).fill("false"),
+      const hosted = Object.fromEntries([
+        ...elsewhere.map((name) => [name, "standalone"]),
+        ...inPanel.map((name) => [name, "hosted"]),
+      ]);
+      expect(react.seen).toEqual([hosted, hosted, hosted]);
+      expect(vue).toEqual(react);
+    },
+    STEPS_TIMEOUT,
+  );
+
+  it("RouteSummary: keeps the presentation the product gives it in the panel", async () => {
+    const summary = part(KozmosReact.RouteSummary, KozmosRouteSummary, {
+      destination: "Gate 3",
+      presentation: "standalone",
+    });
+    const { react, vue } = await shellBoth({
+      slots: { map, panelHeader: [summary], panel: [summary] },
+    });
+    expect(react.pages[0].split('data-presentation="standalone"')).toHaveLength(
+      3,
     );
+    expect(vue).toEqual(react);
   });
 });
 
