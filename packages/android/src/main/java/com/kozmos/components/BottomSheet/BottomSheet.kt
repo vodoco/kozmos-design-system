@@ -15,6 +15,7 @@ import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
@@ -24,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.contentDescription
@@ -85,6 +87,10 @@ fun KozmosBottomSheet(
         }
     }
 
+    // Material 3 1.1.2's sheet window reads the phone's direction, not the
+    // caller's: in an app that sets its own, the sheet stayed left to right.
+    val direction = LocalLayoutDirection.current
+
     ModalBottomSheet(
         onDismissRequest = { if (canDismiss) onDismissRequest() },
         sheetState = modalBottomSheetState,
@@ -100,7 +106,7 @@ fun KozmosBottomSheet(
         modifier = modifier
     ) {
         if (!dismissible) RefusedSheetGrabBar(modalBottomSheetState)
-        content()
+        CompositionLocalProvider(LocalLayoutDirection provides direction) { content() }
     }
 }
 
