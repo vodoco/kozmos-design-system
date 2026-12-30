@@ -16,11 +16,13 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import com.kozmos.components.poiresultcard.KozmosPOIResultCard
 import com.kozmos.components.poiresultcard.KozmosPOIResultPresentationStyle
 import com.kozmos.contracts.KozmosPOIPresentation
@@ -166,15 +168,20 @@ fun KozmosPOIResultList(
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .kozmosDashedEdge(KozmosThemeTokens.semanticsBorderSubtle, KozmosDimensions.semanticsRadiusPanel),
-                    shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusPanel),
+                        .kozmosDashedEdge(KozmosThemeTokens.semanticsBorderSubtle, KozmosDimensions.semanticsRadiusContainer),
+                    shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusContainer),
                     color = KozmosThemeTokens.primitivesColorsBackground100.copy(alpha = 0.4f)
                 ) {
                     // Words are padded; a KozmosEmptyState pads itself, and with
-                    // both, one line of no results was a tall empty box.
+                    // both, one line of no results was a tall empty box. Read
+                    // while measuring, or its first frame was that box.
                     val slot = remember { KozmosEmptyStateSlot() }
                     Box(
-                        modifier = Modifier.padding(if (slot.held) 0.dp else KozmosDimensions.primitivesLayoutSpacing300),
+                        modifier = Modifier.layout { measurable, constraints ->
+                            val pad = if (slot.held) 0 else KozmosDimensions.primitivesLayoutSpacing300.roundToPx()
+                            val words = measurable.measure(constraints.offset(-2 * pad, -2 * pad))
+                            layout(words.width + 2 * pad, words.height + 2 * pad) { words.place(pad, pad) }
+                        },
                         contentAlignment = Alignment.Center
                     ) {
                         CompositionLocalProvider(LocalKozmosEmptyStateSlot provides slot) { emptyState?.invoke() }

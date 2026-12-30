@@ -74,7 +74,6 @@ struct SDKMapScreen: View {
                         topBar: {
                             topBar
                                 .padding(.trailing, 64) // 48-unit Info control + 16-unit separation.
-                                .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing200)
                         },
                         panel: { panel }
                     )
@@ -510,7 +509,6 @@ extension SDKMapScreen {
             }
             .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing200)
             .padding(.bottom, KozmosDimensions.primitivesLayoutSpacing200)
-            .modifier(SDKPanelTopPadding())
             .onChange(of: session.stepIndex) { index in
                 // Next and Previous keep VoiceOver's focus on the button; the
                 // step that changed under it is announced.

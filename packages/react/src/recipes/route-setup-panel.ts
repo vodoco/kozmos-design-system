@@ -25,7 +25,7 @@ export const routeSetupPanelClass = (
 export const routeSetupHeaderClass = (standalone: boolean): string =>
   cn(
     standalone && "kozmos-corner-row",
-    "flex min-w-0 items-start justify-between gap-3",
+    "kozmos-place-actions flex min-w-0 items-start justify-between gap-3",
   );
 export const routeSetupTitleClass = (standalone: boolean): string =>
   cn(
@@ -39,6 +39,8 @@ export const routeSetupTitleClass = (standalone: boolean): string =>
  */
 export const ROUTE_SETUP_CLOSE_CLASS = "kozmos-corner-end shrink-0";
 export const ROUTE_SETUP_CLOSE_VARIANT = "outline";
+/** Black in the pale edge, as a place's close (decision 303). */
+export const ROUTE_SETUP_CLOSE_EMOTION = "neutral";
 /** Its X, as a place's card's. */
 export const ROUTE_SETUP_CLOSE_ICON_SIZE = 20;
 export const ROUTE_SETUP_DESCRIPTION_CLASS =

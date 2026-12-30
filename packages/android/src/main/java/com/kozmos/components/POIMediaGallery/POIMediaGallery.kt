@@ -10,15 +10,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListLayoutInfo
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -32,6 +33,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -39,9 +41,12 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.kozmos.components.button.KozmosButton
+import com.kozmos.components.button.KozmosButtonEmotion
+import com.kozmos.components.button.KozmosButtonSize
+import com.kozmos.components.button.KozmosButtonVariant
 import com.kozmos.components.icon.KozmosPartMarks
-import com.kozmos.components.iconbutton.KozmosIconButton
-import com.kozmos.components.iconbutton.LocalKozmosIconButtonGlyphSize
+import com.kozmos.components.surface.KozmosPlaceButtons
 import com.kozmos.components.surface.kozmosMutedForeground
 import com.kozmos.contracts.KozmosPOIMediaPresentation
 import com.kozmos.tokens.KozmosDimensions
@@ -185,19 +190,9 @@ fun KozmosPOIMediaGallery(
                     ),
                     modifier = Modifier.semantics { contentDescription = "$label controls" }
                 ) {
-                    CompositionLocalProvider(LocalKozmosIconButtonGlyphSize provides 20.dp) {
-                        KozmosIconButton(
-                            icon = KozmosPartMarks.ChevronBack,
-                            onClick = { selectWithButton(currentIndex - 1) },
-                            contentDescription = previousLabel,
-                            enabled = currentIndex > 0
-                        )
-                        KozmosIconButton(
-                            icon = KozmosPartMarks.ChevronForward,
-                            onClick = { selectWithButton(currentIndex + 1) },
-                            contentDescription = nextLabel,
-                            enabled = currentIndex < media.lastIndex
-                        )
+                    KozmosPlaceButtons {
+                        GalleryArrow(KozmosPartMarks.ChevronBack, previousLabel, currentIndex > 0) { selectWithButton(currentIndex - 1) }
+                        GalleryArrow(KozmosPartMarks.ChevronForward, nextLabel, currentIndex < media.lastIndex) { selectWithButton(currentIndex + 1) }
                     }
                 }
             }
@@ -222,6 +217,19 @@ fun KozmosPOIMediaGallery(
             }
         }
     }
+}
+
+/** A place's button like its header's (decision 303): black in the subtle edge, grey on grey at the strip's end. */
+@Composable
+private fun GalleryArrow(icon: ImageVector, label: String, enabled: Boolean, onClick: () -> Unit) {
+    KozmosButton(
+        onClick = onClick,
+        modifier = Modifier.semantics { contentDescription = label },
+        variant = KozmosButtonVariant.Outline,
+        emotion = KozmosButtonEmotion.Neutral,
+        size = KozmosButtonSize.Icon,
+        enabled = enabled
+    ) { Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(20.dp)) }
 }
 
 /** Each tile's share of the strip's width, so the next one shows: iOS's and the web's. */

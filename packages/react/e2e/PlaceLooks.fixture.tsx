@@ -81,11 +81,19 @@ const LEVELS = [
 const levels = (
   variant: React.ComponentProps<typeof FloorSelector>["variant"],
   selected: string,
+  results = false,
 ) => (
   <FloorSelector
-    floors={LEVELS}
+    floors={
+      results
+        ? LEVELS.map((level) =>
+            level.id === "2" ? { ...level, resultCount: 4 } : level,
+          )
+        : LEVELS
+    }
     onFloorSelect={nothing}
     selectedFloor={selected}
+    showResultCounts={results}
     variant={variant}
   />
 );
@@ -531,6 +539,8 @@ const DRAW: Record<string, (state: string) => React.ReactNode> = {
     levels(state === "vertical" ? "vertical-list" : "horizontal-list", "2"),
   "FloorSelector level": (state) =>
     levels("vertical-list", state === "disabled and chosen" ? "g" : "2"),
+  "FloorSelector count": (state) =>
+    levels("vertical-list", state === "chosen" ? "2" : "3", true),
   "FloorSelector tile": (state) =>
     tileOf(state === "at the top level" ? "3" : "2"),
   "FloorSelector column level": () => tileOf("2"),

@@ -113,6 +113,8 @@ public struct KozmosClientAppBanner: View {
         .padding(.bottom, KozmosDimensions.primitivesLayoutSpacing200)
         .padding(.leading, KozmosDimensions.primitivesLayoutSpacing200)
         .padding(.trailing, trailingPadding)
+        // Inside its line.
+        .padding(1)
         .frame(maxWidth: .infinity, alignment: .leading)
         .overlay(alignment: .topTrailing) {
             if let onDismiss {
@@ -122,7 +124,7 @@ public struct KozmosClientAppBanner: View {
                     // At the top it is above the words; read by place it
                     // would come second. It is read last.
                     .accessibilitySortPriority(-2)
-                    .padding(Self.dismissInset)
+                    .padding(Self.dismissInset + 1)
             }
         }
         .foregroundColor(KozmosInk.default)

@@ -553,6 +553,8 @@ public struct KozmosPOIResultCard: View {
                             Text(availabilityLabel)
                                 .kozmosFont(.caption, weight: .semibold)
                                 .foregroundColor(availabilityTone)
+                                // 4 under the line above, with the column's 2.
+                                .padding(.top, KozmosDimensions.primitivesLayoutSpacing25)
                         }
 
                         if let liveStatus, liveStatus.text != nil {
@@ -649,7 +651,10 @@ public struct KozmosPOIResultCard: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing200)
-                .padding(.vertical, KozmosDimensions.primitivesLayoutSpacing100)
+                .padding(.vertical, KozmosDimensions.primitivesLayoutSpacing150)
+                // Black in the subtle edge, but for a blue primary one
+                // (decision 303).
+                .environment(\.kozmosPlaceButtons, true)
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel(actionsLabel)
             }
@@ -664,6 +669,8 @@ public struct KozmosPOIResultCard: View {
                     .padding(.vertical, KozmosDimensions.primitivesLayoutSpacing100)
             }
         }
+        // Inside the card's line, as on the web; a row in a group has none.
+        .padding(appearance == .row ? 0 : 1)
         .background(surfaceColor)
         .onHover { hovered = $0 }
         .overlay(alignment: .topLeading) {

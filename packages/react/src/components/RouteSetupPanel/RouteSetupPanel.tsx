@@ -6,6 +6,7 @@ import { IconButton } from "../IconButton";
 import type { SurfaceVariant } from "../../recipes/surface";
 import {
   ROUTE_SETUP_CLOSE_CLASS,
+  ROUTE_SETUP_CLOSE_EMOTION,
   ROUTE_SETUP_CLOSE_ICON_SIZE,
   ROUTE_SETUP_CLOSE_VARIANT,
   ROUTE_SETUP_CONTINUE_CLASS,
@@ -75,6 +76,7 @@ export const RouteSetupPanel = React.forwardRef<
               type="button"
               className={ROUTE_SETUP_CLOSE_CLASS}
               variant={ROUTE_SETUP_CLOSE_VARIANT}
+              emotion={ROUTE_SETUP_CLOSE_EMOTION}
               aria-label={closeLabel}
               onClick={onClose}
             >

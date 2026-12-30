@@ -47,7 +47,8 @@ final class KozmosPOIResultGroupScroll: ObservableObject {
     private var open: Bool
     private var foldable = true
     /// The heights as they were last laid out: its first member, the members
-    /// it shows closed, all of them, and Hide with the line above it.
+    /// it shows closed, all of them, and Hide with the line above it and the
+    /// group's own edge, which is round both.
     private var first: CGFloat = 0
     private var kept: CGFloat = 0
     private var natural: CGFloat = 0
@@ -61,12 +62,15 @@ final class KozmosPOIResultGroupScroll: ObservableObject {
 
     enum Part { case first, kept, all, foot }
 
+    /// The group's edge: what it holds is inside it.
+    static let edge: CGFloat = 1
+
     func measured(_ part: Part, _ height: CGFloat) {
         switch part {
         case .first: first = height
         case .kept: kept = height
         case .all: natural = height
-        case .foot: foot = height
+        case .foot: foot = height + 2 * Self.edge
         }
         resized()
     }

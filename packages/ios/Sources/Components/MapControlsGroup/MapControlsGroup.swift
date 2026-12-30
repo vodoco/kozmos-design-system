@@ -142,7 +142,9 @@ public struct KozmosMapControlsGroup: View {
     }
 
     public var body: some View {
-        VStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
+        // A control with words is wider than the others: they all end at the
+        // group's end, on the map's edge.
+        VStack(alignment: .trailing, spacing: KozmosDimensions.primitivesLayoutSpacing100) {
             // Zoom: one surface, its two controls its segments — the map
             // controls' surface, corner and shadows, and no edge round it. A
             // control with nothing to call is not drawn, as on the web.

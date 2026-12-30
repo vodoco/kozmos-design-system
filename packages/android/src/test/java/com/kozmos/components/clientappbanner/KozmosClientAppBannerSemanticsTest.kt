@@ -183,13 +183,15 @@ class KozmosClientAppBannerSemanticsTest {
         val description = tree.saying(words).bounds
         val action = tree.saying("Open").bounds
         val dismiss = tree.named("Dismiss").bounds
-        val left = dismiss.right + 4 * density - 320 * density
+        // Dismiss's 48 ends 4 from the banner's line of 1.
+        val end = dismiss.right + 5 * density
+        val left = end - 320 * density
         assertTrue("at 320dp the action is not under the words", action.top >= description.bottom)
         assertTrue("at 320dp the action is not under the icon", action.top >= dismiss.top - 4 * density + (16 + 48) * density)
-        assertEquals("at 320dp the words do not follow the icon", 76f, (name.left - left) / density, 1f)
-        assertEquals("at 320dp the action does not start under the icon", 16f, (action.left - left) / density, 1f)
-        // Dismiss's 48, the 4 beside it and the 12 before the words.
-        assertEquals("at 320dp the action does not end at dismiss's column", 64f, (dismiss.right + 4 * density - action.right) / density, 1f)
+        assertEquals("at 320dp the words do not follow the icon", 77f, (name.left - left) / density, 1f)
+        assertEquals("at 320dp the action does not start under the icon", 17f, (action.left - left) / density, 1f)
+        // The line, the 4 beside dismiss, its 48 and the 12 before the words.
+        assertEquals("at 320dp the action does not end at dismiss's column", 65f, (end - action.right) / density, 1f)
     }
 
     /**

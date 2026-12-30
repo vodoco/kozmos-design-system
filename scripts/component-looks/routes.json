@@ -1099,9 +1099,9 @@
         "corner": 16,
         "edge": {
           "width": 1,
-          "role": "components-secondary-buttons-themed-button-foreground-content-idle"
+          "role": "semantics-border-subtle"
         },
-        "mark": "components-secondary-buttons-themed-button-foreground-content-idle",
+        "mark": "primitives-colors-foreground-0",
         "markSize": 20,
         "measures": {
           "over": 8,

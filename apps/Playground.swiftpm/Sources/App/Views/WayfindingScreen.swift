@@ -190,7 +190,6 @@ struct WayfindingScreen: View {
                     },
                     destination: store.selectedPOI?.presentation.name ?? "")
             }
-            .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing200)
             .onChange(of: store.phase) { _ in itineraryExpanded = false }
         }
     }

@@ -152,13 +152,16 @@ class KozmosAdaptiveMapShellPanelHeaderDragTest {
                 )
             }
         }
-        fun at(read: String) = tree.merged.indexOfFirst { read == it.description || read in it.texts }
+        // By traversal index, then by place, as TalkBack reads a group: the
+        // handle is drawn over what stands beside it, so it is last in the tree.
+        val order = tree.merged.sortedWith(compareBy({ it.traversalIndex }, { it.bounds.top }))
+        fun at(read: String) = order.indexOfFirst { read == it.description || read in it.texts }
         val handle = at("Panel height")
         val header = at("Search places")
         val content = at("Gate B12")
         assertTrue("the handle, header and content are not all read: ${tree.names()}", handle >= 0 && header >= 0 && content >= 0)
         assertTrue("the header is not read after the handle", handle < header)
         assertTrue("the content is read before the header", header < content)
-        assertTrue("the header does not stand above the content", tree.merged[header].bounds.top < tree.merged[content].bounds.top)
+        assertTrue("the header does not stand above the content", order[header].bounds.top < order[content].bounds.top)
     }
 }

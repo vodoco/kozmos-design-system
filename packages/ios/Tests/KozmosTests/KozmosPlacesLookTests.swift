@@ -54,7 +54,7 @@ final class KozmosPlacesLookTests: XCTestCase {
                     near(KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle, in: scheme)), "\(name): no level")
                 XCTAssertEqual(level.width, 44, accuracy: 0.7, name)
                 XCTAssertEqual(level.height, 44, accuracy: 0.7, name)
-                XCTAssertEqual(level.minX, 24, accuracy: 0.7, "\(name): 4 in from the box's 20")
+                XCTAssertEqual(level.minX, 25, accuracy: 0.7, "\(name): 4 inside the box's 1 edge, at 20")
                 // 6 in from both sides is inside a corner of 16 and outside a circle's.
                 let corner = drawn.color(at: CGPoint(x: level.minX + 6, y: level.maxY - 6))
                 XCTAssertTrue(try near(KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle, in: scheme)(corner.r, corner.g, corner.b), "\(name): a circle")
@@ -81,7 +81,7 @@ final class KozmosPlacesLookTests: XCTestCase {
     @MainActor func testALinkedCreditIsMedium() async throws {
         let words = "OpenStreetMap contributors and everyone"
         func ink(_ weight: Font.Weight) async throws -> CGFloat {
-            let drawn = try await draw(Text(verbatim: words).kozmosFont(.credit, weight: weight).foregroundColor(.black).background(Color.white).padding(10))
+            let drawn = try await draw(Text(verbatim: words).kozmosFont(.tiny, weight: weight).foregroundColor(.black).background(Color.white).padding(10))
             return try box(drawn).width
         }
         let regular = try await ink(.regular), medium = try await ink(.medium)
@@ -89,7 +89,7 @@ final class KozmosPlacesLookTests: XCTestCase {
         for (href, want) in [("https://www.openstreetmap.org/copyright", medium), (nil, regular)] {
             let part = KozmosMapAttribution(credits: [.init(id: "o", label: words, href: href)], showBrand: false, showCredits: true, appearance: .surface)
             let drawn = try await draw(part)
-            let text = try XCTUnwrap(drawn.boundingBox(in: CGRect(x: 0, y: 0, width: 370, height: 60), where: near(KozmosColors.primitivesColorsForeground300, 110)), "no credit")
+            let text = try XCTUnwrap(drawn.boundingBox(in: CGRect(x: 0, y: 0, width: 370, height: 60), where: near(KozmosColors.primitivesColorsForeground0, 150)), "no credit")
             XCTAssertEqual(text.width, want, accuracy: 2, href == nil ? "plain" : "linked")
         }
     }
@@ -190,8 +190,8 @@ final class KozmosPlacesLookTests: XCTestCase {
             XCTAssertGreaterThan(pill.width, 50, "\(scheme)")
         }
         // 12, the name's 22.5 and the place's 20 with 2 between, 6, a pill's
-        // 16 with 3 above and below, 12.
-        XCTAssertEqual(height(card, width: 500), 96.5, accuracy: 1.5, "one row of pills")
+        // 16 with 3 above and below, 12, all inside the card's line.
+        XCTAssertEqual(height(card, width: 500), 98.5, accuracy: 1.5, "one row of pills")
         XCTAssertFalse(result(restriction: nil).accessibilityDescription.contains(", ,"))
     }
 
