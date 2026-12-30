@@ -225,21 +225,17 @@ struct KozmosSplitButtonMenuRows: View {
 }
 
 /// A rectangle rounded at one end, the left or the right as drawn: the split
-/// button says which from its layout direction. `UnevenRoundedRectangle`
-/// names its corners leading and trailing, but draws them left and right
-/// unless SwiftUI mirrors it, and SwiftUI mirrors a shape right to left only
-/// in an app that deploys to iOS 17 or later: in one that deploys to iOS 16,
-/// a split button right to left was rounded where its halves meet and square
-/// at its ends. So this places its corners itself, and is never mirrored.
+/// button says which from its layout direction. SwiftUI mirrors a shape right
+/// to left only in an app that deploys to iOS 17 or later: in one that deploys
+/// to iOS 16, a split button right to left was rounded where its halves meet
+/// and square at its ends (`Path(smooth:)`).
 struct KozmosEndRoundedRectangle: Shape {
     var radius: CGFloat
     var roundsLeft: Bool
 
     func path(in rect: CGRect) -> Path {
         let left = roundsLeft ? radius : 0, right = roundsLeft ? 0 : radius
-        // Drawn as it is, its leading corners are its left ones.
-        return UnevenRoundedRectangle(topLeadingRadius: left, bottomLeadingRadius: left,
-                                      bottomTrailingRadius: right, topTrailingRadius: right).path(in: rect)
+        return Path(smooth: rect, topLeft: left, topRight: right, bottomLeft: left, bottomRight: right)
     }
 
     @available(iOS 17.0, macOS 14.0, *)

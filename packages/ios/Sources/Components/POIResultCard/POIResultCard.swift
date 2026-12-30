@@ -670,9 +670,9 @@ public struct KozmosPOIResultCard: View {
                     .allowsHitTesting(false)
             }
         }
-        .clipShape(RoundedRectangle(cornerRadius: appearance == .row ? 0 : KozmosDimensions.semanticsRadiusControl, style: sdk ? .circular : .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: appearance == .row ? 0 : KozmosDimensions.semanticsRadiusControl, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl, style: sdk ? .circular : .continuous)
+            RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl, style: .continuous)
                 .strokeBorder(appearance == .row ? .clear : edgeColor, lineWidth: result.selected && !sdk ? 2 : 1)
         )
         .accessibilityIdentifier(kozmosPOIResultIdentifier(poi.id))
