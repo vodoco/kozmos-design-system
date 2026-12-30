@@ -3971,12 +3971,20 @@
     background-color: var(--semantics-disabled-fill);
   }
   /* Forced colours (Windows' high contrast) repaint a fill in the page's own.
-     What a fill alone draws takes a line there: a ToggleButton at rest, in
-     its words' colour, and a Skeleton. A pressed one, a chosen chip and a
-     chosen segment are the system's Highlight, and disabled a heavier edge
-     in its grey. !important: a scoped utility outweighs these. */
+     What a fill alone draws takes a line there: a filled Button and a
+     ToggleButton at rest, in its words' colour, and a Skeleton. A focused
+     one has its ring instead. A pressed toggle, a chosen chip and a chosen
+     segment are the system's Highlight, and disabled a heavier edge in its
+     grey. !important: a scoped utility outweighs these. */
   @media (forced-colors: active) {
-    .kozmos-toggle-button[aria-pressed="false"]:not(:focus-visible),
+    :is(
+      .kozmos-button-default,
+      .kozmos-button-secondary,
+      .kozmos-button-destructive,
+      .kozmos-button-subtle,
+      .kozmos-button-emotion-filled,
+      .kozmos-toggle-button[aria-pressed="false"]
+    ):not(:focus-visible),
     .kozmos-skeleton {
       outline: 1px solid;
       outline-offset: -1px;
