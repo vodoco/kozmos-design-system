@@ -12,7 +12,7 @@ Lists, notices and navigation look as Figma draws them, and on a phone as the ph
 
 The rest are smaller:
 
-- Pagination's words, numbers and chevrons are the default ink, not the theme's. The current page is as it was, white with a blue edge and number, and no longer changes under the pointer.
+- Pagination's words, numbers and chevrons are the default ink, not the theme's. The current page is as it was, white with a blue edge and number, and turns grey under the pointer as the others do.
 - An Alert's title is 14 medium on a line of 20, not 16. Its icon is 16, whatever size it is given, 8 before the words, and on the middle of the title's line.
 - An Accordion's title is 14, not the size of the page's text, over an answer in the muted ink. Its chevron is muted too. A disabled or loading title is grey; a disabled one looked like the others.
 - A compact Tree's rows are 44 on touch, as the default's are. Under a mouse they are 32, as they were. PageUp and PageDown, and a virtualised tree's room, go by the rows' real height; on touch they counted rows of 44 as 40.
