@@ -11,11 +11,11 @@ import { ChevronDown } from "@kozmos-ds/icons/vue";
 import {
   cn,
   SPLIT_BUTTON_CHEVRON_CLASS,
-  SPLIT_BUTTON_CLASS,
   SPLIT_BUTTON_ITEM_ICON_CLASS,
   SPLIT_BUTTON_ITEM_WITH_ICON_CLASS,
   SPLIT_BUTTON_MAIN_CLASS,
   SPLIT_BUTTON_MENU_CLASS,
+  splitButtonClass,
 } from "#kozmos-recipes";
 import { useKozmosAnalytics } from "../AnalyticsProvider/AnalyticsProvider";
 import { KozmosButton } from "../Button/Button";
@@ -111,7 +111,10 @@ export const KozmosSplitButton = defineComponent({
       };
       return h(
         "div",
-        { class: cn(SPLIT_BUTTON_CLASS, normalizeClass(className)), ...rest },
+        {
+          class: cn(splitButtonClass(props.variant), normalizeClass(className)),
+          ...rest,
+        },
         [
           h(KozmosWithoutGenericClick, null, () =>
             h(

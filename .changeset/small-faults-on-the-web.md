@@ -3,7 +3,7 @@
 "@kozmos-ds/styles": patch
 ---
 
-Small faults are fixed. No prop is added or taken away, and one thing looks different at rest: an empty date or time.
+Small faults are fixed. No prop is added or taken away, and two things look different at rest: an empty date or time, and a SplitButton without a fill.
 
 - **DatePicker, DateRangePicker and TimePicker** write an empty field's "dd/mm/yyyy" in the hint's grey, as every other field does. It was the value's black. A date typed in part is in full ink, and the grey follows a value your code sets and a form's reset.
 - **Combobox** opens on every option when it holds a choice, with the choice marked and in view. It opened on that choice alone, until its text was cleared. The click that brings the focus selects the choice's name, as Tab does, so the first letter typed replaces it; it was added to the name. A second click puts the caret, and words the visitor typed are never selected.
@@ -14,6 +14,7 @@ Small faults are fixed. No prop is added or taken away, and one thing looks diff
 - **FeedbackCard**'s thanks no longer fade and grow in for that visitor either.
 - **IconButton and FloatingActionButton** show their spinner in the icon's place while `isLoading`, 16 in the middle of a button that keeps its size. It stood beside the icon, both off the middle. A **Button** keeps its spinner before its words.
 - **Breadcrumb** draws the `separator` you give it between the names, where a `BreadcrumbSeparator` has no children of its own. It was never drawn, and was written on the `nav` as an attribute.
+- **SplitButton**, `ghost` or `link`, has a thin pale edge round the pair. It had no fill and no edge, so the line between its halves stood alone. It is no larger, and the other variants are as they were.
 - **SplitButton**'s inner line, on a disabled `outline`, is as light as on every other variant. It was as dark as the button's edge, so the halves read as two buttons.
 - **NumberInput**'s focus ring is whole. It ran under the two steppers and was cut at both sides.
 - **FileUpload**'s hint, its size limit or your `emptyDescription`, is read with the drop area.

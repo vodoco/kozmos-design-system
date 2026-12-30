@@ -8,6 +8,7 @@
  * (`recipes.framework-free.test.ts`).
  */
 
+import type { ButtonVariant } from "./button";
 import { POPPED_LIST_CLASS } from "./popped-list";
 
 export const menuContentClass = `z-50 min-w-32 overflow-hidden rounded-control border bg-popover p-3 ${POPPED_LIST_CLASS}`;
@@ -117,6 +118,16 @@ export function openContextMenuAt(item: HTMLElement) {
 
 /** SplitButton's box, its two halves and an item's icon (GAP-168). */
 export const SPLIT_BUTTON_CLASS = "inline-flex rounded-control";
+/**
+ * The box's classes for a variant. Ghost and link have no fill and no edge,
+ * so the line between their halves stood alone on the page: a thin pale edge
+ * goes round the pair (decision 327). The other variants have a fill, a glass
+ * or an edge of their own.
+ */
+export const splitButtonClass = (variant: ButtonVariant | null | undefined) =>
+  variant === "ghost" || variant === "link"
+    ? `${SPLIT_BUTTON_CLASS} kozmos-split-button-edge`
+    : SPLIT_BUTTON_CLASS;
 /**
  * The main half. The line between the halves is its inline-end edge, on the
  * fill in the words' own colour at .32, so it shows on every variant, in

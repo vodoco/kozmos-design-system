@@ -945,6 +945,7 @@ export const VUE_STORIES = {
     interaction: "context-menu-header",
   },
   "vue-core-actions-splitbutton--default": { interaction: "split-button" },
+  "vue-core-actions-splitbutton--variants": { interaction: "split-button" },
   "vue-core-inputs-search--default": { interaction: "search-typing" },
   "vue-core-inputs-search--clearable": { interaction: "search-clear" },
   "vue-core-feedback-backdrop--default": {

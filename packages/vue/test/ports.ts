@@ -1876,6 +1876,7 @@ export const PORTS: Port[] = [
     // split-button.parity.spec.ts draws the story in both, closed and open.
     elsewhere: {
       Default: "parity/split-button.parity.spec.ts",
+      Variants: "parity/split-button.parity.spec.ts",
     },
     drawnIn: "parity/split-button.parity.spec.ts",
     sample: { children: "Save", menuLabel: "More options" },

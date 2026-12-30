@@ -263,6 +263,7 @@ export function SplitLooks({
             "subtle",
             "outline",
             "ghost",
+            "link",
             "destructive",
           ] as const
         ).map((variant) => (

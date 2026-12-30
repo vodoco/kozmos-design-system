@@ -33,3 +33,25 @@ export const Default: Story = {
     ],
   },
 };
+
+// Every variant that stands on a page, at rest and disabled. Ghost and link
+// have no fill, so a thin pale edge goes round the pair (decision 327); glass
+// is for over a map or a picture.
+export const Variants: Story = {
+  render: () => ({
+    components: { KozmosSplitButton },
+    setup: () => ({
+      items: [{ label: "Save as" }],
+      variants: [
+        "default",
+        "secondary",
+        "subtle",
+        "outline",
+        "ghost",
+        "link",
+        "destructive",
+      ],
+    }),
+    template: `<div class="flex flex-col gap-4"><div v-for="variant in variants" :key="variant" class="flex flex-wrap items-center gap-4"><KozmosSplitButton :variant="variant" :menu-items="items">Save</KozmosSplitButton><KozmosSplitButton :variant="variant" disabled :menu-items="items">Save</KozmosSplitButton></div></div>`,
+  }),
+};
