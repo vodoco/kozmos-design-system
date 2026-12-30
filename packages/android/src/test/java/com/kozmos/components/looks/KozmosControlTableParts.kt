@@ -339,7 +339,7 @@ internal val controlTableParts: List<ControlPart> = listOf(
         "Toast action",
         box = { text("Undo")?.let { words -> drawnIn(Rect(words.left - 20, words.center.y - 20, words.right + 20, words.center.y + 20), "semantics-border-subtle") } },
         words = { text("Undo") }
-    ) { Window(300.dp, 140.dp) { KozmosToast(KozmosToastContent("Saved", actionText = "Undo"), onAction = {}) } },
+    ) { Window(300.dp, 140.dp) { KozmosToast(KozmosToastContent("Saved", actionText = "Undo", actionEnabled = it.enabled), onAction = {}) } },
     ControlPart(
         "LocationPin",
         // Its pill, over the pointer under it, inside the shadow round both.

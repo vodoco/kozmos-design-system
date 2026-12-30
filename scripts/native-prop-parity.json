@@ -5770,15 +5770,6 @@
     },
     {
       "part": "Toast",
-      "prop": "duration",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-464",
-      "why": "Compose's KozmosToast takes no time of its own.",
-      "uncertain": "The time exists elsewhere: `toast(duration = …)` and KozmosToaster's `duration` (Toaster.kt), and Material's SnackbarDuration given to `showSnackbar`. The KozmosToast a caller draws in place has no timer."
-    },
-    {
-      "part": "Toast",
       "prop": "onEscapeKeyDown",
       "platform": ["ios", "android"],
       "kind": "decided",
@@ -5805,7 +5796,7 @@
     {
       "part": "Toast",
       "prop": "onPause",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-464",
       "why": "Neither native KozmosToast tells its caller when its time stops.",
@@ -5813,16 +5804,32 @@
     },
     {
       "part": "Toast",
+      "prop": "onPause",
+      "platform": "android",
+      "kind": "decided",
+      "row": "GAP-464",
+      "why": "GAP-464 leaves it to the web: a toast's time stops while it is pressed, hovered or focused, which is the toast's own to do, and nothing an app draws depends on hearing it."
+    },
+    {
+      "part": "Toast",
       "prop": "onResume",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-464",
       "why": "Neither native KozmosToast tells its caller when its time runs again."
     },
     {
       "part": "Toast",
+      "prop": "onResume",
+      "platform": "android",
+      "kind": "decided",
+      "row": "GAP-464",
+      "why": "GAP-464 leaves it to the web, as `onPause`."
+    },
+    {
+      "part": "Toast",
       "prop": "onSwipeCancel",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-464",
       "why": "Neither native KozmosToast reports a swipe let go short of closing it.",
@@ -5830,8 +5837,16 @@
     },
     {
       "part": "Toast",
+      "prop": "onSwipeCancel",
+      "platform": "android",
+      "kind": "decided",
+      "row": "GAP-464",
+      "why": "GAP-464 leaves each step of a swipe to the web, where Radix's events drive the swipe's own drawing: a swipe let go short of closing the toast. KozmosToaster draws its swipe itself."
+    },
+    {
+      "part": "Toast",
       "prop": "onSwipeEnd",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-464",
       "why": "Neither native KozmosToast reports a swipe that closes it.",
@@ -5839,8 +5854,16 @@
     },
     {
       "part": "Toast",
+      "prop": "onSwipeEnd",
+      "platform": "android",
+      "kind": "decided",
+      "row": "GAP-464",
+      "why": "GAP-464 leaves each step of a swipe to the web, where Radix's events drive the swipe's own drawing: a swipe that closes the toast, which `onDismiss` tells. KozmosToaster draws its swipe itself."
+    },
+    {
+      "part": "Toast",
       "prop": "onSwipeMove",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-464",
       "why": "Neither native KozmosToast reports a swipe's movement.",
@@ -5848,12 +5871,28 @@
     },
     {
       "part": "Toast",
+      "prop": "onSwipeMove",
+      "platform": "android",
+      "kind": "decided",
+      "row": "GAP-464",
+      "why": "GAP-464 leaves each step of a swipe to the web, where Radix's events drive the swipe's own drawing: a swipe's movement. KozmosToaster draws its swipe itself."
+    },
+    {
+      "part": "Toast",
       "prop": "onSwipeStart",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-464",
       "why": "Neither native KozmosToast reports a swipe's start.",
       "uncertain": "SwiftUI's toast has no swipe at all; Compose's KozmosToaster closes a toast swiped toward the inline end, and the KozmosToast a caller draws has no swipe. Radix's four swipe events exist mostly to drive the web's swipe animation, so they may be a decision (the gesture is the part's own) rather than four builds."
+    },
+    {
+      "part": "Toast",
+      "prop": "onSwipeStart",
+      "platform": "android",
+      "kind": "decided",
+      "row": "GAP-464",
+      "why": "GAP-464 leaves each step of a swipe to the web, where Radix's events drive the swipe's own drawing: a swipe's start. KozmosToaster draws its swipe itself."
     },
     {
       "part": "Toast",
@@ -5883,15 +5922,14 @@
       "part": "Toast",
       "prop": "type",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-464",
-      "why": "Compose's KozmosToast is always announced assertively, React's foreground; it cannot be the polite background toast.",
-      "uncertain": "`toast(live = …)` sets polite or assertive for the Toaster's toasts; the KozmosToast a caller draws is always an assertive live region (Toast.kt)."
+      "kind": "idiom",
+      "alias": "live",
+      "why": "Compose's KozmosToast takes `live`, as its `toast()` does: Assertive, the default, is React's `foreground` and Polite its `background`."
     },
     {
       "part": "ToastAction",
       "prop": "altText",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-464",
       "why": "Each native's toast action is read by its own words: React's ToastAction needs `altText`, the words a screen reader says for the action where the toast's own button cannot be reached."
@@ -5899,7 +5937,7 @@
     {
       "part": "ToastAction",
       "prop": "disabled",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-464",
       "why": "Each native's toast action cannot be disabled."
@@ -5915,10 +5953,18 @@
     {
       "part": "ToastClose",
       "prop": "disabled",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-464",
       "why": "Each native's toast close cannot be disabled."
+    },
+    {
+      "part": "ToastClose",
+      "prop": "disabled",
+      "platform": "android",
+      "kind": "idiom",
+      "alias": "closeEnabled",
+      "why": "Compose's KozmosToast draws its close itself, and takes `closeEnabled` for it."
     },
     {
       "part": "ToastClose",
@@ -5977,14 +6023,6 @@
       "decision": 263,
       "row": "GAP-477",
       "why": "Decision 263, the owner's ruling of 19 Dec: on the natives this is the platform's own behaviour. The keys that move focus to the toasts, F8 on the web; Compose's Toaster has none."
-    },
-    {
-      "part": "Toaster",
-      "prop": "toastLabel",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-464",
-      "why": "Compose announces a toast's words alone: TalkBack hears no \"Notification\" before them, and a product cannot set one."
     },
     {
       "part": "ToggleButton",

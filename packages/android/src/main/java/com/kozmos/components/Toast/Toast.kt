@@ -24,14 +24,20 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -39,12 +45,14 @@ import androidx.compose.ui.unit.dp
 import com.kozmos.components.drawer.takingNoHeight
 import com.kozmos.components.notice.KozmosNoticeTarget
 import com.kozmos.components.notice.targetReaching
+import com.kozmos.components.surface.KozmosDisabled
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.kozmosShadow
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosShadowRole
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.components.icon.KozmosPointrIcons
+import kotlin.time.Duration
 
 /**
  * `toast()`'s tones, as React's (GAP-167): Notice's (Info, Warning,
@@ -71,7 +79,18 @@ data class KozmosToastContent(
      */
     val closeLabel: String = "Dismiss notification",
     /** Its tone: an icon at the start, or none for [KozmosToastTone.Neutral], the default. */
-    val tone: KozmosToastTone = KozmosToastTone.Neutral
+    val tone: KozmosToastTone = KozmosToastTone.Neutral,
+    /**
+     * What TalkBack says of the action as it announces the toast, React's
+     * `altText` (GAP-464): another way to do it, for who cannot reach the
+     * button in time, "Save again from the place's card". The button keeps
+     * [actionText] as its name.
+     */
+    val actionAltText: String? = null,
+    /** Whether the action can be pressed: its words are grey while it cannot. */
+    val actionEnabled: Boolean = true,
+    /** Whether the close button can be pressed: its cross is grey while it cannot. */
+    val closeEnabled: Boolean = true
 )
 
 @Composable
@@ -107,7 +126,20 @@ fun KozmosToast(
      */
     closeLabel: String = "Dismiss notification",
     /** Its tone, as `toast()`'s: an icon at the start, or none for Neutral, the default. */
-    tone: KozmosToastTone = KozmosToastTone.Neutral
+    tone: KozmosToastTone = KozmosToastTone.Neutral,
+    /**
+     * How long it shows before [onDismiss] runs (GAP-464), as React's
+     * `duration`: none, the default, and [Duration.INFINITE] leave it there. A press, a pointer
+     * or focus on it stops the time, and TalkBack's users get the longer time
+     * Android asks for them.
+     */
+    duration: Duration? = null,
+    /** How TalkBack announces it, React's `type`: `foreground` is Assertive, the default, `background` Polite. */
+    live: KozmosToastLive = KozmosToastLive.Assertive,
+    /** What TalkBack says of the action as it announces the toast: [KozmosToastContent.actionAltText]. */
+    actionAltText: String? = null,
+    actionEnabled: Boolean = true,
+    closeEnabled: Boolean = true
 ) {
     KozmosToast(
         content = KozmosToastContent(
@@ -116,11 +148,16 @@ fun KozmosToast(
             actionText = actionText,
             showCloseButton = showCloseButton,
             closeLabel = closeLabel,
-            tone = tone
+            tone = tone,
+            actionAltText = actionAltText,
+            actionEnabled = actionEnabled,
+            closeEnabled = closeEnabled
         ),
         modifier = modifier,
         onAction = onAction,
-        onDismiss = onDismiss
+        onDismiss = onDismiss,
+        duration = duration,
+        live = live
     )
 }
 
@@ -129,13 +166,40 @@ fun KozmosToast(
     content: KozmosToastContent,
     modifier: Modifier = Modifier,
     onAction: (() -> Unit)? = null,
-    onDismiss: (() -> Unit)? = null
+    onDismiss: (() -> Unit)? = null,
+    /** How long it shows before [onDismiss] runs; none, and it stays (GAP-464). */
+    duration: Duration? = null,
+    /** How TalkBack announces it: Assertive, the default, interrupts. */
+    live: KozmosToastLive = KozmosToastLive.Assertive
 ) {
+    val pause = remember { ToastPause() }
+    val dismissed by rememberUpdatedState(onDismiss)
+    if (duration != null && duration.isFinite()) {
+        val accessibility = LocalAccessibilityManager.current
+        LaunchedEffect(duration) {
+            if (toastTimeIsOver(duration, content.tone, accessibility) { pause.paused }) dismissed?.invoke()
+        }
+    }
     // Laid out in place, the toast announces itself: an assertive live
     // region, as React's default (foreground) Radix toast. TalkBack said
     // nothing when it appeared until 2026-10-21.
-    KozmosToastSurface(content, modifier.semantics { liveRegion = LiveRegionMode.Assertive }, onAction, onDismiss)
+    KozmosToastSurface(
+        content = content,
+        modifier = if (duration == null) modifier else modifier.toastPauses(pause),
+        onAction = onAction,
+        onDismiss = onDismiss,
+        live = live
+    )
 }
+
+/** The signature before `duration` (GAP-464), kept for a call whose last closure is what closing it does. */
+@Composable
+fun KozmosToast(
+    content: KozmosToastContent,
+    modifier: Modifier = Modifier,
+    onAction: (() -> Unit)? = null,
+    onDismiss: (() -> Unit)?
+) = KozmosToast(content, modifier, onAction, onDismiss, duration = null, live = KozmosToastLive.Assertive)
 
 /** Each tone's icon, the web's glyph for it, and the tone's text colour. */
 @Composable
@@ -151,20 +215,35 @@ private fun toneIcon(tone: KozmosToastTone): Pair<ImageVector, Color>? = when (t
 internal val ToastShadow = KozmosShadowRole.Floating
 
 /**
- * The toast as it is drawn. Through a host, Material's `SnackbarHost`
- * already makes each toast a live region, and `KozmosToaster` makes each of
- * its own one, so the surface adds none there.
+ * The toast as it is drawn, a [live] region: none through a host, as
+ * Material's `SnackbarHost` already makes each toast one.
+ *
+ * TalkBack announces what is written on it. With a [label] said first, or an
+ * action said in other words, its words are one node that says them all, and
+ * the region (GAP-464); the buttons keep their own names after it.
  */
 @Composable
 internal fun KozmosToastSurface(
     content: KozmosToastContent,
     modifier: Modifier,
     onAction: (() -> Unit)?,
-    onDismiss: (() -> Unit)?
+    onDismiss: (() -> Unit)?,
+    live: KozmosToastLive? = null,
+    label: String? = null
 ) {
     val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
+    val region = when (live) {
+        KozmosToastLive.Assertive -> LiveRegionMode.Assertive
+        KozmosToastLive.Polite -> LiveRegionMode.Polite
+        null -> null
+    }
+    val inOtherWords = content.actionAltText.takeIf { content.actionText != null && onAction != null }
+    val said = if (label == null && inOtherWords == null) null
+        else listOfNotNull(label, content.title, content.description, inOtherWords).joinToString(", ")
     Surface(
-        modifier = modifier.widthIn(min = 320.dp, max = 420.dp).kozmosShadow(ToastShadow, shape),
+        modifier = modifier
+            .then(if (region != null && said == null) Modifier.semantics { liveRegion = region } else Modifier)
+            .widthIn(min = 320.dp, max = 420.dp).kozmosShadow(ToastShadow, shape),
         shape = shape,
         color = KozmosThemeTokens.primitivesColorsBackground0,
         border = BorderStroke(1.dp, KozmosThemeTokens.semanticsBorderSubtle)
@@ -200,6 +279,12 @@ internal fun KozmosToastSurface(
             Column(
                 modifier = Modifier
                     .weight(1f)
+                    .then(
+                        if (said == null) Modifier else Modifier.clearAndSetSemantics {
+                            contentDescription = said
+                            if (region != null) liveRegion = region
+                        }
+                    )
                     .padding(
                         end = when {
                             action != null -> KozmosDimensions.primitivesLayoutSpacing200
@@ -226,19 +311,20 @@ internal fun KozmosToastSurface(
             }
 
             if (action != null && onAction != null) {
-                KozmosToastAction(action, onAction, Modifier.padding(end = if (close) ToastCloseGap else 0.dp))
+                KozmosToastAction(action, onAction, content.actionEnabled, Modifier.padding(end = if (close) ToastCloseGap else 0.dp))
             }
 
             if (close && onDismiss != null) {
                 IconButton(
                     modifier = Modifier.takingNoHeight().size(ToastCloseTarget),
-                    onClick = onDismiss
+                    onClick = onDismiss,
+                    enabled = content.closeEnabled
                 ) {
                     // Pointr's x-close at 16, as the web's (decision 253).
                     Icon(
                         imageVector = KozmosPointrIcons.XClose,
                         contentDescription = content.closeLabel,
-                        tint = KozmosThemeTokens.primitivesColorsForeground500,
+                        tint = if (content.closeEnabled) KozmosThemeTokens.primitivesColorsForeground500 else KozmosDisabled.Ink,
                         modifier = Modifier.size(ToastCloseMark)
                     )
                 }
@@ -264,13 +350,13 @@ private val ToastActionHeight = 32.dp
  * tall, is its press.
  */
 @Composable
-private fun KozmosToastAction(words: String, onClick: () -> Unit, modifier: Modifier) {
+private fun KozmosToastAction(words: String, onClick: () -> Unit, enabled: Boolean, modifier: Modifier) {
     val source = remember { MutableInteractionSource() }
     val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
     Box(
         modifier = modifier
             .targetReaching(KozmosNoticeTarget)
-            .clickable(source, indication = null, role = Role.Button, onClick = onClick),
+            .clickable(source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Box(
@@ -282,7 +368,7 @@ private fun KozmosToastAction(words: String, onClick: () -> Unit, modifier: Modi
                 .padding(horizontal = KozmosDimensions.primitivesLayoutSpacing150 + 1.dp, vertical = 6.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text(words, style = MaterialTheme.typography.labelLarge, color = KozmosInk.Default)
+            Text(words, style = MaterialTheme.typography.labelLarge, color = if (enabled) KozmosInk.Default else KozmosDisabled.Ink)
         }
     }
 }

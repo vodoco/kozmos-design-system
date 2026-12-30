@@ -49,12 +49,10 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.AccessibilityManager
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -82,11 +80,21 @@ enum class KozmosToastLive { Polite, Assertive }
 /**
  * One button beside a toast's words, which closes the toast as it runs:
  * React's `action`, `{ label, onClick }`.
+ *
+ * @param altText What TalkBack says of it as it announces the toast
+ *   (GAP-464), [KozmosToastContent.actionAltText]: another way to do it. The
+ *   button keeps [label] as its name.
+ * @param enabled Whether it can be pressed: its words are grey while it cannot.
  */
 data class KozmosToastAction(
     val label: String,
-    val onClick: () -> Unit = {}
-)
+    val onClick: () -> Unit = {},
+    val altText: String? = null,
+    val enabled: Boolean = true
+) {
+    /** Kept for `KozmosToastAction("Undo") { … }`, whose closure is what it does. */
+    constructor(label: String, onClick: () -> Unit) : this(label, onClick, altText = null)
+}
 
 /** A toast `toast()` showed, as the queue holds it. */
 internal data class KozmosToastRecord(
@@ -287,6 +295,9 @@ object toast {
  *   ToastViewport (decision 271): "Notifications". React's default ends in
  *   the hotkey that moves focus to the region, "Notifications (F8)"; Android
  *   has no such key, so the name has none.
+ * @param toastLabel What TalkBack says before each toast's words as it
+ *   announces them (GAP-464), React's `toastLabel`: "Notification". None by
+ *   default: the words alone.
  */
 @Composable
 fun KozmosToaster(
@@ -295,7 +306,8 @@ fun KozmosToaster(
     duration: Duration = 5.seconds,
     limit: Int = 3,
     closeLabel: String = "Dismiss notification",
-    label: String = "Notifications"
+    label: String = "Notifications",
+    toastLabel: String? = null
 ) {
     val token = remember { Any() }
     DisposableEffect(id, token) {
@@ -309,10 +321,7 @@ fun KozmosToaster(
     }
     // Held by a finger or a pointer, hovered, or holding focus: every toast's
     // time stops, as the web's pause while the toasts are hovered or focused.
-    var held by remember { mutableStateOf(false) }
-    var hovered by remember { mutableStateOf(false) }
-    var focused by remember { mutableStateOf(false) }
-    val paused = { held || hovered || focused }
+    val pause = remember { ToastPause() }
     // Inside the system's bars, as the map's overlay is, where the app leaves
     // them to what it draws.
     Box(modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
@@ -327,28 +336,69 @@ fun KozmosToaster(
                 // Named as React's region is (decision 271), while it holds
                 // a toast: an empty region is no group to walk.
                 .kozmosNamedRegion(if (shown.isEmpty()) null else label)
-                .onFocusChanged { focused = it.hasFocus }
-                .pointerInput(Unit) {
-                    awaitPointerEventScope {
-                        while (true) {
-                            val event = awaitPointerEvent(PointerEventPass.Initial)
-                            held = event.changes.any { it.pressed }
-                            when (event.type) {
-                                PointerEventType.Enter -> hovered = true
-                                PointerEventType.Exit -> hovered = false
-                            }
-                        }
-                    }
-                },
+                .toastPauses(pause),
             verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)
         ) {
             shown.forEach { record ->
                 key(record.key) {
-                    KozmosToasterItem(record, duration, closeLabel, paused)
+                    KozmosToasterItem(record, duration, closeLabel, toastLabel, pause)
                 }
             }
         }
     }
+}
+
+/** Held by a finger or a pointer, hovered, or holding focus: a toast's time stops. */
+internal class ToastPause {
+    var held by mutableStateOf(false)
+    var hovered by mutableStateOf(false)
+    var focused by mutableStateOf(false)
+    val paused: Boolean get() = held || hovered || focused
+}
+
+/** Tells [pause] what is on it, and takes nothing. */
+internal fun Modifier.toastPauses(pause: ToastPause): Modifier = this
+    .onFocusChanged { pause.focused = it.hasFocus }
+    .pointerInput(pause) {
+        awaitPointerEventScope {
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                pause.held = event.changes.any { it.pressed }
+                when (event.type) {
+                    PointerEventType.Enter -> pause.hovered = true
+                    PointerEventType.Exit -> pause.hovered = false
+                }
+            }
+        }
+    }
+
+/**
+ * Waits out a toast's [time], standing still while it is [paused], and says
+ * whether it is over: never, for a TalkBack user who asks Android to keep what
+ * comes and goes.
+ */
+internal suspend fun toastTimeIsOver(
+    time: Duration,
+    tone: KozmosToastTone,
+    accessibility: AccessibilityManager?,
+    paused: () -> Boolean
+): Boolean {
+    // Android's own time for TalkBack's users, as Material's snackbar takes it.
+    var left = accessibility?.calculateRecommendedTimeoutMillis(
+        time.inWholeMilliseconds,
+        containsIcons = tone != KozmosToastTone.Neutral,
+        containsText = true,
+        containsControls = true
+    ) ?: time.inWholeMilliseconds
+    // Android may keep it for good for a TalkBack user who asks.
+    if (left == Long.MAX_VALUE) return false
+    while (left > 0) {
+        snapshotFlow { paused() }.first { !it }
+        val start = SystemClock.uptimeMillis()
+        val pausedAgain = withTimeoutOrNull(left) { snapshotFlow { paused() }.first { it } }
+        left = if (pausedAgain == null) 0 else left - (SystemClock.uptimeMillis() - start)
+    }
+    return true
 }
 
 @Composable
@@ -356,7 +406,8 @@ private fun KozmosToasterItem(
     record: KozmosToastRecord,
     toasterDuration: Duration,
     closeLabel: String,
-    paused: () -> Boolean
+    toastLabel: String?,
+    pause: ToastPause
 ) {
     DisposableEffect(record.id) {
         KozmosToastStore.drew(record.id)
@@ -376,22 +427,7 @@ private fun KozmosToasterItem(
     val accessibility = LocalAccessibilityManager.current
     if (record.open && time.isFinite()) {
         LaunchedEffect(Unit) {
-            // Android's own time for TalkBack's users, as Material's snackbar takes it.
-            var left = accessibility?.calculateRecommendedTimeoutMillis(
-                time.inWholeMilliseconds,
-                containsIcons = record.tone != KozmosToastTone.Neutral,
-                containsText = true,
-                containsControls = true
-            ) ?: time.inWholeMilliseconds
-            // Android may keep it for good for a TalkBack user who asks.
-            if (left == Long.MAX_VALUE) return@LaunchedEffect
-            while (left > 0) {
-                snapshotFlow { paused() }.first { !it }
-                val start = SystemClock.uptimeMillis()
-                val pausedAgain = withTimeoutOrNull(left) { snapshotFlow { paused() }.first { it } }
-                left = if (pausedAgain == null) 0 else left - (SystemClock.uptimeMillis() - start)
-            }
-            KozmosToastStore.dismiss(record.id)
+            if (toastTimeIsOver(time, record.tone, accessibility) { pause.paused }) KozmosToastStore.dismiss(record.id)
         }
     }
 
@@ -401,11 +437,10 @@ private fun KozmosToasterItem(
     val swipe = remember { Animatable(0f) }
     var width by remember { mutableStateOf(0) }
     val fling = with(LocalDensity.current) { 400.dp.toPx() }
-    val assertive = (record.live ?: if (record.tone == KozmosToastTone.Critical) {
-        KozmosToastLive.Assertive
-    } else {
-        KozmosToastLive.Polite
-    }) == KozmosToastLive.Assertive
+    // Each toast is its own live region, announced as it is drawn and again
+    // when it is replaced: assertive for a critical one, polite for every
+    // other tone, unless `live` says otherwise.
+    val live = record.live ?: if (record.tone == KozmosToastTone.Critical) KozmosToastLive.Assertive else KozmosToastLive.Polite
 
     // The fade's layer has room for the toast's shadow: it cut it at the
     // toast's edge until the fade ended. A slide is the toast's own size.
@@ -430,7 +465,9 @@ private fun KozmosToasterItem(
                 description = record.description,
                 actionText = record.action?.label,
                 closeLabel = closeLabel,
-                tone = record.tone
+                tone = record.tone,
+                actionAltText = record.action?.altText,
+                actionEnabled = record.action?.enabled ?: true
             ),
             modifier = Modifier
                 .insideShadowRoom(ToastShadow)
@@ -458,18 +495,16 @@ private fun KozmosToasterItem(
                     val escape = event.type == KeyEventType.KeyDown && event.key == Key.Escape
                     if (escape) KozmosToastStore.dismiss(record.id)
                     escape
-                }
-                // Each toast is its own live region, announced as it is drawn
-                // and again when it is replaced: assertive for a critical one,
-                // polite for every other tone, unless `live` says otherwise.
-                .semantics { liveRegion = if (assertive) LiveRegionMode.Assertive else LiveRegionMode.Polite },
+                },
             onAction = record.action?.let { action ->
                 {
                     action.onClick()
                     KozmosToastStore.dismiss(record.id)
                 }
             },
-            onDismiss = { KozmosToastStore.dismiss(record.id) }
+            onDismiss = { KozmosToastStore.dismiss(record.id) },
+            live = live,
+            label = toastLabel
         )
     }
 }

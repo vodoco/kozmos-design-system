@@ -55,6 +55,11 @@ import com.kozmos.components.table.KozmosTableRow
 import com.kozmos.components.table.KozmosTableSelectAllCell
 import com.kozmos.components.table.KozmosTableSortDirection
 import com.kozmos.components.timepicker.KozmosTimePicker
+import com.kozmos.components.toast.KozmosToast
+import com.kozmos.components.toast.KozmosToastAction
+import com.kozmos.components.toast.KozmosToastContent
+import com.kozmos.components.toast.KozmosToastLive
+import com.kozmos.components.toast.KozmosToastTone
 import com.kozmos.components.toast.KozmosToaster
 import com.kozmos.contracts.KozmosPOIDetailsPresentation
 import com.kozmos.contracts.KozmosPOIPresentation
@@ -136,6 +141,7 @@ import com.kozmos.components.button.KozmosButtonSize
 import com.kozmos.components.stepper.KozmosStepper
 import com.kozmos.components.stepper.KozmosStepperVariant
 import org.junit.Test
+import kotlin.time.Duration
 
 /**
  * Every call Drawer, Tree, Input and AdaptiveMapShell took before decision
@@ -542,5 +548,21 @@ class KozmosNativePropsCallFormsTest {
         KozmosTreeItem(node, 0, renderMeta = { Text(it.name) })
         KozmosTreeSectionRow("POI", Modifier, 3, 0, KozmosTreeDensity.Default)
         KozmosTreeSectionRow("POI", indent = Dp(12f))
+        KozmosToast("Saved", Modifier, "In your places.", "Undo", true, { }, { }, "Close", KozmosToastTone.Success)
+        KozmosToast("Saved", duration = Duration.INFINITE, live = KozmosToastLive.Polite, actionAltText = "Save it again", actionEnabled = false, closeEnabled = false)
+        val saved = KozmosToastContent("Saved", null, "Undo", true, "Close", KozmosToastTone.Neutral)
+        KozmosToast(saved)
+        KozmosToast(saved, Modifier, { }, { })
+        KozmosToast(saved, Modifier, null, null)
+        KozmosToast(saved, Modifier, { }) { }
+        KozmosToast(saved) { }
+        KozmosToast(saved, onDismiss = { })
+        KozmosToast(saved, onDismiss = { }, duration = Duration.INFINITE)
+        KozmosToaster(Modifier, "", Duration.INFINITE, 3, "Close", "Notifications")
+        KozmosToastAction("Undo") { }
+        KozmosToastAction("Undo", { })
+        KozmosToastAction(label = "Undo", onClick = { })
+        KozmosToastAction("Undo")
+        KozmosToastAction("Undo", { }, "Save it again", false)
     }
 }

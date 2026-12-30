@@ -135,6 +135,12 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     They always show; `actionsVisibility = KozmosTreeActionsVisibility.Auto` keeps them for the row that is chosen, has the
     keyboard's focus or is under a pointer. `renderMeta` draws a node's meta where it has no words for it, a Tag say.
   - **`KozmosTree`, `KozmosTreeItem` and `KozmosTreeSectionRow`** (GAP-467): `indent`, a level's step in from the one over it, 20.
+  - **`KozmosToast`** (GAP-464): `duration`, how long it shows before `onDismiss` runs, which stops while it is pressed, hovered or
+    focused and is as long as Android asks for TalkBack's users. With none, the default, it stays, as it did. `live` lets
+    TalkBack finish what it is saying first, as `toast()`'s does.
+  - **`KozmosToast` and `KozmosToastAction`** (GAP-464): `actionAltText`, on the action `altText`, what TalkBack says of the action as it
+    announces the toast; `actionEnabled` and `closeEnabled`, on the action `enabled`, grey while they cannot be pressed.
+  - **`KozmosToaster`** (GAP-464): `toastLabel`, said before each toast's words, "Notification" say. None by default.
 - **Routes and the assistant look as React's do.** Sizes are at the default font size; what was is in brackets.
   - **`KozmosRouteLocationField`'s buttons are drawn on the label's line, over the field, which does not move when they
     appear (decision 321).** Clear, once something is typed, was a button as wide as the field under it, and Cancel was under
