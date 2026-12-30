@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { POIAction, POIPresentation } from "@kozmos-ds/product-contracts";
+import { ElevatorUp, Phone, Wifi } from "@kozmos-ds/icons";
 import { describe, expect, it, vi } from "vitest";
 import { POIDetailPanel } from "./POIDetailPanel";
 
@@ -17,6 +18,9 @@ const labels: Record<POIAction, string> = {
   share: "Share",
   order: "Order",
 };
+
+// The product's components for the names its places use (decision 290).
+const icons = { phone: Phone, wifi: Wifi, "elevator-up": ElevatorUp };
 
 const poi: POIPresentation = {
   id: "terminal-cafe",
@@ -43,6 +47,7 @@ function renderPanel() {
       poi={poi}
       actionLabels={labels}
       onAction={vi.fn()}
+      icons={icons}
       details={{
         summary: [
           {
@@ -83,9 +88,8 @@ function renderPanel() {
 const rowOf = (label: string) => screen.getByText(label).parentElement!;
 
 /**
- * The markup of the glyph a tag draws for `iconName` with no `iconUrl`: since
- * GAP-179, through `Icon` and the registry, a name beyond the curated library
- * included.
+ * The markup of the glyph a tag draws for `iconName` with no `iconUrl`: the
+ * component `icons` gives for the name, a wayfinding glyph included.
  */
 function glyphOf(iconName: string): string {
   const { unmount } = render(
@@ -93,6 +97,7 @@ function glyphOf(iconName: string): string {
       poi={{ ...poi, services: undefined }}
       actionLabels={labels}
       onAction={vi.fn()}
+      icons={icons}
       details={{ tags: [{ id: "plain", label: "Plain tag", iconName }] }}
     />,
   );
@@ -136,7 +141,7 @@ describe("POIDetailPanel icon fallback (GAP-178)", () => {
     ).toHaveLength(0);
   });
 
-  it("falls back to the very glyph its name draws with no iconUrl, a name beyond the curated library included", () => {
+  it("falls back to the very glyph its name draws with no iconUrl, a wayfinding glyph included", () => {
     const expected: Record<string, string> = {
       "Lift to every floor": glyphOf("elevator-up"),
       "Phone charging": glyphOf("phone"),
@@ -147,6 +152,29 @@ describe("POIDetailPanel icon fallback (GAP-178)", () => {
       fireEvent.error(rowOf(label).querySelector("img")!);
     for (const [label, markup] of Object.entries(expected))
       expect(rowOf(label).querySelector("svg")?.outerHTML, label).toBe(markup);
+  });
+
+  it("leaves the label alone where the product gave no icon for the name (decision 290)", () => {
+    render(
+      <POIDetailPanel
+        poi={poi}
+        actionLabels={labels}
+        onAction={vi.fn()}
+        details={{
+          tags: [
+            {
+              id: "lift",
+              label: "Lift to every floor",
+              iconName: "elevator-up",
+              iconUrl: "http://example.test/lift.png",
+            },
+          ],
+        }}
+      />,
+    );
+    expect(rowOf("Lift to every floor").querySelector("svg, img")).toBeNull();
+    fireEvent.error(rowOf("Phone charging").querySelector("img")!);
+    expect(rowOf("Phone charging").querySelector("svg, img")).toBeNull();
   });
 
   it("draws a summary fact's kind glyph where its iconUrl is unsafe", () => {

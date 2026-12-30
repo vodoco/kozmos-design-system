@@ -526,6 +526,10 @@ export { KozmosCategoryField } from "./components/CategoryField/CategoryField";
 export { KozmosBrowseCategoriesPanel } from "./components/BrowseCategoriesPanel/BrowseCategoriesPanel";
 export { KozmosSaveLocationCard } from "./components/SaveLocationCard/SaveLocationCard";
 export { KozmosAdaptiveMapShell } from "./components/AdaptiveMapShell/AdaptiveMapShell";
+export { KozmosPOIDetailPanel } from "./components/POIDetailPanel/POIDetailPanel";
+export { KozmosMapInfoPanel } from "./components/MapInfoPanel/MapInfoPanel";
+export { KozmosMapInfo } from "./components/MapInfoPanel/MapInfo";
+export { KozmosClientAppBanner } from "./components/ClientAppBanner/ClientAppBanner";
 export {
   anchoredCollapsedHeight,
   decidePanelDrag,
@@ -573,3 +577,15 @@ export type {
 } from "./components/FloorSelector/types";
 export type { KozmosLocationIcon } from "./components/MapControlsGroup/types";
 export type { KozmosLanguageOption } from "./components/LanguageSwitcher/types";
+export type {
+  KozmosPOIActionState,
+  KozmosPOIDetailIcons,
+  KozmosPOIDetailPresentation,
+} from "./components/POIDetailPanel/types";
+export type {
+  KozmosMapInfoCloseButtonRef,
+  KozmosMapInfoContent,
+  KozmosMapInfoEntry,
+  KozmosMapInfoFAQ,
+  KozmosMapInfoVersion,
+} from "./components/MapInfoPanel/types";

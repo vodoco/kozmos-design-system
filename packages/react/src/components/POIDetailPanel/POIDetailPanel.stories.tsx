@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { fn } from "@storybook/test";
+import { Map01 } from "@kozmos-ds/icons";
 import type { POIAction, POIPresentation } from "@kozmos-ds/product-contracts";
 import { POIDetailPanel } from "./POIDetailPanel";
 
@@ -144,11 +145,13 @@ export const GoNoIndoorPosition: Story = {
 /**
  * The product's own action (GAP-130): a hand-off to the product's app, in
  * the card's own strip after the place's actions, with its own words and
- * icon. A press reaches `onHostAction` with the action's id.
+ * icon, the component the product gives for its `iconName` in `icons`. A
+ * press reaches `onHostAction` with the action's id.
  */
 export const HostActions: Story = {
   args: {
     onHostAction: fn(),
+    icons: { "map-01": Map01 },
     poi: { ...poi, actions: ["navigate", "favourite", "share"] },
     details: {
       hostActions: [
