@@ -178,7 +178,7 @@
     "poi_selected": {
       "components": ["POICard"],
       "react": "sent",
-      "swiftui": "Not sent yet: SwiftUI's POICard sends no poi_selected; a follow-up of GAP-234.",
+      "swiftui": "sent",
       "compose": "Not sent yet: Compose's POICard sends no poi_selected; a follow-up of GAP-234."
     },
     "point_added": {
