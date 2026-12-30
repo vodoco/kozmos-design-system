@@ -21,6 +21,10 @@ Compose its trigger and content parts; use Select for a form value and Popover f
 `KozmosMenu`, `KozmosContextMenuArea` and `KozmosSplitButton` open one panel, the web's (decision 307): its corner, its
 line and its shadow, with rows 48 tall, Android's least target, and a ticked item's mark before its words.
 
+`KozmosMenuItem(enabled = false)` lists an item, or a submenu's row, that cannot be picked, in grey with its mark, its
+shortcut and its icon; TalkBack says that it is disabled, and a press on it leaves the menu open. `inset = true` starts
+an item's words 32 in, where a ticked item's do, and `KozmosMenuContent(labelInset = true)` the label's.
+
 ## A disabled item
 
 A disabled `MenuItem` takes no pointer and the arrow keys pass over it, so no tooltip can say why it is unavailable (decision 123). Either:

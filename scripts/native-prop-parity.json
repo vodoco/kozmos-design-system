@@ -1052,7 +1052,7 @@
     {
       "part": "ContextMenuCheckboxItem",
       "prop": "disabled",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-419",
       "why": "Each native's KozmosMenuItem has no disabled state: every item can be chosen."
@@ -1339,7 +1339,7 @@
     {
       "part": "ContextMenuItem",
       "prop": "disabled",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-419",
       "why": "Each native's KozmosMenuItem has no disabled state: every item can be chosen."
@@ -1347,7 +1347,7 @@
     {
       "part": "ContextMenuItem",
       "prop": "inset",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-419",
       "why": "Each native's menu item takes no inset: React's leaves a checkmark's room before an item's words."
@@ -1380,10 +1380,18 @@
     {
       "part": "ContextMenuLabel",
       "prop": "inset",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-419",
       "why": "Each native's menu takes no inset on a label."
+    },
+    {
+      "part": "ContextMenuLabel",
+      "prop": "inset",
+      "platform": "android",
+      "kind": "idiom",
+      "via": "KozmosMenuContent.labelInset",
+      "why": "A menu's label is words in KozmosMenuContent, not a part of its own, so its inset is `labelInset` there."
     },
     {
       "part": "ContextMenuRadioGroup",
@@ -1420,7 +1428,7 @@
     {
       "part": "ContextMenuRadioItem",
       "prop": "disabled",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-419",
       "why": "Each native's KozmosMenuItem has no disabled state: every item can be chosen."
@@ -1469,18 +1477,34 @@
     {
       "part": "ContextMenuSub",
       "prop": "onOpenChange",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-419",
       "why": "Each native's submenu tells its caller nothing when it opens."
     },
     {
       "part": "ContextMenuSub",
+      "prop": "onOpenChange",
+      "platform": "android",
+      "kind": "gap",
+      "row": "GAP-419",
+      "why": "Compose has no submenu to open: a row with `submenuItems` draws the chevron and is picked as any other, and what it opens is the app's."
+    },
+    {
+      "part": "ContextMenuSub",
       "prop": "open",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-419",
       "why": "Each native's submenu opens from its row alone: the caller cannot open it or read that it is open."
+    },
+    {
+      "part": "ContextMenuSub",
+      "prop": "open",
+      "platform": "android",
+      "kind": "gap",
+      "row": "GAP-419",
+      "why": "Compose has no submenu to open: a row with `submenuItems` draws the chevron and is picked as any other, and what it opens is the app's."
     },
     {
       "part": "ContextMenuSubContent",
@@ -1715,7 +1739,7 @@
     {
       "part": "ContextMenuSubTrigger",
       "prop": "disabled",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-419",
       "why": "Each native's KozmosMenuItem has no disabled state: every item can be chosen."
@@ -1723,7 +1747,7 @@
     {
       "part": "ContextMenuSubTrigger",
       "prop": "inset",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-419",
       "why": "Each native's submenu row takes no inset."
@@ -2980,7 +3004,7 @@
     {
       "part": "MenuCheckboxItem",
       "prop": "disabled",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-437",
       "why": "Each native's KozmosMenuItem has no disabled state: every item can be chosen."
@@ -3318,28 +3342,12 @@
     },
     {
       "part": "MenuItem",
-      "prop": "disabled",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-437",
-      "why": "Each native's KozmosMenuItem has no disabled state: every item can be chosen."
-    },
-    {
-      "part": "MenuItem",
       "prop": "inset",
       "platform": "ios",
       "kind": "gap",
       "row": "GAP-437",
       "why": "KozmosMenuItem takes no inset: the system menu lays its rows out itself.",
       "uncertain": "The system menu leaves room for a checkmark itself, so React's inset, which lines an item up with checked ones, may have nothing to do on SwiftUI; maybe decided with the rest of the system menu."
-    },
-    {
-      "part": "MenuItem",
-      "prop": "inset",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-437",
-      "why": "Each native's menu item takes no inset: React's leaves a checkmark's room before an item's words."
     },
     {
       "part": "MenuItem",
@@ -3378,10 +3386,18 @@
     {
       "part": "MenuLabel",
       "prop": "inset",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-437",
       "why": "Each native's menu takes no inset on a label."
+    },
+    {
+      "part": "MenuLabel",
+      "prop": "inset",
+      "platform": "android",
+      "kind": "idiom",
+      "via": "KozmosMenuContent.labelInset",
+      "why": "A menu's label is words in KozmosMenuContent, not a part of its own, so its inset is `labelInset` there."
     },
     {
       "part": "MenuRadioGroup",
@@ -3418,7 +3434,7 @@
     {
       "part": "MenuRadioItem",
       "prop": "disabled",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-437",
       "why": "Each native's KozmosMenuItem has no disabled state: every item can be chosen."
@@ -3459,18 +3475,34 @@
     {
       "part": "MenuSub",
       "prop": "onOpenChange",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-437",
       "why": "Each native's submenu tells its caller nothing when it opens."
     },
     {
       "part": "MenuSub",
+      "prop": "onOpenChange",
+      "platform": "android",
+      "kind": "gap",
+      "row": "GAP-437",
+      "why": "Compose has no submenu to open: a row with `submenuItems` draws the chevron and is picked as any other, and what it opens is the app's."
+    },
+    {
+      "part": "MenuSub",
       "prop": "open",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-437",
       "why": "Each native's submenu opens from its row alone: the caller cannot open it or read that it is open."
+    },
+    {
+      "part": "MenuSub",
+      "prop": "open",
+      "platform": "android",
+      "kind": "gap",
+      "row": "GAP-437",
+      "why": "Compose has no submenu to open: a row with `submenuItems` draws the chevron and is picked as any other, and what it opens is the app's."
     },
     {
       "part": "MenuSubContent",
@@ -3705,7 +3737,7 @@
     {
       "part": "MenuSubTrigger",
       "prop": "disabled",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-437",
       "why": "Each native's KozmosMenuItem has no disabled state: every item can be chosen."
@@ -3713,7 +3745,7 @@
     {
       "part": "MenuSubTrigger",
       "prop": "inset",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-437",
       "why": "Each native's submenu row takes no inset."

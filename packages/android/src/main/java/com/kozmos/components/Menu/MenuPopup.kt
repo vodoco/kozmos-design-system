@@ -206,7 +206,7 @@ internal fun KozmosMenuRow(
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (mark != null) {
-                Box(Modifier.padding(end = 10.dp).size(14.dp), contentAlignment = Alignment.Center) { mark() }
+                Box(Modifier.padding(end = MenuMarkGap).size(MenuMarkRoom), contentAlignment = Alignment.Center) { mark() }
             }
             if (icon != null) {
                 // Whatever the icon's own size, it is drawn 16.
@@ -224,11 +224,17 @@ internal fun KozmosMenuRow(
     }
 }
 
-/** The name of a menu's rows, over them: words, which take no press. */
+/** What a row's mark stands in, and what is between it and the words: they start 32 in. */
+private val MenuMarkRoom = 14.dp
+private val MenuMarkGap = 10.dp
+
+/** The name of a menu's rows, over them: words, which take no press. [inset], they start where a ticked row's do. */
 @Composable
-internal fun KozmosMenuLabel(text: String) = Text(
+internal fun KozmosMenuLabel(text: String, inset: Boolean = false) = Text(
     text,
-    modifier = Modifier.padding(horizontal = KozmosDimensions.primitivesLayoutSpacing100, vertical = KozmosDimensions.primitivesLayoutSpacing75),
+    modifier = Modifier
+        .padding(horizontal = KozmosDimensions.primitivesLayoutSpacing100, vertical = KozmosDimensions.primitivesLayoutSpacing75)
+        .padding(start = if (inset) MenuMarkRoom + MenuMarkGap else 0.dp),
     style = kozmosTextStyle(14.sp, weight = FontWeight.SemiBold),
     color = KozmosInk.Default
 )

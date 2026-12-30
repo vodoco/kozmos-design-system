@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.kozmos.components.icon.KozmosPartMarks
 import com.kozmos.components.icon.KozmosPointrIcons
+import com.kozmos.components.surface.KozmosDisabled
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.kozmosTextStyle
 
@@ -31,6 +32,14 @@ enum class KozmosMenuContentType {
  * @param externalLabel The click's label when [external], which TalkBack reads
  *   as "Double-tap to open in your browser": "open in your browser" by
  *   default. Pass the product's own words; empty, TalkBack says its own.
+ * @param enabled Whether it can be picked (GAP-437). One that cannot is
+ *   listed in grey, its mark, its shortcut and its icon with its words, and
+ *   TalkBack says that it is disabled; a press on it does nothing and leaves
+ *   the menu open. Say why in its own words, or leave it out: "Map content:
+ *   add a building first".
+ * @param inset Its words start 32 in, where a checkbox or a radio item's do,
+ *   and not 8, so that they line up with a menu's that are ticked. It does
+ *   nothing on a checkbox or a radio item, which are there already.
  */
 data class KozmosMenuItem(
     val text: String,
@@ -39,13 +48,17 @@ data class KozmosMenuItem(
     val selected: Boolean = false,
     val submenuItems: List<String> = emptyList(),
     val external: Boolean = false,
-    val externalLabel: String = "open in your browser"
+    val externalLabel: String = "open in your browser",
+    val enabled: Boolean = true,
+    val inset: Boolean = false
 )
 
+/** @param labelInset The [label] starts 32 in, over the words of rows that are ticked or [KozmosMenuItem.inset] (GAP-437). */
 data class KozmosMenuContent(
     val label: String? = null,
     val items: List<KozmosMenuItem>,
-    val contentType: KozmosMenuContentType = KozmosMenuContentType.Basic
+    val contentType: KozmosMenuContentType = KozmosMenuContentType.Basic,
+    val labelInset: Boolean = false
 )
 
 @Composable
@@ -96,7 +109,7 @@ internal fun ColumnScope.KozmosMenuItems(
     onDismissRequest: () -> Unit
 ) {
     content.label?.let { label ->
-        KozmosMenuLabel(label)
+        KozmosMenuLabel(label, inset = content.labelInset)
         KozmosMenuSeparator()
     }
 
@@ -108,6 +121,7 @@ internal fun ColumnScope.KozmosMenuItems(
                 onItemClick(item)
                 onDismissRequest()
             },
+            enabled = item.enabled,
             // An external item labels its click, as KozmosLink's does.
             clickLabel = item.externalLabel.takeIf { item.external && it.isNotEmpty() },
             // The column is a checkbox or a radio menu's alone: every other
@@ -119,14 +133,14 @@ internal fun ColumnScope.KozmosMenuItems(
                 KozmosMenuContentType.Radio -> {
                     { if (item.selected) Icon(KozmosPartMarks.CircleFilled, contentDescription = null, modifier = Modifier.size(8.dp)) }
                 }
-                else -> null
+                else -> if (item.inset) ({}) else null
             },
             end = if (!submenu && !item.external && item.shortcut == null) null else {
                 {
                     if (submenu) {
                         Icon(KozmosPartMarks.ChevronForward, contentDescription = null, modifier = Modifier.size(16.dp))
                     } else {
-                        item.shortcut?.let { KozmosMenuShortcut(it) }
+                        item.shortcut?.let { KozmosMenuShortcut(it, item.enabled) }
                         if (item.external) KozmosMenuNewTabIcon()
                     }
                 }
@@ -135,12 +149,12 @@ internal fun ColumnScope.KozmosMenuItems(
     }
 }
 
-/** The keys that pick a row, small and wide at half the words' strength, as React's. */
+/** The keys that pick a row, small and wide at half the words' strength, as React's; a disabled row's are its grey, whole. */
 @Composable
-private fun KozmosMenuShortcut(keys: String) = Text(
+private fun KozmosMenuShortcut(keys: String, enabled: Boolean) = Text(
     text = keys,
     style = kozmosTextStyle(12.sp, weight = FontWeight.Normal).copy(letterSpacing = 0.1.em),
-    color = KozmosInk.Default.copy(alpha = 0.5f)
+    color = if (enabled) KozmosInk.Default.copy(alpha = 0.5f) else KozmosDisabled.Ink
 )
 
 /**

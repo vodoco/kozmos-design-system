@@ -41,6 +41,8 @@ import com.kozmos.components.popover.KozmosPopover
 import com.kozmos.components.contextmenu.KozmosContextMenuArea
 import com.kozmos.components.dialog.KozmosDialogContent
 import com.kozmos.components.dialog.KozmosDialogTone
+import com.kozmos.components.menu.KozmosMenuContentType
+import com.kozmos.components.menu.KozmosMenuItem
 import com.kozmos.components.menu.KozmosMenuContent
 import com.kozmos.components.navigationitem.KozmosNavigationItem
 import com.kozmos.components.navigationitem.KozmosNavigationItemBadgeVariant
@@ -579,5 +581,9 @@ class KozmosNativePropsCallFormsTest {
         KozmosAccordionContent("a", null) { }
         KozmosAccordionContent("a", null, Modifier, { })
         KozmosAccordionContent("a", setOf("a")) { }
+        val rename = KozmosMenuItem("Rename", "Ctrl R", false, false, emptyList(), false, "open in your browser")
+        KozmosMenuItem("Rename", enabled = false, inset = true)
+        KozmosMenuContent("Place", listOf(rename), KozmosMenuContentType.Basic)
+        KozmosMenuContent("Place", listOf(rename), labelInset = true)
     }
 }

@@ -145,6 +145,10 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     several sections open at once.
   - **`KozmosAccordion`** (GAP-403): `collapsible = false` keeps the open section open until another is opened. Its header looks and
     keeps its focus as before; TalkBack says that it is open, in the trigger's `expandedLabel`, and disabled.
+  - **`KozmosMenuItem`** (GAP-437, GAP-419): `enabled = false` lists an item that cannot be picked, in grey with its mark, its shortcut
+    and its icon, and a press on it leaves the menu open. `inset = true` starts its words where a ticked item's do, 32 in. Both
+    are for Menu's items and a context menu's, a submenu's row too.
+  - **`KozmosMenuContent`** (GAP-437): `labelInset`, the same for the label over the items.
 - **Routes and the assistant look as React's do.** Sizes are at the default font size; what was is in brackets.
   - **`KozmosRouteLocationField`'s buttons are drawn on the label's line, over the field, which does not move when they
     appear (decision 321).** Clear, once something is typed, was a button as wide as the field under it, and Cancel was under
