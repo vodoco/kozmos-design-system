@@ -100,6 +100,12 @@ Replace the skeleton's drawing with React's, element for element:
   Boolean prop without one is `default: undefined`, or Vue reads it as `false`.
 - Internal React parts the part draws (Badge's `Counter`) are drawn inline from their recipe
   in Vue, as `spinnerArc` is for Button: a helper, not an export.
+- **A VNode an app gives in a prop is drawn from a copy** — `keptIcon` for a component or a
+  VNode, `keptNode` for a VNode (`src/components/drawn.ts`). On a page the server drew, Vue
+  hydrates a component's VNode it has mounted before instead of drawing it, so an icon an app
+  keeps is gone the second time its list opens. The same goes for a VNode the part makes
+  itself: make what a popup's slot draws inside that slot, not in the render around it.
+  `test/parity/kept-vnode.spec.ts` opens each such part twice.
 
 ### Radix → Reka UI
 
