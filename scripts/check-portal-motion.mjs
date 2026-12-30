@@ -102,6 +102,14 @@ const read = (page) =>
     };
   });
 
+/** The page a scenario mounts its part in. */
+async function layPage(page) {
+  await page.setContent(
+    `<!doctype html><html lang="en"><head><title>Portal motion</title><style>body{margin:0}</style><style>${css}</style></head><body><div id="fixture"></div></body></html>`,
+  );
+  await page.addScriptTag({ content: code });
+}
+
 async function scenario(name, run) {
   const page = await browser.newPage({
     viewport: { width: 1000, height: 700 },
@@ -110,10 +118,7 @@ async function scenario(name, run) {
   page.on("pageerror", (error) => errors.push(error.message));
   try {
     await page.emulateMedia({ reducedMotion: "no-preference" });
-    await page.setContent(
-      `<!doctype html><html lang="en"><head><title>Portal motion</title><style>body{margin:0}</style><style>${css}</style></head><body><div id="fixture"></div></body></html>`,
-    );
-    await page.addScriptTag({ content: code });
+    await layPage(page);
     await run(page);
     assert.deepEqual(errors, [], "no page errors");
     passed += 1;
@@ -279,6 +284,27 @@ async function frames(page, part, config) {
   await content.waitFor({ state: "detached" });
   return page.evaluate(() => window.drawnFrames);
 }
+/**
+ * Linux's WebKit draws the first part that moves in a page in as few as one
+ * frame of the 400 ms it is open, which shows neither that it moves nor that
+ * it does not: 20 or more are drawn otherwise. Such a reading is no reading,
+ * and is taken again, in the same page, where it draws more each turn.
+ */
+const ENOUGH_FRAMES = 6;
+async function enoughFrames(page, part, config) {
+  let drawn;
+  for (let turn = 1; turn <= 5; turn++) {
+    drawn = await frames(page, part, config);
+    if (drawn.open.length >= ENOUGH_FRAMES) return drawn;
+    console.log(
+      `  read ${part}: ${drawn.open.length} frames in turn ${turn}, too few to judge`,
+    );
+    await page.goto("about:blank");
+    await layPage(page);
+  }
+  return drawn;
+}
+
 for (const part of [
   "select",
   "menu",
@@ -298,7 +324,7 @@ for (const part of [
   ])
     await scenario(`${part}, frame by frame: ${how}`, async (page) => {
       await page.emulateMedia({ reducedMotion: system });
-      const { open, closed } = await frames(page, part, config);
+      const { open, closed } = await enoughFrames(page, part, config);
       const rest = open.at(-1);
       const moving = open.filter((frame) => String(frame) !== String(rest));
       console.log(
