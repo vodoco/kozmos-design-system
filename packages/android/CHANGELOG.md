@@ -15,7 +15,7 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **`KozmosDatePicker` and `KozmosTimePicker`** (GAP-420, GAP-463): `description`, the words between the label and the
     field, grey whatever the field's status.
   - **`KozmosDateRangePicker`** (GAP-421): `description`, and `hideFieldLabels`, for a filter bar one field tall whose one
-    label names the range. TalkBack still names each field.
+    label names the range. TalkBack still names each field, and an empty one draws its label as its hint.
   - **`KozmosColorPicker`** (GAP-416): `description`; `onFormatChange`, with which `format` is followed as you change it;
     `onOpenChange`, to go with `expanded`; `placeholder`, for an empty `value`; and `showPickerPanel`, which false leaves
     the swatch and a hex that is typed in the field. `readOnlyLabel` is what TalkBack says of that field while it is read only.

@@ -73,7 +73,7 @@ opening starts from the fields' range, however the last closed (the caller's `op
 or read only, neither opens, even held open. `minimumDate` and `maximumDate` (Compose's `min` and
 `max`), `isDateUnavailable`, `locale`, `today`, the month buttons' labels, `open` with
 `onOpenChange` and `chooseDatesLabel` are this one's, and so are Compose's `description` and
-`hideFieldLabels`, with which TalkBack still names each field. Compose's `value` is a
+`hideFieldLabels`, with which TalkBack still names each field and an empty one draws its label as its hint. Compose's `value` is a
 `KozmosDateRangeValue`, either end of which may be empty, reported as this one's is. SwiftUI's ends
 are two `Date` bindings, `startDate` and `endDate`, each day chosen keeping its field's time of day
 (mixed, the start's), and `onValueChange` hears a `KozmosDateRangeValue`, the start alone and then

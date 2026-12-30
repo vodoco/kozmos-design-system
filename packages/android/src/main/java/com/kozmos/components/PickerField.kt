@@ -109,7 +109,8 @@ internal fun KozmosPickerField(
     onOverflow: () -> Unit = {},
     // Between the label and the field.
     description: String? = null,
-    // False, the label is only said: a range's `hideFieldLabels`.
+    // False, the label is only said, and is the hint of an empty field that
+    // has none: a range's `hideFieldLabels`.
     labelShown: Boolean = true,
     panel: @Composable () -> Unit = {}
 ) {
@@ -118,6 +119,7 @@ internal fun KozmosPickerField(
     val focused by interaction.collectIsFocusedAsState()
     val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
     val look = kozmosFieldLook(enabled, readOnly, status)
+    val words = hint ?: label.takeUnless { labelShown }
     val edge = when {
         status == KozmosInputStatus.Default && (focused || open) && enabled && !readOnly -> KozmosThemeTokens.primitivesColorsTheme600
         else -> look.edge
@@ -198,14 +200,15 @@ internal fun KozmosPickerField(
                         onTextLayout = { if (it.hasVisualOverflow) onOverflow() },
                         modifier = Modifier.weight(1f)
                     )
-                } else if (!hint.isNullOrBlank()) {
+                } else if (!words.isNullOrBlank()) {
                     Text(
-                        text = hint,
+                        text = words,
                         style = MaterialTheme.typography.bodyMedium,
                         color = look.hint,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
+                        // The field carries its label as its name.
+                        modifier = Modifier.weight(1f).kozmosUnsaidWhen(hint == null)
                     )
                 } else {
                     // No value, no words: the chevron still keeps to the end.
