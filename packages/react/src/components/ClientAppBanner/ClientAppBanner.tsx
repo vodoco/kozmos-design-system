@@ -122,11 +122,12 @@ const ClientAppBanner = React.forwardRef<HTMLElement, ClientAppBannerProps>(
                 role={iconNamed ? "img" : undefined}
                 // The utilities say under @scope what the owned rule says
                 // without it, over the Avatar's own 40 circle: 48 at every
-                // text size, as on SwiftUI and Compose.
+                // text size, as on SwiftUI and Compose. The initial's ground
+                // is said over the Avatar's too, which is the edge's grey.
                 className="kozmos-client-app-banner-icon h-[48px] w-[48px] rounded-control border border-border"
               >
                 {appIconSrc && <AvatarImage alt="" src={appIconSrc} />}
-                <AvatarFallback className="kozmos-client-app-banner-initial rounded-control kozmos-text-lg kozmos-text-semibold">
+                <AvatarFallback className="kozmos-client-app-banner-initial rounded-control bg-muted text-foreground kozmos-text-lg kozmos-text-semibold">
                   {initialOf(appName)}
                 </AvatarFallback>
               </Avatar>
