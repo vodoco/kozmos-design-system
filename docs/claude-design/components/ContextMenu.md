@@ -94,9 +94,18 @@ It also takes the attributes React's DOM types give it (`className`, `style`, `i
 
 ## ContextMenuContent
 
-It forwards its ref to `HTMLDivElement`. Its props are `Omit<ContextMenuPrimitive.ContextMenuContentProps & React.RefAttributes<HTMLDivElement>, "ref"> & { portalContainer?: React.ComponentPropsWithoutRef<typeof ContextMenuPrimitive.Portal>["container"] }`.
+It forwards its ref to `HTMLDivElement`. Its props are `Omit<ContextMenuPrimitive.ContextMenuContentProps & React.RefAttributes<HTMLDivElement>, "ref"> & { portalContainer?: React.ComponentPropsWithoutRef<typeof ContextMenuPrimitive.Portal>["container"]; header?: React.ReactNode }`.
 
 - `portalContainer`: `React.ComponentPropsWithoutRef<typeof ContextMenuPrimitive.Portal>["container"]`, optional.
+- `header`: `React.ReactNode`, optional.
+
+  What the menu acts on, above its items: a Combobox or a Select of the
+  features under the pointer (GAP-499). It takes the focus as the menu
+  opens; the down arrow goes from it to the first item and the up arrow
+  back, and choosing in it leaves the menu open. Name the menu for the
+  one chosen with `aria-label`, "Actions for Gate A12": a screen reader
+  hears the new name once.
+
 - `asChild`: `boolean`, optional.
 - `forceMount`: `true`, optional.
 

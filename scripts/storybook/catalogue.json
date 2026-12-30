@@ -344,7 +344,7 @@
       "id": "navigation-contextmenu",
       "title": "Core/Layout/ContextMenu",
       "component": "ContextMenu",
-      "exports": ["Default", "Open"]
+      "exports": ["Default", "Open", "WithHeader"]
     },
     {
       "file": "packages/react/src/components/Counter/Counter.stories.tsx",

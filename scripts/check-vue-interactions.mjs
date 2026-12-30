@@ -4940,6 +4940,101 @@ const INTERACTIONS = {
   },
 
   /**
+   * A context menu headed by the picker of what it acts on (GAP-499): the
+   * field has the focus and its list is shut; typing stays in it, Down goes
+   * to the first item and Up back; a choice in the list, by keyboard and by
+   * press, leaves the menu open, names it anew and says so; an item acts on
+   * the one chosen; Escape shuts the list, then the menu.
+   */
+  async "context-menu-header"(page) {
+    const area = controls(page, "[tabindex='0']").first();
+    const menu = page.locator("[role=menu]");
+    const field = page.locator("input[role=combobox]");
+    const said = field.locator(
+      "xpath=ancestor::*[@data-reka-menu-content][1]/*[@role='status']",
+    );
+    const read = async () => ({
+      field: await field.evaluate((el) => el === document.activeElement),
+      list: await field.getAttribute("aria-expanded"),
+      row: await page.evaluate(() =>
+        document.activeElement?.getAttribute("role") === "menuitem"
+          ? document.activeElement.textContent.trim()
+          : null,
+      ),
+    });
+    const inField = { field: true, list: "false", row: null };
+    const name = () => menu.getAttribute("aria-label");
+    const key = async (pressed) => {
+      await page.keyboard.press(pressed);
+      await settle(page);
+    };
+    assert.equal(await menu.count(), 1, "the menu is drawn open");
+    assert.equal(
+      await menu.locator("input").count(),
+      0,
+      "the field is outside the menu",
+    );
+    assert.deepEqual(await read(), inField, "the field has the focus, shut");
+    await key("ArrowDown");
+    const first = await menu.locator("[role=menuitem]").first().textContent();
+    assert.equal((await read()).row, first.trim(), "Down goes to the first");
+    await key("ArrowUp");
+    assert.deepEqual(await read(), inField, "Up from it goes back, still shut");
+    await page.keyboard.type("gate a14");
+    await settle(page);
+    assert.deepEqual(
+      await read(),
+      { ...inField, list: "true" },
+      "typing stays in the field and opens the list",
+    );
+    await key("Enter");
+    assert.equal(await menu.count(), 1, "a choice leaves the menu open");
+    assert.equal(await name(), "Actions for Gate A14", "and names it anew");
+    assert.equal(await said.textContent(), "Actions for Gate A14", "said once");
+    await press(field);
+    await settle(page);
+    assert.equal((await read()).list, "true", "a press opens the list");
+    await key("Escape");
+    assert.deepEqual(await read(), inField, "Escape shuts the list first");
+    await press(field);
+    await settle(page);
+    const options = page.locator("[role=option]");
+    assert.equal(await options.count(), 3, "a press lists every feature");
+    await press(options.last());
+    await settle(page);
+    assert.equal(await menu.count(), 1, "a press on a choice leaves it open");
+    assert.equal(await name(), "Actions for Security desk");
+    if (PHONE) skip("a row the pointer rests on and leaves", NO_HOVER);
+    else {
+      await menu.locator("[role=menuitem]").nth(1).hover();
+      await settle(page);
+      assert.match((await read()).row ?? "", /^Copy/, "the pointer takes it");
+      await page.mouse.move(2, 2);
+      await settle(page);
+      assert.deepEqual(await read(), inField, "and gives it back as it leaves");
+    }
+    await press(menu.locator("[role=menuitem]").first());
+    await settle(page);
+    assert.equal(await menu.count(), 0, "an item closes the menu");
+    assert.match(
+      await area.textContent(),
+      /Last: Edit Security desk$/,
+      "it acted on the one chosen",
+    );
+    await area.focus();
+    await key("Shift+F10");
+    assert.deepEqual(await read(), inField, "Shift+F10 opens it at the field");
+    await key("Escape");
+    assert.equal(await menu.count(), 0, "Escape closes the menu");
+    assert.equal(
+      await area.evaluate((el) => el === document.activeElement),
+      true,
+      `and hands the focus back (focus is on ${await focused(page)})`,
+    );
+    return "the field had the focus; Down went to the first item and Up back; typing chose Gate A14 and a press Security desk, the menu open and named for each; Edit acted on it; Shift+F10 opened it again, Escape closed it";
+  },
+
+  /**
    * SplitButton (GAP-168): Tab to its main half, Enter presses it; Tab to its
    * chevron, Enter opens its menu on the first item, Escape closes it back
    * to the chevron; a click on the chevron opens it and a click on an item

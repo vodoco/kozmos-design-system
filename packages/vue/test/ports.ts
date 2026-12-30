@@ -1658,6 +1658,7 @@ export const PORTS: Port[] = [
     elsewhere: {
       Default: "parity/context-menu.parity.spec.ts",
       Open: "parity/context-menu.parity.spec.ts",
+      WithHeader: "parity/context-menu-header.parity.spec.ts",
     },
     drawnIn: "parity/context-menu.parity.spec.ts",
     sample: {},

@@ -944,6 +944,9 @@ export const VUE_STORIES = {
   "vue-core-layout-menu--external-item-open": { interaction: "menu-open" },
   "vue-core-layout-contextmenu--default": { interaction: "context-menu" },
   "vue-core-layout-contextmenu--open": { interaction: "context-menu-open" },
+  "vue-core-layout-contextmenu--with-header": {
+    interaction: "context-menu-header",
+  },
   "vue-core-actions-splitbutton--default": { interaction: "split-button" },
   "vue-core-inputs-search--default": { interaction: "search-typing" },
   "vue-core-inputs-search--clearable": { interaction: "search-clear" },

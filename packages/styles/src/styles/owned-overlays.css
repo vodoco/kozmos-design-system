@@ -174,4 +174,10 @@
   .kozmos-bottom-sheet-close > :where(svg) {
     @apply h-4 w-4;
   }
+  /* A context menu's header (GAP-499): while its list is open over the rows,
+     a press beside the list closes it and chooses nothing, and the pointer
+     takes no focus from the field. */
+  .kozmos-menu-header:has([aria-expanded="true"]) + * {
+    pointer-events: none;
+  }
 }

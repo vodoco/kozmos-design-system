@@ -17309,6 +17309,7 @@
           "aria-label",
           "children",
           "forceMount",
+          "header",
           "id",
           "modal",
           "portalContainer",

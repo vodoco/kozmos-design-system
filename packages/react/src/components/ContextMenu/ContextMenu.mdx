@@ -37,11 +37,34 @@ at the item that has focus. Its parts are Menu's, named `ContextMenu…`, and dr
 Touch has no right click, so a long press is the context menu everywhere: don't give a long press another meaning in
 the same place.
 
+## Several things under the pointer
+
+Where a press can mean one of several things, two map features one over the other, give `ContextMenuContent` a `header`:
+a Combobox of them, or a Select where they are few. The items act on the one chosen. The header stands above the items
+and outside the menu they make, where a field may stand. In Vue it is the `header` slot.
+
+<Canvas>
+  <Story of={ContextMenuStories.WithHeader} />
+</Canvas>
+
+- **Focus**: the header takes it as the menu opens, with its list shut and its text selected, so typing filters at once.
+  Down goes to the first item, and Up from the first item goes back; Tab and Shift+Tab do the same. Alt+Down, a press or
+  typing opens the list. Escape shuts the list if it is open, then the menu.
+- **Choosing** in the header leaves the menu open. Name the menu for the one chosen with `aria-label`, "Actions for Gate
+  A12": a screen reader hears the new name once.
+- **Show them all.** A Combobox with a value lists only what matches it. Give it a `filterOption` that passes every
+  option while the field still holds the chosen one's name, as the story does, so a press shows the others.
+- **While the list is open** the items under it take no press, so a press beside the list only shuts it.
+- **Use it only here.** Menu and SplitButton have no header: what they act on is the button that opens them. With one
+  thing under the pointer, leave the header out and the menu is as it always was. A content with a header takes no
+  `asChild`.
+- **SwiftUI and Compose** have no header yet. SwiftUI's is the system's context menu, which holds no field.
+
 ## The browser's own menu
 
 An open ContextMenu cancels the browser's own context menu inside it, so a right click in the open menu, or the menu
-key's release on Windows, never opens the browser's menu over Kozmos's. That includes a field you put in the menu: it
-loses the browser's menu (Paste, spell check) while the menu is open. Keep fields out of a context menu.
+key's release on Windows, never opens the browser's menu over Kozmos's. That includes a field in the `header`: it has
+no browser's menu (Paste, spell check) while the menu is open. Keep a field to the header, never among the items.
 
 ## Implementation
 

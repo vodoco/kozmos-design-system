@@ -76,6 +76,7 @@ export * from "./map-overlay";
 export * from "./map-status-pill";
 export * from "./map-view";
 export * from "./menu";
+export * from "./menu-header";
 export * from "./meta-strip";
 export * from "./mixed-group";
 export * from "./modal-inert";
