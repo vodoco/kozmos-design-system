@@ -768,10 +768,14 @@ struct FlowLayout: Layout {
     var spacing: CGFloat
     /// Between two rows; `spacing` unless given.
     var lineSpacing: CGFloat
+    /// Where what is shorter than its row stands in it: the row's top, or its
+    /// middle line.
+    var alignment: VerticalAlignment
 
-    init(spacing: CGFloat = 8, lineSpacing: CGFloat? = nil) {
+    init(spacing: CGFloat = 8, lineSpacing: CGFloat? = nil, alignment: VerticalAlignment = .top) {
         self.spacing = spacing
         self.lineSpacing = lineSpacing ?? spacing
+        self.alignment = alignment
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
@@ -793,7 +797,7 @@ struct FlowLayout: Layout {
             for index in row.indices {
                 let size = subviews[index].sizeThatFits(.init(width: bounds.width, height: nil))
                 subviews[index].place(
-                    at: CGPoint(x: x, y: y),
+                    at: CGPoint(x: x, y: alignment == .center ? y + (row.height - size.height) / 2 : y),
                     proposal: ProposedViewSize(size)
                 )
                 x += size.width + spacing

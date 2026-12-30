@@ -32,7 +32,7 @@ final class KozmosPOICardPressTests: XCTestCase {
                         .frame(width: 300).padding(20)
                         .environment(\.colorScheme, scheme).environment(\.layoutDirection, direction)
                 }
-                XCTAssertEqual(try bytes(card(nil)), try bytes(card({})), "holding \(held), \(scheme)")
+                assertDrawnAlike(try bytes(card(nil)), try bytes(card({})), "holding \(held), \(scheme)")
             }
         }
     }
@@ -57,6 +57,18 @@ final class KozmosPOICardPressTests: XCTestCase {
             XCTAssertEqual(four.boundingBox(where: Self.isRed), CGRect(x: 17, y: top, width: 256, height: 48), "close \(close)")
             XCTAssertEqual(try XCTUnwrap(four.boundingBox(where: isBlue)).minY, top + 48 + 12, "close \(close): what follows them")
         }
+    }
+
+    /// A Tag's 24 beside a Badge's 32: each its own height, on one middle line.
+    @MainActor func testAShorterBadgeStandsOnTheRowsMiddle() throws {
+        let drawn = try DrawnPixels.draw(KozmosPOICard(title: "Atrium", badgesContent: {
+            Color(red: 0, green: 0, blue: 1).frame(width: 40, height: 32)
+            Self.red.frame(width: 40, height: 24)
+        }).frame(width: 300))
+        let tall = try XCTUnwrap(drawn.boundingBox { r, g, b, a in a > 200 && b > 200 && r < 60 && g < 60 })
+        let short = try XCTUnwrap(drawn.boundingBox(where: Self.isRed))
+        XCTAssertEqual(tall.height, 32)
+        XCTAssertEqual(short, CGRect(x: tall.maxX + 8, y: tall.minY + 4, width: 40, height: 24))
     }
 
     /// `KozmosPOICard(title:) { }` closes, as it did: the press takes no

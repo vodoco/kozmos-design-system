@@ -24,8 +24,9 @@ public struct KozmosPOICard<ImageContent: View, DescriptionContent: View, Action
     let selectionLabel: String?
     let badgesContent: AnyView?
 
-    /// `badgesContent` stands under the names, 8 apart and on as many rows as
-    /// it takes: a `KozmosTag`, a `KozmosBadge`.
+    /// `badgesContent` stands under the names, 8 apart, each on its row's
+    /// middle line, on as many rows as it takes: a `KozmosTag`, a
+    /// `KozmosBadge`.
     ///
     /// `closeLabel` is what VoiceOver calls the close button drawn when
     /// `onClose` is set; a product that translates passes its own. Left out,
@@ -57,7 +58,7 @@ public struct KozmosPOICard<ImageContent: View, DescriptionContent: View, Action
         self.onClick = onClick
         self.selectionLabel = selectionLabel
         self.badgesContent = badgesContent().map { badges in
-            AnyView(FlowLayout(spacing: KozmosDimensions.primitivesLayoutSpacing100) { badges })
+            AnyView(FlowLayout(spacing: KozmosDimensions.primitivesLayoutSpacing100, alignment: .center) { badges })
         }
     }
 

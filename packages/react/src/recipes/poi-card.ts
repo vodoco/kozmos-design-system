@@ -23,17 +23,25 @@ export const POI_CARD_IMAGE_CLASS =
 export const POI_CARD_PADDING = "compact";
 const followed = (isFollowed: boolean) => isFollowed && "pb-3";
 
-/** The header, with the description or the actions under it, or neither. */
+/**
+ * The header, with the description or the actions under it, or neither. 12
+ * between the titles and the badges, for the Card header's own 6: a margin on
+ * the badges loses to it.
+ */
 export const poiCardHeaderClass = (isFollowed: boolean): string =>
-  cn(followed(isFollowed));
+  cn("space-y-3", followed(isFollowed));
 
 /** The title and subtitle's column, the title, and the subtitle. */
 export const POI_CARD_TITLES_CLASS = "flex flex-col gap-0.5";
 export const POI_CARD_TITLE_CLASS = "text-xl";
 export const POI_CARD_SUBTITLE_CLASS = "text-sm text-muted-foreground";
 
-/** The badges' row under the titles. */
-export const POI_CARD_BADGES_CLASS = "mt-3 flex flex-wrap gap-2 text-sm";
+/**
+ * The badges' row under the titles. Each keeps its own height, on the row's
+ * middle line: a Tag is 24 beside a Badge's 32.
+ */
+export const POI_CARD_BADGES_CLASS =
+  "flex flex-wrap items-center gap-2 text-sm";
 
 /** The description, the card's content. */
 export const poiCardDescriptionClass = (isFollowed: boolean): string =>

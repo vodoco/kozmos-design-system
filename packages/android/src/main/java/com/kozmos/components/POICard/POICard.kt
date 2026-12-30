@@ -21,8 +21,6 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -56,6 +54,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kozmos.tokens.KozmosShadowRole
@@ -78,7 +78,6 @@ import com.kozmos.tokens.kozmosTextStyle
  * buttons. TalkBack stops on the press, then on the close and on each of the
  * [actions].
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun KozmosPOICard(
     title: String,
@@ -177,11 +176,7 @@ fun KozmosPOICard(
 
                     if (badges != null) {
                         ProvideTextStyle(MaterialTheme.typography.bodyMedium) {
-                            FlowRow(
-                                modifier = Modifier.padding(top = KozmosDimensions.primitivesLayoutSpacing150).then(said),
-                                horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100),
-                                verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)
-                            ) { badges() }
+                            BadgeRows(Modifier.padding(top = KozmosDimensions.primitivesLayoutSpacing150).then(said), badges)
                         }
                     }
 
@@ -250,3 +245,40 @@ private fun Modifier.growsUnderAPointer(presses: MutableInteractionSource): Modi
 
 /** Tailwind's own curve, which `transition-transform` moves on. */
 private val PictureEasing = CubicBezierEasing(0.4f, 0f, 0.2f, 1f)
+
+/**
+ * The badges, 8 apart, on to the next row where they do not fit, each its own
+ * height on its row's middle line: a Tag is 24 beside a Badge's 32. FlowRow
+ * leaves the shorter one at its row's top, and what it holds cannot be told
+ * otherwise from here.
+ */
+@Composable
+private fun BadgeRows(modifier: Modifier, badges: @Composable () -> Unit) {
+    Layout(content = badges, modifier = modifier) { measurables, constraints ->
+        val gap = KozmosDimensions.primitivesLayoutSpacing100.roundToPx()
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val rows = mutableListOf<MutableList<Placeable>>()
+        var end = 0
+        for (measurable in measurables) {
+            val badge = measurable.measure(loose)
+            val goesOn = rows.isNotEmpty() && end + gap + badge.width <= constraints.maxWidth
+            if (goesOn) rows.last() += badge else rows += mutableListOf(badge)
+            end = if (goesOn) end + gap + badge.width else badge.width
+        }
+        val heights = rows.map { row -> row.maxOf { it.height } }
+        layout(
+            width = (rows.maxOfOrNull { row -> row.sumOf { it.width } + gap * (row.size - 1) } ?: 0).coerceAtLeast(constraints.minWidth),
+            height = (heights.sum() + gap * (rows.size - 1).coerceAtLeast(0)).coerceAtLeast(constraints.minHeight)
+        ) {
+            var top = 0
+            rows.forEachIndexed { index, row ->
+                var start = 0
+                for (badge in row) {
+                    badge.placeRelative(start, top + (heights[index] - badge.height) / 2)
+                    start += badge.width + gap
+                }
+                top += heights[index] + gap
+            }
+        }
+    }
+}

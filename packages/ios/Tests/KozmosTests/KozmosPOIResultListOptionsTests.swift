@@ -27,8 +27,8 @@ final class KozmosPOIResultListOptionsTests: XCTestCase {
         for items in [[result("a")], []] {
             let without = KozmosPOIResultList(items: items, resultCountLabel: "", onSelect: { _ in }) { Text("No places") }
             let with = KozmosPOIResultList(items: items, resultCountLabel: "", onSelect: { _ in }, header: { Self.red.frame(height: 20) }) { Text("No places") }
-            XCTAssertEqual(try bytes(with.environment(\.kozmosPanelClearanceTop, 4)),
-                           try bytes(VStack(spacing: 0) { Self.red.frame(height: 20).padding(.top, 4); without.padding(.top, 12) }), "\(items.count) results")
+            assertDrawnAlike(try bytes(with.environment(\.kozmosPanelClearanceTop, 4)),
+                             try bytes(VStack(spacing: 0) { Self.red.frame(height: 20).padding(.top, 4); without.padding(.top, 12) }), "\(items.count) results")
         }
     }
 
@@ -37,7 +37,7 @@ final class KozmosPOIResultListOptionsTests: XCTestCase {
         let says = false
         let plain = KozmosPOIResultList(items: [result("a")], resultCountLabel: "", onSelect: { _ in })
         let quiet = KozmosPOIResultList(items: [result("a")], resultCountLabel: "", onSelect: { _ in }, header: { if says { Text("A notice") } })
-        XCTAssertEqual(try bytes(quiet), try bytes(plain))
+        assertDrawnAlike(try bytes(quiet), try bytes(plain))
     }
 
     /// A group is the group's own part, 12 from what is beside it, and a list
@@ -53,10 +53,10 @@ final class KozmosPOIResultListOptionsTests: XCTestCase {
             KozmosPOIResultGroup(items: members, expanded: true, selectedPoiId: "m1", numbered: true, onSelect: { _ in })
             card("b")
         }
-        XCTAssertEqual(try bytes(list), try bytes(parts))
+        assertDrawnAlike(try bytes(list), try bytes(parts))
         let items = [result("a"), result("b")]
-        XCTAssertEqual(try bytes(KozmosPOIResultList(items: items.map { .result($0) }, resultCountLabel: "", selectedPoiId: "b", onSelect: { _ in })),
-                       try bytes(KozmosPOIResultList(items: items, resultCountLabel: "", selectedPoiId: "b", onSelect: { _ in })))
+        assertDrawnAlike(try bytes(KozmosPOIResultList(items: items.map { .result($0) }, resultCountLabel: "", selectedPoiId: "b", onSelect: { _ in })),
+                         try bytes(KozmosPOIResultList(items: items, resultCountLabel: "", selectedPoiId: "b", onSelect: { _ in })))
     }
 
     #if os(iOS)

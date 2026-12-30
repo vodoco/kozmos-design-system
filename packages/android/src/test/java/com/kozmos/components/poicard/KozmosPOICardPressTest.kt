@@ -97,6 +97,21 @@ class KozmosPOICardPressTest {
         }
     }
 
+    /** A Tag's 24 beside a Badge's 32: each its own height, on one middle line. */
+    @Test fun aShorterBadgeStandsOnTheRowsMiddle() {
+        val drawing = paparazzi.drawPart(frames, zoom = 1f) {
+            Card(badges = {
+                Box(Modifier.size(width = 60.dp, height = 32.dp).testTag("tall"))
+                Box(Modifier.size(width = 60.dp, height = 24.dp).testTag("short"))
+            })
+        }
+        val (tall, short) = listOf("tall", "short").map { drawing.tagged(it) }
+        assertEquals(32f, tall.height, 0.75f)
+        assertEquals(24f, short.height, 0.75f)
+        assertEquals("beside it", 8f, short.left - tall.right, 0.75f)
+        assertEquals("on its middle line", tall.center.y, short.center.y, 0.75f)
+    }
+
     /** With none of the options, and with a press alone, the card is drawn as it was. */
     @Test fun aPressDrawsNothingUntilItIsPressed() {
         val before = paparazzi.drawPart(frames, zoom = 1f) { Card(onClick = null) }
