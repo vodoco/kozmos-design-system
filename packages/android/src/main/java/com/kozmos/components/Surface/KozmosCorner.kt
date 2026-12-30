@@ -118,6 +118,14 @@ internal fun Modifier.kozmosCornerClose(): Modifier = layout { measurable, const
     layout(button.width - 2 * beside + gap, button.height - 2 * over + gap) { button.placeRelative(-beside, gap - over) }
 }
 
+/** An icon's button as large as it is drawn, both ways: its 48 target reaches 2 past the 44 on every side. */
+internal fun Modifier.kozmosDrawnSize(): Modifier = layout { measurable, constraints ->
+    val button = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+    val beside = with(KozmosCorner) { beyondDrawing(button.width) }
+    val over = with(KozmosCorner) { beyondDrawing(button.height) }
+    layout(button.width - 2 * beside, button.height - 2 * over) { button.placeRelative(-beside, -over) }
+}
+
 /**
  * A button as tall as it is drawn: its 48 target reaches 2 past the 44 into
  * the space over it and under it, so that space is measured to the drawing,
