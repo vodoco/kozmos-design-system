@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.kozmos.components.select.KozmosSelectItem
 import com.kozmos.components.radio.KozmosRadioGroup
+import com.kozmos.components.listbox.KozmosListbox
 import com.kozmos.components.listbox.KozmosListboxOption
 import com.kozmos.components.multiselect.KozmosMultiSelect
 import com.kozmos.components.adaptivemapshell.KozmosAdaptiveMapShell
@@ -31,8 +32,17 @@ import com.kozmos.components.mapview.KozmosMapViewVariant
 import com.kozmos.components.navbar.KozmosNavbar
 import com.kozmos.components.navbar.KozmosNavbarNavigationAlign
 import com.kozmos.components.pagination.KozmosPagination
+import com.kozmos.components.adaptivemapshell.KozmosMapPanelPresentation
+import com.kozmos.components.categoryfield.KozmosCategoryField
+import com.kozmos.components.mapoverlay.KozmosMapOverlay
+import com.kozmos.components.mapoverlay.KozmosOverlayPosition
+import com.kozmos.components.poicard.KozmosPOICard
 import com.kozmos.components.poidetailpanel.KozmosPOIDetailPanel
 import com.kozmos.components.poidetailpanel.KozmosPOIDetailPanelPresentation
+import com.kozmos.components.poiresultcard.KozmosPOIResultPresentationStyle
+import com.kozmos.components.poiresultlist.KozmosPOIResultList
+import com.kozmos.components.poiresultlist.KozmosPOIResultListGroup
+import com.kozmos.components.poiresultlist.KozmosPOIResultListItem
 import com.kozmos.components.popover.KozmosPopover
 import com.kozmos.components.contextmenu.KozmosContextMenuArea
 import com.kozmos.components.dialog.KozmosDialogContent
@@ -106,6 +116,7 @@ import com.kozmos.components.chip.KozmosChipGroup
 import com.kozmos.components.chip.KozmosChipGroupSelectionMode
 import com.kozmos.components.chip.KozmosChipSize
 import com.kozmos.components.chip.KozmosChipVariant
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import com.kozmos.components.floatingactionbutton.KozmosFloatingActionButton
 import com.kozmos.components.floatingactionbutton.KozmosFloatingActionButtonSize
@@ -497,5 +508,39 @@ class KozmosNativePropsCallFormsTest {
         KozmosSplitButton("Save", {}, emptyList(), variant = KozmosButtonVariant.Outline, size = KozmosButtonSize.Lg)
         KozmosStepper(listOf("One", "Two"), 0, Modifier)
         KozmosStepper(listOf("One", "Two"), 0, variant = KozmosStepperVariant.Dots, positionLabel = { step, count -> "$step/$count" })
+    }
+
+    @Composable
+    private fun PlaceForms() {
+        KozmosPOICard("Cafe", Modifier, "Level 1", { Text("Bread") }, { Text("Picture") }, { Text("Go") }, {}, "Fermer")
+        KozmosPOICard("Cafe", badges = { Text("Open") }, onClick = {}, selectionLabel = "Choose Cafe")
+        KozmosCategoryField("Cafes", {}, Modifier, 3, null, "Effacer", { "$it" }, { Text("Icon") })
+        KozmosCategoryField("Cafes", {}, Modifier, 3, null, "Effacer", { "$it" }) { Text("Icon") }
+        KozmosCategoryField("Cafes", {}) { Text("Icon") }
+        KozmosCategoryField("Cafes", {}, trailing = { Text("Ask") }) { Text("Icon") }
+        KozmosListbox(listOf(KozmosListboxOption("a", "A")), listOf("a"), { _, _ -> }, Modifier, false, true, 200.dp, emptyList(), null, false, "a")
+        val over: @Composable () -> Unit = { Text("Zoom") }
+        KozmosAdaptiveMapShell(
+            over, Modifier, "Map", KozmosMapReadiness.Ready, null, over, over, over, over, "Details", KozmosMapPanelPlacement.Start, KozmosMapCollisionInsets.Zero,
+            {}, KozmosSurfaceStyle.Solid, KozmosDefaultPanelDetents, null, over, over, false, over, "Controls", "Corners", over, over, over, "Top corners", false, {}
+        )
+        KozmosAdaptiveMapShell(over, panel = over) { _ -> }
+        KozmosAdaptiveMapShell(over, panel = over, panelPresentation = KozmosMapPanelPresentation.Side, onLayoutChange = {}) { _ -> }
+        KozmosMapOverlay(Modifier, KozmosOverlayPosition.TOP_END, over)
+        KozmosMapOverlay(Modifier, KozmosOverlayPosition.TOP_END) { Text("Zoom") }
+        KozmosMapOverlay { Text("Zoom") }
+        KozmosMapOverlay(content = over)
+        KozmosMapOverlay(collisionInsets = KozmosMapCollisionInsets(bottom = 24.0)) { Text("Zoom") }
+        val results = emptyList<KozmosPOIResultListItem>()
+        KozmosPOIResultList(results, "None", {}) { _, _ -> }
+        KozmosPOIResultList(emptyList(), "None", {}, emptyState = { Text("None") })
+        KozmosPOIResultList(results, "None", {}, Modifier, "Places", null, "Featured", null, null, emptyMap(), false, "Actions") { _, _ -> }
+        KozmosPOIResultList(results, "None", {}, Modifier, "Places", null, "Featured", null, null, emptyMap(), false, "Actions", "Not listed") { _, _ -> }
+        KozmosPOIResultList(results, "None", {}, Modifier, "Places", null, "Featured", null, null, emptyMap(), false, "Actions", "Not listed", KozmosPOIResultPresentationStyle.Sdk) { _, _ -> }
+        KozmosPOIResultList(results, "None", {}, Modifier, "Places", null, "Featured", null, null, emptyMap(), false, "Actions", "Not listed", KozmosPOIResultPresentationStyle.Sdk, {}, "Open") { _, _ -> }
+        KozmosPOIResultList(results, "None", {}, Modifier, "Places", null, "Featured", null, null, emptyMap(), false, "Actions", "Not listed", KozmosPOIResultPresentationStyle.Sdk, {}, "Open", { _, _ -> }) { _, _ -> }
+        KozmosPOIResultList(results, "None", {}, presentationStyle = KozmosPOIResultPresentationStyle.Sdk, onOpen = {}, onHostAction = { _, _ -> })
+        KozmosPOIResultList(results, "None", {}, header = { Text("Notice") }, scrollSelectedIntoView = true) { _, _ -> }
+        KozmosPOIResultList(listOf(KozmosPOIResultListGroup("a", results)), "None", {}, showMoreLabel = { "$it" }, hideLabel = "Less", onGroupExpandedChange = { _, _ -> })
     }
 }

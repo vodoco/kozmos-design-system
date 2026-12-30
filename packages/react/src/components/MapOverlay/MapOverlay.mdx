@@ -160,12 +160,16 @@ fun MapInformationOverlay(onInformation: () -> Unit) {
 Use `bottom-start` for the language-side controls and `bottom-end` for the floor/zoom
 stack: left/right in LTR, right/left in RTL. The other logical corners are `top-start`
 and `top-end`. SwiftUI uses `.bottomStart` / `.bottomEnd`; Compose uses
-`OverlayPosition.BOTTOM_START` / `BOTTOM_END`.
+`KozmosOverlayPosition.BOTTOM_START` / `BOTTOM_END`.
 
 Explicit left/right positions stay on those physical sides regardless of direction.
 This corrects the native left/right behavior in RTL; consumers wanting the old mirroring
 should migrate to start/end. `collisionInsets.left/right` remain physical clearances, on the web and
 in SwiftUI, whose `KozmosMapOverlay(position:collisionInsets:)` adds each edge to its 16 as here.
+
+Compose's `collisionInsets` is a `KozmosMapCollisionInsets` in dp, physical as the web's: each
+edge's is added to the 16 and the safe area the overlay keeps. What is centred stays on the
+map's middle line, and the two sides make it narrower.
 
 Logical anchors do not register independent controls with AdaptiveMapShell's camera-occlusion
 measurement. Compose's overlay collision insets, and full-shell integration on both natives,

@@ -119,6 +119,42 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **A required field's mark stays by a long label.** A label that filled its line or broke over two left the "\*" no
     room and lost it, on every field that draws a label; it follows the last word now, as on the web. And
     `KozmosFieldWrapper`'s label keeps 12 from the words at its line's end, which it could touch.
+- **Places and the map take more of what React's do.** Every option is new, off until you pass it, and comes last or just
+  before a part's content: a call that compiled before draws and says what it did.
+  - **`KozmosPOICard`** (GAP-440): `badges`, your own, 12 under the subtitle, 8 apart, on as many lines as they need;
+    `onClick`, which makes everything but the close and the actions one press that chooses the place, told to analytics as
+    `poi_selected`; and `selectionLabel`, what TalkBack calls that press in place of the words in it. Under a pointer the
+    picture grows a little, and a keyboard's focus is a ring inside the press.
+  - **`KozmosPOIResultList`** (GAP-442): `header`, your own notice or sort, first in the list, 12 over its first result or its
+    empty state, and scrolled with them. `items` may hold groups among the results, each a new
+    `KozmosPOIResultListGroup(id, items)` drawn as `KozmosPOIResultGroup` is, with `showMoreLabel`, `hideLabel` and
+    `onGroupExpandedChange`, which is told the group's `id`. And `scrollSelectedIntoView`, which brings the selected result
+    into view in what scrolls the list, once for each selection. It is off by default, where React's is on: an app that
+    scrolls its list itself would find it moving. It waits for a finger to leave the list, and a finger ends it.
+  - **`KozmosCategoryField`** (GAP-412): `trailing`, what sits at the end of the search row, the assistant's button say, as
+    `KozmosSearchBar`'s does: 8 from the field, which takes what is left. It comes before `icon`, which is still the trailing
+    lambda.
+  - **`KozmosListbox`** (GAP-434): `onActiveValueChange`, told the option a hardware keyboard's focus comes to, the one a
+    mouse comes over and the one that is chosen, for a product that holds `activeValue`. Home and End now move the focus to
+    the first and the last option that can be chosen, asked for or not.
+  - **`KozmosMapOverlay`** (GAP-436): `collisionInsets`, what the map draws at its own edges, each added to the 16 and the
+    safe area the overlay keeps. What is centred stays on the map's middle line, and the two sides make it narrower.
+  - **`KozmosAdaptiveMapShell`** (GAP-404), each optional and before `onPanelDetentChange`:
+    - `panelPresentation`, `Bottom` or `Side` whatever the width, `Auto` by it, as it was;
+    - `safeAreaInsets`, what you keep for yourself at the shell's edges: the map, the panel and all that stands over the map
+      are laid out in what is left;
+    - `usableRegions`, the parts of the shell either side of a hinge, which you read: the map takes one and the panel the
+      other;
+    - `onLayoutChange`, told where the map and the panel are, a new `KozmosAdaptiveMapLayout`, once for each change;
+    - `followsKeyboard`, off as it was: on, the sheet and the controls stand on the on-screen keyboard;
+    - `panelHandleLabel` and `panelDetentLabel`, the grip's words for TalkBack in your language.
+
+    A `controls` column too tall for its room is not drawn, with a logo or without (GAP-548): without one it was held to the
+    room and drew past its margin. A column that scrolls and is longer than its room is such a column.
+
+    What the panel holds is no longer started again when the shell turns from a sheet to a side panel: what was typed or
+    scrolled in it stays.
+
 - **Routes and the assistant look as React's do.** Sizes are at the default font size; what was is in brackets.
   - **`KozmosRouteLocationField`'s buttons are drawn on the label's line, over the field, which does not move when they
     appear (decision 321).** Clear, once something is typed, was a button as wide as the field under it, and Cancel was under

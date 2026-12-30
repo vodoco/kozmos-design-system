@@ -444,23 +444,6 @@
     },
     {
       "part": "AdaptiveMapShell",
-      "prop": "followsKeyboard",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-404",
-      "why": "Compose's shell takes no keyboard switch, and whether its sheet stays above the keyboard is not settled in its source.",
-      "uncertain": "WindowInsets.safeDrawing includes the keyboard's inset, but the shell drops the bottom inset whenever a bottom panel shows (`if (bottomPanel > 0.dp) 0.dp else safeBottom`), so the sheet rises only if the host window resizes (adjustResize). Unverified on a device."
-    },
-    {
-      "part": "AdaptiveMapShell",
-      "prop": "onLayoutChange",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-404",
-      "why": "Compose's shell does not report its layout (its presentation, the panel's box, the usable region) as React's onLayoutChange does: only onCollisionInsetsChange, the map's padding."
-    },
-    {
-      "part": "AdaptiveMapShell",
       "prop": "onPanelDetentChange",
       "platform": "ios",
       "kind": "idiom",
@@ -485,22 +468,6 @@
     },
     {
       "part": "AdaptiveMapShell",
-      "prop": "panelHandleLabel",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-404",
-      "why": "Compose names the sheet's handle \"Panel height\", in English, whatever the interface's language: there is no parameter for it."
-    },
-    {
-      "part": "AdaptiveMapShell",
-      "prop": "panelPresentation",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-404",
-      "why": "Compose's shell picks a bottom sheet or a side panel by a width of 600 and does not take React's \"bottom\" or \"side\" to override the choice."
-    },
-    {
-      "part": "AdaptiveMapShell",
       "prop": "panelSizing",
       "platform": "ios",
       "kind": "idiom",
@@ -514,23 +481,6 @@
       "kind": "idiom",
       "alias": "panelDetents",
       "why": "`panelDetents = listOf(KozmosMapPanelDetent.Content)` fits the sheet to its content, between the collapsed and the large heights, as React's panelSizing=\"content\" does; a fraction detent is \"fraction\"."
-    },
-    {
-      "part": "AdaptiveMapShell",
-      "prop": "safeAreaInsets",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-404",
-      "why": "Compose takes no shell-local exclusion that both the map and the panel keep out of (an in-app banner, a bar the system does not report): collisionInsets pads only the map's camera.",
-      "uncertain": "Compose reads the window's insets directly, so a caller's own exclusion may not reach it. Unverified."
-    },
-    {
-      "part": "AdaptiveMapShell",
-      "prop": "usableRegions",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-404",
-      "why": "Compose does not lay out round a hinge: it takes no usable regions and reads no fold, so on a two-screen device the panel and the controls can straddle it."
     },
     {
       "part": "Alert",
@@ -750,14 +700,6 @@
       "kind": "decided",
       "decision": 263,
       "why": "Decision 263, the owner's ruling of 19 Dec: on the natives this is the platform's own behaviour. Compose's headings are `semantics { heading() }`, with no rank. Compose's title is marked heading() with no level, as Compose's heading semantics have no rank."
-    },
-    {
-      "part": "CategoryField",
-      "prop": "trailing",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-412",
-      "why": "Compose takes no trailing slot: the assistant's button that ends the search row in the SDK's sheet has nowhere to go while a category is chosen and the field takes the search bar's place."
     },
     {
       "part": "CategoryTile",
@@ -2772,15 +2714,6 @@
     },
     {
       "part": "Listbox",
-      "prop": "onActiveValueChange",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-434",
-      "why": "Compose draws the active option a product gives it (`activeValue`) but never reports one: no move by arrows, Home, End or pointer is told.",
-      "uncertain": "Mostly a hardware-keyboard behaviour, the arrows, Home and End moving the option a field points at with aria-activedescendant; it may belong with X:keyboard rather than be built."
-    },
-    {
-      "part": "Listbox",
       "prop": "onValueChange",
       "platform": "android",
       "kind": "idiom",
@@ -2909,14 +2842,6 @@
       "kind": "idiom",
       "binding": "expandedFAQ",
       "why": "`expandedFAQ` is an optional Binding: the caller holds which answer is open and reads each change back."
-    },
-    {
-      "part": "MapOverlay",
-      "prop": "collisionInsets",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-436",
-      "why": "Compose keeps one fixed clearance, 16 inside the safe area, and takes no extra clearance from the map adapter."
     },
     {
       "part": "MapOverlay",
@@ -3891,14 +3816,6 @@
     },
     {
       "part": "POICard",
-      "prop": "badges",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-440",
-      "why": "Compose's card has no place for badges under the title."
-    },
-    {
-      "part": "POICard",
       "prop": "description",
       "platform": "ios",
       "kind": "idiom",
@@ -3920,22 +3837,6 @@
       "kind": "idiom",
       "alias": "imageContent",
       "why": "Both natives take the image as a view, `imageContent`, which the product loads and draws, where React takes its URL."
-    },
-    {
-      "part": "POICard",
-      "prop": "onClick",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-440",
-      "why": "Compose's card cannot be pressed to choose its place: only its actions and its close respond."
-    },
-    {
-      "part": "POICard",
-      "prop": "selectionLabel",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-440",
-      "why": "With no press to choose the place, Compose has no name for it."
     },
     {
       "part": "POICard",
@@ -4011,51 +3912,11 @@
     },
     {
       "part": "POIResultList",
-      "prop": "header",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-442",
-      "why": "Compose's list has no place above its results, inside the list: a notice is the caller's, beside it."
-    },
-    {
-      "part": "POIResultList",
-      "prop": "hideLabel",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-442",
-      "why": "Compose's list draws no groups: its items are results alone, and a group is the caller's own KozmosPOIResultGroup, beside the list."
-    },
-    {
-      "part": "POIResultList",
       "prop": "hostActionIcons",
       "platform": ["ios", "android"],
       "kind": "decided",
       "decision": 140,
       "why": "Decision 140: on the web the results take `hostActionIcons`, the icon components for their host actions' names, and \"SwiftUI and Compose draw `iconName` by name and take no map.\""
-    },
-    {
-      "part": "POIResultList",
-      "prop": "onGroupExpandedChange",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-442",
-      "why": "Compose's list draws no groups: its items are results alone, and a group is the caller's own KozmosPOIResultGroup, beside the list."
-    },
-    {
-      "part": "POIResultList",
-      "prop": "scrollSelectedIntoView",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-442",
-      "why": "Compose's list does not scroll a newly selected result into view: it is a plain Column, in the caller's scroll."
-    },
-    {
-      "part": "POIResultList",
-      "prop": "showMoreLabel",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-442",
-      "why": "Compose's list draws no groups: its items are results alone, and a group is the caller's own KozmosPOIResultGroup, beside the list."
     },
     {
       "part": "PageHeader",

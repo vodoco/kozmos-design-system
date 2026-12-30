@@ -179,7 +179,7 @@
       "components": ["POICard"],
       "react": "sent",
       "swiftui": "sent",
-      "compose": "Not sent yet: Compose's POICard sends no poi_selected; a follow-up of GAP-234."
+      "compose": "sent"
     },
     "point_added": {
       "components": ["RoutingInputGroup"],

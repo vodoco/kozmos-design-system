@@ -505,6 +505,29 @@ map's edge; give it a `ViewThatFits` to have it adapt.
 <Canvas of={Stories.PanelAtStart} />
 <Canvas of={Stories.PanelAtEnd} />
 
+### In Compose
+
+`KozmosAdaptiveMapShell` takes the same four, in dp from the shell's top left corner and physical in
+any reading direction:
+
+- `usableRegions`, a list of `DpRect`: read the fold with Jetpack WindowManager and pass what is
+  either side of it. The largest is the map's. A second one, at least 240 by 120, is the panel's,
+  which fills it with no grip: under the map on a half-folded phone, at `panelPlacement` on one opened
+  like a book. An empty list draws nothing, and keeps the map and the panel as they are for the next.
+- `safeAreaInsets`, a `KozmosMapCollisionInsets`: the shell is laid out in what it leaves, and keeps the
+  device's own safe areas in there as well.
+- `panelPresentation`: `Bottom` and `Side` override the choice by the width, which is 600 there.
+  Beside a narrow map the panel is 42 % of it.
+- `onLayoutChange`: a `KozmosAdaptiveMapLayout`, with `mapBounds`, `panelBounds` and `presentation`. It
+  is told once when the shell is first laid out, and once for each change. A sheet under a finger tells
+  each step, and where it will rest once it is let go.
+
+The panel's content is moved, not started again, when one of them puts it somewhere else. The sheet's
+grip is named by `panelHandleLabel`, and `panelDetentLabel` says where it is.
+
+A `controls` column too tall for the room over the sheet is not drawn there, with a logo or without. It
+is kept as it is, and is back once there is room.
+
 ## Registered attribution
 
 Pass MapAttribution through the optional attribution slot, not through the renderer's map
@@ -560,7 +583,12 @@ On the web the on-screen keyboard overlays the page rather than resizing it. The
 (GAP-084), with no `safeAreaInsets` from you: the larger of the keyboard and
 `safeAreaInsets.bottom` wins, so a product that already passes the keyboard's height sees no change.
 A pinch zoom is not taken for a keyboard. Set `followsKeyboard={false}` to leave the keyboard to
-`safeAreaInsets` alone. SwiftUI and Compose follow the keyboard as their platforms do.
+`safeAreaInsets` alone. SwiftUI follows the keyboard as its platform does.
+
+Compose's shell does not unless `followsKeyboard = true` asks for it: the sheet stays where it is as the
+keyboard comes over it, and what it holds ends 16 above the keyboard. Asked to, the shell ends on the
+keyboard, as here. A window that the keyboard makes smaller (`adjustResize`, where the app is not drawn
+edge to edge) is all the shell has either way.
 
 ## Before its first measure
 

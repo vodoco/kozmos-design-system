@@ -184,6 +184,10 @@ an option's trailing words are its accessibility hint, on Compose they are said 
 SwiftUI's list never asks for a move: none of its rows hears the arrow keys, so the field that has the keyboard moves
 `activeValue`.
 
+Compose's `onActiveValueChange` is told the option a hardware keyboard's focus comes to, by the arrows, Home or End, the
+one a mouse comes over, and the one that is chosen, and not the one that is active already. A finger marks nothing but
+what it chooses.
+
 <PlatformSnippets
     react={`
 import { useState } from "react";
