@@ -228,6 +228,30 @@ final class KozmosDialogToneTests: XCTestCase {
         }
     }
 
+    // MARK: - The first button
+
+    /// The first button is red only where the app asks for it, whatever the
+    /// tone: a critical dialog's is the brand's until then, as the web's is.
+    /// Read inside its end edge, clear of its words.
+    @MainActor func testTheFirstButtonIsRedOnlyWhenAsked() throws {
+        for scheme in [ColorScheme.light, .dark] {
+            let brand = try DrawnPixels.resolved(KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle, in: scheme)
+            let danger = try DrawnPixels.resolved(KozmosColors.componentsPrimaryButtonsDangerButtonBackgroundIdle, in: scheme)
+            for (tone, variant, fill) in [(KozmosDialogTone.critical, KozmosButtonVariant.default, brand), (.critical, .destructive, danger),
+                                          (.default, .default, brand), (.default, .destructive, danger)] {
+                let drawn = try draw(KozmosDialog(isPresented: .constant(true), title: "Map?", description: "It goes.", primaryActionTitle: "Go",
+                                                  secondaryActionTitle: "Stay", onPrimaryAction: {}, onSecondaryAction: {}, tone: tone,
+                                                  primaryActionVariant: variant), scheme)
+                let box = try box(drawn, scheme), p = drawn.pixel(at: CGPoint(x: box.maxX - 17 - 8, y: box.maxY - 17 - 22))
+                XCTAssertTrue(DrawnPixels.matches(fill, tolerance: 1)(p.r, p.g, p.b, p.a), "\(tone), \(variant), \(scheme): \(p), not \(fill)")
+            }
+            // The one beside it is the outline button it was, on the dialog.
+            XCTAssertLessThanOrEqual(try XCTUnwrap(try draw(dialog(.critical), scheme).largestDifference(
+                from: draw(KozmosDialog(isPresented: .constant(true), title: "Map?", description: "It goes.", primaryActionTitle: "Go",
+                                        onPrimaryAction: {}, tone: .critical, primaryActionVariant: .default), scheme))), 1, "an old call moved, \(scheme)")
+        }
+    }
+
     // MARK: - VoiceOver
 
     #if os(iOS)

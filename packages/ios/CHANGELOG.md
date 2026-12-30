@@ -261,6 +261,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   cannot be undone, `.success` or `.info`: the status's mark stands before the title and a tint of its colour fades out
   behind it, in the title's area alone. VoiceOver hears "Warning", "Critical", "Success" or "Information" before the title;
   give the word in your language with `toneLabel:`. Under `.media` there is no tint. A dialog with no `tone` is as it was.
+- **New: `KozmosDialog`'s first button can be red.** `primaryActionVariant: .destructive` is for what cannot be undone, such as
+  Delete, as the web's destructive Button is. It is the brand's button until you say, whatever the `tone`.
 - **New: `KozmosRating` for a line of small controls (GAP-507).** `size: .sm` draws a star or a thumb at 16, a thumb's disc at
   28, each still 44 to press, and `thumbsUpFirst: true` draws thumbs up before thumbs down. The values keep their meaning, 1
   down and 2 up.

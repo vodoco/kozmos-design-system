@@ -22,7 +22,8 @@ struct UnsavedChanges: View {
                 onDiscard()
             },
             onSecondaryAction: { isPresented = false },
-            tone: .warning
+            tone: .warning,
+            primaryActionVariant: .destructive
         )
     }
 }

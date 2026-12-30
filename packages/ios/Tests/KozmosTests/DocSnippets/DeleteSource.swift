@@ -21,7 +21,8 @@ struct DeleteSource: View {
                 isPresented = false
                 onDelete()
             },
-            onSecondaryAction: { isPresented = false }
+            onSecondaryAction: { isPresented = false },
+            primaryActionVariant: .destructive
         )
     }
 }

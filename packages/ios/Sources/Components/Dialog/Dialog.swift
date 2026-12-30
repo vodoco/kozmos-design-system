@@ -84,6 +84,8 @@ public struct KozmosDialog<Content: View>: View {
     /// The status in words, read before the title: "Warning, Delete the
     /// map?". Nil is the tone's own word, in English.
     let toneLabel: String?
+    /// The first button's look (GAP-531). `tone` never sets it.
+    let primaryActionVariant: KozmosButtonVariant
     let content: () -> Content
     /// Above the title (decision 195, GAP-214): set by `media(label:bleeds:_:)`.
     var media: AnyView?
@@ -113,6 +115,7 @@ public struct KozmosDialog<Content: View>: View {
         // Its content draws its own title, so there is nothing to mark.
         self.tone = .default
         self.toneLabel = nil
+        self.primaryActionVariant = .default
         self.content = content
     }
 
@@ -125,6 +128,9 @@ public struct KozmosDialog<Content: View>: View {
     ///   - toneLabel: The status in words, which VoiceOver hears before the
     ///     title: "Warning", "Critical", "Success" or "Information" by
     ///     default. Localize it here.
+    ///   - primaryActionVariant: The first button's look: `.destructive`, red,
+    ///     for what cannot be undone. `tone` never changes a button, so a
+    ///     critical dialog's is the brand's until you say.
     public init(
         isPresented: Binding<Bool>,
         title: String,
@@ -139,7 +145,8 @@ public struct KozmosDialog<Content: View>: View {
         size: KozmosDialogSize = .default,
         dismissible: Bool = true,
         tone: KozmosDialogTone = .default,
-        toneLabel: String? = nil
+        toneLabel: String? = nil,
+        primaryActionVariant: KozmosButtonVariant = .default
     ) where Content == EmptyView {
         self._isPresented = isPresented
         self.title = title
@@ -155,6 +162,7 @@ public struct KozmosDialog<Content: View>: View {
         self.dismissible = dismissible
         self.tone = tone
         self.toneLabel = toneLabel
+        self.primaryActionVariant = primaryActionVariant
         self.content = { EmptyView() }
     }
 
@@ -369,11 +377,6 @@ public struct KozmosDialog<Content: View>: View {
         }
     }
 
-    private enum DialogActionVariant {
-        case primary
-        case secondary
-    }
-
     /// The actions in a row at the contents' end, 8 apart, the main one last;
     /// where the two do not fit one row, the main one on top, as the web's.
     private var actions: some View {
@@ -392,24 +395,24 @@ public struct KozmosDialog<Content: View>: View {
 
     @ViewBuilder private var primaryAction: some View {
         if let primaryActionTitle, let onPrimaryAction {
-            dialogActionButton(title: primaryActionTitle, variant: .primary, action: onPrimaryAction)
+            dialogActionButton(title: primaryActionTitle, variant: primaryActionVariant, action: onPrimaryAction)
         }
     }
 
     @ViewBuilder private var secondaryAction: some View {
         if let secondaryActionTitle, let onSecondaryAction {
-            dialogActionButton(title: secondaryActionTitle, variant: .secondary, action: onSecondaryAction)
+            dialogActionButton(title: secondaryActionTitle, variant: .outline, action: onSecondaryAction)
         }
     }
 
     private func dialogActionButton(
         title: String,
-        variant: DialogActionVariant,
+        variant: KozmosButtonVariant,
         action: @escaping () -> Void
     ) -> some View {
         KozmosButton(
             title,
-            variant: variant == .primary ? .default : .outline,
+            variant: variant,
             action: action
         )
     }

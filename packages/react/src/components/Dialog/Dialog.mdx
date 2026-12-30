@@ -33,7 +33,7 @@ See **Examples / Navigation journey** for five controlled failure states and act
 
 Make the header the dialog's first child and the `DialogTitle` the header's own child, so the tint starts at the dialog's top edge. Put the `DialogDescription` in the header too: it then stands 8 under the title, where the tint ends, not a section's 24. Under `media` there is no tint: the picture is at the top, and the mark and the word say it. `tone` draws the header and nothing else, so name what each button does and let the safe one come first. Compose has no tone yet.
 
-SwiftUI takes `tone` and `toneLabel` on the `KozmosDialog` that has a title: the same mark and the same tint, which ends 8 under the title at the description, or 16 under it where there is none. VoiceOver hears "Warning, Leave without saving?" as the title. A `KozmosDialog` given its whole content draws no title, so it has no tone. The mark grows with the title at the larger text sizes.
+SwiftUI takes `tone` and `toneLabel` on the `KozmosDialog` that has a title: the same mark and the same tint, which ends 8 under the title at the description, or 16 under it where there is none. VoiceOver hears "Warning, Leave without saving?" as the title. A `KozmosDialog` given its whole content draws no title, so it has no tone. The mark grows with the title at the larger text sizes. `tone` leaves the buttons as they are, as on the web: `primaryActionVariant: .destructive` draws the first one red, for what cannot be undone.
 
 <Canvas>
   <Story of={DialogStories.Warning} />
@@ -141,7 +141,8 @@ struct UnsavedChanges: View {
                 onDiscard()
             },
             onSecondaryAction: { isPresented = false },
-            tone: .warning
+            tone: .warning,
+            primaryActionVariant: .destructive
         )
     }
 }
@@ -255,7 +256,8 @@ struct DeleteSource: View {
                 isPresented = false
                 onDelete()
             },
-            onSecondaryAction: { isPresented = false }
+            onSecondaryAction: { isPresented = false },
+            primaryActionVariant: .destructive
         )
     }
 }
