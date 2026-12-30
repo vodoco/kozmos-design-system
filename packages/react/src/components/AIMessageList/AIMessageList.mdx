@@ -115,6 +115,12 @@ is polite, and nothing it announces depends on the scroll.
 
 ## Implementation
 
+On Vue the turns are the default slot, and the thread keeps the reader's place
+by React's own rule, from the recipe the two share: a `KozmosUserMessage` added
+below the turns tells its thread it was sent. `class` and `style` go on the
+box and every other attribute and listener on the log, as React's props do; a
+template ref's `$el` is the log, as React's `ref` is.
+
 On SwiftUI and Compose the thread keeps the reader's place by React's rule:
 it follows its growth only while the reader is within 16 (points, dp) of the
 end, and they leave the end with any move up; a window that shrinks keeps a
@@ -161,6 +167,31 @@ scroll view cannot tell them from a turn added below.
 <div className="subheading">Code</div>
 
 <PlatformSnippets
+    vue={`
+<script setup lang="ts">
+import { KozmosAIMessage, KozmosAIMessageList, KozmosUserMessage } from "@kozmos-ds/vue";
+// Oldest turn first, each with an id of its own. The thread follows the latest
+// turn while the reader is at its end, a reply growing word by word too, and
+// goes there when the visitor sends.
+defineProps<{
+  turns: {
+    id: string;
+    from: "visitor" | "assistant";
+    words: string;
+    status?: "complete" | "streaming" | "timedOut";
+  }[];
+}>();
+</script>
+
+<template>
+  <KozmosAIMessageList>
+    <template v-for="turn in turns" :key="turn.id">
+      <KozmosUserMessage v-if="turn.from === 'visitor'">{{ turn.words }}</KozmosUserMessage>
+      <KozmosAIMessage v-else :status="turn.status">{{ turn.words }}</KozmosAIMessage>
+    </template>
+  </KozmosAIMessageList>
+</template>
+    `}
     swift={`
 import SwiftUI
 import Kozmos
