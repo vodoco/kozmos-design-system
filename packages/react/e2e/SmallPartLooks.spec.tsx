@@ -513,6 +513,9 @@ for (const [dir, font] of [
     expect(line.length, "columns with a line").toBeGreaterThan(20);
     expect(Math.abs(line[0] - at.words[0]), "its start").toBeLessThan(3);
     expect(Math.abs(line.at(-1)! - at.words[1]), "its end").toBeLessThan(3);
+    // What joins the icon to the words makes their line no taller.
+    const plain = component.getByTestId("large").locator("..");
+    expect(at.height, "the line's height").toBe((await boxOf(plain)).height);
   });
 
 // The line was the default Link's hover until it showed at rest.
