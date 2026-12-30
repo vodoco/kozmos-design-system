@@ -2247,6 +2247,47 @@ final class InteractionTests: XCTestCase {
         }
     }
 
+    /// GAP-466: a tooltip tells its app as it opens and closes, once each.
+    /// The finger on it opens it, and lifting closes it: a tap does both.
+    func testATooltipTellsItsAppAsItOpensAndCloses() {
+        launch("tooltip")
+        let map = app.buttons["Map"], words = app.staticTexts["Centre map"]
+        map.press(forDuration: 1)
+        received("opened|closed|map")
+        XCTAssertTrue(gone(words))
+        map.tap()
+        received("opened|closed|map|opened|closed|map")
+    }
+
+    /// One its app holds: a press anywhere else closes it, once, and is
+    /// pressed all the same; so does Escape; and so does a tap on the view.
+    func testATooltipItsAppShowsClosesAtAPressOutsideAndAtEscape() {
+        launch("tooltip-app")
+        let words = app.staticTexts["Centre map"]
+        var expected: [String] = []
+        func shows() {
+            app.buttons["Show"].tap()
+            XCTAssertTrue(words.waitForExistence(timeout: 3))
+        }
+        func closes(_ more: [String]) {
+            expected += more
+            received(expected.joined(separator: "|"))
+            XCTAssertTrue(gone(words))
+        }
+        shows()
+        app.buttons["Elsewhere"].tap()
+        closes(["set false", "closed", "elsewhere"])
+        shows()
+        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == ''")).count, 0, "what takes Escape is no button of its own")
+        escape()
+        closes(["set false", "closed"])
+        shows()
+        app.buttons["Map"].tap()
+        closes(["set false", "closed", "map"])
+        app.buttons["Map"].press(forDuration: 1)
+        closes(["set true", "opened", "set false", "closed", "map"])
+    }
+
     /// The floor switcher's tile is one button, named by the level it shows,
     /// closed and open, and its open column one button a level, top floor
     /// first, the current one selected: three levels, three buttons in the

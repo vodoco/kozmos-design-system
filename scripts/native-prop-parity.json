@@ -6149,19 +6149,11 @@
     },
     {
       "part": "Tooltip",
-      "prop": "onOpenChange",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-466",
-      "why": "SwiftUI's KozmosTooltip does not tell its caller when it opens or closes."
-    },
-    {
-      "part": "Tooltip",
       "prop": "open",
       "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-466",
-      "why": "SwiftUI's KozmosTooltip keeps its own state: it opens on hover or a long press, and a caller can neither open it nor hold it open."
+      "kind": "idiom",
+      "binding": "isPresented",
+      "why": "SwiftUI's own word for a thing that is shown: `isPresented: Binding<Bool>?` on KozmosTooltip and `.kozmosTooltip`, as KozmosDialog and KozmosPopover have it. None, and it keeps its own state."
     },
     {
       "part": "Tooltip",
@@ -6191,10 +6183,9 @@
       "part": "TooltipContent",
       "prop": "aria-label",
       "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-466",
-      "why": "SwiftUI's tooltip is read as its own words: React's TooltipContent takes an `aria-label` read in their place.",
-      "uncertain": "Radix reads aria-label in place of the tooltip's words, for words that read badly; a native reads the words: built, or ruled web-only."
+      "kind": "idiom",
+      "alias": "accessibilityLabel",
+      "why": "SwiftUI's word for it: `accessibilityLabel` on KozmosTooltip, the view's hint in place of the tooltip's words."
     },
     {
       "part": "TooltipContent",

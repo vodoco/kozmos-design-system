@@ -63,6 +63,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     title is a heading to VoiceOver now, and so are the thanks,** level 3 unless `titleLevel:` says otherwise.
   - **`KozmosProgress`** (GAP-445): `getValueLabel`, given the value and the total, says how far it has got in your words,
     "11 of 15", in place of the percentage.
+  - **`KozmosTooltip` and `.kozmosTooltip`** (GAP-466): `isPresented`, a binding, for an app that shows the bubble itself:
+    a press anywhere else closes it, as does Escape; `onOpenChange`, told as it opens and as it closes; and
+    `accessibilityLabel`, what VoiceOver reads in place of the bubble's words.
 
 - **Changed look: every text is the size it is on the web (decision 300, GAP-567).** Kozmos drew Apple's text styles, 15
   and 17 where the web and Figma have 14 and 16. A control's label, a field's words and a description are now 14 on a
