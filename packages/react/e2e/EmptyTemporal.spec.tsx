@@ -1,4 +1,4 @@
-import type { Locator } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "@playwright/experimental-ct-react";
 import React from "react";
 import { apart, type Rgb } from "./drawn";
@@ -20,6 +20,31 @@ const role = (field: Locator, token: string) =>
     probe.remove();
     return color;
   }, token);
+
+/**
+ * Whether the browser draws a date's parts and takes a key in one, asked of a
+ * plain date field. Chromium and Safari do. Playwright's WebKit on Linux,
+ * which CI runs and nobody browses with, draws nothing in an empty one and
+ * takes no key: there, what the field's words look like is not to be read.
+ */
+async function hasParts(page: Page, browserName: string): Promise<boolean> {
+  await page.evaluate(() => {
+    const plain = document.createElement("input");
+    plain.type = "date";
+    plain.id = "plain-date";
+    document.body.append(plain);
+    plain.focus();
+  });
+  await page.keyboard.press("ArrowUp");
+  const parts = await page.evaluate(() => {
+    const plain = document.querySelector<HTMLInputElement>("#plain-date")!;
+    const { badInput } = plain.validity;
+    plain.remove();
+    return badInput;
+  });
+  if (browserName !== "webkit") expect(parts, browserName).toBe(true);
+  return parts;
+}
 
 // The strokes of a "--" are thin: drawn at 3, they reach their colour.
 test.use({ deviceScaleFactor: 3 });
@@ -68,9 +93,12 @@ const HELD = ["Date held", "Time held", "From held", "To held"];
 for (const theme of ["light", "dark"] as const) {
   test.describe(theme, () => {
     test("an empty date or time is in the hint's grey, and a value in full ink (GAP-580)", async ({
+      browserName,
       mount,
+      page,
     }) => {
       const component = await mount(<EmptyTemporalFixture theme={theme} />);
+      const parts = await hasParts(page, browserName);
       const field = (name: string) =>
         component.getByLabel(name, { exact: true });
       const grey = await role(
@@ -93,7 +121,7 @@ for (const theme of ["light", "dark"] as const) {
         await ink(field("Hint")),
         await ink(field("Words")),
       ];
-      for (const name of EMPTY)
+      for (const name of parts ? EMPTY : [])
         expect(apart(await ink(field(name)), hint), name).toBeLessThan(
           apart(hint, words) / 4,
         );
@@ -105,17 +133,20 @@ for (const theme of ["light", "dark"] as const) {
       expect(await colour(field("Off"))).toBe(
         await role(field("Off"), "--semantics-disabled-foreground"),
       );
-      expect(
-        apart(await ink(field("Off")), await ink(field("Hint off"))),
-        "Off",
-      ).toBeLessThan(apart(hint, words) / 4);
+      if (parts)
+        expect(
+          apart(await ink(field("Off")), await ink(field("Hint off"))),
+          "Off",
+        ).toBeLessThan(apart(hint, words) / 4);
     });
 
     test("the grey follows what the field holds, however it comes to hold it (GAP-580)", async ({
+      browserName,
       mount,
       page,
     }) => {
       const component = await mount(<EmptyTemporalFixture theme={theme} />);
+      const parts = await hasParts(page, browserName);
       const field = (name: string) =>
         component.getByLabel(name, { exact: true });
       const press = (name: string) =>
@@ -129,35 +160,37 @@ for (const theme of ["light", "dark"] as const) {
         "--primitives-colors-foreground-0",
       );
 
-      // By the keyboard, segment by segment: a part of a time is no hint, a
-      // whole one is a value, and one taken out is a hint again.
-      const time = field("Time");
-      await time.focus();
-      await page.keyboard.press("ArrowUp");
-      await expect(time).toHaveValue("");
-      await expect(time).toHaveCSS("color", full);
-      // Away from it, which marks the part in focus in its own colours.
-      await field("Words").focus();
-      const [hint, words] = [
-        await ink(field("Hint")),
-        await ink(field("Words")),
-      ];
-      expect(apart(await ink(time), words)).toBeLessThan(
-        apart(hint, words) / 4,
-      );
-      await time.focus();
-      for (let i = 0; i < 2; i++) {
-        await page.keyboard.press("ArrowRight");
+      if (parts) {
+        // By the keyboard, segment by segment: a part of a time is no hint, a
+        // whole one is a value, and one taken out is a hint again.
+        const time = field("Time");
+        await time.focus();
         await page.keyboard.press("ArrowUp");
+        await expect(time).toHaveValue("");
+        await expect(time).toHaveCSS("color", full);
+        // Away from it, which marks the part in focus in its own colours.
+        await field("Words").focus();
+        const [hint, words] = [
+          await ink(field("Hint")),
+          await ink(field("Words")),
+        ];
+        expect(apart(await ink(time), words)).toBeLessThan(
+          apart(hint, words) / 4,
+        );
+        await time.focus();
+        for (let i = 0; i < 2; i++) {
+          await page.keyboard.press("ArrowRight");
+          await page.keyboard.press("ArrowUp");
+        }
+        await expect(time).toHaveValue(/^\d\d:\d\d$/);
+        await expect(time).toHaveCSS("color", full);
+        for (let i = 0; i < 3; i++) {
+          await page.keyboard.press("Backspace");
+          await page.keyboard.press("ArrowLeft");
+        }
+        await expect(time).toHaveValue("");
+        await expect(time).toHaveCSS("color", grey);
       }
-      await expect(time).toHaveValue(/^\d\d:\d\d$/);
-      await expect(time).toHaveCSS("color", full);
-      for (let i = 0; i < 3; i++) {
-        await page.keyboard.press("Backspace");
-        await page.keyboard.press("ArrowLeft");
-      }
-      await expect(time).toHaveValue("");
-      await expect(time).toHaveCSS("color", grey);
 
       // Set by the product, and by code that says nothing of it.
       const own = field("Product's");
