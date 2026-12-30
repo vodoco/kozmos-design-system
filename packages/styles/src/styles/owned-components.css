@@ -3547,6 +3547,7 @@
   }
   .kozmos-link-external-joiner {
     font-size: 0;
+    line-height: 0;
   }
   .kozmos-link-external-icon {
     display: inline-block;
