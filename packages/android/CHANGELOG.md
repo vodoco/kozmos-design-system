@@ -13,6 +13,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     parts the halves on their fill, in the words' colour at 32 %, where the page showed between them. The caret and its
     half grow with the font size, both halves stay one height, and words too long for the room wrap beside the menu's
     half, which they pushed out.
+  - **`KozmosIconButton`** is a rounded square, its corner 16 as a button's (decision 302), at every size and in every
+    variant, its press too, where it was a circle. The assistant's Send is still round, in its round field.
   - **`KozmosChipGroup`'s rows are 16 apart** (8), so each chip has a target of 48; `verticalSpacing` still sets it. A
     `KozmosChip`'s line is the subtle border, and a `Brand` chip's words are theme/700.
   - **`KozmosBadge`**: `Ghost`'s words are in the ink, and `Link`'s in theme/600 with no line under them (both were the
@@ -23,6 +25,7 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **`KozmosCardDescription`** is 6 under the title (4), so a card with one is 2 taller.
   - **`KozmosSkeleton`'s band** is surface/300 (white at 40 %, which glared in the dark). It takes 1.5 s from left to right,
     in a right-to-left app too, as it did.
+  - **`KozmosProgress`'s bar** has a round moving end, which was square. `Top` is square as it was.
   - **What to check.** Screenshot tests; a row that counts on a toggle of 32 or a split button's width; and chips that
     wrap in a box of a fixed height.
 - **`enabled`, new, on `KozmosToggleButton`, `KozmosFileUpload` and `KozmosTabsTrigger`** (GAP-465, GAP-425, GAP-459). False,

@@ -264,9 +264,19 @@ fun KozmosProgress(
             .clip(RoundedCornerShape(percent = 50))
     ) {
         drawRect(track)
-        val bounds = this.size
-        val width = bounds.width * fraction
-        drawRect(fill, topLeft = Offset(if (rtl) bounds.width - width else 0f, 0f), size = Size(width, bounds.height))
+        val done = this.size.width * fraction
+        if (done <= 0f) return@Canvas
+        // Its moving end is round, as the bar's own ends are. It begins half
+        // its round before the bar does, which the bar's clip cuts, so a
+        // little done is not a circle wider than it.
+        val round = this.size.height
+        val width = done + round
+        drawRoundRect(
+            fill,
+            topLeft = Offset(if (rtl) this.size.width - done else -round, 0f),
+            size = Size(width, round),
+            cornerRadius = CornerRadius(round / 2)
+        )
     }
 }
 
