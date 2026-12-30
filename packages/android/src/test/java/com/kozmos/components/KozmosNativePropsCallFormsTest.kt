@@ -100,6 +100,9 @@ import com.kozmos.components.iconbutton.KozmosIconButtonVariant
 import com.kozmos.components.link.KozmosLink
 import com.kozmos.components.link.KozmosLinkVariant
 import com.kozmos.components.metastrip.KozmosMetaStripItem
+import com.kozmos.components.segmentedcontrol.KozmosSegmentedControl
+import com.kozmos.components.segmentedcontrol.KozmosSegmentedControlItem
+import com.kozmos.components.segmentedcontrol.KozmosSegmentedControlSize
 import org.junit.Test
 
 /**
@@ -416,5 +419,8 @@ class KozmosNativePropsCallFormsTest {
         KozmosLink("Terms", {}, variant = KozmosLinkVariant.Subtle)
         KozmosMetaStripItem("Rating", "4.5", true)
         KozmosMetaStripItem("Rating", "4.5") { Text("*") }
+        KozmosSegmentedControl(listOf("A", "B"), 0, { })
+        KozmosSegmentedControl(listOf("A", "B"), 0, { }, Modifier, KozmosSegmentedControlSize.Sm, true, false, "Label")
+        KozmosSegmentedControl(listOf(KozmosSegmentedControlItem("a", "A"), KozmosSegmentedControlItem("b", "B", disabled = true)), "a", { })
     }
 }

@@ -5190,14 +5190,6 @@
     },
     {
       "part": "SegmentedControl",
-      "prop": "items",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-450",
-      "why": "Compose takes `options: List<String>`, the labels alone: an option has no value of its own and cannot be disabled, as React's `items` entry can (`disabled`). SwiftUI's `items: [String]` has the same limit, though its name matches React's."
-    },
-    {
-      "part": "SegmentedControl",
       "prop": "loop",
       "platform": ["ios", "android"],
       "kind": "decided",
@@ -5212,14 +5204,6 @@
       "kind": "idiom",
       "binding": "selection",
       "why": "SwiftUI's `selection: Binding<Int>` is the chosen segment and its change; choosing the chosen segment again keeps it, the platform's way (decision 263): React's take-back, which un-chooses it, is not built."
-    },
-    {
-      "part": "SegmentedControl",
-      "prop": "onValueChange",
-      "platform": "android",
-      "kind": "idiom",
-      "alias": "onOptionSelected",
-      "why": "Compose's `onOptionSelected` is called with the chosen segment's index; choosing the chosen segment again keeps it, the platform's way (decision 263): React's take-back is not built."
     },
     {
       "part": "SegmentedControl",
@@ -5246,14 +5230,6 @@
       "kind": "idiom",
       "binding": "selection",
       "why": "SwiftUI's KozmosSegmentedControl holds the chosen segment as `selection: Binding<Int>`, an index into `items`; an index no item has (-1) is nothing chosen, React's `null`."
-    },
-    {
-      "part": "SegmentedControl",
-      "prop": "value",
-      "platform": "android",
-      "kind": "idiom",
-      "alias": "selectedIndex",
-      "why": "Compose's KozmosSegmentedControl takes the chosen segment as `selectedIndex`, an index into `options`; an index no option has is nothing chosen."
     },
     {
       "part": "Select",

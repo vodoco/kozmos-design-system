@@ -121,6 +121,68 @@ fun KozmosSegmentedControl(
     mixedLabel: String = KozmosMixedValue.LABEL,
     onResetMixed: (() -> Unit)? = null,
     resetMixedLabel: String = KozmosMixedValue.RESET_LABEL
+) = SegmentedControl(
+    options, emptySet(), selectedIndex, onOptionSelected, modifier, size, enabled, fullWidth, label, error, errorMessage,
+    mixed, mixedLabel, onResetMixed, resetMixedLabel
+)
+
+/**
+ * An option of a [KozmosSegmentedControl]: its [value], the words it draws,
+ * and [disabled] for one that is shown and cannot be chosen now.
+ */
+data class KozmosSegmentedControlItem(
+    val value: String,
+    val label: String,
+    val disabled: Boolean = false
+)
+
+/**
+ * [KozmosSegmentedControl] with a value behind each option's words, React's
+ * `items` (GAP-450): [value] is the chosen item's, null for none, and
+ * [onValueChange] is given the new one's. The words may then change with the
+ * language, or be the same twice, and an item may be disabled on its own: its
+ * words are grey, and TalkBack says it is disabled.
+ */
+@Composable
+fun KozmosSegmentedControl(
+    items: List<KozmosSegmentedControlItem>,
+    value: String?,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    size: KozmosSegmentedControlSize = KozmosSegmentedControlSize.Default,
+    enabled: Boolean = true,
+    fullWidth: Boolean = false,
+    label: String? = null,
+    error: Boolean = false,
+    errorMessage: String? = null,
+    mixed: Boolean = false,
+    mixedLabel: String = KozmosMixedValue.LABEL,
+    onResetMixed: (() -> Unit)? = null,
+    resetMixedLabel: String = KozmosMixedValue.RESET_LABEL
+) = SegmentedControl(
+    items.map { it.label }, items.indices.filterTo(mutableSetOf()) { items[it].disabled },
+    items.indexOfFirst { it.value == value }, { onValueChange(items[it].value) }, modifier, size, enabled, fullWidth,
+    label, error, errorMessage, mixed, mixedLabel, onResetMixed, resetMixedLabel
+)
+
+@Composable
+private fun SegmentedControl(
+    options: List<String>,
+    /** The options that cannot be chosen now, by their place. */
+    disabled: Set<Int>,
+    selectedIndex: Int,
+    onOptionSelected: (Int) -> Unit,
+    modifier: Modifier,
+    size: KozmosSegmentedControlSize,
+    enabled: Boolean,
+    fullWidth: Boolean,
+    label: String?,
+    error: Boolean,
+    errorMessage: String?,
+    mixed: Boolean,
+    mixedLabel: String,
+    onResetMixed: (() -> Unit)?,
+    resetMixedLabel: String
 ) {
     val showsReset = KozmosMixedValue.showsReset(mixed, onResetMixed, enabled)
     val optionFocus = remember { FocusRequester() }
@@ -164,7 +226,7 @@ fun KozmosSegmentedControl(
         }
     ) {
         KozmosSegmentedTrack(
-            options, selectedIndex, onOptionSelected, parts.semantics, size, enabled, fullWidth, mixed, optionFocus,
+            options, disabled, selectedIndex, onOptionSelected, parts.semantics, size, enabled, fullWidth, mixed, optionFocus,
             inError, errorMessage
         )
     }
@@ -173,6 +235,7 @@ fun KozmosSegmentedControl(
 @Composable
 private fun KozmosSegmentedTrack(
     options: List<String>,
+    disabled: Set<Int>,
     selectedIndex: Int,
     onOptionSelected: (Int) -> Unit,
     modifier: Modifier,
@@ -190,7 +253,8 @@ private fun KozmosSegmentedTrack(
     val edge = if (inError) danger else KozmosThemeTokens.semanticsBorderSubtle
     // Where focus goes back to after a reset: the option chosen before it,
     // or the first that can be chosen.
-    val focusIndex = if (selectedIndex in options.indices) selectedIndex else 0
+    val focusIndex = selectedIndex.takeIf { it in options.indices && it !in disabled }
+        ?: options.indices.firstOrNull { it !in disabled } ?: 0
     val scroll = rememberScrollState()
     val viewport = remember { IntArray(1) { Constraints.Infinity } }
 
@@ -234,6 +298,7 @@ private fun KozmosSegmentedTrack(
                 options.forEachIndexed { index, label ->
                     // Mixed, no option is selected (decision 191).
                     val selected = !mixed && index == selectedIndex
+                    val open = enabled && index !in disabled
 
                     Box(
                         modifier = Modifier
@@ -249,9 +314,10 @@ private fun KozmosSegmentedTrack(
                             )
                             .selectable(
                                 selected = selected,
-                                enabled = enabled,
+                                enabled = open,
                                 role = Role.RadioButton,
-                                onClick = { onOptionSelected(index) }
+                                // Compose 1.6 leaves a disabled node its click.
+                                onClick = { if (open) onOptionSelected(index) }
                             )
                             // In error, said on each option (GAP-375).
                             .semantics {
@@ -266,6 +332,9 @@ private fun KozmosSegmentedTrack(
                             // in error, as React's.
                             color = if (!enabled) {
                                 KozmosDisabled.Ink
+                            } else if (!open) {
+                                // One option alone: grey on the track's own fill.
+                                KozmosThemeTokens.primitivesColorsForeground500
                             } else if (selected && inError) {
                                 KozmosThemeTokens.semanticsEmotionDangerText
                             } else if (selected) {
