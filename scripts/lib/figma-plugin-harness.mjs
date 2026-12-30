@@ -446,6 +446,36 @@ export async function withNodeDefaults(defaults, run) {
   }
 }
 
+// What an instance has of its own; the rest it reads from its main component.
+const OWN_TO_AN_INSTANCE = new Set([
+  "id",
+  "parent",
+  "children",
+  "type",
+  "name",
+  "mainComponent",
+  "isExposedInstance",
+  "componentProperties",
+  "componentPropertyDefinitions",
+  "_componentPropertyReferences",
+  "variantProperties",
+  "description",
+  "documentationLinks",
+  "_x",
+  "_y",
+  "width",
+  "height",
+  "requestedSize",
+  "visible",
+  "constraints",
+  "_layoutPositioning",
+  "layoutAlign",
+  "layoutGrow",
+  "sharedPluginData",
+  "pluginData",
+  "explicitVariableModes",
+]);
+
 export class MockNode {
   constructor(type, name) {
     this.id = `${nextId++}:${nextId}`;
@@ -920,6 +950,29 @@ export class MockNode {
     return slot;
   }
 
+  // An instance draws its main component: once that is painted anew, or the
+  // instance is moved to a sibling variant, its paint, its corner and its
+  // layers are the main component's of that moment. Its own place, size, name
+  // and property values stay. What a painter had set over a layer inside it
+  // goes with the layer, as an Update's own redrawing takes it in Figma, so a
+  // painter that keeps an instance has to set it again. Not modelled until
+  // decision 301, a counter kept in a Badge read its old fill for good.
+  followMainComponent() {
+    const main = this.mainComponent;
+    if (this.type !== "INSTANCE" || !main) return;
+    for (const key of Object.keys(main)) {
+      if (OWN_TO_AN_INSTANCE.has(key)) continue;
+      const value = main[key];
+      this[key] =
+        value && typeof value === "object" ? structuredClone(value) : value;
+    }
+    for (const child of [...this.children]) this.removeChild(child);
+    for (const child of main.children) this.appendChild(child.clone());
+    for (const [key, value] of Object.entries(this.componentProperties || {})) {
+      if (key.includes("#")) this.setProperties({ [key]: value });
+    }
+  }
+
   // An instance's own overrides. Only the name is modelled, and Figma resets
   // it with the rest: an instance renamed "Pointr Source" reads as its main
   // component's name again ("search-md") after resetOverrides(). Not
@@ -942,6 +995,7 @@ export class MockNode {
       this.mainComponent.parent.type === "COMPONENT_SET"
         ? this.mainComponent.parent
         : null;
+    const axes = new Set();
     if (set) {
       const parse = (name) =>
         Object.fromEntries(
@@ -951,6 +1005,7 @@ export class MockNode {
             .filter((pair) => pair.length === 2),
         );
       const current = parse(this.mainComponent.name);
+      for (const axis of Object.keys(current)) axes.add(axis);
       const wanted = { ...current };
       let moved = false;
       for (const [key, value] of Object.entries(properties)) {
@@ -965,12 +1020,19 @@ export class MockNode {
           const values = parse(child.name);
           return Object.keys(wanted).every((k) => values[k] === wanted[k]);
         });
-        if (target) this.mainComponent = target;
+        if (target) {
+          this.mainComponent = target;
+          this.followMainComponent();
+        }
       }
     }
     for (const [key, value] of Object.entries(properties)) {
       const base = key.split("#")[0];
-      this.componentProperties[key] = value;
+      // Figma reads a variant axis back as its type and its value. The other
+      // kinds are still kept bare here.
+      this.componentProperties[key] = axes.has(key)
+        ? { type: "VARIANT", value }
+        : value;
       // A BOOLEAN shows or hides every layer bound to it, and the instance
       // lays itself out again. Not modelled until decision 314, RouteSummary's
       // End, whose four rooms change the card's own height.
