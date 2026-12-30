@@ -111,6 +111,18 @@ describe("KozmosButton draws React's Button", () => {
       expect(vue).toBe(react);
     });
   }
+
+  // Its words or its one icon can leave it narrower than 44: it carries the
+  // 44 tap target, which TapTargets.spec.tsx presses.
+  it("a small one carries the tap target, and no other size (GAP-536)", async () => {
+    for (const size of ["default", "sm", "lg", "icon"] as const) {
+      const { react, vue } = await renderBoth(
+        theme({}, button({ size, children: "Go" })),
+      );
+      expect(vue.includes("kozmos-tap-target"), size).toBe(size === "sm");
+      expect(vue).toBe(react);
+    }
+  });
 });
 
 describe("KozmosThemeProvider and KozmosDensityScope draw React's", () => {

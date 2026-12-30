@@ -124,7 +124,9 @@ export const buttonVariants = cva("kozmos-reset kozmos-button", {
     },
     size: {
       default: "kozmos-button-size-default",
-      sm: "kozmos-button-size-sm",
+      // Its words or its one icon can leave it narrower than 44, which its
+      // height is on touch: its tap target is 44 both ways (GAP-536).
+      sm: "kozmos-button-size-sm kozmos-tap-target",
       lg: "kozmos-button-size-lg",
       icon: "kozmos-button-size-icon",
     },
