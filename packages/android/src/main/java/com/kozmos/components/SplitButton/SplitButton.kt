@@ -2,10 +2,7 @@ package com.kozmos.components.splitbutton
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -37,9 +34,13 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kozmos.components.KozmosFillStates
@@ -143,14 +144,11 @@ fun KozmosSplitButton(
     // rounded-control halves and SwiftUI's are.
     val corner = KozmosDimensions.semanticsRadiusControl
     val square = KozmosDimensions.semanticsRadiusNone
-    // The two halves meet, and are as tall as each other whatever the
-    // reader's font size makes the words. Android's 48 is kept round them
-    // both: round each, it would part them.
-    Row(modifier = modifier.minimumInteractiveComponentSize().height(IntrinsicSize.Min)) {
+    // Android's 48 is kept round both halves: round each, it would part them.
+    SplitHalves(modifier = modifier.minimumInteractiveComponentSize()) {
         KozmosFillSurface(
             onClick = onMainClick,
-            // Words too long for the row wrap: the menu's half keeps its place.
-            modifier = Modifier.weight(1f, fill = false).fillMaxHeight(),
+            modifier = Modifier,
             enabled = enabled,
             shape = RoundedCornerShape(topStart = corner, bottomStart = corner, topEnd = square, bottomEnd = square),
             fill = KozmosFillStates.themed,
@@ -173,7 +171,7 @@ fun KozmosSplitButton(
         }
         KozmosFillSurface(
             onClick = { expanded = true },
-            modifier = Modifier.fillMaxHeight(),
+            modifier = Modifier,
             enabled = enabled,
             shape = RoundedCornerShape(topStart = square, bottomStart = square, topEnd = corner, bottomEnd = corner),
             fill = KozmosFillStates.themed,
@@ -209,6 +207,27 @@ private val SplitSide = 44.dp
 private val SplitCaretRoom = 14.dp
 
 private val SplitLineWidth = 1.dp
+
+/**
+ * The words' half and the menu's, meeting, at the height of the taller one
+ * whatever the reader's font size makes the words. The menu's keeps its width,
+ * and words too long for what is left wrap; in a row that scrolls sideways,
+ * which has no width to share out, they take their own (a weight gave them
+ * none, and they were not drawn).
+ */
+@Composable
+private fun SplitHalves(modifier: Modifier, content: @Composable () -> Unit) = Layout(content, modifier) { (words, menu), constraints ->
+    val menuWidth = menu.maxIntrinsicWidth(Constraints.Infinity)
+    val room = if (constraints.hasBoundedWidth) (constraints.maxWidth - menuWidth).coerceAtLeast(0) else Constraints.Infinity
+    val wordsWidth = words.maxIntrinsicWidth(Constraints.Infinity).coerceAtMost(room)
+    val height = constraints.constrainHeight(maxOf(words.minIntrinsicHeight(wordsWidth), menu.minIntrinsicHeight(menuWidth)))
+    val wordsHalf = words.measure(Constraints.fixed(wordsWidth, height))
+    val menuHalf = menu.measure(Constraints.fixed(menuWidth, height))
+    layout(constraints.constrainWidth(wordsHalf.width + menuHalf.width), height) {
+        wordsHalf.placeRelative(0, 0)
+        menuHalf.placeRelative(wordsHalf.width, 0)
+    }
+}
 
 /**
  * The line between the halves: the main half's last dp, on its fill, in the

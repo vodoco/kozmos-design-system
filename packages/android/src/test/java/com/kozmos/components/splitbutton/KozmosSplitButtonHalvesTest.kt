@@ -1,14 +1,19 @@
 package com.kozmos.components.splitbutton
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kozmos.components.Press
@@ -69,6 +74,44 @@ class KozmosSplitButtonHalvesTest {
         assertTrue("the caret does not grow: $caret", caret > 24f)
         assertEquals("its caret as large as the words", 28f + caret, large.width, 1f)
         assertTrue("as tall as the words need: ${large.height}", large.height > 50f)
+    }
+
+    @Test fun aRowThatScrollsSidewaysGivesTheWordsTheirOwnWidth() {
+        val roomy = halves(1f)
+        var scrolled = emptyList<Rect>()
+        paparazzi.live(content = {
+            CompositionLocalProvider(LocalDensity provides Density(1f, 1f)) {
+                KozmosMaterialTheme {
+                    Box(Modifier.fillMaxSize()) {
+                        Row(Modifier.width(320.dp).horizontalScroll(rememberScrollState())) {
+                            KozmosSplitButton("Publish", {}, listOf(KozmosSplitContextMenuItem("Save draft") {}))
+                        }
+                    }
+                }
+            }
+        }) {
+            frames(3)
+            scrolled = read().merged.filter { it.click != null }.map { it.bounds }.sortedBy { it.left }
+        }
+        assertEquals("both halves, as wide and as tall as in a room", roomy, scrolled)
+    }
+
+    @Test fun rightToLeftTheMenuIsOnTheLeft() {
+        var found = emptyList<Rect>()
+        paparazzi.live(content = {
+            CompositionLocalProvider(LocalDensity provides Density(1f, 1f), LocalLayoutDirection provides LayoutDirection.Rtl) {
+                KozmosMaterialTheme {
+                    Box(Modifier.fillMaxSize()) { KozmosSplitButton("Publish", {}, listOf(KozmosSplitContextMenuItem("Save draft") {})) }
+                }
+            }
+        }) {
+            frames(3)
+            found = read().merged.filter { it.click != null }.map { it.bounds }.sortedBy { it.left }
+        }
+        val (menu, main) = found
+        assertEquals("the menu's half is 44, on the left", 44f, menu.width, 0f)
+        assertEquals("the halves meet", menu.right, main.left, 0f)
+        assertTrue("the words' half is ${main.width} wide", main.width > 60f)
     }
 
     @Test fun aFingerFindsEitherHalfTwoAboveIt() {
