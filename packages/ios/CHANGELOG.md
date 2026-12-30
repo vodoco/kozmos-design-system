@@ -264,6 +264,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 - **New: `KozmosRating` for a line of small controls (GAP-507).** `size: .sm` draws a star or a thumb at 16, a thumb's disc at
   28, each still 44 to press, and `thumbsUpFirst: true` draws thumbs up before thumbs down. The values keep their meaning, 1
   down and 2 up.
+- **Changed look: thumbs only to read are as tall as their discs.** `KozmosRating(variant: .thumbs, readOnly: true)` is 40 tall and
+  its discs stand 4 apart, as the web's; it was 44 tall and they stood 8 apart. Thumbs to choose keep their targets of 44.
 - **New: a `KozmosTree` row that opens but cannot be checked (GAP-533).** `isCheckDisabled: true` on a `KozmosTreeNode` turns
   off its check alone, in a checkable tree: a client that already has a role, whose sites can still be chosen. Its box is
   grey with the check you gave it, a tap opens the row, and no parent counts it. Say why in its `meta`. `isDisabled` closes

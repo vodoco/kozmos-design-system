@@ -217,9 +217,9 @@ public struct KozmosRating: View {
         case .thumbs:
             let small = size == .sm
             let disc: CGFloat = small ? 28 : 40
-            // A small one to read is its disc alone, 4 from the next, as the
-            // web's; the rest keep a target's room.
-            let room: CGFloat = small && readOnly ? disc : KozmosRating.target
+            // One to read is its disc alone, 4 from the next, as the web's;
+            // one to choose has a target's room.
+            let room: CGFloat = readOnly ? disc : KozmosRating.target
             KozmosPartMark(part: item == 1 ? "ThumbsDown" : "ThumbsUp", size: small ? 16 : 20, growsWith: small ? .body : .title3,
                            upTo: small ? 18 : 24)
                 .foregroundColor(

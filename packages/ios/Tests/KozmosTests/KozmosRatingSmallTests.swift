@@ -60,11 +60,19 @@ final class KozmosRatingSmallTests: XCTestCase {
                 XCTAssertEqual(box.height, disc, accuracy: 0.8, "\(size): \(box)")
             }
         }
-        // Nothing to press: the discs alone, 4 apart.
-        let (all, one, two) = try discs(thumbs(readOnly: true, size: .sm))
-        XCTAssertEqual(all.width, 28 + 4 + 28, accuracy: 0.5)
-        XCTAssertEqual(all.height, 28, accuracy: 0.5)
-        XCTAssertEqual(two.minX - one.maxX, 4, accuracy: 0.8)
+    }
+
+    /// A thumb to choose has a room of 44 round its disc, and one only to
+    /// read is its disc alone, at both sizes; 4 between, as the web's.
+    @MainActor func testThumbsToReadAreTheirDiscsAlone() throws {
+        for (size, readOnly, height, apart) in [(KozmosRatingSize.default, false, 44.0, 8.0), (.default, true, 40, 4),
+                                                (.sm, false, 44, 20), (.sm, true, 28, 4)] {
+            let (all, one, two) = try discs(thumbs(readOnly: readOnly, size: size))
+            let which = "\(size), \(readOnly ? "to read" : "to choose")"
+            XCTAssertEqual(all.height, height, accuracy: 0.5, "\(which): the row's height")
+            XCTAssertEqual(all.width, height + 4 + height, accuracy: 0.5, "\(which): the row's width")
+            XCTAssertEqual(two.minX - one.maxX, apart, accuracy: 0.8, "\(which): between the discs")
+        }
     }
 
     /// The order drawn turns round, and each value keeps its thumb.
