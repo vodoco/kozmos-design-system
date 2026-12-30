@@ -5927,7 +5927,16 @@
     {
       "part": "Toast",
       "prop": "onPause",
-      "platform": ["ios", "android"],
+      "platform": "ios",
+      "kind": "gap",
+      "row": "GAP-464",
+      "why": "SwiftUI's KozmosToast never stops its time (`DispatchQueue.main.asyncAfter`), so it has no pause to tell of.",
+      "uncertain": "Left to the web when the natives' options were planned (30 Dec 2026); no decision says so yet."
+    },
+    {
+      "part": "Toast",
+      "prop": "onPause",
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-464",
       "why": "Neither native KozmosToast tells its caller when its time stops.",
@@ -5936,7 +5945,16 @@
     {
       "part": "Toast",
       "prop": "onResume",
-      "platform": ["ios", "android"],
+      "platform": "ios",
+      "kind": "gap",
+      "row": "GAP-464",
+      "why": "SwiftUI's KozmosToast never stops its time (`DispatchQueue.main.asyncAfter`), so it never runs again.",
+      "uncertain": "Left to the web when the natives' options were planned (30 Dec 2026); no decision says so yet."
+    },
+    {
+      "part": "Toast",
+      "prop": "onResume",
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-464",
       "why": "Neither native KozmosToast tells its caller when its time runs again."
@@ -5944,7 +5962,16 @@
     {
       "part": "Toast",
       "prop": "onSwipeCancel",
-      "platform": ["ios", "android"],
+      "platform": "ios",
+      "kind": "gap",
+      "row": "GAP-464",
+      "why": "SwiftUI's KozmosToast has no swipe: it closes by its close, its action or its time.",
+      "uncertain": "Left to the web when the natives' options were planned (30 Dec 2026); no decision says so yet."
+    },
+    {
+      "part": "Toast",
+      "prop": "onSwipeCancel",
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-464",
       "why": "Neither native KozmosToast reports a swipe let go short of closing it.",
@@ -5953,7 +5980,16 @@
     {
       "part": "Toast",
       "prop": "onSwipeEnd",
-      "platform": ["ios", "android"],
+      "platform": "ios",
+      "kind": "gap",
+      "row": "GAP-464",
+      "why": "SwiftUI's KozmosToast has no swipe: it closes by its close, its action or its time.",
+      "uncertain": "Left to the web when the natives' options were planned (30 Dec 2026); no decision says so yet."
+    },
+    {
+      "part": "Toast",
+      "prop": "onSwipeEnd",
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-464",
       "why": "Neither native KozmosToast reports a swipe that closes it.",
@@ -5962,7 +5998,16 @@
     {
       "part": "Toast",
       "prop": "onSwipeMove",
-      "platform": ["ios", "android"],
+      "platform": "ios",
+      "kind": "gap",
+      "row": "GAP-464",
+      "why": "SwiftUI's KozmosToast has no swipe: it closes by its close, its action or its time.",
+      "uncertain": "Left to the web when the natives' options were planned (30 Dec 2026); no decision says so yet."
+    },
+    {
+      "part": "Toast",
+      "prop": "onSwipeMove",
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-464",
       "why": "Neither native KozmosToast reports a swipe's movement.",
@@ -5971,7 +6016,16 @@
     {
       "part": "Toast",
       "prop": "onSwipeStart",
-      "platform": ["ios", "android"],
+      "platform": "ios",
+      "kind": "gap",
+      "row": "GAP-464",
+      "why": "SwiftUI's KozmosToast has no swipe: it closes by its close, its action or its time.",
+      "uncertain": "Left to the web when the natives' options were planned (30 Dec 2026); no decision says so yet."
+    },
+    {
+      "part": "Toast",
+      "prop": "onSwipeStart",
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-464",
       "why": "Neither native KozmosToast reports a swipe's start.",
@@ -5997,9 +6051,9 @@
       "part": "Toast",
       "prop": "type",
       "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-464",
-      "why": "SwiftUI's toast is always announced over what VoiceOver is saying (`queued: false`), React's foreground; it cannot be the polite background toast."
+      "kind": "idiom",
+      "alias": "live",
+      "why": "`toast()`'s word for it, on the web and on Compose: Radix's `foreground` is `.assertive`, the default, and its `background` `.polite`."
     },
     {
       "part": "Toast",
@@ -6013,7 +6067,15 @@
     {
       "part": "ToastAction",
       "prop": "altText",
-      "platform": ["ios", "android"],
+      "platform": "ios",
+      "kind": "idiom",
+      "alias": "actionAltText",
+      "why": "SwiftUI's KozmosToast draws its own action, so the option says whose words they are. As on the web, the announcement says them in the button's place."
+    },
+    {
+      "part": "ToastAction",
+      "prop": "altText",
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-464",
       "why": "Each native's toast action is read by its own words: React's ToastAction needs `altText`, the words a screen reader says for the action where the toast's own button cannot be reached."
@@ -6021,7 +6083,15 @@
     {
       "part": "ToastAction",
       "prop": "disabled",
-      "platform": ["ios", "android"],
+      "platform": "ios",
+      "kind": "idiom",
+      "alias": "actionDisabled",
+      "why": "SwiftUI's KozmosToast draws its own action, so the option says which of its two buttons it is."
+    },
+    {
+      "part": "ToastAction",
+      "prop": "disabled",
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-464",
       "why": "Each native's toast action cannot be disabled."
@@ -6037,7 +6107,15 @@
     {
       "part": "ToastClose",
       "prop": "disabled",
-      "platform": ["ios", "android"],
+      "platform": "ios",
+      "kind": "idiom",
+      "alias": "closeDisabled",
+      "why": "SwiftUI's KozmosToast draws its own close, so the option says which of its two buttons it is."
+    },
+    {
+      "part": "ToastClose",
+      "prop": "disabled",
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-464",
       "why": "Each native's toast close cannot be disabled."

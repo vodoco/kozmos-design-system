@@ -103,6 +103,11 @@ SwiftUI has no `toast()` yet: its `KozmosToast` shows one toast from a binding, 
 16 from the sides and the foot of the safe area, over a tab bar or the keyboard, and two that show
 together stand 8 apart, the newest the lowest. Its tab under Implementation shows it.
 
+On it, `live: .polite` has VoiceOver say the toast after what it is saying, where it is said at once unless you ask. An
+action's `actionAltText` is said last, after the title and the description, for a reader who may not reach the button in
+time: another way to the same thing, "Undo it in Favourites". The button keeps its own words as its name.
+`actionDisabled` and `closeDisabled` draw the action's words and the close in the disabled grey, and neither takes a press.
+
 <PlatformSnippets
     react={`
 import { Button, Toaster, toast } from "@kozmos-ds/react";

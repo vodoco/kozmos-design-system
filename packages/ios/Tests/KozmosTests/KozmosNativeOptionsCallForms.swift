@@ -117,6 +117,13 @@ enum KozmosNativeOptionsCallForms {
         KozmosTree(nodes: nodes) { node in asked(node); return nil }
         KozmosTree(nodes: nodes) { _ in nil } onContextMenuSelect: { node, _ in asked(node) }
     }
+
+    @ViewBuilder static func toasts(shown: Binding<Bool>, press: @escaping () -> Void) -> some View {
+        let _: KozmosToast = KozmosToast(isPresented: shown, title: "Saved", description: "Your route", actionTitle: "Undo", showsCloseButton: true, closeLabel: "Close", autoDismissAfter: 5, tone: .success,
+                                         onAction: press)
+        KozmosToast(isPresented: shown, title: "Saved", actionTitle: "Undo") { press() }
+        KozmosToast(isPresented: shown, message: "Saved")
+    }
 }
 
 final class KozmosNativeOptionsCallFormsTests: XCTestCase {

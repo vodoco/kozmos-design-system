@@ -125,6 +125,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     stands, a Tag say; `renderActions`, a row's own buttons at its end, each a stop for VoiceOver, with
     `actionsVisibility: .auto` to show them only on the row in use; and `KozmosTreeNode(icon:)`, a Kozmos icon in the
     folder's or the file's place.
+  - **`KozmosToast`** (GAP-464): `live: .polite`, to be said after what VoiceOver is saying and not over it;
+    `actionAltText`, what is said last of an action the reader may not reach in time; and `actionDisabled` and
+    `closeDisabled`, its two buttons in the disabled grey, which take no press.
 
 - **Changed look: every text is the size it is on the web (decision 300, GAP-567).** Kozmos drew Apple's text styles, 15
   and 17 where the web and Figma have 14 and 16. A control's label, a field's words and a description are now 14 on a
