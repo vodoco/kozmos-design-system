@@ -21,7 +21,7 @@ import {
   POI_DETAIL_BREAKDOWN_CLASS,
   POI_DETAIL_CHIP_CLASS,
   POI_DETAIL_CHIPS_CLASS,
-  POI_DETAIL_CLASS,
+  poiDetailClass,
   POI_DETAIL_ESTIMATE_CLASS,
   POI_DETAIL_GO_ICON_SIZE,
   POI_DETAIL_HEADER_CLASS,
@@ -41,7 +41,7 @@ import {
   poiDetailActionWords,
   poiDetailBreakdown,
   poiDetailHasBody,
-  poiDetailHeaderActionsClass,
+  POI_DETAIL_HEADER_ACTIONS_CLASS,
   poiDetailLocation,
   poiDetailMessages,
   poiDetailRestriction,
@@ -250,7 +250,7 @@ const POIDetailPanel = React.forwardRef<HTMLElement, POIDetailPanelProps>(
         <article
           ref={root}
           aria-labelledby={titleId}
-          className={cn(POI_DETAIL_CLASS, className)}
+          className={cn(poiDetailClass(presentation), className)}
           data-presentation={presentation}
           {...props}
         >
@@ -265,7 +265,7 @@ const POIDetailPanel = React.forwardRef<HTMLElement, POIDetailPanelProps>(
                 {poi.name}
               </Heading>
             </div>
-            <div className={poiDetailHeaderActionsClass(presentation)}>
+            <div className={POI_DETAIL_HEADER_ACTIONS_CLASS}>
               {poi.actions.filter(isPOIDetailToggle).map((action) => {
                 const Icon = actionIcons[action];
                 const state = actionStates[action];

@@ -37,6 +37,7 @@ import com.kozmos.components.counter.KozmosCounter
 import com.kozmos.components.surface.KozmosDisabled
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.LocalKozmosPictureAlpha
+import com.kozmos.components.surface.kozmosRing
 import com.kozmos.contracts.KozmosCategoryPresentation
 import com.kozmos.providers.KozmosAnalyticsEvent
 import com.kozmos.providers.LocalKozmosAnalytics
@@ -106,22 +107,26 @@ fun KozmosCategoryTile(
             // The icon's square: 64, radius Control, the container edge; the
             // selection shows on it. The label sits under it, two lines at most.
             Box {
+                val accent = tint?.accent ?: KozmosThemeTokens.primitivesColorsTheme600
                 Box(
                     modifier = Modifier
                         .size(KozmosDimensions.primitivesLayoutSizing800)
+                        // Chosen: its edge in the accent, and 1 round that at
+                        // a fifth of its strength, as React's ring.
+                        .then(if (category.selected && isEnabled) Modifier.kozmosRing(accent.copy(alpha = 0.2f), KozmosDimensions.semanticsRadiusControl) else Modifier)
                         .clip(RoundedCornerShape(KozmosDimensions.semanticsRadiusControl))
                         .background(
                             // No tint: the theme's accent, theme/600, for the
                             // wash, the edge and the icon (decision 59).
                             if (category.selected && !isEnabled) KozmosDisabled.Fill
-                            else if (category.selected) (tint?.accent ?: KozmosThemeTokens.primitivesColorsTheme600).copy(alpha = 0.05f)
+                            else if (category.selected) accent.copy(alpha = 0.05f)
                             else KozmosThemeTokens.primitivesColorsBackground0
                         )
                         .border(
                             // Unavailable, it is grey, chosen or not, its count
                             // and its category's own colour with it (decision 301).
-                            width = if (category.selected && isEnabled) 2.dp else 1.dp,
-                            color = if (category.selected && isEnabled) (tint?.accent ?: KozmosThemeTokens.primitivesColorsTheme600) else KozmosThemeTokens.semanticsBorderSubtle,
+                            width = 1.dp,
+                            color = if (category.selected && isEnabled) accent else KozmosThemeTokens.semanticsBorderSubtle,
                             shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
                         ),
                     contentAlignment = Alignment.Center
@@ -130,12 +135,14 @@ fun KozmosCategoryTile(
                         // The icon in the theme colour, as on the other platforms;
                         // decorative, as there: the label names what it shows.
                         CompositionLocalProvider(
-                            LocalContentColor provides if (isEnabled) (tint?.accent ?: KozmosThemeTokens.primitivesColorsTheme600) else KozmosDisabled.Ink,
+                            LocalContentColor provides if (isEnabled) accent else KozmosDisabled.Ink,
                             LocalKozmosPictureAlpha provides KozmosDisabled.pictureAlpha(isEnabled)
                         ) {
-                            Box(modifier = Modifier.offset(y = iconDrop).size(KozmosDimensions.primitivesLayoutSizing300).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
-                                icon()
-                            }
+                            // At 24 whatever size it came in, as React sizes it.
+                            Box(
+                                modifier = Modifier.offset(y = iconDrop).size(KozmosDimensions.primitivesLayoutSizing300).clearAndSetSemantics {},
+                                propagateMinConstraints = true
+                            ) { icon() }
                         }
                     }
                 }

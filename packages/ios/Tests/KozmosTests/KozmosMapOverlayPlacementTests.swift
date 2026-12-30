@@ -30,8 +30,8 @@ final class KozmosMapOverlayPlacementTests: XCTestCase {
     ]
 
     /// Where `content` is drawn in every position, in a phone's width and a
-    /// wide one, both directions: 16 from its side of the map, 16 from the top
-    /// or 48 from the bottom, as wide as `width` says of the map's.
+    /// wide one, both directions: 16 from its side of the map and 16 from
+    /// its top or its bottom, as wide as `width` says of the map's.
     @MainActor private func assertEveryPosition<V: View>(_ content: V, width: (CGFloat) -> CGFloat) throws {
         let height: CGFloat = 300
         for room in [360, 800] as [CGFloat] {
@@ -52,7 +52,7 @@ final class KozmosMapOverlayPlacementTests: XCTestCase {
                     }
                     XCTAssertEqual(box.minX, left, accuracy: 0.5, what)
                     XCTAssertEqual(box.width, wide, accuracy: 0.5, what)
-                    XCTAssertEqual(box.minY, position.isTop ? 16 : height - 48 - 48, accuracy: 0.5, what)
+                    XCTAssertEqual(box.minY, String(describing: position).hasPrefix("top") ? 16 : height - 16 - 48, accuracy: 0.5, what)
                 }
             }
         }

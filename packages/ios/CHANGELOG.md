@@ -220,13 +220,119 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   | `KozmosTourStep`                            | 16         | 1, 1                     | 15 in         |
 
   A route setup's close is a rounded square there, and so is the ground of a dialog's close over a picture. Content of your
-  own in a dialog or a drawer has 14 more points across. Hosted in the map shell's sheet, every part is as it was.
+  own in a dialog or a drawer has 14 more points across. In the map shell's panel, see decision 316 below.
 
 - **`KozmosRouteSummary`'s estimate draws End only when it is asked to (decision 314).** `onEndRoute` is optional, and with
   none there is no End. With one, End is a rounded square of 48 in the middle of the card's height, 8 from the top, the
   foot and the side, and the card is 66 tall, where it was 82. Calls that pass `onEndRoute` compile and draw End as they did.
   One thing to look for: a trailing closure with nothing in it, `KozmosRouteSummary(etaText:distanceText:) {}`, is now an
   empty icon slot and draws no End. One that does something is still End's.
+- **Changed look: a place's buttons are black, and Go is the one blue one (decision 303).** Favourite, Save, the close,
+  Share, Book, Call and an action of your own in `KozmosPOIDetailPanel`, a result's and a `KozmosPOICard`'s actions, the
+  gallery's arrows, a route setup's close and `KozmosSaveLocationCard`'s "Remove Location" have black words and icons in a
+  pale edge on the page's own colour. A result's and a quick card's were grey in a dark edge, a place card's not quite
+  black, and the arrows, "Remove Location" and a route setup's close blue; that close's X is 20 now, as a place's, where it
+  was 24. End stays red. A `KozmosButton` you put in `KozmosPOICard`'s `actions` takes it where it is a neutral `.outline`;
+  your neutral buttons anywhere else do not.
+- **Changed look: a place's name on the map is words with a thin outline (decision 305),** as the map writes its own: 12,
+  medium, in the theme's ink, over an outline 1 wide of the ground's colour at 80 %. `KozmosLocationPin`'s name was semibold
+  with none, and could not be read over a dark map by day or a pale one by night.
+- **Changed look: at the top of the map shell's panel a part's button stands in the panel's corner (decision 316).**
+  `KozmosPOIDetailPanel` with `presentation: .sheet`, `KozmosRouteSetupPanel` and `KozmosRouteSummary` have it 8 from the
+  panel's top and 8 from its side, in a sheet and in a side panel, and their words start 16 down. The sheet's grip is drawn
+  over the part. The button was 16 from both, or 20 and 16 on a narrow place card, and a place's sheet is 12 shorter for it.
+  Anything else at the panel's top keeps its room under the grip.
+  A sheet too narrow for the buttons and the grip has them under the grip, 20 down and 16 in, with the name level with
+  them: three buttons under 352 wide, a phone of 320, two under 252 and one under 152. What to check in an app that uses Kozmos:
+  - A route part of your own screen that scrolls: put it in `KozmosPanelScrollView`. A plain `ScrollView` cuts the top 8 of
+    its button.
+  - The room at its sides: the button counts on the 16 you give a route part in the panel. With none it runs out of the panel.
+  - A row of your own over the part, a search field or a banner: set `.environment(\.kozmosPanelInsetTop, 0)` and
+    `.environment(\.kozmosPanelClearanceTop, 0)` on the part, and it keeps to its own 16. `panelHeader` does so by itself.
+
+- **At the accessibility text sizes a place's quick buttons keep their 44,** their icons growing to 28 inside them; Favourite and
+  Save grew past the close beside them, and their icons to the buttons' edges. A route summary's End, whose word does grow,
+  is level with the destination there.
+- **The sheet's grip takes a press on 44 points (GAP-543),** where it took it in its 16-tall row: from 24 over the sheet,
+  on the map, to 4 under the row. A button beside it keeps every point of its own, and so does a credit's link that stands there.
+- **Fixed: the camera is told the height of a sheet fitted to its content once.** `onCollisionInsetsChange` first gave half the
+  map's height, then nearly all of it, and then the sheet's, each time a place opened, so a camera that follows it started
+  two moves too many. What was drawn was right.
+- **`KozmosFloorSelectorVariant.compactStepper` is deprecated (decision 304).** Use `.collapsible`, which reaches any level in two
+  presses and shows which levels there are. The stepper draws as it did and will be removed in a later release; until then
+  Xcode warns where you name it. `previousFloorLabel` and `nextFloorLabel` are its words and go with it.
+- **A level list's levels are 4 apart,** as far as they are from its edge, where they were 8, so a list is shorter: 5 levels
+  are 246 tall, where they were 260. A level's number of results is 2 in from its corner, where it touched it.
+- **A brand of words in `KozmosMapInfoPanel` and `KozmosMapInfo` is as tall as its words,** where it always took 48 and put the
+  title 24 lower. A picture still fits 160 by 48. The first question is 8 under its heading (16), the last lines are 12 apart
+  (8), and at least 48 is over them (64).
+- **New: `KozmosSaveLocationCard`'s words are yours (GAP-540):** `saveLabel`, `removeLabel`, `routeLabel` and `editNoteLabel`, the last
+  what VoiceOver says of the note's button. They are the English words until you pass your own.
+- **A category of one says "1 place" (GAP-539),** where it said "1 places". A `countLabel` of your own is unchanged.
+- **A place's opening hours look as the web's do.** Their heading, "Opening hours", is over the box, which opens with Kozmos's own
+  chevron; the week's rows stand inside it. Hours with no rows are the venue's words alone, with no box to open.
+- **A map's credits are 11 on a line of 14,** where they were 10 on 12, and in the panel's ink where they are on a panel.
+- **Smaller changes, each to the web's measure:**
+
+  | part                     | was                                                        | is                                                                    |
+  | ------------------------ | ---------------------------------------------------------- | --------------------------------------------------------------------- |
+  | `KozmosCategoryTile`     | an edge of 2 while chosen, its count to the right always   | an edge of 1 in a pale ring, its count at the end                     |
+  | `KozmosMapControlsGroup` | a control with words centred over the others               | every control ends at the group's end                                 |
+  | `KozmosMapOverlay`       | 48 from the bottom                                         | 16, inside the safe area, on every side                               |
+  | `KozmosMapView`          | background 200 in a darker edge                            | background 100 in the pale edge                                       |
+  | `KozmosMapInfoPanel`     | its close 24 from the side, headings in full ink           | its close 16 from the top and the side, muted headings                |
+  | `KozmosPOICard`          | category medium, 4 under the name, description in full ink | regular, 2 under it, a muted description, buttons 12 under it, not 20 |
+  | a result's actions       | 8 over and under                                           | 12 over and under                                                     |
+  | `KozmosPOIResultList`    | its empty box's corner 24                                  | 20, the container's                                                   |
+  | a restriction, a logo    | no edge                                                    | the pale edge                                                         |
+
+  A `Text` of your own in `KozmosPOICard`'s `description` that names no colour is muted now. A `KozmosMapOverlay` at the
+  bottom that stood over a tab bar of your own by its 48 needs its own room.
+
+- **Changed look: routes, guidance and the assistant look as the web's do.** Your calls compile as they are. What moves most:
+  - **`KozmosRouteLocationField` has its buttons in its label's row.** Clear, Cancel and a chosen place's Clear are words at the
+    end of the label's line, where Clear was an outlined button as wide as the field, under it, and Cancel another under that.
+    The field does not move when they come: the row stays as tall as the label, and each takes a press in 44 by 44, from 16
+    over the row to the field's edge (decision 321). Where the label and the buttons do not fit on one line the buttons
+    are under the label. The label is muted, where it was black.
+  - **While someone types, its button says "Clear search"** (decision 322), as the web's; it said "Clear location", which is still a
+    chosen place's. **New:** `clearSearchLabel`, after `clearLabel`. An app that passes its own `clearLabel` passes this one too,
+    or shows English while typing. `KozmosRouteSummary`'s Start says "Start navigation", where it was "Start Navigation": a UI
+    test that finds it by name needs the new one.
+  - **Three buttons are black in the pale edge,** as a place's close is (decision 319): the close of `KozmosAICompanionPanel` and of
+    `KozmosWayfindingCard`, which had no edge and a smaller mark, and `KozmosRoutePreviewPanel`'s Back, which was blue.
+  - **`KozmosRoutingInputGroup`'s marks stand level with their fields** at every text size, with a line 8 clear of the two it joins
+    (decision 320). They ran down from the card's top, so the pin was 14 under the middle of its field, and with a stop more. A
+    card with stops is as tall as its fields: 10 shorter with one stop.
+  - **A press over or under the words of `KozmosCombobox`'s field opens it,** with the keyboard. Only the words took it.
+  - **The commands in an open list are rows,** as its options are, 44 tall, the first under a line; they were ghost buttons with
+    their words in the middle. It is so in `KozmosListbox`, `KozmosCombobox` and `KozmosRouteLocationField`.
+    **New:** `KozmosPickerAction(id:label:disabled:iconName:action:)` takes the name of an icon to draw before the words.
+  - **`KozmosRoutePreviewPanel`'s buttons are under its content,** where they stood at the foot of a taller panel. A sheet fitted
+    to its content, and a side panel, are as tall as the preview, where it filled them. Its options are 224 wide, or 78 %
+    of the room where that is less, and as tall as each other; they were 208, each as tall as its own words.
+  - **`KozmosWayfindingCard`'s swap is a rounded square,** raised, where it was a circle, and its title is 8 over the fields, where
+    it was 16.
+  - **`KozmosAISearchButton` turned off is grey and still.** Its rainbow kept turning.
+  - **Fixed: a `KozmosFeedbackCard` title that wraps is centred,** as the words under it; its lines started at the side.
+
+  | part                               | was                                                          | is                                                        |
+  | ---------------------------------- | ------------------------------------------------------------ | --------------------------------------------------------- |
+  | `KozmosRouteSummary`'s Start       | 16, semibold                                                 | an ordinary button, 14, medium                            |
+  | `KozmosRouteSummary`, its lines    | 2 apart under the destination                                | the text's own lines, with no space                       |
+  | `KozmosRouteProgressRail`          | bar, ends and stops background 300, a stop's symbol 14       | background 100 in the pale edge, 16 and black             |
+  | `KozmosItinerary`                  | a step's symbol 14                                           | 16                                                        |
+  | `KozmosDirectionStep`              | a corner of 12 in a darker edge                              | 20, the container's, in the pale edge                     |
+  | `KozmosRoutePreviewPanel`'s status | a corner of 24, 16, black                                    | 20, 14, muted                                             |
+  | `KozmosArrivalPanel`, its lines    | 2 apart                                                      | the text's own lines, with no space                       |
+  | `KozmosFeedbackCard`               | 4 under its title, 16 between the rest, thanks 148 or taller | 6; 32 over and under the stars; 12 under the comment; 190 |
+  | its comment's first line           | 8 under the box's top                                        | 10.5 under it                                             |
+  | `KozmosAIMessage`, one line        | 44 tall                                                      | 46, its words 16 and 12 inside its line                   |
+  | `KozmosAIInputBar`                 | 68 tall; off, its own greys                                  | 69; off, the one grey (decision 301)                      |
+
+  A card with a line has its contents 16 inside the line, not 16 inside its frame, so they are 1 further in: a card of any of these
+  parts is up to 2 taller. A frame of a fixed height round one, and a snapshot of a screen, may need a new number.
+
 - **A close stands on its title's first line.** `KozmosDialog`'s and `KozmosDrawer`'s cross was 10 below it and
   `KozmosMapInfoPanel`'s 8; they, and `KozmosTourStep`'s, are level with it at every text size. At the largest text sizes a
   side drawer's title and description are whole, where they were cut over an empty panel.

@@ -2,7 +2,7 @@
 
 # FloorSelector
 
-A controlled floor selector with vertical-list, horizontal-list, compact-stepper and collapsible presentations. The host supplies top-first floors and the selected ID; Kozmos renders selection, availability cues and optional result counts without choosing a floor or changing the map itself.
+A controlled floor selector with vertical-list, horizontal-list and collapsible presentations, and a deprecated compact-stepper. The host supplies top-first floors and the selected ID; Kozmos renders selection, availability cues and optional result counts without choosing a floor or changing the map itself.
 
 - **Import:** `import { FloorSelector } from "@kozmos-ds/react";`
 - **Group:** SDK
@@ -45,6 +45,8 @@ It forwards its ref to `HTMLDivElement`. Its props are `FloorSelectorProps`, whi
 - `label`: `string`, optional, default `"Floor selector"`.
 - `previousFloorLabel`: `string`, optional, default `"Floor up"`.
 
+  **Deprecated.** With the stepper: use `variant="collapsible"` (decision 304).
+
   What the compact stepper's two buttons are called, for a visitor who
   cannot see them: "Floor up" and "Floor down" unless the product passes
   its own words, as on iOS and Android. The up chevron steps to the previous
@@ -55,6 +57,8 @@ It forwards its ref to `HTMLDivElement`. Its props are `FloorSelectorProps`, whi
   own label.
 
 - `nextFloorLabel`: `string`, optional, default `"Floor down"`.
+
+  **Deprecated.** With the stepper: use `variant="collapsible"` (decision 304).
 
   The down chevron's name, "Floor down" unless the product passes its own.
 
@@ -94,7 +98,8 @@ It forwards its ref to `HTMLDivElement`. Its props are `FloorSelectorProps`, whi
   How the levels are laid out.
 
   `vertical-list` and `horizontal-list` show every level; `compact-stepper`
-  shows the current one between a Floor up and a Floor down button.
+  shows the current one between a Floor up and a Floor down button, and is
+  deprecated: use `collapsible` (decision 304).
 
   `collapsible` is the SDK's level switcher, for a control parked in a
   corner of a map (row 79): at rest one map-control tile showing the

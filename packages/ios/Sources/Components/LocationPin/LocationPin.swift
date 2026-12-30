@@ -361,7 +361,9 @@ public struct KozmosLocationPin: View {
 
     /// `externalLabel` beside the drawing, 4 from it: below the dot or the
     /// tip, above the body, or level with the pill's, tile's or circle's
-    /// middle.
+    /// middle. It is written as the map writes its own names, words in the
+    /// theme's ink with a thin outline of the ground's colour at 80 %: white
+    /// by day, near black at night (decision 305).
     private struct PlacedLabel: ViewModifier {
         let label: String?
         let placement: KozmosLocationPinLabelPlacement
@@ -400,9 +402,11 @@ public struct KozmosLocationPin: View {
                 // Every guide set, each for its own placement: an alignment
                 // guide set inside a conditional view is lost.
                 content.overlay(alignment: alignment) {
-                    Text(label)
-                        .kozmosFont(.caption, weight: .semibold)
-                        .foregroundStyle(KozmosFieldLook.words(disabled: disabled))
+                    KozmosOutlinedText(
+                        text: Text(label), step: .caption, weight: .medium,
+                        ink: KozmosFieldLook.words(disabled: disabled),
+                        outline: KozmosColors.primitivesColorsBackground0, strength: 0.8
+                    )
                         .lineLimit(1)
                         .fixedSize()
                         .alignmentGuide(.top) { placement == .top ? $0[.bottom] + gap : $0[.top] }

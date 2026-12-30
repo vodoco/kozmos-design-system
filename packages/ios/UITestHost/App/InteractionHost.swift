@@ -571,6 +571,11 @@ private struct InteractionFixture: View {
                 .environment(\.horizontalSizeClass, .regular)
                 .environment(\.openURL, OpenURLAction { events.append("credit \($0.lastPathComponent)"); return .handled })
                 .frame(height: 320)
+        case "sheet-corner":
+            // GAP-543 and decision 316: a place at the top of a sheet, its
+            // buttons beside the grip, under a credit that runs over the
+            // sheet's middle and a map that says when it is pressed.
+            SheetCornerFixture { events.append($0) }
         case "map-overlay-presses":
             // GAP-553: a control in an overlay's corner, over a map that says
             // when it is pressed.
@@ -1201,6 +1206,30 @@ private struct ResultGroupsFixture: View {
         } else {
             ScrollView { list }
         }
+    }
+}
+
+private struct SheetCornerFixture: View {
+    let event: (String) -> Void
+    @State private var detent = KozmosMapPanelDetent.medium
+
+    var body: some View {
+        KozmosAdaptiveMapShell(
+            panelDetent: Binding(get: { detent }, set: { detent = $0; event($0 == .large ? "large" : "medium") }),
+            panelDetents: [.medium, .large],
+            attribution: AnyView(KozmosMapAttribution(
+                credits: [.init(id: "osm", label: "© OpenStreetMap contributors and the other makers of this map", href: "https://example.com/osm")],
+                showCredits: true)),
+            map: { Color.white.contentShape(Rectangle()).onTapGesture { event("map") } },
+            panel: {
+                KozmosPOIDetailPanel(
+                    poi: .init(id: "cafe", name: "Café", floorLabel: "Level 1", actions: [.favourite, .bookmark, .navigate]),
+                    actionLabels: [.navigate: "Go", .favourite: "Favourite", .bookmark: "Save"],
+                    onAction: { action, _ in event(action.rawValue) }, onClose: { event("close") }, presentation: .sheet)
+            })
+            .environment(\.horizontalSizeClass, .compact)
+            .environment(\.openURL, OpenURLAction { event("credit \($0.lastPathComponent)"); return .handled })
+            .frame(height: 560)
     }
 }
 

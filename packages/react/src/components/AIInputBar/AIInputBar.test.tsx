@@ -60,15 +60,15 @@ describe("AIInputBar", () => {
       />,
     );
     expect(screen.getByRole("textbox")).toBeDisabled();
-    // The Input family's disabled look: a muted fill, not a fade.
-    expect(field()).toHaveClass("bg-muted", "cursor-not-allowed");
+    // The Input family's disabled look: one grey, not a fade.
+    expect(field()).toHaveClass("bg-disabled", "cursor-not-allowed");
     expect(field()).not.toHaveClass("bg-card");
 
     rerender(
       <AIInputBar onSubmit={vi.fn()} onValueChange={vi.fn()} value="" />,
     );
     expect(field()).toHaveClass("bg-card");
-    expect(field()).not.toHaveClass("bg-muted");
+    expect(field()).not.toHaveClass("bg-disabled");
   });
 
   it("lets the product put focus in the field, and keeps the form's ref the form's", () => {
@@ -509,9 +509,9 @@ describe("AIInputBar: a spoken conversation", () => {
     expect(outlineOf(mic)).toEqual(drawingOf(<Microphone01 />));
     rerender(bar("speaking"));
     expect(outlineOf(mic)).toEqual(drawingOf(<VolumeMax />));
-    // Unavailable: the Input family's muted fill, the microphone struck out.
+    // Unavailable: the Input family's disabled grey, the microphone struck out.
     rerender(bar("unavailable"));
-    expect(mic).toHaveClass("bg-muted", "text-muted-foreground");
+    expect(mic).toHaveClass("bg-disabled", "text-disabled-foreground");
     expect(outlineOf(mic)).toEqual(drawingOf(<MicrophoneOff01 />));
     // Failed: the same mark, drawn in danger's outline.
     rerender(bar("error"));

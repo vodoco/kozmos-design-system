@@ -76,11 +76,12 @@ internal fun Modifier.kozmosInsideEdge(): Modifier = padding(KozmosCorner.Edge)
 /**
  * A title in [style], 16 under its card's top, with what brings its first line
  * level with the button in the corner; the same with no button there. A line
- * so tall that its middle is lower already keeps its place.
+ * so tall that its middle is lower already keeps its place. [middle] is the
+ * button's under the title's own top, for one that is not in the corner.
  */
-internal fun Modifier.kozmosCornerTitle(style: TextStyle): Modifier = layout { measurable, constraints ->
+internal fun Modifier.kozmosCornerTitle(style: TextStyle, middle: Dp = KozmosCorner.Middle - KozmosCorner.Pad): Modifier = layout { measurable, constraints ->
     val line = kozmosLineToPx(style.fontSize, if (style.lineHeight.isUnspecified) kozmosLineHeight(style.fontSize) else style.lineHeight)
-    val lead = ((KozmosCorner.Middle - KozmosCorner.Pad).toPx() - line / 2).coerceAtLeast(0f).toInt()
+    val lead = (middle.toPx() - line / 2).coerceAtLeast(0f).toInt()
     val title = measurable.measure(constraints.offset(vertical = -lead))
     layout(title.width, title.height + lead) { title.place(0, lead) }
 }
@@ -115,6 +116,21 @@ internal fun Modifier.kozmosCornerClose(): Modifier = layout { measurable, const
     val beside = with(KozmosCorner) { beyondDrawing(button.width) }
     val over = with(KozmosCorner) { beyondDrawing(button.height) }
     layout(button.width - 2 * beside + gap, button.height - 2 * over + gap) { button.placeRelative(-beside, gap - over) }
+}
+
+/** At most half of the row it is in, [gap] between the halves: long words of a button wrap instead of squeezing what is beside them. */
+internal fun Modifier.kozmosHalfAtMost(gap: Dp): Modifier = layout { measurable, constraints ->
+    val half = if (constraints.hasBoundedWidth) ((constraints.maxWidth - gap.roundToPx()) / 2).coerceAtLeast(0) else constraints.maxWidth
+    val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = half))
+    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+}
+
+/** An icon's button as large as it is drawn, both ways: its 48 target reaches 2 past the 44 on every side. */
+internal fun Modifier.kozmosDrawnSize(): Modifier = layout { measurable, constraints ->
+    val button = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+    val beside = with(KozmosCorner) { beyondDrawing(button.width) }
+    val over = with(KozmosCorner) { beyondDrawing(button.height) }
+    layout(button.width - 2 * beside, button.height - 2 * over) { button.placeRelative(-beside, -over) }
 }
 
 /**

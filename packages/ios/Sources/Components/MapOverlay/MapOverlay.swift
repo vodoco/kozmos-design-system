@@ -5,13 +5,6 @@ public enum KozmosOverlayPosition {
     /// Logical corners: start/end follow the interface direction.
     case topStart, topEnd, bottomStart, bottomEnd
 
-    var isTop: Bool {
-        switch self {
-        case .topLeft, .topRight, .topCenter, .topStart, .topEnd: return true
-        default: return false
-        }
-    }
-
     func alignment(in direction: LayoutDirection) -> Alignment {
         let rtl = direction == .rightToLeft
         switch self {
@@ -49,10 +42,9 @@ public struct KozmosMapOverlay<Content: View>: View {
                 .allowsHitTesting(false) // CRITICAL: Ensures the projection layer DOES NOT intercept map gestures!
             
             content()
-                .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing200)
-                .padding(.top, position.isTop ? KozmosDimensions.primitivesLayoutSpacing200 : KozmosDimensions.primitivesLayoutSpacing0)
-                // Adds extra structural padding to evade iOS Home Indicator AND MapKit / MapLibre compass icons
-                .padding(.bottom, !position.isTop ? KozmosDimensions.primitivesLayoutSpacing600 : KozmosDimensions.primitivesLayoutSpacing200)
+                // 16 from the map on every side, inside the safe area, as the
+                // web's: it was 48 from the bottom.
+                .padding(KozmosDimensions.primitivesLayoutSpacing200)
                 // `md:w-96` analog limits. The frame takes the width it is
                 // offered up to them, so it holds content of its own width in
                 // the overlay's corner, not in its own middle (GAP-553).

@@ -1,20 +1,22 @@
 package com.kozmos.components.mapcontrolsgroup
 
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Divider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import com.kozmos.components.surface.kozmosEdgeLine
+import com.kozmos.components.surface.KozmosEdge
 import com.kozmos.components.icon.KozmosIconSize
 import com.kozmos.components.icon.KozmosLayeredGlyph
 import com.kozmos.components.icon.KozmosLayeredMark
@@ -123,6 +125,9 @@ fun KozmosMapControlsGroup(
 
     Column(
         modifier = modifier.kozmosNamedRegion(label),
+        // One edge down the map's side: a control with words is wider than the
+        // rest, which stood away from it.
+        horizontalAlignment = Alignment.End,
         verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)
     ) {
         // Zoom: one surface, its two controls its segments — the map controls'
@@ -146,16 +151,6 @@ fun KozmosMapControlsGroup(
                             }
                         )
                     }
-                    // As wide as a control, not the width on offer: a Divider
-                    // fills it, and in the shell's corner it is offered the whole
-                    // map. SwiftUI's rule is drawn to the control's width for the
-                    // same reason.
-                    if (onZoomIn != null && onZoomOut != null) {
-                        Divider(
-                            modifier = Modifier.width(KozmosDimensions.primitivesLayoutSizing600),
-                            color = KozmosThemeTokens.semanticsBorderSubtle
-                        )
-                    }
                     if (onZoomOut != null) {
                         MapControlIconButton(
                             icon = KozmosPointrIcons.Minus,
@@ -163,7 +158,11 @@ fun KozmosMapControlsGroup(
                             onClick = {
                                 trackEvent(KozmosAnalyticsEvent(component = "MapControlsGroup", eventName = "zoom_out"))
                                 onZoomOut()
-                            }
+                            },
+                            // The line between them is on this one's top, as
+                            // the web's, so the pair is 96 tall.
+                            modifier = if (onZoomIn == null) Modifier
+                            else Modifier.kozmosEdgeLine(KozmosEdge.Top, RectangleShape, KozmosThemeTokens.semanticsBorderSubtle)
                         )
                     }
                 }

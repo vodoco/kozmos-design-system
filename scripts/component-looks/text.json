@@ -333,11 +333,11 @@
     },
     "LocationPin": {
       "number": { "size": 14, "line": 14, "weight": 600 },
-      "name": { "size": 12, "line": 16, "weight": 600 }
+      "name": { "size": 12, "line": 16, "weight": 500 }
     },
     "MapAttribution": {
-      "credit": { "size": 10, "line": 12, "weight": 400 },
-      "linked credit": { "size": 10, "line": 12, "weight": 500 }
+      "credit": { "size": 11, "line": 14, "weight": 400 },
+      "linked credit": { "size": 11, "line": 14, "weight": 500 }
     },
     "MapControlButton": {
       "label": { "size": 16, "line": 16, "weight": 700 }
@@ -361,7 +361,7 @@
     },
     "POICard": {
       "title": { "size": 20, "line": 28, "weight": 700 },
-      "location": { "size": 14, "line": 20, "weight": 500 },
+      "location": { "size": 14, "line": 20, "weight": 400 },
       "description": { "size": 14, "line": 22.75, "weight": 400 }
     },
     "POIMediaGallery": {
@@ -470,7 +470,7 @@
       "destination status": { "size": 14, "line": 20, "weight": 600 },
       "duration": { "size": 15, "line": 22.5, "weight": 600 },
       "distance and arrival": { "size": 15, "line": 22.5, "weight": 400 },
-      "start": { "size": 16, "line": 24, "weight": 600 }
+      "start": { "size": 14, "line": 20, "weight": 500 }
     },
     "RoutingInputGroup": {
       "point": { "size": 14, "line": 20, "weight": 400 }

@@ -82,9 +82,12 @@ export const DYNAMIC_ISLAND_COMPACT_GLYPH_INSET =
 export const DYNAMIC_ISLAND_ANCHOR_CLASS =
   "fixed top-4 left-1/2 -translate-x-1/2 z-[100]";
 
-/** The island: black in both themes (it sits in a dark ThemeProvider). */
+/**
+ * The island: black in both themes (it sits in a dark ThemeProvider), and
+ * without a shadow, as iOS draws one.
+ */
 export const DYNAMIC_ISLAND_CLASS =
-  "kozmos-dynamic-island bg-background text-foreground overflow-hidden shadow-overlay relative max-w-[calc(100vw-22px)]";
+  "kozmos-dynamic-island bg-background text-foreground overflow-hidden relative max-w-[calc(100vw-22px)]";
 
 /**
  * Each state's content layer, laid out by owned CSS

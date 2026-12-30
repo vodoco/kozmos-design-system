@@ -35,7 +35,6 @@ final class KozmosTextTableTests: XCTestCase {
         "Menu / shortcut": "the system draws a menu's rows",
         "Navbar / title": "the logo is the app's own view",
         "POIDetailPanel / fact label": "iPhone shows a fact without its label, which VoiceOver reads",
-        "RoutePreviewPanel / status": "what stands there while routes are found is the app's own view",
     ]
 
     /// Rows whose line is not read here: a text of one line shows none.
@@ -507,6 +506,9 @@ extension KozmosTextTableTests {
         all.append(draw("RoutePreviewPanel", ["caption": "Going\nto", "destination": "Gate 12", "options count": "2 routes\nfound", "alert": "The lift\nis closed"]) {
             KozmosRoutePreviewPanel(destinationName: "Gate 12", options: [route(), route(id: "s")], status: .ready, backLabel: "Back", continueLabel: "Start", destinationLabel: "Going\nto", optionsCountLabel: "2 routes\nfound",
                 onOptionSelect: { _ in }, onBack: {}, onContinue: { _ in }, statusContent: { EmptyView() }, alert: { Text("The lift\nis closed") })
+        })
+        all.append(draw("RoutePreviewPanel", ["status": "Finding\na route"]) {
+            KozmosRoutePreviewPanel(destinationName: "Gate 12", options: [], status: .calculating, backLabel: "Back", continueLabel: "Start", onOptionSelect: { _ in }, onBack: {}, onContinue: { _ in }, statusContent: { Text("Finding\na route") })
         })
         all.append(draw("RouteSetupPanel", ["title": "Set up\na route", "description": "Choose where\nyou start"]) { KozmosRouteSetupPanel(ready: true, title: "Set up\na route", description: "Choose where\nyou start", onContinue: {}, onClose: {}) { EmptyView() } })
         all.append(draw("RouteSummary", ["time": "6 min\nor so", "distance": "420 m\naway", "start": "Start\nnow"]) { KozmosRouteSummary(etaText: "6 min\nor so", distanceText: "420 m\naway", state: .preview, onEndRoute: {}, onStartNavigation: {}, startNavigationLabel: "Start\nnow") })

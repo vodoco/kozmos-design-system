@@ -34,6 +34,19 @@ final class KozmosFeedbackHeadingTests: XCTestCase {
         return found
     }
 
+    /// A question of two lines has both in the card's middle, as the web's
+    /// and as the words under it. The short one stood at the long one's start.
+    @MainActor func testAQuestionOfTwoLinesIsInTheMiddle() throws {
+        let drawn = try DrawnPixels.draw(KozmosFeedbackCard(title: "How was your journey?\nOK").frame(width: 340)
+            .background(KozmosColors.primitivesColorsBackground0).environment(\.colorScheme, .light))
+        let ink = DrawnPixels.matches(try DrawnPixels.resolved(KozmosColors.primitivesColorsForeground0, in: .light), tolerance: 60)
+        // The card's 25, then lines of 28.
+        for (line, y) in [("the first", CGFloat(25)), ("the second", 53)] {
+            let words = try XCTUnwrap(drawn.boundingBox(in: CGRect(x: 30, y: y + 2, width: 280, height: 24), where: ink), "\(line) line is not drawn")
+            XCTAssertEqual(words.midX, 170, accuracy: 1.5, "\(line) line")
+        }
+    }
+
     @MainActor func testTheQuestionAndTheThanksAreForegroundZero() throws {
         var wrong: [String] = []
         for scheme in [ColorScheme.light, .dark] {

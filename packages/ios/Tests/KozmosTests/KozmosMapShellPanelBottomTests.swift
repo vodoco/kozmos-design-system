@@ -255,16 +255,17 @@ final class KozmosMapShellPanelBottomTests: XCTestCase {
 
     private static func isTheme(_ r: UInt8, _ g: UInt8, _ b: UInt8) -> Bool { RenderedPixels.isTheme(r, g, b) }
 
-    /// The route preview's action row ends 16 above the sheet's safe area,
-    /// as it did on its own 16: it tops its padding up to the panel's 16
-    /// rather than adding to it, 32.
+    /// The route preview's action row ends 16 above the safe area of a sheet
+    /// fitted to it, as it did on its own 16: it tops its padding up to the
+    /// panel's 16 rather than adding to it, 32. The sheet is as tall as the
+    /// preview: it covered the map, the preview taking all it was offered.
     @MainActor func testAHostedRoutePreviewEndsItsActionsSixteenAboveTheSafeArea() async throws {
         let options = [
             KozmosRouteOptionPresentation(id: "quickest", label: "Quickest", durationSeconds: 240, durationLabel: "4 min",
                                           distanceMetres: 150, distanceLabel: "150 m", preference: .quickest, selected: true),
         ]
         for safeBottom: CGFloat in [0, 34] {
-            let view = sheet(detents: [.collapsed, .medium, .large], detent: .large, safeBottom: safeBottom) {
+            let view = sheet(detents: [.collapsed, .content, .large], detent: .content, safeBottom: safeBottom) {
                 KozmosRoutePreviewPanel(destinationName: "Harbour Coffee Co.", options: options, status: .ready,
                                         backLabel: "Back", continueLabel: "Start",
                                         onOptionSelect: { _ in }, onBack: {}, onContinue: { _ in })
@@ -275,6 +276,8 @@ final class KozmosMapShellPanelBottomTests: XCTestCase {
                 "safe area \(safeBottom): no Start drawn")
             XCTAssertEqual(phone.height - start.maxY, safeBottom + 16, accuracy: 1,
                            "safe area \(safeBottom): Start ends \(phone.height - start.maxY) above the screen's edge")
+            let map = pixels.color(at: CGPoint(x: phone.width / 2, y: phone.height / 2))
+            XCTAssertFalse(Self.isLight(map.r, map.g, map.b), "safe area \(safeBottom): the sheet covers the map's middle")
         }
     }
 
@@ -351,7 +354,7 @@ final class KozmosMapShellPanelBottomTests: XCTestCase {
         let cases: [(String, KozmosPOIPresentation, KozmosPOIDetailsPresentation, CGFloat)] = [
             ("level line", .init(id: "a", name: "Harbour Coffee", floorLabel: "Level 2"), .init(), underInk),
             ("description", .init(id: "b", name: "Harbour Coffee", floorLabel: "Level 2", description: "Coffee at the windows"), .init(), underInk),
-            ("actions", .init(id: "c", name: "Harbour Coffee", floorLabel: "Level 2", actions: [.navigate]), .init(), 2), // its strip keeps 2 for a focus ring
+            ("actions", .init(id: "c", name: "Harbour Coffee", floorLabel: "Level 2", actions: [.navigate]), .init(), 0),
             ("services", .init(id: "d", name: "Harbour Coffee", floorLabel: "Level 2", services: [.init(id: "s", label: "Toilets")]), .init(), 0),
             ("tags", .init(id: "e", name: "Harbour Coffee", floorLabel: "Level 2"), .init(tags: [.init(id: "t", label: "Toilets")]), 0),
         ]

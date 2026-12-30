@@ -14,6 +14,7 @@ import type {
 } from "@kozmos-ds/product-contracts";
 import {
   Accessibility,
+  ChevronDown,
   ClockPlus,
   Feather,
   Star01 as Star,
@@ -27,6 +28,7 @@ import {
   POI_DETAIL_CHIPS_CLASS,
   POI_DETAIL_DESCRIPTION_CLASS,
   POI_DETAIL_DESCRIPTION_MORE_CLASS,
+  POI_DETAIL_HOURS_CHEVRON_CLASS,
   POI_DETAIL_HOURS_CLASS,
   POI_DETAIL_HOURS_NOTE_CLASS,
   POI_DETAIL_HOURS_ROWS_CLASS,
@@ -45,6 +47,7 @@ import {
   poiDetailAssetIsSafe,
   poiDetailAssetMask,
   poiDetailHasMore,
+  poiDetailHasSections,
   poiDetailPriceSigns,
   poiDetailSectionTag,
 } from "#kozmos-recipes";
@@ -286,6 +289,7 @@ export const KozmosPOIDetailContent = defineComponent({
     const descriptionId = useId();
     return () => {
       const { details, icons } = props;
+      if (!poiDetailHasSections(details)) return null;
       const { description, openingHours, tags } = details;
       const heading = (words: string) =>
         h(
@@ -308,7 +312,13 @@ export const KozmosPOIDetailContent = defineComponent({
               heading(openingHours.label),
               openingHours.rows.length > 0
                 ? h("details", { class: POI_DETAIL_HOURS_CLASS }, [
-                    h("summary", null, openingHours.summary),
+                    h("summary", null, [
+                      h("span", null, openingHours.summary),
+                      h(ChevronDown, {
+                        "aria-hidden": "true",
+                        class: POI_DETAIL_HOURS_CHEVRON_CLASS,
+                      }),
+                    ]),
                     h(
                       "dl",
                       { class: POI_DETAIL_HOURS_ROWS_CLASS },

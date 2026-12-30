@@ -10,9 +10,10 @@ import {
   POI_CARD_ACTIONS_CLASS,
   POI_CARD_BADGES_CLASS,
   POI_CARD_CLASS,
-  POI_CARD_DESCRIPTION_CLASS,
+  poiCardDescriptionClass,
   POI_CARD_IMAGE_CLASS,
   POI_CARD_IMAGE_FRAME_CLASS,
+  POI_CARD_PADDING,
   POI_CARD_SELECT_CLASS,
   POI_CARD_SUBTITLE_CLASS,
   POI_CARD_TITLE_CLASS,
@@ -87,7 +88,7 @@ export const KozmosPOICard = defineComponent({
           : null,
         h(
           KozmosCardHeader,
-          { class: poiCardHeaderClass(!!props.imageUrl) },
+          { class: poiCardHeaderClass(!!(description || actions)) },
           () => [
             h("div", { class: POI_CARD_TITLES_CLASS }, [
               h(
@@ -109,7 +110,7 @@ export const KozmosPOICard = defineComponent({
         description
           ? h(
               KozmosCardContent,
-              { class: POI_CARD_DESCRIPTION_CLASS },
+              { class: poiCardDescriptionClass(!!actions) },
               () => description,
             )
           : null,
@@ -119,6 +120,7 @@ export const KozmosPOICard = defineComponent({
           KozmosCard,
           {
             class: cn(POI_CARD_CLASS, normalizeClass(className)),
+            padding: POI_CARD_PADDING,
             role: "article",
             ...rest,
           },

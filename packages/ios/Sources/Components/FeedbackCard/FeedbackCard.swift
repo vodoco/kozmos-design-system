@@ -39,16 +39,17 @@ public struct KozmosFeedbackCard: View {
     }
 
     public var body: some View {
-        VStack(spacing: KozmosDimensions.primitivesLayoutSpacing200) {
+        VStack(spacing: 0) {
             if submitted {
                 KozmosFeedbackThanks(message: successMessage)
             } else {
-                VStack(spacing: KozmosDimensions.primitivesLayoutSpacing50) {
+                VStack(spacing: 6) {
                     // React's text-foreground, as the thanks: it was
                     // foreground/100.
                     Text(title)
                         .kozmosFont(.large, weight: .semibold)
                         .foregroundColor(KozmosInk.default)
+                        .multilineTextAlignment(.center)
 
                     // Muted, and on glass the foreground colour (decision
                     // 48): the card's surface says which.
@@ -59,11 +60,12 @@ public struct KozmosFeedbackCard: View {
                 }
 
                 KozmosRating(value: $rating)
+                    .padding(.vertical, KozmosDimensions.primitivesLayoutSpacing400)
 
                 // Washed, as React's comment box is, not the outlined text
                 // area: it was the standard one until 2026-09-22.
                 KozmosWashedField(text: $comment, placeholder: "Tell us more about your experience...", multiline: true)
-                    .frame(minHeight: 96)
+                    .padding(.bottom, KozmosDimensions.primitivesLayoutSpacing150)
 
                 KozmosButton(
                     isSubmitting ? "Submitting..." : "Submit Feedback",
@@ -76,7 +78,8 @@ public struct KozmosFeedbackCard: View {
                 }
             }
         }
-        .padding(KozmosDimensions.primitivesLayoutSpacing300)
+        // 24 inside the card's line, which is drawn inside its frame.
+        .padding(KozmosDimensions.primitivesLayoutSpacing300 + 1)
         .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusPanel, style: .continuous))
         // The solid surface React's card sits on by default: the background
         // with the subtle border. It was the background at 90 % under a
@@ -92,7 +95,7 @@ struct KozmosFeedbackThanks: View {
     let message: String
 
     var body: some View {
-        VStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
+        VStack(spacing: KozmosDimensions.primitivesLayoutSpacing200) {
             KozmosFeedbackMark()
 
             Text(message)
@@ -100,7 +103,9 @@ struct KozmosFeedbackThanks: View {
                 .foregroundColor(KozmosInk.default)
                 .multilineTextAlignment(.center)
         }
-        .frame(maxWidth: .infinity, minHeight: 148)
+        .frame(maxWidth: .infinity)
+        // 48 over the mark and under the words, with the card's own 24.
+        .padding(.vertical, KozmosDimensions.primitivesLayoutSpacing300)
     }
 }
 

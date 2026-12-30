@@ -112,7 +112,7 @@ cancellable connecting presentation. Core's normal loading flag disables the but
 and is not appropriate for a conversation the visitor must still be able to end.
 
 Native Combobox now accepts separate `KozmosPickerAction` commands, implemented in
-Core Listbox with Core Button. RouteLocationField composes these for map selection
+Core Listbox as rows of its own. RouteLocationField composes these for map selection
 and opt-in usable current position. Commands have stable unique IDs, remain unfiltered,
 respect disabled/read-only state, request closure before the callback, and never
 write action IDs or labels into the selected value/query. Swift's optional `expanded`

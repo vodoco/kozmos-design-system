@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
+import com.kozmos.components.surface.kozmosInsideEdge
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.KozmosShadowedSurface
 import com.kozmos.contracts.KozmosDirectionKind
@@ -359,6 +360,8 @@ fun KozmosManoeuvreCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                // On the background appearance, from inside its line, as the web's.
+                .then(if (themed) Modifier else Modifier.kozmosInsideEdge())
                 .padding(
                     start = KozmosDimensions.primitivesLayoutSpacing200,
                     top = KozmosDimensions.primitivesLayoutSpacing200,
@@ -446,7 +449,8 @@ fun KozmosManoeuvreCard(
                             Text(
                                 text = detail,
                                 style = detailStyle,
-                                color = kozmosMutedForeground()
+                                color = kozmosMutedForeground(),
+                                modifier = Modifier.padding(top = KozmosDimensions.primitivesLayoutSpacing25)
                             )
                         }
                     }

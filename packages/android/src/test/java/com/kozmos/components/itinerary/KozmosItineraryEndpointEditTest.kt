@@ -92,14 +92,15 @@ class KozmosItineraryEndpointEditTest {
             // The visible verb, which the name starts with.
             assertEquals(name, listOf("Change"), button.texts)
             // The drawn button is 44; Material's minimum interactive size
-            // lays it out in 48, the touch target (KozmosButtonTouchTest).
+            // gives it 48, the touch target (KozmosButtonTouchTest), which
+            // reaches 2 past the row each way.
             assertTrue("$name height ${button.bounds.height / density}", button.bounds.height / density >= 44f)
             assertTrue("$name width ${button.bounds.width / density}", button.bounds.width / density >= 48f)
         }
-        // The From row is laid out at least 48 tall: from the list's top to
-        // the first step, less the 8 between rows.
+        // The From row is as tall as the button is drawn, 44, as React's: from
+        // the list's top to the first step, less the 8 between rows.
         val row = tree.named("Take Elevator down to First Floor").bounds.top - tree.named("Itinerary").bounds.top
-        assertTrue("the From row ${row / density - 8f}", row / density - 8f >= 48f - 0.5f)
+        assertEquals("the From row", 44f, row / density - 8f, 0.7f)
         // The action's words sit on the name's first baseline, not the
         // caption's: the two one-line boxes end within 1.5dp of each other
         // (their descents differ by 0.7). On the caption's baseline, the row's

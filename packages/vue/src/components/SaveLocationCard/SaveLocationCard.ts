@@ -20,14 +20,11 @@ import {
   SAVE_LOCATION_DESCRIPTION_CLASS,
   SAVE_LOCATION_DISC_ICON_CLASS,
   SAVE_LOCATION_EDIT_CLASS,
-  SAVE_LOCATION_EDIT_LABEL,
   SAVE_LOCATION_HEADER_CLASS,
-  SAVE_LOCATION_ROUTE_LABEL,
   SAVE_LOCATION_TITLE_CLASS,
   SAVE_LOCATION_TITLES_CLASS,
   saveLocationCardClass,
   saveLocationDiscClass,
-  saveLocationToggleLabel,
 } from "#kozmos-recipes";
 import { useKozmosAnalytics } from "../AnalyticsProvider/AnalyticsProvider";
 import { KozmosButton } from "../Button/Button";
@@ -45,7 +42,7 @@ import type { KozmosSurfaceVariant } from "../Surface/types";
  * solid, or glass where the product asks for it.
  *
  * The product holds the state: `is-saved` turns "Save Location" into "Remove
- * Location", and a press emits `save-toggle`, after reporting `save_toggled`
+ * Location" (`save-label`, `remove-label`), and a press emits `save-toggle`, after reporting `save_toggled`
  * with the state asked for. Saved, the card draws a route button while
  * something listens for `route-to-location` (reported as `route_requested`
  * first) and a note button while something listens for `edit-note`, as
@@ -66,6 +63,14 @@ export const KozmosSaveLocationCard = defineComponent({
     title: { type: String, default: "Mark My Car" },
     description: { type: String, default: "Remember where you parked" },
     isSaved: { type: Boolean, default: false },
+    /** The save button's words, unless the product passes its own. */
+    saveLabel: { type: String, default: "Save Location" },
+    /** The same button's once saved. */
+    removeLabel: { type: String, default: "Remove Location" },
+    /** The route button's words. */
+    routeLabel: { type: String, default: "Guide Me" },
+    /** The note button's accessible name. */
+    editNoteLabel: { type: String, default: "Edit location note" },
   },
   emits: {
     /** React's onSaveToggle: the save button was pressed. */
@@ -119,7 +124,7 @@ export const KozmosSaveLocationCard = defineComponent({
                       size: "icon",
                       type: "button",
                       class: SAVE_LOCATION_EDIT_CLASS,
-                      "aria-label": SAVE_LOCATION_EDIT_LABEL,
+                      "aria-label": props.editNoteLabel,
                       onClick: () => emit("editNote"),
                     },
                     () => [actionIcon(Edit)],
@@ -133,6 +138,7 @@ export const KozmosSaveLocationCard = defineComponent({
                   {
                     type: "button",
                     variant: isSaved ? "outline" : "default",
+                    emotion: isSaved ? "neutral" : undefined,
                     class: SAVE_LOCATION_ACTION_CLASS,
                     onClick: () => {
                       trackEvent("SaveLocationCard", "save_toggled", {
@@ -141,7 +147,10 @@ export const KozmosSaveLocationCard = defineComponent({
                       emit("saveToggle");
                     },
                   },
-                  () => [actionIcon(MapPin), saveLocationToggleLabel(isSaved)],
+                  () => [
+                    actionIcon(MapPin),
+                    isSaved ? props.removeLabel : props.saveLabel,
+                  ],
                 ),
               ]),
               isSaved && listensForRoute()
@@ -158,7 +167,7 @@ export const KozmosSaveLocationCard = defineComponent({
                           emit("routeToLocation");
                         },
                       },
-                      () => [actionIcon(Navigation), SAVE_LOCATION_ROUTE_LABEL],
+                      () => [actionIcon(Navigation), props.routeLabel],
                     ),
                   ])
                 : null,

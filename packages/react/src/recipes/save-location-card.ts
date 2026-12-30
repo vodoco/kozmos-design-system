@@ -34,21 +34,18 @@ export const saveLocationDiscClass = (isSaved: boolean): string =>
 export const SAVE_LOCATION_DISC_ICON_CLASS = "w-6 h-6";
 export const SAVE_LOCATION_TITLES_CLASS = "min-w-0 flex flex-col flex-1";
 export const SAVE_LOCATION_TITLE_CLASS =
-  "kozmos-corner-title font-semibold text-base text-foreground tracking-tight";
+  "kozmos-corner-title font-semibold text-base text-foreground";
 /** Muted, and on glass the foreground colour (decision 48). */
 export const SAVE_LOCATION_DESCRIPTION_CLASS = "kozmos-muted-text text-sm";
 /** The note's button: a ghost Button, muted, with the quiet hover (decision 292). */
 export const SAVE_LOCATION_EDIT_CLASS =
   "kozmos-corner-end kozmos-quiet-hover shrink-0 text-muted-foreground";
 
-/** The actions under the header, wrapping where they do not fit. */
+/**
+ * The actions under the header, wrapping where they do not fit. Remove
+ * Location is black in the pale edge, as a place's other buttons are.
+ */
 export const SAVE_LOCATION_ACTIONS_CLASS =
-  "flex flex-wrap items-center gap-3 w-full mt-2";
+  "kozmos-place-actions flex flex-wrap items-center gap-3 w-full mt-2";
 export const SAVE_LOCATION_ACTION_CLASS = "flex-1 font-medium";
 export const SAVE_LOCATION_ACTION_ICON_CLASS = "w-4 h-4";
-
-/** The words its controls say, in English: the part takes no other (React's). */
-export const SAVE_LOCATION_EDIT_LABEL = "Edit location note";
-export const SAVE_LOCATION_ROUTE_LABEL = "Guide Me";
-export const saveLocationToggleLabel = (isSaved: boolean): string =>
-  isSaved ? "Remove Location" : "Save Location";

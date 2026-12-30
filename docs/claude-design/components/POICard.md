@@ -47,10 +47,18 @@ export function POICardExample() {
             <Button className="flex-1" size="sm">
               <Navigation className="w-4 h-4" /> Navigate
             </Button>
-            <IconButton variant="outline" aria-label="Share location">
+            <IconButton
+              variant="outline"
+              emotion="neutral"
+              aria-label="Share location"
+            >
               <Share2 className="w-4 h-4" />
             </IconButton>
-            <IconButton variant="outline" aria-label="Save location">
+            <IconButton
+              variant="outline"
+              emotion="neutral"
+              aria-label="Save location"
+            >
               <Star className="w-4 h-4" />
             </IconButton>
           </>
