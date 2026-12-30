@@ -127,4 +127,7 @@ struct KozmosSkeletonOutline: Shape {
         guard min(rect.width, rect.height) > 2 * radius else { return Capsule(style: .circular).path(in: rect) }
         return RoundedRectangle(cornerRadius: radius, style: .continuous).path(in: rect)
     }
+
+    @available(iOS 17.0, macOS 14.0, *)
+    var layoutDirectionBehavior: LayoutDirectionBehavior { .fixed }
 }

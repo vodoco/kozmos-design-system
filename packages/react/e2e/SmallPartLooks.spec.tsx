@@ -5,6 +5,7 @@ import type { Locator } from "@playwright/test";
 import React from "react";
 import { apart, boxOf, coloursAt, wordLines } from "./drawn";
 import {
+  BannerInitial,
   FilledParts,
   LinkHovers,
   LinkLines,
@@ -86,6 +87,7 @@ const WHERE: Record<string, Where> = {
   "Progress done": { box: "[role=progressbar] > *" },
   Skeleton: { box: ".kozmos-skeleton" },
   FloatingActionButton: { box: "button", mark: "button svg" },
+  IconButton: { box: "button", mark: "button svg" },
 };
 
 /** What of a row the part does not draw, in words. */
@@ -669,3 +671,39 @@ for (const theme of ["light", "dark"] as const)
     expect(apart(done, left), "a bar's share done").toBeGreaterThan(60);
     expect(apart(done, system.Canvas), "on the page").toBeGreaterThan(200);
   });
+
+for (const theme of ["light", "dark"] as const) {
+  test(`an app's initial in its banner is on the muted fill, inside its edge, in ${theme}`, async ({
+    mount,
+  }) => {
+    // It is an Avatar's, whose own ground is the edge's grey: on that the
+    // edge was lost.
+    const component = await mount(<BannerInitial theme={theme} />);
+    const drawn = await component
+      .locator(".kozmos-client-app-banner-initial")
+      .evaluate((initial) => {
+        const probe = initial.ownerDocument.createElement("i");
+        initial.append(probe);
+        const role = (name: string) => {
+          probe.style.color = `var(--${name})`;
+          return getComputedStyle(probe).color;
+        };
+        const own = getComputedStyle(initial);
+        const said = {
+          fill: role("primitives-colors-background-100"),
+          words: role("primitives-colors-foreground-0"),
+          edge: role("semantics-border-subtle"),
+        };
+        return {
+          said,
+          got: {
+            fill: own.backgroundColor,
+            words: own.color,
+            edge: getComputedStyle(initial.parentElement!).borderTopColor,
+          },
+        };
+      });
+    expect(drawn.got).toEqual(drawn.said);
+    expect(drawn.got.fill).not.toBe(drawn.got.edge);
+  });
+}

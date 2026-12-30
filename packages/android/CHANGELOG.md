@@ -15,6 +15,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     half, which they pushed out.
   - **`KozmosIconButton`** is a rounded square, its corner 16 as a button's (decision 302), at every size and in every
     variant, its press too, where it was a circle. The assistant's Send is still round, in its round field.
+  - **An `Outline` `KozmosButton` and `KozmosIconButton`** are filled with the page's own colour, `background/0`, disabled
+    too, as React's and Figma's are. They were clear: the same on a page, but not on a grey card or over a map.
   - **`KozmosChipGroup`'s rows are 16 apart** (8), so each chip has a target of 48; `verticalSpacing` still sets it. A
     `KozmosChip`'s line is the subtle border, and a `Brand` chip's words are theme/700.
   - **`KozmosBadge`**: `Ghost`'s words are in the ink, and `Link`'s in theme/600 with no line under them (both were the
