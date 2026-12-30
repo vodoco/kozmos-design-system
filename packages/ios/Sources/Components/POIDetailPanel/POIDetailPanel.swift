@@ -838,10 +838,18 @@ struct FlowLayout: Layout {
     var spacing: CGFloat
     /// Between two rows; `spacing` unless given.
     var lineSpacing: CGFloat
+    /// The least from one row's middle to the next's, for a row whose touch
+    /// reaches past what it draws.
+    var rowPitch: CGFloat
 
-    init(spacing: CGFloat = 8, lineSpacing: CGFloat? = nil) {
+    init(spacing: CGFloat = 8, lineSpacing: CGFloat? = nil, rowPitch: CGFloat = 0) {
         self.spacing = spacing
         self.lineSpacing = lineSpacing ?? spacing
+        self.rowPitch = rowPitch
+    }
+
+    private func gap(_ row: Row, _ next: Row) -> CGFloat {
+        max(lineSpacing, rowPitch - (row.height + next.height) / 2)
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
@@ -849,7 +857,7 @@ struct FlowLayout: Layout {
         let rows = layoutRows(maxWidth: maxWidth, subviews: subviews)
         let height = rows.reduce(into: CGFloat.zero) { total, row in
             total += row.height
-        } + lineSpacing * CGFloat(max(rows.count - 1, 0))
+        } + zip(rows, rows.dropFirst()).reduce(into: CGFloat.zero) { $0 += gap($1.0, $1.1) }
         let width = rows.map(\.width).max() ?? 0
         return CGSize(width: min(width, maxWidth), height: height)
     }
@@ -858,7 +866,7 @@ struct FlowLayout: Layout {
         let rows = layoutRows(maxWidth: bounds.width, subviews: subviews)
         var y = bounds.minY
 
-        for row in rows {
+        for (number, row) in rows.enumerated() {
             var x = bounds.minX
             for index in row.indices {
                 let size = subviews[index].sizeThatFits(.init(width: bounds.width, height: nil))
@@ -868,7 +876,7 @@ struct FlowLayout: Layout {
                 )
                 x += size.width + spacing
             }
-            y += row.height + lineSpacing
+            if number + 1 < rows.count { y += row.height + gap(row, rows[number + 1]) }
         }
     }
 

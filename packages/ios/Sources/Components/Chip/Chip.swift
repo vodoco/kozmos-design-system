@@ -107,7 +107,7 @@ public struct KozmosChip<Icon: View>: View {
         .background(backgroundColor)
         .clipShape(Capsule())
         .overlay(
-            Capsule().strokeBorder(borderColor, lineWidth: 1)
+            Capsule().strokeBorder(borderColor, lineWidth: Self.edge)
         )
         .contentShape(Capsule())
         .onTapGesture {
@@ -187,17 +187,21 @@ public struct KozmosChip<Icon: View>: View {
     /// How far the target reaches before the mark: the gap after the words.
     static var removeLeadingReach: CGFloat { KozmosDimensions.primitivesLayoutSpacing50 }
 
-    /// The words from the chip's ends: 12, 16 and 20, as Figma's and the web's.
+    /// The words from the chip's ends, inside its line: 12, 16 and 20, as
+    /// Figma's and the web's.
     private var horizontalPadding: CGFloat {
         switch size {
         case .sm:
-            return KozmosDimensions.primitivesLayoutSpacing150
+            return KozmosDimensions.primitivesLayoutSpacing150 + Self.edge
         case .default:
-            return KozmosDimensions.primitivesLayoutSpacing200
+            return KozmosDimensions.primitivesLayoutSpacing200 + Self.edge
         case .lg:
-            return KozmosDimensions.primitivesLayoutSpacing200 + KozmosDimensions.primitivesLayoutSpacing50
+            return KozmosDimensions.primitivesLayoutSpacing200 + KozmosDimensions.primitivesLayoutSpacing50 + Self.edge
         }
     }
+
+    /// The chip's line, drawn inside it.
+    private static var edge: CGFloat { 1 }
 
     /// The chip's ends (decision 238). A leading icon and the remove mark
     /// sit concentric with the capsule's round end: as far from the end as
@@ -286,7 +290,7 @@ public struct KozmosChip<Icon: View>: View {
         case .neutral:
             return KozmosInk.default
         case .brand:
-            return KozmosColors.componentsSecondaryButtonsThemedButtonForegroundContentIdle
+            return KozmosColors.primitivesColorsTheme700
         case .destructive:
             return KozmosColors.semanticsEmotionDangerOnsurface
         }
@@ -306,7 +310,7 @@ public struct KozmosChip<Icon: View>: View {
 
         switch variant {
         case .neutral:
-            return KozmosColors.primitivesColorsBackground200
+            return KozmosColors.semanticsBorderSubtle
         case .brand:
             return KozmosColors.primitivesColorsTheme200
         case .destructive:
@@ -414,6 +418,10 @@ public extension KozmosChip where Icon == EmptyView {
     }
 }
 
+/// Chips side by side, `spacing` apart, which go on to a new row where they do
+/// not fit. A row is 44 from the next, middle to middle, so each chip keeps
+/// its 44 of touch: 16 between rows of small chips, 12 between default ones.
+/// Inside a horizontal `ScrollView` of the app's own they stay in one row.
 public struct KozmosChipGroup<Content: View>: View {
     let spacing: CGFloat
     let content: Content
@@ -427,17 +435,6 @@ public struct KozmosChipGroup<Content: View>: View {
     }
 
     public var body: some View {
-        if #available(iOS 16.0, macOS 13.0, *) {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: spacing) { content }
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: spacing) { content }
-                }
-            }
-        } else {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: spacing) { content }
-            }
-        }
+        FlowLayout(spacing: spacing, lineSpacing: KozmosDimensions.primitivesLayoutSpacing100, rowPitch: 44) { content }
     }
 }
