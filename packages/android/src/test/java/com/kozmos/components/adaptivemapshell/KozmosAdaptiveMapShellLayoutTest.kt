@@ -484,7 +484,6 @@ class KozmosAdaptiveMapShellLayoutTest {
             settle()
             assertNear(at(0, 0, 390, 500), place("map"), "the product's 80 are under the keyboard")
             scene.safeArea = KozmosMapCollisionInsets.Zero
-            // A shell with 100 of the app's own under it, a bar say: they are covered first.
             insets()
             settle()
             assertNear(rest, panel(), "back")
@@ -496,11 +495,22 @@ class KozmosAdaptiveMapShellLayoutTest {
         paparazzi.live(durationMillis = 6000, content = {
             KozmosMaterialTheme {
                 Box(Modifier.fillMaxSize()) {
-                    KozmosAdaptiveMapShell(map = {}, modifier = Modifier.size(390.dp, 900.dp), followsKeyboard = true, onLayoutChange = { told += it })
+                    KozmosAdaptiveMapShell(
+                        map = {}, modifier = Modifier.size(390.dp, 900.dp).testTag("shell"), followsKeyboard = true,
+                        attribution = { Box(Modifier.size(80.dp, 20.dp).testTag("logo")) }, onLayoutChange = { told += it }
+                    )
                 }
             }
         }) {
             // The window is 1000 tall, and the shell its top 900.
+            insets()
+            settle()
+            val rest = place("logo")
+            // One no taller than what stands under the shell covers none of it.
+            insets(keyboard = 90)
+            settle()
+            assertEquals("the logo", rest, place("logo"))
+            assertEquals("nothing to tell", 1, told.size)
             insets(keyboard = 300)
             settle()
             assertTold(at(0, 0, 390, 700), null, KozmosAdaptiveMapLayout.Presentation.Bottom, told.last())
