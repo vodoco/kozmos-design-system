@@ -155,7 +155,14 @@ data class KozmosDialogContent(
      * product's language; null says the tone's own: "Warning", "Critical",
      * "Success", "Information". It is drawn nowhere.
      */
-    val toneLabel: String? = null
+    val toneLabel: String? = null,
+    /**
+     * How the first button, [primaryActionText], is drawn (GAP-531):
+     * [KozmosButtonVariant.Destructive] for what cannot be undone, "Delete
+     * building". A [tone] draws the title and leaves the button as it is, so
+     * say both of a critical dialog that deletes.
+     */
+    val primaryActionVariant: KozmosButtonVariant = KozmosButtonVariant.Default
 )
 
 /** The window a dialog is drawn in: back and a tap outside close it only when [dismissible]. */
@@ -224,7 +231,9 @@ fun KozmosDialog(
     dismissible: Boolean = true,
     // The dialog's status, and what is said of it before the title (GAP-531).
     tone: KozmosDialogTone = KozmosDialogTone.Default,
-    toneLabel: String? = null
+    toneLabel: String? = null,
+    // Destructive for what cannot be undone; a tone leaves the button as it is.
+    primaryActionVariant: KozmosButtonVariant = KozmosButtonVariant.Default
 ) {
     KozmosDialog(
         onDismissRequest = onDismissRequest,
@@ -240,7 +249,8 @@ fun KozmosDialog(
             closeLabel = closeLabel,
             dismissible = dismissible,
             tone = tone,
-            toneLabel = toneLabel
+            toneLabel = toneLabel,
+            primaryActionVariant = primaryActionVariant
         ),
         modifier = modifier,
         onPrimaryAction = onPrimaryAction,
@@ -438,7 +448,8 @@ internal fun KozmosDialogPanel(
                         if (content.primaryActionText != null && onPrimaryAction != null) {
                             KozmosButton(
                                 modifier = Modifier.kozmosDrawnHeight().defaultMinSize(minHeight = 44.dp),
-                                onClick = onPrimaryAction
+                                onClick = onPrimaryAction,
+                                variant = content.primaryActionVariant
                             ) {
                                 Text(content.primaryActionText)
                             }

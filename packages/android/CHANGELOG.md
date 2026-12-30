@@ -15,6 +15,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     puts the status's mark, 20, before the title and a tint of its colour behind it, which fades out where the title's area
     ends; `toneLabel` is what TalkBack says before the title, "Warning", "Critical", "Success" and "Information" by default.
     Over media there is no tint. The form whose content is all yours takes neither.
+    `primaryActionVariant` draws the first button in another variant, `KozmosButtonVariant.Destructive` for what cannot be
+    undone. A tone leaves the buttons as they are.
   - **`KozmosRating`** (GAP-507): `size = KozmosRatingSize.Sm`, a star or a thumb of 16 and a thumb's disc of 28, each still 44 to
     touch; and `thumbsUpFirst`, which draws and reads thumbs up before thumbs down. The values keep their meaning.
   - **For every app: opening a row's menu in a checkable tree leaves the checks as they are.** It checked that row and cleared

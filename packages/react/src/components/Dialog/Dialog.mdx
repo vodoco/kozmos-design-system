@@ -33,7 +33,7 @@ See **Examples / Navigation journey** for five controlled failure states and act
 
 Make the header the dialog's first child and the `DialogTitle` the header's own child, so the tint starts at the dialog's top edge. Put the `DialogDescription` in the header too: it then stands 8 under the title, where the tint ends, not a section's 24. Under `media` there is no tint: the picture is at the top, and the mark and the word say it. `tone` draws the header and nothing else, so name what each button does and let the safe one come first.
 
-Compose's `KozmosDialog` takes `tone`, a `KozmosDialogTone`, and `toneLabel` beside its `title`, and draws and says the same: TalkBack hears "Warning, Leave without saving?". A dialog whose content is all your own has no title to stand it by, so that form takes neither. SwiftUI has no tone yet.
+Compose's `KozmosDialog` takes `tone`, a `KozmosDialogTone`, and `toneLabel` beside its `title`, and draws and says the same: TalkBack hears "Warning, Leave without saving?". A dialog whose content is all your own has no title to stand it by, so that form takes neither. As on the web, `tone` leaves the buttons as they are: `primaryActionVariant = KozmosButtonVariant.Destructive` draws the first one red, for what cannot be undone. SwiftUI has no tone yet.
 
 <Canvas>
   <Story of={DialogStories.Warning} />
@@ -121,10 +121,12 @@ const emit = defineEmits(["discard"])
     `}
     kotlin={`
 import androidx.compose.runtime.Composable
+import com.kozmos.components.button.KozmosButtonVariant
 import com.kozmos.components.dialog.KozmosDialog
 import com.kozmos.components.dialog.KozmosDialogTone
 
-// Changes that are not saved: the title says it is a warning.
+// Changes that are not saved: the title says it is a warning, and the button
+// that loses them is red.
 @Composable
 fun UnsavedChanges(onDiscard: () -> Unit, onKeepEditing: () -> Unit) {
     KozmosDialog(
@@ -135,7 +137,8 @@ fun UnsavedChanges(onDiscard: () -> Unit, onKeepEditing: () -> Unit) {
         secondaryActionText = "Keep editing",
         onPrimaryAction = onDiscard,
         onSecondaryAction = onKeepEditing,
-        tone = KozmosDialogTone.Warning
+        tone = KozmosDialogTone.Warning,
+        primaryActionVariant = KozmosButtonVariant.Destructive
     )
 }
     `}
@@ -255,6 +258,7 @@ struct DeleteSource: View {
 `}
     kotlin={`
 import androidx.compose.runtime.Composable
+import com.kozmos.components.button.KozmosButtonVariant
 import com.kozmos.components.dialog.KozmosDialog
 
 // A confirmation its own buttons close: no close in the corner. Back still
@@ -269,7 +273,8 @@ fun DeleteSource(onDelete: () -> Unit, onDismiss: () -> Unit) {
         secondaryActionText = "Keep it",
         showCloseButton = false,
         onPrimaryAction = onDelete,
-        onSecondaryAction = onDismiss
+        onSecondaryAction = onDismiss,
+        primaryActionVariant = KozmosButtonVariant.Destructive
     )
 }
 `}

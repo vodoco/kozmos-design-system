@@ -4,10 +4,12 @@
 package com.kozmos.docsnippets
 
 import androidx.compose.runtime.Composable
+import com.kozmos.components.button.KozmosButtonVariant
 import com.kozmos.components.dialog.KozmosDialog
 import com.kozmos.components.dialog.KozmosDialogTone
 
-// Changes that are not saved: the title says it is a warning.
+// Changes that are not saved: the title says it is a warning, and the button
+// that loses them is red.
 @Composable
 fun UnsavedChanges(onDiscard: () -> Unit, onKeepEditing: () -> Unit) {
     KozmosDialog(
@@ -18,6 +20,7 @@ fun UnsavedChanges(onDiscard: () -> Unit, onKeepEditing: () -> Unit) {
         secondaryActionText = "Keep editing",
         onPrimaryAction = onDiscard,
         onSecondaryAction = onKeepEditing,
-        tone = KozmosDialogTone.Warning
+        tone = KozmosDialogTone.Warning,
+        primaryActionVariant = KozmosButtonVariant.Destructive
     )
 }

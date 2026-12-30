@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.kozmos.components.adaptivemapshell.KozmosAdaptiveMapShell
 import com.kozmos.components.bottomsheet.KozmosBottomSheet
+import com.kozmos.components.button.KozmosButtonVariant
 import com.kozmos.components.dialog.KozmosDialog
 import com.kozmos.components.dialog.KozmosDialogSize
 import com.kozmos.contracts.KozmosDirectionKind
@@ -132,6 +133,7 @@ class KozmosNativePropsCallFormsTest {
     private fun RequestedForms() {
         KozmosDialog({}, "Title", Modifier, null, null, null, null, true, null, null, KozmosDialogSize.Default, null, "Close", true)
         KozmosDialogContent("Title", null, null, null, null, true, "Close", true)
+        KozmosDialogContent("Title", null, null, null, null, true, "Close", true, KozmosDialogTone.Critical, "Critical")
         KozmosRating(3, {}, Modifier, KozmosRatingVariant.Stars, 5, false, "Rating", { item, _, _ -> "$item" }, { value, _, _ -> "$value" })
         KozmosRating(3, {}, Modifier, KozmosRatingVariant.Stars, 5, false, "Rating", { item, _, _ -> "$item" }) { value, _, _ -> "$value" }
         KozmosRating(3, {}) { value, _, _ -> "$value" }
@@ -161,6 +163,8 @@ class KozmosNativePropsCallFormsTest {
         // The new ones.
         KozmosDialog({}, "Title", tone = KozmosDialogTone.Warning, toneLabel = "Attention")
         KozmosDialog({}, KozmosDialogContent("Title", tone = KozmosDialogTone.Info))
+        KozmosDialog({}, "Title", primaryActionText = "Delete", onPrimaryAction = {}, primaryActionVariant = KozmosButtonVariant.Destructive)
+        KozmosDialogContent("Title", primaryActionText = "Delete", primaryActionVariant = KozmosButtonVariant.Destructive)
         KozmosRating(2, {}, variant = KozmosRatingVariant.Thumbs, size = KozmosRatingSize.Sm, thumbsUpFirst = true)
         KozmosRating(2, {}, Modifier, KozmosRatingVariant.Thumbs, 5, false, "Rating", { item, _, _ -> "$item" }, KozmosRatingSize.Sm, true) { value, _, _ -> "$value" }
         KozmosRating(3.5f, Modifier, 5, KozmosRatingSize.Sm) { value, _ -> "$value" }
