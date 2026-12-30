@@ -3188,6 +3188,18 @@
     animation: none;
     transition: none;
   }
+  /* A list that pops up over the page (Select's, Menu's and its submenus',
+     ContextMenu's; recipes/popped-list.ts) is there whole, under either
+     signal, and gone as it closes (GAP-589). The type selector and the two
+     attributes outweigh its utilities, as a toast's do. */
+  @media (prefers-reduced-motion: reduce) {
+    div.kozmos-popped-list[data-state][role] {
+      animation: none;
+    }
+  }
+  [data-kozmos-motion="reduced"] div.kozmos-popped-list[data-state][role] {
+    animation: none;
+  }
   /* Last in the owned block on purpose: these rules and the animations
      they stop are all one class, so source order is what decides, and a
      `@apply animate-spin` declared later would simply win. */

@@ -4,6 +4,10 @@ import { createRoot, type Root } from "react-dom/client";
 import {
   Button,
   Combobox,
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuTrigger,
   DesignConfigProvider,
   type DesignConfigInput,
   Dialog,
@@ -17,6 +21,9 @@ import {
   Menu,
   MenuContent,
   MenuItem,
+  MenuSub,
+  MenuSubContent,
+  MenuSubTrigger,
   MenuTrigger,
   Popover,
   PopoverContent,
@@ -54,6 +61,8 @@ type Part =
   | "tooltip"
   | "select"
   | "menu"
+  | "submenu"
+  | "contextmenu"
   | "combobox"
   | "toast"
   | "nested"
@@ -143,6 +152,33 @@ function Open({ part }: { part: Part }) {
             </MenuItem>
           </MenuContent>
         </Menu>
+      );
+    case "submenu":
+      return (
+        <Menu defaultOpen>
+          <MenuTrigger asChild>
+            <Button>Actions</Button>
+          </MenuTrigger>
+          <MenuContent>
+            <MenuSub>
+              <MenuSubTrigger>Export</MenuSubTrigger>
+              <MenuSubContent data-probe="content">
+                <MenuItem>As a picture</MenuItem>
+              </MenuSubContent>
+            </MenuSub>
+          </MenuContent>
+        </Menu>
+      );
+    case "contextmenu":
+      return (
+        <ContextMenu>
+          <ContextMenuTrigger asChild>
+            <Button>Floor plan</Button>
+          </ContextMenuTrigger>
+          <ContextMenuContent data-probe="content">
+            <ContextMenuItem>Rename</ContextMenuItem>
+          </ContextMenuContent>
+        </ContextMenu>
       );
     case "combobox":
       return (

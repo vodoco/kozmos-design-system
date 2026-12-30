@@ -364,6 +364,50 @@ async function settle(page) {
   await settleLayout(page);
 }
 
+/**
+ * Reads the last `selector` in every frame from the first it is drawn in, and
+ * gives a check to call once it is open: these stories are drawn under
+ * reduced motion, so a popped list is opaque, its full size and in its place
+ * from the first (GAP-589).
+ */
+async function arriving(page, selector) {
+  await page.evaluate((selector) => {
+    const frames = (window.__kozmosVueFrames = []);
+    const drawn = document.querySelectorAll(selector).length;
+    const read = () => {
+      if (window.__kozmosVueFrames !== frames) return;
+      const all = document.querySelectorAll(selector);
+      if (all.length > drawn) {
+        const list = all[all.length - 1];
+        const { x, y, width, height } = list.getBoundingClientRect();
+        // Above the window, the popper has not placed it yet.
+        if (y + height > 0)
+          frames.push(
+            [x, y, width, height, getComputedStyle(list).opacity]
+              .map((value) => Math.round(value * 100) / 100)
+              .join(" "),
+          );
+      }
+      requestAnimationFrame(read);
+    };
+    requestAnimationFrame(read);
+  }, selector);
+  return async (what) => {
+    await settle(page);
+    const frames = await page.evaluate(() => {
+      const read = window.__kozmosVueFrames;
+      window.__kozmosVueFrames = null;
+      return read;
+    });
+    assert(frames.length > 0, `${what} was read as it was drawn`);
+    assert.deepEqual(
+      [...new Set(frames)],
+      [frames.at(-1)],
+      `${what} moves as it opens (x, y, width, height and opacity, frame by frame)`,
+    );
+  };
+}
+
 /** Puts focus at the page's start, so the next Tab is the story's first stop. */
 /**
  * Puts a focusable stand-in after the story, so a Tab out of its last stop
@@ -1658,9 +1702,11 @@ const INTERACTIONS = {
       `Tab reaches the trigger (focus is on ${await focused(page)})`,
     );
     const before = await words();
+    const whole = await arriving(page, "[role=listbox]");
     await page.keyboard.press("Enter");
     await settle(page);
     assert.equal(await list.count(), 1, "Enter opens the list");
+    await whole("the list");
     assert.equal(
       await page.evaluate(
         () => document.activeElement?.getAttribute("role") ?? "",
@@ -4598,9 +4644,11 @@ const INTERACTIONS = {
       true,
       `Tab reaches the trigger (focus is on ${await focused(page)})`,
     );
+    const whole = await arriving(page, "[role=menu]");
     await page.keyboard.press("Enter");
     await settle(page);
     assert.equal(await menu.count(), 1, "Enter opens the menu");
+    await whole("the menu");
     const first = await row();
     assert(
       first,
@@ -4688,9 +4736,11 @@ const INTERACTIONS = {
       true,
       `Tab reaches the area (focus is on ${await focused(page)})`,
     );
+    const whole = await arriving(page, "[role=menu]");
     await page.keyboard.press("Shift+F10");
     await settle(page);
     assert.equal(await menus.count(), 1, "Shift+F10 opens the menu");
+    await whole("the menu");
     const first = await row();
     assert(
       first,
@@ -4709,9 +4759,11 @@ const INTERACTIONS = {
       await settle(page);
     }
     assert.equal(await row(), sub, `ArrowDown reaches ${sub}`);
+    const subWhole = await arriving(page, "[role=menu]");
     await page.keyboard.press(open);
     await settle(page);
     assert.equal(await menus.count(), 2, `${open} opens the submenu`);
+    await subWhole("the submenu");
     const inSub = await row();
     assert(inSub && inSub !== sub, "focus moves into the submenu");
     await page.keyboard.press(close);
