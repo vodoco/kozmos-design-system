@@ -7,6 +7,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.kozmos.components.adaptivemapshell.KozmosAdaptiveMapShell
 import com.kozmos.components.bottomsheet.KozmosBottomSheet
+import com.kozmos.components.colorpicker.KozmosColorPicker
+import com.kozmos.components.colorpicker.KozmosColorPickerFormat
 import com.kozmos.components.datepicker.KozmosDatePicker
 import com.kozmos.components.daterangepicker.KozmosDateRangePicker
 import com.kozmos.components.daterangepicker.KozmosDateRangeValue
@@ -136,6 +138,9 @@ class KozmosNativePropsCallFormsTest {
         // Before `description` and `hideFieldLabels` (GAP-421), by position, and with them.
         KozmosDateRangePicker(KozmosDateRangeValue(), {}, Modifier, "Stay", "From", "To", null, true, false, KozmosInputStatus.Default, false, false, "Several", null, "Back", null, null, null, null, null, null, null, null, "Choose", "Back", "On", false, "Required")
         KozmosDateRangePicker(KozmosDateRangeValue(), {}, description = "Ask first.", hideFieldLabels = true)
+        // Before React's options (GAP-416), by position, and with them.
+        KozmosColorPicker("#135BEC", {}, Modifier, 100f, {}, "Brand", null, "Palette", emptyList(), KozmosColorPickerFormat.Hex, null, false, true, false, KozmosInputStatus.Default, false, "Required")
+        KozmosColorPicker("", {}, description = "Ask first.", onFormatChange = {}, onOpenChange = {}, placeholder = "Pick one", showPickerPanel = false, readOnlyLabel = "Read only")
     }
 
     /**

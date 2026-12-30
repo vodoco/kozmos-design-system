@@ -126,6 +126,14 @@ fun ThemeSettings() {
   `}
 />
 
+## Compose
+
+`KozmosColorPicker` takes `description`, `placeholder`, `onFormatChange` and `onOpenChange`, the last
+beside `expanded`, its name for `open`. `format` is where the panel starts; with `onFormatChange`
+it is followed as the app changes it too. The field is a button that opens the panel, so its hex is
+typed only where `showPickerPanel` is false: a whole colour is reported, "#FFF" as "#FFFFFF", and
+half of one stays in the field.
+
 ## Accessibility
 
 - The value is always editable as text, so the picker never depends on

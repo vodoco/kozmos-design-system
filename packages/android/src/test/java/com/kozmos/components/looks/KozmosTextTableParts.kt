@@ -225,6 +225,8 @@ private val forms = listOf(
     TextPart("FieldWrapper", "description" to "Shut on Mondays.") { KozmosDatePicker(null, {}, description = "Shut on Mondays.") },
     TextPart("FieldWrapper", "description" to "Shut at night.") { KozmosTimePicker(null, {}, description = "Shut at night.") },
     TextPart("FieldWrapper", "description" to "Up to a week.") { KozmosDateRangePicker(KozmosDateRangeValue(), {}, description = "Up to a week.") },
+    TextPart("FieldWrapper", "description" to "Used on buttons.") { KozmosColorPicker("", {}, description = "Used on buttons.") },
+    TextPart("ColorPicker", "value" to "#135BEC") { KozmosColorPicker("#135BEC", {}, showPickerPanel = false) },
     TextPart("Input", "mixed reset" to "Reset") { KozmosFieldWrapper(label = "Name", onResetMixed = {}, resetMixedLabel = "Reset") {} },
     TextPart("Input", "value" to "olivia", "mixed reset" to "Reset") {
         KozmosInput("olivia", {}, label = "Email", onResetMixed = {}, resetMixedLabel = "Reset")

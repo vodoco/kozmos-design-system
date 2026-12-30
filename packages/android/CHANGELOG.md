@@ -16,6 +16,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     field, grey whatever the field's status.
   - **`KozmosDateRangePicker`** (GAP-421): `description`, and `hideFieldLabels`, for a filter bar one field tall whose one
     label names the range. TalkBack still names each field.
+  - **`KozmosColorPicker`** (GAP-416): `description`; `onFormatChange`, with which `format` is followed as you change it;
+    `onOpenChange`, to go with `expanded`; `placeholder`, for an empty `value`; and `showPickerPanel`, which false leaves
+    the swatch and a hex that is typed in the field. `readOnlyLabel` is what TalkBack says of that field while it is read only.
 - **Lists, notices, ways about and what opens over a page look as React's do.** Sizes are at the default font size; what was
   is in brackets.
   - **`KozmosMenu`, `KozmosContextMenuArea` and `KozmosSplitButton` open one Kozmos panel (decision 307),** where it was

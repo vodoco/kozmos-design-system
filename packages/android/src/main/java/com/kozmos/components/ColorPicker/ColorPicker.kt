@@ -20,11 +20,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.AbsoluteAlignment
@@ -34,6 +38,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
@@ -43,6 +48,11 @@ import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainHeight
@@ -51,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.input.KozmosInputStatus
+import com.kozmos.components.fieldwrapper.KozmosFieldDescription
 import com.kozmos.components.fieldwrapper.KozmosFieldLabel
 import com.kozmos.components.fieldwrapper.KozmosFieldState
 import com.kozmos.components.fieldwrapper.kozmosFieldState
@@ -71,6 +82,22 @@ enum class KozmosColorPickerFormat {
     Hsl
 }
 
+/**
+ * A colour, "#135BEC", in a field that opens a panel of ways to choose one.
+ *
+ * [format] is what the panel's values are first written in, and the visitor
+ * switches it; [onFormatChange] hears that. With it, a [format] the app
+ * changes is followed too, so an app can hold it. [onOpenChange] hears the
+ * panel asked open or shut, which an app that holds [expanded] acts on.
+ *
+ * [showPickerPanel] false leaves the swatch and the hex alone, and the hex is
+ * typed in the field, as React's always is: [onValueChange] hears a whole
+ * colour, "#FFF" as "#FFFFFF", and half of one stays in the field.
+ * [readOnlyLabel] is then what a read-only field says of itself.
+ *
+ * [placeholder] is what the field shows while [value] is empty; without it an
+ * empty value is drawn as #135BEC.
+ */
 @Composable
 fun KozmosColorPicker(
     value: String,
@@ -90,13 +117,22 @@ fun KozmosColorPicker(
     status: KozmosInputStatus = KozmosInputStatus.Default,
     /** Said "Required" on the field, the mark after the label (decision 265, GAP-469). */
     required: Boolean = false,
-    requiredLabel: String = KozmosFieldState.REQUIRED_LABEL
+    requiredLabel: String = KozmosFieldState.REQUIRED_LABEL,
+    /** Words between the label and the field, what to know before a colour is chosen. */
+    description: String? = null,
+    onFormatChange: ((KozmosColorPickerFormat) -> Unit)? = null,
+    onOpenChange: ((Boolean) -> Unit)? = null,
+    placeholder: String? = null,
+    showPickerPanel: Boolean = true,
+    readOnlyLabel: String = KozmosFieldState.READ_ONLY_LABEL
 ) {
     var internalExpanded by rememberSaveable { mutableStateOf(defaultExpanded) }
-    var currentFormat by rememberSaveable { mutableStateOf(format) }
+    // Followed only where the app hears of the visitor's: else where it starts.
+    var currentFormat by rememberSaveable(if (onFormatChange != null) format else null) { mutableStateOf(format) }
     val isExpanded = expanded ?: internalExpanded
     val setExpanded: (Boolean) -> Unit = { next ->
         if (expanded == null) internalExpanded = next
+        onOpenChange?.invoke(next)
     }
     val normalizedValue = normalizeHexColor(value)
     val color = colorFromHex(normalizedValue)
@@ -119,7 +155,28 @@ fun KozmosColorPicker(
             )
         }
 
-        Row(
+        KozmosFieldDescription(description)
+
+        if (!showPickerPanel) {
+            HexField(
+                value = value,
+                onValueChange = onValueChange,
+                placeholder = placeholder,
+                enabled = enabled,
+                readOnly = readOnly,
+                look = look,
+                modifier = Modifier.semantics {
+                    kozmosFieldState(
+                        readOnly = readOnly,
+                        readOnlyLabel = readOnlyLabel,
+                        inError = status == KozmosInputStatus.Error,
+                        errorMessage = helperText,
+                        required = required,
+                        requiredLabel = requiredLabel
+                    )
+                }
+            )
+        } else Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(44.dp)
@@ -143,10 +200,11 @@ fun KozmosColorPicker(
             // The colour is the value: it stays itself where the field is grey.
             FieldSwatch(color)
             Spacer(modifier = Modifier.width(fieldValueInset - fieldSwatchInset - KozmosDimensions.primitivesLayoutSizing300))
+            val hint = placeholder.takeIf { value.isBlank() }
             Text(
-                text = normalizedValue,
+                text = hint ?: normalizedValue,
                 style = MaterialTheme.typography.bodyMedium,
-                color = look.words
+                color = if (hint == null) look.words else look.hint
             )
             Spacer(modifier = Modifier.weight(1f))
             androidx.compose.material3.Icon(
@@ -160,7 +218,7 @@ fun KozmosColorPicker(
             )
         }
 
-        if (isExpanded) {
+        if (isExpanded && showPickerPanel) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -193,7 +251,10 @@ fun KozmosColorPicker(
 
                 FormatControls(
                     format = currentFormat,
-                    onFormatChange = { currentFormat = it },
+                    onFormatChange = {
+                        currentFormat = it
+                        onFormatChange?.invoke(it)
+                    },
                     value = normalizedValue,
                     alpha = alpha,
                     hsl = hsl,
@@ -219,6 +280,79 @@ fun KozmosColorPicker(
             )
         }
     }
+}
+
+/**
+ * The field without a panel, its hex typed: React's text field. What is typed
+ * is kept as it is typed while it is no colour yet, and dropped once the
+ * app's [value] is another colour than the one it was typed over (GAP-318).
+ */
+@Composable
+private fun HexField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String?,
+    enabled: Boolean,
+    readOnly: Boolean,
+    look: KozmosFieldLook,
+    modifier: Modifier
+) {
+    var draft by remember { mutableStateOf<HexDraft?>(null) }
+    val shown = hexFieldText(value, draft)
+    LaunchedEffect(draft, shown) { if (draft?.text != shown) draft = null }
+    BasicTextField(
+        value = shown,
+        onValueChange = { typed ->
+            draft = HexDraft(typed, over = value)
+            if (isHexColor(typed)) onValueChange(normalizeHexColor(typed))
+        },
+        enabled = enabled,
+        readOnly = readOnly,
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrect = false),
+        textStyle = MaterialTheme.typography.bodyMedium.copy(color = look.words),
+        cursorBrush = SolidColor(KozmosThemeTokens.primitivesColorsTheme600),
+        visualTransformation = HexCapitals,
+        modifier = modifier.fillMaxWidth(),
+        decorationBox = { innerTextField ->
+            val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(44.dp)
+                    .background(look.fill, shape)
+                    .border(1.dp, look.edge, shape)
+                    .padding(start = fieldSwatchInset, end = KozmosDimensions.primitivesLayoutSpacing150),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                FieldSwatch(colorFromHex(normalizeHexColor(value)))
+                Spacer(modifier = Modifier.width(fieldValueInset - fieldSwatchInset - KozmosDimensions.primitivesLayoutSizing300))
+                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                    if (shown.isEmpty() && !placeholder.isNullOrBlank()) {
+                        Text(text = placeholder, style = MaterialTheme.typography.bodyMedium, color = look.hint)
+                    }
+                    innerTextField()
+                }
+            }
+        }
+    )
+}
+
+/** What has been typed into the field, and the app's colour it was typed over. */
+internal data class HexDraft(val text: String, val over: String)
+
+/** What the field shows, as React's `colorPickerFieldText`: a whole colour while it is the app's, half of one until the app's changes. */
+internal fun hexFieldText(value: String, draft: HexDraft?): String = when {
+    draft == null -> value
+    isHexColor(draft.text) ->
+        if (isHexColor(value) && normalizeHexColor(draft.text) == normalizeHexColor(value)) draft.text else value
+    draft.over == value -> draft.text
+    else -> value
+}
+
+/** A hex is read in capitals however it is typed, as the web's `uppercase`: one letter for one, so the caret stays where it is. */
+private val HexCapitals = VisualTransformation { typed ->
+    TransformedText(AnnotatedString(typed.text.map { it.uppercaseChar() }.joinToString("")), OffsetMapping.Identity)
 }
 
 /** How far the field's swatch and its value stand in from the field's start edge, as React's do. */
@@ -625,6 +759,9 @@ val kozmosColorPickerDefaultPresets = listOf(
 
 private data class RgbColor(val r: Int, val g: Int, val b: Int)
 private data class HslColor(val h: Float, val s: Float, val l: Float)
+
+private fun isHexColor(value: String): Boolean =
+    value.trim().removePrefix("#").matches(Regex("^([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"))
 
 private fun normalizeHexColor(value: String): String {
     val raw = value.trim().removePrefix("#")

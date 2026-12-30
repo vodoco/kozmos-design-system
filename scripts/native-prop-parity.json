@@ -960,7 +960,7 @@
     {
       "part": "ColorPicker",
       "prop": "description",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-416",
       "why": "Natives take no description between the label and the field: only helperText, under it."
@@ -992,7 +992,7 @@
     {
       "part": "ColorPicker",
       "prop": "onFormatChange",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-416",
       "why": "Natives' `format` only sets the format the panel opens in: the visitor's switch between its formats is kept inside, and no callback reports it."
@@ -1004,14 +1004,6 @@
       "kind": "gap",
       "row": "GAP-416",
       "why": "SwiftUI's reports no opening or closing of its panel."
-    },
-    {
-      "part": "ColorPicker",
-      "prop": "onOpenChange",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-416",
-      "why": "Compose's takes `expanded` but no callback when the visitor opens or closes the panel, so a held panel cannot follow the visitor."
     },
     {
       "part": "ColorPicker",
@@ -1040,7 +1032,7 @@
     {
       "part": "ColorPicker",
       "prop": "placeholder",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-416",
       "why": "Natives' hex field shows no placeholder when it is empty; React's spreads placeholder onto its text field."
@@ -1048,7 +1040,7 @@
     {
       "part": "ColorPicker",
       "prop": "showPickerPanel",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-416",
       "why": "Natives always offer their panel: a field that is only the hex value and its swatch, React's showPickerPanel={false}, cannot be drawn."
