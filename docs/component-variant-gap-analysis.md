@@ -36,9 +36,9 @@ token was declined, so this is not a gap to close.
 | Components scanned                        | 132    |
 | Declaring at least one React variant axis | 75     |
 | Variations that are compositional only    | 57     |
-| Components with variant gaps — iOS        | 11/75  |
-| Components with variant gaps — Android    | 12/75  |
-| Components with variant gaps — Figma      | 26/75  |
+| Components with variant gaps — iOS        | 12/75  |
+| Components with variant gaps — Android    | 13/75  |
+| Components with variant gaps — Figma      | 27/75  |
 | Components with variant gaps — Vue        | 7/75   |
 | Components absent entirely — iOS          | 0/132  |
 | Components absent entirely — Android      | 0/132  |
@@ -122,6 +122,10 @@ Notice
   - figma missing axes -> live (off, polite, assertive); iconAlign (start, center)
 POIResultCard
   - figma missing axes -> presentationStyle (legacy, sdk)
+Rating
+  - ios missing axes -> size (default, sm)
+  - android missing axes -> size (default, sm)
+  - figma missing axes -> size (default, sm)
 RouteLocationField
   - vue: component absent
 RouteProgressRail

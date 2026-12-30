@@ -752,6 +752,10 @@ export const VUE_STORIES = {
   "vue-core-inputs-checkbox--with-description": { interaction: "checkbox" },
   "vue-core-inputs-rating--default": { interaction: "rating-held" },
   "vue-core-inputs-rating--thumbs": { interaction: "rating-thumbs" },
+  "vue-core-inputs-rating--small-thumbs": {
+    interaction: "rating-thumbs-up-first",
+  },
+  "vue-core-inputs-rating--small": { interaction: "rating-held" },
   "vue-core-inputs-rating--read-only": {
     interaction: null,
     exempt: {

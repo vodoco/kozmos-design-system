@@ -10,7 +10,11 @@ import {
   RATING_ITEM_CLASS,
   RATING_STARS_CLASS,
   RATING_HALF_CLASSES,
+  RATING_HALF_SMALL_CLASSES,
   RATING_THUMB_ICON_CLASS,
+  RATING_THUMB_ICON_SMALL_CLASS,
+  ratingItemSize,
+  ratingOptions,
   ratingStarClass,
   ratingThumbClass,
   roundRatingToHalf,
@@ -27,11 +31,28 @@ import {
  */
 export type RatingVariant = "stars" | "thumbs";
 
+/** How large a rating's marks are (GAP-507). */
+export type RatingSize = "default" | "sm";
+
 export interface RatingProps extends Omit<
   React.HTMLAttributes<HTMLDivElement>,
   "onChange"
 > {
   variant?: RatingVariant;
+  /**
+   * How large the marks are (GAP-507). `sm` is for a rating in a line of
+   * small controls, thumbs under a reply beside a small Button: a star or a
+   * thumb's icon is 16, not 24 or 20, and a thumb's disc 28, not 40. An
+   * option is as large as a small IconButton, 44 on touch and 28 in compact
+   * density.
+   */
+  size?: RatingSize;
+  /**
+   * Draw thumbs up before thumbs down (GAP-507). The values keep their
+   * meaning, 1 down and 2 up, and the arrow keys, Home and End follow the
+   * order drawn. Stars take no notice of it.
+   */
+  thumbsUpFirst?: boolean;
   /** Ignored when `variant` is `thumbs`, which is always a choice of two. */
   max?: number;
   /**
@@ -69,6 +90,8 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
     {
       className,
       variant = "stars",
+      size = "default",
+      thumbsUpFirst = false,
       max: callerMax = 5,
       value = 0,
       onChange,
@@ -82,6 +105,8 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
   ) => {
     const thumbs = variant === "thumbs";
     const max = thumbs ? 2 : callerMax;
+    const small = size === "sm";
+    const options = ratingOptions(max, thumbs && thumbsUpFirst);
     const [hoverValue, setHoverValue] = React.useState<number | null>(null);
     const { trackEvent } = useKozmosAnalytics();
     const group = React.useRef<HTMLDivElement | null>(null);
@@ -112,12 +137,13 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
           className={cn(RATING_CLASS, className)}
           {...props}
         >
-          {Array.from({ length: max }, (_, index) => (
+          {options.map((item) => (
             <Face
-              key={index}
-              filled={filled(index + 1)}
-              half={!thumbs && index + 0.5 === shown}
-              item={index + 1}
+              key={item}
+              filled={filled(item)}
+              half={!thumbs && item - 0.5 === shown}
+              item={item}
+              small={small}
               thumbs={thumbs}
             />
           ))}
@@ -133,11 +159,13 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
       onChange?.(resolved);
     };
 
+    // By place, not by value: the keys follow the order that is seen.
     const move = (from: number, step: number) => {
-      const next = Math.min(max, Math.max(1, from + step));
+      const place = Math.min(max - 1, Math.max(0, from + step));
+      const next = options[place];
       const button =
         group.current?.querySelectorAll<HTMLButtonElement>('[role="radio"]')[
-          next - 1
+          place
         ];
       button?.focus();
       // A radiogroup selects as it moves; that is the pattern, and without it
@@ -148,7 +176,7 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
       }
     };
 
-    const onKeyDown = (event: React.KeyboardEvent, item: number) => {
+    const onKeyDown = (event: React.KeyboardEvent, place: number) => {
       // Left and right are the writing direction's, not the screen's: in
       // Arabic the first option is on the right, so ArrowLeft must go forward.
       const rtl =
@@ -159,20 +187,20 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
         case forward:
         case "ArrowDown":
           event.preventDefault();
-          move(item, 1);
+          move(place, 1);
           break;
         case back:
         case "ArrowUp":
           event.preventDefault();
-          move(item, -1);
+          move(place, -1);
           break;
         case "Home":
           event.preventDefault();
-          move(1, 0);
+          move(0, 0);
           break;
         case "End":
           event.preventDefault();
-          move(max, 0);
+          move(max - 1, 0);
           break;
         default:
           break;
@@ -181,7 +209,7 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
 
     // One tab stop for the group, not one per option: tabbing through five
     // stars to get past a rating is the radiogroup pattern done wrong.
-    const tabStop = value > 0 ? value : 1;
+    const tabStop = value > 0 ? value : options[0];
     // Hover previews the scale, so it may light the stars — but it must not
     // touch aria-checked. It did, so a pointer passing over the fifth star
     // made a screen reader announce five when the answer was three.
@@ -195,24 +223,24 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
         className={cn(thumbs ? RATING_CLASS : RATING_STARS_CLASS, className)}
         {...props}
       >
-        {Array.from({ length: max }, (_, index) => {
-          const item = index + 1;
+        {options.map((item, place) => {
           const filled = thumbs ? item === shown : item <= shown;
           return (
             <button
-              key={index}
+              key={item}
               type="button"
               role="radio"
               aria-checked={item === value}
               aria-label={itemLabel(item, max, variant)}
               tabIndex={item === tabStop ? 0 : -1}
+              data-size={ratingItemSize(small)}
               className={RATING_ITEM_CLASS}
               onClick={() => select(item)}
-              onKeyDown={(event) => onKeyDown(event, item)}
+              onKeyDown={(event) => onKeyDown(event, place)}
               onMouseEnter={() => !thumbs && setHoverValue(item)}
               onMouseLeave={() => !thumbs && setHoverValue(null)}
             >
-              <Face filled={filled} item={item} thumbs={thumbs} />
+              <Face filled={filled} item={item} small={small} thumbs={thumbs} />
             </button>
           );
         })}
@@ -227,30 +255,35 @@ function Face({
   filled,
   half = false,
   item,
+  small,
   thumbs,
 }: {
   filled: boolean;
   /** A read-only star filled to its middle: only its start half is drawn. */
   half?: boolean;
   item: number;
+  small: boolean;
   thumbs: boolean;
 }) {
   if (!thumbs && half) {
+    const classes = small ? RATING_HALF_SMALL_CLASSES : RATING_HALF_CLASSES;
     // The empty star, and the filled one over it clipped to its inline start
     // half: the left in a left-to-right page, the right in a right-to-left
     // one, since `start-0` is a logical side and the clipped box's own
     // content starts there too.
     return (
-      <span aria-hidden="true" className={RATING_HALF_CLASSES.box}>
-        <Star className={RATING_HALF_CLASSES.empty} />
-        <span className={RATING_HALF_CLASSES.clip} data-rating-half="">
-          <Star className={RATING_HALF_CLASSES.filled} />
+      <span aria-hidden="true" className={classes.box}>
+        <Star className={classes.empty} />
+        <span className={classes.clip} data-rating-half="">
+          <Star className={classes.filled} />
         </span>
       </span>
     );
   }
   if (!thumbs) {
-    return <Star aria-hidden="true" className={ratingStarClass(filled)} />;
+    return (
+      <Star aria-hidden="true" className={ratingStarClass(filled, small)} />
+    );
   }
   const Icon = item === 1 ? ThumbsDown : ThumbsUp;
   return (
@@ -259,9 +292,13 @@ function Face({
       // The chosen thumb is the theme's tint, theme/0, ringed and marked in
       // theme 600, as SwiftUI, Compose and Figma draw it. It was a theme 600
       // fill with foreground/1000 on it (decision 59).
-      className={ratingThumbClass(filled)}
+      className={ratingThumbClass(filled, small)}
     >
-      <Icon className={RATING_THUMB_ICON_CLASS} />
+      <Icon
+        className={
+          small ? RATING_THUMB_ICON_SMALL_CLASS : RATING_THUMB_ICON_CLASS
+        }
+      />
     </span>
   );
 }

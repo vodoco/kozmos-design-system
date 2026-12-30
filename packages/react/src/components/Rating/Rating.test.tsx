@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import * as React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { Rating } from "./Rating";
 
@@ -136,6 +137,25 @@ describe("Rating", () => {
     });
   });
 
+  it('size="sm" draws every mark at 16, chosen, read and halved (GAP-507)', () => {
+    const { container } = render(
+      <>
+        <Rating onChange={vi.fn()} size="sm" value={3} />
+        <Rating readOnly size="sm" value={2.5} />
+        <Rating onChange={vi.fn()} size="sm" variant="thumbs" />
+        <Rating readOnly size="sm" value={2} variant="thumbs" />
+      </>,
+    );
+    const marks = [...container.querySelectorAll("svg")];
+    // Five, five and the half's second, two and two.
+    expect(marks).toHaveLength(15);
+    for (const mark of marks) expect(mark).toHaveClass("h-4", "w-4");
+    for (const option of screen.getAllByRole("radio"))
+      expect(option).toHaveAttribute("data-size", "sm");
+    render(<Rating data-testid="plain" onChange={vi.fn()} />);
+    expect(screen.getByTestId("plain").querySelector("[data-size]")).toBeNull();
+  });
+
   it("takes its words from the caller", () => {
     // "Rating" and "Rate 3 out of 5 stars" were fixed English, and the second
     // says "stars" whatever the scale is.
@@ -199,6 +219,81 @@ describe("Rating", () => {
       );
       fireEvent.mouseEnter(screen.getAllByRole("radio")[1]);
       expect(container.querySelectorAll(".border-primary")).toHaveLength(0);
+    });
+
+    describe("up first (GAP-507)", () => {
+      const held = (props: Partial<React.ComponentProps<typeof Rating>>) => {
+        const onChange = vi.fn();
+        function Held() {
+          const [value, setValue] = React.useState(0);
+          return (
+            <Rating
+              onChange={(next) => {
+                onChange(next);
+                setValue(next);
+              }}
+              thumbsUpFirst
+              value={value}
+              variant="thumbs"
+              {...props}
+            />
+          );
+        }
+        render(<Held />);
+        return onChange;
+      };
+
+      it("draws up before down, and each keeps its value", () => {
+        const onChange = held({});
+        const [first, second] = screen.getAllByRole("radio");
+        expect(first).toHaveAccessibleName("Good");
+        expect(second).toHaveAccessibleName("Poor");
+        // Unanswered, the first seen is the one tab stop.
+        expect(first.tabIndex).toBe(0);
+        expect(second.tabIndex).toBe(-1);
+        fireEvent.click(first);
+        expect(onChange).toHaveBeenLastCalledWith(2);
+        fireEvent.click(second);
+        expect(onChange).toHaveBeenLastCalledWith(1);
+        fireEvent.click(second);
+        expect(onChange).toHaveBeenLastCalledWith(0);
+      });
+
+      it.each([
+        ["left to right", "ltr", "ArrowRight", "ArrowLeft"],
+        ["right to left", "rtl", "ArrowLeft", "ArrowRight"],
+      ])(
+        "the arrows, Home and End follow what is seen, %s",
+        (_name, direction, onward, back) => {
+          const onChange = held({
+            style: { direction: direction as "ltr" | "rtl" },
+          });
+          const [up, down] = screen.getAllByRole("radio");
+          const press = (from: HTMLElement, key: string) =>
+            fireEvent.keyDown(from, { key });
+          press(up, onward);
+          expect(down).toHaveFocus();
+          expect(onChange).toHaveBeenLastCalledWith(1);
+          press(down, back);
+          expect(up).toHaveFocus();
+          expect(onChange).toHaveBeenLastCalledWith(2);
+          press(up, "ArrowDown");
+          expect(down).toHaveFocus();
+          press(down, "Home");
+          expect(up).toHaveFocus();
+          expect(onChange).toHaveBeenLastCalledWith(2);
+          press(up, "End");
+          expect(down).toHaveFocus();
+          expect(onChange).toHaveBeenLastCalledWith(1);
+        },
+      );
+
+      it("leaves the stars rising", () => {
+        render(<Rating onChange={vi.fn()} thumbsUpFirst value={1} />);
+        expect(screen.getAllByRole("radio")[0]).toHaveAccessibleName(
+          "Rate 1 out of 5 stars",
+        );
+      });
     });
 
     it("reads as a rating, not a scale, when read-only", () => {

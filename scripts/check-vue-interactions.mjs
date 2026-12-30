@@ -4060,6 +4060,44 @@ const INTERACTIONS = {
   },
 
   /**
+   * The thumbs drawn up first (GAP-507): Tab reaches up, Enter chooses it as
+   * 2, and the arrows, Home and End follow the order drawn, down after up,
+   * while each keeps its value.
+   */
+  async "rating-thumbs-up-first"(page) {
+    const radios = controls(page, "[role=radio]");
+    const words = () => controls(page, "p").first().textContent();
+    assert.deepEqual(
+      await radios.evaluateAll((all) =>
+        all.map((el) => el.getAttribute("aria-label")),
+      ),
+      ["Good", "Poor"],
+      "up is drawn before down",
+    );
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter");
+    await settle(page);
+    assert.match(await words(), /value: 2 \(up\)/, "Tab reaches up, still 2");
+    for (const [key, place, value] of [
+      ["ArrowRight", 1, /value: 1 \(down\)/],
+      ["ArrowLeft", 0, /value: 2 \(up\)/],
+      ["End", 1, /value: 1 \(down\)/],
+      ["Home", 0, /value: 2 \(up\)/],
+    ]) {
+      await page.keyboard.press(key);
+      await settle(page);
+      assert.equal(
+        await radios.nth(place).evaluate((el) => el === document.activeElement),
+        true,
+        `${key} moves along the order drawn (focus is on ${await focused(page)})`,
+      );
+      assert.match(await words(), value, `${key} chooses as it moves`);
+    }
+    return "Tab to thumbs up, drawn first, Enter chose it as 2; the arrows, Home and End followed the order drawn";
+  },
+
+  /**
    * One switch that owns its state: Tab reaches it and draws a focus; Space
    * toggles it, and so does Enter (Radix's switch leaves Enter to the
    * button's own click, where a checkbox refuses it); a click toggles it,

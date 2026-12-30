@@ -235,6 +235,7 @@ export type {
 } from "./components/Listbox/types";
 export type {
   KozmosRatingLabel,
+  KozmosRatingSize,
   KozmosRatingVariant,
 } from "./components/Rating/types";
 export type {

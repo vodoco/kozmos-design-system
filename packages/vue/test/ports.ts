@@ -722,6 +722,8 @@ export const PORTS: Port[] = [
     elsewhere: {
       // Their own renders: a held thumbs scale, and read-only rows.
       Thumbs: "parity/rating.parity.spec.ts",
+      SmallThumbs: "parity/rating.parity.spec.ts",
+      Small: "parity/rating.parity.spec.ts",
       ReadOnly: "parity/rating.parity.spec.ts",
       ReadOnlyHalves: "parity/rating.parity.spec.ts",
     },

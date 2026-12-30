@@ -5062,6 +5062,22 @@
       "why": "Compose's `onValueChange` is called with each rating."
     },
     {
+      "part": "Rating",
+      "prop": "size",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-507",
+      "why": "The web's Rating has a small size, 16 marks in a small icon button's box; both natives draw one size."
+    },
+    {
+      "part": "Rating",
+      "prop": "thumbsUpFirst",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-507",
+      "why": "The web's Rating can draw thumbs up before thumbs down; both natives draw down first."
+    },
+    {
       "part": "RouteLocationField",
       "prop": "clearSearchLabel",
       "platform": ["ios", "android"],

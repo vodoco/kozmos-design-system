@@ -20,6 +20,65 @@ its stars go on to a second row. A read-only rating's stars stay 4 apart.
 
 <Controls />
 
+## Small, and thumbs up first
+
+`size="sm"` is for a rating in a line of small controls, such as thumbs under a reply beside a small Button
+(GAP-507). A star or a thumb's icon is 16, not 24 or 20, and a thumb's disc is 28, not 40. What is pressed is as
+large as a small IconButton: 44 on touch, and 28 in compact density.
+
+`thumbsUpFirst` draws thumbs up before thumbs down. The values keep their meaning, 0 unanswered, 1 down and 2 up,
+so what an app stores does not change, and the arrow keys, Home and End follow the order drawn. Stars take no
+notice of it.
+
+<Canvas>
+  <Story of={RatingStories.SmallThumbs} />
+</Canvas>
+
+<Canvas>
+  <Story of={RatingStories.Small} />
+</Canvas>
+
+<PlatformSnippets
+    react={`
+import { useState } from "react";
+import { Rating } from "@kozmos-ds/react";
+
+export function RateReply() {
+  // 0 unanswered, 1 down, 2 up, in either order.
+  const [value, setValue] = useState(0);
+  return (
+    <Rating
+      label="Rate this reply"
+      onChange={setValue}
+      size="sm"
+      thumbsUpFirst
+      value={value}
+      variant="thumbs"
+    />
+  );
+}
+    `}
+    vue={`
+<script setup>
+import { ref } from "vue"
+import { KozmosRating } from "@kozmos-ds/vue"
+
+// 0 unanswered, 1 down, 2 up, in either order.
+const value = ref(0)
+</script>
+
+<template>
+  <KozmosRating
+    v-model="value"
+    label="Rate this reply"
+    size="sm"
+    thumbs-up-first
+    variant="thumbs"
+  />
+</template>
+    `}
+/>
+
 ## Read-only halves
 
 A read-only star rating shows a score to the nearest half: an average of reviews is rarely whole.

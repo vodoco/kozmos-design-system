@@ -3374,6 +3374,12 @@
     inline-size: 2.75rem;
     block-size: 2.75rem;
   }
+  /* A small one is a small icon button's: 44 on touch, 28 in compact density
+     (GAP-507). */
+  .kozmos-rating-option[data-size="sm"] {
+    inline-size: var(--density-icon-control-size-sm, 2.75rem);
+    block-size: var(--density-icon-control-size-sm, 2.75rem);
+  }
   .kozmos-tree-row {
     min-block-size: var(--kozmos-tree-row, 2.5rem);
   }
