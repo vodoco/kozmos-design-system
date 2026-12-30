@@ -4145,6 +4145,10 @@ const INTERACTIONS = {
   async "radio-choice"(page) {
     const groups = await controls(page, "[role=radiogroup]").all();
     assert(groups.length > 0, "the story draws a radio group");
+    // Held as a finger holds a key: Reka and Radix choose the option a tick
+    // after its focus, if the arrow is still down, and a press of no length
+    // can be over by then (WebKit, 1 run in 10).
+    const HELD = { delay: 50 };
     // The last group's second Tab needs somewhere to go: Firefox would wrap
     // it round to the group's own stop (standInAfterStory).
     const takeStandIn = await standInAfterStory(page);
@@ -4169,7 +4173,7 @@ const INTERACTIONS = {
       );
       const focusLook = await lookOf(radios.nth(await at()));
       const from = await at();
-      await page.keyboard.press("ArrowRight");
+      await page.keyboard.press("ArrowRight", HELD);
       await settle(page);
       const next = (from + 1) % count;
       assert.equal(await at(), next, "ArrowRight moves to the next option");
