@@ -64,15 +64,15 @@ final class KozmosSmallPartsTableTests: KozmosLooksTableTestCase {
         }
     }
 
-    /// Chips that do not fit go on to a new row, 8 apart in a row, and each
-    /// keeps the 44 of touch: 16 between rows of the smallest, 28 tall, and so
-    /// less under a taller chip. On the web it is 16 under any.
+    /// Chips that do not fit go on to a new row, 8 apart in a row and 16
+    /// between rows at every size, so the smallest, 28 tall, keeps its 44 of
+    /// touch too.
     @MainActor func testAChipGroupWraps() throws {
         let row = try XCTUnwrap(Self.table()["ChipGroup"]?["rest"])
         let gap = try XCTUnwrap(row.gap), rows = try XCTUnwrap(row.rows)
         let words = ["Restaurants", "Coffee", "Washrooms", "Lifts", "Parking", "Exits"]
-        let sizes: [(KozmosChipSize, CGFloat, CGFloat)] = [(.sm, 28, rows), (.default, 32, 12), (.lg, 36, 8)]
-        for (size, height, between) in sizes {
+        let sizes: [(KozmosChipSize, CGFloat)] = [(.sm, 28), (.default, 32), (.lg, 36)]
+        for (size, height) in sizes {
             for direction in [LayoutDirection.leftToRight, .rightToLeft] {
                 let group = KozmosChipGroup { ForEach(words, id: \.self) { KozmosChip(text: $0, size: size) {} } }
                     .environment(\.layoutDirection, direction)
@@ -81,7 +81,7 @@ final class KozmosSmallPartsTableTests: KozmosLooksTableTestCase {
                 let lines = Set(texts.compactMap(\.baselines.first)).sorted()
                 XCTAssertGreaterThan(lines.count, 1, "\(size), \(direction): rows")
                 for (one, next) in zip(lines, lines.dropFirst()) {
-                    XCTAssertEqual(next - one, height + between, accuracy: 0.6, "\(size), \(direction): from one row to the next")
+                    XCTAssertEqual(next - one, height + rows, accuracy: 0.6, "\(size), \(direction): from one row to the next")
                 }
                 let wide = UIHostingController(rootView: group).sizeThatFits(in: CGSize(width: 260, height: CGFloat.infinity)).width
                 XCTAssertLessThanOrEqual(wide, 260, "\(size), \(direction)")

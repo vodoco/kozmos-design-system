@@ -419,9 +419,9 @@ public extension KozmosChip where Icon == EmptyView {
 }
 
 /// Chips side by side, `spacing` apart, which go on to a new row where they do
-/// not fit. A row is 44 from the next, middle to middle, so each chip keeps
-/// its 44 of touch: 16 between rows of small chips, 12 between default ones.
-/// Inside a horizontal `ScrollView` of the app's own they stay in one row.
+/// not fit. The rows are 16 apart, so each chip keeps its 44 of touch, the
+/// smallest too. Inside a horizontal `ScrollView` of the app's own they stay
+/// in one row.
 public struct KozmosChipGroup<Content: View>: View {
     let spacing: CGFloat
     let content: Content
@@ -435,6 +435,6 @@ public struct KozmosChipGroup<Content: View>: View {
     }
 
     public var body: some View {
-        FlowLayout(spacing: spacing, lineSpacing: KozmosDimensions.primitivesLayoutSpacing100, rowPitch: 44) { content }
+        FlowLayout(spacing: spacing, lineSpacing: KozmosDimensions.primitivesLayoutSpacing200) { content }
     }
 }

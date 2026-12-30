@@ -79,7 +79,7 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 - **`KozmosChip`'s words start where the web's do:** 12, 16 or 20 inside its edge by size, and 6 after an icon. Its edge at
   rest is the pale one, and the brand's words are a step darker, theme 700.
 - **Changed look: a `KozmosChipGroup` wraps.** Chips that do not fit go on to a new row, where the group scrolled sideways,
-  so a screen with many chips is taller. The rows are 44 apart, middle to middle, so each chip keeps its whole target. For
+  so a screen with many chips is taller. The rows are 16 apart, so each chip keeps its whole target. For
   one row that scrolls, put the group in a horizontal `ScrollView` of your own, and take off a height you gave it.
 - **`KozmosToggleButton` is 44 tall at every size,** as a button is; it was 36 to 67 by size. Its words are 12, 16 or 24 inside
   its edge, its outline's edge is the pale one, and long words wrap in the middle.
