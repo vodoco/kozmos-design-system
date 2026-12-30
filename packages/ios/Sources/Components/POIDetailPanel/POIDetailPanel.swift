@@ -55,16 +55,16 @@ public struct KozmosPOIActionState: Sendable, Hashable {
 /// taxonomy lookups are embedded in this view. Existing basic callers still work.
 ///
 /// In its sheet presentation, which paints no surface of its own, the card is
-/// the top of the map shell's panel: its header tops its top padding up to
-/// what the panel already leaves above it (`kozmosPanelInsetTop`) rather than
-/// adding to it, so its close button sits as far from the panel's top as from
-/// its side (GAP-083), 16 and 16 under a grabber. Where its quick buttons
-/// would then meet the grabber's target — three of them on a card under 338
-/// points wide — its first row keeps the grabber's clearance
-/// (`kozmosPanelClearanceTop`) too, 20 and 16 (decision 51). The panel and
-/// inline presentations draw their own bordered card and keep their padding
-/// inside it. Those two are as tall as what they hold, up to the room they are
-/// given, and scroll past it.
+/// the top of the map shell's panel, and its quick buttons stand in the
+/// panel's corner, beside a sheet's grip: 8 from the panel's top and 8 from
+/// its side, the name 16 down (decision 316). A card too narrow for the
+/// buttons and the grip's target, three of them on one under 352 points wide,
+/// has them under the grip, 20 down and 16 in, the name level with them. Under
+/// a panel header, or a row of the product's own, the card is not at the
+/// panel's top: its header tops its 16 up to what is left above it
+/// (`kozmosPanelInsetTop`). The panel and inline presentations draw their own
+/// bordered card and keep their padding inside it. Those two are as tall as
+/// what they hold, up to the room they are given, and scroll past it.
 ///
 /// While Go waits after a tap, the SDK finding a position and then the
 /// route, Go says so on its second line (decision 248): set Go's state to
@@ -116,6 +116,8 @@ public struct KozmosPOIDetailPanel: View {
     @Environment(\.kozmosPanelInsetTop) private var panelInsetTop
     @Environment(\.kozmosPanelClearanceTop) private var panelClearanceTop
     @Environment(\.kozmosPanelInsetBottom) private var panelInsetBottom
+    @Environment(\.kozmosIsAtPanelTop) private var isAtPanelTop
+    @Environment(\.kozmosPanelSurface) private var panelSurface
     @Environment(\.kozmosSurfaceStyle) private var surfaceStyle
     /// Which action VoiceOver is on, if any: one that is reads its wait's new
     /// words itself, and is not told them again (decision 248). Kept here,
@@ -192,21 +194,22 @@ public struct KozmosPOIDetailPanel: View {
     public var body: some View {
         // Yields to the shell's sheet: scrolls only at its largest detent, and
         // hands a downward drag back to the sheet once at its top.
-        KozmosPanelScrollView {
+        KozmosPanelScrollView(reachesTop: presentation == .sheet && isAtPanelTop) {
             VStack(alignment: .leading, spacing: 0) {
                 header
-                    .padding([.horizontal, .bottom], KozmosDimensions.primitivesLayoutSpacing200)
+                    .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing200)
                     .padding(.top, headerTopPadding)
                 if let description = poi.description, !description.isEmpty {
                     Text(description)
                         .kozmosFont(.small)
                         .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, 16).padding(.bottom, 16)
+                        .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing200)
+                        .padding(.top, KozmosDimensions.primitivesLayoutSpacing150)
                 }
-                if !stripActions.isEmpty || !details.supplementaryActions.isEmpty || !details.hostActions.isEmpty {
+                if hasActions {
                     // The sheet's smallest detent rests on this row: the
                     // prototype's place card peeks at its header and Go.
-                    actionButtons.padding(.bottom, 16).kozmosPanelPeekAnchor()
+                    actionButtons.padding(.vertical, KozmosDimensions.primitivesLayoutSpacing200).kozmosPanelPeekAnchor()
                 }
                 if let estimateBreakdown {
                     // What Navigate's estimate includes (GAP-047), in the
@@ -225,14 +228,18 @@ public struct KozmosPOIDetailPanel: View {
                 messages
                 if !details.visibleSummary.isEmpty {
                     POIDetailSummary(items: details.visibleSummary)
+                        .padding(.top, hasActions || hasMessages ? 0 : KozmosDimensions.primitivesLayoutSpacing200)
                 }
                 if hasBody {
                   VStack(alignment: .leading, spacing: 20) {
                     if let label = restrictionLabel {
                         Text(label).kozmosFont(.small)
-                            .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+                            // 12 inside its line.
+                            .padding(KozmosDimensions.primitivesLayoutSpacing150 + 1)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                             .background(insetSurface)
-                            .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
+                            .clipShape(controlShape)
+                            .overlay(controlShape.strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1))
                             .accessibilityLabel("\(accessRestrictionsHeading), \(label)")
                     }
                     KozmosPOIMediaGallery(
@@ -281,7 +288,9 @@ public struct KozmosPOIDetailPanel: View {
         // In a sheet the panel paints no surface of its own: it sits on the
         // sheet's, as the browse panel does, with no border and no card.
         .background(presentation == .sheet ? Color.clear : KozmosColors.primitivesColorsBackground0)
-        .clipShape(panelShape)
+        // In a sheet the panel's own shape cuts it, over the buttons that reach
+        // past the card's top.
+        .clipShape(panelShape.reaching(isCard ? 0 : panelInsetTop))
         .overlay(panelShape.strokeBorder(presentation == .sheet ? Color.clear : KozmosColors.semanticsBorderSubtle, lineWidth: 1))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(poi.name)
@@ -290,19 +299,25 @@ public struct KozmosPOIDetailPanel: View {
     /// The header's top padding. In the sheet presentation the card paints no
     /// surface of its own, so the space the shell's panel leaves above it is
     /// the card's own top: the header tops it up to 16 rather than adding 16
-    /// to it, and under a grabber sits flush under the grabber's row — the
-    /// close button as far from the sheet's top as from its side, 16 and 16.
-    /// It sat 32 and 16 (GAP-083), then 20 and 16; where its buttons would
-    /// meet the grabber's target, its first row still keeps the grabber's
-    /// clearance (`grabberReach`, decision 51). The panel and inline
-    /// presentations draw their own bordered card, and that space lies
-    /// outside the border: they keep their 16 inside it, or the header meets
-    /// the card's own top edge.
+    /// to it (GAP-083). Its row then puts the buttons in the panel's corner
+    /// where that is the card's (decision 316). A sheet of the product's own
+    /// that asks for a clearance under its grip gets it. The panel and inline
+    /// presentations draw their own bordered card, and that space lies outside
+    /// the border: they keep their 16 inside it, or the header meets the
+    /// card's own top edge.
     private var headerTopPadding: CGFloat {
         let padding = KozmosDimensions.primitivesLayoutSpacing200
         guard presentation == .sheet else { return padding }
-        return max(0, padding - panelInsetTop)
+        return max(0, padding - panelInsetTop) + (isAtPanelTop ? 0 : panelClearanceTop)
     }
+
+    private var hasActions: Bool {
+        !stripActions.isEmpty || !details.supplementaryActions.isEmpty || !details.hostActions.isEmpty
+    }
+
+    private var hasMessages: Bool { allMessages.contains { $0.1.message != nil } }
+
+    private var controlShape: RoundedRectangle { RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl) }
 
     /// The card's bottom padding, the header's rule at the other end
     /// (GAP-085): in the sheet presentation the space the shell's panel
@@ -331,25 +346,8 @@ public struct KozmosPOIDetailPanel: View {
     /// What the last row over the body leaves below itself already.
     private var lastRowPadding: CGFloat {
         if !details.visibleSummary.isEmpty { return 0 }
-        return allMessages.contains { $0.1.message != nil } ? 12 : 16
-    }
-
-    /// How far from the middle of the header's first row its quick buttons
-    /// must start to stay out of the grabber's target, flush under its row
-    /// (decision 51); 0 with no grabber. The grabber's row is an undersized
-    /// target, and WCAG 2.5.8 keeps a 24-point circle on its centre clear of
-    /// every other target. The shell's clearance is how far below the row
-    /// that circle reaches, so its radius is half the row and the clearance;
-    /// flush, the buttons' top edge is half the row under its centre, and
-    /// the button nearest the middle must start √(12² − 8²) ≈ 8.9 past it,
-    /// rounded up to 9 as the web rounds it. The row is centred under the
-    /// grabber, as the card spans the sheet.
-    private var grabberReach: CGFloat {
-        guard presentation == .sheet, panelClearanceTop > 0 else { return 0 }
-        let radius = panelInsetTop / 2 + panelClearanceTop
-        let depth = panelInsetTop / 2 + headerTopPadding
-        guard depth < radius else { return 0 }
-        return (radius * radius - depth * depth).squareRoot().rounded(.up)
+        if hasMessages { return KozmosDimensions.primitivesLayoutSpacing100 }
+        return hasActions ? KozmosDimensions.primitivesLayoutSpacing200 : 0
     }
 
     /// An inset block's surface: the muted grey on the panel's own white, and
@@ -370,16 +368,13 @@ public struct KozmosPOIDetailPanel: View {
         VStack(alignment: .leading, spacing: 12) {
             // The name and the quick buttons share one row whatever the name's
             // length: a long name wraps beside them, three lines at most, and
-            // never pushes them under it. Under a grabber the row keeps the
-            // grabber's clearance only where its buttons need it.
-            POIDetailHeaderRow(spacing: isCard ? KozmosCorner.spacing : 8,
-                               clearance: grabberReach > 0 ? panelClearanceTop : 0, reach: grabberReach) {
+            // never pushes them under it. In a sheet of the product's own, with
+            // nothing over the card, the corner is still the card's.
+            KozmosCornerRow(isCard: isCard || panelSurface == nil && panelInsetTop == 0, beside: .title,
+                            hasButtons: onClose != nil || !quickActions.isEmpty) {
                 identity
-                if isCard, onClose != nil || !quickActions.isEmpty {
-                    quickButtons.kozmosCornerButton(beside: .title)
-                } else {
-                    quickButtons
-                }
+            } buttons: {
+                quickButtons
             }
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -391,7 +386,7 @@ public struct KozmosPOIDetailPanel: View {
     }
 
     private var identity: some View {
-        HStack(alignment: .top, spacing: 8) {
+        HStack(alignment: .top, spacing: KozmosDimensions.primitivesLayoutSpacing150) {
             if let logo = poi.logo {
                 AsyncImage(url: POIDetailIcon.remoteURL(logo.src)) { phase in
                     if let image = phase.image {
@@ -402,14 +397,16 @@ public struct KozmosPOIDetailPanel: View {
                             .background(insetSurface)
                     }
                 }
+                .padding(1)
                 .frame(width: 48, height: 48)
-                .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
+                .clipShape(controlShape)
+                .overlay(controlShape.strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1))
                 .accessibilityLabel(logo.alt)
             }
             Text(poi.name).kozmosFont(.title, weight: .semibold)
                 .lineLimit(3)
                 .fixedSize(horizontal: false, vertical: true)
-                .kozmosCornerTitle(.title, level: isCard)
+                .kozmosCornerRowTitle()
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityHeading(titleLevel.accessibilityHeadingLevel)
         }
@@ -518,7 +515,7 @@ public struct KozmosPOIDetailPanel: View {
                     .accessibilityIdentifier("poi-host-action-\(item.id)")
                 }
             }
-            .padding(.horizontal, 16).padding(.vertical, 2)
+            .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing200)
         }
         // One group named as React's is (decision 271).
         .kozmosNamedRegion(actionsLabel)
@@ -537,9 +534,11 @@ public struct KozmosPOIDetailPanel: View {
                 Text(message).kozmosFont(.small)
                     .foregroundColor(Self.messageColor(state.messageTone))
                     .padding(12).frame(maxWidth: .infinity, alignment: .leading)
-                    .background(insetSurface)
-                    .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
-                    .padding(.horizontal, 16).padding(.bottom, 12)
+                    // An error is words alone, in the danger text.
+                    .background(state.messageTone == .error ? Color.clear : insetSurface)
+                    .clipShape(controlShape)
+                    .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing200)
+                    .padding(.vertical, KozmosDimensions.primitivesLayoutSpacing100)
                     .accessibilityAddTraits(.updatesFrequently)
             }
         }
@@ -570,10 +569,9 @@ struct POIDetailActionButton: View {
     @Environment(\.isEnabled) private var isEnabled
 
     private var filled: Bool { primary || state.pressed }
-    /// Disabled, the action is drawn from the disabled pair, as a disabled
-    /// KozmosButton is (decision 197): the disabled fill under the disabled
-    /// foreground, or an outline in the disabled foreground. Loading alone
-    /// is busy, not unavailable: it takes no touch and keeps its colours.
+    /// Disabled, the action is grey on grey, in the subtle edge unless it is
+    /// Go or a pressed toggle (decision 301). Loading alone is busy, not
+    /// unavailable: it takes no touch and keeps its colours.
     private var drawsDisabled: Bool { state.disabled || !isEnabled }
     /// What a loading action waits for, in the product's words (decision
     /// 248). Blank words, empty or white space, are none, as on the web.
@@ -596,17 +594,15 @@ struct POIDetailActionButton: View {
     var spokenValue: String { state.loading ? wait ?? loadingLabel : spokenEstimate }
 
     private var foreground: Color {
-        if drawsDisabled { return KozmosDisabledLook.ink }
-        return filled ? KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle
-                      : KozmosColors.primitivesColorsForeground100
+        filled && !drawsDisabled ? KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle
+            : KozmosPlaceButtonLook.ink(disabled: drawsDisabled)
     }
     private var fill: Color {
-        guard filled else { return .clear }
-        return drawsDisabled ? KozmosDisabledLook.fill : KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle
+        filled && !drawsDisabled ? KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle
+            : KozmosPlaceButtonLook.fill(disabled: drawsDisabled)
     }
     private var edge: Color {
-        guard !filled else { return .clear }
-        return drawsDisabled ? KozmosDisabledLook.ink : KozmosColors.semanticsBorderSubtle
+        filled ? .clear : KozmosPlaceButtonLook.edge(disabled: drawsDisabled)
     }
 
     var body: some View {
@@ -618,7 +614,8 @@ struct POIDetailActionButton: View {
                     KozmosSpinner(size: .sm, color: foreground)
                         .accessibilityHidden(true)
                 } else if let iconName {
-                    KozmosPartMark(iconName, size: iconSize.pointSize, growsWith: iconGrows ? .body : nil)
+                    KozmosPartMark(iconName, size: iconSize.pointSize, growsWith: iconGrows ? .body : nil,
+                                   upTo: iconOnly ? KozmosPartMark.boxLimit : .infinity)
                 }
                 if !iconOnly {
                     VStack(alignment: .leading, spacing: 2) {
@@ -628,7 +625,9 @@ struct POIDetailActionButton: View {
                 }
             }
             .foregroundColor(foreground)
-            .padding(.horizontal, iconOnly ? 0 : 16).padding(.vertical, 8)
+            // Inside its line, 12: Go, which has none, 16.
+            .padding(.horizontal, iconOnly ? 0 : primary ? KozmosDimensions.primitivesLayoutSpacing200 : KozmosDimensions.primitivesLayoutSpacing150 + 1)
+            .padding(.vertical, 8)
             // Go is 56 with or without a second line, its label alone
             // centred in it (decision 249): it never jumps from 44 to 56 as
             // its wait's words appear, and is never Share's 44.
@@ -636,9 +635,7 @@ struct POIDetailActionButton: View {
             .background(fill)
             .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
             // Inside the frame, as the web's border and Compose's BorderStroke
-            // are: a stroke on the frame's edge put half of it outside, and
-            // under a grabber, with the header flush under its row (decision
-            // 51), the sheet's scroll view cut that half off the top edge.
+            // are: a stroke on the frame's edge puts half of it outside.
             .overlay(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
                 .strokeBorder(edge, lineWidth: 1))
         }
@@ -721,47 +718,6 @@ struct KozmosPOIWaitAnnouncement: Equatable {
     let queued: Bool
 }
 
-/// The details header's first row: the name, taking what the quick buttons
-/// leave, and the quick buttons at its end, both from its top — as
-/// `HStack(alignment: .top, spacing:)` lays them out. Under a grabber
-/// (decision 51) it also keeps the buttons out of the grabber's target: where
-/// their start edge would come within `reach` of the row's middle, which is
-/// under the grabber's centre, the whole row starts `clearance` lower. It
-/// measures its buttons, which grow with the text size, rather than counting
-/// them: at the largest sizes they reach the circle on wider phones too.
-struct POIDetailHeaderRow: Layout {
-    var spacing: CGFloat
-    var clearance: CGFloat = 0
-    var reach: CGFloat = 0
-
-    private func arrange(width proposed: CGFloat?, subviews: Subviews)
-        -> (width: CGFloat, name: CGSize, buttons: CGSize, drop: CGFloat) {
-        let buttons = subviews[1].sizeThatFits(.unspecified)
-        let width: CGFloat
-        if let proposed, proposed.isFinite {
-            width = proposed
-        } else {
-            width = subviews[0].sizeThatFits(.unspecified).width + spacing + buttons.width
-        }
-        let name = subviews[0].sizeThatFits(ProposedViewSize(width: max(0, width - spacing - buttons.width), height: nil))
-        let meets = clearance > 0 && buttons.width > 0 && width / 2 - buttons.width < reach
-        return (width, name, buttons, meets ? clearance : 0)
-    }
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let row = arrange(width: proposal.width, subviews: subviews)
-        return CGSize(width: row.width, height: row.drop + max(row.name.height, row.buttons.height))
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let row = arrange(width: bounds.width, subviews: subviews)
-        subviews[0].place(at: CGPoint(x: bounds.minX, y: bounds.minY + row.drop), anchor: .topLeading,
-                          proposal: ProposedViewSize(width: max(0, bounds.width - spacing - row.buttons.width), height: nil))
-        subviews[1].place(at: CGPoint(x: bounds.maxX, y: bounds.minY + row.drop), anchor: .topTrailing,
-                          proposal: .unspecified)
-    }
-}
-
 /// Panel outline that can drop its bottom corners for sheet presentation.
 struct KozmosPanelShape: InsettableShape {
     var radius: CGFloat
@@ -781,6 +737,21 @@ struct KozmosPanelShape: InsettableShape {
         let r = max(0, min(radius - insetAmount, min(rect.width, rect.height) / 2))
         let bottom = roundsBottom ? r : 0
         return Path(smooth: rect, topLeft: r, topRight: r, bottomLeft: bottom, bottomRight: bottom)
+    }
+
+    /// The same outline, or with a `reach` a plain box that goes that far over
+    /// the top: what cuts a part whose buttons stand above it, in its panel's
+    /// corner.
+    func reaching(_ reach: CGFloat) -> KozmosReachingShape { KozmosReachingShape(shape: self, reach: reach) }
+}
+
+struct KozmosReachingShape: Shape {
+    let shape: KozmosPanelShape
+    let reach: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        guard reach > 0 else { return shape.path(in: rect) }
+        return Path(CGRect(x: rect.minX, y: rect.minY - reach, width: rect.width, height: rect.height + reach))
     }
 }
 
