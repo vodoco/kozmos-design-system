@@ -251,6 +251,31 @@ final class KozmosPlacesInPanelTests: XCTestCase {
         }
     }
 
+    /// A sheet fitted to a route preview is as tall as the preview from its
+    /// first frame, and the camera is told once. The preview took all it was
+    /// offered, so the sheet covered the map.
+    @MainActor func testASheetIsAsTallAsItsRoutePreviewFromItsFirstFrame() async throws {
+        final class Told { var bottoms: [CGFloat] = [] }
+        let told = Told()
+        let options = [
+            KozmosRouteOptionPresentation(id: "quickest", label: "Quickest", durationSeconds: 240, durationLabel: "4 min",
+                                          distanceMetres: 150, distanceLabel: "150 m", preference: .quickest, selected: true),
+        ]
+        let page = KozmosAdaptiveMapShell(panelDetent: .constant(.content), panelDetents: [.content, .large], onCollisionInsetsChange: { told.bottoms.append($0.bottom) },
+                                          map: { Self.map }, mapStatusContent: { EmptyView() }, controls: { EmptyView() }, topBar: { EmptyView() }) {
+            KozmosRoutePreviewPanel(destinationName: "Harbour Coffee", options: options, status: .ready, backLabel: "Back", continueLabel: "Start",
+                                    onOptionSelect: { _ in }, onBack: {}, onContinue: { _ in })
+        }
+        let drawn = Hosted(page, size: Self.phone)
+        defer { drawn.close() }
+        let opened = try drawn.panel()
+        try await drawn.settle()
+        let settled = try drawn.panel()
+        XCTAssertEqual(opened.minY, settled.minY, accuracy: 0.6)
+        XCTAssertGreaterThan(settled.minY, Self.phone.height / 3, "the sheet covers the map")
+        XCTAssertEqual(told.bottoms.count, 1, "the camera was told \(told.bottoms)")
+    }
+
     /// The open column of levels: 48 each, 4 apart and 4 in, its lowest level
     /// over the tile it grew from.
     @MainActor func testALevelColumnIsTheTables() async throws {

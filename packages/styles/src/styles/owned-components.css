@@ -2972,8 +2972,14 @@
     pointer-events: none;
   }
   @media (forced-colors: active) {
-    .kozmos-icon-button-counter {
+    .kozmos-icon-button-counter,
+    .kozmos-navigation-item-mark {
       outline: 1px solid CanvasText;
+    }
+    /* A rail item's dot (GAP-504) has no number to be seen by. The element in
+       the selector outweighs its fill's own utility. */
+    span.kozmos-navigation-item-mark:empty {
+      background-color: CanvasText;
     }
   }
   .kozmos-popover {
@@ -3427,6 +3433,12 @@
     flex: none;
     inline-size: 2.75rem;
     block-size: 2.75rem;
+  }
+  /* A small one is a small icon button's: 44 on touch, 28 in compact density
+     (GAP-507). */
+  .kozmos-rating-option[data-size="sm"] {
+    inline-size: var(--density-icon-control-size-sm, 2.75rem);
+    block-size: var(--density-icon-control-size-sm, 2.75rem);
   }
   .kozmos-tree-row {
     min-block-size: var(--kozmos-tree-row, 2.5rem);
@@ -4161,6 +4173,21 @@
     }
   }
 }
+/* GAP-503: how roomy a Table is, a cell's padding above and below its words
+   and its header's height. Custom properties, so the nearest density mark
+   wins, as the density tokens' do, and a table's own `density` over it. */
+@kozmos-owned {
+  [data-kozmos-density="touch"],
+  .kozmos-table[data-density="default"] {
+    --kozmos-table-cell: 1rem;
+    --kozmos-table-head: 3rem;
+  }
+  [data-kozmos-density="compact"],
+  .kozmos-table[data-density="compact"] {
+    --kozmos-table-cell: 0.5rem;
+    --kozmos-table-head: 2.25rem;
+  }
+}
 /* GAP-276: TableRow's highlight="new", a row just added. It shows on the
    informative surface, holds three deliberate durations and fades over the
    fourth (1.84 s in all), so the eye finds it. Under reduced motion, the
@@ -4359,5 +4386,95 @@
   .kozmos-code-block-copy-icon {
     width: 1rem;
     height: 1rem;
+  }
+  /* ResizeHandle (GAP-530): a panel's edge, a line 1 wide in the border's
+     colour that takes no more of the row than that. It is pressed 13 wide,
+     past the line on both sides, and its grip 44 round on touch: only the
+     grip, half way down, so the strip never takes a press meant for what
+     stands along the panel's edge. */
+  .kozmos-resize-handle {
+    @apply relative z-10 shrink-0 cursor-col-resize touch-none select-none self-stretch bg-border outline-none;
+    inline-size: 1px;
+  }
+  .kozmos-resize-handle::before {
+    content: "";
+    position: absolute;
+    inset: 0 -0.375rem;
+  }
+  .kozmos-resize-handle-line,
+  .kozmos-resize-handle-grip {
+    @apply absolute bg-ring opacity-0;
+  }
+  .kozmos-resize-handle-line {
+    inset: 0 -0.5px;
+  }
+  .kozmos-resize-handle-grip {
+    @apply rounded-pill;
+    inset-block-start: calc(50% - 1.25rem);
+    inset-inline-start: calc(50% - 0.1875rem);
+    inline-size: 0.375rem;
+    block-size: 2.5rem;
+  }
+  @media (pointer: coarse) {
+    .kozmos-resize-handle-grip {
+      @apply bg-muted-foreground opacity-100;
+    }
+    .kozmos-resize-handle-grip::before {
+      content: "";
+      position: absolute;
+      inset: calc(50% - max(50%, var(--kozmos-tap-target, 2.75rem) / 2))
+        calc(50% - max(50%, var(--kozmos-tap-target, 2.75rem) / 2));
+    }
+  }
+  /* A panel put away leaves the handle at the page's edge: what is pressed
+     and the grip stand inside it, on what is beside the panel, and the grip
+     stays, or nothing would say that a panel is there. */
+  .kozmos-resize-handle[data-collapsed]::before {
+    inset-inline: 0 -0.75rem;
+  }
+  .kozmos-resize-handle[data-collapsed] > .kozmos-resize-handle-grip {
+    @apply bg-muted-foreground opacity-100;
+    inset-inline-start: 0;
+  }
+  .kozmos-resize-handle[data-collapsed] > .kozmos-resize-handle-grip::before {
+    inset-inline: 0 calc(100% - max(100%, var(--kozmos-tap-target, 2.75rem)));
+  }
+  .kozmos-resize-handle[data-collapsed][data-panel="end"]::before {
+    inset-inline: -0.75rem 0;
+  }
+  .kozmos-resize-handle[data-collapsed][data-panel="end"]
+    > .kozmos-resize-handle-grip {
+    inset-inline: auto 0;
+  }
+  .kozmos-resize-handle[data-collapsed][data-panel="end"]
+    > .kozmos-resize-handle-grip::before {
+    inset-inline: calc(100% - max(100%, var(--kozmos-tap-target, 2.75rem))) 0;
+  }
+  .kozmos-resize-handle:is(:focus-visible, [data-dragging]) > span {
+    @apply bg-ring opacity-100;
+  }
+  @media (hover: hover) {
+    .kozmos-resize-handle:hover > span {
+      @apply bg-ring opacity-100;
+    }
+  }
+  .kozmos-resize-handle:focus-visible > .kozmos-resize-handle-grip {
+    outline: 2px solid var(--primitives-colors-theme-600);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .kozmos-resize-handle > span {
+      transition: opacity var(--semantics-motion-duration-quick)
+        var(--semantics-motion-easing-standard);
+    }
+  }
+  @media (forced-colors: active) {
+    .kozmos-resize-handle {
+      background: CanvasText;
+    }
+    .kozmos-resize-handle > span {
+      forced-color-adjust: none;
+      background: Highlight !important;
+    }
   }
 }

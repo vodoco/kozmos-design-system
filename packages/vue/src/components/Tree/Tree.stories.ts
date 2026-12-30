@@ -14,6 +14,7 @@ import {
   KozmosContextMenuLabel,
   KozmosContextMenuSeparator,
   KozmosContextMenuTrigger,
+  KozmosTag,
   KozmosTree,
   KozmosTreeChildItemRow,
   KozmosTreeParentItemRow,
@@ -397,6 +398,39 @@ export const SectionsAndRanges: Story = {
   }),
 };
 
+// GAP-505: a status under each name, one step of space, 4, below it: a Tag
+// stands clear of the name, and so does a line of words.
+const reviewTree = (): KozmosTreeItem[] => [
+  {
+    id: "terminal-a",
+    name: "Terminal A",
+    count: 2,
+    meta: h(KozmosTag, { emotion: "alert" }, () => "Changes to review"),
+    children: [
+      {
+        id: "terminal-a-1",
+        name: "Level 1",
+        meta: h(KozmosTag, { emotion: "success" }, () => "Published"),
+      },
+      { id: "terminal-a-2", name: "Level 2", meta: "Edited two days ago" },
+    ],
+  },
+  { id: "car-park", name: "Car park" },
+];
+
+export const MetaBelow: Story = {
+  render: () => ({
+    setup: () => () =>
+      h(KozmosTree, {
+        ariaLabel: "Buildings",
+        class: "max-w-sm",
+        data: reviewTree(),
+        defaultExpandedIds: ["terminal-a"],
+        metaPlacement: "below",
+      }),
+  }),
+};
+
 // Map Content's real size: 13,031 items under one level, in four sections.
 // Only the rows in view are drawn.
 const MAP_CONTENT_SIZES: [string, number][] = [
@@ -505,6 +539,40 @@ export const Checkable: Story = {
           h(KozmosTree, {
             ariaLabel: "Access scope",
             data: accessScopes,
+            checkable: true,
+            selectedIds: checked.value,
+            "onUpdate:selectedIds": (ids: string[]) => (checked.value = ids),
+            defaultExpandedIds: ["acme"],
+            disclosurePosition: "end",
+            divided: true,
+          }),
+        ]);
+    },
+  }),
+};
+
+// GAP-533: a client the person already has a role in cannot be checked, but
+// its sites can: the row opens, and only its check is off. Contoso's role is
+// checked and stays so.
+const scopesWithRoles: KozmosTreeItem[] = [
+  {
+    ...accessScopes[0],
+    checkDisabled: true,
+    meta: "Has a role",
+  },
+  accessScopes[1],
+  { ...accessScopes[2], checkDisabled: true, meta: "Has a role" },
+];
+
+export const CheckDisabled: Story = {
+  render: () => ({
+    setup: () => {
+      const checked = ref<string[]>(["acme-saw", "contoso"]);
+      return () =>
+        h("div", { style: { width: "100%", maxWidth: "360px" } }, [
+          h(KozmosTree, {
+            ariaLabel: "Access scope",
+            data: scopesWithRoles,
             checkable: true,
             selectedIds: checked.value,
             "onUpdate:selectedIds": (ids: string[]) => (checked.value = ids),

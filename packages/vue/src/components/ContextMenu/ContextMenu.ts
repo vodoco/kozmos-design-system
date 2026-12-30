@@ -32,7 +32,12 @@ import {
 } from "reka-ui";
 import {
   cn,
+  createMenuHeader,
+  MENU_HEADER_CLASS,
+  MENU_HEADER_POPUP,
   menuContentClass,
+  menuHeadedContentClass,
+  menuHeadedRowsClass,
   openContextMenuAt,
   opensContextMenuFromKeyboard,
 } from "#kozmos-recipes";
@@ -237,6 +242,98 @@ const parts = createMenuParts(
   },
 );
 
+/**
+ * A panel's header and, under it, the rows, which are the menu (GAP-499), as
+ * React's: a field in `role="menu"` is no child a menu may have. Drawn as
+ * the panel's own element, so Reka's `role="menu"` is taken off it.
+ */
+const HeadedPanel = defineComponent({
+  name: "KozmosContextMenuHeadedPanel",
+  inheritAttrs: false,
+  props: {
+    label: { type: String, default: undefined },
+    labelledby: { type: String, default: undefined },
+    keys: {
+      type: Object as PropType<ReturnType<typeof createMenuHeader>>,
+      required: true,
+    },
+  },
+  slots: Object as SlotsType<{
+    default?: () => VNode[];
+    header?: () => VNode[];
+  }>,
+  setup(props, { attrs, slots }) {
+    const said = shallowRef<string>();
+    watch(
+      () => props.label,
+      (label) => {
+        said.value = props.keys.says(label, document);
+      },
+      { flush: "post" },
+    );
+    const panel = shallowRef<HTMLElement | null>(null);
+    watch(
+      panel,
+      (element, _, onCleanup) => {
+        if (element) onCleanup(props.keys.head(element));
+      },
+      { flush: "sync" },
+    );
+    /** The pointer gives a row focus from a field too: Reka's leaves it there. */
+    const onPointermove = (event: PointerEvent) => {
+      const row = (event.target as Element).closest<HTMLElement>(
+        '[role^="menuitem"]:not([data-disabled])',
+      );
+      const menu = event.currentTarget as HTMLElement;
+      if (
+        event.pointerType === "mouse" &&
+        row &&
+        menu.previousElementSibling?.contains(document.activeElement)
+      )
+        row.focus({ preventScroll: true });
+    };
+    return () =>
+      h(
+        "div",
+        {
+          ...attrs,
+          role: undefined,
+          "aria-orientation": undefined,
+          ref: panel,
+        },
+        [
+          h(
+            "div",
+            {
+              class: MENU_HEADER_CLASS,
+              onClick: props.keys.click,
+              onFocusCapture: props.keys.focusCapture,
+              onKeydown: props.keys.keyDown,
+            },
+            slots.header?.(),
+          ),
+          h(
+            "div",
+            {
+              role: "menu",
+              "aria-orientation": "vertical",
+              "aria-label": props.label,
+              "aria-labelledby": props.labelledby,
+              class: menuHeadedRowsClass,
+              onPointermove,
+            },
+            slots.default?.(),
+          ),
+          h(
+            "div",
+            { role: "status", "aria-live": "polite", class: "sr-only" },
+            said.value,
+          ),
+        ],
+      );
+  },
+});
+
 /** A portal of the theme's, which ContextMenuContent draws itself in. */
 export const KozmosContextMenuPortal = parts.Portal;
 
@@ -268,11 +365,23 @@ export const KozmosContextMenuContent = defineComponent({
     closeAutoFocus: (_event: Event) => true,
     ...PANEL_EVENTS,
   },
-  slots: Object as SlotsType<{ default?: () => VNode[] }>,
+  slots: Object as SlotsType<{
+    default?: () => VNode[];
+    /**
+     * React's `header`: what the menu acts on, above its items, a Combobox
+     * or a Select of the features under the pointer (GAP-499). It takes the
+     * focus as the menu opens; the down arrow goes from it to the first item
+     * and the up arrow back, and choosing in it leaves the menu open. Name
+     * the menu for the one chosen with `aria-label`: a screen reader hears
+     * the new name once.
+     */
+    header?: () => VNode[];
+  }>,
   setup(props, { attrs, emit, slots }) {
     const root = injectContextMenuRootContext();
     const at = inject(PointKey)!;
     const modal = inject(MenuModalKey, undefined);
+    const keys = createMenuHeader();
     const self = shallowRef<unknown>(null);
     // A press or focus outside a menu that is not modal, as Radix's
     // ContextMenuContent marks it.
@@ -285,7 +394,15 @@ export const KozmosContextMenuContent = defineComponent({
       element: () => panelOf(self.value),
       modal: () => !!modal?.value,
       open: () => root.open.value,
+      keep: () => (slots.header ? MENU_HEADER_POPUP : undefined),
     });
+    /** The header's keys, before the panel's own, which the header has none of. */
+    const onKeydownCapture = (event: KeyboardEvent) => {
+      const box = event.currentTarget as HTMLElement;
+      if (keys.keyDownCapture(event, box)) return;
+      if (!box.firstElementChild!.contains(event.target as Node))
+        panel.listeners.onKeydownCapture(event);
+    };
     return () => {
       const to = panel.portal.to.value;
       if (to === null) return null;
@@ -299,6 +416,14 @@ export const KozmosContextMenuContent = defineComponent({
       const rest = { ...others };
       for (const name of ["side", "sideOffset", "side-offset", "align"])
         delete rest[name];
+      const headed = !!slots.header;
+      const label = rest["aria-label"] as string | undefined;
+      const labelledby = rest["aria-labelledby"] as string | undefined;
+      // With a header the rows are the menu, not the panel around them both.
+      if (headed) {
+        delete rest["aria-label"];
+        delete rest["aria-labelledby"];
+      }
       return h(
         RekaPortal,
         { to: to as HTMLElement | string, forceMount: props.forceMount },
@@ -308,16 +433,21 @@ export const KozmosContextMenuContent = defineComponent({
             mergeProps(
               {
                 ...given(props, Object.keys(POINT_POPPER_PROPS)),
-                asChild: props.asChild,
+                asChild: headed || props.asChild,
                 forceMount: props.forceMount,
                 loop: props.loop,
                 ref: (instance: unknown) => {
                   self.value = instance;
                 },
                 reference: at.reference,
-                class: cn(menuContentClass, normalizeClass(className)),
+                class: cn(
+                  menuContentClass,
+                  headed && menuHeadedContentClass,
+                  normalizeClass(className),
+                ),
                 "data-kozmos-density": panel.portal.density.value,
                 ...panel.listeners,
+                ...(headed ? { onKeydownCapture } : {}),
                 onInteractOutside: panel.once(
                   "onInteractOutside",
                   (event: CustomEvent) => {
@@ -361,7 +491,14 @@ export const KozmosContextMenuContent = defineComponent({
                 },
               },
             ),
-            () => slots.default?.(),
+            () =>
+              headed
+                ? h(
+                    HeadedPanel,
+                    { keys, label, labelledby },
+                    { default: slots.default, header: slots.header },
+                  )
+                : slots.default?.(),
           ),
         ],
       );

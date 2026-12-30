@@ -96,11 +96,12 @@ public struct KozmosDirectionStep: View {
         // 12 inside the card's 1 edge, as the web's and Figma's.
         .padding(KozmosCorner.edge + KozmosDimensions.primitivesLayoutSpacing150)
         .background(KozmosColors.primitivesColorsBackground0)
-        .cornerRadius(KozmosDimensions.primitivesLayoutSpacing150)
-        .overlay(
-            RoundedRectangle(cornerRadius: KozmosDimensions.primitivesLayoutSpacing150)
-                .strokeBorder(KozmosColors.primitivesColorsBackground300, lineWidth: 1)
-        )
+        .clipShape(shape)
+        .overlay(shape.strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1))
         .kozmosInstructionAccessibility(instructionParts, suffix: [distance, duration].compactMap { $0 })
+    }
+
+    private var shape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusContainer, style: .continuous)
     }
 }

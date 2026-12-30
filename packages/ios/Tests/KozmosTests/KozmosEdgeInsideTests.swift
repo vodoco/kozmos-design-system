@@ -71,7 +71,7 @@ final class KozmosEdgeInsideTests: XCTestCase {
                 KozmosCategoryTile(category: KozmosCategoryPresentation(id: "cafes", label: "Cafés"), onSelect: { _ in }) { KozmosIcon("home-line") }.frame(width: 72)
             },
             Part("POIResultCard", line: subtle) { KozmosPOIResultCard(poi: place, result: result(0), onSelect: { _ in }) },
-            Part("DirectionStep", line: KozmosColors.primitivesColorsBackground300) { KozmosDirectionStep(type: .straight, instruction: "Go straight") },
+            Part("DirectionStep", line: subtle) { KozmosDirectionStep(type: .straight, instruction: "Go straight") },
             Part("RouteLocationField", line: subtle) {
                 KozmosRouteLocationField(label: "From", location: options[0], query: "", options: [], onQueryChange: { _ in }, onSelect: { _ in }, onClear: {})
             },

@@ -331,12 +331,15 @@ public struct KozmosManoeuvreCard<Itinerary: View>: View {
         .padding(.top, KozmosDimensions.primitivesLayoutSpacing200)
         .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing200)
         .padding(.bottom, KozmosDimensions.primitivesLayoutSpacing50)
+        // On a surface all of it is inside the card's line, which is drawn
+        // inside its frame. The theme fill has none.
+        .padding(line)
         .frame(maxWidth: .infinity)
         // The card's own width decides its size (decision 235).
         .onGeometryChange(for: Bool.self) { $0.size.width >= Self.largeFromWidth } action: { isLarge = $0 }
         // Over the content, so its activation area wins where it reaches
         // over the content's foot.
-        .overlay(alignment: .bottom) { grabBar }
+        .overlay(alignment: .bottom) { grabBar.padding(.bottom, line) }
         .modifier(KozmosGuidanceSurface(appearance: appearance, surface: surface))
         .kozmosElevation(KozmosShadows.semanticsElevationFloating)
         .accessibilityElement(children: .contain)
@@ -344,6 +347,9 @@ public struct KozmosManoeuvreCard<Itinerary: View>: View {
         // container of its own. Contain, rather than combine, its controls.
         .accessibilityLabel(manoeuvreLabel)
     }
+
+    /// The card's line: 1 on a surface, none on the theme fill.
+    private var line: CGFloat { appearance == .theme ? 0 : 1 }
 
     /// The instruction in the card's size. Large, 24 medium on a 30 line
     /// (decision 235), off the type scale as the web's is; compact, 20

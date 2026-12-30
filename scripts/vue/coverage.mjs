@@ -752,6 +752,10 @@ export const VUE_STORIES = {
   "vue-core-inputs-checkbox--with-description": { interaction: "checkbox" },
   "vue-core-inputs-rating--default": { interaction: "rating-held" },
   "vue-core-inputs-rating--thumbs": { interaction: "rating-thumbs" },
+  "vue-core-inputs-rating--small-thumbs": {
+    interaction: "rating-thumbs-up-first",
+  },
+  "vue-core-inputs-rating--small": { interaction: "rating-held" },
   "vue-core-inputs-rating--read-only": {
     interaction: null,
     exempt: {
@@ -899,6 +903,8 @@ export const VUE_STORIES = {
   "vue-core-overlays-dialog--without-close": {
     interaction: "dialog-without-close",
   },
+  "vue-core-overlays-dialog--warning": { interaction: "dialog-warning" },
+  "vue-core-overlays-dialog--statuses": { interaction: "dialog-statuses" },
   "vue-core-overlays-drawer--default": { interaction: "drawer" },
   "vue-core-overlays-drawer--inline": { interaction: "drawer-inline" },
   "vue-core-overlays-bottomsheet--default": { interaction: "bottom-sheet" },
@@ -939,6 +945,9 @@ export const VUE_STORIES = {
   "vue-core-layout-menu--external-item-open": { interaction: "menu-open" },
   "vue-core-layout-contextmenu--default": { interaction: "context-menu" },
   "vue-core-layout-contextmenu--open": { interaction: "context-menu-open" },
+  "vue-core-layout-contextmenu--with-header": {
+    interaction: "context-menu-header",
+  },
   "vue-core-actions-splitbutton--default": { interaction: "split-button" },
   "vue-core-inputs-search--default": { interaction: "search-typing" },
   "vue-core-inputs-search--clearable": { interaction: "search-clear" },
@@ -988,6 +997,9 @@ export const VUE_STORIES = {
     interaction: "navigation-items",
   },
   "vue-core-layout-navigationitem--dashboard-rail": {
+    interaction: "navigation-items",
+  },
+  "vue-core-layout-navigationitem--rail-badges": {
     interaction: "navigation-items",
   },
   "vue-core-layout-sidebar--default": { interaction: "navigation-items" },
@@ -1088,6 +1100,7 @@ export const VUE_STORIES = {
   "vue-core-data-display-table--default": { interaction: "table-scroller" },
   "vue-core-data-display-table--framed": { interaction: "table-scroller" },
   "vue-core-data-display-table--selectable": { interaction: "table-selection" },
+  "vue-core-data-display-table--compact": { interaction: "table-selection" },
   "vue-core-data-display-table--sortable-numeric": {
     interaction: "table-sort",
   },
@@ -1107,11 +1120,15 @@ export const VUE_STORIES = {
   "vue-core-data-display-tree--sections-and-ranges": {
     interaction: "tree-multiple",
   },
+  "vue-core-data-display-tree--meta-below": { interaction: "tree" },
   "vue-core-data-display-tree--virtualized": { interaction: "tree-virtual" },
   "vue-core-data-display-tree--virtualized-in-panel": {
     interaction: "tree-virtual",
   },
   "vue-core-data-display-tree--checkable": { interaction: "tree-checkable" },
+  "vue-core-data-display-tree--check-disabled": {
+    interaction: "tree-check-disabled",
+  },
   "vue-core-inputs-calendar--default": { interaction: "calendar" },
   "vue-core-inputs-calendar--range": { interaction: "calendar-range" },
   "vue-core-inputs-calendar--two-months": { interaction: "calendar-range" },
@@ -1689,6 +1706,15 @@ export const VUE_STORIES = {
   },
   "vue-sdk-map-controls-languageswitcher--embedded-map": {
     interaction: "language-switcher-in-map",
+  },
+  "vue-core-layout-resizehandle--default": {
+    interaction: "resize-handle",
+  },
+  "vue-core-layout-resizehandle--collapsible": {
+    interaction: "resize-handle",
+  },
+  "vue-core-layout-resizehandle--panel-at-the-end": {
+    interaction: "resize-handle",
   },
   "vue-sdk-place-details-poidetailpanel--inline": {
     interaction: "place-details",

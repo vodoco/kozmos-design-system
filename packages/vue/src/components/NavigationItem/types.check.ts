@@ -4,12 +4,14 @@
  * here is exported or bundled.
  */
 import type {
+  NavigationItemBadgeVariantValue,
   NavigationItemContentValue,
   NavigationItemDensityValue,
   NavigationItemPlacementValue,
   NavigationItemStateValue,
 } from "#kozmos-recipes";
 import type {
+  KozmosNavigationItemBadgeVariant,
   KozmosNavigationItemContent,
   KozmosNavigationItemDensity,
   KozmosNavigationItemPlacement,
@@ -27,4 +29,7 @@ export type NavigationItemTypesMatchTheRecipe = [
   Expect<Equal<KozmosNavigationItemDensity, NavigationItemDensityValue>>,
   Expect<Equal<KozmosNavigationItemState, NavigationItemStateValue>>,
   Expect<Equal<KozmosNavigationItemContent, NavigationItemContentValue>>,
+  Expect<
+    Equal<KozmosNavigationItemBadgeVariant, NavigationItemBadgeVariantValue>
+  >,
 ];

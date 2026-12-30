@@ -12,15 +12,16 @@ import XCTest
 final class KozmosRoutePreviewPanelTests: XCTestCase {
     private let size = CGSize(width: 360, height: 420)
 
-    /// No options, so the footer's start holds nothing in the theme's colour
-    /// but the back button's arrow.
+    /// No options, so the footer's start holds nothing black but the back
+    /// button's arrow.
     private func panel(_ direction: LayoutDirection) -> some View {
         KozmosRoutePreviewPanel(
             destinationName: "Gate 12", options: [], status: .idle,
             backLabel: "Back", continueLabel: "Start",
             onOptionSelect: { _ in }, onBack: {}, onContinue: { _ in }
         )
-        .frame(width: size.width, height: size.height)
+        .frame(width: size.width)
+        .frame(maxHeight: size.height)
         .environment(\.layoutDirection, direction)
         .environment(\.colorScheme, .light)
     }
@@ -30,12 +31,11 @@ final class KozmosRoutePreviewPanelTests: XCTestCase {
     /// other end.
     @MainActor private func backArrowPointsLeft(_ direction: LayoutDirection) throws -> Bool {
         let drawn = try DrawnPixels.draw(panel(direction))
-        // The outline button's ink: the secondary tier's themed words, as
-        // React's (decision 59; it was theme 500 on iOS alone).
-        let ink = DrawnPixels.matches(try DrawnPixels.resolved(KozmosColors.componentsSecondaryButtonsThemedButtonForegroundContentIdle, in: .light))
+        // Black in the pale edge (decision 319).
+        let ink = DrawnPixels.matches(try DrawnPixels.resolved(KozmosColors.primitivesColorsForeground0, in: .light))
         // Inside the back button, which is 44 round, 16 in from the footer's
-        // start and its foot: its edge is in the arrow's colour (GAP-561).
-        let start = CGRect(x: direction == .leftToRight ? 26 : size.width - 50, y: size.height - 50, width: 24, height: 24)
+        // start and its foot.
+        let start = CGRect(x: direction == .leftToRight ? 26 : size.width - 50, y: CGFloat(drawn.height) / drawn.scale - 50, width: 24, height: 24)
         let arrow = try XCTUnwrap(drawn.boundingBox(in: start, where: ink), "no arrow at the footer's start, \(direction)")
         let quarter = arrow.width / 4
         func height(from x: CGFloat) -> CGFloat {

@@ -7,6 +7,44 @@ const base = process.env.STORYBOOK_URL ?? "http://127.0.0.1:6006";
 const browser = await launchFixtureBrowser();
 const output = `test-results/route-location/${process.env.ADAPTIVE_BROWSER ?? "chromium"}`;
 fs.mkdirSync(output, { recursive: true });
+
+/**
+ * How far a press on the button reaches, from its middle out to where another
+ * element answers. Clear search and Cancel are drawn 28 on the label's line
+ * and take a press over 44 (decision 321), so a button's box is not its
+ * target. Read with room over the page, whose top edge would cut it short.
+ */
+const pressReach = (button) =>
+  button.evaluate((element) => {
+    const { paddingTop } = document.body.style;
+    const { pointerEvents } = element.style;
+    document.body.style.paddingTop = "48px";
+    // A disabled button takes no press, but stands as large.
+    element.style.pointerEvents = "auto";
+    const box = element.getBoundingClientRect();
+    const x = Math.round(box.x + box.width / 2);
+    const y = Math.round(box.y + box.height / 2);
+    const reach = (dx, dy) => {
+      let steps = 0;
+      while (
+        element.contains(
+          document.elementFromPoint(x + dx * steps, y + dy * steps),
+        )
+      )
+        steps += 1;
+      return steps;
+    };
+    const read = {
+      name: element.getAttribute("aria-label") ?? element.textContent,
+      // The middle itself is counted once in each pair.
+      width: Math.max(0, reach(-1, 0) + reach(1, 0) - 1),
+      height: Math.max(0, reach(0, -1) + reach(0, 1) - 1),
+    };
+    document.body.style.paddingTop = paddingTop;
+    element.style.pointerEvents = pointerEvents;
+    return read;
+  });
+
 try {
   for (const width of [320, 1280])
     for (const theme of ["light", "dark"]) {
@@ -160,10 +198,10 @@ try {
             .waitFor();
         }
         for (const button of await page.getByRole("button").all()) {
-          const rect = await button.boundingBox();
+          const reach = await pressReach(button);
           assert.ok(
-            rect.width >= 44 && rect.height >= 44,
-            `${story}: target ${rect.width}×${rect.height}`,
+            reach.width >= 44 && reach.height >= 44,
+            `${story}: ${reach.name} takes a press over ${reach.width}×${reach.height}`,
           );
           if (story === "disabled")
             assert.equal(await button.isDisabled(), true);

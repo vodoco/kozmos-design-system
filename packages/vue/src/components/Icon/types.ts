@@ -5,4 +5,9 @@
  */
 export type KozmosIconSize = "xs" | "sm" | "md" | "lg" | "xl";
 
-export type KozmosIconColor = "default" | "muted" | "primary" | "destructive";
+export type KozmosIconColor =
+  | "default"
+  | "muted"
+  | "primary"
+  | "destructive"
+  | "warning";

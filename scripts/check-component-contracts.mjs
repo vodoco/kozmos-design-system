@@ -12601,11 +12601,18 @@ for (const [key, needle, label] of [
 // Menu's classes live in menu-parts.tsx, read above, and Menu and
 // ContextMenu (GAP-155) draw with them: a part that spelled its own classes
 // again would drift from both the check above and the other menu.
-for (const [file, from] of [
-  ["packages/react/src/components/Menu/Menu.tsx", "./menu-parts"],
+// ContextMenu's own panel may have a header (GAP-499), which adds its
+// recipe's class; its submenu's, and Menu's two, may not.
+for (const [file, from, panel] of [
+  [
+    "packages/react/src/components/Menu/Menu.tsx",
+    "./menu-parts",
+    "menuContentClass, className",
+  ],
   [
     "packages/react/src/components/ContextMenu/ContextMenu.tsx",
     "../Menu/menu-parts",
+    "menuContentClass, headed && menuHeadedContentClass, className",
   ],
 ]) {
   const content = read(file);
@@ -12620,11 +12627,11 @@ for (const [file, from] of [
   // (two indicator items, two content panels), in Menu's and ContextMenu's
   // order alike.
   const drawn = [...content.matchAll(/\bcn\(([^)]*)\)/g)]
-    .map((match) => match[1].replace(/\s+/g, " ").trim())
+    .map((match) => match[1].replace(/\s+/g, " ").trim().replace(/,$/, ""))
     .sort();
   const expected = [
     "menuContentClass, className",
-    "menuContentClass, className",
+    panel,
     "menuIndicatorItemClass, className",
     "menuIndicatorItemClass, className",
     'menuItemClass, inset && "ps-8", className',
@@ -12653,6 +12660,24 @@ for (const [file, from] of [
     content,
     /bg-popover|rounded-marker px-2|ps-8 pe-2|h-px bg-border/,
     "a menu class spelled in the part instead of menu-parts",
+  );
+}
+// With a header the panel is 8 inside, for the field's corner (decision 313),
+// and the rows 4 more, so they keep the 12 above.
+{
+  const path = "packages/react/src/recipes/menu-header.ts";
+  const recipe = read(path);
+  assertContains(
+    path,
+    recipe,
+    /menuHeadedContentClass =\s*"min-w-64 rounded-panel p-2"/,
+    "ContextMenu's panel with a header is 8 inside, at the panel corner",
+  );
+  assertContains(
+    path,
+    recipe,
+    /menuHeadedRowsClass =\s*"p-1 pt-2"/,
+    "ContextMenu's rows under a header keep the concentric inset (8 + 4)",
   );
 }
 const ownedSelectionPath = "packages/styles/src/styles/owned-selection.css";
@@ -13223,7 +13248,7 @@ for (const [part, chevrons] of [
       ios,
       [
         'endRouteLabel: String = "End route",',
-        'startNavigationLabel: String = "Start Navigation",',
+        'startNavigationLabel: String = "Start navigation",',
         ".accessibilityLabel(endRouteLabel)",
         "KozmosButton(startNavigationLabel,",
       ],
@@ -13233,7 +13258,7 @@ for (const [part, chevrons] of [
       android,
       [
         'endRouteLabel: String = "End route",',
-        'startNavigationLabel: String = "Start Navigation",',
+        'startNavigationLabel: String = "Start navigation",',
         // End is the filled destructive icon button React and SwiftUI
         // draw, named by its label (the status-colour audit's item 7).
         "contentDescription = endRouteLabel,",

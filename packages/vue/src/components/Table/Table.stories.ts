@@ -154,6 +154,51 @@ export const Selectable: Story = {
   }),
 };
 
+/**
+ * GAP-503: `density="compact"`, for a long table beside something else. A
+ * row of words is 36 where it is 52, and the words are as large. Without
+ * `density` a table follows a compact KozmosThemeProvider or
+ * KozmosDensityScope.
+ */
+export const Compact: Story = {
+  render: () => ({
+    setup: () => {
+      const selected = ref<string[]>(["grace"]);
+      return () =>
+        h(
+          KozmosTable,
+          {
+            density: "compact",
+            framed: true,
+            selectable: true,
+            selectedIds: selected.value,
+            "onUpdate:selectedIds": (ids: string[]) => (selected.value = ids),
+          },
+          () => [
+            h(KozmosTableHeader, null, () =>
+              h(KozmosTableRow, null, () => [
+                h(KozmosTableHead, null, () => h(KozmosTableSelectAll)),
+                head("Name"),
+                head("Role"),
+              ]),
+            ),
+            h(KozmosTableBody, null, () =>
+              users.map((user) =>
+                h(KozmosTableRow, { key: user.id, rowId: user.id }, () => [
+                  h(KozmosTableCell, null, () =>
+                    h(KozmosTableRowSelect, { label: `Select ${user.name}` }),
+                  ),
+                  cell(user.name, { class: "font-medium" }),
+                  cell(user.role),
+                ]),
+              ),
+            ),
+          ],
+        );
+    },
+  }),
+};
+
 const floors = [
   { name: "Ground", pois: 1204, share: "48.2%" },
   { name: "First", pois: 86, share: "3.4%" },

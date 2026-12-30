@@ -3879,6 +3879,64 @@ const INTERACTIONS = {
     );
     return "Tab to the first row; Space checked a site, then its client, clearing the site; a click cleared another";
   },
+  /**
+   * A row that opens but cannot be checked (GAP-533): the arrows reach it,
+   * Space and a click open and close it and never check it, its rows check,
+   * and a checked one keeps its check.
+   */
+  async "tree-check-disabled"(page) {
+    const row = (name) =>
+      controls(page, "[role=treeitem]").filter({ hasText: name }).first();
+    const read = async (name, attribute) => row(name).getAttribute(attribute);
+    // The row says its check is off (aria-disabled), and still takes a press.
+    const open = (name) => press(row(name), { force: true });
+    // The first checked row is the tab stop; Home is the client that is off.
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Home");
+    await settle(page);
+    assert.equal(
+      await row("Acme Airports").evaluate(
+        (el) => el === document.activeElement,
+      ),
+      true,
+      `Home reaches the row that is off (focus is on ${await focused(page)})`,
+    );
+    assert.equal(await read("Acme Airports", "aria-disabled"), "true");
+    await page.keyboard.press("Space");
+    await settle(page);
+    assert.equal(
+      await read("Acme Airports", "aria-expanded"),
+      "false",
+      "Space closes it",
+    );
+    assert.equal(
+      await read("Acme Airports", "aria-checked"),
+      "false",
+      "and does not check it",
+    );
+    await open("Acme Airports");
+    await settle(page);
+    assert.equal(
+      await read("Acme Airports", "aria-expanded"),
+      "true",
+      "a click opens it",
+    );
+    await press(row("Istanbul Terminal 1"));
+    await open("Contoso Retail");
+    await settle(page);
+    assert.equal(
+      await read("Istanbul Terminal 1", "aria-checked"),
+      "true",
+      "its rows check",
+    );
+    assert.equal(
+      await read("Contoso Retail", "aria-checked"),
+      "true",
+      "a check that is off keeps what it has",
+    );
+    return "Home to the row that is off; Space closed it and a click opened it, unchecked; its site checked; a checked one that is off kept its check";
+  },
 
   /**
    * A ScrollArea: Tab reaches its viewport, which draws the keyboard's
@@ -4203,6 +4261,44 @@ const INTERACTIONS = {
       "ArrowRight chooses as it moves",
     );
     return "Tab to the first thumb, a click chooses up and a second clears it, ArrowRight chooses as it moves, held by v-model";
+  },
+
+  /**
+   * The thumbs drawn up first (GAP-507): Tab reaches up, Enter chooses it as
+   * 2, and the arrows, Home and End follow the order drawn, down after up,
+   * while each keeps its value.
+   */
+  async "rating-thumbs-up-first"(page) {
+    const radios = controls(page, "[role=radio]");
+    const words = () => controls(page, "p").first().textContent();
+    assert.deepEqual(
+      await radios.evaluateAll((all) =>
+        all.map((el) => el.getAttribute("aria-label")),
+      ),
+      ["Good", "Poor"],
+      "up is drawn before down",
+    );
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter");
+    await settle(page);
+    assert.match(await words(), /value: 2 \(up\)/, "Tab reaches up, still 2");
+    for (const [key, place, value] of [
+      ["ArrowRight", 1, /value: 1 \(down\)/],
+      ["ArrowLeft", 0, /value: 2 \(up\)/],
+      ["End", 1, /value: 1 \(down\)/],
+      ["Home", 0, /value: 2 \(up\)/],
+    ]) {
+      await page.keyboard.press(key);
+      await settle(page);
+      assert.equal(
+        await radios.nth(place).evaluate((el) => el === document.activeElement),
+        true,
+        `${key} moves along the order drawn (focus is on ${await focused(page)})`,
+      );
+      assert.match(await words(), value, `${key} chooses as it moves`);
+    }
+    return "Tab to thumbs up, drawn first, Enter chose it as 2; the arrows, Home and End followed the order drawn";
   },
 
   /**
@@ -4600,11 +4696,152 @@ const INTERACTIONS = {
     assert.equal(await overlay.count(), 0, "Escape closes it");
     return `${done}; no close is drawn`;
   },
+  /**
+   * A warning's header (GAP-531): the same modal, whose name says the status
+   * before the title, the tint reaching the dialog's edges and no further
+   * down than the title's own area (decision 323).
+   */
+  async "dialog-warning"(page) {
+    const done = await modal(page, "Close dialog");
+    await press(controls(page, "button").first());
+    await settle(page);
+    const overlay = page.getByRole("dialog", {
+      name: "Warning, Leave without saving?",
+    });
+    assert.equal(await overlay.count(), 1, "its name says the warning");
+    const tint = await overlay.evaluate((dialog) => {
+      const title = dialog.querySelector(".kozmos-corner-title");
+      const { left, right, bottom } = getComputedStyle(title, "::before");
+      const reach = (side) => Number.parseFloat(side);
+      return {
+        beside: Math.round(
+          dialog.clientWidth - title.offsetWidth + reach(left) + reach(right),
+        ),
+        under: -reach(bottom),
+      };
+    });
+    assert.deepEqual(tint, { beside: 0, under: 16 }, "the tint's edges");
+    await page.keyboard.press("Escape");
+    await settle(page);
+    return `${done}; named "Warning, Leave without saving?"`;
+  },
+  /** The four statuses (decision 323): each opens named for its own. */
+  async "dialog-statuses"(page) {
+    const triggers = controls(page, "button");
+    const names = [
+      "Warning, Leave without saving?",
+      "Critical, Delete this building?",
+      "Success, Building published",
+      "Information, A new map version is ready",
+    ];
+    assert.equal(await triggers.count(), names.length, "one trigger each");
+    for (const [index, name] of names.entries()) {
+      await press(triggers.nth(index));
+      await settle(page);
+      const overlay = page.getByRole("dialog", { name, exact: true });
+      assert.equal(await overlay.count(), 1, `opened as "${name}"`);
+      await page.keyboard.press("Escape");
+      await settle(page);
+      assert.equal(await page.getByRole("dialog").count(), 0, "Escape closes");
+    }
+    return `opens ${names.join("; ")}`;
+  },
   async drawer(page) {
     return modal(page, "Close drawer");
   },
   async "bottom-sheet"(page) {
     return modal(page, "Close bottom sheet");
+  },
+
+  /**
+   * A panel's edge (GAP-530): Tab reaches it and shows its grip; the arrows
+   * move it the way they point, End and Home take it to its limits; a drag
+   * takes the panel with it, by the mouse, or a finger in Chromium. One that
+   * can be put away goes by a press and by Enter, and comes back as it was.
+   */
+  async "resize-handle"(page) {
+    const handle = controls(page, "[role=separator]");
+    const read = async (name) => Number(await handle.getAttribute(name));
+    const id = await handle.getAttribute("aria-controls");
+    const panel = page.locator(`[id="${id}"]`);
+    const at = async (width, by) => {
+      await settle(page);
+      assert.equal(await read("aria-valuenow"), width, by);
+      const drawn = await panel.evaluate((el) => el.offsetWidth);
+      assert.equal(drawn, width, `the panel is as wide as it says: ${by}`);
+    };
+    const grows =
+      (await handle.getAttribute("data-panel")) === "end" ? "Left" : "Right";
+    const grip = handle.locator("span").nth(1);
+    const [least, most, start] = [
+      160,
+      await read("aria-valuemax"),
+      await read("aria-valuenow"),
+    ];
+    await focusStart(page);
+    const atRest = await lookOf(grip);
+    await page.keyboard.press("Tab");
+    await settle(page);
+    assert.equal(
+      await handle.evaluate((el) => el === document.activeElement),
+      true,
+      `Tab reaches it (focus is on ${await focused(page)})`,
+    );
+    assert.equal(
+      await handle.getAttribute("aria-label"),
+      "Resize the assistant",
+      "it is named for the panel",
+    );
+    assert(!same(atRest, await lookOf(grip)), "its grip shows the focus");
+    await page.keyboard.press(`Arrow${grows}`);
+    await at(start + 16, "an arrow moves it a step");
+    await page.keyboard.press("End");
+    await at(most, "End");
+    await page.keyboard.press("Home");
+    await at(least, "Home");
+    const middle = async () => {
+      const box = await handle.boundingBox();
+      return [box.x + box.width / 2, box.y + box.height / 2];
+    };
+    const [x, y] = await middle();
+    const by = grows === "Right" ? 40 : -40;
+    let dragged = "";
+    if (!PHONE) {
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + by, y, { steps: 5 });
+      await page.mouse.up();
+      await at(least + 40, "a drag");
+      dragged = ", dragged by the mouse";
+    } else if (CHROMIUM) {
+      const cdp = await page.context().newCDPSession(page);
+      const touch = (type, ...touchPoints) =>
+        cdp.send("Input.dispatchTouchEvent", { type, touchPoints });
+      await touch("touchStart", { x, y });
+      for (let step = 1; step <= 5; step++)
+        await touch("touchMove", { x: x + (by * step) / 5, y });
+      await touch("touchEnd");
+      await cdp.detach();
+      await at(least + 40, "a finger's drag");
+      dragged = ", dragged by a finger";
+    } else skip("a drag", "Playwright draws no finger's drag in WebKit");
+    const width = await read("aria-valuenow");
+    if ((await read("aria-valuemin")) > 0) {
+      await page.keyboard.press("Enter");
+      await at(width, "Enter leaves a panel that cannot be put away");
+      return `Tab, an arrow, End and Home from ${least} to ${most}${dragged}`;
+    }
+    const pressed = async () => press(handle);
+    await pressed();
+    await at(0, "a press puts it away");
+    await pressed();
+    await at(width, "a press brings it back as it was");
+    await handle.focus();
+    await page.keyboard.press("Enter");
+    await at(0, "Enter puts it away");
+    await page.keyboard.press("Enter");
+    await at(width, "Enter brings it back");
+    return `Tab, an arrow, End and Home from ${least} to ${most}${dragged}; a press and Enter put it away and bring it back at ${width}`;
   },
 
   /**
@@ -4888,6 +5125,101 @@ const INTERACTIONS = {
     await settle(page);
     assert.equal(await menus.count(), 0, "Escape closes it");
     return "ArrowDown from the open panel focused a row, Escape closed it";
+  },
+
+  /**
+   * A context menu headed by the picker of what it acts on (GAP-499): the
+   * field has the focus and its list is shut; typing stays in it, Down goes
+   * to the first item and Up back; a choice in the list, by keyboard and by
+   * press, leaves the menu open, names it anew and says so; an item acts on
+   * the one chosen; Escape shuts the list, then the menu.
+   */
+  async "context-menu-header"(page) {
+    const area = controls(page, "[tabindex='0']").first();
+    const menu = page.locator("[role=menu]");
+    const field = page.locator("input[role=combobox]");
+    const said = field.locator(
+      "xpath=ancestor::*[@data-reka-menu-content][1]/*[@role='status']",
+    );
+    const read = async () => ({
+      field: await field.evaluate((el) => el === document.activeElement),
+      list: await field.getAttribute("aria-expanded"),
+      row: await page.evaluate(() =>
+        document.activeElement?.getAttribute("role") === "menuitem"
+          ? document.activeElement.textContent.trim()
+          : null,
+      ),
+    });
+    const inField = { field: true, list: "false", row: null };
+    const name = () => menu.getAttribute("aria-label");
+    const key = async (pressed) => {
+      await page.keyboard.press(pressed);
+      await settle(page);
+    };
+    assert.equal(await menu.count(), 1, "the menu is drawn open");
+    assert.equal(
+      await menu.locator("input").count(),
+      0,
+      "the field is outside the menu",
+    );
+    assert.deepEqual(await read(), inField, "the field has the focus, shut");
+    await key("ArrowDown");
+    const first = await menu.locator("[role=menuitem]").first().textContent();
+    assert.equal((await read()).row, first.trim(), "Down goes to the first");
+    await key("ArrowUp");
+    assert.deepEqual(await read(), inField, "Up from it goes back, still shut");
+    await page.keyboard.type("gate a14");
+    await settle(page);
+    assert.deepEqual(
+      await read(),
+      { ...inField, list: "true" },
+      "typing stays in the field and opens the list",
+    );
+    await key("Enter");
+    assert.equal(await menu.count(), 1, "a choice leaves the menu open");
+    assert.equal(await name(), "Actions for Gate A14", "and names it anew");
+    assert.equal(await said.textContent(), "Actions for Gate A14", "said once");
+    await press(field);
+    await settle(page);
+    assert.equal((await read()).list, "true", "a press opens the list");
+    await key("Escape");
+    assert.deepEqual(await read(), inField, "Escape shuts the list first");
+    await press(field);
+    await settle(page);
+    const options = page.locator("[role=option]");
+    assert.equal(await options.count(), 3, "a press lists every feature");
+    await press(options.last());
+    await settle(page);
+    assert.equal(await menu.count(), 1, "a press on a choice leaves it open");
+    assert.equal(await name(), "Actions for Security desk");
+    if (PHONE) skip("a row the pointer rests on and leaves", NO_HOVER);
+    else {
+      await menu.locator("[role=menuitem]").nth(1).hover();
+      await settle(page);
+      assert.match((await read()).row ?? "", /^Copy/, "the pointer takes it");
+      await page.mouse.move(2, 2);
+      await settle(page);
+      assert.deepEqual(await read(), inField, "and gives it back as it leaves");
+    }
+    await press(menu.locator("[role=menuitem]").first());
+    await settle(page);
+    assert.equal(await menu.count(), 0, "an item closes the menu");
+    assert.match(
+      await area.textContent(),
+      /Last: Edit Security desk$/,
+      "it acted on the one chosen",
+    );
+    await area.focus();
+    await key("Shift+F10");
+    assert.deepEqual(await read(), inField, "Shift+F10 opens it at the field");
+    await key("Escape");
+    assert.equal(await menu.count(), 0, "Escape closes the menu");
+    assert.equal(
+      await area.evaluate((el) => el === document.activeElement),
+      true,
+      `and hands the focus back (focus is on ${await focused(page)})`,
+    );
+    return "the field had the focus; Down went to the first item and Up back; typing chose Gate A14 and a press Security desk, the menu open and named for each; Edit acted on it; Shift+F10 opened it again, Escape closed it";
   },
 
   /**

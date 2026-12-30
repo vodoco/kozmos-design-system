@@ -102,6 +102,7 @@ describe("KozmosNavigationItem draws what React's NavigationItem draws", () => {
     "Rail",
     "RailRightToLeft",
     "DashboardRail",
+    "RailBadges",
   ])
     it(`${name}: draws what React's story draws`, async () => {
       const { react, vue } = await story(name);
@@ -205,6 +206,47 @@ describe("KozmosNavigationItem draws what React's NavigationItem draws", () => {
     expect(react).toContain('data-placement="rail"');
     expect(react).toContain('data-content="icon-only"');
     expect(vue).toBe(react);
+  });
+
+  for (const badgeVariant of ["count", "dot"])
+    it(`a rail's badge on its icon, ${badgeVariant}, read with the name (GAP-504)`, async () => {
+      const slots = { icon: "bell", badge: "3", default: "Notifications" };
+      for (const props of [
+        {},
+        { content: "icon-label" },
+        { selected: true },
+        { disabled: true },
+        { "aria-label": "Alerts" },
+        { "aria-labelledby": "title" },
+        { content: "icon-only", "aria-label": "Alerts" },
+      ]) {
+        const { react, vue } = await item(
+          { placement: "rail", badgeVariant, ...props },
+          slots,
+        );
+        expect(react).toContain('data-slot="navigation-item-mark"');
+        expect(vue).toBe(react);
+      }
+    });
+
+  it("draws the pill off a rail, and with no icon, whatever badgeVariant says", async () => {
+    for (const props of [
+      { placement: "side", badgeVariant: "count" },
+      { placement: "top", badgeVariant: "dot" },
+      { placement: "rail", badgeVariant: "count", icon: false },
+    ]) {
+      const { icon: hasIcon = true, ...rest } = props as {
+        icon?: boolean;
+      } & Record<string, unknown>;
+      const { react, vue } = await item(rest, {
+        ...(hasIcon ? { icon: "bell" } : {}),
+        badge: "3",
+        default: "Notifications",
+      });
+      expect(react).not.toContain("navigation-item-mark");
+      expect(react).toContain("border-border bg-background");
+      expect(vue).toBe(react);
+    }
   });
 
   it("infers its content from what it is given", async () => {

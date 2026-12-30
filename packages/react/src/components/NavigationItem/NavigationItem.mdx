@@ -96,6 +96,56 @@ wide, its items in a column with no gap between them.
 
 <Canvas of={NavigationItemStories.RailRightToLeft} />
 
+### A badge on the icon
+
+A badge stands after the label, as a pill, and on a rail that is a third line under it. With
+`badgeVariant="count"` a rail item draws its badge on the icon's top end corner instead, in Counter's
+pill, whatever `content` says; with `badgeVariant="dot"` it draws a dot there. A count hangs from its
+start edge, so "3", "12" and "99+" cover the same 8 by 8 corner of the 24 icon and grow away from it,
+inside the rail.
+
+The badge is read after the item's name, "Notifications, 3". A dot says nothing by itself, so its
+`badge` is the words it stands for: `badge="New reply"` is read "AI Assistant, New reply". Give no
+badge when there is nothing to show.
+
+Off a rail, and on an item with no icon, the badge is the pill whatever `badgeVariant` is.
+
+<Canvas of={NavigationItemStories.RailBadges} />
+
+<PlatformSnippets
+    react={`
+import { Icon, NavigationItem } from "@kozmos-ds/react";
+
+export function AssistantItem({ unread }: { unread: number }) {
+  return (
+    <NavigationItem
+      badge={unread}
+      badgeVariant="count"
+      icon={<Icon name="stars-01" size="lg" />}
+      placement="rail"
+    >
+      AI Assistant
+    </NavigationItem>
+  );
+}
+    `}
+    vue={`
+<script setup>
+import { KozmosIcon, KozmosNavigationItem } from "@kozmos-ds/vue"
+
+defineProps({ unread: Number })
+</script>
+
+<template>
+  <KozmosNavigationItem badge-variant="count" placement="rail">
+    <template #icon><KozmosIcon name="stars-01" size="lg" /></template>
+    <template v-if="unread" #badge>{{ unread }}</template>
+    AI Assistant
+  </KozmosNavigationItem>
+</template>
+    `}
+/>
+
 ### Long labels
 
 These nine labels, a web dashboard's, are the longest a rail has been asked to hold. In the 96px rail

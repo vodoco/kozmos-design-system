@@ -298,3 +298,128 @@ describe("Tree disclosurePosition (GAP-277)", () => {
     expect(row("Globex")).not.toHaveAttribute("aria-checked");
   });
 });
+
+describe("Tree checkDisabled (GAP-533)", () => {
+  const withOneOff: TreeItem[] = [
+    { ...clients[0], checkDisabled: true },
+    clients[1],
+    { ...clients[2], checkDisabled: true },
+  ];
+
+  it("opens by its chevron, the arrows, a press, Space and Enter, and is never checked", () => {
+    const onSelectedIdsChange = vi.fn();
+    render(
+      <Tree
+        data={withOneOff}
+        checkable
+        onSelectedIdsChange={onSelectedIdsChange}
+      />,
+    );
+    const open = () => row("Acme").getAttribute("aria-expanded");
+    // The tree's tab stop, as an enabled first row is.
+    expect(row("Acme")).toHaveAttribute("tabindex", "0");
+    fireEvent.click(row("Acme").querySelector("[data-tree-disclosure]")!);
+    expect(open()).toBe("true");
+    row("Acme").focus();
+    fireEvent.keyDown(row("Acme"), { key: "ArrowLeft" });
+    expect(open()).toBe("false");
+    fireEvent.keyDown(row("Acme"), { key: "ArrowRight" });
+    expect(open()).toBe("true");
+    fireEvent.click(row("Acme"));
+    expect(open()).toBe("false");
+    fireEvent.keyDown(row("Acme"), { key: " " });
+    expect(open()).toBe("true");
+    fireEvent.keyDown(row("Acme"), { key: "Enter" });
+    expect(open()).toBe("false");
+    // A leaf that is off takes focus, and a press on it does nothing.
+    fireEvent.keyDown(row("Acme"), { key: "End" });
+    expect(row("Initech")).toHaveFocus();
+    fireEvent.click(row("Initech"));
+    fireEvent.keyDown(row("Initech"), { key: " " });
+    expect(checkedNames()).toEqual([]);
+    expect(onSelectedIdsChange).not.toHaveBeenCalled();
+  });
+
+  it("says its check is off, and draws that alone in the disabled grey", () => {
+    render(
+      <Tree data={withOneOff} checkable defaultSelectedIds={["initech"]} />,
+    );
+    for (const name of ["Acme", "Initech"]) {
+      expect(row(name)).toHaveAttribute("aria-disabled", "true");
+      expect(row(name)).not.toHaveAttribute("data-disabled");
+      expect(row(name)).not.toHaveClass("text-disabled-foreground");
+      expect(row(name).querySelector("[data-tree-check]")).toHaveClass(
+        "border-border",
+      );
+    }
+    expect(row("Acme")).toHaveAttribute("aria-checked", "false");
+    expect(row("Initech")).toHaveAttribute("aria-checked", "true");
+    expect(row("Initech").querySelector("[data-tree-check]")).toHaveClass(
+      "bg-disabled",
+      "text-disabled-foreground",
+    );
+    expect(row("Globex")).not.toHaveAttribute("aria-disabled");
+  });
+
+  it("keeps the check the app gave it when its rows are checked (exclusive)", () => {
+    const onSelectedIdsChange = vi.fn();
+    render(
+      <Tree
+        data={withOneOff}
+        checkable
+        defaultExpandedIds={["acme"]}
+        defaultSelectedIds={["acme"]}
+        onSelectedIdsChange={onSelectedIdsChange}
+      />,
+    );
+    fireEvent.click(row("Acme HQ"));
+    expect(onSelectedIdsChange).toHaveBeenLastCalledWith(["acme", "acme-hq"]);
+  });
+
+  it("is not counted in a parent's mix, nor checked with it (independent)", () => {
+    render(
+      <Tree
+        data={[
+          {
+            id: "acme",
+            name: "Acme",
+            children: [
+              { id: "acme-hq", name: "Acme HQ" },
+              { id: "acme-lab", name: "Acme Lab", checkDisabled: true },
+            ],
+          },
+        ]}
+        checkable
+        checkRule="independent"
+        defaultExpandedIds={["acme"]}
+        defaultSelectedIds={["acme-hq"]}
+      />,
+    );
+    // Its one row that can be checked is: nothing is mixed.
+    expect(row("Acme")).toHaveAttribute("aria-checked", "false");
+    fireEvent.click(row("Acme"));
+    fireEvent.click(row("Acme"));
+    expect(checkedNames()).toEqual([]);
+    fireEvent.click(row("Acme Lab"));
+    expect(checkedNames()).toEqual([]);
+  });
+
+  it("changes nothing in a tree that is not checkable", () => {
+    const onSelectionChange = vi.fn();
+    render(<Tree data={withOneOff} onSelectionChange={onSelectionChange} />);
+    expect(row("Acme")).not.toHaveAttribute("aria-disabled");
+    fireEvent.click(row("Acme"));
+    expect(onSelectionChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("is a composed row's too, beside checked", () => {
+    render(
+      <Tree>
+        <TreeParentItemRow name="Acme" checked={false} checkDisabled />
+        <TreeChildItemRow name="Initech" checkDisabled />
+      </Tree>,
+    );
+    expect(row("Acme")).toHaveAttribute("aria-disabled", "true");
+    expect(row("Initech")).not.toHaveAttribute("aria-disabled");
+  });
+});

@@ -980,7 +980,7 @@ struct PlaceScene {
 
     /// More of the role's colour than of the page's, or within `tolerance`.
     @MainActor private func isInk(_ role: String, _ tolerance: Int?) throws -> (UInt8, UInt8, UInt8, UInt8) -> Bool {
-        let ink = try DrawnPixels.resolved(XCTUnwrap(KozmosLooksTableTestCase.roles[role]), in: scheme)
+        let ink = try KozmosLooksTableTestCase.resolve(role, on: "primitives-colors-background-0", in: scheme)
         if let tolerance { return DrawnPixels.matches(ink, tolerance: tolerance) }
         let page = try DrawnPixels.resolved(KozmosColors.primitivesColorsBackground0, in: scheme)
         let far = max(abs(Int(ink.r) - Int(page.r)), abs(Int(ink.g) - Int(page.g)), abs(Int(ink.b) - Int(page.b)))

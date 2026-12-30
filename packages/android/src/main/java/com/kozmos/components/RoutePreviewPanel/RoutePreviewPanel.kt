@@ -43,10 +43,8 @@ import com.kozmos.components.adaptivemapshell.LocalKozmosPanelInsetBottom
 import com.kozmos.components.adaptivemapshell.LocalKozmosPanelInsetTop
 import com.kozmos.components.adaptivemapshell.LocalKozmosPanelSurface
 import com.kozmos.components.button.KozmosButton
+import com.kozmos.components.iconbutton.KozmosPlaceIconButton
 import com.kozmos.components.icon.KozmosPartMarks
-import com.kozmos.components.iconbutton.KozmosIconButton
-import com.kozmos.components.iconbutton.KozmosIconButtonVariant
-import com.kozmos.components.iconbutton.LocalKozmosIconButtonGlyphSize
 import com.kozmos.components.routeoptioncard.KozmosRouteOptionCard
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.contracts.KozmosRouteOptionPresentation
@@ -271,14 +269,8 @@ fun KozmosRoutePreviewPanel(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing150)
         ) {
-            CompositionLocalProvider(LocalKozmosIconButtonGlyphSize provides 20.dp) {
-                KozmosIconButton(
-                    icon = KozmosPartMarks.ArrowBack,
-                    onClick = onBack,
-                    contentDescription = backLabel,
-                    variant = KozmosIconButtonVariant.Outline
-                )
-            }
+            // Black in the subtle edge, so going on is the one coloured button (decision 319).
+            KozmosPlaceIconButton(KozmosPartMarks.ArrowBack, backLabel, onBack)
 
             KozmosButton(
                 onClick = { selectedOption?.let { onContinue(it.id) } },

@@ -1,5 +1,7 @@
 package com.kozmos.components.looks
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -10,18 +12,22 @@ import androidx.compose.ui.unit.dp
 import com.kozmos.components.DrawnPixels
 import com.kozmos.components.KeptFrames
 import com.kozmos.components.PartDrawing
+import com.kozmos.components.aicompanionpanel.KozmosAICompanionPanel
 import com.kozmos.components.drawPart
 import com.kozmos.components.pixelsPaparazzi
+import com.kozmos.components.routepreviewpanel.KozmosRoutePreviewPanel
 import com.kozmos.components.routesetuppanel.KozmosRouteSetupPanel
 import com.kozmos.components.routesummary.KozmosRoutePresentation
 import com.kozmos.components.savelocationcard.KozmosSaveLocationCard
 import com.kozmos.components.surface.KozmosInk
+import com.kozmos.components.wayfindingcard.KozmosWayfindingCard
+import com.kozmos.contracts.KozmosRouteReadiness
 import com.kozmos.tokens.KozmosThemeTokens
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
-/** The buttons of a route's setup and of a saved place that are not the main one: black in the subtle edge (decision 303). */
+/** The buttons of a route, of the assistant and of a saved place that are not the main one: black in the subtle edge (decisions 303 and 319). */
 class KozmosPlaceButtonInkTest {
     private val frames = KeptFrames()
 
@@ -66,6 +72,27 @@ class KozmosPlaceButtonInkTest {
             }
             val cross = checkNotNull(drawn.extent(drawn.button("Close").deflate(8f)) { !DrawnPixels.matches(it, drawn.page, 40) })
             drawn.notBlack("Close", colours, dark) + listOfNotNull("Close, dark $dark: its X is ${cross.width} wide, not 12".takeIf { !PartDrawing.near(cross.width, 12f) })
+        }
+        assertEquals(emptyList<String>(), faults)
+    }
+
+    /** Each as a place's close: 44, its X 20, of which 12 is drawn; the arrow of Back is as wide as it is on its own. */
+    @Test fun theAssistantsCloseThePreviewsBackAndTheWayfindingCardsCloseAreBlackInTheSubtleEdge() {
+        val parts = listOf<Pair<String, @Composable () -> Unit>>(
+            "Close assistant" to { Box(Modifier.width(208.dp).height(120.dp)) { KozmosAICompanionPanel(title = "Ask", onClose = {}) {} } },
+            "Back" to { KozmosRoutePreviewPanel("Gate 12", emptyList(), KozmosRouteReadiness.Ready, "Back", "Go", {}, {}, {}) },
+            "Close navigation" to { KozmosWayfindingCard(Modifier.width(208.dp), title = "Route", onClose = {}) { Text("Where to?") } }
+        )
+        val faults = parts.flatMap { (name, part) ->
+            listOf(false, true).flatMap { dark ->
+                val (drawn, colours) = draw(dark, part)
+                val button = drawn.button(name)
+                val mark = drawn.extent(button.deflate(8f)) { !DrawnPixels.matches(it, drawn.page, 40) }?.width ?: 0f
+                drawn.notBlack(name, colours, dark) + listOfNotNull(
+                    "$name, dark $dark: ${button.width} by ${button.height}, not 44".takeIf { !PartDrawing.near(button.width, 44f) || !PartDrawing.near(button.height, 44f) },
+                    "$name, dark $dark: its X is $mark wide, not 12".takeIf { name != "Back" && !PartDrawing.near(mark, 12f) }
+                )
+            }
         }
         assertEquals(emptyList<String>(), faults)
     }

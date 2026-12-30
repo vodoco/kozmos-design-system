@@ -1,0 +1,123 @@
+import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Controls } from "../DocumentationControls";
+import * as ResizeHandleStories from "./ResizeHandle.stories";
+import { PlatformSnippets } from "../PlatformSnippets";
+
+<Meta of={ResizeHandleStories} />
+
+# ResizeHandle
+
+The edge of a panel, dragged to resize it (GAP-530): a dashboard's side panel beside its page. It is the handle alone.
+It draws the line between the two and says how wide the panel should be; you lay out the row, and give the panel that
+width.
+
+<Canvas>
+  <Story of={ResizeHandleStories.Default} />
+</Canvas>
+
+<Controls />
+
+## In a row
+
+Put it between the panel and what is beside it, in a flex row. It is a line 1 wide that takes no more of the row than
+that. `min` and `max` are the panel's limits in pixels, and `value` its width; leave `value` out and pass `defaultValue`
+to let the handle hold it. `onValueChange` says every width as a drag moves; `onValueCommit` says it once the drag, the
+press or the key is done, which is the one to save.
+
+`panelPlacement` is the side of the handle the panel is on: `"start"`, or `"end"` for a panel at the end of the row.
+Right to left mirrors both.
+
+<Canvas>
+  <Story of={ResizeHandleStories.PanelAtTheEnd} />
+</Canvas>
+
+## A panel that can be put away
+
+With `collapsible`, a drag past half of `min` puts the panel away, and so does a press on the handle or Enter. Its width
+is then 0, and the handle stays at the edge with its grip in view. A press or Enter brings the panel back as wide as it
+was. Hide the panel's contents at 0, so that Tab does not reach what cannot be seen: the examples set `hidden`.
+
+<Canvas>
+  <Story of={ResizeHandleStories.Collapsible} />
+</Canvas>
+
+## Keyboard and screen readers
+
+The handle is a separator with a value, by the ARIA window splitter pattern, so a screen reader says its name and the
+panel's width. Name it for its panel with `label`, "Resize the assistant", and point `aria-controls` at the panel.
+
+| Key                     | What it does                                                     |
+| ----------------------- | ---------------------------------------------------------------- |
+| Left arrow, Right arrow | Moves the handle that way by `step`, 16 unless you pass your own |
+| Home, End               | The least width, the greatest width                              |
+| Enter                   | Puts a `collapsible` panel away, or brings it back               |
+
+## On touch
+
+A finger finds the grip 44 round while the line stays thin. Only the grip is that large: along the rest of the edge the
+handle is 13 wide, so it takes no press meant for what stands beside it. A second finger is ignored while one drags.
+
+## Implementation
+
+<div className="subheading">Code</div>
+
+<PlatformSnippets
+    react={`
+import * as React from "react";
+import { ResizeHandle, Text } from "@kozmos-ds/react";
+export function Example() {
+  const [width, setWidth] = React.useState(320);
+  return (
+    <div style={{ display: "flex", height: 480 }}>
+      <div id="assistant" hidden={width === 0} style={{ width, flexShrink: 0 }}>
+        <Text>Ask about this building.</Text>
+      </div>
+      <ResizeHandle
+        label="Resize the assistant"
+        aria-controls="assistant"
+        min={240}
+        max={480}
+        collapsible
+        value={width}
+        onValueChange={setWidth}
+      />
+      <main style={{ flex: 1, minWidth: 0 }}>
+        <Text>Terminal A, level 1</Text>
+      </main>
+    </div>
+  );
+}
+    `}
+    vue={`
+<script setup>
+import { ref } from "vue"
+import { KozmosResizeHandle, KozmosText } from "@kozmos-ds/vue"
+
+const width = ref(320)
+</script>
+
+<template>
+  <div style="display: flex; height: 480px">
+    <div
+      id="assistant"
+      :hidden="width === 0"
+      :style="{ width: width + 'px', flexShrink: 0 }"
+    >
+      <KozmosText>Ask about this building.</KozmosText>
+    </div>
+    <KozmosResizeHandle
+      v-model="width"
+      label="Resize the assistant"
+      aria-controls="assistant"
+      :min="240"
+      :max="480"
+      collapsible
+    />
+    <main style="flex: 1; min-width: 0">
+      <KozmosText>Terminal A, level 1</KozmosText>
+    </main>
+  </div>
+</template>
+    `}
+
+/>

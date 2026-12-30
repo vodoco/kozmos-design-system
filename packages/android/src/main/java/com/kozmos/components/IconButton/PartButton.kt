@@ -20,7 +20,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.kozmos.components.button.KozmosButton
+import com.kozmos.components.button.KozmosButtonEmotion
+import com.kozmos.components.button.KozmosButtonSize
+import com.kozmos.components.button.KozmosButtonVariant
 import com.kozmos.components.surface.KozmosCorner
+import com.kozmos.components.surface.KozmosPlaceButtons
 import com.kozmos.components.surface.kozmosDrawnSize
 import com.kozmos.components.surface.kozmosShadow
 import com.kozmos.tokens.KozmosShadowRole
@@ -62,5 +67,22 @@ internal fun KozmosPartButton(
         ) {
             Icon(imageVector = icon, contentDescription = null, tint = ink, modifier = Modifier.size(16.dp))
         }
+    }
+}
+
+/**
+ * A close or a Back beside a part's one coloured button, as a place's close:
+ * 44, black in the subtle edge, its icon 20 (decisions 303 and 319).
+ */
+@Composable
+internal fun KozmosPlaceIconButton(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) = KozmosPlaceButtons {
+    KozmosButton(
+        onClick = onClick,
+        modifier = modifier.semantics { contentDescription = label },
+        variant = KozmosButtonVariant.Outline,
+        emotion = KozmosButtonEmotion.Neutral,
+        size = KozmosButtonSize.Icon
+    ) {
+        Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(20.dp))
     }
 }
