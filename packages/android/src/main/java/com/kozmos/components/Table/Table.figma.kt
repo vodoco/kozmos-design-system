@@ -52,11 +52,19 @@ class KozmosTableConnect {
 
     // GAP-171: Selectable is the selecting table, the header's select-all
     // box and a box at each row's start, the last row selected as Figma
-    // draws it. Sortable and Numeric Column are not mapped: the header and
-    // body cells have no sort arrow and no end alignment, so Compose has no
-    // API for either.
+    // draws it.
     @FigmaProperty(FigmaType.Boolean, "Selectable")
     val selectable: Boolean = false
+
+    // GAP-037: Sortable is Header 1 sorted ascending, the header's onSort
+    // and sortDirection. Sorting the rows is the product's.
+    @FigmaProperty(FigmaType.Boolean, "Sortable")
+    val sortable: Boolean = false
+
+    // GAP-037: Numeric Column is a fourth column at the end, the header's
+    // and the cells' `numeric`, with the set's sample values.
+    @FigmaProperty(FigmaType.Boolean, "Numeric Column")
+    val numericColumn: Boolean = false
 
     @Composable
     fun ComponentExample() {
@@ -66,9 +74,16 @@ class KozmosTableConnect {
                     if (selectable) {
                         KozmosTableSelectAllCell(selectedCount = 1, rowCount = 3, onSelectAllChange = {})
                     }
-                    KozmosTableHeaderCell(text = header1)
+                    KozmosTableHeaderCell(
+                        text = header1,
+                        sortDirection = KozmosTableSortDirection.Ascending,
+                        onSort = if (sortable) ({}) else null
+                    )
                     KozmosTableHeaderCell(text = header2)
                     KozmosTableHeaderCell(text = header3)
+                    if (numericColumn) {
+                        KozmosTableHeaderCell(text = "POIs", numeric = true)
+                    }
                 }
             }
         ) {
@@ -80,6 +95,9 @@ class KozmosTableConnect {
                 KozmosTableCell(text = row1Cell1)
                 KozmosTableCell(text = row1Cell2)
                 KozmosTableCell(text = row1Cell3)
+                if (numericColumn) {
+                    KozmosTableCell(text = "1,204", numeric = true)
+                }
             }
             KozmosTableRow(
                 selected = false,
@@ -89,6 +107,9 @@ class KozmosTableConnect {
                 KozmosTableCell(text = row2Cell1)
                 KozmosTableCell(text = row2Cell2)
                 KozmosTableCell(text = row2Cell3)
+                if (numericColumn) {
+                    KozmosTableCell(text = "86", numeric = true)
+                }
             }
             KozmosTableRow(
                 selected = selectable,
@@ -98,6 +119,9 @@ class KozmosTableConnect {
                 KozmosTableCell(text = row3Cell1)
                 KozmosTableCell(text = row3Cell2)
                 KozmosTableCell(text = row3Cell3)
+                if (numericColumn) {
+                    KozmosTableCell(text = "3", numeric = true)
+                }
             }
         }
     }

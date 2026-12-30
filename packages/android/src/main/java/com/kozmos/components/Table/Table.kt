@@ -3,8 +3,12 @@ package com.kozmos.components.table
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,8 +16,10 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Divider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,9 +28,16 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosMotion
@@ -39,12 +52,16 @@ import androidx.compose.ui.graphics.Color
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.text
 import androidx.compose.ui.state.ToggleableState
 import com.kozmos.components.checkbox.KozmosCheckbox
+import com.kozmos.components.icon.KozmosPointrIcons
 
 /**
  * True inside a table's header: the table draws the line under its header, so
@@ -139,7 +156,9 @@ fun KozmosTableRow(
  * checkbox that selects it, named [selectLabel] (pass the row's own words:
  * "Select Ada Lovelace"). [selected] draws it on the hover fill with no
  * divider under it (decision 207), its 1dp kept clear so no row moves. The
- * header's [KozmosTableSelectAllCell] selects every row.
+ * header's [KozmosTableSelectAllCell] selects every row. Without
+ * [selectEnabled], React's `TableRowSelect disabled` (GAP-458), the box alone
+ * is disabled: the row's words keep their ink.
  */
 @Composable
 fun KozmosTableRow(
@@ -148,6 +167,7 @@ fun KozmosTableRow(
     selected: Boolean,
     onSelectedChange: ((Boolean) -> Unit)?,
     selectLabel: String = "Select row",
+    selectEnabled: Boolean = true,
     content: @Composable RowScope.() -> Unit
 ) {
     val inHeader = LocalKozmosTableHeader.current
@@ -188,6 +208,7 @@ fun KozmosTableRow(
                 KozmosCheckbox(
                     checked = selected,
                     onCheckedChange = onSelectedChange,
+                    enabled = selectEnabled,
                     modifier = Modifier
                         .tableCheckboxCell(compact)
                         .semantics { contentDescription = selectLabel }
@@ -201,6 +222,17 @@ fun KozmosTableRow(
         if (!inHeader) Divider(color = tableRowDivider(selected))
     }
 }
+
+/** The signature before `selectEnabled` (GAP-458), kept for a call that passes everything by position. */
+@Composable
+fun KozmosTableRow(
+    modifier: Modifier,
+    highlight: KozmosTableRowHighlight?,
+    selected: Boolean,
+    onSelectedChange: ((Boolean) -> Unit)?,
+    selectLabel: String,
+    content: @Composable RowScope.() -> Unit
+) = KozmosTableRow(modifier, highlight, selected, onSelectedChange, selectLabel, selectEnabled = true, content = content)
 
 /** What a control in a row keeps to touch. */
 private val TableControlHeight = 44.dp
@@ -260,7 +292,8 @@ fun kozmosTableSelectAllState(selected: Int, total: Int): ToggleableState = when
  * click asks [onSelectAllChange] to select every row (true) or clear them
  * (false); a mixed box's click selects them all, as decision 188's does.
  * Named [label]; TalkBack is told [announcement] of the count and the rows,
- * politely, each time the count changes.
+ * politely, each time the count changes. It is disabled without [enabled]
+ * (GAP-458), and in a table with no rows.
  */
 @Composable
 fun RowScope.KozmosTableSelectAllCell(
@@ -269,12 +302,13 @@ fun RowScope.KozmosTableSelectAllCell(
     onSelectAllChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     label: String = "Select all rows",
+    enabled: Boolean = true,
     announcement: (count: Int, total: Int) -> String = ::kozmosTableSelectionAnnouncement
 ) {
     KozmosCheckbox(
         state = kozmosTableSelectAllState(selectedCount, rowCount),
         onCheckedChange = onSelectAllChange,
-        enabled = rowCount > 0,
+        enabled = enabled && rowCount > 0,
         modifier = modifier
             .tableCheckboxCell(LocalKozmosTableDensity.current == KozmosTableDensity.Compact)
             .semantics { contentDescription = label }
@@ -292,30 +326,202 @@ fun RowScope.KozmosTableSelectAllCell(
     })
 }
 
+/** The signature before `enabled` (GAP-458), kept for a call that passes everything by position. */
+@Composable
+fun RowScope.KozmosTableSelectAllCell(
+    selectedCount: Int,
+    rowCount: Int,
+    onSelectAllChange: (Boolean) -> Unit,
+    modifier: Modifier,
+    label: String,
+    announcement: (count: Int, total: Int) -> String
+) = KozmosTableSelectAllCell(selectedCount, rowCount, onSelectAllChange, modifier, label, enabled = true, announcement = announcement)
+
+/**
+ * A cell's words. [numeric], React's `TableCell numeric` (GAP-037), puts them
+ * at the cell's end in tabular figures, so that counts line up; give the
+ * column's [KozmosTableHeaderCell] it too.
+ */
 @Composable
 fun RowScope.KozmosTableCell(
     text: String,
     modifier: Modifier = Modifier,
-    weight: Float = 1f
+    weight: Float = 1f,
+    numeric: Boolean = false
 ) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodyMedium,
-        color = KozmosInk.Default,
-        modifier = modifier.weight(weight)
-    )
+    TableWords(text, MaterialTheme.typography.bodyMedium, KozmosInk.Default, numeric, modifier.weight(weight))
 }
 
+/** How a sortable header's column is sorted (GAP-037), React's `TableSortDirection`. */
+enum class KozmosTableSortDirection {
+    /** The lowest first: an arrow up. */
+    Ascending,
+
+    /** The highest first: an arrow down. */
+    Descending,
+
+    /** It can be sorted, and is not: an arrow both ways, dimmed. */
+    None
+}
+
+/**
+ * What TalkBack says of a sortable header, by default: "Sorted ascending",
+ * "Sorted descending", "Not sorted". Android has no word of its own for it.
+ */
+fun kozmosTableSortLabel(direction: KozmosTableSortDirection): String = when (direction) {
+    KozmosTableSortDirection.Ascending -> "Sorted ascending"
+    KozmosTableSortDirection.Descending -> "Sorted descending"
+    KozmosTableSortDirection.None -> "Not sorted"
+}
+
+/**
+ * A column's name. [numeric] puts it at the column's end, over the numbers.
+ *
+ * With [onSort] it sorts its column (GAP-037), React's `TableHead onSort`:
+ * the words are a button with an arrow for [sortDirection], and TalkBack
+ * hears [sortLabel] of it as the button's state. A press only asks: give the
+ * new direction, and the rows in their new order. In a numeric column the
+ * arrow is before the words. [sortDirection] is not read without [onSort].
+ */
 @Composable
 fun RowScope.KozmosTableHeaderCell(
     text: String,
     modifier: Modifier = Modifier,
-    weight: Float = 1f
+    weight: Float = 1f,
+    numeric: Boolean = false,
+    sortDirection: KozmosTableSortDirection = KozmosTableSortDirection.None,
+    sortLabel: (KozmosTableSortDirection) -> String = ::kozmosTableSortLabel,
+    onSort: (() -> Unit)? = null
 ) {
+    val style = MaterialTheme.typography.labelMedium
+    if (onSort == null) {
+        TableWords(text, style, KozmosThemeTokens.primitivesColorsForeground400, numeric, modifier.weight(weight))
+    } else {
+        TableSortButton(
+            text = text,
+            style = if (numeric) style.copy(fontFeatureSettings = TabularFigures) else style,
+            numeric = numeric,
+            direction = sortDirection,
+            state = sortLabel(sortDirection),
+            onSort = onSort,
+            modifier = modifier.weight(weight).then(if (numeric) Modifier.tableNumericCell() else Modifier.tableWordsCell())
+        )
+    }
+}
+
+@Composable
+private fun TableWords(text: String, style: TextStyle, color: Color, numeric: Boolean, modifier: Modifier) {
     Text(
         text = text,
-        style = MaterialTheme.typography.labelMedium,
-        color = KozmosThemeTokens.primitivesColorsForeground400,
-        modifier = modifier.weight(weight)
+        style = if (numeric) style.copy(fontFeatureSettings = TabularFigures) else style,
+        color = color,
+        textAlign = if (numeric) TextAlign.End else null,
+        modifier = if (numeric) modifier.tableNumericCell() else modifier
     )
 }
+
+/** Figures of one width, React's `tabular-nums`. */
+private const val TabularFigures = "tnum"
+
+/**
+ * Puts what is in a cell at the cell's end. The columns touch, so a number
+ * with another column after it stops 16 short of that column's words, the
+ * web's padding there; the last column's ends where the row's words do. A
+ * number that needs the 16 takes them before it takes a second line.
+ */
+private fun Modifier.tableNumericCell(): Modifier = layout { measurable, constraints ->
+    val number = measurable.measure(constraints.copy(minWidth = 0))
+    val width = constraints.constrainWidth(number.width)
+    layout(width, number.height) {
+        val row = coordinates?.parentLayoutCoordinates
+        val start = row?.localPositionOf(checkNotNull(coordinates), Offset.Zero)?.x ?: 0f
+        val after = when {
+            row == null -> 0f
+            layoutDirection == LayoutDirection.Ltr -> row.size.width - (start + width)
+            else -> start
+        }
+        val clear = if (after < 1f) 0 else minOf(KozmosDimensions.primitivesLayoutSpacing200.roundToPx(), width - number.width)
+        number.placeRelative(width - number.width - clear, 0)
+    }
+}
+
+/** Leaves what is in a cell its own width, at the cell's start. */
+private fun Modifier.tableWordsCell(): Modifier = layout { measurable, constraints ->
+    val words = measurable.measure(constraints.copy(minWidth = 0))
+    layout(constraints.constrainWidth(words.width), words.height) { words.placeRelative(0, 0) }
+}
+
+/**
+ * A sortable header's words and arrow (GAP-037), laid out at their own size.
+ * What takes the press is behind them and reaches past them: 44 tall and at
+ * least 44 wide, so it makes the header no taller. The press is drawn 32
+ * tall, 8 past the words at each side, as React's `min-h-8` and `-mx-2 px-2`.
+ */
+@Composable
+private fun TableSortButton(
+    text: String,
+    style: TextStyle,
+    numeric: Boolean,
+    direction: KozmosTableSortDirection,
+    state: String,
+    onSort: () -> Unit,
+    modifier: Modifier
+) {
+    val sorted = direction != KozmosTableSortDirection.None
+    val ink = if (sorted) KozmosInk.Default else KozmosThemeTokens.primitivesColorsForeground400
+    val source = remember { MutableInteractionSource() }
+    Layout(
+        modifier = modifier,
+        content = {
+            Box(
+                Modifier
+                    .clickable(source, indication = null, role = Role.Button, onClick = onSort)
+                    .semantics {
+                        this.text = AnnotatedString(text)
+                        stateDescription = state
+                    }
+            )
+            Box(Modifier.clip(RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)).indication(source, LocalIndication.current))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing50),
+                // The button says them.
+                modifier = Modifier.clearAndSetSemantics { }
+            ) {
+                val arrow = @Composable {
+                    Icon(
+                        imageVector = when (direction) {
+                            KozmosTableSortDirection.Ascending -> KozmosPointrIcons.ArrowUp
+                            KozmosTableSortDirection.Descending -> KozmosPointrIcons.ArrowDown
+                            KozmosTableSortDirection.None -> KozmosPointrIcons.SwitchVertical01
+                        },
+                        contentDescription = null,
+                        tint = if (sorted) ink else ink.copy(alpha = ink.alpha * TableSortUnsortedAlpha),
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+                if (numeric) arrow()
+                Text(text, style = style, color = ink, textAlign = if (numeric) TextAlign.End else null, modifier = Modifier.weight(1f, fill = false))
+                if (!numeric) arrow()
+            }
+        }
+    ) { (target, press, words), constraints ->
+        val drawn = words.measure(constraints.copy(minHeight = 0))
+        val reach = TableControlHeight.roundToPx()
+        val width = drawn.width + KozmosDimensions.primitivesLayoutSpacing100.roundToPx() * 2
+        val behind = listOf(
+            target.measure(Constraints.fixed(maxOf(reach, width), maxOf(reach, drawn.height))),
+            press.measure(Constraints.fixed(width, maxOf(TableSortPress.roundToPx(), drawn.height)))
+        )
+        layout(drawn.width, drawn.height) {
+            behind.forEach { it.place((drawn.width - it.width) / 2, (drawn.height - it.height) / 2) }
+            drawn.place(0, 0)
+        }
+    }
+}
+
+/** How tall a sortable header's press is drawn. */
+private val TableSortPress = 32.dp
+
+/** How much of the both-ways arrow is drawn, React's `opacity-60`. */
+private const val TableSortUnsortedAlpha = 0.6f

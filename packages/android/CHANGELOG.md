@@ -119,6 +119,15 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **A required field's mark stays by a long label.** A label that filled its line or broke over two left the "\*" no
     room and lost it, on every field that draws a label; it follows the last word now, as on the web. And
     `KozmosFieldWrapper`'s label keeps 12 from the words at its line's end, which it could touch.
+- **Lists and menus take more of what React's do.** Every option is new, off until you pass it, and comes last or just before a
+  part's content or callback: a call that compiled before draws and says what it did.
+  - **`KozmosTableCell` and `KozmosTableHeaderCell`** (GAP-458): `numeric`, at the column's end in figures of one width. A number
+    stops 16 before the next column, and the last column's ends the row.
+  - **`KozmosTableHeaderCell`** (GAP-458): `onSort` makes the column's name a button that asks for its order, 44 to touch in
+    a header no taller, with an arrow for `sortDirection`: `KozmosTableSortDirection.Ascending`, `Descending` or `None`.
+    TalkBack hears `sortLabel` of it, "Sorted ascending", "Sorted descending" and "Not sorted" by default.
+  - **`KozmosTableRow` and `KozmosTableSelectAllCell`** (GAP-458): `selectEnabled` and `enabled`, false for a checkbox that cannot
+    be pressed. The row's words keep their ink.
 - **Routes and the assistant look as React's do.** Sizes are at the default font size; what was is in brackets.
   - **`KozmosRouteLocationField`'s buttons are drawn on the label's line, over the field, which does not move when they
     appear (decision 321).** Clear, once something is typed, was a button as wide as the field under it, and Cancel was under

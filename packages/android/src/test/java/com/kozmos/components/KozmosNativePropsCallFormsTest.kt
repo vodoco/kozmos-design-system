@@ -50,7 +50,10 @@ import com.kozmos.components.rating.KozmosRatingVariant
 import com.kozmos.components.table.KozmosTable
 import com.kozmos.components.table.KozmosTableCell
 import com.kozmos.components.table.KozmosTableDensity
+import com.kozmos.components.table.KozmosTableHeaderCell
 import com.kozmos.components.table.KozmosTableRow
+import com.kozmos.components.table.KozmosTableSelectAllCell
+import com.kozmos.components.table.KozmosTableSortDirection
 import com.kozmos.components.timepicker.KozmosTimePicker
 import com.kozmos.components.toast.KozmosToaster
 import com.kozmos.contracts.KozmosPOIDetailsPresentation
@@ -497,5 +500,26 @@ class KozmosNativePropsCallFormsTest {
         KozmosSplitButton("Save", {}, emptyList(), variant = KozmosButtonVariant.Outline, size = KozmosButtonSize.Lg)
         KozmosStepper(listOf("One", "Two"), 0, Modifier)
         KozmosStepper(listOf("One", "Two"), 0, variant = KozmosStepperVariant.Dots, positionLabel = { step, count -> "$step/$count" })
+    }
+
+    /** The lists and menus before O4's options, by position and with a trailing lambda, and with them. */
+    @Composable
+    private fun ListAndMenuForms() {
+        KozmosTable(header = {
+            KozmosTableRow {
+                KozmosTableSelectAllCell(1, 2, {}, Modifier, "All", { count, total -> "$count/$total" })
+                KozmosTableSelectAllCell(1, 2, {}, Modifier, "All") { count, total -> "$count/$total" }
+                KozmosTableSelectAllCell(1, 2, {}) { count, total -> "$count/$total" }
+                KozmosTableSelectAllCell(1, 2, {}, Modifier, "All", false) { count, total -> "$count/$total" }
+                KozmosTableHeaderCell("Floor", Modifier, 1f)
+                KozmosTableHeaderCell("POIs", numeric = true, sortDirection = KozmosTableSortDirection.Descending) { }
+            }
+        }) {
+            KozmosTableRow(Modifier, null, true, {}, "Select Ada", { KozmosTableCell("Ada", Modifier, 1f) })
+            KozmosTableRow(Modifier, null, true, {}, "Select Ada") { KozmosTableCell("Ada", Modifier, 1f) }
+            KozmosTableRow(Modifier, null, true, {}) { KozmosTableCell("Ada") }
+            KozmosTableRow(Modifier, null) { KozmosTableCell("Ada") }
+            KozmosTableRow(Modifier, null, true, {}, "Select Ada", false) { KozmosTableCell("3", numeric = true) }
+        }
     }
 }
