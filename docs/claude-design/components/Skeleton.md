@@ -2,7 +2,7 @@
 
 # Skeleton
 
-A loading placeholder shaped as a text line, block or circle, with configurable dimensions. Match its size to the content it replaces and provide loading announcements in the surrounding UI.
+A loading placeholder shaped as a text line, block or circle, with configurable dimensions. Match its size to the content it replaces and provide loading announcements in the surrounding UI. While it shows, a band of light passes across it from left to right. It stands still under reduced motion, the system's or the design config's, and in forced colours (Windows' high contrast) the web draws it as an outline.
 
 - **Import:** `import { Skeleton } from "@kozmos-ds/react";`
 - **Group:** Core

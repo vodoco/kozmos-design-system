@@ -429,7 +429,7 @@ describe("every controlled pair is a model", () => {
   it("has a model for each pair each React part has", () => {
     // It read exactly the bridge's parts, as its index declares them:
     // none missed, and not nothing, however few the bridge has left
-    // (bridgeIndexParts: 8 wrappers after the Vue SDK's S9 map shell).
+    // (bridgeIndexParts: 7 wrappers after the Vue SDK's S5 place details).
     expect(parts.map((part) => part.name).sort()).toEqual(
       bridgeIndexParts().vue,
     );

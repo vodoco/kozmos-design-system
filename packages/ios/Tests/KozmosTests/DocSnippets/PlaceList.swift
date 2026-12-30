@@ -4,12 +4,13 @@
 import SwiftUI
 import Kozmos
 
-// SwiftUI's List, in its plain style: it scrolls by itself, fills the height
-// it is given and draws the system's separators. A row is its text, and
-// there is no border or compact density.
+// In a page that scrolls the list is as tall as its rows, in the web's frame.
+// Without scrolls: false it is SwiftUI's own List, in its plain style: it
+// scrolls by itself, fills the height it is given and draws the system's
+// separators. There is no compact density.
 struct PlaceList: View {
     var body: some View {
-        KozmosList {
+        KozmosList(scrolls: false) {
             KozmosListItem("Reception")
             KozmosListItem("Atrium Café")
         }

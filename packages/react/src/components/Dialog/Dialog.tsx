@@ -200,7 +200,7 @@ const DialogFooter = ({
   layout = "responsive",
   ...props
 }: React.HTMLAttributes<HTMLDivElement> & {
-  /** Stacked keeps DOM, reading and visual order aligned; put the recommended action first. */
+  /** `responsive` is a row at the end, which stacks when its labels do not fit; put the main action last. `stacked` fills the width and keeps DOM, reading and visual order aligned; put the recommended action first. */
   layout?: "responsive" | "stacked";
 }) => (
   <div

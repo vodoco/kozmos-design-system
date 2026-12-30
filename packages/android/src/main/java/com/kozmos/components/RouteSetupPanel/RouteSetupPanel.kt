@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,7 +29,6 @@ import com.kozmos.utils.KozmosRoutePanelSurface
 import com.kozmos.components.icon.KozmosPointrIcons
 import androidx.compose.runtime.CompositionLocalProvider
 import com.kozmos.components.iconbutton.LocalKozmosIconButtonGlyphSize
-import com.kozmos.components.iconbutton.LocalKozmosIconButtonShape
 import androidx.compose.ui.unit.dp
 
 /** Hosted setup. The host owns point validation, requests, cancellation, focus and dismissal. */
@@ -51,12 +49,8 @@ fun KozmosRouteSetupPanel(
                 val titleStyle = MaterialTheme.typography.titleLarge
                 Text(title, modifier = Modifier.weight(1f).then(if (corner) Modifier.kozmosCornerTitle(titleStyle) else Modifier).semantics { heading() },
                     style = titleStyle, fontWeight = FontWeight.SemiBold, color = KozmosInk.Default)
-                // Pointr's x-close at 24, as the web's (decision 253), in the
-                // web's 44 square of 16.
-                CompositionLocalProvider(
-                    LocalKozmosIconButtonGlyphSize provides 24.dp,
-                    LocalKozmosIconButtonShape provides RoundedCornerShape(KozmosCorner.ButtonRadius)
-                ) {
+                // Pointr's x-close at 24, as the web's (decision 253).
+                CompositionLocalProvider(LocalKozmosIconButtonGlyphSize provides 24.dp) {
                     KozmosIconButton(KozmosPointrIcons.XClose, onClose, closeLabel, if (corner) Modifier.kozmosCornerEnd() else Modifier,
                         variant = KozmosIconButtonVariant.Outline)
                 }

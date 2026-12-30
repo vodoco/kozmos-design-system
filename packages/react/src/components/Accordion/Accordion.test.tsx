@@ -27,7 +27,7 @@ describe("Accordion", () => {
   // Every existing use renders as it did: the classes are the ones Accordion
   // has always carried, but text-start (a title of two lines was centred,
   // until 24 Dec 2026), and neither the form's DOM nor its marks are added.
-  it("draws the default form as it always has", () => {
+  it("adds nothing of the boxed form's to the default one", () => {
     const { container } = render(
       <Accordion type="single" defaultValue="one">
         <AccordionItem value="one">
@@ -46,19 +46,21 @@ describe("Accordion", () => {
     expect(item.className).toBe("border-b");
     expect(header.className).toBe("flex");
     expect(trigger.className).toBe(
-      "flex flex-1 items-center justify-between py-4 text-start font-medium transition-all hover:underline [&[aria-expanded=true]>svg]:rotate-180",
+      "flex flex-1 items-center justify-between py-4 text-start text-sm font-medium transition-all hover:underline disabled:text-disabled-foreground disabled:no-underline [&[aria-expanded=true]>svg]:rotate-180",
     );
     expect(Array.from(trigger.childNodes, (node) => node.nodeName)).toEqual([
       "#text",
       "svg",
     ]);
     expect(trigger.querySelector("svg")?.getAttribute("class")).toContain(
-      "kozmos-accordion-chevron h-4 w-4 shrink-0",
+      "kozmos-accordion-chevron h-4 w-4 shrink-0 text-muted-foreground",
     );
     expect(region.className).toBe(
       "kozmos-accordion-content overflow-hidden text-sm transition-all data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down",
     );
-    expect(region.firstElementChild?.className).toBe("pb-4 pt-0");
+    expect(region.firstElementChild?.className).toBe(
+      "pb-4 pt-0 text-muted-foreground",
+    );
   });
 
   it("draws neither a label nor an icon in the default form", () => {

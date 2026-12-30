@@ -4235,7 +4235,7 @@ assertContains(
 );
 // One grey on every surface: Figma's Colors/background/200, which Olcay chose
 // on 2026-09-27 when React and Android drew 100 and iOS 300. On the web the
-// grey and the pulse live in the owned rule, so they survive the build
+// grey and its band live in the owned rule, so they survive the build
 // without @scope; natively they are the token.
 assertContains(
   files.reactSkeletonRecipe,
@@ -4247,8 +4247,8 @@ assertContains(
 assertContains(
   ownedCssPath,
   ownedCss,
-  /\.kozmos-skeleton\s*\{\s*@apply animate-pulse bg-\[var\(--primitives-colors-background-200\)\];/,
-  "React Skeleton pulse and background/200",
+  /\.kozmos-skeleton\s*\{\s*background: linear-gradient\([^;]*var\(--semantics-surface-300\)[^;]*var\(--primitives-colors-background-200\);/,
+  "React Skeleton background/200 and its band",
 );
 for (const [path, platform] of [
   ["packages/ios/Sources/Components/Skeleton/Skeleton.swift", "iOS"],
@@ -6423,7 +6423,7 @@ assertContains(
 assertContains(
   files.reactSegmentedControlRecipe,
   source.reactSegmentedControlRecipe,
-  '"inline-grid min-w-min ',
+  '"kozmos-segment inline-grid min-w-min ',
   "React SegmentedControl options shrink to their words, never past them (GAP-267)",
 );
 assertContains(
@@ -11450,7 +11450,7 @@ for (const [key, call] of [
   ["androidButton", "KozmosFillButton("],
   ["androidIconButton", "KozmosFillSurface("],
   ["androidFloatingActionButton", "KozmosFillSurface("],
-  ["androidSplitButton", "KozmosFillButton("],
+  ["androidSplitButton", "KozmosFillSurface("],
   ["androidMapControlButton", "KozmosClickableSurface("],
 ]) {
   assertContains(
@@ -12880,10 +12880,10 @@ for (const [part, chevrons] of [
     "tint: .blue",
     "SwiftUI Progress drawing SwiftUI's blue",
   );
-  // The bar alone: the ring below it is a prominent fill, theme 500.
+  // The bar with a value alone: the ring above it is a prominent fill, theme 500.
   const swiftBar = swiftContent.slice(
-    swiftContent.indexOf("ProgressView(value: value, total: total)"),
-    swiftContent.indexOf("private var ring"),
+    swiftContent.indexOf("struct KozmosValueBar: View {"),
+    swiftContent.indexOf("struct KozmosProgressBarShape: Shape {"),
   );
   assertNotContains(
     swift,
@@ -12894,8 +12894,14 @@ for (const [part, chevrons] of [
   assertContains(
     swift,
     swiftBar,
-    ".tint(KozmosColors.primitivesColorsTheme600)",
+    ".fill(KozmosColors.primitivesColorsTheme600)",
     "SwiftUI Progress drawing React's primary",
+  );
+  assertContains(
+    swift,
+    swiftBar,
+    "Rectangle().fill(KozmosColors.primitivesColorsBackground200)",
+    "SwiftUI Progress drawing React's track",
   );
   const kotlin =
     "packages/android/src/main/java/com/kozmos/components/Progress/Progress.kt";

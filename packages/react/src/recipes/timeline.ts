@@ -5,35 +5,41 @@
  * `KozmosTimeline…` build their elements from it. Framework-free
  * (`recipes.framework-free.test.ts`).
  */
-// The rail is each item's own, from its marker to the next one's, so it
-// ends at the last marker (GAP-247): no border on the list, which keeps
-// the border's 1 as padding, so nothing moves.
-export const TIMELINE_CLASS = "relative ml-3 pl-px";
+export const TIMELINE_CLASS = "relative";
 
-/** The compact density, set on the list for every part inside it. */
+/**
+ * The compact density, set on the list for every part inside it: the same
+ * sizes (decision 309), 2 between an event's lines and 16 to the next event.
+ */
 export const TIMELINE_COMPACT_CLASS =
-  "[&_[data-timeline-description]]:mb-2 [&_[data-timeline-description]]:text-sm [&_[data-timeline-item]]:mb-6 [&_[data-timeline-time]]:mb-1 [&_[data-timeline-title]]:text-base";
+  "[&_:is([data-timeline-time],[data-timeline-title],[data-timeline-description]):not(:last-child)]:mb-0.5 [&_[data-timeline-item]:not(:last-child)]:mb-4";
 
-// Its rail is drawn down its height and its margin to the next item
-// (owned CSS), and the last item draws none (GAP-247).
-export const TIMELINE_ITEM_CLASS = "relative mb-10 ml-6 last:mb-0";
+/**
+ * An event: its words 36 in from the start edge, 32 over the next one. Its
+ * line runs down its height and that room (owned CSS), and the last event
+ * draws none (GAP-247).
+ */
+export const TIMELINE_ITEM_CLASS = "relative mb-8 ps-9 last:mb-0";
 
-// 36 left of the item: 12 left of the list's edge, as it was. Its ring
-// draws an offset shadow too, 0 wide, whose colour Tailwind starts at a
-// written-in white: ring-offset-background gives it the canvas's token, so
-// no colour of the marker is written in. Nothing drawn changes.
+/**
+ * The dot's box: 28 wide at the start edge, and as tall as the event's first
+ * line, so the dot is level with it. With no time that line is the title's,
+ * 4 taller: owned CSS moves the dot and the line 2 down.
+ */
 export const TIMELINE_MARKER_CLASS =
-  "absolute -left-9 flex h-6 w-6 items-center justify-center rounded-pill bg-secondary ring-8 ring-background ring-offset-background";
+  "absolute start-0 top-0 flex h-5 w-7 items-center justify-center";
 
-export const TIMELINE_DOT_CLASS = "h-2 w-2 rounded-pill bg-primary";
+/** The dot every event draws (decision 309). Its border is what forced colours keep of it. */
+export const TIMELINE_DOT_CLASS =
+  "h-2.5 w-2.5 rounded-pill border-2 border-primary bg-primary";
 
 export const TIMELINE_TIME_CLASS =
-  "block mb-2 text-sm font-normal leading-none text-muted-foreground";
+  "mb-1 block text-sm font-normal text-muted-foreground";
 
 export const TIMELINE_TITLE_CLASS =
-  "flex items-center mb-1 text-lg font-semibold";
+  "mb-1 flex items-center text-base font-semibold last:mb-0";
 
 export const TIMELINE_DESCRIPTION_CLASS =
-  "mb-4 text-base font-normal text-muted-foreground";
+  "mb-1 text-sm font-normal text-muted-foreground last:mb-0";
 
 export type TimelineDensity = "default" | "compact";

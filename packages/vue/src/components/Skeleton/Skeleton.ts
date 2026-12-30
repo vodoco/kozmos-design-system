@@ -17,7 +17,7 @@ import type { KozmosSkeletonShape } from "./types";
  * for: a `line` of text (16 tall unless told), a `block`, or a `circle`
  * whose `width` is its diameter (40 unless told). `width` and `height` take
  * a number of pixels or any CSS length; the app's own `style` wins. The
- * pulse rests under reduced motion.
+ * band that passes across it rests under reduced motion.
  */
 export const KozmosSkeleton = defineComponent({
   name: "KozmosSkeleton",

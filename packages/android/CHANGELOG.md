@@ -6,6 +6,105 @@ Kozmos is consumed from this repository's `packages/android` source as an Androi
 
 Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is tagged yet.
 
+- **Lists, notices, ways about and what opens over a page look as React's do.** Sizes are at the default font size; what was
+  is in brackets.
+  - **`KozmosMenu`, `KozmosContextMenuArea` and `KozmosSplitButton` open one Kozmos panel (decision 307),** where it was
+    Material's menu: its corner 16, a subtle line, the overlay's shadow, 12 round its rows and 128 wide at least. A row is
+    48 tall. Room for a tick is kept only in a menu whose rows can be ticked, and shortcut keys are at half the words'
+    strength. A split button's menu opens under its menu half, from that half's end. A `DropdownMenuItem` of Material's
+    that you draw in `menuContent` still works, and stands 4 further in than Kozmos's rows.
+  - **`KozmosSelect` and `KozmosLanguageSwitcher` open the panel `KozmosCombobox` does,** where it was Material's menu: 12
+    round its rows, 4 from the trigger (0), and as wide as its longest row where that is wider than the trigger, 128 at
+    least, so words that broke over lines may not. A row is 44 tall (48), 2 apart, its words regular (medium). A select's
+    list is 384 tall at most, then it scrolls. It opens from the field, over an error's words, not from under them.
+    **`selected`, new and last on `KozmosSelectItem`,** draws the option on the chosen row's fill with the check, and TalkBack
+    says whether it is selected; left out, the row says neither, as before. **So your select shows its choice in the open
+    list once you pass it,** `selected = option == value`, and not before. A press outside the list now only closes it,
+    where it also pressed what it fell on, and a press on the trigger closes it, where it did not. A `DropdownMenuItem` of
+    Material's that you draw in it still works.
+  - **An open list starts with its chosen row in view,** `KozmosSelect`'s, `KozmosLanguageSwitcher`'s, `KozmosCombobox`'s and
+    `KozmosMultiSelect`'s (its first), as `KozmosTimePicker`'s did: each opened at its first row. It is there from the start,
+    with no movement, and a row that is seen already moves nothing.
+  - **A menu, a context menu, a split button's menu and a select's list keep 16 clear of the window's sides:** long words
+    touched both. They take another line there, and a panel opened nearer a side than that comes in from it, so under a
+    field that reaches the window's edge the list is narrower than the field.
+  - **`KozmosContextMenuArea`'s menu opens where it was asked for right to left too,** where it opened as far again to the
+    right as the press was from the area's left.
+  - **`KozmosBottomSheet` is the page's own fill,** with top corners of 24 (28), a line along its top and a grip of 48 by 5
+    (32 by 4) with 8 over and under it (22), over the overlay scrim. It drags, folds and closes as it did. The room round
+    its contents is still yours.
+  - **`KozmosBottomNavigation` is 64 tall over the system's bar (80),** with a line along its top. The chosen place's tile is
+    behind its icon and its word, which are theme/600, where a pill was behind the icon alone. A word may take two lines, and
+    an icon is 20 (24).
+  - **`KozmosList` has a frame:** a subtle line round its rows, corner 16, on the page's own fill, so it is 2 wider and taller.
+    Its rows are 48 from line to line (53), with words 16 in, and the last row's line is the frame's own, whatever its
+    `showDivider`. A row's `meta` is 4 under what is over it (2). Take away a frame or a `clip` of your own round one.
+  - **`KozmosTree`'s rows are 44 at both densities:** a `Compact` one was 28, under a finger's target. An item has an icon,
+    16 and grey, before its name: a folder with children and a file without. **`icon`, new and last on `KozmosTreeNode`,**
+    takes your own `ImageVector`, and `null` draws none, as before. A level steps in by 20 (16), the chevron is grey in 16
+    (24, in ink), a count is beside its name (at the row's end), and a tree with its chevrons at the end starts 8 in (16).
+  - **`KozmosPagination` is in the middle of the room it is given,** and takes all of it: it was as wide as its parts, at the
+    start. Its words are black, and the current page is white with a blue edge and a blue number (decision 308). **`enabled`,
+    new and last on `KozmosPaginationLink`, `KozmosPaginationPrevious` and `KozmosPaginationNext`:** false, the part is grey,
+    takes no press, and TalkBack says it is disabled.
+  - **`KozmosBreadcrumb` goes on to another line** where its names do not fit, with the page the visitor is on whole; that was
+    the one cut off. It starts at the edge (4 in), and a name is 8 from its chevron (6).
+  - **`KozmosAlert`'s icon is 16 (24)** and 8 before the words (12), level with their first line, an icon of your own too. Its
+    title is 14, as its description, and a `Default` alert's edge is the subtle line.
+  - **`KozmosAccordion`'s answer and chevron are grey,** foreground/400, where both were the ink. A question that is loading is
+    grey as a disabled one is.
+  - **`KozmosTimeline` draws one blue dot for each event (decision 309),** level with its first line, and a line from dot to
+    dot. **`KozmosStepper`'s** line has round ends, clear of the steps.
+  - **`KozmosDialog`'s actions are 8 apart (12),** and where they do not fit in a row they stack at the end, the main one on
+    top; each broke over lines of its own. The main action is the ordinary button, 16 at its words' sides (32), so it is 32
+    narrower. A dialog you fill yourself is as wide as the others, the window less 16 each side
+    and 512 at most: it was as narrow as what it held.
+  - **A side `KozmosDrawer` is 384 wide, or a narrower phone's whole width (88 % of it),** and a top or bottom one grows to 80 %
+    of the window (360). A fixed one's line is on the edge that faces the page alone, and it keeps 16 between what it holds
+    (24).
+  - **`KozmosToaster`'s toasts are 8 apart,** where they touched, and stand inside the system's bars. With more than there is
+    room for, the newest is whole.
+  - **A `KozmosNotice`'s contents are inside its line,** so it is 2 taller. A `KozmosDescriptionList` in rows has an item's
+    action at that item's end. A `KozmosTabsTrigger`'s icon is 20 whatever size it asks for.
+  - **A `KozmosTabsList` with one long name fills its track:** the long tab is as wide as its words and the others share the
+    rest. Every tab was as wide as its words, and the track's end was empty.
+  - **What to check.** Screenshot tests; a select's options, which show no choice until you pass `selected`; a layout that
+    counts on a bar of 80, on a list row of 53 or on a compact tree row of
+    28; padding of your own under a toaster for the system's bars, which is now there twice; a pagination in a row beside
+    something else, which it leaves no room for (give it a `weight` or a width); and a tree that drew its own icon in the
+    name.
+- **The small parts look as React's do.** Sizes are at the default font size; what was is in brackets.
+  - **`KozmosToggleButton`** is 44 tall at every `size` (32, 36 and 40), as a button is; `size` is the room beside its words,
+    12, 16 or 24. `Outline` has the subtle border on the page's own fill, is 2 wider, and on it is the theme fill, as the other, where it was grey. It is still pressed in 48.
+  - **`KozmosSplitButton`** is 44 tall (40), its words 16 from its sides (24) and the menu's half 44 wide (72). A line of 1
+    parts the halves on their fill, in the words' colour at 32 %, where the page showed between them. The caret and its
+    half grow with the font size, both halves stay one height, and words too long for the room wrap beside the menu's
+    half, which they pushed out.
+  - **`KozmosIconButton`** is a rounded square, its corner 16 as a button's (decision 302), at every size and in every
+    variant, its press too, where it was a circle. The assistant's Send is still round, in its round field.
+  - **An `Outline` `KozmosButton` and `KozmosIconButton`** are filled with the page's own colour, `background/0`, disabled
+    too, as React's and Figma's are. They were clear: the same on a page, but not on a grey card or over a map.
+  - **`KozmosChipGroup`'s rows are 16 apart** (8), so each chip has a target of 48; `verticalSpacing` still sets it. A
+    `KozmosChip`'s line is the subtle border, and a `Brand` chip's words are theme/700.
+  - **`KozmosBadge`**: `Ghost`'s words are in the ink, and `Link`'s in theme/600 with no line under them (both were the
+    themed button's, `Link`'s underlined). A counter on a `Secondary` badge is a white pill in the light, where it was
+    the badge's own grey. `Outline` is 2 wider.
+  - **`KozmosLink`** with `external` has its line under the words alone, not on to the icon.
+  - **`KozmosAvatar`'s initials** are 14 on 20 medium (16 on 24 regular); `Sm`'s are as they were.
+  - **`KozmosCardDescription`** is 6 under the title (4), so a card with one is 2 taller.
+  - **`KozmosSkeleton`'s band** is surface/300 (white at 40 %, which glared in the dark). It takes 1.5 s from left to right,
+    in a right-to-left app too, as it did.
+  - **`KozmosProgress`'s bar** has a round moving end, which was square. `Top` is square as it was.
+  - **What to check.** Screenshot tests; a row that counts on a toggle of 32 or a split button's width; and chips that
+    wrap in a box of a fixed height.
+- **`enabled`, new, on `KozmosToggleButton`, `KozmosFileUpload` and `KozmosTabsTrigger`** (GAP-465, GAP-425, GAP-459). False,
+  the part is grey (decision 301), takes no press, and TalkBack says it is disabled; a file field then picks, changes and
+  removes no file. It is `KozmosToggleButton`'s last parameter and comes before `onFileSelected` on `KozmosFileUpload`. A tab
+  takes it fifth, in a second form of `KozmosTabsTrigger`. Every call that compiled before means what it did.
+- **A double tap opens a place however busy the app is (GAP-569).** On a `KozmosPOIResultCard`, in a `KozmosPOIResultGroup` or
+  on a `KozmosLocationPin` with `onOpen`, the time between two taps is now the time between the touches. It was the time
+  between their handling: an app busy after the first tap selected the place twice and never opened it. TalkBack's and a
+  keyboard's presses are timed as before.
 - **What is disabled is one grey, never faded (decision 301), as React's.** The disabled fill, words and icons in the
   disabled foreground, and a line in the subtle border: chips, tiles, pins, rows, tabs, a slider and a calendar were drawn
   at half, or in a second, paler grey. Nothing disabled is blue. A checkbox or a radio that is off has no fill; one that
@@ -23,8 +122,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 - **What is chosen and what is typed share a line in `KozmosMultiSelect` and `KozmosChipInput`.** With one line of chips
   both are 44 tall, and were 82. A chip stands 8 from the field's top, start and foot, in one row or in several. The hint
   starts 12 in, and was 8.
-- **`KozmosChip`'s words stand 12, 16 and 20 from its ends, by size,** and were 8, 12 and 16; its icon is 6 from them (4).
-  A chip is 8 wider.
+- **`KozmosChip`'s words stand 12, 16 and 20 from the line at its ends, by size,** and were 8, 12 and 16 from its edge; its
+  icon is 6 from them (4). A chip is 10 wider.
 - **`KozmosCheckbox` is Kozmos's own box:** 20, its corner 4 and its line 1, where Material's was squarer with a line of 2.
   A table and a tree draw the same one. A radio's ring is 1 too.
 - **`KozmosSlider` is a track of 8 with a line round it, and a thumb of 20 ringed in the theme,** where it was Material's
@@ -62,8 +161,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **Titles.** A Card's is 24, 18 or 14 (22, 16, 14), each on a line as tall as itself. A place's name on its card, the
     detail, arrival, route setup and map information panels' titles and a route summary's time are 20 on 28 (22). A
     search result's name is 18 on 22.5 (16), a Navbar's title 20 on 28 bold (16 medium), a feedback card's 18 on 28
-    semibold (16 medium), a WayfindingCard's 14 on 20 (16), an Accordion's 16 on 24 medium (14 regular), an Alert's 16
-    on 16 medium (bold on 24), and a Timeline's 18 on 28 (16 on 24).
+    semibold (16 medium), a WayfindingCard's 14 on 20 (16), an Accordion's is medium (regular), and an Alert's 14
+    on 20 medium (16 bold on 24).
   - **The rest.** A Dialog's and a Drawer's body text is 16 on 24 (14), a Dialog's description 14 on 22.75, a table's
     header 12 on 16 (14), an itinerary's stops 15 on 22.5 (16), a route option's time 20 on 20 (22), and a map's credits
     10 on 12 (11 on 14).
@@ -114,10 +213,10 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 - **Every icon Kozmos draws is Kozmos's own (decision 299, GAP-552), as React's.** The parts and `KozmosIcon` drew
   Material's. Each now draws the outline React draws in the same place, from the same path and at React's size: 16
   beside words, in a field and in a row, where many were 18, 20 or 24, 20 in a gallery's and a route preview's buttons,
-  and 24 on a map control, a floating action button, an alert and a star. Rows and buttons that a 24 mark made wider are
-  8 narrower: a page's Previous and Next, and a split button's menu half. The location control draws React's mark for
-  each mode. Marks do not grow with the font size, as they did not. The chevrons and arrows that mean back or on still
-  turn round right to left in the parts.
+  and 24 on a map control, a floating action button and a star. Rows and buttons that a 24 mark made wider are
+  8 narrower: a page's Previous and Next. The location control draws React's mark for each mode. Marks do not grow with
+  the font size, as they did not, but for a split button's caret. The chevrons and arrows that mean back or on still turn
+  round right to left in the parts.
 - **`KozmosIcon` never turns an icon round right to left,** as React's and SwiftUI's do not: `chevron-left`, `chevron-right`,
   `arrow-left`, `arrow-right` and `activity` did. An app that draws a back arrow by name turns it itself:
   `Modifier.scale(scaleX = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f, scaleY = 1f)`.
@@ -125,7 +224,7 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   one: `KozmosIconButton(icon = kozmosIconVector("home-line"), ...)`.
 - **`material-icons-extended` is no longer a dependency.** An app that draws Material's icons names it in its own build.
 - **A name `KozmosIcon` does not know draws nothing and takes no room (decision 299), as React's.** It drew Material's
-  filled Info, at the icon's size.
+  filled Info, at the icon's size. A debuggable app logs each such name once, as a warning tagged `Kozmos`.
 - **`KozmosSearchBar` is outlined (GAP-556), as React's,** in the input border's colour, 1 thick. On a dark sheet, where its
   shadow does not show, it had no edge.
 - **A `KozmosEmptyState`'s description is at most 280 wide (GAP-555), as React's.** It ran the whole width of its card.
@@ -192,9 +291,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   every field's label, the glass surface's muted text and every other part whose ink React draws in
   `text-foreground`, or inherits from the page, read it. Material's `onSurface` and `onBackground` in
   `KozmosThemeProvider` are `KozmosInk.Default` too, so Material's own text inside Kozmos draws it; `inverseSurface`
-  is unchanged. Muted, tone, on-colour and disabled inks are unchanged, as are Pagination's links and the outline
-  `KozmosToggleButton` while checked, which React draws in its themed ink and fill (GAP-528), and the route form's
-  next waypoint, foreground/100 as React's. **Breaking for a `KozmosText` that took its colour from what is around
+  is unchanged. Muted, tone, on-colour and disabled inks are unchanged, and so is the route form's next waypoint,
+  foreground/100 as React's. **Breaking for a `KozmosText` that took its colour from what is around
   it:** it no longer reads `LocalContentColor`, so inside a filled Surface, a Material Button or a
   `CompositionLocalProvider` that sets it, its words are now the default ink; draw them with Material's `Text`, or
   `KozmosHeading` with a `tone`. `pnpm native:ink:check` fails on a part that names foreground/100 or

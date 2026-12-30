@@ -37,7 +37,7 @@ describe("Skeleton", () => {
     expect(bigger.style.width).toBe("64px");
     expect(bigger.style.height).toBe("64px");
 
-    // The pulse the reduced-motion rules switch off survives all of it.
+    // The band the reduced-motion rules switch off survives all of it.
     rerender(<Skeleton shape="block" />);
     expect(container.firstElementChild).toHaveClass("kozmos-skeleton");
   });

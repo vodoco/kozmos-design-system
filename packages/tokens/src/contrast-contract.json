@@ -386,6 +386,18 @@
       "minimum": 4.5
     },
     {
+      "name": "a brand Chip's words on its fill",
+      "background": "primitives-colors-theme-0",
+      "foreground": "primitives-colors-theme-700",
+      "minimum": 4.5
+    },
+    {
+      "name": "a brand Chip's words on its fill, hovered",
+      "background": "primitives-colors-theme-100",
+      "foreground": "primitives-colors-theme-700",
+      "minimum": 4.5
+    },
+    {
       "name": "RouteProgressRail's step disc and a highlighted menu item (theme 600 under foreground/1000)",
       "background": "primitives-colors-theme-600",
       "foreground": "primitives-colors-foreground-1000",
@@ -560,7 +572,7 @@
       "minimum": 4.5
     },
     {
-      "name": "muted ink on the hover fill: ToggleButton's hovered label (GAP-228)",
+      "name": "muted ink on the hover fill: a highlighted option's description (GAP-228)",
       "background": "semantics-hover-fill",
       "foreground": "primitives-colors-foreground-400",
       "minimum": 4.5
@@ -863,7 +875,7 @@
       ]
     },
     {
-      "name": "a selected NavigationItem (top and side) and BottomNavigation item keep the muted fill: their theme 600 label reads 3.83:1 on the dark hover fill (the owner's ruling of 9 Nov, decision 173)",
+      "name": "a selected NavigationItem (top and side) and BottomNavigation item keep the muted fill, and Pagination's current page takes it when hovered: their theme 600 label reads 3.83:1 on the dark hover fill (the owner's ruling of 9 Nov, decision 173)",
       "keeps": "primitives-colors-background-100",
       "inks": ["primitives-colors-theme-600"],
       "minimum": 4.5,
@@ -877,6 +889,10 @@
           "contains": "true: \"bg-muted text-primary\""
         },
         {
+          "file": "packages/react/src/recipes/pagination.ts",
+          "contains": "border-primary text-primary hover:bg-muted"
+        },
+        {
           "file": "packages/ios/Sources/Components/NavigationItem/NavigationItem.swift",
           "contains": "if isSelected || state == .focus { return KozmosColors.primitivesColorsBackground100 }"
         },
@@ -888,6 +904,16 @@
     }
   ],
   "hoverFillVisibilityExceptions": [
+    {
+      "name": "a ToggleButton at rest is the muted fill, which is the hover fill in light, so it hovers on the next grey, background/200 (decision 173's exception by visibility)",
+      "surfaces": ["primitives-colors-background-100"],
+      "sources": [
+        {
+          "file": "packages/styles/src/styles/owned-components.css",
+          "contains": "rounded-control bg-muted text-sm font-medium text-foreground transition-colors hover:bg-secondary"
+        }
+      ]
+    },
     {
       "name": "an emotion Chip at rest deepens its own tint under the pointer, not the hover fill (decision 200, GAP-251; decision 173's exception by visibility): the neutral emotion's surface in dark is background/200, the hover fill itself, so a hover-fill hover would not show",
       "surfaces": [
@@ -915,6 +941,11 @@
       "name": "Button's emotion outline and text hover, a named exception (hoverFillExceptions)",
       "file": "packages/styles/src/styles/owned-components.css",
       "count": 2
+    },
+    {
+      "name": "Pagination's current page hovered, a named exception (hoverFillExceptions)",
+      "file": "packages/react/src/recipes/pagination.ts",
+      "count": 1
     }
   ]
 }

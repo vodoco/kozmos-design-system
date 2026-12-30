@@ -36,7 +36,7 @@ class KozmosIconButtonEdgeTest {
                 ink = KozmosThemeTokens.componentsSecondaryButtonsThemedButtonForegroundContentIdle.toArgb()
                 button()
             }
-            // Halfway down the 44 circle's start edge.
+            // Halfway down the 44 square's start edge.
             val edge = drawn.at(0.5f, 22f)
             if (!DrawnPixels.matches(edge, ink, 12)) {
                 wrong += "${if (dark) "dark" else "light"}, $state: ${DrawnPixels.hex(edge)}, not ${DrawnPixels.hex(ink)}"

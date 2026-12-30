@@ -76,7 +76,78 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 - **A slider's label stands 6 over its thumb,** as a field's stands over the field; it stood 10 over it, and 8 in
   `KozmosColorPicker`. `KozmosSlider` is laid out as tall as its thumb, 24 on iOS 26 where it was 31, and its message and
   its ring in error follow the thumb. It takes a touch where it did.
-- **`KozmosChip`'s words start where the web's do:** 12, 16 or 20 from its ends by size, and 6 after an icon.
+- **`KozmosChip`'s words start where the web's do:** 12, 16 or 20 inside its edge by size, and 6 after an icon. Its edge at
+  rest is the pale one, and the brand's words are a step darker, theme 700.
+- **Changed look: a `KozmosChipGroup` wraps.** Chips that do not fit go on to a new row, where the group scrolled sideways,
+  so a screen with many chips is taller. The rows are 16 apart, so each chip keeps its whole target. For
+  one row that scrolls, put the group in a horizontal `ScrollView` of your own, and take off a height you gave it.
+- **`KozmosToggleButton` is 44 tall at every size,** as a button is; it was 36 to 67 by size. Its words are 12, 16 or 24 inside
+  its edge, its outline's edge is the pale one, and long words wrap in the middle.
+  An outline toggle that is on is the theme fill with white words, as the default one is; it was grey.
+- **`KozmosSplitButton` is one button with a line.** Its halves meet at a line 1 wide in the words' colour, where 2 of the
+  page showed between them.
+- **A `KozmosLink` is underlined,** in both variants, so colour alone does not mark it. The words round it stay as they are.
+- **`KozmosBadge` and `KozmosCounter`:** a ghost badge's words are in full ink, a link badge's in theme 600 with no line under
+  them, an outline badge's stand 1 further in, and the counter on a secondary badge is white, where it was the badge's grey.
+- **`KozmosAvatar`'s initials** are 14, medium, in full ink on a pale grey; they were 16, white on a darker one. At `.sm` they are 12, regular.
+- **`KozmosProgress` with a value is drawn as the bar that waits is:** 8 tall with round ends on a pale grey track, where it
+  was the system's 4. VoiceOver names it "Progress", or your `accessibilityName`, where it said the percentage alone.
+- **`KozmosSkeleton`'s light is its token's,** quieter in dark, and passes from left to right in every language, as on the web.
+- **`KozmosCardHeader`'s description is 6 under its title,** where it was 8.
+- **Changed look: a `KozmosIconButton` is a rounded square (decision 302),** its corner a button's 16, in every variant and at
+  every size, where it was a circle. So are the icon buttons in the parts: a close, a back, the gallery's arrows, the
+  cropper's zoom and an upload's remove. The assistant's send stays round, beside its round field.
+- **An outline `KozmosButton` and `KozmosIconButton` are filled with the page's colour,** disabled too. They were clear, so on a
+  grey card, on glass or over a map they took its colour; on a plain page nothing changes.
+- **Every corner is smooth.** `KozmosPOIResultCard` and `KozmosPOIResultGroup`, `KozmosDrawer`,
+  `KozmosPOIDetailPanel`, the map shell's panel and a day's focus ring drew a plain arc; they curve as the parts beside them.
+- **Changed look: notices, questions, pages, steps and events look as the web's do.** No API changes; some are shorter.
+
+  | part               | was                                                                       | is                                                                                                       |
+  | ------------------ | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+  | `KozmosAlert`      | a title of 16, an icon of 24 set 12 from it, a dark edge on the default   | a title of 14 on a line of 20, an icon of 16 on that line's middle, 8 from it, the pale edge             |
+  | `KozmosAccordion`  | titles of 16, answers in full ink                                         | titles of 14, medium, rows of 52, answers and chevrons in the muted grey                                 |
+  | `KozmosPagination` | at the start of its room, the current page on pale blue                   | in the middle of its room, words in full ink, the current page on the page's own colour with a blue edge |
+  | `KozmosStepper`    | a line of 1 with square ends, long labels broken in two                   | a line of 2 with round ends, 8 clear of the circles; a label takes its width before the lines do         |
+  | `KozmosTimeline`   | 16 of padding round it, a dot of 12 in a pale disc, titles of 18, text 16 | no padding, a dot of 10 on the first line's middle, words 36 in, titles of 16 and text of 14             |
+
+  What to check in an app that uses Kozmos: a `KozmosPagination` now takes the width it is given; for one as wide as its
+  pages, add `.fixedSize(horizontal: true, vertical: false)`. A `KozmosTimeline` starts where what is above it starts: add
+  `.padding()` where you counted on its own. An answer's words that name no colour are grey.
+
+- **`KozmosToast` stands 16 over the safe area, and two are never one on the other.** It stood 48 over the screen's own edge,
+  14 over the home indicator, so on a phone without one it is lower now. It is 16 over a tab bar or the keyboard, where it
+  could lie over them. Toasts that show together stand 8 apart, the newest the lowest; the older ones lay under it.
+- **`KozmosDialog`'s two actions are 8 apart,** where they were 12, and stack at the end, the main one on top, when their words do
+  not fit one row. They were squeezed into it, each on several lines.
+- **`KozmosDialog`'s main action is the ordinary Button,** 16 at its label's sides, as the other one and as the web's; it was the
+  large one, with 32.
+- **A fixed `KozmosDrawer` has a line only where it faces the page.** It had one along the screen's edges too, and its contents and
+  its close are 1 nearer those edges now: 16 and 8 from them. An inline one is outlined all round, as before.
+- **New: `KozmosTable` names its columns.** `header:`, last, is a `KozmosTableRow` of the new `KozmosTableHeaderCell`s, 48 tall in
+  12, medium, muted. In a table that selects, the select-all box is in it and its words are heard, not drawn; VoiceOver
+  hears each name as a heading. Without a header a table is as it was.
+- **New: `KozmosList(scrolls: false)`,** for a page that scrolls: as tall as its rows, in the web's frame, with a line between
+  two. A row there is at least 48 tall and 16 in. `KozmosList { }` is still the system's list.
+- **`KozmosBreadcrumb` wraps.** A long trail ran off the side, the page the reader is on with it; it goes on to a new row, so the
+  part is taller there. A word and its chevron are 8 apart, where they were 4.
+- **`KozmosBottomNavigation` is 64 tall,** where it was 72, and 72 with `inset`, where it was 76. Its tiles share its width, 4 apart, where the
+  chosen one was 64 wide, and its icons are 20, as the web's and Figma's, where they were 24. A screen that kept 72 for it has 8 more.
+- **A `KozmosTabsTrigger`'s icon is 20 whatever size it was given;** one of 16 stood small in its room.
+- **A `KozmosTabsList` that fits never cuts a tab's words.** A long one takes the width it needs and the others share the rest; it
+  was cut with an ellipsis while the short one beside it stood wide.
+- **A `KozmosListItem`'s title addon goes under a title it does not fit beside,** where both were squeezed, and its third line is 4
+  under the second, where it was 2.
+- **A `KozmosDescriptionListItem`'s action is on its value's line,** where it was between the label and the value, and makes the item
+  no taller. In a row the items are 24 apart, where they were 16.
+- **`KozmosTree`'s folders are grey, as its files are,** where they were blue, and a row with a note under its name is 48 tall, where
+  it was 54, or 44 when compact.
+- **An icon name Kozmos does not know is logged,** once, in a debug build. It still draws nothing.
+- **Fixed: a double tap on a busy app opens the place (GAP-569).** With `onOpen`, `KozmosPOIResultCard`, a group's branch
+  and `KozmosLocationPin` time two taps by the touches. An app that took a second over the first tap read the second as a
+  new one, and selected the place twice. While one of these is on screen its window has a gesture recogniser of Kozmos's,
+  which recognises nothing and delays nothing.
+- **Fixed: `KozmosAIMessageList` ends 16 under its last turn,** where it was 24.
 - **`KozmosRouteOptionCard`'s corner is 20,** the container's, where it was 24.
 - **A checkbox, a radio, its card and its tile, and a text area are filled with the page's colour at rest.** They were
   clear, and took the colour of what they stood on.
@@ -310,8 +381,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   GAP-396).** `KozmosInk.default`, new, is the default ink, foreground/0: #000000 in light and #ffffff in dark, where
   the parts drew foreground/100 (#17191c and #e8e6e3). `KozmosText` and `KozmosHeading` at `.default`, every field's
   label, the glass surface's muted text and every other part whose ink React draws in `text-foreground`, or inherits
-  from the page, read it. Muted, tone, on-colour and disabled inks are unchanged, as are Pagination's links and the
-  outline `KozmosToggleButton` while on, which React draws in its themed ink and fill (GAP-528), POIDetailPanel's and
+  from the page, read it. Muted, tone, on-colour and disabled inks are unchanged, as are Pagination's links, which
+  React draws in its themed ink (GAP-528), POIDetailPanel's and
   AICompanionPanel's outline actions, which React draws in the neutral secondary ink (GAP-534), and the route form's
   next waypoint, foreground/100 as React's. `pnpm native:ink:check` fails on a part that names foreground/100
   or foreground/0 past `KozmosInk` unless `scripts/native-ink.json` says why. 24 snapshots in 5

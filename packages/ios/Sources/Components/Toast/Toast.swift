@@ -80,18 +80,14 @@ public struct KozmosToast: View {
     public var body: some View {
         ZStack {
             if isPresented {
-                VStack {
-                    Spacer()
+                KozmosToastPlace {
                     toastSurface
-                        .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing200)
-                        .padding(.bottom, KozmosDimensions.primitivesLayoutSpacing600)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                         .onAppear {
                             Self.post(Self.announcement(title: title, description: description))
                             scheduleAutoDismiss()
                         }
                 }
-                .edgesIgnoringSafeArea(.bottom)
                 .zIndex(1)
             }
         }

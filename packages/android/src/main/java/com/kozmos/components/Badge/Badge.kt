@@ -14,7 +14,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kozmos.components.counter.KozmosCounterTone
@@ -53,13 +52,15 @@ fun KozmosBadge(
     // the neutral Button's fill, background/300 in the dark); outline
     // `border border-input bg-background` under the page's words,
     // foreground/0 on background/0, edged in the input edge (it was theme 700
-    // words and edge on no fill).
+    // words and edge on no fill). Ghost is the page's words alone, and link
+    // theme 600 with no line: a badge is not a link, whatever it looks like.
     val (containerColor, contentColor) = when (variant) {
         KozmosBadgeVariant.Default -> KozmosThemeTokens.componentsPrimaryButtonsThemedButtonBackgroundIdle to KozmosThemeTokens.componentsPrimaryButtonsThemedButtonForegroundContentIdle
         KozmosBadgeVariant.Secondary -> KozmosThemeTokens.primitivesColorsBackground200 to KozmosInk.Default
         KozmosBadgeVariant.Destructive -> KozmosThemeTokens.primitivesColorsEmotionalDanger600 to KozmosThemeTokens.primitivesColorsForeground1000
         KozmosBadgeVariant.Outline -> KozmosThemeTokens.primitivesColorsBackground0 to KozmosInk.Default
-        KozmosBadgeVariant.Ghost, KozmosBadgeVariant.Link -> Color.Transparent to KozmosThemeTokens.componentsSecondaryButtonsThemedButtonForegroundContentIdle
+        KozmosBadgeVariant.Ghost -> Color.Transparent to KozmosInk.Default
+        KozmosBadgeVariant.Link -> Color.Transparent to KozmosThemeTokens.primitivesColorsTheme600
     }
 
     val horizontalPadding = when (size) {
@@ -68,6 +69,9 @@ fun KozmosBadge(
         KozmosBadgeSize.Lg -> KozmosDimensions.primitivesLayoutSpacing400
         KozmosBadgeSize.Icon -> 0.dp
     }
+    val outlined = variant == KozmosBadgeVariant.Outline
+    // Its words keep the size's padding inside its line.
+    val wordsPadding = if (outlined && size != KozmosBadgeSize.Icon) horizontalPadding + 1.dp else horizontalPadding
 
     // Chip's scale (decision 93, GAP-147): 28, 32 and 36, as Chip's sizes;
     // an icon Badge is the default height, square. A status, not a control.
@@ -86,16 +90,16 @@ fun KozmosBadge(
             .then(if (size == KozmosBadgeSize.Icon) Modifier.kozmosCountPill(height) else Modifier.heightIn(min = height))
             .background(containerColor, RoundedCornerShape(KozmosDimensions.semanticsRadiusControl))
             .border(
-                width = if (variant == KozmosBadgeVariant.Outline) 1.dp else 0.dp,
-                color = if (variant == KozmosBadgeVariant.Outline) KozmosThemeTokens.semanticsBorderInput else Color.Transparent,
+                width = if (outlined) 1.dp else 0.dp,
+                color = if (outlined) KozmosThemeTokens.semanticsBorderInput else Color.Transparent,
                 shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
             )
             // A counter at the end sits concentric with the Badge's round
             // end (decision 238): as far from the end as from the top and
             // bottom, (height − 20) / 2. Words keep the size's padding.
             .padding(
-                start = horizontalPadding,
-                end = if (hasCounter) (height - KozmosCounterDefaultHeight) / 2 else horizontalPadding
+                start = wordsPadding,
+                end = if (hasCounter) (height - KozmosCounterDefaultHeight) / 2 else wordsPadding
             ),
         contentAlignment = Alignment.Center
     ) {
@@ -107,8 +111,7 @@ fun KozmosBadge(
                 text = text,
                 color = contentColor,
                 style = kozmosTextStyle(14.sp),
-                fontWeight = FontWeight.Medium,
-                textDecoration = if (variant == KozmosBadgeVariant.Link) TextDecoration.Underline else TextDecoration.None
+                fontWeight = FontWeight.Medium
             )
 
             if (hasCounter) {
@@ -127,7 +130,9 @@ fun KozmosBadge(
  * FloorSelector's count does on its selected level (Olcay, 2026-10-07): the
  * theme foreground, white in both themes, with its number in the fill. The
  * inverse tone is the page's background and foreground, a dark pill in the
- * dark. The destructive badge keeps the inverse tone.
+ * dark. The destructive badge and the secondary one keep the inverse tone: a
+ * neutral counter is the secondary badge's own grey in the light, where no
+ * pill showed.
  */
 @Composable
 private fun badgeCounterFill(variant: KozmosBadgeVariant): KozmosInkedFill? = when (variant) {
@@ -140,8 +145,8 @@ private fun badgeCounterFill(variant: KozmosBadgeVariant): KozmosInkedFill? = wh
 
 private fun badgeCounterTone(variant: KozmosBadgeVariant): KozmosCounterTone = when (variant) {
     KozmosBadgeVariant.Default,
-    KozmosBadgeVariant.Destructive -> KozmosCounterTone.Inverse
-    KozmosBadgeVariant.Secondary,
+    KozmosBadgeVariant.Destructive,
+    KozmosBadgeVariant.Secondary -> KozmosCounterTone.Inverse
     KozmosBadgeVariant.Outline,
     KozmosBadgeVariant.Ghost,
     KozmosBadgeVariant.Link -> KozmosCounterTone.Neutral

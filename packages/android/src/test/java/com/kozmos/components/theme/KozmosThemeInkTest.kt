@@ -186,11 +186,12 @@ class KozmosThemeInkTest {
                     }
                 }
             }
-            var white = 0
+            // White, or the lighter grey a chevron beside white words is in.
+            var light = 0
             for (y in 0 until picture.height) for (x in 0 until picture.width) {
-                if (DrawnPixels.matches(picture.argb(x, y), 0xFFFFFFFF.toInt(), 40)) white++
+                if (DrawnPixels.lightness(picture.argb(x, y)) > 3 * 0x90) light++
             }
-            if (white < 10) lost += "$name ($white white pixels)"
+            if (light < 10) lost += "$name ($light light pixels)"
         }
         assertEquals("chevrons drawn black on a dark page", emptyList<String>(), lost)
     }

@@ -111,6 +111,8 @@ fun KozmosDescriptionListItem(
     val inRow = LocalDescriptionListRow.current
     Row(
         modifier = modifier.then(if (inRow) Modifier.widthIn(min = ItemMinWidth) else Modifier),
+        // In a row too the action is at the item's end, however short its value.
+        horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.Bottom
     ) {
         Column(

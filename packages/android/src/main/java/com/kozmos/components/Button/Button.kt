@@ -174,8 +174,8 @@ internal fun KozmosButton(
     // GAP-218), as React's is, not at half and not in Material's grey: its
     // label, icon and spinner in the disabled foreground; a filled variant,
     // any emotion's fill, and a ghost on the disabled fill, so a ghost never
-    // reads as an enabled grey one; an outline on no fill, its edge in the
-    // foreground too; a link on no fill, as an enabled one is coloured;
+    // reads as an enabled grey one; an outline on the page's own, its edge in
+    // the foreground too; a link on no fill, as an enabled one is coloured;
     // glass on its own glass. At half, a white label on the theme fill read
     // 2.24:1 on a white card.
     //
@@ -216,7 +216,11 @@ internal fun KozmosButton(
                 interactionSource = source,
                 contentPadding = contentPadding,
                 border = BorderStroke(1.dp, if (disabled) disabledInk else outlineEdge ?: outlineColor),
+                // The page's own colour inside the edge, as Figma's and the web's:
+                // on a grey card or a map it is not clear.
                 colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = KozmosThemeTokens.primitivesColorsBackground0,
+                    disabledContainerColor = KozmosThemeTokens.primitivesColorsBackground0,
                     contentColor = outlineColor,
                     disabledContentColor = if (disabled) disabledInk else outlineColor
                 )

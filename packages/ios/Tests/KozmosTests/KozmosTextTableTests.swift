@@ -37,7 +37,6 @@ final class KozmosTextTableTests: XCTestCase {
         "Navbar / title": "the logo is the app's own view",
         "POIDetailPanel / fact label": "iPhone shows a fact without its label, which VoiceOver reads",
         "RoutePreviewPanel / status": "what stands there while routes are found is the app's own view",
-        "Table / header": "iPhone's table has no header row",
     ]
 
     /// Rows whose line is not read here: a text of one line shows none.
@@ -321,6 +320,9 @@ extension KozmosTextTableTests {
         all.append(draw("Timeline", ["time": "09:00\ntoday", "title": "Site\ncreated", "description": "Boston was\nadded"]) { timeline(.default) })
         all.append(draw("Timeline", ["compact title": "Site\ncreated", "compact description": "Boston was\nadded"]) { timeline(.compact) })
         all.append(draw("Table", ["cell": "Atrium\nCafé"]) { KozmosTable([Place(id: "a")]) { _ in KozmosTableRow { KozmosTableCell("Atrium\nCafé") } } })
+        all.append(draw("Table", ["header": "Place\nname"]) {
+            KozmosTable([Place(id: "a")]) { _ in KozmosTableRow { KozmosTableCell("Atrium") } } header: { KozmosTableRow { KozmosTableHeaderCell("Place\nname") } }
+        })
         all.append(draw("DescriptionList", ["label": "Name\nof it", "value": "Bean\n& Leaf"]) { KozmosDescriptionList(layout: .stack) { KozmosDescriptionListItem(label: "Name\nof it", value: "Bean\n& Leaf") } })
         all.append(draw("List", ["row": "Atrium\nCafé", "title": "Draw\na room", "description": "Pan and\nzoom", "meta": "2 min\naway"]) {
             KozmosList { KozmosListItem("Atrium\nCafé"); KozmosListItem("Draw\na room", description: "Pan and\nzoom", meta: "2 min\naway") }

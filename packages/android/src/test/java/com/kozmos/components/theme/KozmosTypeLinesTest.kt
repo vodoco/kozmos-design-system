@@ -79,7 +79,7 @@ class KozmosTypeLinesTest {
             KozmosTreeItem(KozmosTreeNode(id = "a", name = "Terminal 1", meta = "Published"), depth = 0)
         },
         // The parts below gave their words no style: Figma's.
-        Part("Accordion", Words("Opening hours", 16, 24, FontWeight.Medium)) {
+        Part("Accordion", Words("Opening hours", 14, 20, FontWeight.Medium)) {
             KozmosAccordionTrigger(value = "a", selectedValue = null, onValueChange = {}, title = "Opening hours")
         },
         Part(

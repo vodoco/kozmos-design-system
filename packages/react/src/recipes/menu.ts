@@ -33,7 +33,10 @@ export const menuSeparatorClass = "-mx-1 my-1 h-px bg-border";
 export const menuShortcutClass =
   "ms-auto text-xs tracking-widest opacity-50 [[data-disabled]>&]:opacity-100";
 
-export const menuSubIconClass = "kozmos-rtl-mirror ms-auto h-4 w-4";
+/** A submenu row's end, as an external one's: 8 clear of the words at the least. */
+export const menuSubEndClass = "ms-auto flex shrink-0 ps-2";
+
+export const menuSubIconClass = "kozmos-rtl-mirror h-4 w-4";
 
 /** The inset an `inset` item, label or submenu row starts at. */
 export const MENU_INSET_CLASS = "ps-8";
@@ -113,22 +116,21 @@ export function openContextMenuAt(item: HTMLElement) {
 }
 
 /** SplitButton's box, its two halves and an item's icon (GAP-168). */
-export const SPLIT_BUTTON_CLASS = "inline-flex rounded-control shadow-raised";
+export const SPLIT_BUTTON_CLASS = "inline-flex rounded-control";
 /**
- * The main half. The seam tints the inline-end side alone: a colour on all
- * four sides outranked the outline variant's own, and its outline drew white
- * at a fifth over white (site GAP-73). On the subtle variant's pale fill
- * white does not show: the seam is the fill's pressed step, which an emotion
- * sets too (GAP-200).
+ * The main half. The line between the halves is its inline-end edge, on the
+ * fill in the words' own colour at .32, so it shows on every variant, in
+ * every emotion and while it is disabled (site GAP-73, GAP-200), as in
+ * Figma. That side alone: on all four it outranked the outline variant's.
  */
-export const SPLIT_BUTTON_MAIN_CLASS = "rounded-e-none border-e focus:z-10";
-export function splitButtonSeamClass(variant: string | null | undefined) {
-  return variant === "subtle"
-    ? "border-e-[var(--kz-button-bg-pressed)]"
-    : "border-e-theme-fill-foreground/20";
-}
+export const SPLIT_BUTTON_MAIN_CLASS =
+  "rounded-e-none border-e border-e-[color-mix(in_srgb,currentColor_32%,transparent)] focus:z-10";
+/**
+ * The menu half: an icon button's width in the density, 44 on touch, and no
+ * edge at its start, where an outline would draw a second line.
+ */
 export const SPLIT_BUTTON_MENU_CLASS =
-  "kozmos-split-button-menu rounded-s-none px-2 focus:z-10";
+  "w-icon-control rounded-s-none border-s-0 px-2 focus:z-10";
 export const SPLIT_BUTTON_CHEVRON_CLASS = "h-4 w-4";
 export const SPLIT_BUTTON_ITEM_WITH_ICON_CLASS = "gap-2";
 export const SPLIT_BUTTON_ITEM_ICON_CLASS =

@@ -15,11 +15,11 @@ Web `DialogContent` keeps its dismiss target at least 44 pixels, reserves title 
 
 Use Core Dialog, IconButton and Button; do not draw a separate SDK modal or copy their interaction styles. Dialog's close is the borderless grey close every Kozmos overlay draws. Keep the explanation specific, with one recommended action: choose a starting point when position is unavailable, or retry when the request can be retried. Never silently relax a step-free preference.
 
-For short recovery choices, use `DialogFooter layout="stacked"`, put the primary Button first and a ghost Button such as “Explore map” last. This opt-in layout keeps visual, reading and tab order aligned, fills the available width and wraps long translations. The default `responsive` layout retains its existing desktop row/mobile reversed-column behavior for compatibility.
+For short recovery choices, use `DialogFooter layout="stacked"`, put the primary Button first and a ghost Button such as “Explore map” last. This opt-in layout keeps visual, reading and tab order aligned, fills the available width and wraps long translations. The default `responsive` layout is a row that ends at the contents' end, at every width. When the labels do not fit in one row the buttons stack, the last one, which is the main one, on top; a label longer than the dialog wraps inside its button. Write the main action last, and the tab order is the row's.
 
 In controlled recovery, use `onOpenAutoFocus` to focus the non-destructive recommended action. On close, restore to the screen actually revealed: the starting-point input, map action, or enabled calculation-cancel control. Escape and the close button dismiss the message without discarding confirmed places. Do not remove keyboard focus rings to simplify the appearance.
 
-See **Examples / Navigation journey** for five controlled failure states and actual callbacks. The stacked-footer prop and revised visual treatment are currently React-specific; the native APIs below support primary/secondary actions but do not yet expose this stacked layout. Do not treat a web preview as native modal parity.
+See **Examples / Navigation journey** for five controlled failure states and actual callbacks. The stacked-footer prop is React's and Vue's; the native APIs below draw their primary and secondary actions in the same row at the end, and stack them, the primary one on top, when the two do not fit it. Do not treat a web preview as native modal parity.
 
 <Canvas>
   <Story of={DialogStories.Default} />

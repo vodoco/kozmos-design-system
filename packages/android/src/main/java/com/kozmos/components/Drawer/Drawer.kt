@@ -41,9 +41,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
@@ -55,10 +57,12 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.surface.KozmosCorner
+import com.kozmos.components.surface.KozmosEdge
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.kozmosCornerClose
 import com.kozmos.components.surface.kozmosCornerEnd
 import com.kozmos.components.surface.kozmosCornerTitle
+import com.kozmos.components.surface.kozmosEdgeLine
 import com.kozmos.components.surface.kozmosInsideEdge
 import com.kozmos.components.surface.kozmosShadow
 import com.kozmos.tokens.KozmosDimensions
@@ -251,13 +255,13 @@ internal fun KozmosFixedDrawerLayer(
                 // A pane named by its title or label, as Compose's own sheets
                 // announce themselves.
                 modifier = drawerSurfaceModifier(side)
-                    .semantics { if (label != null) paneTitle = label },
+                    .semantics { if (label != null) paneTitle = label }
+                    .kozmosEdgeLine(facingEdge(side), drawerShape(side), KozmosThemeTokens.semanticsBorderSubtle),
                 shape = drawerShape(side),
-                color = KozmosThemeTokens.semanticsSurface0,
                 // Its shadow is the modifier's, one, from the role.
-                border = BorderStroke(1.dp, KozmosThemeTokens.semanticsBorderSubtle)
+                color = KozmosThemeTokens.semanticsSurface0
             ) {
-                Box(Modifier.kozmosInsideEdge()) {
+                Box(Modifier.kozmosInsideEdge(facingEdge(side))) {
                     Column(
                         // As wide as the panel, and a side one's as tall: the
                         // box beside the close leaves both to it.
@@ -271,7 +275,7 @@ internal fun KozmosFixedDrawerLayer(
                                 }
                             )
                             .padding(KozmosCorner.Pad),
-                        verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing300),
+                        verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing200),
                         content = {
                             drawerContent()
                         }
@@ -682,9 +686,13 @@ private fun androidx.compose.foundation.layout.BoxScope.InlineDrawer(
 ) {
     val floats = side == KozmosDrawerSide.Left || side == KozmosDrawerSide.Right
     val shape = if (floats) RoundedCornerShape(KozmosCorner.Radius) else drawerShape(side)
+    val line = KozmosThemeTokens.semanticsBorderSubtle
     Surface(
         modifier = inlineDrawerModifier(side)
             .kozmosShadow(KozmosShadowRole.Overlay, shape)
+            // A floating one's line is all the way round; one at its edge has
+            // it where it faces the page.
+            .then(if (floats) Modifier else Modifier.kozmosEdgeLine(facingEdge(side), shape, line))
             // A panel beside the page, named by its title, its parts read in
             // turn: a pane, as a sheet is, with no modal state.
             .semantics {
@@ -693,14 +701,14 @@ private fun androidx.compose.foundation.layout.BoxScope.InlineDrawer(
             },
         shape = shape,
         color = KozmosThemeTokens.semanticsSurface0,
-        border = BorderStroke(1.dp, KozmosThemeTokens.semanticsBorderSubtle)
+        border = if (floats) BorderStroke(1.dp, line) else null
     ) {
-        Box(Modifier.kozmosInsideEdge()) {
+        Box(if (floats) Modifier.kozmosInsideEdge() else Modifier.kozmosInsideEdge(facingEdge(side))) {
             Column(
                 modifier = Modifier
                     .verticalScroll(rememberScrollState())
                     .padding(KozmosCorner.Pad),
-                verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing300),
+                verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing200),
                 content = drawerContent
             )
             if (showCloseButton) {
@@ -710,6 +718,7 @@ private fun androidx.compose.foundation.layout.BoxScope.InlineDrawer(
     }
 }
 
+@Composable
 private fun androidx.compose.foundation.layout.BoxScope.inlineDrawerModifier(side: KozmosDrawerSide): Modifier =
     when (side) {
         // Logical, as the fixed drawer's sides are here: Left is the start.
@@ -724,12 +733,12 @@ private fun androidx.compose.foundation.layout.BoxScope.inlineDrawerModifier(sid
         KozmosDrawerSide.Top -> Modifier
             .align(Alignment.TopCenter)
             .fillMaxWidth()
-            .heightIn(max = 360.dp)
+            .heightIn(max = drawerMostHeight())
 
         KozmosDrawerSide.Bottom -> Modifier
             .align(Alignment.BottomCenter)
             .fillMaxWidth()
-            .heightIn(max = 360.dp)
+            .heightIn(max = drawerMostHeight())
     }
 
 @Composable
@@ -749,27 +758,40 @@ private fun androidx.compose.foundation.layout.BoxScope.drawerSurfaceModifier(si
 
         KozmosDrawerSide.Top -> Modifier
             .fillMaxWidth()
-            .heightIn(max = 360.dp)
+            .heightIn(max = drawerMostHeight())
             .align(Alignment.TopCenter)
             .kozmosShadow(KozmosShadowRole.Overlay, drawerShape(side))
 
         KozmosDrawerSide.Bottom -> Modifier
             .fillMaxWidth()
-            .heightIn(max = 360.dp)
+            .heightIn(max = drawerMostHeight())
             .align(Alignment.BottomCenter)
             .kozmosShadow(KozmosShadowRole.Overlay, drawerShape(side))
     }
 
 /**
- * A fixed side drawer's width: 88% of its box, at most 384. `fillMaxWidth`
- * then `widthIn` never capped it, since a cap cannot undo the fill before it:
- * in an 800 box it was 704.
+ * A fixed side drawer's width: its window's, at most 384, as React's
+ * `min(100vw, 24rem)`: a phone narrower than that gives it all it has. A cap
+ * after a fill cannot undo it, so both are here.
  */
 private fun Modifier.kozmosFixedDrawerWidth(): Modifier = layout { measurable, constraints ->
-    val width = minOf((constraints.maxWidth * 0.88f).toInt(), 384.dp.roundToPx())
+    val width = minOf(constraints.maxWidth, 384.dp.roundToPx())
         .coerceAtLeast(constraints.minWidth)
     val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
     layout(placeable.width, placeable.height) { placeable.placeRelative(0, 0) }
+}
+
+/** How tall a top or bottom drawer grows with what it holds: 80% of the window, as React's `80vh`. */
+@Composable
+@ReadOnlyComposable
+private fun drawerMostHeight(): Dp = (LocalConfiguration.current.screenHeightDp * 0.8f).dp
+
+/** The edge of a drawer that faces the page. */
+private fun facingEdge(side: KozmosDrawerSide): KozmosEdge = when (side) {
+    KozmosDrawerSide.Left -> KozmosEdge.End
+    KozmosDrawerSide.Right -> KozmosEdge.Start
+    KozmosDrawerSide.Top -> KozmosEdge.Bottom
+    KozmosDrawerSide.Bottom -> KozmosEdge.Top
 }
 
 // A panel's corner, 24, on the two corners that face the page, as React's

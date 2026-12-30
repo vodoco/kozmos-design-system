@@ -149,8 +149,10 @@ Pointr Cloud's Map Content tree holds thousands of items under a level, in secti
   scrolling the page, and SwiftUI and Compose treat it the same. To select with Space, pause after typing (half a
   second) or press Space on its own.
 - **More keys:** `*` opens every row beside the focused one that has rows of its own; PageDown and PageUp move focus by
-  a page of rows, the rows that fit the view less one at the density's row height (with Shift, in a multiple tree, the
-  range goes with it).
+  a page of rows, the rows that fit the view less one at a row's height (with Shift, in a multiple tree, the range goes
+  with it).
+- **On touch:** a row is 44 tall under a finger at either density, the least a target is; `density="compact"` then takes
+  in its padding alone. Under a mouse a row is 40, or 32 compact. `DensityScope`'s compact keeps those under a finger too.
 - **Only the rows in view:** `virtualized` draws the rows in view, a few more each side (`overscan`, 8), and the focused
   row wherever it is. The tree scrolls itself, so give it a height. Each row's level and place in its set come from
   `data`, so a screen reader hears "3 of 9,000" and the keyboard, Home, End and type-ahead reach rows out of view.
@@ -418,6 +420,9 @@ SwiftUI's `KozmosTree(checkable:)` and Compose's `KozmosTree(checkable = true)` 
 selection (`selection` / `selectedIds`), with the check rule and the disclosure position. On SwiftUI each row is heard as a toggle that is on or off; on Compose each row
 is a checkbox in TalkBack (`toggleableState`). A checkable leaf keeps the chevron's room on every platform, so its box
 lines up with its parent's, as a leaf's icon does in a tree that is not checkable.
+
+Compose's `KozmosTreeNode` takes an `icon`, an `ImageVector`, last: left out, a parent has a folder and a leaf a file, as
+on the web, and `null` draws none.
 
 ## Band rows
 

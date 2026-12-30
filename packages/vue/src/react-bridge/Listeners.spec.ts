@@ -292,7 +292,7 @@ describe("which on… props each part takes", () => {
     }
     // It read exactly the bridge's parts, as its index declares them:
     // none missed, and not nothing, however few the bridge has left
-    // (bridgeIndexParts: 8 wrappers after the Vue SDK's S9 map shell).
+    // (bridgeIndexParts: 7 wrappers after the Vue SDK's S5 place details).
     expect(
       entries
         .map(([name]) => name)
@@ -306,7 +306,7 @@ describe("which on… props each part takes", () => {
     const parts = bridgedParts();
     // It read exactly the bridge's parts, as its index declares them:
     // none missed, and not nothing, however few the bridge has left
-    // (bridgeIndexParts: 8 wrappers after the Vue SDK's S9 map shell).
+    // (bridgeIndexParts: 7 wrappers after the Vue SDK's S5 place details).
     expect(parts.map((part) => part.name).sort()).toEqual(
       bridgeIndexParts().vue,
     );
@@ -726,12 +726,6 @@ describe("each listener on a bridged field runs once", () => {
   });
 });
 
-const poi = {
-  id: "gate-12",
-  name: "Gate 12",
-  media: [],
-  actions: ["navigate"],
-};
 const route = {
   id: "quickest",
   label: "Quickest",
@@ -777,19 +771,6 @@ const IN_PLACE: Record<string, InPlace> = {
         { id: "destination", value: "Lounge" },
       ],
       onPointChange: noop,
-    },
-  },
-  KozmosPOIDetailPanel: {
-    props: {
-      poi,
-      actionLabels: {
-        navigate: "Go",
-        favourite: "Favourite",
-        bookmark: "Bookmark",
-        share: "Share",
-        order: "Order",
-      },
-      onAction: noop,
     },
   },
   KozmosRouteOptionCard: { props: { option: route, onSelect: noop } },

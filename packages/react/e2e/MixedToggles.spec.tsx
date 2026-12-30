@@ -6,13 +6,13 @@ import { MixedTogglesFixture } from "./MixedToggles.fixture";
 // Chromium and WebKit. A mixed Switch is its track filled with the theme
 // fill as when on, no thumb, and Checkbox's dash, white, in its middle. A
 // mixed ToggleButton is a dashed theme edge on the muted fill under the
-// page's ink, with the dash before its label. A switch and a toggle at rest,
-// on and pressed keep the looks they had.
+// page's ink, with the dash before its label. A switch and a pressed toggle
+// keep the looks they had; a toggle at rest has the muted fill (29 Dec 2026).
 const FILL = "rgb(19, 91, 236)"; // theme 500, both themes
 const INK = "rgb(255, 255, 255)"; // the theme foreground, both themes
 const MUTED = { light: "rgb(227, 228, 232)", dark: "rgb(23, 25, 28)" }; // background/100
-// The hover fill (decision 173): background/100 in light, /200 in dark.
-const HOVER = { light: "rgb(227, 228, 232)", dark: "rgb(46, 49, 56)" };
+// Under a pointer, the next grey: the muted fill is the hover fill in light.
+const HOVER = { light: "rgb(199, 202, 209)", dark: "rgb(46, 49, 56)" }; // background/200
 const TEXT = { light: "rgb(0, 0, 0)", dark: "rgb(255, 255, 255)" }; // foreground/0
 const DANGER = { light: "rgb(212, 28, 66)", dark: "rgb(233, 90, 119)" }; // danger 600
 
@@ -132,7 +132,7 @@ for (const theme of ["light", "dark"] as const) {
         "border-top-width",
       ]),
     ).toEqual({
-      "background-color": "rgba(0, 0, 0, 0)",
+      "background-color": MUTED[theme],
       "border-top-width": "0px",
     });
   });

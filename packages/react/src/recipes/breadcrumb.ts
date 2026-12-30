@@ -3,8 +3,9 @@
 // Vue's `KozmosBreadcrumb…` parts build their elements from it.
 // Framework-free (`recipes.framework-free.test.ts`).
 
+/** 8 from a name to a chevron at every width, as Figma's and the phones'. */
 export const BREADCRUMB_LIST_CLASS =
-  "flex flex-wrap items-center gap-1.5 break-words text-sm text-muted-foreground sm:gap-2.5";
+  "flex flex-wrap items-center gap-2 break-words text-sm text-muted-foreground";
 
 export const BREADCRUMB_ITEM_CLASS = "inline-flex items-center gap-1.5";
 

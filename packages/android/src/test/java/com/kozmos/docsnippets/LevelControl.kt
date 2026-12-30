@@ -34,7 +34,8 @@ fun LevelControl(level: String, onLevelChange: (String) -> Unit) {
                 value = option,
                 label = option,
                 onValueChange = onLevelChange,
-                onDismissRequest = { expanded = false }
+                onDismissRequest = { expanded = false },
+                selected = option == level
             )
         }
     }

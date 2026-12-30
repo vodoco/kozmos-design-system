@@ -89,6 +89,23 @@ It forwards its ref to `HTMLElement`. Its props are `POIDetailPanelProps`, which
 
   A host action's state, by its `id`: disabled, loading and a message, as a supplementary action's.
 
+- `icons`: `Readonly<Partial<Record<string, KozmosIconComponent>>>`, optional.
+
+  The icons the product's own actions and the place's tags draw, by the
+  `iconName` each gives: `{ "map-01": Map01, wifi: Wifi }`, the components
+  from `@kozmos-ds/icons`. The tags are `details.tags`, the items of
+  `details.groups` and the POI's `services`. The panel draws their icons
+  only from here; a name not given here draws no icon, and the label
+  stands alone. An item with an `iconUrl` draws that, and falls back to
+  its name's icon.
+
+  Web only (decisions 140 and 290), as POIResultCard's `hostActionIcons`.
+  On the web a UI icon is a named import (decision 121), so an app bundles
+  the icons its places use: a lookup by name would bundle every icon a
+  name can reach, about 20 KB gzip, into any app that shows a place.
+  SwiftUI and Compose draw `iconName` by name themselves and take no such
+  map; the contract's `iconName` is the same on all three.
+
 - `onClose`: `() => void`, optional.
 - `closeLabel`: `string`, optional, default `"Close details"`.
 - `mediaLabel`: `string`, optional, default `` `${poi.name} photos` ``.
@@ -225,6 +242,24 @@ From `@kozmos-ds/product-contracts`.
 
 ```ts
 type POISupplementaryAction = "book" | "call";
+```
+
+### KozmosIconComponent
+
+From `@kozmos-ds/icons`.
+
+```ts
+/**
+ * An icon is an outline owned by this package or a taxonomy symbol, and both
+ * are drawn from the Pointr Icon Library's own artwork. Until 2026-09-23 this
+ * union had a third arm, `LucideIcon`, and 43 of the 64 names resolved to it:
+ * the same concept in a different hand from the one Figma shows. Every one had
+ * an exact Pointr equivalent by name, so nothing here maps onto a near-miss
+ * any more. Both take the same props, so a consumer cannot tell them apart.
+ */
+type KozmosIconComponent =
+  | ReturnType<typeof createPointrIcon>
+  | ReturnType<typeof createTaxonomyIcon>;
 ```
 
 ### POIMediaPresentation

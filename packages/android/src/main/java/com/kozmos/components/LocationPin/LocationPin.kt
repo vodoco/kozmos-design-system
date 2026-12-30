@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import com.kozmos.components.poiresultcard.KozmosResultTapGate
+import com.kozmos.components.poiresultcard.timesTaps
 import com.kozmos.components.surface.KozmosDisabled
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.kozmosShadow
@@ -289,7 +290,7 @@ fun KozmosLocationPin(
     val target = Modifier
         .then(
             if (pressable && enabled) {
-                Modifier.clickable(
+                (if (onOpen != null) Modifier.timesTaps(tapGate) else Modifier).clickable(
                     interactionSource = interaction,
                     // A marker on a map draws no ripple: the SDK's does not.
                     indication = null,

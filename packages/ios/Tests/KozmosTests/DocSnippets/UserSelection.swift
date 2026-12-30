@@ -5,7 +5,7 @@ import SwiftUI
 import Kozmos
 
 // A selectable table starts each row with a checkbox named for its row, and
-// draws a first row whose checkbox selects every row, mixed while some are.
+// its header with one that selects every row, mixed while some are.
 // selection holds the selected rows' ids; VoiceOver hears how many.
 struct UserSelection: View {
     struct User: Identifiable {
@@ -22,6 +22,11 @@ struct UserSelection: View {
             KozmosTableRow {
                 KozmosTableCell(user.name)
                 KozmosTableCell(user.role)
+            }
+        } header: {
+            KozmosTableRow {
+                KozmosTableHeaderCell("Name")
+                KozmosTableHeaderCell("Role")
             }
         }
     }

@@ -48,11 +48,7 @@ public struct KozmosRouteSetupPanel<Content: View>: View {
     /// panel is the card, and its close is in the corner, level with the title
     /// (decision 313); hosted, the corner is the host's.
     @ViewBuilder private var close: some View {
-        let button = KozmosIconButton(closeMarkSize: 24, variant: .outline, action: onClose)
-        if presentation == .standalone {
-            button.followingCardCorner().accessibilityLabel(closeLabel).kozmosCornerButton(beside: .title)
-        } else {
-            button.accessibilityLabel(closeLabel)
-        }
+        let button = KozmosIconButton(closeMarkSize: 24, variant: .outline, action: onClose).accessibilityLabel(closeLabel)
+        if presentation == .standalone { button.kozmosCornerButton(beside: .title) } else { button }
     }
 }
