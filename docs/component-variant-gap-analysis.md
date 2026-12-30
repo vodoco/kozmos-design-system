@@ -39,11 +39,11 @@ token was declined, so this is not a gap to close.
 | Components with variant gaps — iOS        | 9/74   |
 | Components with variant gaps — Android    | 10/74  |
 | Components with variant gaps — Figma      | 25/74  |
-| Components with variant gaps — Vue        | 7/74   |
+| Components with variant gaps — Vue        | 5/74   |
 | Components absent entirely — iOS          | 0/132  |
 | Components absent entirely — Android      | 0/132  |
 | Components absent entirely — Figma        | 4/132  |
-| Components absent entirely — Vue          | 10/132 |
+| Components absent entirely — Vue          | 8/132  |
 
 <!-- /generated:headline -->
 
@@ -118,14 +118,11 @@ Notice
   - figma missing axes -> live (off, polite, assertive); iconAlign (start, center)
 POIResultCard
   - figma missing axes -> presentationStyle (legacy, sdk)
-RouteLocationField
-  - vue: component absent
 RouteProgressRail
   - figma missing axes -> appearance (theme, gradient); positionMode (static, live); motion (none, directional); traveller (walking, wheelchair)
   - vue: component absent
 RouteSetupPanel
   - figma missing axes -> surface (solid, glass)
-  - vue: component absent
 RoutingInputGroup
   - figma missing axes -> surface (solid, glass)
 SaveLocationCard
@@ -227,9 +224,9 @@ None.
 
 FieldWrapper, Icon, NavigationAnnouncer, ThemeProvider.
 
-### Vue — 10 of 132
+### Vue — 8 of 132
 
-AICompanionPanel, AIInputBar, AIMessage, AIMessageList, ArrivalPanel, Itinerary, ManoeuvreCard, RouteLocationField, RouteProgressRail, RouteSetupPanel.
+AICompanionPanel, AIInputBar, AIMessage, AIMessageList, ArrivalPanel, Itinerary, ManoeuvreCard, RouteProgressRail.
 
 <!-- /generated:absent -->
 

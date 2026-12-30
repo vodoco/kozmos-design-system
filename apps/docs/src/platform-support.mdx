@@ -108,6 +108,10 @@ So are its search and categories: `KozmosSearchBar`, `KozmosAISearchButton`, `Ko
 So are a place's details, `KozmosPOIDetailPanel`, whose `icons` takes components from
 `@kozmos-ds/icons/vue`, the map's information, `KozmosMapInfo` and `KozmosMapInfoPanel`, and
 `KozmosClientAppBanner`.
+So are its routes: `KozmosWayfindingCard` with `KozmosWayfindingInputRow`, whose two ends are
+`v-model:origin-value` and `v-model:destination-value`, `KozmosRoutingInputGroup`,
+`KozmosRouteLocationField`, whose search is `v-model:query`, `KozmosRouteSetupPanel`,
+`KozmosRouteOptionCard` and `KozmosRoutePreviewPanel`.
 And so is the map shell, `KozmosAdaptiveMapShell`, with its detent helpers and
 `panelPeekAnchorProps`: it tells the Vue parts in its slots what React's tells React's. A bridged
 part in one of its slots is not told: a navigation `KozmosRouteSummary` there takes
@@ -117,9 +121,8 @@ the React parts inside Vue wrappers: they need React and React DOM as well as Vu
 and do not render on the server.
 
 A bridged part in no other bridged part's slot is a React root. One in another's slot
-is drawn in that part's React tree, so a part drawn in another's slot (a
-`KozmosWayfindingInputRow` in a `KozmosWayfindingCard`) works as it does in React. These Vue providers reach every bridged part
-inside them (GAP-230, decision 172):
+is drawn in that part's React tree, so a part drawn in another's slot works as it does in
+React. These Vue providers reach every bridged part inside them (GAP-230, decision 172):
 
 - `KozmosThemeProvider`: its theme, direction, density and tokens, as React's
   `ThemeProvider` gives them, so what a bridged part draws in a portal (a dialog, a

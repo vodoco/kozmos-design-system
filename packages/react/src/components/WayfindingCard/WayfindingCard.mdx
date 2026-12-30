@@ -39,12 +39,26 @@ export function Example() {
 }
     `}
     vue={`
-<script setup>
-import { KozmosWayfindingCard } from "@kozmos-ds/vue/react-bridge"
+<script setup lang="ts">
+import { ref } from "vue";
+import { KozmosWayfindingCard, KozmosWayfindingInputRow } from "@kozmos-ds/vue";
+const emit = defineEmits<{ close: [] }>();
+const origin = ref("Current location");
+const destination = ref("Gate A12");
+const swap = () => {
+  [origin.value, destination.value] = [destination.value, origin.value];
+};
 </script>
 
 <template>
-  <KozmosWayfindingCard />
+  <!-- The card draws its close button while something listens for @close. -->
+  <KozmosWayfindingCard title="Route" @close="emit('close')">
+    <KozmosWayfindingInputRow
+      v-model:origin-value="origin"
+      v-model:destination-value="destination"
+      @swap="swap"
+    />
+  </KozmosWayfindingCard>
 </template>
     `}
     swift={`
