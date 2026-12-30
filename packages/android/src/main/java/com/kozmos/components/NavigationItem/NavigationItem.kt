@@ -92,7 +92,8 @@ enum class KozmosNavigationItemBadgeVariant {
 
     /**
      * In a rail, a Counter on the icon's top end corner: "3" or "99+". It
-     * grows away from the icon, never over it.
+     * grows away from the icon, and over more of it only where a large font
+     * size leaves the item no room beside it.
      */
     Count,
 
