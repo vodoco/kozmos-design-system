@@ -43,7 +43,7 @@ struct KozmosMixedReset: View {
                 .foregroundColor(KozmosColors.primitivesColorsTheme600)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: Rectangle()))
         .accessibilityAddTraits(.isButton)
     }
 }

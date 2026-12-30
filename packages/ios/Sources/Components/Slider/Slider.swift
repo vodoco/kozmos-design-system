@@ -8,8 +8,8 @@ import SwiftUI
 /// numbers with no decimal point, as React shows a number. The readout is
 /// hidden from VoiceOver, which hears the slider's own value: with a
 /// `formatValue`, that formatted text in place of the number, so the two say
-/// the same once. Disabled, the readout is dimmed with the slider, and its
-/// label, its message and its ring keep the status, as React's do; the
+/// the same once. Disabled, the range and the readout are grey (decision
+/// 301), and its label, its message and its ring keep the status, as React's do; the
 /// track and the thumb are the system's disabled slider.
 ///
 /// `label` is drawn over it and names it to VoiceOver, as React's names its
@@ -89,11 +89,13 @@ public struct KozmosSlider: View {
                 }
             })
                 // Theme 600, as React's and Figma's: at 500 the range read under
-                // 3:1 against its track (decision 59). Danger 600 in error.
-                .accentColor(rangeColor)
+                // 3:1 against its track (decision 59). Danger 600 in error;
+                // disabled, grey (decision 301).
+                .accentColor(isEnabled ? rangeColor : KozmosDisabledLook.raised)
                 .modifier(KozmosSliderSpokenValue(text: formatValue.map { $0(value) }))
                 .modifier(KozmosSliderName(label: label))
                 .accessibilityHint(fieldHint)
+                .modifier(KozmosSliderThumbFrame())
                 // React's ring, 1 outside the slider, as tall as its thumb.
                 .overlay(Capsule().inset(by: -0.5).stroke(ringColor, lineWidth: 1))
 
@@ -101,16 +103,61 @@ public struct KozmosSlider: View {
                 Text(readout)
                     .monospacedDigit()
                     .kozmosFont(.small)
-                    // Dimmed with the slider when it is disabled, as
+                    // Grey with the slider when it is disabled, as
                     // NumberInput's unit and React's readout are.
-                    .foregroundColor(isEnabled ? KozmosColors.primitivesColorsForeground400
-                                               : KozmosColors.primitivesColorsForeground500)
+                    .foregroundColor(KozmosFieldLook.muted(disabled: !isEnabled))
                     .lineLimit(1)
                     .fixedSize()
                     // The slider says its value: heard here too, it is said twice.
                     .accessibilityHidden(true)
             }
         }
+    }
+}
+
+/// Lays the system's slider out as tall as its thumb, so what stands over it
+/// or under it is as far from the thumb as from any field: the system's frame
+/// is taller, 31 round a thumb of 24 on iOS 26, and a label stood 10 over the
+/// thumb where it is 6 over a field. The slider keeps its whole frame, and
+/// takes a touch in all of it: only the layout is told less.
+private struct KozmosSliderThumbFrame: ViewModifier {
+    func body(content: Content) -> some View {
+        #if canImport(UIKit) && !os(watchOS) && !os(tvOS)
+        KozmosSliderThumbLayout(thumb: Self.thumb) { content }
+        #else
+        content
+        #endif
+    }
+
+    #if canImport(UIKit) && !os(watchOS) && !os(tvOS)
+    /// The thumb's height, as this system's own slider gives it.
+    @MainActor private static let thumb: CGFloat = {
+        let slider = UISlider(frame: CGRect(x: 0, y: 0, width: 200, height: 44))
+        return slider.thumbRect(forBounds: slider.bounds, trackRect: slider.trackRect(forBounds: slider.bounds), value: 0).height
+    }()
+    #endif
+}
+
+private struct KozmosSliderThumbLayout: Layout {
+    let thumb: CGFloat
+
+    /// What the slider's frame has over its thumb and under it. The system
+    /// puts the thumb on a whole point: 4 over it and 3 under, of 7.
+    private func room(_ height: CGFloat) -> (over: CGFloat, both: CGFloat) {
+        let both = max(0, height - thumb)
+        return ((both / 2).rounded(), both)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let size = subviews.first?.sizeThatFits(proposal) else { return .zero }
+        return CGSize(width: size.width, height: size.height - room(size.height).both)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard let slider = subviews.first else { return }
+        let height = slider.sizeThatFits(proposal).height
+        slider.place(at: CGPoint(x: bounds.minX, y: bounds.minY - room(height).over), anchor: .topLeading,
+                     proposal: ProposedViewSize(width: bounds.width, height: height))
     }
 }
 

@@ -93,7 +93,7 @@ class KozmosColorPickerFormatRowTest {
      * Laid out as the Row laid it out: one line from the inline start, each
      * part 6dp after the last and as wide as its text, the HEX value filling
      * what is left, every box the same height, the "%" centred on them, and
-     * each box's text 6dp under its top.
+     * each box's text in its middle, both ways.
      */
     private fun oneLineProblems(case: Case, boxHeight: Float?): List<String> {
         val row = case.row
@@ -113,7 +113,15 @@ class KozmosColorPickerFormatRowTest {
         if (boxes.any { !near(boxes.first().top, it.top) || !near(boxes.first().height, it.height) }) problems += "boxes differ in height"
         if (boxHeight != null && !near(row.rounded(boxHeight), boxes.first().height)) problems += "boxes are ${boxes.first().height}dp, not $boxHeight"
         if (!near(boxes.first().middle, last.middle, 0.6f / row.px)) problems += "\"%\" is not centred on the boxes"
-        boxes.forEach { if (!near(it.top + row.rounded(6f), it.textTop)) problems += "\"${it.words}\" text is ${it.textTop - it.top}dp under its top" }
+        boxes.forEach {
+            val over = it.textTop - it.top
+            val under = it.bottom - (it.textTop + it.textHeight)
+            if (!near(over, under, 1.01f / row.px)) problems += "\"${it.words}\" text is $over under its box's top and $under over its foot"
+            val before = it.textStart - it.start
+            val after = it.end - (it.textStart + it.textWidth)
+            if (!near(before, after, 1.01f / row.px)) problems += "\"${it.words}\" text is $before from its box's start and $after from its end"
+            if (it.monospaced || it.features != "tnum") problems += "\"${it.words}\" is not in the text's face with tabular digits"
+        }
         return problems.map { "$case: $it" }
     }
 
@@ -210,11 +218,11 @@ class KozmosColorPickerFormatRowTest {
                 oneLineProblems(case, boxHeight = 36f) + holdingProblems(case) + readingProblems(case)
         }
         assertTrue(problems.joinToString("\n"), problems.isEmpty())
-        // The default HSL row is 41.09 + 3 × 44 + 41.09 + a 10.18dp "%",
+        // The default HSL row is 41.45 + 3 × 44 + 38.91 + a 10.18dp "%",
         // with five 6.18dp gaps.
         val hsl = cases.first { it.value == "#135BEC" && it.row.format == KozmosColorPickerFormat.Hsl }.row
-        assertEquals(listOf(41.09f, 44f, 44f, 44f, 41.09f, 10.18f), hsl.parts.map { Math.round(it.width * 100) / 100f })
-        assertEquals(255.27f, hsl.parts.last().end - hsl.parts.first().start, 0.01f)
+        assertEquals(listOf(41.45f, 44f, 44f, 44f, 38.91f, 10.18f), hsl.parts.map { Math.round(it.width * 100) / 100f })
+        assertEquals(253.45f, hsl.parts.last().end - hsl.parts.first().start, 0.01f)
     }
 
     /**

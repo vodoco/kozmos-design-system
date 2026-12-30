@@ -180,13 +180,11 @@ struct KozmosFillButtonStyle<HoverShape: Shape>: ButtonStyle {
 }
 
 /// The plain style's press and the pointer's hover, with no disabled look of
-/// its own: for a part that draws its own disabled look, an opacity or the
-/// disabled pair (a map control, decision 197). SwiftUI's plain
-/// style draws a disabled button's label at half by itself (measured on
-/// iPhone 17 Pro, iOS 26.5, and on a Mac), so under it a part that also
-/// dims itself — a level at 0.4, an unavailable result at 0.6, a chip at
-/// half round its remove button — was dimmed twice. The disabled button
-/// stays disabled: it takes no touch and VoiceOver hears it dimmed.
+/// its own: every part draws that itself, in the greys of
+/// `KozmosDisabledLook`. SwiftUI's plain style draws a disabled button's
+/// label at half by itself (measured on iPhone 17 Pro, iOS 26.5, and on a
+/// Mac), which would fade a grey already picked, so no part uses it. The
+/// disabled button stays disabled: it takes no touch and VoiceOver hears it dimmed.
 struct KozmosPlainPressButtonStyle<HoverShape: Shape>: ButtonStyle {
     let hoverShape: HoverShape
 

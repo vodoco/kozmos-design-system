@@ -1,11 +1,9 @@
 package com.kozmos.components.categorytile
 
 import androidx.compose.ui.text.font.FontWeight
-import com.kozmos.components.KozmosInertAlpha
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -33,9 +31,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.counter.KozmosCounterDefaultHeight
 import com.kozmos.components.counter.KozmosCounterTone
+import com.kozmos.components.counter.KozmosInkedFill
 import com.kozmos.components.counter.kozmosCounterHeight
 import com.kozmos.components.counter.KozmosCounter
+import com.kozmos.components.surface.KozmosDisabled
 import com.kozmos.components.surface.KozmosInk
+import com.kozmos.components.surface.LocalKozmosPictureAlpha
 import com.kozmos.contracts.KozmosCategoryPresentation
 import com.kozmos.providers.KozmosAnalyticsEvent
 import com.kozmos.providers.LocalKozmosAnalytics
@@ -79,9 +80,6 @@ fun KozmosCategoryTile(
             onSelect(category.id)
         },
         modifier = modifier
-            // Disabled, the whole tile at half, as React's: its icon, its
-            // square and its count said it was available.
-            .alpha(if (isEnabled) 1f else KozmosInertAlpha)
             .fillMaxWidth()
             .semantics {
                 // The count joins the name, as React's hidden span and the
@@ -115,12 +113,15 @@ fun KozmosCategoryTile(
                         .background(
                             // No tint: the theme's accent, theme/600, for the
                             // wash, the edge and the icon (decision 59).
-                            if (category.selected) (tint?.accent ?: KozmosThemeTokens.primitivesColorsTheme600).copy(alpha = 0.05f)
+                            if (category.selected && !isEnabled) KozmosDisabled.Fill
+                            else if (category.selected) (tint?.accent ?: KozmosThemeTokens.primitivesColorsTheme600).copy(alpha = 0.05f)
                             else KozmosThemeTokens.primitivesColorsBackground0
                         )
                         .border(
-                            width = if (category.selected) 2.dp else 1.dp,
-                            color = if (category.selected) (tint?.accent ?: KozmosThemeTokens.primitivesColorsTheme600) else KozmosThemeTokens.semanticsBorderSubtle,
+                            // Unavailable, it is grey, chosen or not, its count
+                            // and its category's own colour with it (decision 301).
+                            width = if (category.selected && isEnabled) 2.dp else 1.dp,
+                            color = if (category.selected && isEnabled) (tint?.accent ?: KozmosThemeTokens.primitivesColorsTheme600) else KozmosThemeTokens.semanticsBorderSubtle,
                             shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
                         ),
                     contentAlignment = Alignment.Center
@@ -128,7 +129,10 @@ fun KozmosCategoryTile(
                     if (icon != null) {
                         // The icon in the theme colour, as on the other platforms;
                         // decorative, as there: the label names what it shows.
-                        CompositionLocalProvider(LocalContentColor provides (tint?.accent ?: KozmosThemeTokens.primitivesColorsTheme600)) {
+                        CompositionLocalProvider(
+                            LocalContentColor provides if (isEnabled) (tint?.accent ?: KozmosThemeTokens.primitivesColorsTheme600) else KozmosDisabled.Ink,
+                            LocalKozmosPictureAlpha provides KozmosDisabled.pictureAlpha(isEnabled)
+                        ) {
                             Box(modifier = Modifier.offset(y = iconDrop).size(KozmosDimensions.primitivesLayoutSizing300).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
                                 icon()
                             }
@@ -142,7 +146,8 @@ fun KozmosCategoryTile(
                     KozmosCounter(
                         text = count.toString(),
                         tone = KozmosCounterTone.Brand,
-                        fill = tint?.fill,
+                        // Unavailable, the greys the other way round, as React's.
+                        fill = if (isEnabled) tint?.fill else KozmosInkedFill(KozmosDisabled.Ink, KozmosDisabled.Fill),
                         modifier = Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-4).dp)
                     )
                 }
@@ -156,7 +161,7 @@ fun KozmosCategoryTile(
                 // rather than cut (decision 78, GAP-010).
                 maxLines = categoryLabelMaxLines(category.label),
                 overflow = TextOverflow.Ellipsis,
-                color = KozmosInk.Default,
+                color = if (isEnabled) KozmosInk.Default else KozmosDisabled.Ink,
                 textAlign = TextAlign.Center
             )
         }

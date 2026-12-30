@@ -61,7 +61,7 @@ public enum KozmosLocationPinLabelPlacement: String, CaseIterable, Sendable {
 /// selecting again (decision 71), as a result card's does
 /// (`KozmosDoubleTapGate`), and VoiceOver offers an action named `openLabel`
 /// that opens them; VoiceOver's own double tap is one activation, which
-/// selects. A disabled marker is drawn at half and takes no touch; with an
+/// selects. A disabled marker is drawn in grey and takes no touch; with an
 /// action, VoiceOver hears it as a dimmed button.
 public struct KozmosLocationPin: View {
     /// The point of the marker's frame that its anchor — the pointer's tip,
@@ -188,16 +188,13 @@ public struct KozmosLocationPin: View {
         let plan = Plan(kind: kind, selected: selected)
         return drawing
             .frame(height: plan.height, alignment: .top)
-            .modifier(PlacedLabel(label: externalLabel, placement: labelPlacement, plan: plan))
+            .modifier(PlacedLabel(label: externalLabel, placement: labelPlacement, plan: plan, disabled: isDisabled))
             // The target: at least 44 square, centred on the body. The
             // drawing overflows it below, to its dot.
             .offset(y: -plan.targetTop)
             .frame(minWidth: Metrics.target)
             .frame(height: plan.targetHeight, alignment: .top)
             .contentShape(Rectangle())
-            // Dimmed once, as a whole, not part by part.
-            .compositingGroup()
-            .opacity(isDisabled ? 0.5 : 1)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(accessibilityDescription)
             .accessibilityAddTraits(accessibilityTraits)
@@ -257,10 +254,15 @@ public struct KozmosLocationPin: View {
         }
     }
 
+    /// What the marker is outlined and pointed in, a dot under it too: its
+    /// own colour, or the pale edge while it is disabled (decision 301).
+    private func line(_ enabled: Color) -> Color { isDisabled ? KozmosDisabledLook.edge : enabled }
+
     /// The number, or the dot standing for it: theme 600 at rest,
     /// foreground/1000 on the selected fill.
     private var ink: Color {
-        selected ? KozmosColors.primitivesColorsForeground1000 : KozmosColors.primitivesColorsTheme600
+        if isDisabled { return KozmosDisabledLook.ink }
+        return selected ? KozmosColors.primitivesColorsForeground1000 : KozmosColors.primitivesColorsTheme600
     }
 
     private var resultMarker: some View {
@@ -268,7 +270,7 @@ public struct KozmosLocationPin: View {
             pill
             // Its top 1 inside the pill's bottom border, its tip 6 below it.
             Pointer()
-                .fill(KozmosColors.primitivesColorsTheme600)
+                .fill(line(KozmosColors.primitivesColorsTheme600))
                 .frame(width: Metrics.pointerWidth, height: Metrics.pointerHeight)
                 .offset(y: Metrics.pointerTop)
         }
@@ -296,9 +298,9 @@ public struct KozmosLocationPin: View {
         .padding(.horizontal, Metrics.pillPadding)
         .frame(minWidth: Metrics.pillHeight, minHeight: Metrics.pillHeight, maxHeight: Metrics.pillHeight)
         .background(
-            Capsule().fill(selected ? KozmosColors.primitivesColorsTheme600 : KozmosColors.primitivesColorsBackground0)
+            Capsule().fill(!selected ? KozmosColors.primitivesColorsBackground0 : isDisabled ? KozmosDisabledLook.fill : KozmosColors.primitivesColorsTheme600)
         )
-        .overlay(Capsule().strokeBorder(KozmosColors.primitivesColorsTheme600, lineWidth: Metrics.pillBorder))
+        .overlay(Capsule().strokeBorder(line(KozmosColors.primitivesColorsTheme600), lineWidth: Metrics.pillBorder))
     }
 
     private var featuredMarker: some View {
@@ -311,26 +313,29 @@ public struct KozmosLocationPin: View {
                 if let markerContent {
                     markerContent
                         .font(.system(size: Metrics.numberSize, weight: .semibold))
-                        .foregroundStyle(KozmosInk.default)
+                        .foregroundStyle(KozmosFieldLook.words(disabled: isDisabled))
+                        .environment(\.kozmosIconHostInk, KozmosFieldLook.words(disabled: isDisabled))
+                        // The logo is a picture: it has no grey of Kozmos's.
+                        .kozmosPicture(disabled: isDisabled)
                         .scaledToFit()
                         .frame(width: inner, height: inner)
                         .clipShape(RoundedRectangle(cornerRadius: Metrics.tileRadius - Metrics.rim))
                         .accessibilityHidden(true)
                 }
                 RoundedRectangle(cornerRadius: Metrics.tileRadius)
-                    .strokeBorder(KozmosColors.primitivesColorsForeground0, lineWidth: Metrics.rim)
+                    .strokeBorder(line(KozmosColors.primitivesColorsForeground0), lineWidth: Metrics.rim)
             }
             .frame(width: side, height: side)
             .compositingGroup()
             .kozmosElevation(KozmosShadows.semanticsElevationFloating)
             Circle()
-                .fill(KozmosColors.primitivesColorsForeground0)
+                .fill(line(KozmosColors.primitivesColorsForeground0))
                 .frame(width: Metrics.anchorDot, height: Metrics.anchorDot)
         }
     }
 
     private var placeMarker: some View {
-        let green = KozmosColors.primitivesColorsEmotionalSuccess800
+        let green = line(KozmosColors.primitivesColorsEmotionalSuccess800)
         return ZStack(alignment: .top) {
             ZStack(alignment: .top) {
                 Teardrop().fill(green)
@@ -359,6 +364,7 @@ public struct KozmosLocationPin: View {
         let label: String?
         let placement: KozmosLocationPinLabelPlacement
         let plan: Plan
+        let disabled: Bool
         @Environment(\.layoutDirection) private var layoutDirection
 
         /// Left and right are the map's, in every language (Olcay, 16 Oct): a
@@ -394,7 +400,7 @@ public struct KozmosLocationPin: View {
                 content.overlay(alignment: alignment) {
                     Text(label)
                         .kozmosFont(.caption, weight: .semibold)
-                        .foregroundStyle(KozmosInk.default)
+                        .foregroundStyle(KozmosFieldLook.words(disabled: disabled))
                         .lineLimit(1)
                         .fixedSize()
                         .alignmentGuide(.top) { placement == .top ? $0[.bottom] + gap : $0[.top] }

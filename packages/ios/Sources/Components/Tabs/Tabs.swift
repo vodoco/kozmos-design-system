@@ -156,8 +156,7 @@ private struct KozmosTabBarTrait: ViewModifier {
 /// background/0 segment 4pt inside the track, its corner concentric with the
 /// track's, lifted by the raised elevation, with foreground/0 words. The
 /// other tabs' words are foreground/400 on the track. Nothing on tabs is the
-/// theme's colour. Disabled, the plain style draws the tab at half, as
-/// React's `disabled:opacity-50`.
+/// theme's colour. Disabled, its words are foreground/500 (decision 301).
 ///
 /// The whole 44pt height of the track is the tab's target, the segment's 4pt
 /// inset included.
@@ -197,8 +196,13 @@ public struct KozmosTabsTrigger: View {
     
     private var isSelected: Bool { selection == value }
 
+    @Environment(\.isEnabled) private var isEnabled
+
     private var ink: Color {
-        isSelected ? KozmosInk.default : KozmosColors.primitivesColorsForeground400
+        // A tab rests in the disabled grey's own shade, so disabled it takes
+        // the next paler one (decision 301).
+        if !isEnabled { return KozmosDisabledLook.quietInk }
+        return isSelected ? KozmosInk.default : KozmosColors.primitivesColorsForeground400
     }
 
     public var body: some View {
@@ -244,9 +248,7 @@ public struct KozmosTabsTrigger: View {
                 .padding(.vertical, KozmosTabsMetrics.inset)
                 .contentShape(Rectangle())
         }
-        // The plain style draws a disabled tab at half, as React's
-        // `disabled:opacity-50`; a second opacity here would dim it twice.
-        .buttonStyle(.plain)
+        .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: RoundedRectangle(cornerRadius: KozmosTabsMetrics.segmentRadius)))
         // A list too wide for its space scrolls to the selected tab by its
         // value (GAP-254).
         .id(value)

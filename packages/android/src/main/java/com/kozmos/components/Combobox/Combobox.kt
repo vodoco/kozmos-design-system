@@ -1,5 +1,6 @@
 package com.kozmos.components.combobox
 
+import com.kozmos.components.fieldwrapper.kozmosFieldButton
 import com.kozmos.components.fieldwrapper.kozmosFieldLabelColor
 import com.kozmos.components.fieldwrapper.kozmosFieldMessageColor
 import com.kozmos.components.fieldwrapper.KozmosFieldState
@@ -32,8 +33,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import com.kozmos.components.input.fieldEdge
-import com.kozmos.components.input.fieldWords
+import com.kozmos.components.listbox.KozmosOptionList
 import com.kozmos.components.listbox.KozmosPickerAction
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,14 +47,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.stateDescription
 import com.kozmos.components.fieldwrapper.KozmosMixedReset
 import com.kozmos.components.fieldwrapper.KozmosMixedValue
 import com.kozmos.components.fieldwrapper.kozmosUnsaidWhen
 import com.kozmos.components.input.KozmosInputStatus
-import com.kozmos.components.listbox.KozmosListbox
 import com.kozmos.components.listbox.KozmosListboxOption
-import com.kozmos.components.surface.KozmosInk
+import com.kozmos.components.fieldwrapper.kozmosFieldLook
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.components.icon.KozmosPointrIcons
@@ -287,7 +285,7 @@ fun KozmosCombobox(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(48.dp)
+                .height(44.dp)
                 .background(colors.background, fieldShape)
                 .border(1.dp, colors.border, fieldShape),
             verticalAlignment = Alignment.CenterVertically
@@ -364,7 +362,7 @@ fun KozmosCombobox(
                         onInputValueChange("")
                         setExpanded(false)
                     },
-                    modifier = Modifier.size(48.dp),
+                    modifier = Modifier.kozmosFieldButton(),
                     colors = IconButtonDefaults.iconButtonColors(contentColor = KozmosThemeTokens.primitivesColorsForeground400)
                 ) {
                     // Pointr's x-close at 16, as the web's (decision 253).
@@ -375,10 +373,10 @@ fun KozmosCombobox(
             IconButton(
                 onClick = { if (enabled && !readOnly) setExpanded(!isExpanded) },
                 enabled = enabled && !readOnly,
-                modifier = Modifier.size(48.dp),
+                modifier = Modifier.kozmosFieldButton(),
                 colors = IconButtonDefaults.iconButtonColors(
-                    contentColor = KozmosThemeTokens.primitivesColorsForeground400,
-                    disabledContentColor = KozmosThemeTokens.primitivesColorsForeground500
+                    contentColor = colors.mark,
+                    disabledContentColor = colors.mark
                 )
             ) {
                 Icon(
@@ -404,7 +402,7 @@ fun KozmosCombobox(
                         .padding(KozmosDimensions.primitivesLayoutSpacing150)
                 )
             } else {
-                KozmosListbox(
+                KozmosOptionList(
                     options = filteredOptions,
                     // Mixed, no option is the choice: none is checked.
                     selectedValues = if (mixed || value.isEmpty()) emptyList() else listOf(value),
@@ -460,6 +458,7 @@ internal data class SelectionFieldColors(
     val border: androidx.compose.ui.graphics.Color,
     val text: androidx.compose.ui.graphics.Color,
     val placeholder: androidx.compose.ui.graphics.Color,
+    val mark: androidx.compose.ui.graphics.Color,
     val label: androidx.compose.ui.graphics.Color,
     val helper: androidx.compose.ui.graphics.Color
 )
@@ -470,18 +469,15 @@ internal fun selectionFieldColors(
     enabled: Boolean,
     readOnly: Boolean
 ): SelectionFieldColors {
-    val statusColor = status.fieldWords
-    // The typed value: plain, as at rest, in every status (decision 255); the
-    // label and the message carry the status.
-    val textColor = when {
-        !enabled -> KozmosThemeTokens.primitivesColorsForeground500
-        else -> KozmosInk.Default
-    }
+    val look = kozmosFieldLook(enabled, readOnly, status)
     return SelectionFieldColors(
-        background = if (!enabled || readOnly) KozmosThemeTokens.primitivesColorsBackground100 else KozmosThemeTokens.primitivesColorsBackground0,
-        border = status.fieldEdge ?: KozmosThemeTokens.semanticsBorderInput,
-        text = textColor,
-        placeholder = if (!enabled) KozmosThemeTokens.primitivesColorsForeground500 else KozmosThemeTokens.primitivesColorsForeground400,
+        background = look.fill,
+        border = look.edge,
+        // The typed value is plain, as at rest, in every status (decision
+        // 255); the label and the message carry the status.
+        text = look.words,
+        placeholder = look.hint,
+        mark = look.mark,
         // The label and the message keep the status, or the words' colour
         // and foreground/400 at rest, disabled or not, as React's
         // FieldWrapper draws them: only the field dims.

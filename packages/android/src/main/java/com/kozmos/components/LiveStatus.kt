@@ -53,8 +53,10 @@ internal val KozmosLiveStatusTone.color: Color
 internal fun KozmosLiveStatusText(
     status: KozmosLiveStatusPresentation,
     style: TextStyle,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** In place of its emotion's: a result that cannot be chosen is grey. */
+    color: Color? = null
 ) {
     val text = status.text ?: return
-    Text(text = text, style = style, color = status.tone.color, modifier = modifier)
+    Text(text = text, style = style, color = color ?: status.tone.color, modifier = modifier)
 }

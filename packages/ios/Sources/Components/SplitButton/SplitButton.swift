@@ -68,12 +68,12 @@ public struct KozmosSplitButton: View {
 
     /// A half's fill: the theme fill, or the disabled pair's.
     private func fill(isPressed: Bool, isFocused: Bool) -> Color {
-        isEnabled ? KozmosFillStates.background(.themed, isPressed: isPressed, isFocused: isFocused) : KozmosColors.semanticsDisabledFill
+        isEnabled ? KozmosFillStates.background(.themed, isPressed: isPressed, isFocused: isFocused) : KozmosDisabledLook.fill
     }
 
     /// What sits on a half's fill.
     private func ink(isPressed: Bool, isFocused: Bool) -> Color {
-        isEnabled ? KozmosFillStates.foreground(.themed, isPressed: isPressed, isFocused: isFocused) : KozmosColors.semanticsDisabledForeground
+        isEnabled ? KozmosFillStates.foreground(.themed, isPressed: isPressed, isFocused: isFocused) : KozmosDisabledLook.ink
     }
 
     /// The action half's shape: rounded at the leading end only, as React's

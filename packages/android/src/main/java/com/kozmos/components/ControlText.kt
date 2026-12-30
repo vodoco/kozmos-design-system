@@ -12,6 +12,7 @@ import androidx.compose.ui.text.font.FontWeight
 import com.kozmos.components.fieldwrapper.KozmosFieldLabel
 import com.kozmos.components.fieldwrapper.KozmosFieldState
 import com.kozmos.components.fieldwrapper.KozmosUnseenWords
+import com.kozmos.components.surface.KozmosDisabled
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 
@@ -34,7 +35,8 @@ internal fun KozmosControlText(
     labelColor: Color,
     description: String?,
     required: Boolean = false,
-    requiredLabel: String = KozmosFieldState.REQUIRED_LABEL
+    requiredLabel: String = KozmosFieldState.REQUIRED_LABEL,
+    enabled: Boolean = true
 ) {
     val labelStyle = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium)
     if (label == null && required) KozmosUnseenWords(requiredLabel)
@@ -55,7 +57,7 @@ internal fun KozmosControlText(
         Text(
             text = description,
             style = MaterialTheme.typography.bodyMedium,
-            color = KozmosThemeTokens.primitivesColorsForeground400
+            color = if (enabled) KozmosThemeTokens.primitivesColorsForeground400 else KozmosDisabled.Ink
         )
     }
 }

@@ -1,5 +1,6 @@
 package com.kozmos.components.multiselect
 
+import com.kozmos.components.chip.KozmosFieldChip
 import com.kozmos.components.fieldwrapper.KozmosFieldState
 import com.kozmos.components.fieldwrapper.kozmosFieldState
 import com.kozmos.components.fieldwrapper.KozmosFieldLabel
@@ -8,7 +9,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -33,24 +33,15 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.constrainHeight
-import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.offset
-import com.kozmos.components.chip.KozmosChipSize
-import com.kozmos.components.chip.KozmosChip
-import com.kozmos.components.chip.KozmosChipGroup
 import com.kozmos.components.combobox.selectionFieldColors
 import com.kozmos.components.fieldwrapper.KozmosMixedReset
 import com.kozmos.components.fieldwrapper.KozmosMixedValue
 import com.kozmos.components.fieldwrapper.kozmosUnsaidWhen
 import com.kozmos.components.input.KozmosInputStatus
-import com.kozmos.components.listbox.KozmosListbox
 import com.kozmos.components.listbox.KozmosListboxOption
+import com.kozmos.components.listbox.KozmosOptionList
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.components.icon.KozmosPointrIcons
@@ -137,38 +128,22 @@ fun KozmosMultiSelect(
             KozmosFieldLabel(text = label, required = required, color = colors.label)
         }
 
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 44.dp)
-                .background(colors.background, fieldShape)
-                .border(1.dp, colors.border, fieldShape)
-                .padding(
-                    horizontal = KozmosDimensions.primitivesLayoutSpacing100,
-                    vertical = KozmosDimensions.primitivesLayoutSpacing75
-                ),
-            verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing75)
-        ) {
-            if (selectedOptions.isNotEmpty()) {
-                KozmosChipGroup(
-                    horizontalSpacing = KozmosDimensions.primitivesLayoutSpacing75,
-                    verticalSpacing = KozmosDimensions.primitivesLayoutSpacing75
-                ) {
-                    selectedOptions.forEach { option ->
-                        KozmosChip(
-                            text = option.label,
-                            size = KozmosChipSize.Sm,
-                            selected = true,
-                            enabled = enabled && !readOnly,
-                            onRemove = {
-                                onValueChange(shownValues.filterNot { it == option.value })
-                            }
-                        )
-                    }
+        KozmosChipField(
+            colors = colors,
+            takesTyping = enabled && !readOnly,
+            chips = {
+                selectedOptions.forEach { option ->
+                    KozmosFieldChip(
+                        text = option.label,
+                        enabled = enabled,
+                        readOnly = readOnly,
+                        onRemove = {
+                            onValueChange(shownValues.filterNot { it == option.value })
+                        }
+                    )
                 }
-            }
-
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            },
+            typing = {
                 BasicTextField(
                     value = searchValue,
                     onValueChange = {
@@ -196,13 +171,13 @@ fun KozmosMultiSelect(
                                 requiredLabel = requiredLabel
                             )
                         }
-                        // Its own height, centred in the row: it filled the
-                        // height the row was given, which in a parent that
-                        // bounds it was all of it, so the field stretched to
-                        // the parent's foot and pushed its message off.
-                        .weight(1f),
+                        .heightIn(min = TypingHeight),
                     decorationBox = { innerTextField ->
-                        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
+                        Box(
+                            // The hint 12 in, as every field's.
+                            modifier = Modifier.fillMaxWidth().padding(start = KozmosDimensions.primitivesLayoutSpacing50),
+                            contentAlignment = Alignment.CenterStart
+                        ) {
                             if (searchValue.isEmpty() && shownValues.isEmpty()) {
                                 Text(
                                     text = if (mixed) mixedLabel else placeholder,
@@ -215,15 +190,10 @@ fun KozmosMultiSelect(
                         }
                     }
                 )
-
-                // The clear and the chevron are 44dp targets, as React's
-                // Combobox's are (`h-field w-field`, 44 in touch): they were
-                // 36. Each reaches 4dp above and below the 36dp row, into the
-                // 6dp over it and the field's padding under it, so the field
-                // keeps its height; the chevron also takes the field's 8dp end
-                // padding, so it runs to the field's end. The field is 48dp
-                // tall, where React and Figma draw 44: a parity gap of its
-                // own, as #392 records it on iOS, left as it is here.
+            },
+            // The clear and the chevron are 44 targets, as React's Combobox's
+            // are (`h-field w-field`, 44 in touch).
+            actions = {
                 if (clearable && shownValues.isNotEmpty() && enabled && !readOnly) {
                     IconButton(
                         onClick = {
@@ -231,9 +201,7 @@ fun KozmosMultiSelect(
                             onSearchValueChange("")
                             setExpanded(false)
                         },
-                        modifier = Modifier
-                            .reachingPastTheRow(vertical = TargetReach)
-                            .size(TargetSize),
+                        modifier = Modifier.size(ChipFieldHeight),
                         colors = IconButtonDefaults.iconButtonColors(contentColor = KozmosThemeTokens.primitivesColorsForeground400)
                     ) {
                         // Pointr's x-close at 16, as the web's (decision 253).
@@ -244,12 +212,10 @@ fun KozmosMultiSelect(
                 IconButton(
                     onClick = { if (enabled && !readOnly) setExpanded(!isExpanded) },
                     enabled = enabled && !readOnly,
-                    modifier = Modifier
-                        .reachingPastTheRow(vertical = TargetReach, end = KozmosDimensions.primitivesLayoutSpacing100)
-                        .size(TargetSize),
+                    modifier = Modifier.size(ChipFieldHeight),
                     colors = IconButtonDefaults.iconButtonColors(
-                        contentColor = KozmosThemeTokens.primitivesColorsForeground400,
-                        disabledContentColor = KozmosThemeTokens.primitivesColorsForeground500
+                        contentColor = colors.mark,
+                        disabledContentColor = colors.mark
                     )
                 ) {
                     Icon(
@@ -261,7 +227,7 @@ fun KozmosMultiSelect(
                     )
                 }
             }
-        }
+        )
 
         if (isExpanded) {
             if (filteredOptions.isEmpty()) {
@@ -276,7 +242,7 @@ fun KozmosMultiSelect(
                         .padding(KozmosDimensions.primitivesLayoutSpacing150)
                 )
             } else {
-                KozmosListbox(
+                KozmosOptionList(
                     options = filteredOptions,
                     selectedValues = shownValues,
                     onSelectionChange = { nextValues, _ ->
@@ -305,31 +271,5 @@ fun KozmosMultiSelect(
         if (!supportingText.isNullOrBlank()) {
             Text(text = supportingText, style = MaterialTheme.typography.bodyMedium, color = colors.helper)
         }
-    }
-}
-
-/** The clear's and the chevron's side: React's touch field height, `h-field`. */
-private val TargetSize = 44.dp
-
-/** How far each target reaches above and below the field's 36dp row. */
-private val TargetReach = (TargetSize - 36.dp) / 2
-
-/**
- * Lays its node out [vertical] shorter above and below, and [end] narrower
- * at the inline end, than what follows in the chain, the target, which is
- * placed over the room it gives up. The row and the field are laid out as
- * they were around 36dp buttons, and the target takes a press across all of
- * its size. Placed relative, so right to left the target reaches past the
- * left.
- */
-private fun Modifier.reachingPastTheRow(vertical: Dp, end: Dp = 0.dp): Modifier = layout { measurable, constraints ->
-    val above = vertical.roundToPx()
-    val past = end.roundToPx()
-    val placeable = measurable.measure(constraints.offset(horizontal = past, vertical = 2 * above))
-    layout(
-        constraints.constrainWidth(placeable.width - past),
-        constraints.constrainHeight(placeable.height - 2 * above)
-    ) {
-        placeable.placeRelative(0, -above)
     }
 }

@@ -72,14 +72,14 @@ public struct KozmosFloatingActionButton: View {
                 KozmosGivenMark(iconName, size: Self.glyphSide, growsWith: .title2, upTo: 32, symbolFont: KozmosTypography.title2)
                     .foregroundColor(isEnabled
                         ? KozmosFillStates.foreground(fillEmotion, isPressed: isPressed, isFocused: isFocused)
-                        : KozmosColors.semanticsDisabledForeground)
+                        : KozmosDisabledLook.ink)
                     .frame(width: side, height: side)
                     // Decision 59: a prominent fill is the theme fill, and its mark the
                     // theme foreground; pressed and focused, the themed button's tokens.
                     // The secondary is the neutral emotion's, as React's is.
                     .background(isEnabled
                         ? KozmosFillStates.background(fillEmotion, isPressed: isPressed, isFocused: isFocused)
-                        : KozmosColors.semanticsDisabledFill)
+                        : KozmosDisabledLook.fill)
                     .clipShape(Circle())
                     .kozmosElevation(KozmosShadows.semanticsElevationOverlay)
             }

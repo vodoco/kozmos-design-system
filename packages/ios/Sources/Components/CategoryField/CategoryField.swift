@@ -85,12 +85,12 @@ public struct KozmosCategoryField<Icon: View>: View {
             Button(action: onClear) {
                 // Pointr's x-close at 16, as the web's (decision 253).
                 KozmosCloseMark(size: 16)
-                    .foregroundColor(KozmosInk.default)
+                    .kozmosInk(KozmosInk.default)
                     .frame(width: Self.clearSize, height: Self.clearSize)
                     .frame(width: Self.clearHitArea, height: Self.clearHitArea)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: Rectangle()))
             .accessibilityLabel(clearLabel)
         }
         .padding(.leading, KozmosDimensions.primitivesLayoutSpacing150)

@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kozmos.components.surface.KozmosDisabled
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
@@ -125,7 +126,8 @@ fun KozmosNavigationItem(
         else -> Color.Transparent
     }
     val contentColor = when {
-        isDisabled -> KozmosThemeTokens.primitivesColorsForeground500
+        // At rest a rail's item is already the disabled ink's grey.
+        isDisabled -> if (isRail) KozmosDisabled.QuietInk else KozmosDisabled.Ink
         isRail && isSelected -> KozmosThemeTokens.primitivesColorsTheme600
         isRail -> KozmosThemeTokens.primitivesColorsForeground400
         // Theme-coloured text on a surface is theme/600 (decision 59).
