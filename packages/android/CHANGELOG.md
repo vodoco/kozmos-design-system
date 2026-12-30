@@ -8,7 +8,7 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 
 - **What product teams asked for, as React has it.** Every option is new, comes after those that were there and before a part's
   content, and is off until you pass it: a call that compiled before draws and says what it did, but for a
-  checkable tree's menus.
+  checkable tree's menus and a tree's words below a name.
   - **`KozmosIconColor.Warning`** (GAP-531): Alert's warning ink, which reads on a page and on a dialog's warning tint. It comes
     last, so an exhaustive `when` over the colours needs a branch for it.
   - **`KozmosDialog` and `KozmosDialogContent`** (GAP-531): `tone`, `KozmosDialogTone.Warning`, `Critical`, `Success` or `Info`,
@@ -19,6 +19,11 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     touch; and `thumbsUpFirst`, which draws and reads thumbs up before thumbs down. The values keep their meaning.
   - **For every app: opening a row's menu in a checkable tree leaves the checks as they are.** It checked that row and cleared
     the others.
+  - **`KozmosTreeNode`** (GAP-533): `checkDisabled`, a row of a checkable tree whose check cannot be changed, but which opens:
+    its box alone is drawn disabled, a press, Space and Enter open it, and no parent counts it. TalkBack hears "Not checked,
+    Disabled, Collapsed".
+  - **For every app: a tree's `meta` below a name (`KozmosTreeMetaPlacement.Below`) stands 4 under it (0),** so a row that has one is
+    4 taller (GAP-505). Screenshot tests of such a tree change.
 - **Routes and the assistant look as React's do.** Sizes are at the default font size; what was is in brackets.
   - **`KozmosRouteLocationField`'s buttons are drawn on the label's line, over the field, which does not move when they
     appear (decision 321).** Clear, once something is typed, was a button as wide as the field under it, and Cancel was under

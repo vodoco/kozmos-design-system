@@ -7166,10 +7166,10 @@
     {
       "part": "TreeChildItemRow",
       "prop": "checkDisabled",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-533",
-      "why": "React's `checkDisabled` turns off a checkable row's check alone, on a row that still opens and takes focus (GAP-533). Neither native's row has it: `disabled` closes the whole row."
+      "why": "React's `checkDisabled` turns off a checkable row's check alone, on a row that still opens and takes focus (GAP-533). SwiftUI's row does not have it: `isDisabled` closes the whole row."
     },
     {
       "part": "TreeChildItemRow",
@@ -7270,10 +7270,10 @@
     {
       "part": "TreeItemRow",
       "prop": "checkDisabled",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-533",
-      "why": "React's `checkDisabled` turns off a checkable row's check alone, on a row that still opens and takes focus (GAP-533). Neither native's row has it: `disabled` closes the whole row."
+      "why": "React's `checkDisabled` turns off a checkable row's check alone, on a row that still opens and takes focus (GAP-533). SwiftUI's row does not have it: `isDisabled` closes the whole row."
     },
     {
       "part": "TreeItemRow",
@@ -7398,10 +7398,10 @@
     {
       "part": "TreeParentItemRow",
       "prop": "checkDisabled",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-533",
-      "why": "React's `checkDisabled` turns off a checkable row's check alone, on a row that still opens and takes focus (GAP-533). Neither native's row has it: `disabled` closes the whole row."
+      "why": "React's `checkDisabled` turns off a checkable row's check alone, on a row that still opens and takes focus (GAP-533). SwiftUI's row does not have it: `isDisabled` closes the whole row."
     },
     {
       "part": "TreeParentItemRow",

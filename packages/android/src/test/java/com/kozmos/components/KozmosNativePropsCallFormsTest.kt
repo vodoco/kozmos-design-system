@@ -126,12 +126,14 @@ class KozmosNativePropsCallFormsTest {
         KozmosRating(3.5f, Modifier, 5, { value, _ -> "$value" })
         KozmosRating(3.5f, Modifier, 5) { value, _ -> "$value" }
         KozmosRating(3.5f) { value, _ -> "$value" }
+        KozmosTreeNode("a", "A", emptyList(), "Meta", 3, false, true, null)
         // The new ones.
         KozmosDialog({}, "Title", tone = KozmosDialogTone.Warning, toneLabel = "Attention")
         KozmosDialog({}, KozmosDialogContent("Title", tone = KozmosDialogTone.Info))
         KozmosRating(2, {}, variant = KozmosRatingVariant.Thumbs, size = KozmosRatingSize.Sm, thumbsUpFirst = true)
         KozmosRating(2, {}, Modifier, KozmosRatingVariant.Thumbs, 5, false, "Rating", { item, _, _ -> "$item" }, KozmosRatingSize.Sm, true) { value, _, _ -> "$value" }
         KozmosRating(3.5f, Modifier, 5, KozmosRatingSize.Sm) { value, _ -> "$value" }
+        KozmosTreeNode("a", "A", checkDisabled = true)
     }
 
     /**

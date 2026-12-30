@@ -9,9 +9,14 @@ import com.kozmos.tokens.KozmosDimensions
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -85,6 +90,7 @@ import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.collectionInfo
 import androidx.compose.ui.semantics.collectionItemInfo
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onLongClick
@@ -135,6 +141,13 @@ import com.kozmos.components.kozmosNamedRegion
  *   grey; left out, a folder for an item with [children] and a file for one
  *   without, as React's, and null for none. Decoration to TalkBack, which
  *   reads the name. A section draws none.
+ * @param checkDisabled In a checkable tree, a row whose check cannot be
+ *   changed, but which opens and takes focus as any row does (GAP-533): a
+ *   client that already has a role, whose sites can still be checked. Its box
+ *   is drawn disabled, and TalkBack hears its check and that it is off. A
+ *   press, Space and Enter open and close it instead, and neither a parent's
+ *   mixed state nor the checking of its rows counts it. Say why in [meta].
+ *   [disabled] closes the whole row.
  */
 data class KozmosTreeNode(
     val id: String,
@@ -144,8 +157,12 @@ data class KozmosTreeNode(
     val count: Int? = null,
     val section: Boolean = false,
     val disabled: Boolean = false,
-    val icon: ImageVector? = if (children.isEmpty()) KozmosPointrIcons.File01 else KozmosPointrIcons.Folder
+    val icon: ImageVector? = if (children.isEmpty()) KozmosPointrIcons.File01 else KozmosPointrIcons.Folder,
+    val checkDisabled: Boolean = false
 )
+
+/** Whether a checkable tree's reader can check this row. */
+private val KozmosTreeNode.canCheck: Boolean get() = !section && !disabled && !checkDisabled
 
 /**
  * How close a tree's section headings are. Its rows are 44 at either density,
@@ -434,11 +451,12 @@ private fun checkedWords(state: ToggleableState): String = when (state) {
 /**
  * The rows the independent rule draws mixed (decision 211, GAP-279): those
  * whose enabled rows below, open or not and past any section, are some but
- * not all checked. One walk over the tree.
+ * not all checked. A row whose check is off is not counted (GAP-533). One
+ * walk over the tree.
  */
 internal fun mixedTreeIds(data: List<KozmosTreeNode>, checked: Set<String>): Set<String> {
     val mixed = HashSet<String>()
-    // Returns the enabled rows at and under each node, and how many are checked.
+    // Returns the rows that can be checked at and under each node, and how many are.
     fun walk(node: KozmosTreeNode): Pair<Int, Int> {
         var total = 0
         var on = 0
@@ -448,7 +466,7 @@ internal fun mixedTreeIds(data: List<KozmosTreeNode>, checked: Set<String>): Set
             on += c
         }
         if (!node.section && on in 1 until total) mixed += node.id
-        val self = if (!node.section && !node.disabled) 1 else 0
+        val self = if (node.canCheck) 1 else 0
         return (total + self) to (on + if (self == 1 && node.id in checked) 1 else 0)
     }
     data.forEach { walk(it) }
@@ -509,7 +527,8 @@ internal fun treeRange(order: List<String>, from: String, to: String): Set<Strin
  * [checked] with [id] checked or cleared (GAP-277). Checked under
  * [KozmosTreeCheckRule.Exclusive], the rows above it and below it are
  * cleared, open or not, past any section: a client and its sites are never
- * checked together.
+ * checked together. A check the reader cannot change stays as the app has it
+ * (GAP-533).
  */
 internal fun toggleTreeCheck(
     id: String,
@@ -538,9 +557,8 @@ internal fun toggleTreeCheck(
         return null
     }
     val found = path(data) ?: return next
-    found.dropLast(1).filter { !it.section }.forEach { next -= it.id }
-    fun clear(nodes: List<KozmosTreeNode>) = nodes.forEach { next -= it.id; clearBelow(it, next) }
-    clear(found.last().children)
+    found.dropLast(1).filter { !it.section && !it.checkDisabled }.forEach { next -= it.id }
+    clearBelow(found.last(), next)
     return next
 }
 
@@ -573,12 +591,12 @@ private fun findTreeNode(nodes: List<KozmosTreeNode>, id: String): KozmosTreeNod
     return null
 }
 
-/** The enabled rows under [node], open or not, walking through sections. */
+/** The rows under [node] that can be checked, open or not, walking through sections. */
 private fun enabledTreeDescendantIds(node: KozmosTreeNode): Set<String> {
     val ids = LinkedHashSet<String>()
     fun walk(children: List<KozmosTreeNode>) {
         for (child in children) {
-            if (!child.section && !child.disabled) ids += child.id
+            if (child.canCheck) ids += child.id
             walk(child.children)
         }
     }
@@ -587,7 +605,7 @@ private fun enabledTreeDescendantIds(node: KozmosTreeNode): Set<String> {
 }
 
 private fun clearBelow(node: KozmosTreeNode, from: MutableSet<String>) {
-    node.children.forEach { from -= it.id; clearBelow(it, from) }
+    node.children.forEach { if (!it.checkDisabled) from -= it.id; clearBelow(it, from) }
 }
 
 /** What a tree's rows share: which are open, the selection's anchor, focus, the menu's row. */
@@ -662,9 +680,14 @@ internal class KozmosTreeController(private val open: MutableState<Set<String>>)
         change(ids)
     }
 
-    /** Checks or clears [row] by the tree's rule (GAP-277). */
+    /** Checks or clears [row] by the tree's rule (GAP-277), or opens one whose check is off. */
     fun toggleCheck(row: KozmosTreeNode) {
         if (!checkable || row.disabled || row.section) return
+        // What would check a row opens one whose check is off (GAP-533).
+        if (row.checkDisabled) {
+            if (row.children.isNotEmpty()) toggleExpanded(row.id)
+            return
+        }
         anchorId = row.id
         select(toggleTreeCheck(row.id, data, selectedIds, checkRule))
     }
@@ -1065,6 +1088,11 @@ private fun TreeRow(
     rowFill: KozmosTreeRowFill = KozmosTreeRowFill.Inset
 ) {
     val hasChildren = node.children.isNotEmpty()
+    // Its check is off, and the row is not (GAP-533): a press opens it.
+    val checkOff = checked != null && node.checkDisabled && !node.disabled
+    // A disabled node's actions are none to TalkBack, its opening and its menu
+    // among them: a row that has one says in its state that its check is off.
+    val saysOff = checkOff && (hasChildren || tree?.menuState != null)
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val rotation by animateFloatAsState(
         targetValue = if (expanded) (if (rtl) -90f else 90f) else 0f,
@@ -1077,6 +1105,7 @@ private fun TreeRow(
     }
     val press = remember { TreePress() }
     val focus = remember { FocusRequester() }
+    val focusSource = remember { MutableInteractionSource() }
     val currentNode by rememberUpdatedState(node)
 
     if (tree != null) {
@@ -1132,9 +1161,12 @@ private fun TreeRow(
                     role = Role.Checkbox
                     toggleableState = checked
                 }
+                if (saysOff && checked != null) stateDescription = "${checkedWords(checked)}, Disabled"
+                else if (checkOff) disabled()
                 if (hasChildren && !node.disabled) {
                     val state = if (expanded) "Expanded" else "Collapsed"
                     stateDescription = when {
+                        checked != null && checkOff -> "${checkedWords(checked)}, Disabled, $state"
                         checked != null -> "${checkedWords(checked)}, $state"
                         selectable && selected -> "Selected, $state"
                         else -> state
@@ -1146,17 +1178,25 @@ private fun TreeRow(
             // Disabled, it takes no press, no focus and no selection, and
             // TalkBack reads it as disabled. A long press is the menu area's,
             // which opens the row's menu over its click.
-            .clickable(enabled = !node.disabled) {
-                if (tree != null) {
-                    tree.click(currentNode, press.shift, press.toggle)
-                    press.shift = false
-                    press.toggle = false
-                } else if (checked != null) {
-                    onCheck?.invoke()
-                } else if (hasChildren) {
-                    onToggle()
+            .then(
+                // Nothing to press on a leaf whose check is off, which takes
+                // focus, and is read as one, as any row does.
+                if (checkOff && !hasChildren) Modifier
+                    .semantics(mergeDescendants = true) { }
+                    .indication(focusSource, LocalIndication.current)
+                    .focusable(interactionSource = focusSource)
+                else Modifier.clickable(enabled = !node.disabled) {
+                    if (tree != null) {
+                        tree.click(currentNode, press.shift, press.toggle)
+                        press.shift = false
+                        press.toggle = false
+                    } else if (checked != null && !checkOff) {
+                        onCheck?.invoke()
+                    } else if (hasChildren) {
+                        onToggle()
+                    }
                 }
-            }
+            )
             .heightIn(min = TreeRowMinHeight)
             .padding(vertical = verticalPadding, horizontal = KozmosDimensions.primitivesLayoutSpacing100)
     ) {
@@ -1196,7 +1236,7 @@ private fun TreeRow(
                         KozmosDimensions.primitivesLayoutSpacing100
                     } else 0.dp
                 ),
-                enabled = !node.disabled
+                enabled = !node.disabled && !checkOff
             )
         }
         // What is first in the row starts at its padding.
@@ -1214,7 +1254,9 @@ private fun TreeRow(
         Column(
             modifier = Modifier
                 .weight(1f)
-                .padding(start = if (first && node.icon == null) 0.dp else gap)
+                .padding(start = if (first && node.icon == null) 0.dp else gap),
+            // Words under the name stand clear of it (GAP-505).
+            verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing50)
         ) {
             // The count is beside the name, which gives way to it.
             Row(verticalAlignment = Alignment.CenterVertically) {
