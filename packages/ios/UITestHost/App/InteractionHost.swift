@@ -445,6 +445,11 @@ private struct InteractionFixture: View {
                 popupActions: [.init(id: "map", label: "Map") { events.append("map") }], expanded: .constant(true))
         case "combobox-overlay", "combobox-overlay-keys", "combobox-overlay-sheet", "combobox-overlay-low":
             OverlaidCombobox(mode: scenario) { events.append($0) }
+        case "multiselect-limit":
+            KozmosMultiSelect(selectedValues: $listSelection, options: ["Lift", "Ramp", "Shower", "Desk"].map {
+                .init(value: $0.lowercased(), label: $0)
+            }, label: "Accessible routes", defaultOpen: true, maxSelected: 2)
+            Text(listSelection.isEmpty ? "nothing chosen" : listSelection.joined(separator: ",")).accessibilityIdentifier("chosen")
         case "route-current", "route-current-missing", "route-current-disabled", "route-current-blank", "route-current-large-rtl":
             KozmosRouteLocationField(label: "From", location: routeLocation, query: "unmatched", options: [], status: .error,
                 currentPosition: scenario == "route-current-missing" ? nil : .init(

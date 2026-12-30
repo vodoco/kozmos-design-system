@@ -168,9 +168,9 @@ final class KozmosComboboxPopupLayoutTests: XCTestCase {
     /// VoiceOver goes in from the field's button alone, and out by its escape
     /// gesture. Typing keeps it in the field.
     @MainActor func testVoiceOverGoesInFromTheFieldsButtonAlone() async throws {
-        let was = KozmosExploring.now
-        KozmosExploring.now = { true }
-        defer { KozmosExploring.now = was }
+        let was = KozmosVoiceOver.explores
+        KozmosVoiceOver.explores = { true }
+        defer { KozmosVoiceOver.explores = was }
         let app = App()
         try await inspectAccessibility(Page(app: app, layout: .overlay)) { window in
             app.open = true

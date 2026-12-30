@@ -273,6 +273,25 @@ final class InteractionTests: XCTestCase {
         XCTAssertTrue(app.buttons["Lobby"].waitForExistence(timeout: 3), "the arrow opens it again")
     }
 
+    /// GAP-439: at the limit an option not chosen takes no press, until one
+    /// that is is let go.
+    func testAMultiSelectAtItsLimitTakesNoOther() {
+        launch("multiselect-limit")
+        let chosen = app.staticTexts["chosen"]
+        func choose(_ option: String) { app.buttons.matching(identifier: option).element(boundBy: 0).tap() }
+        choose("Lift")
+        choose("Ramp")
+        XCTAssertTrue(within(3) { chosen.label == "lift,ramp" }, chosen.label)
+        XCTAssertFalse(app.buttons["Desk"].isEnabled)
+        XCTAssertTrue(app.buttons["Lift"].isEnabled)
+        choose("Desk")
+        choose("Lift")
+        XCTAssertTrue(within(3) { chosen.label == "ramp" }, chosen.label)
+        XCTAssertTrue(within(3) { self.app.buttons["Desk"].isEnabled })
+        choose("Desk")
+        XCTAssertTrue(within(3) { chosen.label == "ramp,desk" }, chosen.label)
+    }
+
     /// XCUI's own snapshot attribute; XCUIElement has no public accessor for it.
     private func hasKeyboardFocus(_ element: XCUIElement) -> Bool {
         (element.value(forKey: "hasKeyboardFocus") as? Bool) ?? false

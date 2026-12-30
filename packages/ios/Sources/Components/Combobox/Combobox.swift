@@ -1,7 +1,4 @@
 import SwiftUI
-#if canImport(UIKit) && !os(watchOS)
-import UIKit
-#endif
 
 /// Where Combobox's open list goes, as React's `popupLayout` (GAP-417).
 public enum KozmosComboboxPopupLayout: String, CaseIterable, Sendable {
@@ -379,7 +376,7 @@ public struct KozmosCombobox: View {
 
     private func toggleOpen() {
         guard !disabled, !readOnly else { return }
-        listEntered = !isOpen && overlays && KozmosExploring.now()
+        listEntered = !isOpen && overlays && KozmosVoiceOver.explores()
         setOpen(!isOpen)
     }
 
@@ -398,7 +395,7 @@ public struct KozmosCombobox: View {
             let at = rows.firstIndex { $0.value == activeValue }
             let next = at.map { ($0 + (key == .down ? 1 : rows.count - 1)) % rows.count } ?? (key == .down ? 0 : rows.count - 1)
             activeValue = rows[next].value
-            KozmosExploring.say(KozmosListbox.accessibilityLabel(for: rows[next]))
+            KozmosVoiceOver.say(KozmosListbox.accessibilityLabel(for: rows[next]), false)
         case .escape:
             guard isOpen else { return false }
             setOpen(false)
@@ -514,15 +511,4 @@ private struct KozmosComboboxKeys: ViewModifier {
             content
         }
     }
-}
-
-/// Whether the page is heard and gone through, by VoiceOver or a switch.
-enum KozmosExploring {
-    #if canImport(UIKit) && !os(watchOS)
-    static var now: () -> Bool = { UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning }
-    static func say(_ words: String) { UIAccessibility.post(notification: .announcement, argument: words) }
-    #else
-    static var now: () -> Bool = { false }
-    static func say(_ words: String) {}
-    #endif
 }

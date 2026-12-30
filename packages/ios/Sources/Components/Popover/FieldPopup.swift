@@ -30,6 +30,22 @@ struct KozmosFieldPopupPlace: Equatable {
     }
 }
 
+/// VoiceOver, as the fields' lists speak to it; a test hears it here.
+enum KozmosVoiceOver {
+    #if canImport(UIKit) && !os(watchOS)
+    /// Whether the page is heard and gone through, or stepped through by a switch.
+    static var explores: () -> Bool = { UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning }
+    /// Says words, at once or after what is being said.
+    static var say: (_ words: String, _ queued: Bool) -> Void = { words, queued in
+        UIAccessibility.post(notification: .announcement,
+                             argument: NSAttributedString(string: words, attributes: [.accessibilitySpeechQueueAnnouncement: queued]))
+    }
+    #else
+    static var explores: () -> Bool = { false }
+    static var say: (_ words: String, _ queued: Bool) -> Void = { _, _ in }
+    #endif
+}
+
 #if canImport(UIKit) && !os(watchOS)
 /// Draws `list` over the page while it is presented, from this view, its
 /// field, and leaves the field its focus and its keyboard. A system popover
