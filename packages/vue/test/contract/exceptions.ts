@@ -383,4 +383,8 @@ export const EXCEPTIONS: Record<string, string> = {
   // inputRef does.
   "KozmosMapInfoPanel.closeButtonRef:type":
     "React's closeButtonRef is a React ref; Vue's takes a function, a Vue ref or React's `{ current }` object (KozmosMapInfoCloseButtonRef), and map-info-panel.parity.spec.ts presses the button each was handed",
+  // AIInputBar hands its field to a React ref, as FileUpload hands its input
+  // (KozmosFileUpload.inputRef:type).
+  "KozmosAIInputBar.inputRef:type":
+    "React's inputRef is a React ref; Vue's takes a function, a Vue ref or React's `{ current }` object (KozmosAIInputBarInputRef), and aiinput-bar.parity.spec.ts focuses the field each was handed",
 };

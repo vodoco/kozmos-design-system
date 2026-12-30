@@ -3117,6 +3117,67 @@ export const PORTS: Port[] = [
       dismiss: "parity/client-app-banner.parity.spec.ts",
     },
   },
+  {
+    vue: "KozmosAIMessage",
+    react: "AIMessage",
+    stories: "components/AIMessage/AIMessage.stories.tsx",
+  },
+  {
+    vue: "KozmosAIMessageList",
+    react: "AIMessageList",
+    stories: "components/AIMessageList/AIMessageList.stories.tsx",
+    elsewhere: {
+      Default: "parity/aimessage-list.parity.spec.ts",
+      JumpToLatest: "parity/aimessage-list.parity.spec.ts",
+      JumpToLatestNewActivity: "parity/aimessage-list.parity.spec.ts",
+      JumpToLatestRightToLeft: "parity/aimessage-list.parity.spec.ts",
+    },
+    drawnIn: "parity/aimessage-list.parity.spec.ts",
+    sample: { children: "A turn" },
+  },
+  {
+    vue: "KozmosAIInputBar",
+    react: "AIInputBar",
+    stories: "components/AIInputBar/AIInputBar.stories.tsx",
+    elsewhere: {
+      Default: "parity/aiinput-bar.parity.spec.ts",
+      Disabled: "parity/aiinput-bar.parity.spec.ts",
+      VoiceIdle: "parity/aiinput-bar.parity.spec.ts",
+      VoiceConnecting: "parity/aiinput-bar.parity.spec.ts",
+      VoiceListening: "parity/aiinput-bar.parity.spec.ts",
+      VoiceSpeaking: "parity/aiinput-bar.parity.spec.ts",
+      VoiceUnavailable: "parity/aiinput-bar.parity.spec.ts",
+      VoiceError: "parity/aiinput-bar.parity.spec.ts",
+      VoiceConversation: "parity/aiinput-bar.parity.spec.ts",
+    },
+    drawnIn: "parity/aiinput-bar.parity.spec.ts",
+    sample: { value: "" },
+    events: {
+      "update:modelValue": "parity/aiinput-bar.parity.spec.ts",
+      submit: "parity/aiinput-bar.parity.spec.ts",
+      voiceStart: "parity/aiinput-bar.parity.spec.ts",
+      voiceEnd: "parity/aiinput-bar.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosAICompanionPanel",
+    react: "AICompanionPanel",
+    stories: "components/AICompanionPanel/AICompanionPanel.stories.tsx",
+    elsewhere: {
+      Conversation: "parity/aicompanion-panel.parity.spec.ts",
+      Streaming: "parity/aicompanion-panel.parity.spec.ts",
+      OpenAndClose: "parity/aicompanion-panel.parity.spec.ts",
+      VoiceConversation: "parity/aicompanion-panel.parity.spec.ts",
+      TimedOut: "parity/aicompanion-panel.parity.spec.ts",
+    },
+    drawnIn: "parity/aicompanion-panel.parity.spec.ts",
+    sample: { open: true, children: "The thread" },
+    events: {
+      close: "parity/aicompanion-panel.parity.spec.ts",
+      openAutoFocus: "parity/aicompanion-panel.parity.spec.ts",
+      closeAutoFocus: "parity/aicompanion-panel.parity.spec.ts",
+    },
+  },
 ];
 
 /**
@@ -3159,10 +3220,6 @@ export const NOT_IN_VUE: Record<string, { wave: Wave; why: string }> = {
 
   ...Object.fromEntries(
     [
-      "AICompanionPanel",
-      "AIInputBar",
-      "AIMessage",
-      "AIMessageList",
       "ArrivalPanel",
       "DirectionIcon",
       "Itinerary",

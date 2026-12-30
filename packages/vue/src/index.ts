@@ -530,6 +530,11 @@ export { KozmosPOIDetailPanel } from "./components/POIDetailPanel/POIDetailPanel
 export { KozmosMapInfoPanel } from "./components/MapInfoPanel/MapInfoPanel";
 export { KozmosMapInfo } from "./components/MapInfoPanel/MapInfo";
 export { KozmosClientAppBanner } from "./components/ClientAppBanner/ClientAppBanner";
+export { KozmosAIMessage } from "./components/AIMessage/AIMessage";
+export { KozmosAIMessageList } from "./components/AIMessageList/AIMessageList";
+export { KozmosAIInputBar } from "./components/AIInputBar/AIInputBar";
+export type { KozmosAIInputBarInputRef } from "./components/AIInputBar/types";
+export { KozmosAICompanionPanel } from "./components/AICompanionPanel/AICompanionPanel";
 export {
   anchoredCollapsedHeight,
   decidePanelDrag,
