@@ -86,6 +86,7 @@ const WHERE: Record<string, Where> = {
   "Progress done": { box: "[role=progressbar] > *" },
   Skeleton: { box: ".kozmos-skeleton" },
   FloatingActionButton: { box: "button", mark: "button svg" },
+  IconButton: { box: "button", mark: "button svg" },
 };
 
 /** What of a row the part does not draw, in words. */

@@ -1,5 +1,5 @@
 {
-  "about": "What the small parts look like: the same on the web, iPhone and Android, one row for light and dark. It is read as controls.json beside it is, which has these parts disabled and in error, and it adds a few keys. `width` is a part's own where it has one, and `room` for a side that is all the room the part is given. `side` is the room between a part's edge, inside the line where it draws one, and the first thing in it, a mark or its words, and `end` the same after its words at its other edge; `gap` the room between a mark and the words, or from one chip of a ChipGroup to the next, which wrap when they do not fit, `rows` apart so that each keeps its 44 of touch; `markSize` a mark's side. `type` is the words' size, line height and weight; `text` for a size or a line is that of the text round the part. `underline` is a line under the words and never under an icon after them. `shadow` names the token, or is `none`. `line` is the line between a SplitButton's halves, drawn on the fill in the words' colour at a strength. `band` is what passes over a Skeleton while it loads: as wide as the part, clear at both of its ends and the token's colour at its middle, from before the part's left end to past its right end in `seconds` at an even speed, in either reading direction. It is not drawn while motion is reduced. A row leaves out what the platforms do not draw alike yet: a SplitButton's variants and sizes (GAP-455), a Badge's icon (GAP-407), a subtle Link (GAP-433), and a destructive Chip, whose tint is no token of its own. React's test draws each part and holds it to its row.",
+  "about": "What the small parts look like: the same on the web, iPhone and Android, one row for light and dark. It is read as controls.json beside it is, which has these parts disabled and in error, and it adds a few keys. `width` is a part's own where it has one, and `room` for a side that is all the room the part is given. `side` is the room between a part's edge, inside the line where it draws one, and the first thing in it, a mark or its words, and `end` the same after its words at its other edge; `gap` the room between a mark and the words, or from one chip of a ChipGroup to the next, which wrap when they do not fit, `rows` apart so that each keeps its 44 of touch; `markSize` a mark's side. `type` is the words' size, line height and weight; `text` for a size or a line is that of the text round the part. `underline` is a line under the words and never under an icon after them. `shadow` names the token, or is `none`. `line` is the line between a SplitButton's halves, drawn on the fill in the words' colour at a strength. `band` is what passes over a Skeleton while it loads: as wide as the part, clear at both of its ends and the token's colour at its middle, from before the part's left end to past its right end in `seconds` at an even speed, in either reading direction. It is not drawn while motion is reduced. controls.json has no IconButton, so what it looks like disabled is here, as `disabled` and after each variant's name. `rest` is its ghost, the one it is unless it is told otherwise, with nothing behind its icon until it is disabled; a link never has anything, so it has no row. Its glass has the glass surface's fill and edge, which are no token's own colour, so those rows name neither. Its icon is 16, and 20 when it is `large`. An icon button is a rounded square at every size and in every variant (decision 302), but for these, which stay round: the assistant's Send and microphone, beside its round field; those that float over what they act on, a FloatingActionButton (the assistant's jump to the latest is one), the AI search button and the swap over a WayfindingCard's fields; and what follows a round shape it is in or draws, a chip's or a tag's remove, the clear of a SearchBar and a CategoryField, and a Rating's stars and thumbs. A row leaves out what the platforms do not draw alike yet: a SplitButton's variants and sizes (GAP-455), a Badge's icon (GAP-407), a subtle Link (GAP-433), a destructive Chip, whose tint is no token of its own, and a subtle IconButton, which only the web has. React's test draws each part and holds it to its row.",
   "parts": {
     "Badge": {
       "rest": {
@@ -649,6 +649,126 @@
         "shadow": "semantics-elevation-overlay",
         "width": 64,
         "height": 64
+      }
+    },
+    "IconButton": {
+      "rest": {
+        "width": 44,
+        "height": 44,
+        "corner": 16,
+        "fill": "primitives-colors-background-0",
+        "mark": "components-secondary-buttons-themed-button-foreground-content-idle",
+        "markSize": 16
+      },
+      "disabled": {
+        "width": 44,
+        "height": 44,
+        "corner": 16,
+        "fill": "semantics-disabled-fill",
+        "mark": "semantics-disabled-foreground",
+        "markSize": 16
+      },
+      "large": {
+        "width": 48,
+        "height": 48,
+        "corner": 16,
+        "fill": "primitives-colors-background-0",
+        "mark": "components-secondary-buttons-themed-button-foreground-content-idle",
+        "markSize": 20
+      },
+      "large-disabled": {
+        "width": 48,
+        "height": 48,
+        "corner": 16,
+        "fill": "semantics-disabled-fill",
+        "mark": "semantics-disabled-foreground",
+        "markSize": 20
+      },
+      "default": {
+        "width": 44,
+        "height": 44,
+        "corner": 16,
+        "fill": "primitives-colors-theme-500",
+        "mark": "components-primary-buttons-themed-button-foreground-content-idle",
+        "markSize": 16
+      },
+      "default-disabled": {
+        "width": 44,
+        "height": 44,
+        "corner": 16,
+        "fill": "semantics-disabled-fill",
+        "mark": "semantics-disabled-foreground",
+        "markSize": 16
+      },
+      "secondary": {
+        "width": 44,
+        "height": 44,
+        "corner": 16,
+        "fill": "components-primary-buttons-neutral-button-background-idle",
+        "mark": "components-primary-buttons-neutral-button-foreground-content-idle",
+        "markSize": 16
+      },
+      "secondary-disabled": {
+        "width": 44,
+        "height": 44,
+        "corner": 16,
+        "fill": "semantics-disabled-fill",
+        "mark": "semantics-disabled-foreground",
+        "markSize": 16
+      },
+      "destructive": {
+        "width": 44,
+        "height": 44,
+        "corner": 16,
+        "fill": "components-primary-buttons-danger-button-background-idle",
+        "mark": "components-primary-buttons-danger-button-foreground-content-idle",
+        "markSize": 16
+      },
+      "destructive-disabled": {
+        "width": 44,
+        "height": 44,
+        "corner": 16,
+        "fill": "semantics-disabled-fill",
+        "mark": "semantics-disabled-foreground",
+        "markSize": 16
+      },
+      "outline": {
+        "width": 44,
+        "height": 44,
+        "corner": 16,
+        "fill": "primitives-colors-background-0",
+        "edge": {
+          "width": 1,
+          "role": "components-secondary-buttons-themed-button-foreground-content-idle"
+        },
+        "mark": "components-secondary-buttons-themed-button-foreground-content-idle",
+        "markSize": 16
+      },
+      "outline-disabled": {
+        "width": 44,
+        "height": 44,
+        "corner": 16,
+        "fill": "primitives-colors-background-0",
+        "edge": {
+          "width": 1,
+          "role": "semantics-disabled-foreground"
+        },
+        "mark": "semantics-disabled-foreground",
+        "markSize": 16
+      },
+      "glass": {
+        "width": 44,
+        "height": 44,
+        "corner": 16,
+        "mark": "primitives-colors-foreground-0",
+        "markSize": 16
+      },
+      "glass-disabled": {
+        "width": 44,
+        "height": 44,
+        "corner": 16,
+        "mark": "semantics-disabled-foreground",
+        "markSize": 16
       }
     }
   }
