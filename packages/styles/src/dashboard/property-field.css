@@ -11,6 +11,11 @@
     gap: calc(var(--primitives-layout-spacing-50) * 1px);
     min-inline-size: 0;
   }
+  /* The remove button keeps its size: beside a wide editor it gave its width
+     to it, 24 of its 44 in a panel of 280, too little to touch. */
+  .kozmos-property-field > .kozmos-button {
+    flex: none;
+  }
   /* Two classes: the scoped preflight's border reset weighs one (GAP-52). */
   .kozmos-property-field .kozmos-property-field-box {
     display: flex;

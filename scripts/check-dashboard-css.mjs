@@ -21,6 +21,8 @@
  * minutes, carrying into the hour, not the browser's one part by one; 640
  * wide a day's choice is beside its name, in a 296 column (a 320 window's
  * story) under it, and nothing runs past the column, in English or German.
+ * PropertyField (CLOUD-UI-004): its remove button is as wide as it is tall
+ * in a narrow panel too, 44 on touch, and stays inside it.
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -630,6 +632,32 @@ try {
         `${mode} ${id}: each day's choice ${id === "hours" ? "beside" : "under"} its name`,
       );
     }
+    // The remove button gave its width to a wide editor: 24 of its 44, in a
+    // panel of 280. Its size is Button's own, so only the full sheet has it.
+    if (mode === "full")
+      for (const width of [480, 280]) {
+        const { button, past } = await page
+          .getByTestId(`property-${width}`)
+          .evaluate((root) => {
+            const drawn = root.querySelector(
+              ".kozmos-property-field > .kozmos-button",
+            );
+            const { width, height, right } = drawn.getBoundingClientRect();
+            return {
+              button: [width, height],
+              past: right - root.getBoundingClientRect().right,
+            };
+          });
+        assert.deepEqual(
+          button,
+          [button[1], button[1]],
+          `property-${width}: the remove button is as wide as it is tall`,
+        );
+        assert.ok(
+          button[1] >= 40 && past <= 0.5,
+          `property-${width}: the remove button is whole and inside the panel (${button}, ${past} past it)`,
+        );
+      }
     assert.deepEqual(errors, [], `${mode} modules: page errors`);
     passed.push(`${mode} modules`);
     await page.close();
@@ -638,5 +666,5 @@ try {
   await browser.close();
 }
 console.log(
-  `PASS dashboard.css in ${process.env.ADAPTIVE_BROWSER ?? "chromium"}: BrandLoader's box, rings, pin, label, stillness and overlay; MapEditToolbar inside its card at 640, 700 and 760, its chosen tool in the theme fill; PropertyPicker's status region rendered before its words; KeyValueList's rows inside a form as outside; OpeningHoursEditor's arrows, and its day rows 640 wide and in a 296 column, English and German (${passed.join("; ")})`,
+  `PASS dashboard.css in ${process.env.ADAPTIVE_BROWSER ?? "chromium"}: BrandLoader's box, rings, pin, label, stillness and overlay; MapEditToolbar inside its card at 640, 700 and 760, its chosen tool in the theme fill; PropertyPicker's status region rendered before its words; KeyValueList's rows inside a form as outside; OpeningHoursEditor's arrows, and its day rows 640 wide and in a 296 column, English and German; PropertyField's remove button whole in a panel of 280 (${passed.join("; ")})`,
 );
