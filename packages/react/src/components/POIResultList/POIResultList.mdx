@@ -237,6 +237,11 @@ between its top and Hide, so a group of 250 is folded from anywhere in it. At
 its last member the scroll goes on to the list. `POIResultGroup`'s page has the
 rest.
 
+In SwiftUI `items` takes groups too, as `[KozmosPOIResultListEntry]`: `.result(...)` for a result and
+`.group(...)` for a `KozmosPOIResultListGroup`. `showMoreLabel`, `hideLabel` and
+`onGroupExpandedChange` are as React's. A list of results alone is given as before. SwiftUI's `header`
+is React's: a view inside the list, 12 over the results, which VoiceOver reads after the count.
+
 <Canvas of={Stories.LongGroups} />
 <Canvas of={Stories.LongGroupsOpen} />
 
@@ -267,6 +272,12 @@ Any other box that hides its overflow is clipping, and is left alone.
   that scrolls comes into view in the group, and the group in the list.
 - What the box says a bar covers, with `scroll-padding`, is not in view.
 - With reduced motion the list jumps rather than glides.
+
+In SwiftUI it is off until you pass `scrollSelectedIntoView: true`, so that an app that scrolls its
+list itself today still does. Then it is as above: once for each selection, by the least distance and
+with 12 beside the result, in the nearest thing that scrolls. It waits while a finger is on the list
+or the list still moves, and a finger that comes down on the way ends it. Off, a group in the list
+still brings a member of its own into view, as it does alone.
 
 Pass `scrollSelectedIntoView={false}` if the product already scrolls the panel
 itself. A selection made while it is off waits too: turned back on, the list

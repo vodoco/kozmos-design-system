@@ -1355,6 +1355,65 @@ final class InteractionTests: XCTestCase {
         received("card|card|card|close|share")
     }
 
+    /// GAP-442: a list brings the result chosen into view in one movement, far
+    /// below and back up, and a member of a group in its group; and it waits
+    /// for a finger that rests on the list.
+    func testAListBringsItsChosenResultIntoViewAndWaitsForAFinger() {
+        launch("result-list-scroll")
+        let list = app.scrollViews["results"], log = app.staticTexts["list-moves"]
+        XCTAssertTrue(list.waitForExistence(timeout: 5))
+        func moves() -> [Int] { log.label.split(separator: " ").compactMap { Int($0) } }
+        /// Once the list has moved and is still.
+        func settled() -> [Int] {
+            afterTouch { (moves().first ?? 0) > 0 }
+            var last = moves()
+            for _ in 0..<10 {
+                usleep(400_000)
+                let now = moves()
+                if now == last { break }
+                last = now
+            }
+            return last
+        }
+        func row(_ name: String) -> CGRect {
+            app.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch.frame
+        }
+        let go = app.buttons["Go"]
+
+        app.buttons["Choose 40"].tap()
+        let down = settled()
+        XCTAssertGreaterThan(down[0], 5, "it jumped: \(down)")
+        XCTAssertEqual(down[1], 0, "it went back: \(down)")
+        XCTAssertTrue(go.exists)
+        XCTAssertEqual(list.frame.maxY - go.frame.maxY, 12 + 16, accuracy: 6, "12 under the card, whose button is 16 from its edge")
+        let under = row("Pod 40")
+        XCTAssertGreaterThan(under.minY, list.frame.minY)
+
+        app.buttons["Choose 2"].tap()
+        let up = settled()
+        XCTAssertGreaterThan(up[0], 5, "it jumped: \(up)")
+        XCTAssertEqual(up[1], 0, "it went back: \(up)")
+        XCTAssertEqual(row("Pod 2").minY - list.frame.minY, 12, accuracy: 4)
+
+        app.buttons["Choose in 15"].tap()
+        _ = settled()
+        XCTAssertTrue(go.exists && go.isHittable)
+        XCTAssertGreaterThan(go.frame.minY, list.frame.minY)
+        XCTAssertLessThan(go.frame.maxY, app.buttons["Hide"].frame.minY)
+
+        app.buttons["Choose 2"].tap()
+        _ = settled()
+        list.swipeDown(velocity: .fast)
+        let notice = app.staticTexts["Hours may differ today."]
+        XCTAssertTrue(notice.waitForExistence(timeout: 5) && notice.isHittable)
+        app.buttons["Later"].tap()
+        notice.press(forDuration: 3)
+        let waited = settled()
+        XCTAssertEqual(waited[2], 0, "it moved under a finger: \(waited)")
+        XCTAssertGreaterThan(waited[0], 0, "it never moved: \(waited)")
+        XCTAssertTrue(row("Pod 30").maxY <= list.frame.maxY && row("Pod 30").minY >= list.frame.minY, "\(row("Pod 30")) in \(list.frame)")
+    }
+
     /// GAP-404: the shell tells the app of its layout once for each change and
     /// then falls silent: as it opens, through a drag of its sheet, as a
     /// keyboard comes and goes, and through a turn of the screen.

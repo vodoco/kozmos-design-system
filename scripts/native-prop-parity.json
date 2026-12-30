@@ -4012,18 +4012,18 @@
     {
       "part": "POIResultList",
       "prop": "header",
-      "platform": ["ios", "android"],
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-442",
-      "why": "Neither native list has a place above its results, inside the list: a notice is the caller's, beside it."
+      "why": "Compose's list has no place above its results, inside the list: a notice is the caller's, beside it."
     },
     {
       "part": "POIResultList",
       "prop": "hideLabel",
-      "platform": ["ios", "android"],
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-442",
-      "why": "Neither native list draws groups: its items are results alone, and a group is the caller's own KozmosPOIResultGroup, beside the list."
+      "why": "Compose's list draws no groups: its items are results alone, and a group is the caller's own KozmosPOIResultGroup, beside the list."
     },
     {
       "part": "POIResultList",
@@ -4036,26 +4036,26 @@
     {
       "part": "POIResultList",
       "prop": "onGroupExpandedChange",
-      "platform": ["ios", "android"],
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-442",
-      "why": "Neither native list draws groups: its items are results alone, and a group is the caller's own KozmosPOIResultGroup, beside the list."
+      "why": "Compose's list draws no groups: its items are results alone, and a group is the caller's own KozmosPOIResultGroup, beside the list."
     },
     {
       "part": "POIResultList",
       "prop": "scrollSelectedIntoView",
-      "platform": ["ios", "android"],
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-442",
-      "why": "Neither native list scrolls a newly selected result into view: SwiftUI's is a LazyVStack and Compose's a plain Column, in the caller's scroll."
+      "why": "Compose's list does not scroll a newly selected result into view: it is a plain Column, in the caller's scroll."
     },
     {
       "part": "POIResultList",
       "prop": "showMoreLabel",
-      "platform": ["ios", "android"],
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-442",
-      "why": "Neither native list draws groups: its items are results alone, and a group is the caller's own KozmosPOIResultGroup, beside the list."
+      "why": "Compose's list draws no groups: its items are results alone, and a group is the caller's own KozmosPOIResultGroup, beside the list."
     },
     {
       "part": "PageHeader",

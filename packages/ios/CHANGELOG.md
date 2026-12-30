@@ -120,6 +120,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **`KozmosPOICard`** (GAP-440): `onClick`, a press on the card that chooses its place, from its picture to its description
     and to its edges, with `selectionLabel` for its name; its actions and its close keep their own. And `badgesContent`, tags
     under the names, on as many rows as they take. The press is reported to analytics as the web's is: `poi_selected`.
+  - **`KozmosPOIResultList`** (GAP-442): `header`, a notice inside the list, over its results. Groups among its rows, given as
+    `KozmosPOIResultListEntry`s, with `showMoreLabel`, `hideLabel` and `onGroupExpandedChange`. And `scrollSelectedIntoView`,
+    which brings the result of `selectedPoiId` into view by the least distance, once for each, and never under a finger.
   - **`KozmosUserLocationMarker`** (GAP-468): `offFloor`, for a visitor on another level than the one the map shows: a hollow dot
     in a ring of the marker's blue, with no halo, pulse or heading; and `offFloorLabel`, what VoiceOver calls it then, "User
     location, on another level" unless you say otherwise.

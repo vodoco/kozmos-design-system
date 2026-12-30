@@ -132,7 +132,8 @@ final class KozmosPOIResultGroupScroll: ObservableObject {
         panel?.add(found)
     }
 
-    private static func scroller(of view: UIView) -> UIScrollView? {
+    /// The nearest view that scrolls round `view`.
+    static func scroller(of view: UIView) -> UIScrollView? {
         var above = view.superview
         while let candidate = above {
             if let found = candidate as? UIScrollView { return found }
@@ -317,6 +318,9 @@ final class KozmosPOIResultGroupScroll: ObservableObject {
         still?()
     }
 
+    /// On its way from open to closed, or back.
+    var isMoving: Bool { walk != nil }
+
     /// Brings a member into view in the group, by `inside`, and the group in
     /// its list, by the least distance. While it opens or closes, that waits.
     func reveal(isKept: Bool, reduceMotion: Bool, inside: @escaping () -> Void) {
@@ -426,7 +430,7 @@ extension View {
 
 #if canImport(UIKit)
 /// A view of UIKit's, to say where in its views a part of SwiftUI's is.
-private struct KozmosPOIResultGroupPlace: UIViewRepresentable {
+struct KozmosPOIResultGroupPlace: UIViewRepresentable {
     let placed: @MainActor (UIView, EnvironmentValues) -> Void
 
     final class Place: UIView {

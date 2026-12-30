@@ -588,6 +588,9 @@ private struct InteractionFixture: View {
                           descriptionContent: { Text("Coffee and refreshments.") },
                           actionsContent: { KozmosButton("Share", variant: .outline, emotion: .neutral) { events.append("share") } },
                           closeLabel: "Close card", onClose: { events.append("close") })
+        case "result-list-scroll":
+            // GAP-442: a list that brings its chosen result into view.
+            ResultListScrollFixture()
         case "shell-layout":
             // GAP-404: what the shell tells the app of its layout, counted.
             ShellLayoutFixture()
@@ -1251,6 +1254,68 @@ private struct ResultGroupsFixture: View {
             ScrollView { list }
         }
     }
+}
+
+/// GAP-442: sixty results, one chosen at once or a second and a half later,
+/// and how the list moved: `<moves> <moves back> <moves under a still finger>`.
+private struct ResultListScrollFixture: View {
+    @State private var chosen: String?
+    @State private var moves = [0, 0, 0]
+    @State private var watch: NSKeyValueObservation?
+
+    private let items: [KozmosPOIResultListEntry] = (0..<60).map { index in
+        let result = { (id: String) in
+            KozmosPOIResultListItem(poi: .init(id: id, name: "Pod \(id)"), result: .init(poiId: id, resultIndex: index + 1, actions: [.init(action: .navigate, label: "Go", primary: true)]))
+        }
+        return index == 50 ? .group(.init(id: "group", items: (0..<20).map { result("in \($0)") }, defaultExpanded: true)) : .result(result("\(index)"))
+    }
+
+    var body: some View {
+        VStack(spacing: 8) {
+            HStack {
+                ForEach(["40", "2", "in 15"], id: \.self) { id in Button("Choose \(id)") { moves = [0, 0, 0]; chosen = id } }
+                Button("Later") { moves = [0, 0, 0]; DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { chosen = "30" } }
+            }
+            Text(moves.map(String.init).joined(separator: " ")).accessibilityIdentifier("list-moves")
+            ScrollView {
+                KozmosPOIResultList(items: items, resultCountLabel: "60 results", selectedPoiId: chosen, onSelect: { chosen = $0 },
+                                    onAction: { _, _ in }, scrollSelectedIntoView: true, header: { Text("Hours may differ today.").frame(maxWidth: .infinity, minHeight: 90) })
+                    .background(ScrollerFinder { list in
+                        var last = list.contentOffset.y
+                        watch = list.observe(\.contentOffset) { list, _ in
+                            MainActor.assumeIsolated {
+                                let now = list.contentOffset.y
+                                guard now != last else { return }
+                                moves[0] += 1
+                                if (chosen == "2") != (now < last) { moves[1] += 1 }
+                                if list.isTracking { moves[2] += 1 }
+                                last = now
+                            }
+                        }
+                    })
+            }
+            .accessibilityIdentifier("results")
+        }
+    }
+}
+
+/// Finds the scroll view round what it is behind.
+private struct ScrollerFinder: UIViewRepresentable {
+    let found: (UIScrollView) -> Void
+
+    final class Finder: UIView {
+        var found: ((UIScrollView) -> Void)?
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            var above = superview
+            while let view = above, !(view is UIScrollView) { above = view.superview }
+            guard window != nil, let list = above as? UIScrollView else { return }
+            DispatchQueue.main.async { [found] in found?(list) }
+        }
+    }
+
+    func makeUIView(context: Context) -> Finder { Finder() }
+    func updateUIView(_ view: Finder, context: Context) { view.found = found }
 }
 
 /// GAP-404: a shell that fills the screen, a field in its sheet, and each
