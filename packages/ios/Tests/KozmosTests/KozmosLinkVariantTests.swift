@@ -15,7 +15,9 @@ final class KozmosLinkVariantTests: XCTestCase {
         }
     }
 
-    /// It is drawn in that ink, line and mark too, and set as a link is.
+    #if os(iOS)
+    /// It is drawn in that ink, line and mark too, and set as a link is. On a
+    /// Mac SwiftUI draws every `Link` in the system's own colour.
     @MainActor func testASubtleLinkIsDrawnMutedAndIsSetAsALinkIs() throws {
         for scheme in [ColorScheme.light, .dark] {
             for external in [false, true] {
@@ -36,4 +38,5 @@ final class KozmosLinkVariantTests: XCTestCase {
             }
         }
     }
+    #endif
 }
