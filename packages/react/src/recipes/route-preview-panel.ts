@@ -10,6 +10,7 @@ import type {
   RouteReadiness,
 } from "@kozmos-ds/product-contracts";
 import { EMOTION_FILLED_CLASSES } from "./emotion";
+import { alignToStripStart, watchStripDirection } from "./strip-start";
 
 /**
  * The panel, before a caller's classes. Its fill is `kozmos-route-preview`'s:
@@ -77,6 +78,38 @@ export function routePreviewChoice(
     ready: status === "ready" && validIds,
     selectedOption:
       selected.length === 1 && selected[0].available ? selected[0] : undefined,
+  };
+}
+
+/**
+ * Keeps the options in sight while their list is drawn (GAP-587). Returns
+ * what stops it.
+ *
+ * An option the keyboard reaches comes whole into view, at the start: every
+ * browser leaves one that shows in part where it is. A press focuses its
+ * option too, and is left alone, so that its card stays under it.
+ *
+ * And a list turned round starts again from its new start, as Chromium and
+ * Firefox leave it; WebKit snapped it to its far end.
+ */
+export function keepRouteOptionsInSight(list: HTMLElement) {
+  const reveal = ({ target }: FocusEvent) => {
+    const option = [...list.children].find((item) =>
+      item.contains(target as Node),
+    );
+    if (!option || !(target as Element).matches(":focus-visible")) return;
+    const viewport = list.getBoundingClientRect();
+    const own = option.getBoundingClientRect();
+    if (own.left < viewport.left - 1 || own.right > viewport.right + 1)
+      alignToStripStart(list, option);
+  };
+  list.addEventListener("focusin", reveal);
+  const unwatchDirection = watchStripDirection(list, () => {
+    list.scrollLeft = 0;
+  });
+  return () => {
+    list.removeEventListener("focusin", reveal);
+    unwatchDirection();
   };
 }
 

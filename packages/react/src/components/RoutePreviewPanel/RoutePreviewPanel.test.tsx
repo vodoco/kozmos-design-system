@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, resolve as resolvePath } from "node:path";
 import { fileURLToPath } from "node:url";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import type { RouteOptionPresentation } from "@kozmos-ds/product-contracts";
 import postcss, { type Rule } from "postcss";
 import { describe, expect, it, vi } from "vitest";
@@ -271,6 +271,62 @@ describe("RoutePreviewPanel", () => {
         "scaleX(calc(1 - 2 * var(--kozmos-rtl, 0)))",
       );
       unmount();
+    }
+  });
+
+  // Drawn, tabbed and turned round in a browser: e2e/RoutePreviewPanel.spec.tsx.
+  it("keeps the options in sight each time they are drawn (GAP-587)", () => {
+    // Each 224 wide and 12 apart in a list 300 wide, as jsdom lays out nothing.
+    const box = (left: number, width: number) =>
+      ({ left, right: left + width }) as DOMRect;
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: Element) {
+        return this.matches("li")
+          ? box([...this.parentElement!.children].indexOf(this) * 236, 224)
+          : box(0, 300);
+      },
+    );
+    // jsdom forgets :focus-visible once focus has moved.
+    const { matches } = Element.prototype;
+    vi.spyOn(Element.prototype, "matches").mockImplementation(function (
+      this: Element,
+      selector: string,
+    ) {
+      return selector === ":focus-visible"
+        ? this === document.activeElement
+        : matches.call(this, selector);
+    });
+    const scrollBy = vi.fn();
+    Object.assign(Element.prototype, { scrollBy });
+    const panel = (status: "ready" | "calculating") => (
+      <RoutePreviewPanel
+        backLabel="Back"
+        continueLabel="Continue"
+        destinationName="Burger King"
+        onBack={() => undefined}
+        onContinue={() => undefined}
+        onOptionSelect={() => undefined}
+        options={options}
+        status={status}
+        statusContent="Calculating routes…"
+      />
+    );
+    try {
+      const { rerender } = render(panel("ready"));
+      const focus = (name: RegExp) =>
+        act(() => screen.getByRole("button", { name }).focus());
+      focus(/Quickest/);
+      expect(scrollBy).not.toHaveBeenCalled();
+      focus(/Step-free/);
+      expect(scrollBy.mock.calls).toEqual([[{ left: 236, behavior: "auto" }]]);
+      rerender(panel("calculating"));
+      expect(screen.queryByRole("button", { name: /Step-free/ })).toBeNull();
+      rerender(panel("ready"));
+      focus(/Step-free/);
+      expect(scrollBy).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.restoreAllMocks();
+      Reflect.deleteProperty(Element.prototype, "scrollBy");
     }
   });
 

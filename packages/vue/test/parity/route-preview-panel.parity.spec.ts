@@ -320,6 +320,83 @@ describe(
       expect(vue).toEqual(react);
     });
 
+    it("the options are kept in sight each time they are drawn (GAP-587)", async () => {
+      // Each 224 wide and 12 apart in a list 300 wide: jsdom lays out nothing.
+      const box = (left: number, width: number) =>
+        ({ left, right: left + width }) as DOMRect;
+      const rects = vi
+        .spyOn(Element.prototype, "getBoundingClientRect")
+        .mockImplementation(function (this: Element) {
+          return this.matches("li")
+            ? box([...this.parentElement!.children].indexOf(this) * 236, 224)
+            : box(0, 300);
+        });
+      // jsdom forgets :focus-visible once focus has moved.
+      const { matches } = Element.prototype;
+      const visible = vi
+        .spyOn(Element.prototype, "matches")
+        .mockImplementation(function (this: Element, selector: string) {
+          return selector === ":focus-visible"
+            ? this === document.activeElement
+            : matches.call(this, selector);
+        });
+      let hears: (what: string) => void;
+      Object.assign(Element.prototype, {
+        scrollBy: ({ left }: ScrollToOptions) => hears(`by ${left}`),
+      });
+      const own = { ...words, options };
+      const focus = (label: string) => () => option(label).focus();
+      try {
+        const { react, vue } = await stepsBoth({
+          react: (hear) => () => {
+            hears = hear;
+            const [ready, setReady] = React.useState(true);
+            return e(
+              "div",
+              null,
+              e("button", { onClick: () => setReady(!ready) }, "Turn"),
+              e(KozmosReact.RoutePreviewPanel, {
+                ...own,
+                status: ready ? "ready" : "calculating",
+                statusContent: "Wait",
+                onBack: noop,
+                onContinue: noop,
+                onOptionSelect: noop,
+              }),
+            );
+          },
+          vue: (hear) => {
+            hears = hear;
+            const ready = ref(true);
+            return () =>
+              h("div", [
+                h("button", { onClick: () => (ready.value = !ready.value) }, [
+                  "Turn",
+                ]),
+                h(
+                  KozmosRoutePreviewPanel,
+                  { ...own, status: ready.value ? "ready" : "calculating" },
+                  { statusContent: () => "Wait" },
+                ),
+              ]);
+          },
+          steps: [
+            focus("Quickest"),
+            focus("Step-free"),
+            () => press(button("Turn")!),
+            () => press(button("Turn")!),
+            focus("Step-free"),
+          ],
+        });
+        expect(react.heard).toEqual(["by 236", "by 236"]);
+        expect(vue.heard).toEqual(react.heard);
+      } finally {
+        rects.mockRestore();
+        visible.mockRestore();
+        Reflect.deleteProperty(Element.prototype, "scrollBy");
+      }
+    });
+
     it("routes that share an id are each drawn as they change, and Vue is told nothing twice", async () => {
       const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
       const shared = [

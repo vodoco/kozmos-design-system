@@ -3283,16 +3283,19 @@ const INTERACTIONS = {
       await page.keyboard.press("Tab");
       await settle(page);
       stops += await pastRouteScroller(page, button);
-      // Focus leaves an option that shows in part where it is, in every
-      // engine, and on an iPhone its middle is past the panel's edge: a
-      // finger brings it in before it presses it.
-      await listRests(list, () =>
-        button.evaluate((el) =>
-          el.closest("li")?.scrollIntoView({
-            block: "nearest",
-            inline: "start",
-          }),
-        ),
+      // An option that showed in part is whole in view once Tab is on it
+      // (GAP-587), so a finger reaches its middle on an iPhone too.
+      await listRests(list, () => {});
+      const past = await button.evaluate((el) => {
+        const item = el.closest("li")?.getBoundingClientRect();
+        const box = el.closest("ul")?.getBoundingClientRect();
+        return item
+          ? Math.max(0, box.left - item.left, item.right - box.right)
+          : 0;
+      });
+      assert(
+        past <= 1.5,
+        `Tab brings ${await button.textContent()} whole into view (${past} past the edge)`,
       );
       await pressButton(page, button, { tabbed: true });
       await button.focus();
@@ -3304,22 +3307,22 @@ const INTERACTIONS = {
     );
     const did = [];
     for (const dir of ["ltr", "rtl"]) {
-      // Turned round, WebKit keeps the options where they stood on the
-      // screen, which is their other end: each way starts from the start.
+      // Turned round, they start again from their new start, in WebKit too,
+      // which snapped them to their far end (GAP-587).
       await listRests(list, () =>
         list.evaluate((el, dir) => {
+          el.scrollLeft = 0;
           el.closest("[data-kozmos-root]").setAttribute("dir", dir);
         }, dir),
-      );
-      await listRests(list, () =>
-        list.evaluate((el) => {
-          el.scrollLeft = 0;
-        }),
       );
       const at = () => carouselRest(list);
       const start = await at();
       assert(start.room > 0, "the options are wider than the panel");
-      assert.equal(start.snapped, 0, `${dir}: it starts on the first option`);
+      assert.equal(
+        start.snapped,
+        0,
+        `${dir}: it starts on the first option (${JSON.stringify(start)})`,
+      );
       const [on, off] =
         dir === "rtl"
           ? ["ArrowLeft", "ArrowRight"]

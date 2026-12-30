@@ -7,6 +7,8 @@
  * frameworks' galleries do once they are drawn.
  */
 
+import { alignToStripStart, watchStripDirection } from "./strip-start";
+
 /** An index held to the photos there are: whole, and 0 when there are none. */
 export const poiMediaBoundedIndex = (index: number, length: number) =>
   Math.min(
@@ -17,14 +19,8 @@ export const poiMediaBoundedIndex = (index: number, length: number) =>
 /** Scroll only the gallery, never its enclosing detail panel or document. */
 export function alignPOIMediaImage(list: HTMLElement | null, index: number) {
   const item = list?.children[index];
-  if (!list || !item) return;
-  const viewport = list.getBoundingClientRect();
-  const image = item.getBoundingClientRect();
-  const rtl = getComputedStyle(list).direction === "rtl";
-  const delta = rtl ? image.right - viewport.right : image.left - viewport.left;
-  // The owned scrollport has scroll-behavior:auto. No forced motion, including
-  // under reduced motion. At the last image the browser clamps to its scroll range.
-  if (Math.abs(delta) > 1) list.scrollBy?.({ left: delta, behavior: "auto" });
+  // The owned scrollport has scroll-behavior:auto.
+  if (list && item) alignToStripStart(list, item);
 }
 
 /**
@@ -104,7 +100,6 @@ export function poiMediaKeyIndex(
 export function watchPOIMediaStrip(list: HTMLElement, latest: () => number) {
   if (typeof ResizeObserver === "undefined") return () => {};
   let width = list.clientWidth;
-  let direction = getComputedStyle(list).direction;
   const observer = new ResizeObserver(() => {
     if (list.clientWidth !== width) {
       width = list.clientWidth;
@@ -112,26 +107,12 @@ export function watchPOIMediaStrip(list: HTMLElement, latest: () => number) {
     }
   });
   observer.observe(list);
-  const directionObserver = new MutationObserver(() => {
-    const next = getComputedStyle(list).direction;
-    if (next !== direction) {
-      direction = next;
-      alignPOIMediaImage(list, latest());
-    }
-  });
-  for (
-    let ancestor: HTMLElement | null = list;
-    ancestor;
-    ancestor = ancestor.parentElement
-  ) {
-    directionObserver.observe(ancestor, {
-      attributes: true,
-      attributeFilter: ["dir", "class", "style"],
-    });
-  }
+  const unwatchDirection = watchStripDirection(list, () =>
+    alignPOIMediaImage(list, latest()),
+  );
   return () => {
     observer.disconnect();
-    directionObserver.disconnect();
+    unwatchDirection();
   };
 }
 

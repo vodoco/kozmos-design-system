@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import type {
   RouteOptionPresentation,
   RouteReadiness,
@@ -27,6 +27,7 @@ import {
   ROUTE_PREVIEW_OPTION_CARD_CLASS,
   ROUTE_PREVIEW_OPTION_CLASS,
   ROUTE_PREVIEW_OPTIONS_CLASS,
+  keepRouteOptionsInSight,
   routePreviewChoice,
   routePreviewIsAlert,
 } from "../../recipes/route-preview-panel";
@@ -76,6 +77,12 @@ const RoutePreviewPanel = React.forwardRef<HTMLElement, RoutePreviewPanelProps>(
     );
     const showsStatus = status !== "ready" && Boolean(statusContent);
     const statusIsAlert = routePreviewIsAlert(status);
+    // The options come and go with the status that takes their place.
+    const list = useRef<HTMLUListElement>(null);
+    useEffect(
+      () => (list.current ? keepRouteOptionsInSight(list.current) : undefined),
+      [showsStatus],
+    );
     const statusBox = (
       <div className={PANEL_STATUS_BOX_CLASS}>{statusContent}</div>
     );
@@ -116,7 +123,7 @@ const RoutePreviewPanel = React.forwardRef<HTMLElement, RoutePreviewPanelProps>(
             </div>
             {showsStatus ? null : (
               <div aria-label={optionsLabel} role="group">
-                <ul className={ROUTE_PREVIEW_OPTIONS_CLASS}>
+                <ul className={ROUTE_PREVIEW_OPTIONS_CLASS} ref={list}>
                   {options.map((option, index) => (
                     <li
                       className={ROUTE_PREVIEW_OPTION_CLASS}

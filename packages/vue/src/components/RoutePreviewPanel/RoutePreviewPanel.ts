@@ -3,8 +3,10 @@ import {
   h,
   normalizeClass,
   type PropType,
+  shallowRef,
   type SlotsType,
   type VNode,
+  watch,
 } from "vue";
 import { ArrowLeft } from "@kozmos-ds/icons/vue";
 import type {
@@ -15,6 +17,7 @@ import {
   cn,
   emotionSurfaceVariables,
   impliedLive,
+  keepRouteOptionsInSight,
   PANEL_STATUS_BOX_CLASS,
   ROUTE_PREVIEW_ALERT_CLASS,
   ROUTE_PREVIEW_BACK_ICON_CLASS,
@@ -94,6 +97,15 @@ export const KozmosRoutePreviewPanel = defineComponent({
     default?: () => VNode[];
   }>,
   setup(props, { attrs, emit, slots }) {
+    // The options come and go with the status that takes their place.
+    const list = shallowRef<HTMLElement | null>(null);
+    watch(
+      list,
+      (drawn, _was, onCleanup) => {
+        if (drawn) onCleanup(keepRouteOptionsInSight(drawn));
+      },
+      { flush: "post" },
+    );
     return () => {
       const { class: className, ...rest } = attrs;
       const { options, status } = props;
@@ -172,7 +184,7 @@ export const KozmosRoutePreviewPanel = defineComponent({
                     [
                       h(
                         "ul",
-                        { class: ROUTE_PREVIEW_OPTIONS_CLASS },
+                        { class: ROUTE_PREVIEW_OPTIONS_CLASS, ref: list },
                         options.map((option, index) =>
                           h(
                             "li",
