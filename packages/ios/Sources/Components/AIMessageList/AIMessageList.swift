@@ -101,22 +101,26 @@ public struct KozmosAIMessageList<Content: View>: View {
     public var body: some View {
         ScrollViewReader { proxy in
             ScrollView(.vertical) {
-                VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing200) {
-                    content
-                }
-                .padding(KozmosDimensions.primitivesLayoutSpacing200)
-                .frame(maxWidth: .infinity, alignment: .topLeading)
-                .background(GeometryReader { geometry in
-                    Color.clear.preference(
-                        key: KozmosThreadGeometryKey.self,
-                        value: KozmosThreadReport(top: geometry.frame(in: .named(Self.space)).minY))
-                })
-                Color.clear.frame(height: 0).id(Self.end)
+                // Its own stack, with nothing between the turns and the end
+                // mark: a scroll view's puts 8 there, under the turns' 16.
+                VStack(spacing: 0) {
+                    VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing200) {
+                        content
+                    }
+                    .padding(KozmosDimensions.primitivesLayoutSpacing200)
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
                     .background(GeometryReader { geometry in
                         Color.clear.preference(
                             key: KozmosThreadGeometryKey.self,
-                            value: KozmosThreadReport(bottom: geometry.frame(in: .named(Self.space)).minY))
+                            value: KozmosThreadReport(top: geometry.frame(in: .named(Self.space)).minY))
                     })
+                    Color.clear.frame(height: 0).id(Self.end)
+                        .background(GeometryReader { geometry in
+                            Color.clear.preference(
+                                key: KozmosThreadGeometryKey.self,
+                                value: KozmosThreadReport(bottom: geometry.frame(in: .named(Self.space)).minY))
+                        })
+                }
             }
             .coordinateSpace(name: Self.space)
             .background(GeometryReader { geometry in

@@ -1933,9 +1933,12 @@ private struct StreamingThreadFixture: View {
 /// `from` how far from the end it set off; `shown` and `set` the frames on its
 /// way drawn and set more than 16 from the end; `grew` the frames on its way in
 /// which the turns grew, and `aimed` the frames drawn more than 16 from the end
-/// after the first of them, as the scroll went on; `after` the frames since; `away` those of them drawn
+/// after the first of them, as the scroll went on; `after` the frames since; `away` those of them set
 /// more than 16 from the end, and `run` the most of them in a row; `furthest`
-/// the most it was drawn from the end since.
+/// the most it was set from the end since. Since it arrived it is the set
+/// place that is read: a read by XCUI lays the thread out before the frame, so
+/// the turns' new height was compared with the place drawn before it, and a
+/// thread that follows within the frame looked a frame late.
 @MainActor
 private final class JumpTrace: NSObject, ObservableObject {
     @Published private(set) var report = "waiting"
@@ -2006,14 +2009,14 @@ private final class JumpTrace: NSObject, ObservableObject {
             onItsWay(end: end, drawn: drawn, model: model, content: content)
         case .arrived:
             after += 1
-            if end - drawn > 16 {
+            if end - model > 16 {
                 away += 1
                 awayInARow += 1
                 run = max(run, awayInARow)
             } else {
                 awayInARow = 0
             }
-            furthest = max(furthest, end - drawn)
+            furthest = max(furthest, end - model)
         }
     }
 

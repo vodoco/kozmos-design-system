@@ -709,24 +709,24 @@ final class InteractionTests: XCTestCase {
         }
         XCTAssertFalse(jump.exists, "the control stayed away")
         XCTAssertTrue(app.staticTexts["stream-state"].label.hasPrefix("streaming"), "still streaming")
-        // Since it arrived, a step's new line is drawn for a frame before the
-        // thread follows it; a thread that stopped following would stay away.
+        // Since it arrived, the thread follows a step's new line in the frame
+        // that draws it (measured on iOS 26.5: 0 of 1,571 frames late); a read
+        // by XCUI can lay the line out just before. A thread that stopped
+        // following would stay away.
         XCTContext.runActivity(named: "The trace since: \(trace.label)") { _ in }
-        XCTAssertLessThanOrEqual(jumpTrace(trace.label)["run"] ?? .max, 3, "kept to the end since: \(trace.label)")
+        XCTAssertLessThanOrEqual(jumpTrace(trace.label)["run"] ?? .max, 1, "kept to the end since: \(trace.label)")
     }
 
     /// Whether a thread's last turn, `reply`, has its last words in view at the
-    /// end: its bottom inside the thread's, by no more than the 24 the thread
-    /// leaves under its last turn at the very end (measured on iOS 26.5: its
-    /// bottom padding, 16, and 8 more, which looks like the scroll view's own
-    /// stack spacing before its end mark) and the 16 that still counts as the
-    /// end. Read up to three times: a streaming reply's new line is drawn for a
-    /// frame before the thread follows it.
+    /// end: its bottom inside the thread's, by no more than the 16 the thread
+    /// leaves under its last turn at the very end, its bottom padding, and the
+    /// 16 that still counts as the end. Read up to three times: the two frames
+    /// are read one after the other, and a streaming reply grows between.
     private func lastWordsInView(_ reply: XCUIElement, _ thread: XCUIElement) -> (inView: Bool, below: CGFloat) {
         var below = CGFloat.nan
         for _ in 0..<3 {
             below = thread.frame.maxY - reply.frame.maxY
-            if (0...40).contains(below) { return (true, below) }
+            if (0...32).contains(below) { return (true, below) }
         }
         return (false, below)
     }
