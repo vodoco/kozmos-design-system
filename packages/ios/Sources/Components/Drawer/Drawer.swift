@@ -347,10 +347,25 @@ public struct KozmosDrawer<Content: View>: View {
         .background {
             fixedOutline
                 .fill(KozmosColors.semanticsSurface0)
-                .overlay(fixedOutline.strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1))
+                .overlay(fixedOutline.strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1).mask(pageEdge))
                 .kozmosElevation(KozmosShadows.semanticsElevationOverlay)
                 .ignoresSafeArea()
         }
+    }
+
+    /// The edge that faces the page and its two corners, where a fixed drawer
+    /// has a line: its others are the screen's.
+    private var pageEdge: some View {
+        let toPage: Alignment
+        switch side {
+        case .left: toPage = .trailing
+        case .right: toPage = .leading
+        case .top: toPage = .bottom
+        case .bottom: toPage = .top
+        }
+        return Rectangle()
+            .frame(width: side.horizontal ? KozmosCorner.card : nil, height: side.horizontal ? nil : KozmosCorner.card)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: toPage)
     }
 
     private var fixedOutline: KozmosDrawerShape {

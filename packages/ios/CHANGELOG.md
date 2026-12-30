@@ -110,6 +110,13 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   pages, add `.fixedSize(horizontal: true, vertical: false)`. A `KozmosTimeline` starts where what is above it starts: add
   `.padding()` where you counted on its own. An answer's words that name no colour are grey.
 
+- **`KozmosToast` stands 16 over the safe area, and two are never one on the other.** It stood 48 over the screen's own edge,
+  14 over the home indicator, so on a phone without one it is lower now. It is 16 over a tab bar or the keyboard, where it
+  could lie over them. Toasts that show together stand 8 apart, the newest the lowest; the older ones lay under it.
+- **`KozmosDialog`'s two actions are 8 apart,** where they were 12, and stack at the end, the main one on top, when their words do
+  not fit one row. They were squeezed into it, each on several lines.
+- **A fixed `KozmosDrawer` has a line only where it faces the page.** It had one along the screen's edges too. An inline one
+  is as it was.
 - **An icon name Kozmos does not know is logged,** once, in a debug build. It still draws nothing.
 - **Fixed: a double tap on a busy app opens the place (GAP-569).** With `onOpen`, `KozmosPOIResultCard`, a group's branch
   and `KozmosLocationPin` time two taps by the touches. An app that took a second over the first tap read the second as a

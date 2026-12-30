@@ -21,6 +21,8 @@ final class KozmosListsTableTests: KozmosLooksTableTestCase {
         name(["width", "height", "corner"].map { "Pagination page / rest / \($0)" }, "a page has no fill: testPagesStandAsTheTableSays reads its size")
         name(["height", "corner"].map { "Pagination previous / rest / \($0)" }, "as a page")
         name(["Timeline / rest", "Timeline / compact", "Timeline / no time"], "testAnEventsPartsStandAsTheTableSays reads them")
+        name(["Toast / narrow"], "testAToastStandsAtTheFootOfItsRoom reads it")
+        name(["Dialog footer / narrow", "Dialog footer / long labels"], "testADialogsActionsAreARowThatStacksWhenItMust reads them")
         return why
     }()
 
@@ -132,6 +134,120 @@ final class KozmosListsTableTests: KozmosLooksTableTestCase {
         }
         let drawn = try await scene(answer, width: 320, height: 60)
         XCTAssertNotNil(try drawn.box(of: "primitives-colors-emotional-danger-600", in: CGRect(x: 0, y: 0, width: 320, height: 40)))
+    }
+
+    // MARK: Messages
+
+    private final class Shown: ObservableObject {
+        @Published var first = false
+        @Published var second = false
+    }
+    private struct Toasts: View {
+        @ObservedObject var shown: Shown
+        var body: some View {
+            ZStack {
+                Color(red: 1, green: 0, blue: 1).ignoresSafeArea()
+                KozmosToast(isPresented: $shown.first, title: "Place saved", description: "It is on your list.", autoDismissAfter: nil)
+                KozmosToast(isPresented: $shown.second, title: "Link copied", autoDismissAfter: nil)
+            }
+            .environment(\.colorScheme, .light)
+        }
+    }
+
+    /// The toasts in a window of a phone's size, the lowest first, each with
+    /// the title it is drawn under.
+    @MainActor private func toasts(in window: UIWindow) throws -> [(title: String, frame: CGRect)] {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 3
+        let image = UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { window.layer.render(in: $0.cgContext) }
+        let pixels = try DrawnPixels(XCTUnwrap(image.cgImage), scale: 3)
+        let edge = DrawnPixels.matches(try DrawnPixels.resolved(KozmosColors.semanticsBorderSubtle, in: .light), tolerance: 4)
+        let isToast: (UInt8, UInt8, UInt8, UInt8) -> Bool = { r, g, b, a in (r > 250 && g > 250 && b > 250) || edge(r, g, b, a) }
+        let texts = DrawnTexts.read(layersOf: window)
+        return pixels.bands(where: isToast).filter { $0.height > 20 }.reversed().map { band in
+            (texts.first { $0.baselines[0] > band.minY && $0.baselines[0] < band.maxY }?.words ?? "", band)
+        }
+    }
+
+    @MainActor func testAToastStandsAtTheFootOfItsRoom() async throws {
+        let start = try measure("start", "Toast", "narrow"), end = try measure("end", "Toast", "narrow"), bottom = try measure("bottom", "Toast", "narrow")
+        // A phone with a home indicator, and one with none.
+        for safe in [CGFloat(34), 0] {
+            let shown = Shown()
+            let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+            let host = UIHostingController(rootView: Toasts(shown: shown))
+            window.rootViewController = host
+            window.isHidden = false
+            defer { window.isHidden = true; window.rootViewController = nil }
+            // What the test's own scene takes is not the phone's.
+            host.additionalSafeAreaInsets.bottom = safe - window.safeAreaInsets.bottom
+            func settle() async throws { try await Task.sleep(nanoseconds: 700_000_000) }
+            func at(_ index: Int, _ all: [(title: String, frame: CGRect)]) throws -> (title: String, frame: CGRect) {
+                XCTAssertGreaterThan(all.count, index, "\(all)")
+                return try XCTUnwrap(all.dropFirst(index).first)
+            }
+
+            shown.first = true
+            try await settle()
+            let alone = try at(0, toasts(in: window))
+            XCTAssertEqual(alone.frame.minX, start, accuracy: 0.4)
+            XCTAssertEqual(390 - alone.frame.maxX, end, accuracy: 0.4)
+            XCTAssertEqual(844 - safe - alone.frame.maxY, bottom, accuracy: 0.4, "from the safe area, \(safe)")
+
+            shown.second = true
+            try await settle()
+            var both = try toasts(in: window)
+            XCTAssertEqual(try at(0, both).title, "Link copied", "the newest is the lowest")
+            XCTAssertEqual(try at(1, both).title, "Place saved")
+            XCTAssertEqual(844 - safe - (try at(0, both).frame.maxY), bottom, accuracy: 0.4)
+            XCTAssertEqual(try at(0, both).frame.minY - (try at(1, both).frame.maxY), 8, accuracy: 0.4, "from one to the next")
+
+            // The older one goes, and comes again as the newest.
+            shown.first = false
+            try await settle()
+            shown.first = true
+            try await settle()
+            both = try toasts(in: window)
+            XCTAssertEqual(try at(0, both).title, "Place saved", "the newest is the lowest")
+            XCTAssertEqual(try at(0, both).frame.minY - (try at(1, both).frame.maxY), 8, accuracy: 0.4, "from one to the next")
+
+            // The newest goes, and the other comes down to its place.
+            shown.first = false
+            try await settle()
+            both = try toasts(in: window)
+            XCTAssertEqual(both.count, 1)
+            XCTAssertEqual(844 - safe - (try at(0, both).frame.maxY), bottom, accuracy: 0.4, "down to its own place")
+        }
+    }
+
+    @MainActor func testADialogsActionsAreARowThatStacksWhenItMust() async throws {
+        let main = try DrawnPixels.resolved(KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle, in: .light)
+        let other = try DrawnPixels.resolved(KozmosColors.componentsSecondaryButtonsThemedButtonForegroundContentIdle, in: .light)
+        for (state, primary, secondary) in [("narrow", "Delete level", "Cancel"), ("long labels", "Delete level and its places", "Keep this level for now")] {
+            for direction in [LayoutDirection.leftToRight, .rightToLeft] {
+                let dialog = KozmosDialog<EmptyView>(isPresented: .constant(true), title: "Delete this level?", bodyText: "It holds places.", primaryActionTitle: primary,
+                                                     secondaryActionTitle: secondary, onPrimaryAction: {}, onSecondaryAction: {})
+                    .environment(\.layoutDirection, direction)
+                let drawn = try await scene(dialog, width: 390, height: 844)
+                // Under the words: the two buttons are all that is blue.
+                let area = CGRect(x: 0, y: 380, width: 390, height: 300)
+                let action = try XCTUnwrap(drawn.pixels.boundingBox(in: area, where: DrawnPixels.matches(main, tolerance: 4)), "no main button")
+                let cancel = try XCTUnwrap(drawn.pixels.boundingBox(in: area, where: DrawnPixels.matches(other, tolerance: 4)), "no other button")
+                let name = "\(state), \(direction)", apart = try measure("apart", "Dialog footer", state), rows = try measure("rows", "Dialog footer", state)
+                // The contents end 16 inside the dialog's edge of 1, and the
+                // dialog is 16 from the side.
+                func fromEnd(_ box: CGRect) -> CGFloat { direction == .leftToRight ? 390 - 33 - box.maxX : box.minX - 33 }
+                XCTAssertEqual(fromEnd(action), try measure("end", "Dialog footer", state), accuracy: 0.4, "\(name): the main one is at the end")
+                if rows == 1 {
+                    XCTAssertEqual(action.midY, cancel.midY, accuracy: 0.4, "\(name): one row")
+                    XCTAssertEqual(direction == .leftToRight ? action.minX - cancel.maxX : cancel.minX - action.maxX, apart, accuracy: 0.4, "\(name): apart")
+                } else {
+                    XCTAssertEqual(cancel.minY - action.maxY, apart, accuracy: 0.4, "\(name): the main one on top")
+                    XCTAssertEqual(fromEnd(cancel), try measure("end", "Dialog footer", state), accuracy: 0.4, "\(name): the other at the end too")
+                    XCTAssertLessThan(action.width, 324, "\(name): each as wide as its words")
+                }
+            }
+        }
     }
 
     // MARK: Pages

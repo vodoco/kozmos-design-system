@@ -186,25 +186,7 @@ public struct KozmosDialog<Content: View>: View {
             }
 
             if primaryActionTitle != nil || secondaryActionTitle != nil {
-                HStack(spacing: KozmosDimensions.primitivesLayoutSpacing150) {
-                    Spacer()
-
-                    if let secondaryActionTitle, let onSecondaryAction {
-                        dialogActionButton(
-                            title: secondaryActionTitle,
-                            variant: .secondary,
-                            action: onSecondaryAction
-                        )
-                    }
-
-                    if let primaryActionTitle, let onPrimaryAction {
-                        dialogActionButton(
-                            title: primaryActionTitle,
-                            variant: .primary,
-                            action: onPrimaryAction
-                        )
-                    }
-                }
+                actions
             }
         }
         .padding(KozmosCorner.padding)
@@ -283,6 +265,34 @@ public struct KozmosDialog<Content: View>: View {
     private enum DialogActionVariant {
         case primary
         case secondary
+    }
+
+    /// The actions in a row at the contents' end, 8 apart, the main one last;
+    /// where the two do not fit one row, the main one on top, as the web's.
+    private var actions: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
+                secondaryAction
+                primaryAction
+            }
+            VStack(alignment: .trailing, spacing: KozmosDimensions.primitivesLayoutSpacing100) {
+                primaryAction
+                secondaryAction
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .trailing)
+    }
+
+    @ViewBuilder private var primaryAction: some View {
+        if let primaryActionTitle, let onPrimaryAction {
+            dialogActionButton(title: primaryActionTitle, variant: .primary, action: onPrimaryAction)
+        }
+    }
+
+    @ViewBuilder private var secondaryAction: some View {
+        if let secondaryActionTitle, let onSecondaryAction {
+            dialogActionButton(title: secondaryActionTitle, variant: .secondary, action: onSecondaryAction)
+        }
     }
 
     private func dialogActionButton(
