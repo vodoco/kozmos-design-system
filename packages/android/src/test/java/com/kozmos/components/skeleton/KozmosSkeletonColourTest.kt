@@ -13,6 +13,7 @@ import com.kozmos.components.pixelsPaparazzi
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.LocalKozmosUseDarkTokens
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -23,8 +24,9 @@ import org.junit.Test
  * One grey on every surface: Figma's `Colors/background/200`, which Olcay
  * chose on 2026-09-27. Android drew `background/100` and laid a diagonal of
  * `background/300` at 20–60 % over the whole placeholder, never off it, so at
- * rest it showed neither colour. Now the sheen is iOS's: a band of white that
- * crosses the placeholder and lies off it at rest.
+ * rest it showed neither colour. The sheen is a band of `surface/300` that
+ * crosses the placeholder and lies off it at rest; it was white at 40 %, which
+ * glared in the dark.
  */
 class KozmosSkeletonColourTest {
     private val frames = KeptFrames()
@@ -69,7 +71,7 @@ class KozmosSkeletonColourTest {
     }
 
     @Test
-    fun theSheenCrossesAsALighterBandAndLiesOffItAtEitherEnd() {
+    fun theSheenCrossesAsABandOfSurface300AndLiesOffItAtEitherEnd() {
         for (dark in listOf(false, true)) {
             val base = grey(dark)
             fun at(phase: Float) = middleOf(dark) {
@@ -84,9 +86,11 @@ class KozmosSkeletonColourTest {
             assertTrue("$theme: the sheen lay on the grey at its start", DrawnPixels.matches(at(0f), base))
             assertTrue("$theme: the sheen lay on the grey at its end", DrawnPixels.matches(at(1f), base))
             val midway = at(0.5f)
+            val band = middleOf(dark) { Box(Modifier.fillMaxSize().background(KozmosThemeTokens.semanticsSurface300)) }
+            assertFalse("$theme: the band is the grey it crosses, so this proves nothing", DrawnPixels.matches(band, base))
             assertTrue(
-                "$theme: midway the middle drew ${DrawnPixels.hex(midway)}, no lighter than ${DrawnPixels.hex(base)}",
-                DrawnPixels.lightness(midway) > DrawnPixels.lightness(base) + 60
+                "$theme: midway the middle drew ${DrawnPixels.hex(midway)}, not surface/300 ${DrawnPixels.hex(band)}",
+                DrawnPixels.matches(midway, band)
             )
         }
     }
