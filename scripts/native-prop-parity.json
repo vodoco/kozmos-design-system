@@ -619,14 +619,6 @@
       "why": "Decision 82: compact density is for the web, \"Web only; SwiftUI and Compose stay touch\", and BottomNavigation is one of the parts with their own density prop it names. Both natives keep the 64 by 64 item, React's default."
     },
     {
-      "part": "BottomNavigation",
-      "prop": "inset",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-408",
-      "why": "Compose's bar has no inset: its items always meet its top line. SwiftUI's takes inset as React's does (GAP-245)."
-    },
-    {
       "part": "BottomSheet",
       "prop": "modal",
       "platform": ["ios", "android"],

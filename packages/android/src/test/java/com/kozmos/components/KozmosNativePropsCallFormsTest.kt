@@ -82,6 +82,7 @@ import com.kozmos.components.tooltip.KozmosTooltipTone
 import com.kozmos.components.badge.KozmosBadge
 import com.kozmos.components.badge.KozmosBadgeSize
 import com.kozmos.components.badge.KozmosBadgeVariant
+import com.kozmos.components.bottomnavigation.KozmosBottomNavigation
 import org.junit.Test
 
 /**
@@ -379,5 +380,7 @@ class KozmosNativePropsCallFormsTest {
     private fun SmallPartForms() {
         KozmosBadge("New", KozmosBadgeVariant.Default, Modifier, KozmosBadgeSize.Default, "2", true)
         KozmosBadge("New", icon = { Text("*") })
+        KozmosBottomNavigation(emptyList(), "map", {}, Modifier)
+        KozmosBottomNavigation(emptyList(), "map", {}, inset = true)
     }
 }
