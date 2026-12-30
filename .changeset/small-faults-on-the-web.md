@@ -16,6 +16,7 @@ Small faults are fixed. No prop is added or taken away, and two things look diff
 - **Breadcrumb** draws the `separator` you give it between the names, where a `BreadcrumbSeparator` has no children of its own. It was never drawn, and was written on the `nav` as an attribute.
 - **SplitButton**, `ghost` or `link`, has a thin pale edge round the pair. It had no fill and no edge, so the line between its halves stood alone. It is no larger, and the other variants are as they were.
 - **SplitButton**'s inner line, on a disabled `outline`, is as light as on every other variant. It was as dark as the button's edge, so the halves read as two buttons.
+- **SplitButton**'s menu half, on a compact `outline`, is 32 wide as on every other variant. It was 33.
 - **NumberInput**'s focus ring is whole. It ran under the two steppers and was cut at both sides.
 - **FileUpload**'s hint, its size limit or your `emptyDescription`, is read with the drop area.
 - **ImageField** keeps a picked image's URL until the image leaves `value`. It gave it back as Remove was pressed, so an image you kept, to ask first or to undo, showed broken. Focus moves on only once the image has left, never after a removal you refused or from what the visitor has gone on to.
