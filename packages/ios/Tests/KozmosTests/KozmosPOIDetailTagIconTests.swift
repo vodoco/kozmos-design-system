@@ -85,7 +85,10 @@ final class KozmosPOIDetailTagIconTests: XCTestCase {
             .environment(\.colorScheme, scheme)
             .environment(\.layoutDirection, direction), scale: 3)
         let difference = drawn.cropped(to: frame).largestDifference(from: alone)
-        if (difference ?? .max) > 2 { return "not KozmosIcon's artwork (differs by \(difference.map(String.init) ?? "size"))" }
+        // One step of a stroke's soft edge: "minus" ends on a pixel's own edge,
+        // and right to left the tag's width puts a sliver of it on the next.
+        // Another name's artwork differs by 200 and more.
+        if (difference ?? .max) > 32 { return "not KozmosIcon's artwork (differs by \(difference.map(String.init) ?? "size"))" }
         return nil
     }
 

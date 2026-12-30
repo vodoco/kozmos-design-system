@@ -351,7 +351,7 @@ final class KozmosDisabledPairTests: XCTestCase {
                                                                       state: .init(loading: true, loadingLabel: "Finding your location…"),
                                                                       action: {})))
         problems += try loadingProblems("a loading outline action", ground: KozmosColors.primitivesColorsBackground0,
-                                        ink: KozmosColors.primitivesColorsForeground100,
+                                        ink: KozmosColors.primitivesColorsForeground0,
                                         patch: { CGRect(x: $0.minX + 4, y: $0.midY - 4, width: 4, height: 8) },
                                         AnyView(POIDetailActionButton(label: "Book",
                                                                       state: .init(loading: true), action: {})))
@@ -359,10 +359,10 @@ final class KozmosDisabledPairTests: XCTestCase {
     }
 
     /// A disabled POI detail action is drawn from the disabled pair, as a
-    /// disabled Button is (decision 197): Go on the disabled fill under the
-    /// disabled foreground, an outlined action with its edge and words in
-    /// the disabled foreground, and so is one disabled from outside, a
-    /// supplementary action with no handler. The plain style drew it at half.
+    /// disabled Button is (decision 197): Go, an outlined action and one
+    /// disabled from outside, a supplementary action with no handler, all on
+    /// the disabled fill under the disabled foreground (decisions 301 and 303;
+    /// `KozmosPlacesTableTests` reads the edge). The plain style drew it at half.
     @MainActor func testADisabledPOIDetailActionIsDrawnFromTheDisabledPairInLightAndDark() throws {
         var problems: [String] = []
         problems += try filledProblems("a disabled Go",
@@ -374,12 +374,10 @@ final class KozmosDisabledPairTests: XCTestCase {
                                                                      primary: true, state: .init(disabled: true, loading: true),
                                                                      action: {})),
                                        patch: Self.leading)
-        problems += try unfilledProblems("a disabled outline action", edge: KozmosColors.semanticsBorderSubtle) {
-            AnyView(POIDetailActionButton(label: "Share", state: .init(disabled: $0), action: {}))
-        }
-        problems += try unfilledProblems("an outline action under .disabled", edge: KozmosColors.semanticsBorderSubtle) {
-            AnyView(POIDetailActionButton(label: "Book", action: {}).disabled($0))
-        }
+        problems += try filledProblems("a disabled outline action", AnyView(POIDetailActionButton(label: "Share", state: .init(disabled: true), action: {})),
+                                       patch: Self.leading)
+        problems += try filledProblems("an outline action under .disabled", AnyView(POIDetailActionButton(label: "Book", action: {}).disabled(true)),
+                                       patch: Self.leading)
         XCTAssertTrue(problems.isEmpty, problems.joined(separator: "\n"))
     }
 

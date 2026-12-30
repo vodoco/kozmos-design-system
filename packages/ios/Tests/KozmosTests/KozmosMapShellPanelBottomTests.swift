@@ -351,7 +351,7 @@ final class KozmosMapShellPanelBottomTests: XCTestCase {
         let cases: [(String, KozmosPOIPresentation, KozmosPOIDetailsPresentation, CGFloat)] = [
             ("level line", .init(id: "a", name: "Harbour Coffee", floorLabel: "Level 2"), .init(), underInk),
             ("description", .init(id: "b", name: "Harbour Coffee", floorLabel: "Level 2", description: "Coffee at the windows"), .init(), underInk),
-            ("actions", .init(id: "c", name: "Harbour Coffee", floorLabel: "Level 2", actions: [.navigate]), .init(), 2), // its strip keeps 2 for a focus ring
+            ("actions", .init(id: "c", name: "Harbour Coffee", floorLabel: "Level 2", actions: [.navigate]), .init(), 0),
             ("services", .init(id: "d", name: "Harbour Coffee", floorLabel: "Level 2", services: [.init(id: "s", label: "Toilets")]), .init(), 0),
             ("tags", .init(id: "e", name: "Harbour Coffee", floorLabel: "Level 2"), .init(tags: [.init(id: "t", label: "Toilets")]), 0),
         ]
