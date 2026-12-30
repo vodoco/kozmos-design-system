@@ -62,16 +62,16 @@ import com.kozmos.components.aimessage.KozmosAIMessage
 import com.kozmos.components.aimessagelist.KozmosAIMessageList
 import com.kozmos.components.aimessagelist.LocalKozmosAssistantColumn
 import com.kozmos.components.aimessagelist.kozmosHairline
-import com.kozmos.components.button.KozmosButton
-import com.kozmos.components.button.KozmosButtonEmotion
-import com.kozmos.components.button.KozmosButtonSize
-import com.kozmos.components.button.KozmosButtonVariant
 import com.kozmos.components.icon.KozmosPointrIcons
+import com.kozmos.components.iconbutton.KozmosPlaceIconButton
 import com.kozmos.components.notice.KozmosNotice
 import com.kozmos.components.notice.KozmosNoticeTone
+import com.kozmos.components.surface.KozmosEdge
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.KozmosSurfaceStyle
 import com.kozmos.components.surface.LocalKozmosSurfaceStyle
+import com.kozmos.components.surface.kozmosDrawnSize
+import com.kozmos.components.surface.kozmosInsideEdge
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
 import com.kozmos.components.usermessage.KozmosUserMessage
 import com.kozmos.tokens.KozmosDimensions
@@ -340,6 +340,7 @@ private fun KozmosAICompanionPanelBody(
                 modifier = Modifier
                     .fillMaxWidth()
                     .kozmosHairline(rule, top = false)
+                    .kozmosInsideEdge(KozmosEdge.Bottom)
                     .padding(
                         start = KozmosDimensions.primitivesLayoutSpacing200,
                         end = KozmosDimensions.primitivesLayoutSpacing200,
@@ -371,15 +372,8 @@ private fun KozmosAICompanionPanelBody(
                     overflow = TextOverflow.Ellipsis
                 )
                 if (onClose != null) {
-                    KozmosButton(
-                        onClick = { close?.invoke() },
-                        modifier = Modifier.semantics { contentDescription = closeLabel },
-                        variant = KozmosButtonVariant.Outline,
-                        emotion = KozmosButtonEmotion.Neutral,
-                        size = KozmosButtonSize.Icon
-                    ) {
-                        Icon(KozmosPointrIcons.XClose, contentDescription = null, modifier = Modifier.size(20.dp))
-                    }
+                    // As it is drawn, 44: 16 from the end, 12 over it and under it.
+                    KozmosPlaceIconButton(KozmosPointrIcons.XClose, closeLabel, { close?.invoke() }, Modifier.kozmosDrawnSize())
                 }
             }
             if (banner != null) {
@@ -387,6 +381,7 @@ private fun KozmosAICompanionPanelBody(
                     Modifier
                         .fillMaxWidth()
                         .kozmosHairline(rule, top = false)
+                        .kozmosInsideEdge(KozmosEdge.Bottom)
                         .padding(
                             start = KozmosDimensions.primitivesLayoutSpacing200,
                             end = KozmosDimensions.primitivesLayoutSpacing200,

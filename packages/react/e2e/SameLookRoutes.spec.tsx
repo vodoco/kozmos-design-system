@@ -93,12 +93,13 @@ for (const theme of ["light", "dark"] as const)
 // An outlined icon also had a border, so each dot had a thin ring in its ring.
 test("a RoutingInputGroup's dots are one ring each", async ({ mount }) => {
   const component = await mount(<RouteDots />);
-  const rail = component.locator(".flex-col").first();
+  const dots = component.locator(".rounded-pill.border-2");
+  await expect(dots).toHaveCount(2);
   for (const [index, ink] of [
     [0, THEME_600],
-    [2, null],
+    [1, null],
   ] as const) {
-    const dot = rail.locator("> *").nth(index);
+    const dot = dots.nth(index);
     const { width, height } = await boxOf(dot);
     expect([width, height]).toEqual([14, 14]);
     const [edge, ...inside] = await coloursAt(

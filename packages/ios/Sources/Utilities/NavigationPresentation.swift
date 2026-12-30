@@ -6,12 +6,10 @@ public enum KozmosRoutePresentation: Sendable { case standalone, hosted }
 struct KozmosRoutePanelSurface: ViewModifier {
     let presentation: KozmosRoutePresentation
     let surface: KozmosSurfaceStyle
-    /// Whether a button stands in the card's corner (decision 313): its gap
-    /// and the contents' 16 are then measured inside the card's line.
-    var cornerButton = false
     @ViewBuilder func body(content: Content) -> some View {
         if presentation == .hosted { content } else {
-            content.padding(cornerButton ? KozmosCorner.padding : KozmosDimensions.primitivesLayoutSpacing200)
+            // 16 inside the card's line, which is drawn inside its frame.
+            content.padding(KozmosCorner.padding)
                 .kozmosSurface(RoundedRectangle(cornerRadius: KozmosCorner.card, style: .continuous), style: surface)
                 .kozmosElevation(KozmosShadows.semanticsElevationOverlay)
         }

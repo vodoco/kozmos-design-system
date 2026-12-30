@@ -148,7 +148,9 @@ its open state still owns the first Escape before an enclosing overlay can close
 SwiftUI and Compose also accept `popupActions: [KozmosPickerAction]` / `List<KozmosPickerAction>`.
 Each command has a stable, nonblank, unique `id`, localized `label`, `disabled` flag and
 callback (`action` in Swift, `onAction` in Kotlin). Blank and duplicate IDs are omitted.
-Commands are rendered as Core ghost Buttons inside Core Listbox, below suggestions;
+Commands are drawn inside Core Listbox, below suggestions, as rows like the options, the
+first under a line, each with an optional decorative icon as React's: `icon` on Compose,
+`iconName` on SwiftUI. They are buttons to assistive technology, and
 they remain available for unmatched queries and empty/error suggestion states. They
 never write a selected value or query, or acquire selected-option semantics.
 Identical supporting and empty-state text is rendered once, below the field/popup,

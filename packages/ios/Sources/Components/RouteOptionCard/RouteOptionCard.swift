@@ -12,6 +12,16 @@ public struct KozmosRouteOptionCard<Icon: View>: View {
     /// Kozmos's own mark for the preference, in place of `icon`: it grows with
     /// the name beside it, which an `Image` of it would not.
     private var mark: KozmosPartMark?
+    /// Set by `asTallAsItsRow()`.
+    private var fillsHeight = false
+
+    /// As tall as the tallest of the options beside it, its foot at its own
+    /// foot, as the web's grid stretches them.
+    func asTallAsItsRow() -> Self {
+        var card = self
+        card.fillsHeight = true
+        return card
+    }
 
     public init(
         option: KozmosRouteOptionPresentation,
@@ -39,6 +49,10 @@ public struct KozmosRouteOptionCard<Icon: View>: View {
         drawsDisabled && option.selected ? KozmosDisabledLook.fill : KozmosColors.primitivesColorsBackground0
     }
 
+    /// The contents from the card's frame: 12 inside its line, which is drawn
+    /// inside it. Chosen, the second line is inside the first and nothing moves.
+    private var inset: CGFloat { KozmosDimensions.primitivesLayoutSpacing150 + 1 }
+
     private var accessibilityDescription: String {
         [option.label, option.durationLabel, option.distanceLabel, option.warning]
             .compactMap { $0 }
@@ -51,7 +65,7 @@ public struct KozmosRouteOptionCard<Icon: View>: View {
         } label: {
             // The name at the card's top, the time and the distance at its
             // foot, as the web's `justify-between`.
-            KozmosHeadAndFoot(minHeight: 96 - 2 * KozmosDimensions.primitivesLayoutSpacing150,
+            KozmosHeadAndFoot(minHeight: 96 - 2 * inset, fillsHeight: fillsHeight,
                               spacing: KozmosDimensions.primitivesLayoutSpacing150) {
                 HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
                     if let mark {
@@ -94,7 +108,7 @@ public struct KozmosRouteOptionCard<Icon: View>: View {
             }
             .foregroundColor(ink(KozmosInk.default))
             // 96 with its padding, as the web's; inside it, the card was 120.
-            .padding(KozmosDimensions.primitivesLayoutSpacing150)
+            .padding(inset)
             .frame(maxWidth: .infinity, alignment: .leading)
             // A card of its own: the background colour, and the chosen one
             // the theme's 5% tint on it. The tint lay over nothing, so on a
@@ -145,15 +159,18 @@ public extension KozmosRouteOptionCard where Icon == Image {
 
 /// Two rows, one at the top and one at the foot of at least `minHeight`, with
 /// the room to spare between them; longer rows make it taller. Two rows round
-/// a `Spacer` would also take all the height a taller parent offers.
+/// a `Spacer` would also take all the height a taller parent offers, which
+/// this does only with `fillsHeight`.
 private struct KozmosHeadAndFoot: Layout {
     let minHeight: CGFloat
+    let fillsHeight: Bool
     let spacing: CGFloat
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let rows = subviews.map { $0.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil)) }
         let tall = rows.map(\.height).reduce(0, +) + spacing * CGFloat(max(0, rows.count - 1))
-        return CGSize(width: rows.map(\.width).max() ?? 0, height: max(minHeight, tall))
+        let offered = fillsHeight ? proposal.height.flatMap { $0.isFinite ? $0 : nil } ?? 0 : 0
+        return CGSize(width: rows.map(\.width).max() ?? 0, height: max(minHeight, tall, offered))
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {

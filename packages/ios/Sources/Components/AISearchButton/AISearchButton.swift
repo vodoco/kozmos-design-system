@@ -41,7 +41,12 @@ public struct KozmosAISearchButton: View {
     public var body: some View {
         Button(action: action) {
             ZStack {
-                KozmosAISearchRing(angle: ringAngle)
+                if isEnabled {
+                    KozmosAISearchRing(angle: ringAngle)
+                } else {
+                    // Off, it is a pale ring and still.
+                    Circle().fill(KozmosDisabledLook.edge).frame(width: Self.ring, height: Self.ring)
+                }
                 Circle()
                     .fill(isEnabled ? KozmosColors.primitivesColorsBackground0 : KozmosDisabledLook.fill)
                     .frame(width: Self.disc, height: Self.disc)

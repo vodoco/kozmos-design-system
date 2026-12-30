@@ -50,6 +50,7 @@ export const ListWithResultCounts: Story = {
   },
 };
 
+/** Deprecated: use `collapsible` (decision 304). */
 export const CompactStepper: Story = {
   args: { variant: "compact-stepper" },
 };

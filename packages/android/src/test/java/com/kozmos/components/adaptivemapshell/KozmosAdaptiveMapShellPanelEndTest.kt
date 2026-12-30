@@ -91,7 +91,8 @@ class KozmosAdaptiveMapShellPanelEndTest {
 
     /** In dp: from [node]'s bottom edge to the panel's. */
     private fun ReadSemantics.endGap(node: androidx.compose.ui.geometry.Rect): Float =
-        (named("Map details").bounds.bottom - node.bottom) / density
+        // From inside the panel's own line, as the web measures.
+        (named("Map details").bounds.deflate(density).bottom - node.bottom) / density
 
     private fun ReadSemantics.isSidePanel() = named("Map details").bounds.width / density < merged.first().bounds.width / density - 1f
 
@@ -146,10 +147,8 @@ class KozmosAdaptiveMapShellPanelEndTest {
     private class Part(
         val name: String,
         val content: @Composable () -> Unit,
-        /** The part's last drawn thing, whose end is read. */
-        val last: (ReadSemantics) -> androidx.compose.ui.geometry.Rect,
-        /** How far that ends above the part's own end: its own padding, as it always was. */
-        val ends: Float = 16f
+        /** The part's last drawn thing, whose end is read: its own padding of 16 above the part's end. */
+        val last: (ReadSemantics) -> androidx.compose.ui.geometry.Rect
     )
 
     private val parts: List<Part> = listOf(
@@ -171,9 +170,7 @@ class KozmosAdaptiveMapShellPanelEndTest {
                     backLabel = "Back", continueLabel = "Start", onOptionSelect = {}, onBack = {}, onContinue = {}
                 )
             },
-            { tree -> tree.merged.single { "Start" in it.texts }.bounds },
-            // Start is 44 tall, centred in the footer's 48dp row: 2 more.
-            ends = 18f
+            { tree -> tree.merged.single { "Start" in it.texts }.bounds }
         )
     )
 
@@ -185,7 +182,7 @@ class KozmosAdaptiveMapShellPanelEndTest {
             assertEquals("not the side panel", true, tree.isSidePanel())
             val gap = tree.endGap(part.last(tree))
             println("GAP-085 Android, side panel, ${part.name}: its last row ends $gap above the panel's bottom edge")
-            assertEquals("side panel, ${part.name}: its last row ends $gap above the panel's edge", part.ends, gap, 0.5f)
+            assertEquals("side panel, ${part.name}: its last row ends $gap above the panel's edge", 16f, gap, 0.5f)
         }
     }
 
@@ -200,7 +197,7 @@ class KozmosAdaptiveMapShellPanelEndTest {
             assertEquals("not the sheet", false, tree.isSidePanel())
             val gap = tree.endGap(part.last(tree))
             println("GAP-085 Android, fitted sheet, ${part.name}: its last row ends $gap above the sheet's bottom edge, the safe inset $safeBottom")
-            assertEquals("sheet, ${part.name}: its last row ends $gap above the sheet's edge", part.ends + safeBottom, gap, 0.5f)
+            assertEquals("sheet, ${part.name}: its last row ends $gap above the sheet's edge", 16f + safeBottom, gap, 0.5f)
         }
     }
 

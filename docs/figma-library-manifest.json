@@ -20209,9 +20209,13 @@
           "aria-label",
           "children",
           "description",
+          "editNoteLabel",
           "id",
           "isSaved",
+          "removeLabel",
           "role",
+          "routeLabel",
+          "saveLabel",
           "surface",
           "tabIndex",
           "title"

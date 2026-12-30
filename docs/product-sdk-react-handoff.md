@@ -201,8 +201,8 @@ const floors: FloorPresentation[] = [
 ];
 ```
 
-Pass `variant="vertical-list"`, `horizontal-list`, or `compact-stepper` to the
-same `FloorSelector`. The `selectedFloor` value is the canonical floor ID, not a
+Pass `variant="vertical-list"`, `horizontal-list`, or `collapsible` to the
+same `FloorSelector` (`compact-stepper` is deprecated: use `collapsible`). The `selectedFloor` value is the canonical floor ID, not a
 display label.
 
 ## POI Detail Actions

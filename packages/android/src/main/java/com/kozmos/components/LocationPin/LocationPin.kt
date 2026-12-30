@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.HorizontalAlignmentLine
@@ -364,15 +365,25 @@ fun KozmosLocationPin(
         content = {
             marker()
             if (externalLabel != null) {
-                Text(
-                    text = externalLabel,
-                    style = kozmosTextStyle(12.sp),
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (enabled) KozmosInk.Default else KozmosDisabled.Ink,
-                    maxLines = 1,
-                    // TalkBack hears the marker's label instead.
-                    modifier = Modifier.clearAndSetSemantics { }
-                )
+                // Words with a thin line of the ground's round them, as the
+                // map draws its own names (decision 305), so they are read
+                // over anything on it. TalkBack hears the marker's label.
+                val style = kozmosTextStyle(12.sp, weight = FontWeight.Medium)
+                Box(Modifier.clearAndSetSemantics { }) {
+                    Text(
+                        text = externalLabel,
+                        // The line is on the letters' edge: 1 of it outside them.
+                        style = style.copy(drawStyle = Stroke(with(LocalDensity.current) { (NAME_OUTLINE * 2).toPx() }, join = StrokeJoin.Round)),
+                        color = KozmosThemeTokens.primitivesColorsBackground0.copy(alpha = 0.8f),
+                        maxLines = 1
+                    )
+                    Text(
+                        text = externalLabel,
+                        style = style,
+                        color = if (enabled) KozmosInk.Default else KozmosDisabled.Ink,
+                        maxLines = 1
+                    )
+                }
             }
         },
         modifier = modifier
@@ -428,6 +439,9 @@ fun KozmosLocationPin(
 private enum class MarkerKind { Result, Featured, Place }
 
 private const val TAP_KEY = "location-pin"
+
+/** How wide the line round a name is. */
+private val NAME_OUTLINE = 1.dp
 
 private val PILL_HEIGHT = 32.dp
 private val PILL_PADDING = 8.dp

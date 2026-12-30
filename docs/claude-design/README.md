@@ -298,7 +298,7 @@ These notes are about the artifact Claude Design builds from this repository, no
 - [CategoryTile](components/CategoryTile.md): Product category action with controlled selection, multiline localization-safe labels, an optional count drawn as the system's counter at the icon square's top-right (its localized label spoken, not drawn), and a minimum 44px target.
 - [ClientAppBanner](components/ClientAppBanner.md): Express's Client App Banner (GAP-127): a short promotion for the customer's own app at the top of the map, with one action and a way to dismiss it.
 - [DirectionStep](components/DirectionStep.md): A step of a route: the symbol, instruction and optional distance and duration.
-- [FloorSelector](components/FloorSelector.md): A controlled floor selector with vertical-list, horizontal-list, compact-stepper and collapsible presentations.
+- [FloorSelector](components/FloorSelector.md): A controlled floor selector with vertical-list, horizontal-list and collapsible presentations, and a deprecated compact-stepper.
 - [Itinerary](components/Itinerary.md): The whole route as a list: where it starts, every step with the current one emphasised, where it ends.
 - [LanguageSwitcher](components/LanguageSwitcher.md): A language control built from Kozmos Select, on the web, SwiftUI and Compose (decision 70): the natives' are for iPad, tablets and other large-screen apps; on phones the SDK hides it and follows the device or app language, which is the product's choice.
 - [LocationPin](components/LocationPin.md): The SDK's map result markers (decision 71): a result's number in a pill, a featured place's logo in a tile, and the green pin for a place whose details are open.

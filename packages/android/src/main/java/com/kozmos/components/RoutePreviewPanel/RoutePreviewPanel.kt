@@ -2,6 +2,9 @@ package com.kozmos.components.routepreviewpanel
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -33,15 +36,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.kozmos.components.surface.kozmosInsideEdge
+import com.kozmos.components.surface.kozmosDrawnHeight
 import com.kozmos.components.adaptivemapshell.LocalKozmosPanelClearanceTop
 import com.kozmos.components.adaptivemapshell.LocalKozmosPanelInsetBottom
 import com.kozmos.components.adaptivemapshell.LocalKozmosPanelInsetTop
 import com.kozmos.components.adaptivemapshell.LocalKozmosPanelSurface
 import com.kozmos.components.button.KozmosButton
+import com.kozmos.components.iconbutton.KozmosPlaceIconButton
 import com.kozmos.components.icon.KozmosPartMarks
-import com.kozmos.components.iconbutton.KozmosIconButton
-import com.kozmos.components.iconbutton.KozmosIconButtonVariant
-import com.kozmos.components.iconbutton.LocalKozmosIconButtonGlyphSize
 import com.kozmos.components.routeoptioncard.KozmosRouteOptionCard
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.contracts.KozmosRouteOptionPresentation
@@ -117,6 +120,9 @@ fun KozmosRoutePreviewPanel(
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
     val bodyScrolls = constraints.hasBoundedHeight
     val bodyScrollState = rememberScrollState()
+    // An option is 224 wide, or 78 % of the room they are in where that is
+    // less, so the next one shows beside it: React's `min(78%, 14rem)`.
+    val optionWidth = minOf(224.dp, (maxWidth - padding * 2) * 0.78f)
 
     Column(
         modifier = Modifier
@@ -177,16 +183,17 @@ fun KozmosRoutePreviewPanel(
             if (status != KozmosRouteReadiness.Ready && statusContent != null) {
                 // Dashed, in the container edge's role, themed, as React's
                 // and SwiftUI's are; it was a solid foreground/300 edge until
-                // 2026-09-22.
+                // 2026-09-22. Its words are muted, 24 from inside its line.
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .kozmosDashedEdge(KozmosThemeTokens.semanticsBorderSubtle, KozmosDimensions.semanticsRadiusPanel),
-                    shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusPanel),
-                    color = KozmosThemeTokens.primitivesColorsBackground100.copy(alpha = 0.4f)
+                        .kozmosDashedEdge(KozmosThemeTokens.semanticsBorderSubtle, KozmosDimensions.semanticsRadiusContainer),
+                    shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusContainer),
+                    color = KozmosThemeTokens.primitivesColorsBackground100.copy(alpha = 0.4f),
+                    contentColor = kozmosMutedForeground()
                 ) {
                     Box(
-                        modifier = Modifier.padding(KozmosDimensions.primitivesLayoutSpacing300),
+                        modifier = Modifier.kozmosInsideEdge().padding(KozmosDimensions.primitivesLayoutSpacing300),
                         contentAlignment = Alignment.Center
                     ) {
                         // 14 on 20, as React's box sets its words.
@@ -197,6 +204,8 @@ fun KozmosRoutePreviewPanel(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        // Each as tall as the tallest, as the web's grid has them.
+                        .height(IntrinsicSize.Max)
                         .horizontalScroll(rememberScrollState())
                         .semantics { contentDescription = optionsLabel },
                     horizontalArrangement = Arrangement.spacedBy(
@@ -208,7 +217,7 @@ fun KozmosRoutePreviewPanel(
                             option = option,
                             enabled = ready,
                             onSelect = onOptionSelect,
-                            modifier = Modifier.width(208.dp)
+                            modifier = Modifier.width(optionWidth).fillMaxHeight()
                         )
                     }
                 }
@@ -260,18 +269,13 @@ fun KozmosRoutePreviewPanel(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing150)
         ) {
-            CompositionLocalProvider(LocalKozmosIconButtonGlyphSize provides 20.dp) {
-                KozmosIconButton(
-                    icon = KozmosPartMarks.ArrowBack,
-                    onClick = onBack,
-                    contentDescription = backLabel,
-                    variant = KozmosIconButtonVariant.Outline
-                )
-            }
+            // Black in the subtle edge, so going on is the one coloured button (decision 319).
+            KozmosPlaceIconButton(KozmosPartMarks.ArrowBack, backLabel, onBack)
 
             KozmosButton(
                 onClick = { selectedOption?.let { onContinue(it.id) } },
-                modifier = Modifier.weight(1f),
+                // 16 over it and under it to what is drawn: its target reaches 2 past that.
+                modifier = Modifier.weight(1f).kozmosDrawnHeight(),
                 enabled = ready && selectedOption != null,
                 isLoading = status == KozmosRouteReadiness.Calculating
             ) {

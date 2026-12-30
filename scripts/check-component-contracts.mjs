@@ -2670,7 +2670,7 @@ for (const [folder, parts] of [
     assertContains(
       files.reactCategoryFieldRecipe,
       source.reactCategoryFieldRecipe,
-      "rounded-control border pl-3 pr-0.5 text-foreground",
+      "rounded-control border ps-3 pe-0.5 text-foreground",
       "React CategoryField label and clear in the foreground",
     );
     assertNotContains(
@@ -2757,7 +2757,7 @@ for (const [folder, parts] of [
     assertContains(
       files.reactCategoryFieldRecipe,
       source.reactCategoryFieldRecipe,
-      `pl-3 pr-${twips(8 - inset)} `,
+      `ps-3 pe-${twips(8 - inset)} `,
       `React CategoryField trailing padding ${8 - inset}`,
     );
     assertContains(
@@ -2837,7 +2837,7 @@ if (categoryTile.content.iconDecorative) {
   assertContains(
     files.iosCategoryTile,
     source.iosCategoryTile,
-    /\.offset\(x: 4, y: -4\)\s*\}\s*\}\s*\.accessibilityHidden\(true\)/,
+    /\.padding\(\[\.top, \.trailing\], -KozmosDimensions\.primitivesLayoutSpacing50\)\s*\}\s*\}\s*\.accessibilityHidden\(true\)/,
     "iOS CategoryTile square hidden",
   );
   assertContains(
@@ -10720,7 +10720,7 @@ assertContains(
 );
 
 // CategoryTile: the count is the system's counter, brand tone, at the icon
-// square's top-right, the contract's overhang beyond its top and right edges.
+// square's top-end corner, the contract's overhang beyond its top and end edges.
 {
   const overhang = categoryTile.content.counterOverhang;
   const tone = categoryTile.content.counterTone;
@@ -10735,9 +10735,9 @@ assertContains(
     source.reactCategoryTileRecipe,
     // An absolute offset counts from inside the square's 1px border.
     new RegExp(
-      `CATEGORY_TILE_COUNTER_CLASS =\\s*"kozmos-category-tile-count absolute -right-\\[${overhang + 1}px\\] -top-\\[${overhang + 1}px\\]";\\s*export const CATEGORY_TILE_COUNTER_TONE = "${tone}"`,
+      `CATEGORY_TILE_COUNTER_CLASS =\\s*"kozmos-category-tile-count absolute -end-\\[${overhang + 1}px\\] -top-\\[${overhang + 1}px\\]";\\s*export const CATEGORY_TILE_COUNTER_TONE = "${tone}"`,
     ),
-    `React CategoryTile counter at the square's top-right, ${overhang} beyond its edges, ${tone} tone`,
+    `React CategoryTile counter at the square's top-end corner, ${overhang} beyond its edges, ${tone} tone`,
   );
   assertContains(
     files.iosCategoryTile,
@@ -10748,7 +10748,8 @@ assertContains(
   assertContains(
     files.iosCategoryTile,
     source.iosCategoryTile,
-    `.offset(x: ${overhang}, y: -${overhang})`,
+    // By the spacing's name: 50 is 4. Padding, which follows the direction.
+    `.padding([.top, .trailing], -KozmosDimensions.primitivesLayoutSpacing${overhang * 12.5})`,
     `iOS CategoryTile counter ${overhang} beyond the square's edges`,
   );
   assertContains(
@@ -10802,8 +10803,14 @@ assertContains(
     assertContains(
       files.androidCategoryTile,
       source.androidCategoryTile,
-      "LocalContentColor provides if (isEnabled) (tint?.accent ?: KozmosThemeTokens.primitivesColorsTheme600) else KozmosDisabled.Ink",
-      "Android CategoryTile icon in the tint, theme 600 by default (decision 59)",
+      "val accent = tint?.accent ?: KozmosThemeTokens.primitivesColorsTheme600",
+      "Android CategoryTile accent the tint's, theme 600 by default (decision 59)",
+    );
+    assertContains(
+      files.androidCategoryTile,
+      source.androidCategoryTile,
+      "LocalContentColor provides if (isEnabled) accent else KozmosDisabled.Ink",
+      "Android CategoryTile icon in the accent, the disabled grey when disabled (decision 301)",
     );
     assertContains(
       files.androidCategoryTile,
@@ -13241,7 +13248,7 @@ for (const [part, chevrons] of [
       ios,
       [
         'endRouteLabel: String = "End route",',
-        'startNavigationLabel: String = "Start Navigation",',
+        'startNavigationLabel: String = "Start navigation",',
         ".accessibilityLabel(endRouteLabel)",
         "KozmosButton(startNavigationLabel,",
       ],
@@ -13251,12 +13258,12 @@ for (const [part, chevrons] of [
       android,
       [
         'endRouteLabel: String = "End route",',
-        'startNavigationLabel: String = "Start Navigation",',
+        'startNavigationLabel: String = "Start navigation",',
         // End is the filled destructive icon button React and SwiftUI
         // draw, named by its label (the status-colour audit's item 7).
         "contentDescription = endRouteLabel,",
         "variant = KozmosIconButtonVariant.Destructive",
-        "Text(startNavigationLabel,",
+        "Text(startNavigationLabel)",
       ],
     ],
   ])

@@ -149,13 +149,49 @@ async function insideGripCircle(page) {
   });
 }
 
-// Decision 51: the hosted details card's header under a grip, the shell
+// Decision 316: a hosted details card's buttons stand beside the grip, whose
+// target is then 44 wide on the sheet's middle. What a press would reach along
+// that target's edges, and along the nearest button's: each must be its own.
+async function besideGrip(page) {
+  return page.evaluate(() => {
+    const row = document
+      .querySelector(".kozmos-map-sheet-handle")
+      .getBoundingClientRect();
+    const cx = row.left + row.width / 2;
+    const reached = (x, y) => {
+      const hit = document.elementFromPoint(x, y);
+      if (hit?.closest(".kozmos-map-sheet-handle")) return "grip";
+      return hit?.closest("button")?.getAttribute("aria-label") ?? null;
+    };
+    const wrong = [];
+    for (const x of [cx - 21, cx, cx + 21])
+      for (const y of [row.top + 1, row.top + 19])
+        if (reached(x, y) !== "grip")
+          wrong.push(`the grip at ${x}, ${y}: ${reached(x, y)}`);
+    for (const button of document.querySelectorAll(
+      ".kozmos-poi-header button",
+    )) {
+      const name = button.getAttribute("aria-label");
+      const r = button.getBoundingClientRect();
+      for (const [x, y] of [
+        [r.left + 1, r.top + r.height / 2],
+        [r.right - 1, r.top + r.height / 2],
+        [r.left + r.width / 2, r.top + 1],
+        [r.left + r.width / 2, r.bottom - 1],
+      ])
+        if (reached(x, y) !== name)
+          wrong.push(`${name} at ${x}, ${y}: ${reached(x, y)}`);
+    }
+    return wrong;
+  });
+}
+
+// Decision 316: the hosted details card in a sheet with a grip, the shell
 // `width` wide, right to left when `dir` says so, with `toggles` before its
 // close button (favourite and save unless told otherwise). Where the close
-// button sits (closeInsets), and whether the header's buttons would clear the
-// grip's 24px circle if the header sat flush under the grip's row. That is
-// read off where they sit across the panel, which the header's top padding
-// never moves: flush, their top edge would be the grip row's bottom edge.
+// button sits (closeInsets), and whether the header's buttons, 8 from the
+// sheet's side, would keep clear of the grip's 44 wide target. That is counted
+// from how many there are, 44 each and 6 apart, whatever the header chose.
 async function detailsUnderGrip(page, width, { dir = "ltr", toggles } = {}) {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.evaluate(
@@ -174,24 +210,10 @@ async function detailsUnderGrip(page, width, { dir = "ltr", toggles } = {}) {
   );
   await settleLayout(page);
   const at = await closeInsets(page);
-  const flush = await page.evaluate(() => {
-    const grip = document
-      .querySelector(".kozmos-map-sheet-handle")
-      .getBoundingClientRect();
-    const cx = grip.left + grip.width / 2;
-    const cy = grip.top + grip.height / 2;
-    return [...document.querySelectorAll(".kozmos-poi-header button")].map(
-      (button) => {
-        const r = button.getBoundingClientRect();
-        const dx = Math.max(r.left - cx, 0, cx - r.right);
-        return {
-          name: button.getAttribute("aria-label"),
-          d: Math.round(Math.hypot(dx, grip.bottom - cy) * 100) / 100,
-        };
-      },
-    );
-  });
-  return { ...at, flushClears: flush.every(({ d }) => d >= 12), flush };
+  const buttons = await page.locator(".kozmos-poi-header button").count();
+  // Inside the sheet's 1px border, with the 2 the card leaves between them.
+  const room = (width - 2) / 2 - 8 - (buttons * 50 - 6);
+  return { ...at, fits: room >= 24 };
 }
 
 // axe's WCAG 2.5.8 check, alone, on the page as it is: the grip is the one
@@ -822,78 +844,42 @@ const cases = [
     },
   ],
   [
-    "under a grip, at 390 and 430 wide, a hosted details card's close button is as far from the sheet's top as from its side: 17 and 17 (decision 51)",
+    "at 390 and 430 wide, a hosted details card's close button is in the sheet's corner beside the grip: 9 and 9, its border counted (decision 316)",
     async (page) => {
-      // GAP-083: the card's header padded 16 on every side, and the sheet's
-      // grip row added 16 above it — the close button sat 33 from the top
-      // and 17 from the side. The card then topped its header up to 16
-      // rather than adding, and kept the grip's 4px clearance too: 21
-      // against 17. Decision 51: the header takes the 4 back wherever its
-      // buttons stay clear of the grip's target anyway (the next cases), and
-      // on a phone they do: 17 and 17, the panel's 1px border and 16.
+      // Under the grip's own row the close button sat 33 from the top and 17
+      // from the side (GAP-083), then 21, then 17 (decision 51). The card now
+      // takes the panel's very top, the grip is drawn over it, and its buttons
+      // are where decision 313 puts one in any card's corner: 8 and 8.
       for (const width of [390, 430]) {
         const at = await detailsUnderGrip(page, width);
         assert(at.grip, `${width}: this sheet draws its grip`);
         assert(
-          Math.abs(at.top - 17) <= 0.5 && Math.abs(at.end - 17) <= 0.5,
+          Math.abs(at.top - 9) <= 0.5 && Math.abs(at.end - 9) <= 0.5,
           `${width} wide: the close button ${at.top} from the top and ${at.end} from the side`,
         );
-        assert.equal(at.headerTop, 0, `${width}: the header's top padding`);
+        assert.equal(at.headerTop, 16, `${width}: the header's top padding`);
+        assert.deepEqual(await besideGrip(page), [], `${width} wide`);
       }
     },
   ],
   [
-    "where its buttons would meet the grip's circle, a hosted details card's header keeps the grip's clearance: 21 at 320 and 339, 17 from 340 (decision 51)",
+    "at every width from 300 to 440, a hosted details card's buttons are beside the grip exactly where they clear its 44 target, under it where they would not, and axe's target-size rule passes (WCAG 2.5.8)",
     async (page) => {
-      // The grip is a 16px row: an undersized target, so a 24px circle on
-      // its centre must meet no other target (WCAG 2.5.8). Flush under the
-      // row, the header's buttons sit 8 below that centre, and its favourite,
-      // the first of three 44px buttons 6 apart 17 in from the end, reaches
-      // within 12 of it until the panel is 340 wide: its start edge must sit
-      // √(12² − 8²) ≈ 8.9 past the middle. Narrower, the header keeps the
-      // 4px clearance, as every other part at the panel's top does
-      // (decision 14), and the favourite meets the circle at a tangent at
-      // most: at 320 wide it starts at the sheet's middle.
-      for (const [width, top] of [
-        [320, 21],
-        [339, 21],
-        [340, 17],
-      ]) {
-        const at = await detailsUnderGrip(page, width);
-        assert(at.grip, `${width}: this sheet draws its grip`);
-        assert(
-          Math.abs(at.top - top) <= 0.5 && Math.abs(at.end - 17) <= 0.5,
-          `${width} wide: the close button ${at.top} from the top (expected ${top}) and ${at.end} from the side`,
-        );
-        const inside = await insideGripCircle(page);
-        assert.deepEqual(
-          inside,
-          [],
-          `${width} wide, inside the grip's 24px circle: ${JSON.stringify(inside)}`,
-        );
-      }
-    },
-  ],
-  [
-    "at every width from 300 to 440, a hosted details card's header sits flush under the grip exactly where its buttons clear the grip's circle, and axe's target-size rule passes (WCAG 2.5.8)",
-    async (page) => {
-      // The rule, from what is drawn at each width rather than from the
-      // widths above: flush wherever the buttons, flush, would stay 12 from
-      // the grip's centre; the grip's clearance wherever they would not.
-      // And at every width no target meets the circle, by this measure and
-      // by axe's own.
+      // The rule, from what is drawn at each width: in the sheet's corner
+      // wherever the buttons, there, would clear the grip's target; in the
+      // card's 16 and under the grip's row, 4 clear of it, wherever they would
+      // not. And at every width each keeps the whole of its target.
       const wrong = [];
       for (let width = 300; width <= 440; width++) {
         const at = await detailsUnderGrip(page, width);
-        const top = at.flushClears ? 17 : 21;
+        const [top, end] = at.fits ? [9, 9] : [21, 17];
         if (!at.grip) wrong.push(`${width}: no grip`);
-        if (Math.abs(at.top - top) > 0.5 || Math.abs(at.end - 17) > 0.5)
+        if (Math.abs(at.top - top) > 0.5 || Math.abs(at.end - end) > 0.5)
           wrong.push(
-            `${width}: close ${at.top}/${at.end}, expected ${top}/17 (flush ${JSON.stringify(at.flush)})`,
+            `${width}: close ${at.top}/${at.end}, expected ${top}/${end}`,
           );
-        const inside = await insideGripCircle(page);
-        if (inside.length)
-          wrong.push(`${width}: inside the circle ${JSON.stringify(inside)}`);
+        for (const lost of await besideGrip(page))
+          wrong.push(`${width}: ${lost}`);
         const findings = await targetSizeFindings(page);
         if (findings.length)
           wrong.push(`${width}: axe target-size ${JSON.stringify(findings)}`);
@@ -902,30 +888,26 @@ const cases = [
     },
   ],
   [
-    "with fewer buttons in its header, a hosted details card keeps equal insets on narrower sheets: two from 240 wide, one from 140 (decision 51)",
+    "a hosted details card's buttons are in the sheet's corner from 354 wide with three, 254 with two and 154 with one, and under the grip on a narrower sheet (decision 316)",
     async (page) => {
-      // Two buttons, a toggle and close, reach the circle only under 240
-      // wide; close alone only under 140. The header follows its own
-      // buttons, not a phone's width.
-      for (const [toggles, width, top] of [
-        [["favourite"], 239, 21],
-        [["favourite"], 240, 17],
-        [[], 139, 21],
-        [[], 140, 17],
+      // The header follows its own buttons, not a phone's width: 360, the
+      // narrowest phone most people hold, gives three their room.
+      for (const [toggles, width, top, end] of [
+        [undefined, 353, 21, 17],
+        [undefined, 354, 9, 9],
+        [["favourite"], 253, 21, 17],
+        [["favourite"], 254, 9, 9],
+        [[], 153, 21, 17],
+        [[], 154, 9, 9],
       ]) {
         const at = await detailsUnderGrip(page, width, { toggles });
-        const name = `${toggles.length + 1} buttons, ${width} wide`;
+        const name = `${(toggles?.length ?? 2) + 1} buttons, ${width} wide`;
         assert(at.grip, `${name}: this sheet draws its grip`);
         assert(
-          Math.abs(at.top - top) <= 0.5 && Math.abs(at.end - 17) <= 0.5,
-          `${name}: the close button ${at.top} from the top (expected ${top}) and ${at.end} from the side`,
+          Math.abs(at.top - top) <= 0.5 && Math.abs(at.end - end) <= 0.5,
+          `${name}: the close button ${at.top} from the top (expected ${top}) and ${at.end} from the side (expected ${end})`,
         );
-        const inside = await insideGripCircle(page);
-        assert.deepEqual(
-          inside,
-          [],
-          `${name}, inside the grip's 24px circle: ${JSON.stringify(inside)}`,
-        );
+        assert.deepEqual(await besideGrip(page), [], name);
         assert.deepEqual(
           await targetSizeFindings(page),
           [],
@@ -935,18 +917,17 @@ const cases = [
     },
   ],
   [
-    "flush under a grip or at a side panel's top, a hosted details card's header buttons draw their keyboard focus ring whole",
+    "in the corner of a sheet or a side panel, a hosted details card's header buttons draw their keyboard focus ring whole",
     async (page) => {
       // The card is a scroll box of its own, and so is the panel: both clip.
       // A ring drawn outside a button flush against the card's top lost its
-      // top edge there — in a side panel since the header first topped up
-      // (GAP-083), and under a grip once it sits flush (decision 51). The
-      // ring's colour along the middle of the button's top edge, where the
+      // top edge there, in a side panel (GAP-083) and under a grip (decision
+      // 51); it is drawn inside the button's edge. The ring's colour along the middle of the button's top edge, where the
       // corners do not curve, must match its bottom edge's.
       const cut = [];
       for (const [layout, width] of [
-        ["under a grip", 390],
-        ["under a grip, keeping the clearance", 320],
+        ["beside the grip", 390],
+        ["under the grip", 320],
         ["in a side panel", 1024],
       ]) {
         await page.emulateMedia({ reducedMotion: "reduce" });
@@ -1011,27 +992,26 @@ const cases = [
     },
   ],
   [
-    "right to left, under a grip, a hosted details card's close button is 17 from the top and 17 from the left at 390, and keeps the grip's clearance at 320 (decision 51)",
+    "right to left, a hosted details card's close button is 9 from the top and the left at 390, beside the grip, and under it at 320 (decision 316)",
     async (page) => {
       // The header's buttons stand at its inline end, the left right to
-      // left; the grip's circle is the same either way.
-      for (const [width, top] of [
-        [390, 17],
-        [340, 17],
-        [339, 21],
-        [320, 21],
+      // left; the grip's target is the same either way.
+      for (const [width, top, end] of [
+        [390, 9, 9],
+        [354, 9, 9],
+        [353, 21, 17],
+        [320, 21, 17],
       ]) {
         const at = await detailsUnderGrip(page, width, { dir: "rtl" });
         assert(at.grip, `${width}: this sheet draws its grip`);
         assert(
-          Math.abs(at.top - top) <= 0.5 && Math.abs(at.end - 17) <= 0.5,
-          `right to left, ${width} wide: the close button ${at.top} from the top (expected ${top}) and ${at.end} from the left`,
+          Math.abs(at.top - top) <= 0.5 && Math.abs(at.end - end) <= 0.5,
+          `right to left, ${width} wide: the close button ${at.top} from the top (expected ${top}) and ${at.end} from the left (expected ${end})`,
         );
-        const inside = await insideGripCircle(page);
         assert.deepEqual(
-          inside,
+          await besideGrip(page),
           [],
-          `right to left, ${width} wide, inside the grip's 24px circle: ${JSON.stringify(inside)}`,
+          `right to left, ${width} wide`,
         );
         assert.deepEqual(
           await targetSizeFindings(page),
@@ -1042,10 +1022,10 @@ const cases = [
     },
   ],
   [
-    "a single-detent sheet supplies the details card's top inset once",
+    "in a single-detent sheet the details card's close button is in the corner too",
     async (page) => {
-      // P02: the shell supplies 16 without a grip; the surfaceless card
-      // consumes it rather than adding another 16.
+      // The card takes the panel's very top with no grip as with one, so the
+      // shell's own 16 over the content is not added to the card's (P02).
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.evaluate(() => {
         window.showDetails("sheet");
@@ -1057,8 +1037,8 @@ const cases = [
       await settleLayout(page);
       const at = await closeInsets(page);
       assert(!at.grip, "a single detent draws no grip");
-      assert.equal(at.headerTop, 0, "the header consumes the shell's inset");
-      assert.equal(at.top, 17, "16 inside the shell's border");
+      assert.equal(at.headerTop, 16, "the header keeps its own 16");
+      assert.equal(at.top, 9, "8 inside the shell's border");
       assert(
         Math.abs(at.top - at.end) <= 1,
         `close button ${at.top} from the top and ${at.end} from the side`,

@@ -5112,14 +5112,6 @@
       "why": "The web's Rating can draw thumbs up before thumbs down; both natives draw down first."
     },
     {
-      "part": "RouteLocationField",
-      "prop": "clearSearchLabel",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-486",
-      "why": "Both natives draw the search's clear button with `clearLabel`, \"Clear location\", the words for clearing a chosen place; React's says \"Clear search\", its own clearSearchLabel, so VoiceOver and TalkBack name the button differently from the web."
-    },
-    {
       "part": "RouteOptionCard",
       "prop": "disabled",
       "platform": "ios",
@@ -7526,18 +7518,18 @@
     {
       "part": "UserLocationMarker",
       "prop": "offFloor",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-468",
-      "why": "Neither native marker can say the visitor is on another level: both draw the filled dot, halo and heading cone, where React draws a hollow dot with neither (decision 80 removed LocationPin's other-level look, not this one)."
+      "why": "SwiftUI's marker cannot say the visitor is on another level: it draws the filled dot, halo and heading cone, where React and Compose draw a hollow dot with neither (decision 80 removed LocationPin's other-level look, not this one)."
     },
     {
       "part": "UserLocationMarker",
       "prop": "offFloorLabel",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-468",
-      "why": "With no other-level state, the natives have no second name for it."
+      "why": "With no other-level state, SwiftUI has no second name for it."
     },
     {
       "part": "WayfindingInputRow",

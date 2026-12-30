@@ -1,5 +1,6 @@
 package com.kozmos.components.directionstep
 
+import com.kozmos.components.surface.kozmosInsideEdge
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
@@ -92,13 +93,16 @@ fun KozmosDirectionStep(
     duration: String? = null
 ) {
     val icon = type.icon()
+    // The container's corner and the subtle line, as the web's.
+    val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusContainer)
 
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(KozmosDimensions.semanticsRadiusControl))
+            .clip(shape)
             .background(KozmosThemeTokens.primitivesColorsBackground0)
-            .border(1.dp, KozmosThemeTokens.primitivesColorsBackground300, RoundedCornerShape(KozmosDimensions.semanticsRadiusControl))
+            .border(1.dp, KozmosThemeTokens.semanticsBorderSubtle, shape)
+            .kozmosInsideEdge()
             .padding(KozmosDimensions.primitivesLayoutSpacing150)
             // Two lines tall, one line or two: steps in a list are as tall as each other.
             .heightIn(min = 40.dp),

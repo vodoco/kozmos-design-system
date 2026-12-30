@@ -197,11 +197,19 @@ struct DrawnPixels {
             return (0..<3).allSatisfy { abs(p[$0] - (from[$0] + t * (to[$0] - from[$0]))) <= tolerance }
         }
         var found: [(point: CGPoint, colour: (r: UInt8, g: UInt8, b: UInt8, a: UInt8))] = []
+        // Most of a drawing is a few flat colours: each is read once.
+        var known: [UInt32: Bool] = [:]
         for y in y0..<y1 {
             for x in x0..<x1 {
                 let i = (y * width + x) * 4
-                let p = [Double(rgba[i]), Double(rgba[i + 1]), Double(rgba[i + 2])]
-                if inks.contains(where: { blends(p, toward: $0) }) { continue }
+                let colour = UInt32(rgba[i]) << 16 | UInt32(rgba[i + 1]) << 8 | UInt32(rgba[i + 2])
+                let isKnown = known[colour] ?? {
+                    let p = [Double(rgba[i]), Double(rgba[i + 1]), Double(rgba[i + 2])]
+                    let blended = inks.contains { blends(p, toward: $0) }
+                    known[colour] = blended
+                    return blended
+                }()
+                if isKnown { continue }
                 found.append((CGPoint(x: (CGFloat(x) + 0.5) / scale, y: (CGFloat(y) + 0.5) / scale),
                               (rgba[i], rgba[i + 1], rgba[i + 2], rgba[i + 3])))
             }

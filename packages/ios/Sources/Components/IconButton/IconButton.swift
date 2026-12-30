@@ -30,6 +30,8 @@ public struct KozmosIconButton: View {
     private var mark: KozmosPartMark?
     /// A circle in place of the button's own corner: see `round()`.
     private var isRound = false
+    /// One of a place's buttons: see `forPlace()`.
+    private var isPlaceButton = false
     /// False under a `.disabled` set round the button: drawn as `isDisabled` is.
     @Environment(\.isEnabled) private var isEnabled
 
@@ -99,6 +101,15 @@ public struct KozmosIconButton: View {
     func round() -> KozmosIconButton {
         var button = self
         button.isRound = true
+        return button
+    }
+
+    /// An outline drawn as a place's buttons are, black in the subtle edge
+    /// (decisions 303 and 319): the gallery's arrows, a route preview's Back,
+    /// and the close of route setup, WayfindingCard and the assistant.
+    func forPlace() -> KozmosIconButton {
+        var button = self
+        button.isPlaceButton = true
         return button
     }
 
@@ -198,6 +209,7 @@ public struct KozmosIconButton: View {
     var drawsDisabled: Bool { isDisabled || !isEnabled }
 
     private func backgroundColor(isPressed: Bool, isFocused: Bool) -> Color {
+        if isPlaceButton { return KozmosPlaceButtonLook.fill(disabled: drawsDisabled) }
         // A filled variant takes the pair's fill, and so does ghost, the
         // icon-only default, so it never reads as an enabled grey ghost.
         // An outline keeps the page's fill; link and glass gain none.
@@ -213,6 +225,7 @@ public struct KozmosIconButton: View {
     /// dark, as React and Compose do (decision 61; Olcay, 2026-10-08). It
     /// drew foreground/100, #17191C and #E8E6E3.
     private func foregroundColor(isPressed: Bool, isFocused: Bool) -> Color {
+        if isPlaceButton { return KozmosPlaceButtonLook.ink(disabled: drawsDisabled) }
         if drawsDisabled { return KozmosDisabledLook.ink }
         guard let fillEmotion else { return foregroundColor }
         return KozmosFillStates.foreground(fillEmotion, isPressed: isPressed, isFocused: isFocused)
@@ -252,6 +265,7 @@ public struct KozmosIconButton: View {
     }
 
     private var borderColor: Color {
+        if isPlaceButton { return KozmosPlaceButtonLook.edge(disabled: drawsDisabled) }
         if drawsDisabled, variant == .outline { return KozmosDisabledLook.ink }
         switch variant {
         // The words' own colour, as React's edge (GAP-561).
