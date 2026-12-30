@@ -21,8 +21,6 @@ import { PART_BOOLEANS, PART_TAKES } from "./part-takes";
 import {
   WayfindingCard,
   WayfindingInputRow,
-  DirectionStep,
-  RouteSummary,
   RoutingInputGroup,
   RouteOptionCard,
   RoutePreviewPanel,
@@ -67,8 +65,6 @@ export const KozmosWayfindingInputRow = createVueWrapper(WayfindingInputRow, {
     empty: "",
   },
 });
-export const KozmosDirectionStep = createVueWrapper(DirectionStep);
-export const KozmosRouteSummary = createVueWrapper(RouteSummary);
 export const KozmosRoutingInputGroup = createVueWrapper(RoutingInputGroup);
 
 // ----------------------------------------------------------------------

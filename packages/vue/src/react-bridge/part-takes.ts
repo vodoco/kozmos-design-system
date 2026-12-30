@@ -20,8 +20,6 @@
 import {
   WayfindingCard,
   WayfindingInputRow,
-  DirectionStep,
-  RouteSummary,
   RoutingInputGroup,
   RouteOptionCard,
   RoutePreviewPanel,
@@ -38,8 +36,6 @@ export const PART_TAKES: ReadonlyMap<unknown, Takes> = new Map<unknown, Takes>([
     WayfindingInputRow,
     { dom: true, own: ["onDestinationChange", "onOriginChange", "onSwap"] },
   ],
-  [DirectionStep, D],
-  [RouteSummary, { dom: true, own: ["onEndRoute", "onStartNavigation"] }],
   [
     RoutingInputGroup,
     {
@@ -116,8 +112,6 @@ export const PART_BOOLEANS: ReadonlyMap<unknown, Booleans> = new Map<
 >([
   [WayfindingCard, H],
   [WayfindingInputRow, H],
-  [DirectionStep, H],
-  [RouteSummary, H],
   [RoutingInputGroup, H],
   [RouteOptionCard, html(["disabled", "formNoValidate"])],
   [RoutePreviewPanel, H],

@@ -3237,12 +3237,7 @@ export const PORTS: Port[] = [
  * part the bridge exports that is not here, and on a name here that is not
  * both native and bridged.
  */
-export const LEAVING_BRIDGE: Record<string, string> = {
-  KozmosDirectionStep:
-    "native with Vue SDK S7; the bridge's entry and its guards go in the step after this one",
-  KozmosRouteSummary:
-    "native with Vue SDK S7; the bridge's entry and its guards go in the step after this one",
-};
+export const LEAVING_BRIDGE: Record<string, string> = {};
 
 /**
  * The wave a part reaches Vue in: V3 overlays, feedback and menus; V4

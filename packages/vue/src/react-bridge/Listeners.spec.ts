@@ -292,7 +292,7 @@ describe("which on… props each part takes", () => {
     }
     // It read exactly the bridge's parts, as its index declares them:
     // none missed, and not nothing, however few the bridge has left
-    // (bridgeIndexParts: 7 wrappers after the Vue SDK's S5 place details).
+    // (bridgeIndexParts: 5 wrappers after the Vue SDK's S7 guidance).
     expect(
       entries
         .map(([name]) => name)
@@ -306,7 +306,7 @@ describe("which on… props each part takes", () => {
     const parts = bridgedParts();
     // It read exactly the bridge's parts, as its index declares them:
     // none missed, and not nothing, however few the bridge has left
-    // (bridgeIndexParts: 7 wrappers after the Vue SDK's S5 place details).
+    // (bridgeIndexParts: 5 wrappers after the Vue SDK's S7 guidance).
     expect(parts.map((part) => part.name).sort()).toEqual(
       bridgeIndexParts().vue,
     );
@@ -762,8 +762,6 @@ const IN_PLACE: Record<string, InPlace> = {
   // A table cannot hold the slot's box.
   KozmosWayfindingCard: { slot: true },
   KozmosWayfindingInputRow: {},
-  KozmosDirectionStep: { props: { type: "left", instruction: "Turn left" } },
-  KozmosRouteSummary: {},
   KozmosRoutingInputGroup: {
     props: {
       points: [
@@ -1353,14 +1351,14 @@ describe("a part's callback named like a DOM event", () => {
 
 describe("a React part's callbacks", () => {
   // Each button pressed twice: a callback runs each time, a `.once` one
-  // once. Vue names `@end-route` `onEndRoute`, which goes to React as it is
-  // (MapControlsGroup's `@zoom-in` was the example until its port, Vue SDK
-  // S2).
+  // once. Vue names `@add-point` `onAddPoint`, which goes to React as it is
+  // (RouteSummary's `@end-route` was the example until its port, Vue SDK
+  // S7).
   const CALLBACKS: [string, string, string, number][] = [
     ["KozmosWayfindingCard", "@close", "Close navigation", 2],
     ["KozmosWayfindingCard", "@close.once", "Close navigation", 1],
-    ["KozmosRouteSummary", "@end-route", "End route", 2],
-    ["KozmosRouteSummary", "@end-route.once", "End route", 1],
+    ["KozmosRoutingInputGroup", "@add-point", "Add route point", 2],
+    ["KozmosRoutingInputGroup", "@add-point.once", "Add route point", 1],
     ["KozmosWayfindingInputRow", "@swap", "Swap origin and destination", 2],
     [
       "KozmosWayfindingInputRow",
@@ -1373,7 +1371,11 @@ describe("a React part's callbacks", () => {
   it("each runs once a press, a .once one once", async () => {
     for (const [part, listener, button, times] of CALLBACKS) {
       const spy = vi.fn();
-      mount(page(`<${part} ${listener}="spy">Route</${part}>`, { spy }));
+      // Its points are the one prop any of these cannot do without.
+      const props = part === "KozmosRoutingInputGroup" ? ':points="[]"' : "";
+      mount(
+        page(`<${part} ${props} ${listener}="spy">Route</${part}>`, { spy }),
+      );
       const pressed = await until(() => $(`button[aria-label='${button}']`));
       pressed.click();
       await settle();

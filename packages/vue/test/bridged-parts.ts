@@ -33,7 +33,7 @@ import { PART_BOOLEANS } from "../src/react-bridge/part-takes";
  * part's own props (`empty` a function, which the adapter gives an app's
  * wrapper too): the detent it is told to start at, else medium.
  */
-const html = PART_BOOLEANS.get(KozmosReact.DirectionStep)!;
+const html = PART_BOOLEANS.get(KozmosReact.WayfindingCard)!;
 const bar: Booleans = {
   flags: [
     ...html.flags,

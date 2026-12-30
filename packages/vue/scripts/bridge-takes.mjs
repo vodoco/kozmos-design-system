@@ -229,8 +229,8 @@ function booleansOfParts(api, name, targets) {
  *   part's or the wrapper's box changes what runs it, so generation fails
  *   and a person decides;
  * - on a callback of the part's own (RouteSummary's `onStartNavigation`,
- *   which its estimate layout has and its navigation layout has not), it is
- *   taken if any member declares it: a box listener for a name no DOM event
+ *   before its port, which its estimate layout has and its navigation layout
+ *   has not), it is taken if any member declares it: a box listener for a name no DOM event
  *   has can never run, so the part is the only place it can be heard.
  */
 function handlersOf(api, name, dom) {

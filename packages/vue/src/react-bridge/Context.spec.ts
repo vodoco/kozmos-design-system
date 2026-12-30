@@ -242,13 +242,13 @@ describe("KozmosThemeProvider", () => {
   it("a bridged part takes its direction", async () => {
     mount(() =>
       h(KozmosThemeProvider, { dir: "rtl" }, () => [
-        h(Bridge.KozmosDirectionStep, { type: "left", instruction: "Desk 4" }),
+        h(Bridge.KozmosWayfindingCard, { title: "Desk 4" }),
       ]),
     );
     // The React ThemeProvider the bridge draws round the part is given the
     // Vue provider's direction, which its DirectionProvider hands Radix's
     // parts, and writes it on its own root, inside the Vue provider's.
-    const pin = await until(() => byText("p", "Desk 4"));
+    const pin = await until(() => byText("h3", "Desk 4"));
     const outer = $("[data-kozmos-root]")!;
     const root = pin.closest("[data-kozmos-root]")!;
     expect(root).not.toBe(outer);
