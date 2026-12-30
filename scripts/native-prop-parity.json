@@ -2535,14 +2535,6 @@
     },
     {
       "part": "FileUpload",
-      "prop": "disabled",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-425",
-      "why": "Compose's takes no `enabled`: the drop area and its button cannot be disabled."
-    },
-    {
-      "part": "FileUpload",
       "prop": "dropLabel",
       "platform": ["ios", "android"],
       "kind": "gap",
@@ -6239,14 +6231,6 @@
       "why": "A tab is a plain-style Button: under a caller's `.disabled(true)` it takes no taps, as every SwiftUI Button does, and it is drawn whole with its words in a disabled tab's grey, as React's is (decision 301), which the test measures in light and dark."
     },
     {
-      "part": "TabsTrigger",
-      "prop": "disabled",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-459",
-      "why": "Compose's KozmosTabsTrigger takes no `enabled`: a tab cannot be disabled."
-    },
-    {
       "part": "Text",
       "prop": "align",
       "platform": "ios",
@@ -6681,14 +6665,6 @@
       "row": "GAP-465",
       "why": "SwiftUI's KozmosToggleButton takes no disabled state and draws no disabled look of its own.",
       "uncertain": "KozmosToggleButton reads no isEnabled and passes `disabled: false` to its mixed reset. Under `.disabled(true)` the system's borderless style dims and blocks it on iOS, but its own fills are not drawn from the disabled pair, and no test proves the look."
-    },
-    {
-      "part": "ToggleButton",
-      "prop": "disabled",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-465",
-      "why": "Compose's KozmosToggleButton takes no `enabled`: it cannot be disabled (its mixed reset is given `enabled = true`)."
     },
     {
       "part": "ToggleButton",

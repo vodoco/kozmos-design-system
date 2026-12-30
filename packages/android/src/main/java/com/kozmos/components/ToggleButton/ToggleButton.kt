@@ -39,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import com.kozmos.components.surface.KozmosDisabled
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosDimensions
@@ -52,7 +53,10 @@ enum class KozmosToggleButtonSize {
 }
 
 /**
- * A button that holds a pressed state. With several features selected that
+ * A button that holds a pressed state, as tall as a [KozmosButton][com.kozmos.components.button.KozmosButton]
+ * of its size, 44 at each, and taller with the reader's font size. Not
+ * [enabled], it is grey, on or off (decision 301), and TalkBack says it is
+ * disabled. With several features selected that
  * differ it can be [mixed] (decisions 188, 190), as React's
  * `aria-pressed="mixed"` toggle: a dashed theme edge on the muted fill and a
  * dash before its label. TalkBack is given Compose's own mixed state,
@@ -79,7 +83,9 @@ fun KozmosToggleButton(
     contentDescription: String? = null,
     mixed: Boolean = false,
     onResetMixed: (() -> Unit)? = null,
-    resetMixedLabel: String = KozmosMixedValue.RESET_LABEL
+    resetMixedLabel: String = KozmosMixedValue.RESET_LABEL,
+    // Last, so a call by position still compiles.
+    enabled: Boolean = true
 ) {
     // The reset stacks under the toggle only when it is offered, so a toggle
     // without one is the surface it always was, the caller's modifier its
@@ -88,11 +94,11 @@ fun KozmosToggleButton(
     val focus = remember { FocusRequester() }
     var refocus by remember { mutableStateOf(false) }
     val surfaceModifier = if (onResetMixed != null) modifier.focusRequester(focus) else modifier
-    if (KozmosMixedValue.showsReset(mixed, onResetMixed, enabled = true)) {
+    if (KozmosMixedValue.showsReset(mixed, onResetMixed, enabled)) {
         Column {
             KozmosToggleButtonSurface(
                 checked, onCheckedChange, surfaceModifier, label, icon,
-                variant, size, contentDescription, mixed
+                variant, size, contentDescription, mixed, enabled
             )
             KozmosMixedReset(label = resetMixedLabel, onClick = {
                 refocus = true
@@ -102,7 +108,7 @@ fun KozmosToggleButton(
     } else {
         KozmosToggleButtonSurface(
             checked, onCheckedChange, surfaceModifier, label, icon,
-            variant, size, contentDescription, mixed
+            variant, size, contentDescription, mixed, enabled
         )
     }
     if (refocus) {
@@ -123,54 +129,52 @@ private fun KozmosToggleButtonSurface(
     variant: KozmosToggleButtonVariant,
     size: KozmosToggleButtonSize,
     contentDescription: String?,
-    mixed: Boolean
+    mixed: Boolean,
+    enabled: Boolean
 ) {
     val trackEvent = com.kozmos.providers.LocalKozmosAnalytics.current
-    val hPadding = when (size) {
+    val outline = variant == KozmosToggleButtonVariant.Outline
+    // From its sides, inside its line where it draws one: 24, not Button's
+    // 32, when large, as in Figma.
+    val sides = when (size) {
         KozmosToggleButtonSize.Small -> KozmosDimensions.primitivesLayoutSpacing150
         KozmosToggleButtonSize.Default -> KozmosDimensions.primitivesLayoutSpacing200
         KozmosToggleButtonSize.Large -> KozmosDimensions.primitivesLayoutSpacing300
-    }
-    
-    val vPadding = when (size) {
-        KozmosToggleButtonSize.Small -> KozmosDimensions.primitivesLayoutSpacing50
-        KozmosToggleButtonSize.Default -> KozmosDimensions.primitivesLayoutSpacing100
-        KozmosToggleButtonSize.Large -> KozmosDimensions.primitivesLayoutSpacing150
-    }
-
-    val minHeight = when (size) {
-        KozmosToggleButtonSize.Small -> 32.dp
-        KozmosToggleButtonSize.Default -> 36.dp
-        KozmosToggleButtonSize.Large -> 40.dp
-    }
+    } + if (outline || mixed) 1.dp else 0.dp
 
     // On, the default variant is the theme fill with the theme foreground on
     // it, the same in both themes (decision 59): background/0 turned its
     // label black on it in the dark.
     // Mixed (decision 190): the muted fill, background/100, under the
     // page's ink, in either variant.
-    val backgroundColor = if (mixed) {
-        KozmosThemeTokens.primitivesColorsBackground100
-    } else if (checked) {
-        if (variant == KozmosToggleButtonVariant.Outline) KozmosThemeTokens.primitivesColorsBackground200 else KozmosThemeTokens.componentsPrimaryButtonsThemedButtonBackgroundIdle
-    } else {
-        if (variant == KozmosToggleButtonVariant.Outline) Color.Transparent else KozmosThemeTokens.primitivesColorsBackground100
+    // Disabled (decision 301), the disabled fill where it was on or mixed,
+    // and off a step paler than its own grey, or an outline's page.
+    val backgroundColor = when {
+        !enabled && (mixed || checked) -> KozmosDisabled.Fill
+        !enabled && !outline -> KozmosThemeTokens.primitivesColorsBackground50
+        mixed -> KozmosThemeTokens.primitivesColorsBackground100
+        outline -> if (checked) KozmosThemeTokens.primitivesColorsBackground200 else KozmosThemeTokens.primitivesColorsBackground0
+        checked -> KozmosThemeTokens.componentsPrimaryButtonsThemedButtonBackgroundIdle
+        else -> KozmosThemeTokens.primitivesColorsBackground100
     }
 
-    val contentColor = if (mixed) {
-        KozmosInk.Default
-    } else if (checked) {
-        if (variant == KozmosToggleButtonVariant.Outline) KozmosThemeTokens.primitivesColorsForeground100 else KozmosThemeTokens.componentsPrimaryButtonsThemedButtonForegroundContentIdle
-    } else {
-        KozmosInk.Default
+    val contentColor = when {
+        !enabled -> KozmosDisabled.Ink
+        !mixed && checked -> if (outline) KozmosThemeTokens.primitivesColorsForeground100 else KozmosThemeTokens.componentsPrimaryButtonsThemedButtonForegroundContentIdle
+        else -> KozmosInk.Default
     }
 
     Surface(
         // Mixed, the surface is given unpressed, so a click turns it on.
         checked = checked && !mixed,
-        onCheckedChange = { 
-            trackEvent(com.kozmos.providers.KozmosAnalyticsEvent(component = "ToggleButton", eventName = "toggle_pressed", properties = mapOf("pressed" to it.toString())))
-            onCheckedChange(it) 
+        enabled = enabled,
+        onCheckedChange = {
+            // Compose 1.6 leaves the click in a disabled node's semantics,
+            // and it still runs.
+            if (enabled) {
+                trackEvent(com.kozmos.providers.KozmosAnalyticsEvent(component = "ToggleButton", eventName = "toggle_pressed", properties = mapOf("pressed" to it.toString())))
+                onCheckedChange(it)
+            }
         },
         shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl),
         color = backgroundColor,
@@ -178,14 +182,12 @@ private fun KozmosToggleButtonSurface(
             // Mixed, Compose's own mixed state, set outside the surface's
             // toggle so it is the one TalkBack is given.
             .then(if (mixed) Modifier.semantics { toggleableState = ToggleableState.Indeterminate } else Modifier)
-            .defaultMinSize(minHeight = minHeight),
+            // Button's at every size (D7).
+            .defaultMinSize(minHeight = 44.dp),
         // The surface's own border, on its shape: on the modifier it ran round
         // Material's 48 touch target.
-        border = if (variant == KozmosToggleButtonVariant.Outline && !mixed) {
-            BorderStroke(
-                1.dp,
-                if (checked) KozmosThemeTokens.primitivesColorsBackground400 else KozmosThemeTokens.primitivesColorsBackground300
-            )
+        border = if (outline && !mixed) {
+            BorderStroke(1.dp, if (checked && enabled) KozmosThemeTokens.primitivesColorsBackground400 else KozmosThemeTokens.semanticsBorderSubtle)
         } else {
             null
         }
@@ -194,8 +196,9 @@ private fun KozmosToggleButtonSurface(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
             modifier = Modifier
-                .then(if (mixed) Modifier.mixedEdge() else Modifier)
-                .padding(horizontal = hPadding, vertical = vPadding)
+                .then(if (mixed) Modifier.mixedEdge(if (enabled) KozmosThemeTokens.componentsPrimaryButtonsThemedButtonBackgroundIdle else KozmosDisabled.Edge) else Modifier)
+                // Button's own room over and under words that wrap or grow.
+                .padding(horizontal = sides, vertical = KozmosDimensions.primitivesLayoutSpacing100)
         ) {
             if (mixed) {
                 // Checkbox's dash, before the label.
@@ -228,14 +231,13 @@ private fun KozmosToggleButtonSurface(
 }
 
 /**
- * The mixed toggle's dashed edge in the theme fill, 1 wide, inside the shape:
+ * The mixed toggle's dashed [edge], the theme fill, 1 wide, inside the shape:
  * dashes of 3 and gaps of 3, as a 1px CSS dashed border draws them. On the
  * surface's content, which fills it, so it is on the fill's own edge and not
  * round the touch target.
  */
 @Composable
-private fun Modifier.mixedEdge(): Modifier {
-    val edge = KozmosThemeTokens.componentsPrimaryButtonsThemedButtonBackgroundIdle
+private fun Modifier.mixedEdge(edge: Color): Modifier {
     val radius = KozmosDimensions.semanticsRadiusControl
     return drawWithContent {
         drawContent()
