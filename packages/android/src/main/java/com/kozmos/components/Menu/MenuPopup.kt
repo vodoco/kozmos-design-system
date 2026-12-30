@@ -40,6 +40,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -89,7 +90,8 @@ internal fun KozmosMenuPopup(
  * It opens [gap] under what it is composed in, or under [anchor] where that is
  * known, from its start, or from its end where [fromEnd], and goes where
  * Material's would when that has no room, [margin] clear of the window's top
- * and bottom.
+ * and bottom, and 16 of its sides ([KozmosPanelSideMargin]): the panel is given
+ * no more width than that leaves, so its words take another line there.
  */
 @Composable
 internal fun KozmosPanelPopup(
@@ -109,7 +111,7 @@ internal fun KozmosPanelPopup(
     var corner by remember { mutableStateOf(TransformOrigin.Center) }
     val density = LocalDensity.current
     val position = remember(density, fromEnd, gap, margin, anchor) {
-        with(density) { KozmosMenuPosition(gap.roundToPx(), margin.roundToPx(), fromEnd, anchor) { corner = it } }
+        with(density) { KozmosMenuPosition(gap.roundToPx(), margin.roundToPx(), KozmosPanelSideMargin.roundToPx(), fromEnd, anchor) { corner = it } }
     }
     val animationsOn = rememberKozmosAnimationsOn()
     KozmosShadowPopup(MenuShadow, position, onDismissRequest) {
@@ -117,18 +119,20 @@ internal fun KozmosPanelPopup(
             transitionSpec = { if (animationsOn) KozmosTransitions.quick() else snap() },
             label = "shown"
         ) { if (it) 1f else 0f }
-        panel(
-            // The fade's layer has room for the shadow, which it cut.
-            Modifier
-                .shadowRoom(MenuShadow)
-                .graphicsLayer {
-                    alpha = shown
-                    scaleX = 0.95f + 0.05f * shown
-                    scaleY = scaleX
-                    transformOrigin = corner
-                }
-                .insideShadowRoom(MenuShadow)
-        )
+        Box(Modifier.insideWindowsSides()) {
+            panel(
+                // The fade's layer has room for the shadow, which it cut.
+                Modifier
+                    .shadowRoom(MenuShadow)
+                    .graphicsLayer {
+                        alpha = shown
+                        scaleX = 0.95f + 0.05f * shown
+                        scaleY = scaleX
+                        transformOrigin = corner
+                    }
+                    .insideShadowRoom(MenuShadow)
+            )
+        }
     }
 }
 
@@ -242,17 +246,29 @@ internal val KozmosPanelMinWidth = 128.dp
 /** What a menu keeps between itself and the window's top and bottom, as Material's does. */
 internal val KozmosPanelWindowMargin = 48.dp
 
+/** What a panel keeps between itself and the window's sides, as a page's own contents do. */
+internal val KozmosPanelSideMargin = KozmosDimensions.primitivesLayoutSpacing200
+
+/** No wider than the window less [KozmosPanelSideMargin] at each side. */
+private fun Modifier.insideWindowsSides(): Modifier = layout { measurable, constraints ->
+    val room = (constraints.maxWidth - 2 * KozmosPanelSideMargin.roundToPx()).coerceAtLeast(0)
+    val panel = measurable.measure(if (constraints.hasBoundedWidth) constraints.copy(minWidth = minOf(constraints.minWidth, room), maxWidth = room) else constraints)
+    layout(panel.width, panel.height) { panel.place(0, 0) }
+}
+
 /**
  * Where a menu opens: under its [anchor], or what it is composed in where that
- * is not known, from the anchor's start, or its end
- * where [fromEnd]; from the other side where that passes the window; and over
- * the anchor where there is no room under it. The order, and the [margin] kept
- * over and under, are Material's own menu's. [onPlaced] hears which of its
- * corners is at the anchor, from which it grows.
+ * is not known, from the anchor's start, or its end where [fromEnd]; from the
+ * other side where that passes the window; and over the anchor where there is
+ * no room under it. The order, and the [margin] kept over and under, are
+ * Material's own menu's. Nearer the window's sides than [side], it comes in
+ * from them. [onPlaced] hears which of its corners is at the anchor, from
+ * which it grows.
  */
 internal class KozmosMenuPosition(
     private val gap: Int,
     private val margin: Int,
+    private val side: Int,
     private val fromEnd: Boolean,
     private val anchor: () -> IntRect? = { null },
     private val onPlaced: (TransformOrigin) -> Unit = {}
@@ -267,10 +283,11 @@ internal class KozmosMenuPosition(
         val fromLeft = from.left
         val fromRight = from.right - popupContentSize.width
         val startsLeft = (layoutDirection == LayoutDirection.Ltr) != fromEnd
-        val x = (if (startsLeft) listOf(fromLeft, fromRight) else listOf(fromRight, fromLeft))
-            .firstOrNull { it >= 0 && it + popupContentSize.width <= windowSize.width }
-            // Neither: against the edge of the window the anchor is nearest.
-            ?: if (startsLeft) (windowSize.width - popupContentSize.width).coerceAtLeast(0) else 0
+        val starts = if (startsLeft) listOf(fromLeft, fromRight) else listOf(fromRight, fromLeft)
+        val at = starts.firstOrNull { it >= 0 && it + popupContentSize.width <= windowSize.width } ?: starts.first()
+        // In from the side it is too near: moved to the anchor's other side
+        // instead, a list would leave its field's start for a few points.
+        val x = at.coerceIn(side, maxOf(side, windowSize.width - side - popupContentSize.width))
 
         val under = maxOf(from.bottom + gap, margin)
         val over = from.top - gap - popupContentSize.height
@@ -278,7 +295,7 @@ internal class KozmosMenuPosition(
             .firstOrNull { it >= margin && it + popupContentSize.height <= windowSize.height - margin }
             ?: over
 
-        onPlaced(TransformOrigin(if (x == fromRight && x != fromLeft) 1f else 0f, if (y == over) 1f else 0f))
+        onPlaced(TransformOrigin(if (at == fromRight && at != fromLeft) 1f else 0f, if (y == over) 1f else 0f))
         return IntOffset(x, y)
     }
 }
