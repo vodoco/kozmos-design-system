@@ -47,6 +47,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     room for, the newest is whole.
   - **A `KozmosNotice`'s contents are inside its line,** so it is 2 taller. A `KozmosDescriptionList` in rows has an item's
     action at that item's end. A `KozmosTabsTrigger`'s icon is 20 whatever size it asks for.
+  - **A `KozmosTabsList` with one long name fills its track:** the long tab is as wide as its words and the others share the
+    rest. Every tab was as wide as its words, and the track's end was empty.
   - **What to check.** Screenshot tests; a layout that counts on a bar of 80, on a list row of 53 or on a compact tree row of
     28; padding of your own under a toaster for the system's bars, which is now there twice; a pagination in a row beside
     something else, which it leaves no room for (give it a `weight` or a width); and a tree that drew its own icon in the

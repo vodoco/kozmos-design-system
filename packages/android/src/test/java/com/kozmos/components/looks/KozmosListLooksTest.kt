@@ -257,6 +257,16 @@ class KozmosListLooksTest {
         }
     }
 
+    /** With one long name every tab was as wide as its words, and the rest of the track was empty. */
+    @Test fun aLongTabKeepsItsWordsAndTheOthersShareTheRest() = eachWay(content = {
+        KozmosTabs { KozmosTabsList(Modifier.testTag("list")) { for (name in listOf("All", "Lifts", "Accessible places near")) KozmosTabsTrigger(name, name, "All", {}, Modifier.testTag(name)) } }
+    }) { way ->
+        val (all, lifts, long) = listOf("All", "Lifts", "Accessible places near").map { tagged(it)!! }
+        assertEquals("$way: the long one is its words and 12 each side", words("Accessible places near").width + 24f, long.width, 1.1f)
+        assertEquals("$way: the others are one width", all.width, lifts.width, 1.1f)
+        assertEquals("$way: they fill the track, 4 from its ends", tagged("list")!!.width - 8f, all.width + lifts.width + long.width, 1.1f)
+    }
+
     /** A tree whose chevrons are at the end starts at its rows' padding, as the web's: its names stood 8 further in. */
     @Test fun aTreeWithItsChevronsAtTheEndStartsAtItsPadding() = eachWay(content = {
         Box(Modifier.height(120.dp)) { KozmosTree(listOf(KozmosTreeNode("g", "Ground", listOf(KozmosTreeNode("a", "Gate")), icon = null)), disclosurePosition = KozmosTreeDisclosurePosition.End) }
