@@ -115,16 +115,6 @@ const MOVED_WITHOUT_SCOPE = [
     reason:
       "the lead over a corner's title is read from the title's own line (1lh), which RouteSummary's leading-tight, a utility, makes 25 where the owned line is 24: each lead is right for its line, and the title level with its button in both",
   },
-  ...[
-    [".kozmos-manoeuvre-glyph, .kozmos-manoeuvre-glyph > svg", "width height"],
-    [".kozmos-manoeuvre-instruction", "font-size line-height font-weight"],
-    [".kozmos-manoeuvre-detail", "font-size line-height"],
-  ].map(([selector, properties]) => ({
-    selector,
-    properties: properties.split(" "),
-    reason:
-      "a fault of the shared stylesheet, not by design: ManoeuvreCard's row is a size container whose width is a utility (w-full), so without @scope it collapses to 16 and its container query gives the compact sizes",
-  })),
 ];
 const movedWithoutScope = new Map(
   MOVED_WITHOUT_SCOPE.map((allowance) => [allowance, 0]),
