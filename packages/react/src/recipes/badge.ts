@@ -15,7 +15,7 @@ const BADGE_ENDS = {
 };
 
 export const badgeVariants = cva(
-  "inline-flex items-center justify-center gap-1 rounded-control text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex items-center justify-center gap-1 rounded-control text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
   {
     variants: {
       // A status, not a control (decision 93): nothing changes under the

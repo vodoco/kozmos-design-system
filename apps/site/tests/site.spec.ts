@@ -3868,7 +3868,7 @@ test.describe("venue explorer example", () => {
         borderTopWidth: computed.borderTopWidth,
       };
     });
-    expect(style).toEqual({ fontSize: "15px", borderTopWidth: "0px" });
+    expect(style).toEqual({ fontSize: "14px", borderTopWidth: "0px" });
   });
 
   test("floors, zoom, and the SDK's location control", async ({ page }) => {

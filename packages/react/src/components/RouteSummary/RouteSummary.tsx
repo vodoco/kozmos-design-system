@@ -26,6 +26,11 @@ export interface RouteSummaryEstimateProps extends RouteSummaryBaseProps {
   /** Ends the route. End is drawn only when it is passed, and only while `state` is `active` (decision 314). */
   onEndRoute?: () => void;
   onStartNavigation?: () => void;
+  /**
+   * How the route is travelled, before the time: drawn 24 in the theme's
+   * primary, in the middle of a 32 box with nothing behind it (decision 315).
+   * An `svg` in it is 24 whatever its own classes say.
+   */
   transportModeIcon?: React.ReactNode;
   state?: "preview" | "active";
   endRouteLabel?: string;
@@ -266,7 +271,7 @@ const RouteSummary = React.forwardRef<HTMLDivElement, RouteSummaryProps>(
               }
             >
               {transportModeIcon && (
-                <div className="w-10 h-10 rounded-pill bg-secondary text-primary flex items-center justify-center shrink-0">
+                <div className="kozmos-direction-symbol">
                   {transportModeIcon}
                 </div>
               )}

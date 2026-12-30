@@ -20,7 +20,6 @@ import androidx.compose.foundation.selection.triStateToggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.runtime.LaunchedEffect
@@ -35,12 +34,12 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.KozmosControlText
-import com.kozmos.components.KozmosInertAlpha
 import com.kozmos.components.fieldwrapper.KozmosMixedDash
 import com.kozmos.components.fieldwrapper.KozmosMixedReset
 import com.kozmos.components.fieldwrapper.KozmosMixedValue
 import com.kozmos.components.fieldwrapper.KozmosFieldState
 import com.kozmos.components.fieldwrapper.KozmosUnseenWords
+import com.kozmos.components.surface.KozmosDisabled
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
@@ -130,43 +129,46 @@ private fun KozmosSwitchRow(
     val trackEvent = com.kozmos.providers.LocalKozmosAnalytics.current
     // Checked, the track is the theme fill and the thumb on it a mark in the
     // theme foreground, the same in both themes (decision 59): background/0
-    // turned the thumb black on it in the dark. Disabled, it keeps those
-    // colours and the whole switch, label too, is drawn at half, as React's
-    // `disabled:opacity-50` draws it: it was foreground/500 with a
-    // background/0 thumb, a grey that was no longer the fill.
+    // turned the thumb black on it in the dark. Disabled, on or
+    // off, it is grey (decision 301): off the disabled fill, on a step
+    // darker, in the one pale line.
     // Mixed, the track is filled as when on (decision 189).
     val filled = checked || mixed
     val themed = filled && !error
-    val checkedTrackColor = if (error) {
+    val checkedTrackColor = if (!enabled) {
+        KozmosDisabled.FillOnFill
+    } else if (error) {
         KozmosThemeTokens.primitivesColorsEmotionalDanger600
     } else {
         KozmosThemeTokens.componentsPrimaryButtonsThemedButtonBackgroundIdle
     }
     // Unchecked, the track is the muted colour, foreground/400, as React's
     // `border-muted-foreground bg-muted-foreground` is (owner, 24 Oct); it was
-    // foreground/500, which a disabled switch keeps.
+    // foreground/500.
     val uncheckedTrackColor = if (enabled) {
         KozmosThemeTokens.primitivesColorsForeground400
     } else {
-        KozmosThemeTokens.primitivesColorsForeground500
+        KozmosDisabled.Fill
     }
     val trackColor = if (filled) checkedTrackColor else uncheckedTrackColor
-    val trackBorderColor = if (error) {
+    val trackBorderColor = if (!enabled) {
+        KozmosDisabled.Edge
+    } else if (error) {
         KozmosThemeTokens.primitivesColorsEmotionalDanger600
     } else {
         trackColor
     }
-    val thumbColor = if (themed) {
+    val thumbColor = if (themed && enabled) {
         KozmosThemeTokens.componentsPrimaryButtonsThemedButtonForegroundContentIdle
     } else {
         KozmosThemeTokens.primitivesColorsBackground0
     }
-    val labelColor = if (error) {
-        KozmosThemeTokens.semanticsEmotionDangerText
-    } else {
+    val labelColor = when {
+        !enabled -> KozmosDisabled.Ink
+        error -> KozmosThemeTokens.semanticsEmotionDangerText
         // Full ink, foreground/0, as React's text-foreground label is: every
         // control's label is the same colour on every platform.
-        KozmosInk.Default
+        else -> KozmosInk.Default
     }
 
     // With a description the track sits on the label's first line; the row
@@ -175,7 +177,6 @@ private fun KozmosSwitchRow(
     Row(
         verticalAlignment = if (description != null) Alignment.Top else Alignment.CenterVertically,
         modifier = modifier
-            .alpha(if (enabled) 1f else KozmosInertAlpha)
             .heightIn(min = 44.dp)
             .then(
                 if (mixed) {
@@ -210,12 +211,12 @@ private fun KozmosSwitchRow(
                 .width(44.dp)
                 .height(24.dp)
                 .background(trackColor, CircleShape)
-                .border(2.dp, trackBorderColor, CircleShape)
+                .border(if (enabled) 2.dp else 1.dp, trackBorderColor, CircleShape)
         ) {
             if (mixed) {
                 // No thumb: Checkbox's dash, React's minus at 16, in the
                 // thumb's colour, in the middle of the track.
-                KozmosMixedDash(color = thumbColor, modifier = Modifier.align(Alignment.Center))
+                KozmosMixedDash(color = if (enabled) thumbColor else KozmosDisabled.Ink, modifier = Modifier.align(Alignment.Center))
             } else {
                 Box(
                     modifier = Modifier
@@ -234,7 +235,7 @@ private fun KozmosSwitchRow(
             Text(
                 text = if (mixed) mixedLabel else if (checked) onLabel else offLabel,
                 style = MaterialTheme.typography.bodyMedium,
-                color = KozmosThemeTokens.primitivesColorsForeground400,
+                color = if (enabled) KozmosThemeTokens.primitivesColorsForeground400 else KozmosDisabled.Ink,
                 modifier = Modifier
                     .padding(top = if (description != null) KozmosDimensions.primitivesLayoutSpacing25 else 0.dp)
                     .clearAndSetSemantics {}
@@ -247,7 +248,8 @@ private fun KozmosSwitchRow(
                 labelColor = labelColor,
                 description = description,
                 required = required,
-                requiredLabel = requiredLabel
+                requiredLabel = requiredLabel,
+                enabled = enabled
             )
         } else if (required) {
             KozmosUnseenWords(requiredLabel)

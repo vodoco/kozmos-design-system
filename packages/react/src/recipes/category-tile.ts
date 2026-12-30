@@ -12,7 +12,7 @@ import { cn } from "../utils";
  * pointer anywhere on it draws its hover on the square (decision 292).
  */
 export const CATEGORY_TILE_CLASS =
-  "kozmos-category-tile flex w-full flex-col items-center gap-1.5 rounded-control bg-transparent p-1 text-center text-[11px] font-normal leading-[14px] text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50";
+  "kozmos-category-tile flex w-full flex-col items-center gap-1.5 rounded-control bg-transparent p-1 text-center text-[11px] font-normal leading-[14px] text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:text-disabled-foreground";
 
 /**
  * The icon's square: 64, radius Control, the container edge; the selection
@@ -38,7 +38,8 @@ export const categoryTileSquareClass = (
  * and right edges so the icon stays clear. An absolute offset counts from
  * inside the 1px border, so five here is four past the visible edge.
  */
-export const CATEGORY_TILE_COUNTER_CLASS = "absolute -right-[5px] -top-[5px]";
+export const CATEGORY_TILE_COUNTER_CLASS =
+  "kozmos-category-tile-count absolute -right-[5px] -top-[5px]";
 export const CATEGORY_TILE_COUNTER_TONE = "brand";
 
 /** Han, kana, Hangul and their punctuation: scripts that break between characters. */

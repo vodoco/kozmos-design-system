@@ -87,8 +87,8 @@
   /* A card that is one row, its button in the middle of its height (decision
      314): the same gap over it, under it and beside it. The button is 48, as
      tall as the row's two lines, so the card is that and the two gaps. The
-     words start 16 in; a 40 mark before them 12, as far from the side as
-     from the top. */
+     words start 16 in; the 32 box of a direction's symbol before them 12,
+     so the words are then 56 in (decision 315). */
   .kozmos-corner-bar {
     padding: var(--kozmos-corner-gap);
     padding-inline-start: 1rem;

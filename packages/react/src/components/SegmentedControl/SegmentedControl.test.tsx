@@ -32,18 +32,21 @@ describe("SegmentedControl", () => {
     rerender(<SegmentedControl items={items} disabled />);
     expect(screen.getByRole("radiogroup")).toHaveAttribute("tabindex", "0");
   });
-  it("dims a disabled control once: the group at half, its segments not again", () => {
-    // The group draws itself at 50% when disabled, and a segment dims
-    // itself only when it alone is disabled; both together drew the
-    // segments at 25%, where SwiftUI and Compose draw a disabled control at
-    // 50%.
+  it("draws a disabled control in the greys, and a segment alone a paler one, never faded", () => {
+    // Decision 301. A segment's words are at rest the disabled foreground's
+    // grey, so one that is off in an available control is foreground 500.
     const { rerender } = render(<SegmentedControl items={items} disabled />);
     expect(screen.getByRole("radiogroup")).toHaveClass(
-      "data-[disabled=true]:opacity-50",
+      "data-[disabled=true]:bg-disabled",
+      "data-[disabled=true]:text-disabled-foreground",
     );
     for (const segment of screen.getAllByRole("radio")) {
       expect(segment).toBeDisabled();
-      expect(segment.className).not.toMatch(/(^|\s)disabled:opacity-50(\s|$)/);
+      expect(segment).toHaveClass(
+        "disabled:text-disabled-foreground",
+        "disabled:data-[state=on]:bg-secondary",
+      );
+      expect(segment.className).not.toMatch(/opacity-/);
     }
     rerender(
       <SegmentedControl
@@ -51,7 +54,7 @@ describe("SegmentedControl", () => {
       />,
     );
     expect(screen.getByRole("radio", { name: "Two" })).toHaveClass(
-      "disabled:opacity-50",
+      "disabled:text-[color:var(--primitives-colors-foreground-500)]",
     );
   });
   it("renders items as a single-choice segmented group", () => {

@@ -73,10 +73,15 @@ Banner.displayName = "Banner";
   and a selected Tree or Table row take `bg-hover-fill` (`hover:bg-hover-fill`,
   `hover:bg-hover-fill/50`), `var(--semantics-hover-fill)` in owned CSS: background/100 in light and
   background/200 in dark, where `muted` (background/100, #17191C) is 1.19:1 on the black page and a
-  hover is barely seen. `bg-muted` is for a fill at rest: a placeholder, a track, a disabled field.
+  hover is barely seen. `bg-muted` is for a fill at rest: a placeholder, a track, a read-only field.
   Two named exceptions keep `muted`: Button's emotion outline and text hover, and a selected
   NavigationItem or BottomNavigation item, whose inks fall under AA on the dark step.
   `pnpm tokens:contrast:check` fails on any `hover:bg-muted` outside them.
+- **Disabled is one grey, never faded (decision 301):** `bg-disabled text-disabled-foreground`, the
+  pair a disabled Button is drawn in, with a `border-border` edge, or a field's own `border-input`;
+  never an `opacity` class. `scripts/component-looks/controls.json` has every control's disabled,
+  read-only and error look, and `packages/react/e2e/ControlLooks.spec.tsx` reads each in the browser:
+  a new control adds its rows there.
 - **Everything is exported from the package root:** `pnpm new-component` adds
   `export * from "./components/<Name>/<Name>"` to `packages/react/src/index.ts`.
 

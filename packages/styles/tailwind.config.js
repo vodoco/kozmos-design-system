@@ -172,11 +172,19 @@ module.exports = {
           DEFAULT: "var(--primitives-colors-background-100)",
           foreground: "var(--primitives-colors-foreground-400)",
         },
+        // What cannot be used, in one grey and never faded (decision 301):
+        // the fill, and the words and icons on it. Its edge is `border`, or a
+        // field's own `input`. The pair a disabled Button is drawn in
+        // (decision 197); scripts/component-looks/controls.json has each part.
+        disabled: {
+          DEFAULT: "var(--semantics-disabled-fill)",
+          foreground: "var(--semantics-disabled-foreground)",
+        },
         // The fill under the pointer (GAP-228, decision 173): muted in
         // light, one step further in dark, where muted is 1.19:1 on the
         // page. A hover, a press, a highlighted option and a selected Tree
         // or Table row take this; a fill at rest (a placeholder, a track, a
-        // disabled field) stays muted, as do the named exceptions in
+        // read-only field) stays muted, as do the named exceptions in
         // contrast-contract.json's hoverFillExceptions.
         "hover-fill": "var(--semantics-hover-fill)",
         // The inverse surface (decision 192, GAP-210): dark on a light page

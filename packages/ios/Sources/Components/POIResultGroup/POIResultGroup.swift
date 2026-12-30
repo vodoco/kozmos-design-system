@@ -170,12 +170,12 @@ public struct KozmosPOIResultGroup: View {
                         .fixedSize(horizontal: false, vertical: true)
                     KozmosPOIResultGroupChevron(movement: scroll.movement)
                 }
-                .foregroundColor(KozmosColors.primitivesColorsForeground400)
+                .kozmosInk(KozmosColors.primitivesColorsForeground400)
                 .padding(.horizontal, 16).padding(.vertical, 12)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: Rectangle()))
             .background(hovered ? KozmosColors.semanticsResultHoverSurface : KozmosColors.semanticsResultSelectedSurface)
             .onHover { hovered = $0 }
             .accessibilityValue(open ? expandedLabel : collapsedLabel)

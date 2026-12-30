@@ -84,7 +84,7 @@ class KozmosPickerLocaleTest {
         assertEquals(listOf("9:30 PM", "21:30", "21:30", "9:30 PM"), shown)
     }
 
-    @Test fun aRangesDatesAreWrittenInTheLocalesShortStyle() {
+    @Test fun aRangesDatesAreWrittenAsADatePickersAre() {
         val shown = listOf(Locale.US, Locale.GERMANY).associateWith { locale ->
             paparazzi.readSemantics {
                 InLocale(locale) {
@@ -93,7 +93,7 @@ class KozmosPickerLocaleTest {
             }.merged.filter { it.role == Role.Button }.flatMap { it.texts }
         }
         assertEquals(
-            mapOf(Locale.US to listOf("5/25/26", "5/30/26"), Locale.GERMANY to listOf("25.05.26", "30.05.26")),
+            mapOf(Locale.US to listOf("May 25, 2026", "May 30, 2026"), Locale.GERMANY to listOf("25.05.2026", "30.05.2026")),
             shown
         )
     }
@@ -161,6 +161,6 @@ class KozmosPickerLocaleTest {
         // The fields say their dates; the preview says the range, a missing
         // date by its field's label.
         val preview = tree.unmerged.flatMap { it.texts }.filter { it.contains("–") }
-        assertEquals(listOf("25.05.26 – Abreise"), preview)
+        assertEquals(listOf("25.05.2026 – Abreise"), preview)
     }
 }

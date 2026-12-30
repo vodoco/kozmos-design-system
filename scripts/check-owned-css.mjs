@@ -2627,7 +2627,7 @@ try {
     // of one, with the tooltip closed and open; the ToggleButton's look is
     // owned (GAP-262), so it is held without @scope too, and the others,
     // scoped utilities, with it. GAP-262: the pressed ToggleButton's fill,
-    // ink, focus ring and half-strength disabled look, and a Backdrop's
+    // ink, focus ring and disabled greys, and a Backdrop's
     // scrim with and without a target, draw without @scope and under the
     // host's hostile button rule.
     for (const id of ["outer", "nested"]) {
@@ -2753,7 +2753,6 @@ try {
         `${id}-toggle-on`,
         `${id}-toggle-on-tip`,
         `${id}-toggle-on-outline`,
-        `${id}-toggle-on-disabled`,
       ]) {
         const on = await page.getByTestId(testId).evaluate(async (node) => {
           await Promise.all(node.getAnimations().map((a) => a.finished));
@@ -2772,10 +2771,29 @@ try {
         );
         assert.equal(
           on.opacity,
-          testId.endsWith("-disabled") ? "0.5" : "1",
+          "1",
           `${mode}, ${theme}: ${testId}'s opacity is ${on.opacity}`,
         );
       }
+      // Disabled, pressed: the disabled pair, never faded (decision 301).
+      const greyed = await page
+        .getByTestId(`${id}-toggle-on-disabled`)
+        .evaluate((node) => {
+          const s = getComputedStyle(node);
+          return { fill: s.backgroundColor, ink: s.color, opacity: s.opacity };
+        });
+      assert.deepEqual(
+        greyed,
+        {
+          fill: await value(`${id}-state-looks`, "--semantics-disabled-fill"),
+          ink: await value(
+            `${id}-state-looks`,
+            "--semantics-disabled-foreground",
+          ),
+          opacity: "1",
+        },
+        `${mode}, ${theme}: a disabled pressed ToggleButton is not drawn from the disabled pair`,
+      );
       await page.getByTestId(`${id}-toggle-off`).focus();
       await page.keyboard.press("Tab");
       const focused = await page
@@ -2849,7 +2867,7 @@ try {
         );
       }
       console.log(
-        `PASS GAP-262, ${theme}, ${mode}: a pressed ToggleButton is ${fill} under ${ink} (outline too; disabled at 0.5), clear unpressed, with the theme 600 ring from the keyboard; a Backdrop with and without a target covers its box in ${scrim}`,
+        `PASS GAP-262, ${theme}, ${mode}: a pressed ToggleButton is ${fill} under ${ink} (outline too; disabled, the disabled pair), clear unpressed, with the theme 600 ring from the keyboard; a Backdrop with and without a target covers its box in ${scrim}`,
       );
     }
     // Rotate/reflow a narrow host and switch direction without remounting. This

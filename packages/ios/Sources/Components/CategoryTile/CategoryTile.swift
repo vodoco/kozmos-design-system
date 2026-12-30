@@ -34,6 +34,26 @@ public struct KozmosCategoryTile<Icon: View>: View {
     }
 
     private var disabled: Bool { category.disabled || isDisabled }
+    @Environment(\.isEnabled) private var isEnabled
+
+    /// Drawn disabled: by its category or its own argument, or from outside.
+    private var drawsDisabled: Bool { disabled || !isEnabled }
+
+    /// The category's accent, or with no tint the theme's 600, an icon and a
+    /// border on a surface (decision 59); disabled, neither (decision 301).
+    private var accent: Color {
+        drawsDisabled ? KozmosDisabledLook.ink : tint?.accent ?? KozmosColors.primitivesColorsTheme600
+    }
+
+    private var squareFill: Color {
+        guard category.selected else { return KozmosColors.primitivesColorsBackground0 }
+        return drawsDisabled ? KozmosDisabledLook.fill : accent.opacity(0.05)
+    }
+
+    private var squareEdge: Color {
+        if drawsDisabled { return KozmosDisabledLook.edge }
+        return category.selected ? accent : KozmosColors.semanticsBorderSubtle
+    }
 
     public var body: some View {
         Button {
@@ -51,26 +71,17 @@ public struct KozmosCategoryTile<Icon: View>: View {
                 // the selection shows on it. The label sits under it.
                 icon
                     .frame(width: KozmosDimensions.primitivesLayoutSizing300, height: KozmosDimensions.primitivesLayoutSizing300)
-                    // With no tint the accent is the theme's 600, an icon and
-                    // a border on a surface (decision 59).
-                    .foregroundColor(tint?.accent ?? KozmosColors.primitivesColorsTheme600)
+                    .foregroundColor(accent)
                     // A KozmosIcon takes the accent too, as React's icon is
                     // currentColor and Compose's follows LocalContentColor: it
                     // kept its own foreground/100.
-                    .environment(\.kozmosIconHostInk, tint?.accent ?? KozmosColors.primitivesColorsTheme600)
+                    .environment(\.kozmosIconHostInk, accent)
                     .frame(width: KozmosDimensions.primitivesLayoutSizing800, height: KozmosDimensions.primitivesLayoutSizing800)
-                    .background(
-                        category.selected
-                            ? (tint?.accent ?? KozmosColors.primitivesColorsTheme600).opacity(0.05)
-                            : KozmosColors.primitivesColorsBackground0
-                    )
+                    .background(squareFill)
                     .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl, style: .continuous))
                     .overlay(
                         RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl, style: .continuous)
-                            .strokeBorder(
-                                category.selected ? (tint?.accent ?? KozmosColors.primitivesColorsTheme600) : KozmosColors.semanticsBorderSubtle,
-                                lineWidth: category.selected ? 2 : 1
-                            )
+                            .strokeBorder(squareEdge, lineWidth: category.selected && !drawsDisabled ? 2 : 1)
                     )
                     // The count: the system's counter, brand tone, at the
                     // square's top-right, four beyond its edges so the icon
@@ -81,7 +92,7 @@ public struct KozmosCategoryTile<Icon: View>: View {
                             // Two text sizes up and no further, as the icon
                             // button's: the square does not grow, and a
                             // larger pill covers the icon.
-                            KozmosCounter("\(count)", tone: .brand, fill: tint?.fill)
+                            KozmosCounter("\(count)", tone: .brand, fill: drawsDisabled ? KozmosDisabledLook.count : tint?.fill)
                                 .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                                 .offset(x: 4, y: -4)
                         }
@@ -90,7 +101,7 @@ public struct KozmosCategoryTile<Icon: View>: View {
 
                 Text(category.label)
                     .kozmosFont(.tiny)
-                    .foregroundColor(KozmosInk.default)
+                    .foregroundColor(KozmosFieldLook.words(disabled: drawsDisabled))
                     .multilineTextAlignment(.center)
                     // A CJK name gets a third line, so a long word shows
                     // whole rather than cut (decision 78, GAP-010).
@@ -101,10 +112,9 @@ public struct KozmosCategoryTile<Icon: View>: View {
             .padding(KozmosDimensions.primitivesLayoutSpacing50)
             .contentShape(Rectangle())
         }
-        // The plain style draws a disabled tile at half, as React's
-        // `disabled:opacity-50`; a second opacity here dimmed it twice, to a
-        // quarter.
-        .buttonStyle(.plain)
+        // Disabled, it draws itself in the disabled colours: the plain style
+        // drew it at half.
+        .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: Rectangle()))
         .disabled(disabled)
         .accessibilityLabel(category.label)
         .accessibilityValue(category.resultCountLabel ?? "")

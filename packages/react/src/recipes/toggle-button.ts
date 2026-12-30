@@ -10,7 +10,7 @@ export type ToggleButtonSize = "default" | "sm" | "lg";
 
 /**
  * Its look is owned CSS, kozmos-toggle-button (GAP-262), so the pressed
- * fill, the focus ring and the disabled half-strength hold in a host where
+ * fill, the focus ring and the disabled greys hold in a host where
  * no @scope rule applies. Pressed is read from aria-pressed, never
  * data-state (GAP-261): a trigger this button is the child of
  * (TooltipTrigger asChild) writes its own data-state over Toggle's "on",

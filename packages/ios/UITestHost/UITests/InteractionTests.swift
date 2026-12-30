@@ -68,8 +68,10 @@ final class InteractionTests: XCTestCase {
         launch("navigation-journey")
         app.buttons["Continue"].tap()
         app.buttons["Deliver no route"].tap()
+        afterTouch { app.staticTexts["Route unavailable"].exists }
         XCTAssertTrue(app.staticTexts["Route unavailable"].exists)
         app.buttons["Back to route setup"].tap()
+        afterTouch { app.staticTexts["Lobby"].exists }
         XCTAssertTrue(app.staticTexts["Lobby"].exists)
         app.buttons["Continue"].tap()
         app.buttons["Deliver calculated route"].tap()
@@ -77,9 +79,11 @@ final class InteractionTests: XCTestCase {
         app.buttons["Report 100 percent"].tap()
         XCTAssertFalse(app.staticTexts["You've arrived"].exists)
         app.buttons["Confirm arrival"].tap()
+        afterTouch { app.staticTexts["You've arrived"].exists }
         XCTAssertTrue(app.staticTexts["You've arrived"].exists)
         XCTAssertFalse(app.staticTexts["Journey time"].exists)
         app.buttons["Done"].tap()
+        afterTouch { app.staticTexts["Selected destination: Gallery"].exists }
         XCTAssertTrue(app.staticTexts["Selected destination: Gallery"].exists)
         XCTAssertTrue(app.staticTexts["Done handled: 1"].exists)
     }
@@ -115,9 +119,8 @@ final class InteractionTests: XCTestCase {
     func testComboboxCaptionIsHeardOnceAsTheFieldsName() {
         launch("combobox-caption")
         XCTAssertEqual(app.textFields["From"].value as? String, "Lobby")
-        app.buttons["Inspect field accessibility"].tap()
         // VoiceOver said "From", then "From, text field": the caption is the field's name, not an element.
-        XCTAssertEqual(app.staticTexts["field-accessibility-report"].label, "Lobby")
+        XCTAssertEqual(inspectedField(), ["Lobby"])
     }
 
     func testComboboxSelectionCallsTheBindingOnce() {
@@ -232,6 +235,7 @@ final class InteractionTests: XCTestCase {
             launch(scenario)
             XCTAssertFalse(app.buttons["Current position"].exists)
             app.buttons["Open options"].tap()
+            afterTouch { app.staticTexts["Locations are unavailable"].exists }
             XCTAssertEqual(app.staticTexts.matching(identifier: "Locations are unavailable").count, 1)
             if scenario == "route-current-large-rtl" {
                 XCTAssertGreaterThan(app.staticTexts["Locations are unavailable"].frame.height,
@@ -781,20 +785,48 @@ final class InteractionTests: XCTestCase {
     /// both its own action and the step's, and which runs first is SwiftUI's.
     private func receivedInAnyOrder(_ value: [String], _ scenario: String,
                                     file: StaticString = #filePath, line: UInt = #line) {
-        let actual = app.staticTexts["received-events"].label
-        XCTAssertEqual(actual == "none" ? [] : actual.split(separator: "|").map(String.init).sorted(), value.sorted(),
-                       "\(scenario): callbacks \(actual)", file: file, line: line)
+        let actual = callbacks { $0.count < value.count }
+        XCTAssertEqual(actual.sorted(), value.sorted(), "\(scenario): callbacks \(actual)", file: file, line: line)
     }
 
     private func received(_ value: String, file: StaticString = #filePath, line: UInt = #line) {
-        // These fixture callbacks are synchronous; XCUI actions synchronize with
-        // the app before the next accessibility query. Compare one snapshot,
-        // including callback order and duplicates, rather than placing a second
-        // three-second polling deadline around a potentially slow AX read.
-        // Asynchronous fixture work needs its own completion signal, not retries
-        // here that could accept an initially incorrect callback report.
-        let actual = app.staticTexts["received-events"].label
-        XCTAssertEqual(actual, value, "callbacks", file: file, line: line)
+        // The fixtures only ever add to this list, so a report that is the
+        // start of what is expected is one the app has not finished, and is
+        // read again. Any other is compared as it is, at once: a wrong
+        // callback, order or duplicate can never become right by waiting.
+        let expected = value == "none" ? [] : value.components(separatedBy: "|")
+        let actual = callbacks { $0.count < expected.count && expected.starts(with: $0) }
+            .joined(separator: "|")
+        XCTAssertEqual(actual.isEmpty ? "none" : actual, value, "callbacks", file: file, line: line)
+    }
+
+    /// The callbacks the app has reported, read until they are no longer
+    /// `unfinished`, for three seconds at most. XCUI waits until the app is
+    /// idle, and on a slow machine it can count it as idle before the touch it
+    /// has just made is handled: a double tap was read as "none" over a second
+    /// later (run 52546976232).
+    private func callbacks(while unfinished: ([String]) -> Bool) -> [String] {
+        var reported: [String] = []
+        _ = within(3) {
+            let label = app.staticTexts["received-events"].label
+            reported = label == "none" ? [] : label.components(separatedBy: "|")
+            return !unfinished(reported)
+        }
+        return reported
+    }
+
+    /// Waits for what a touch changes, for the reason `callbacks` does. It
+    /// fails nothing: the assertion after it reads what the app came to.
+    private func afterTouch(_ changed: () -> Bool) { _ = within(3, changed) }
+
+    /// What "Inspect field accessibility" has the app report, line by line,
+    /// once it has: before, a test that expects a word to be missing would
+    /// find it missing from "not inspected".
+    private func inspectedField(file: StaticString = #filePath, line: UInt = #line) -> [String] {
+        app.buttons["Inspect field accessibility"].tap()
+        let report = app.staticTexts["field-accessibility-report"]
+        XCTAssertTrue(within(3) { report.label != "not inspected" }, "the app reported nothing", file: file, line: line)
+        return report.label.components(separatedBy: "|")
     }
 
     /// An external menu item in the system's own menu (decision 152): UIKit
@@ -852,6 +884,7 @@ final class InteractionTests: XCTestCase {
         received("locate|language|zoom")
         func inspect(_ expected: String) {
             app.buttons["Inspect control accessibility"].tap()
+            afterTouch { app.staticTexts["control-accessibility-report"].label == expected }
             XCTAssertEqual(app.staticTexts["control-accessibility-report"].label, expected)
         }
         let visible = "Language|Locate|Map controls|Map corner controls|Zoom"
@@ -1296,6 +1329,7 @@ final class InteractionTests: XCTestCase {
         }
         XCTAssertFalse(result.element.isSelected)
         app.buttons["Inspect spoken elements"].tap()
+        afterTouch { report.label == spoken(resultTraits: "button") }
         XCTAssertEqual(report.label, spoken(resultTraits: "button"))
 
         result.element.tap()
@@ -1303,6 +1337,7 @@ final class InteractionTests: XCTestCase {
         XCTAssertEqual(counts(), [1, 1, 1, 1], "selected:\n\(app.debugDescription)")
         XCTAssertTrue(result.element.isSelected)
         app.buttons["Inspect spoken elements"].tap()
+        afterTouch { report.label == spoken(resultTraits: "button selected") }
         XCTAssertEqual(report.label, spoken(resultTraits: "button selected"))
     }
 
@@ -1422,6 +1457,7 @@ final class InteractionTests: XCTestCase {
             // mark is 20 wide, 4 in from the target's leading edge.
             for (x, y) in [(42.0, 2.0), (42.0, 42.0), (14.0, 22.0), (14.0, 2.0), (14.0, 42.0), (8.0, 22.0)] {
                 remove.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y)).tap()
+                afterTouch { last() == "remove \(text)" }
                 XCTAssertEqual(last(), "remove \(text)", "\(text): a tap at \(x),\(y) in the remove's \(frame)")
             }
             // Across the words to their last point, every tap is the chip's.
@@ -1432,6 +1468,7 @@ final class InteractionTests: XCTestCase {
             for back in [1.0, 2.0, 4.0, 8.0] {
                 app.coordinate(withNormalizedOffset: .zero)
                     .withOffset(CGVector(dx: frame.minX - back, dy: frame.midY)).tap()
+                afterTouch { last() == text }
                 XCTAssertEqual(last(), text, "\(text): a tap \(back) before the remove's \(frame), on the words")
             }
             // Where the target's leading edge yields to the words, for the
@@ -1449,10 +1486,12 @@ final class InteractionTests: XCTestCase {
         launch("chip-docs")
         XCTAssertTrue(app.buttons["All"].isSelected)
         app.buttons["Coffee"].tap()
+        afterTouch { app.buttons["Coffee"].isSelected }
         XCTAssertTrue(app.buttons["Coffee"].isSelected)
         XCTAssertFalse(app.buttons["All"].isSelected)
         XCTAssertFalse(app.buttons["Open now"].exists)
         app.buttons["Remove Open now"].tap()
+        afterTouch { !app.staticTexts["Open now"].exists }
         XCTAssertFalse(app.staticTexts["Open now"].exists)
     }
 
@@ -1930,6 +1969,7 @@ final class InteractionTests: XCTestCase {
         tap(format, dx: -30, dy: 0)
         XCTAssertTrue(app.buttons["RGB"].waitForExistence(timeout: 3), "the format menu did not open")
         app.buttons["RGB"].tap()
+        afterTouch { format.value as? String == "RGB" }
         XCTAssertEqual(format.value as? String, "RGB")
     }
 
@@ -1975,6 +2015,7 @@ final class InteractionTests: XCTestCase {
         let toggle = app.buttons["Toggle read-only"]
         let toggleFrame = toggle.frame
         toggle.tap()
+        afterTouch { !app.buttons["Ramp"].exists }
         XCTAssertFalse(app.buttons["Ramp"].exists, "a read-only MultiSelect shows its list")
         XCTAssertEqual(toggle.frame, toggleFrame, "the list's closing moved the toggle: the next tap may land where it was")
         toggle.tap()
@@ -1994,6 +2035,7 @@ final class InteractionTests: XCTestCase {
             XCTAssertTrue(chevron.waitForExistence(timeout: 3), "\(scenario): no chevron")
             XCTAssertFalse(chevron.isEnabled, "\(scenario): the chevron can be used before the field can")
             app.buttons["Make usable"].tap()
+            afterTouch { chevron.isEnabled }
             XCTAssertTrue(chevron.isEnabled, "\(scenario): the field cannot be used")
             XCTAssertEqual(chevron.label, "Open options", "\(scenario): the list opened by itself")
             XCTAssertFalse(app.buttons["Ramp"].exists, "\(scenario): the list opened by itself")
@@ -2014,6 +2056,7 @@ final class InteractionTests: XCTestCase {
             XCTAssertFalse(chevron.isEnabled, "\(scenario): the chevron can be used before the field can")
             XCTAssertFalse(app.buttons["Lobby"].exists, "\(scenario): an unusable Combobox shows its list")
             app.buttons["Make usable"].tap()
+            afterTouch { chevron.isEnabled }
             XCTAssertTrue(chevron.isEnabled, "\(scenario): the field cannot be used")
             XCTAssertEqual(chevron.label, "Open options", "\(scenario): the list opened by itself")
             XCTAssertFalse(app.buttons["Lobby"].exists, "\(scenario): the list opened by itself")
@@ -2038,6 +2081,7 @@ final class InteractionTests: XCTestCase {
         let toggle = app.buttons["Toggle read-only"]
         let toggleFrame = toggle.frame
         toggle.tap()
+        afterTouch { !app.buttons["Lobby"].exists }
         XCTAssertFalse(app.buttons["Lobby"].exists, "a read-only Combobox shows its list")
         XCTAssertEqual(toggle.frame, toggleFrame, "the list's closing moved the toggle: the next tap may land where it was")
         toggle.tap()
@@ -2263,8 +2307,10 @@ final class InteractionTests: XCTestCase {
         let next = app.buttons["Wednesday, May 27, 2026"]
         XCTAssertTrue(next.waitForExistence(timeout: 3), "the calendar never opened again")
         next.tap()
+        let started = "range 2026-05-27T12:00:00Z none"
+        afterTouch { app.staticTexts["received-events"].label.hasSuffix(started) }
         let events = app.staticTexts["received-events"].label
-        XCTAssertTrue(events.hasSuffix("range 2026-05-27T12:00:00Z none"), "the 27th did not start a range: \(events)")
+        XCTAssertTrue(events.hasSuffix(started), "the 27th did not start a range: \(events)")
         XCTAssertFalse(events.contains("2026-05-21T12:00:00Z 2026-05-27T12:00:00Z"), "the half-chosen range was kept: \(events)")
     }
 
@@ -2617,8 +2663,7 @@ final class InteractionTests: XCTestCase {
         launch("number-unit-empty")
         let value = app.textFields.firstMatch.value as? String ?? ""
         XCTAssertFalse(value.contains("metres"), "the empty field says \(value)")
-        app.buttons["Inspect field accessibility"].tap()
-        let said = app.staticTexts["field-accessibility-report"].label.components(separatedBy: "|")
+        let said = inspectedField()
         XCTAssertFalse(said.contains { $0.contains("metres") || $0 == "m" }, "the unit is heard: \(said)")
     }
 
@@ -2628,8 +2673,7 @@ final class InteractionTests: XCTestCase {
         launch("number-unit")
         XCTAssertEqual(app.textFields.firstMatch.value as? String, "15 metres")
         // XCUI's `exists` counts accessibility-hidden views: the app reads the tree VoiceOver walks.
-        app.buttons["Inspect field accessibility"].tap()
-        let said = app.staticTexts["field-accessibility-report"].label.components(separatedBy: "|")
+        let said = inspectedField()
         XCTAssertFalse(said.contains("m"), "the drawn unit is heard on its own: \(said)")
     }
 
@@ -2638,8 +2682,7 @@ final class InteractionTests: XCTestCase {
     func testSliderReadoutIsHeardOnceFromTheSlider() {
         launch("slider-readout")
         XCTAssertEqual(app.sliders["Floor-plan opacity"].value as? String, "60 %")
-        app.buttons["Inspect field accessibility"].tap()
-        let said = app.staticTexts["field-accessibility-report"].label.components(separatedBy: "|")
+        let said = inspectedField()
         XCTAssertFalse(said.contains("60 %"), "the readout is heard on its own: \(said)")
         XCTAssertEqual(said.filter { $0 == "Floor-plan opacity" }.count, 1, "the slider's name is heard \(said)")
     }
@@ -2701,8 +2744,7 @@ final class InteractionTests: XCTestCase {
                                       "Stairs=This route is step-free.", "Add plan=Upload the signed plan."]),
         ] {
             launch(scenario)
-            app.buttons["Inspect field accessibility"].tap()
-            let said = Set(app.staticTexts["field-accessibility-report"].label.components(separatedBy: "|"))
+            let said = Set(inspectedField())
             for line in heard {
                 XCTAssertTrue(said.contains(line), "\(scenario): not heard \(line), in \(said.sorted())")
             }
@@ -2714,8 +2756,7 @@ final class InteractionTests: XCTestCase {
     /// what VoiceOver is given: XCUI reads no hints.
     func testALongReadOnlyTextareaIsHeardWholeAndSaidReadOnly() {
         launch("field-read-only")
-        app.buttons["Inspect field accessibility"].tap()
-        let said = Set(app.staticTexts["field-accessibility-report"].label.components(separatedBy: "|"))
+        let said = Set(inspectedField())
         let words = Array(repeating: "The lift on level 2 is out of order.", count: 12).joined(separator: " ")
         XCTAssertTrue(said.contains("Log=Read only"), "not heard read only, in \(said.sorted())")
         XCTAssertTrue(said.contains("value=\(words)"), "not heard whole, in \(said.sorted())")
@@ -2727,8 +2768,7 @@ final class InteractionTests: XCTestCase {
     /// `name=hint`, for each element whose hint begins "Required".
     func testEachRequiredTextFieldSaysRequiredOnTheField() {
         launch("field-required")
-        app.buttons["Inspect field accessibility"].tap()
-        let said = app.staticTexts["field-accessibility-report"].label.components(separatedBy: "|")
+        let said = inspectedField()
             .filter { !$0.isEmpty }
         XCTAssertEqual(said.count, 8, "not each field says Required: \(said)")
         XCTAssertTrue(said.allSatisfy { $0.hasSuffix("=Required") }, "\(said)")
@@ -2761,10 +2801,10 @@ final class InteractionTests: XCTestCase {
         app.textFields.firstMatch.tap()
         let start = Date()
         app.typeText("1")
-        XCTAssertEqual(otpCode, "1")
+        holdsOTP("1")
         XCTAssertLessThan(Date().timeIntervalSince(start), 10, "typing one digit took \(Date().timeIntervalSince(start)) s")
         typeOTP("23456")
-        XCTAssertEqual(otpCode, "123456")
+        holdsOTP("123456")
     }
 
     func testBackspaceFromAnEmptyOTPCellMovesBackAndDeletes() {
@@ -2773,7 +2813,7 @@ final class InteractionTests: XCTestCase {
         typeOTP("123")
         for expected in ["12", "1", "empty"] {
             app.typeText(XCUIKeyboardKey.delete.rawValue)
-            XCTAssertEqual(otpCode, expected)
+            holdsOTP(expected)
         }
     }
 
@@ -2782,9 +2822,9 @@ final class InteractionTests: XCTestCase {
         app.textFields.firstMatch.tap()
         typeOTP("12345")
         app.buttons["Host clears"].tap()
-        XCTAssertEqual(otpCode, "empty")
+        holdsOTP("empty")
         typeOTP("9")
-        XCTAssertEqual(otpCode, "9")
+        holdsOTP("9")
     }
 
     func testPastingReplacesAFullOTPCode() {
@@ -2792,7 +2832,7 @@ final class InteractionTests: XCTestCase {
         app.textFields.firstMatch.tap()
         typeOTP("123456")
         pasteOTP("654-321")
-        XCTAssertEqual(otpCode, "654321")
+        holdsOTP("654321")
     }
 
     /// The field is one element: named by the label, with the code as its
@@ -2817,10 +2857,10 @@ final class InteractionTests: XCTestCase {
         launch("otp")
         app.textFields.firstMatch.tap()
         typeOTP("12345")
-        XCTAssertEqual(otpCode, "12345")
+        holdsOTP("12345")
         received("none")
         typeOTP("6")
-        XCTAssertEqual(otpCode, "123456")
+        holdsOTP("123456")
         received("otp_code_completed 6")
     }
 
@@ -2828,7 +2868,7 @@ final class InteractionTests: XCTestCase {
         launch("otp")
         app.textFields.firstMatch.tap()
         pasteOTP("123-456")
-        XCTAssertEqual(otpCode, "123456")
+        holdsOTP("123456")
         received("otp_code_completed 6")
     }
 
@@ -2837,7 +2877,7 @@ final class InteractionTests: XCTestCase {
         app.textFields.firstMatch.tap()
         typeOTP("12")
         pasteOTP("123")
-        XCTAssertEqual(otpCode, "123")
+        holdsOTP("123")
         received("none")
         typeOTP("456")
         received("otp_code_completed 6")
@@ -2850,9 +2890,9 @@ final class InteractionTests: XCTestCase {
         received("otp_code_completed 6")
         // A seventh digit changes nothing; a paste replaces the full code.
         typeOTP("7")
-        XCTAssertEqual(otpCode, "123456")
+        holdsOTP("123456")
         pasteOTP("654321")
-        XCTAssertEqual(otpCode, "654321")
+        holdsOTP("654321")
         received("otp_code_completed 6")
     }
 
@@ -2861,25 +2901,25 @@ final class InteractionTests: XCTestCase {
         app.textFields.firstMatch.tap()
         typeOTP("123456")
         deleteOTP(6)
-        XCTAssertEqual(otpCode, "empty")
+        holdsOTP("empty")
         received("otp_code_completed 6")
         typeOTP("654321")
-        XCTAssertEqual(otpCode, "654321")
+        holdsOTP("654321")
         received("otp_code_completed 6|otp_code_completed 6")
     }
 
     func testAnOTPCodeTheHostSetsReportsNothing() {
         launch("otp-prefilled")
-        XCTAssertEqual(otpCode, "123456")
+        holdsOTP("123456")
         app.buttons["Host sets 654321"].tap()
         app.buttons["Host clears"].tap()
         app.buttons["Host sets 654321"].tap()
-        XCTAssertEqual(otpCode, "654321")
+        holdsOTP("654321")
         received("none")
         // The host's full code, replaced by the user, is still no completion of theirs.
         app.textFields.firstMatch.tap()
         pasteOTP("111222")
-        XCTAssertEqual(otpCode, "111222")
+        holdsOTP("111222")
         received("none")
         deleteOTP(6)
         typeOTP("123456")
@@ -2889,11 +2929,11 @@ final class InteractionTests: XCTestCase {
     func testAPartialOTPCodeTheHostSetsReportsOnceTheUserCompletesIt() {
         launch("otp")
         app.buttons["Host sets 123"].tap()
-        XCTAssertEqual(otpCode, "123")
+        holdsOTP("123")
         received("none")
         app.textFields.firstMatch.tap()
         typeOTP("456")
-        XCTAssertEqual(otpCode, "123456")
+        holdsOTP("123456")
         received("otp_code_completed 6")
     }
 
@@ -2902,7 +2942,7 @@ final class InteractionTests: XCTestCase {
         app.textFields.firstMatch.tap()
         typeOTP("123456")
         app.buttons["Host sets 6 cells"].tap()
-        XCTAssertEqual(otpCode, "123456")
+        holdsOTP("123456")
         typeOTP("7")
         received("none")
         deleteOTP(6)
@@ -2919,11 +2959,11 @@ final class InteractionTests: XCTestCase {
         launch("otp-submit-clear")
         app.textFields.firstMatch.tap()
         typeOTP("123456")
-        XCTAssertEqual(app.staticTexts["otp-submitted"].label, "123456")
-        XCTAssertEqual(otpCode, "empty")
+        holdsOTP("123456", in: "otp-submitted")
+        holdsOTP("empty")
         received("otp_code_completed 6")
         pasteOTP("654321")
-        XCTAssertEqual(app.staticTexts["otp-submitted"].label, "123456,654321")
+        holdsOTP("123456,654321", in: "otp-submitted")
         received("otp_code_completed 6|otp_code_completed 6")
     }
 
@@ -2934,7 +2974,7 @@ final class InteractionTests: XCTestCase {
         launch("otp-ignore-writes")
         app.textFields.firstMatch.tap()
         pasteOTP("123456")
-        XCTAssertEqual(otpCode, "empty")
+        holdsOTP("empty")
         received("otp_code_completed 6")
     }
 
@@ -2945,11 +2985,11 @@ final class InteractionTests: XCTestCase {
         app.textFields.firstMatch.tap()
         typeOTP("123456")
         pasteOTP("7")
-        XCTAssertEqual(otpCode, "7")
+        holdsOTP("7")
         pasteOTP("abc")
-        XCTAssertEqual(otpCode, "7")
+        holdsOTP("7")
         pasteOTP("654-321")
-        XCTAssertEqual(otpCode, "654321")
+        holdsOTP("654321")
         received("otp_code_completed 6|otp_code_completed 6")
     }
 
@@ -2959,9 +2999,9 @@ final class InteractionTests: XCTestCase {
         launch("otp")
         app.textFields.firstMatch.tap()
         typeOTP("١٢٣")
-        XCTAssertEqual(otpCode, "123", "Arabic-Indic digits typed")
+        holdsOTP("123", "Arabic-Indic digits typed")
         pasteOTP("४५६७८९")
-        XCTAssertEqual(otpCode, "456789", "Devanagari digits pasted")
+        holdsOTP("456789", "Devanagari digits pasted")
         received("otp_code_completed 6")
     }
 
@@ -2980,17 +3020,21 @@ final class InteractionTests: XCTestCase {
         field.tap()
         XCTAssertTrue(hasKeyboardFocus(field), "a read-only field takes no focus")
         typeOTP("4")
-        XCTAssertEqual(otpCode, "123")
+        holdsOTP("123")
         field.press(forDuration: 1.2)
         let paste = app.descendants(matching: .any).matching(identifier: "Paste").firstMatch
         XCTAssertFalse(paste.waitForExistence(timeout: 2), "a read-only field offers Paste")
-        XCTAssertEqual(otpCode, "123")
+        holdsOTP("123")
         received("none")
     }
 
-    /// The code the host holds, as the fixture shows it.
-    private var otpCode: String {
-        app.staticTexts["otp-code"].label
+    /// The code the host holds, as the fixture shows it, once the app has
+    /// handled the paste, tap or key before (see `received`).
+    private func holdsOTP(_ code: String, _ message: String = "", in id: String = "otp-code",
+                          file: StaticString = #filePath, line: UInt = #line) {
+        let shown = app.staticTexts[id]
+        _ = within(3) { shown.label == code }
+        XCTAssertEqual(shown.label, code, message, file: file, line: line)
     }
 
     /// Types `digits` a key at a time into the field that has the focus.
@@ -3012,6 +3056,9 @@ final class InteractionTests: XCTestCase {
         if !paste.waitForExistence(timeout: 3) { print("OTP paste: no Paste in\n\(app.debugDescription)") }
         XCTAssertTrue(paste.exists, "no Paste in the field's edit menu")
         paste.tap()
+        // The menu closes when the tap arrives: until then "nothing changed"
+        // would be true of any paste.
+        XCTAssertTrue(within(3) { !paste.exists }, "the edit menu stayed open after Paste")
     }
 
     /// A Select option with a count, in the system's own menu (GAP-164):
@@ -3065,6 +3112,16 @@ final class InteractionTests: XCTestCase {
             XCTAssertEqual(start(second[count]), start(second[label]), "\(count) does not start where \(label) does")
             XCTAssertTrue(["natural", "left"].contains(second[count]?.components(separatedBy: " ").last ?? ""),
                           "\(count) is not drawn from its leading edge: \(second[count] ?? "missing")")
+        }
+    }
+
+    /// `received` itself: a callback the app reports a second after the touch
+    /// is waited for. Read once, it was "none".
+    func testACallbackTheAppReportsLateIsWaitedFor() {
+        launch("late-callback")
+        for expected in ["late", "late|late"] {
+            app.buttons["Report later"].tap()
+            received(expected)
         }
     }
 }

@@ -38,7 +38,7 @@ export const navigationItemVariants = cva(
         selected: "bg-muted text-primary",
         focus: "text-foreground ring-2 ring-ring ring-offset-2",
         disabled:
-          "pointer-events-none cursor-not-allowed text-muted-foreground opacity-50",
+          "pointer-events-none cursor-not-allowed text-disabled-foreground",
       },
     },
     compoundVariants: [
@@ -80,6 +80,13 @@ export const navigationItemVariants = cva(
         placement: "rail",
         state: "focus",
         className: "text-muted-foreground ring-inset ring-offset-0",
+      },
+      // At rest a rail item is already the disabled foreground's grey, so
+      // disabled it is the next paler one (decision 301).
+      {
+        placement: "rail",
+        state: "disabled",
+        className: "text-[color:var(--primitives-colors-foreground-500)]",
       },
     ],
     defaultVariants: {

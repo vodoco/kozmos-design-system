@@ -38,9 +38,8 @@ import org.junit.Test
  * is on the web, in light and dark (GAP-549), whatever Material theme the
  * product puts round it: Search's and Textarea's were Material's own, right
  * only in [KozmosMaterialTheme], and SearchBar's was foreground/500, 4.2:1 on
- * white. Disabled, a hint is its field's disabled words' colour:
- * foreground/500, or foreground/400 in the searches and the assistant's bar.
- * A disabled Textarea is drawn at half, its hint with it.
+ * white. Disabled, a hint is its field's disabled words' colour, the disabled
+ * foreground: the same grey (decision 301).
  *
  * Read from the drawn text itself: the colour its layout was given. A mixed
  * field's "Multiple values" is that same text, but TalkBack is not told it
@@ -54,8 +53,6 @@ class KozmosFieldHintColourTest {
     private class Field(
         /** The source file that draws the text field, under `components`. */
         val file: String,
-        /** Whether its disabled words are foreground/400, not foreground/500. */
-        val disabledIs400: Boolean = false,
         val states: List<State> = State.entries,
         val draw: @Composable (enabled: Boolean, readOnly: Boolean) -> Unit
     )
@@ -71,10 +68,10 @@ class KozmosFieldHintColourTest {
         Field("NumberInput/NumberInput.kt") { on, read ->
             KozmosNumberInput(value = null, onValueChange = {}, placeholder = HINT, enabled = on, readOnly = read)
         },
-        Field("Search/Search.kt", disabledIs400 = true) { on, read ->
+        Field("Search/Search.kt") { on, read ->
             KozmosSearch(value = "", onValueChange = {}, placeholder = HINT, enabled = on, readOnly = read)
         },
-        Field("SearchBar/SearchBar.kt", disabledIs400 = true) { on, read ->
+        Field("SearchBar/SearchBar.kt") { on, read ->
             KozmosSearchBar(value = "", onValueChange = {}, placeholder = HINT, enabled = on, readOnly = read)
         },
         Field("Combobox/Combobox.kt") { on, read ->
@@ -88,11 +85,10 @@ class KozmosFieldHintColourTest {
         Field("ChipInput/ChipInput.kt") { on, read ->
             KozmosChipInput(values = emptyList(), onValuesChange = {}, placeholder = HINT, enabled = on, readOnly = read)
         },
-        // Its box is at half when disabled; the hint in it is as at rest.
-        Field("Textarea/Textarea.kt", disabledIs400 = true) { on, read ->
+        Field("Textarea/Textarea.kt") { on, read ->
             KozmosTextarea(value = "", onValueChange = {}, placeholder = HINT, enabled = on, readOnly = read)
         },
-        Field("AIInputBar/AIInputBar.kt", disabledIs400 = true, states = listOf(State.Enabled, State.Disabled)) { on, _ ->
+        Field("AIInputBar/AIInputBar.kt", states = listOf(State.Enabled, State.Disabled)) { on, _ ->
             KozmosAIInputBar(value = "", onValueChange = {}, onSubmit = {}, placeholder = HINT, disabled = !on)
         },
         Field("WayfindingCard/WayfindingCard.kt", states = listOf(State.Enabled)) { _, _ ->
@@ -101,11 +97,11 @@ class KozmosFieldHintColourTest {
         }
     )
 
-    @Test fun everyFieldsHintIsForeground400() = check(State.Enabled) { false }
+    @Test fun everyFieldsHintIsForeground400() = check(State.Enabled)
 
-    @Test fun aReadOnlyFieldsHintIsForeground400() = check(State.ReadOnly) { false }
+    @Test fun aReadOnlyFieldsHintIsForeground400() = check(State.ReadOnly)
 
-    @Test fun aDisabledFieldsHintIsItsDisabledWordsColour() = check(State.Disabled) { !it.disabledIs400 }
+    @Test fun aDisabledFieldsHintIsItsDisabledWordsColour() = check(State.Disabled)
 
     /**
      * A field added to the module is added here too, so none is left with
@@ -125,15 +121,10 @@ class KozmosFieldHintColourTest {
         assertEquals("files that make no text field", emptyList<String>(), (read - files).sorted())
     }
 
-    private fun check(state: State, is500: (Field) -> Boolean) {
+    private fun check(state: State) {
         val wrong = mutableListOf<String>()
         for (dark in listOf(false, true)) for (kozmos in listOf(true, false)) for (field in fields.filter { state in it.states }) {
-            val expected = when {
-                is500(field) && dark -> KozmosColorsDark.primitivesColorsForeground500
-                is500(field) -> KozmosColors.primitivesColorsForeground500
-                dark -> KozmosColorsDark.primitivesColorsForeground400
-                else -> KozmosColors.primitivesColorsForeground400
-            }
+            val expected = if (dark) KozmosColorsDark.primitivesColorsForeground400 else KozmosColors.primitivesColorsForeground400
             val drawn = paparazzi.readSemantics {
                 CompositionLocalProvider(LocalKozmosUseDarkTokens provides dark) {
                     Themed(kozmos, dark) {

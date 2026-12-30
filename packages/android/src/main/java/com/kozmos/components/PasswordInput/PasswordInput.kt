@@ -42,9 +42,8 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.input.KozmosInputStatus
-import com.kozmos.components.input.fieldEdge
 import com.kozmos.components.input.fieldWords
-import com.kozmos.components.surface.KozmosInk
+import com.kozmos.components.fieldwrapper.kozmosFieldLook
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 
@@ -93,31 +92,15 @@ fun KozmosPasswordInput(
     val supportingText = errorMessage ?: helperText
     val fieldShape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
     val statusColor = effectiveStatus.fieldWords
-    val borderColor = effectiveStatus.fieldEdge ?: KozmosThemeTokens.semanticsBorderInput
-    val fieldBackground = if (!enabled || readOnly) {
-        KozmosThemeTokens.primitivesColorsBackground100
-    } else {
-        KozmosThemeTokens.primitivesColorsBackground0
-    }
-    // The typed value: plain, as at rest, in every status (decision 255); the
-    // label and the message carry the status.
-    val textColor = when {
-        !enabled -> KozmosThemeTokens.primitivesColorsForeground500
-        else -> KozmosInk.Default
-    }
-    val placeholderColor = when {
-        !enabled -> KozmosThemeTokens.primitivesColorsForeground500
-        else -> KozmosThemeTokens.primitivesColorsForeground400
-    }
+    val look = kozmosFieldLook(enabled, readOnly, effectiveStatus)
+    // The typed value is plain, as at rest, in every status (decision 255);
+    // the label and the message carry the status.
     // The message keeps the status, or foreground/400 at rest, disabled or
     // not, as React's FieldWrapper draws it: only the field dims.
     val helperColor = kozmosFieldMessageColor(effectiveStatus)
     // The show and hide toggle: foreground 400 in every status, an action
     // icon, as React's is (decision 255).
-    val toggleColor = when {
-        !enabled || readOnly -> KozmosThemeTokens.primitivesColorsForeground500
-        else -> KozmosThemeTokens.primitivesColorsForeground400
-    }
+    val toggleColor = look.mark
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -137,8 +120,8 @@ fun KozmosPasswordInput(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(44.dp)
-                .background(fieldBackground, fieldShape)
-                .border(1.dp, borderColor, fieldShape),
+                .background(look.fill, fieldShape)
+                .border(1.dp, look.edge, fieldShape),
             verticalAlignment = Alignment.CenterVertically
         ) {
             // At most `maxLength` characters (GAP-471), held with its caret and
@@ -152,7 +135,7 @@ fun KozmosPasswordInput(
                 enabled = enabled,
                 readOnly = readOnly,
                 singleLine = true,
-                textStyle = MaterialTheme.typography.bodyMedium.copy(color = textColor),
+                textStyle = MaterialTheme.typography.bodyMedium.copy(color = look.words),
                 cursorBrush = SolidColor(KozmosThemeTokens.primitivesColorsTheme600),
                 keyboardOptions = kozmosPasswordKeyboard(keyboardOptions),
                 keyboardActions = keyboardActions,
@@ -191,7 +174,7 @@ fun KozmosPasswordInput(
                             Text(
                                 text = placeholder,
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = placeholderColor
+                                color = look.hint
                             )
                         }
                         innerTextField()
@@ -212,7 +195,7 @@ fun KozmosPasswordInput(
                     modifier = Modifier.size(44.dp),
                     colors = IconButtonDefaults.iconButtonColors(
                         contentColor = toggleColor,
-                        disabledContentColor = KozmosThemeTokens.primitivesColorsForeground500
+                        disabledContentColor = toggleColor
                     )
                 ) {
                     Icon(

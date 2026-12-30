@@ -91,8 +91,9 @@ final class KozmosChipInputTests: XCTestCase {
             XCTAssertTrue(names.contains("kahve kaldır"), "names: \(names)")
             XCTAssertTrue(names.contains("çay kaldır"), "names: \(names)")
             XCTAssertTrue(names.contains("Anahtar kelimeler"), "the text field is not an element named by the label: \(names)")
-            // One line tall, not every point the window offers.
-            XCTAssertEqual(self.textField(in: window)?.frame.height, 36)
+            // One line tall, all of a target's 44, not every point the window
+            // offers.
+            XCTAssertEqual(self.textField(in: window)?.frame.height, 44)
         }
     }
 

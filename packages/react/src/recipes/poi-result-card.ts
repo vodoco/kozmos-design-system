@@ -295,7 +295,7 @@ export const POI_RESULT_LOCATION_CLASS =
   "mt-0.5 flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground";
 /** The dot before a result's floor when it is the one the map shows. */
 export const POI_RESULT_CURRENT_FLOOR_DOT_CLASS =
-  "h-1.5 w-1.5 shrink-0 rounded-pill bg-primary";
+  "kozmos-poi-result-dot h-1.5 w-1.5 shrink-0 rounded-pill bg-primary";
 export const POI_RESULT_TRUNCATE_CLASS = "truncate";
 export const POI_RESULT_SUMMARY_CLASS =
   "kozmos-poi-result-summary mt-1 line-clamp-2 block text-sm text-muted-foreground";

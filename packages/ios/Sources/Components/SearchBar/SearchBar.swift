@@ -3,8 +3,8 @@ import SwiftUI
 /// The SDK's search row: a magnifier, the query, and a clear once there is
 /// one.
 ///
-/// Disabled (`.disabled`), the query takes no typing and is drawn in
-/// foreground 400, and its clear is drawn at half and takes no tap, as
+/// Disabled (`.disabled`), the query takes no typing and is drawn in the
+/// disabled grey, and its clear is drawn at half and takes no tap, as
 /// React's disabled clear. `readOnly` (GAP-449) draws the query read only, as
 /// Input's (decision 222): at full strength, selectable, said "Read only",
 /// with its clear drawn at half and inert, as React's. `clearLabel` names the
@@ -113,9 +113,10 @@ public struct KozmosSearchBar<Trailing: View>: View {
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                // Inert, drawn at half (decision 267): its circle is the
+                // disabled fill already. SwiftUI's plain style halved it again.
+                .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: Circle()))
                 .disabled(!clearTakesTap)
-                // Inert, drawn at half, as React's disabled IconButton.
                 .opacity(clearTakesTap ? 1 : 0.5)
                 .accessibilityLabel(clearLabel)
                 .transition(KozmosTransitions.reveal)
@@ -164,8 +165,8 @@ public struct KozmosSearchBar<Trailing: View>: View {
                 }
             }
             .submitLabel(submitLabel)
-            // Disabled, the query is foreground 400, as Search's.
-            .foregroundColor(isEnabled ? nil : KozmosColors.primitivesColorsForeground400)
+            // Disabled, the query is in the disabled grey, as Search's.
+            .foregroundColor(isEnabled ? nil : KozmosDisabledLook.ink)
             // Required, said on the field (GAP-469).
             .accessibilityHint(fieldHint)
         }

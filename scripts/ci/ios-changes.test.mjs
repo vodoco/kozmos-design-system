@@ -203,20 +203,24 @@ test("the workflow runs the tested script, and iOS still builds if the Changes j
   );
   // A shallow clone has no base to diff against; the whole history is fetched.
   assert.equal(workflow.jobs.changes.steps[0].with["fetch-depth"], 0);
-  const ios = workflow.jobs.ios;
-  assert.equal(ios.name, "iOS Build");
-  assert.equal(ios.needs, "changes");
-  const condition = ios.if.replace(/\s+/g, " ");
-  for (const clause of [
-    "!cancelled()",
-    "(github.event_name == 'push' && github.ref == 'refs/heads/main')",
-    "needs.changes.result != 'success'",
-    "needs.changes.outputs.ios == 'true'",
-  ])
-    assert.ok(
-      condition.includes(clause),
-      `iOS Build's condition lost ${clause}`,
-    );
+  // "iOS Build" waits for the ios job's parts (job-parts.test.mjs), and both
+  // are skipped by one condition.
+  assert.equal(workflow.jobs["ios-required"].name, "iOS Build");
+  assert.equal(workflow.jobs.ios.needs, "changes");
+  assert.ok(workflow.jobs["ios-required"].needs.includes("changes"));
+  for (const key of ["ios", "ios-required"]) {
+    const condition = workflow.jobs[key].if.replace(/\s+/g, " ");
+    for (const clause of [
+      "!cancelled()",
+      "(github.event_name == 'push' && github.ref == 'refs/heads/main')",
+      "needs.changes.result != 'success'",
+      "needs.changes.outputs.ios == 'true'",
+    ])
+      assert.ok(
+        condition.includes(clause),
+        `${key}'s condition lost ${clause}`,
+      );
+  }
   // And CI runs these tests.
   assert.ok(
     workflow.jobs.web.steps.some(

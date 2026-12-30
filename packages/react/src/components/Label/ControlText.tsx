@@ -12,7 +12,7 @@ import { RequiredMark } from "./RequiredMark";
  *
  * A control's label with a description under it (GAP-162), for Checkbox,
  * Switch and a default radio. It follows the control as the `peer` it reads:
- * disabled, the words are drawn at half with it. The label is 20 tall, the
+ * disabled, the words are in the disabled grey with it. The label is 20 tall, the
  * control's own height, so the control sits beside its first line.
  * `required` draws FieldWrapper's required mark after the label's words
  * (decision 265).

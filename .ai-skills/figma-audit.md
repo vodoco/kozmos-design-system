@@ -239,7 +239,7 @@ Every interactive component needs these states:
 - [ ] **Hover** state designed (web/desktop)
 - [ ] **Focus** state designed with visible focus ring
 - [ ] **Active/Pressed** state designed
-- [ ] **Disabled** state designed with reduced opacity/contrast
+- [ ] **Disabled** state designed in the disabled greys, at full opacity (decision 301)
 - [ ] **Loading** state designed (if applicable)
 - [ ] **Error** state designed (for form controls)
 - [ ] Focus ring meets **3:1 contrast** requirement
@@ -585,7 +585,7 @@ Default  → Base appearance
 Hover    → Slightly lighter/darker background
 Focus    → 2px focus ring, offset 2px
 Active   → Darker/more saturated
-Disabled → 40% opacity, no cursor
+Disabled → The disabled fill and foreground, full opacity, no cursor
 Loading  → Spinner replaces content, disabled
 Error    → Red border, error icon
 ```

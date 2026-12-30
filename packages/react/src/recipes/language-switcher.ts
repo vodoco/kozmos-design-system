@@ -80,7 +80,7 @@ export const LANGUAGE_SWITCHER_CLASS = "min-w-0 max-w-full";
  * disabled does, though it keeps focus.
  */
 export const LANGUAGE_SWITCHER_TRIGGER_CLASS =
-  "h-12 min-w-32 max-w-full border-0 shadow-map-control aria-disabled:cursor-not-allowed aria-disabled:opacity-50";
+  "h-12 min-w-32 max-w-full border-0 shadow-map-control aria-disabled:cursor-not-allowed aria-disabled:bg-disabled aria-disabled:text-disabled-foreground";
 
 /**
  * The list, straight above the trigger, over the side panel and anything

@@ -596,17 +596,17 @@ struct POIDetailActionButton: View {
     var spokenValue: String { state.loading ? wait ?? loadingLabel : spokenEstimate }
 
     private var foreground: Color {
-        if drawsDisabled { return KozmosColors.semanticsDisabledForeground }
+        if drawsDisabled { return KozmosDisabledLook.ink }
         return filled ? KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle
                       : KozmosColors.primitivesColorsForeground100
     }
     private var fill: Color {
         guard filled else { return .clear }
-        return drawsDisabled ? KozmosColors.semanticsDisabledFill : KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle
+        return drawsDisabled ? KozmosDisabledLook.fill : KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle
     }
     private var edge: Color {
         guard !filled else { return .clear }
-        return drawsDisabled ? KozmosColors.semanticsDisabledForeground : KozmosColors.semanticsBorderSubtle
+        return drawsDisabled ? KozmosDisabledLook.ink : KozmosColors.semanticsBorderSubtle
     }
 
     var body: some View {

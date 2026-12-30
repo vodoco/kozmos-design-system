@@ -176,33 +176,32 @@ final class KozmosTabsSegmentTests: XCTestCase {
         XCTAssertTrue(problems.isEmpty, problems.joined(separator: "\n"))
     }
 
-    /// A disabled tab is drawn at half, as React's `disabled:opacity-50`: the
-    /// selected segment shows the track through it, half and half — not at
-    /// full strength, and not dimmed twice.
-    @MainActor func testADisabledTabIsDrawnAtHalfInLightAndDark() throws {
+    /// A disabled tab is drawn whole (decision 301): the selected segment shows
+    /// none of the track through it, and its words are the grey of a disabled
+    /// tab, foreground/500, with none left in full ink.
+    @MainActor func testADisabledTabIsGreyAndWholeInLightAndDark() throws {
         var problems: [String] = []
         for scheme in [ColorScheme.light, .dark] {
             let enabled = try draw(scheme)
             guard let track = Self.track(in: enabled, scheme),
                   let segment = Self.fill(of: Self.background0(scheme), in: enabled, region: track) else {
-                problems.append("\(scheme): no segment in a track to dim")
+                problems.append("\(scheme): no segment in a track to read")
                 continue
             }
             let disabled = try draw(scheme, disabled: true)
-            // In the segment's own padding, clear of its words and corners;
-            // and the track in the 4pt at its far end, clear of the shadow.
+            // In the segment's own padding, clear of its words and corners.
             let point = CGPoint(x: segment.minX + 4, y: segment.midY)
-            let ground = CGPoint(x: track.maxX - 2, y: segment.midY)
-            let segmentColour = enabled.pixel(at: point), trackColour = enabled.pixel(at: ground)
-            let half: Pixel = (
-                UInt8((Int(segmentColour.r) + Int(trackColour.r)) / 2),
-                UInt8((Int(segmentColour.g) + Int(trackColour.g)) / 2),
-                UInt8((Int(segmentColour.b) + Int(trackColour.b)) / 2),
-                255
-            )
-            let p = disabled.pixel(at: point)
-            if !DrawnPixels.matches(half, tolerance: 4)(p.r, p.g, p.b, p.a) {
-                problems.append("\(scheme): disabled, the selected segment is \(Self.describe(p)) at \(point); half the segment \(Self.describe(segmentColour)) over the track \(Self.describe(trackColour)) is \(Self.describe(half))")
+            let whole = enabled.pixel(at: point), p = disabled.pixel(at: point)
+            if !DrawnPixels.matches(whole, tolerance: 3)(p.r, p.g, p.b, p.a) {
+                problems.append("\(scheme): disabled, the selected segment is \(Self.describe(p)), not \(Self.describe(whole))")
+            }
+            let inside = segment.insetBy(dx: 6, dy: 6)
+            let grey = try DrawnPixels.resolved(KozmosDisabledLook.quietInk, in: scheme)
+            let ink = try DrawnPixels.resolved(KozmosInk.default, in: scheme)
+            let words = disabled.count(in: inside, where: DrawnPixels.matches(grey, tolerance: 3))
+            let left = disabled.count(in: inside, where: DrawnPixels.matches(ink, tolerance: 3))
+            if words < 12 || left > 0 {
+                problems.append("\(scheme): \(words) pixels of its words in \(Self.describe(grey)), and \(left) in full ink")
             }
         }
         XCTAssertTrue(problems.isEmpty, problems.joined(separator: "\n"))

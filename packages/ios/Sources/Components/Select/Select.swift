@@ -175,11 +175,9 @@ public extension KozmosSelect where Trigger == KozmosSelectField {
 /// words, or the placeholder in foreground/400 until there is one, or, mixed
 /// (GAP-153), the mixed label in the placeholder's colour; a chevron at the
 /// end. In error it is edged in danger/600 and its label is the danger text
-/// role, its value as at rest (decision 255); disabled, it is background/100
-/// with foreground/500 words and chevron, its label and its edge as enabled,
-/// the input border at rest and danger/600 in error, as React's label is.
-/// React's disabled trigger is `disabled:opacity-50` over the whole field,
-/// edge and all; Compose's draws as this one does. `label`, as KozmosInput's, is drawn over the
+/// role, its value as at rest (decision 255); disabled, it is the disabled
+/// fill with grey words and chevron (decision 301), its label and its edge as
+/// enabled, the input border at rest and danger/600 in error. `label`, as KozmosInput's, is drawn over the
 /// field and names it: VoiceOver reads one element, the property's name, then
 /// its value, the choice, the placeholder or the mixed label.
 public struct KozmosSelectField: View {
@@ -247,11 +245,11 @@ public struct KozmosSelectField: View {
         .accessibilityValue(shownText)
     }
 
-    /// The field's fill: none on a ghost, background/100 disabled, else
-    /// background/0.
+    /// The field's fill: none on a ghost, else the field's, enabled or
+    /// disabled.
     var fillColor: Color {
         if variant == .ghost { return .clear }
-        return disabled ? KozmosColors.primitivesColorsBackground100 : KozmosColors.primitivesColorsBackground0
+        return KozmosFieldLook.fill(disabled: disabled)
     }
 
     /// The field's edge: danger/600 in error, whatever the form; none on a
@@ -286,7 +284,7 @@ public struct KozmosSelectField: View {
     }
 
     private var placeholderColor: Color {
-        disabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsForeground400
+        KozmosFieldLook.muted(disabled: disabled)
     }
 
     /// The label: the danger text role in error, as every field's label in a
@@ -297,9 +295,7 @@ public struct KozmosSelectField: View {
 
     /// The value, or the placeholder: as at rest in error (decision 255).
     private var textColor: Color {
-        if disabled { return KozmosColors.primitivesColorsForeground500 }
-        if showsPlaceholder { return KozmosColors.primitivesColorsForeground400 }
-        return KozmosInk.default
+        showsPlaceholder ? KozmosFieldLook.muted(disabled: disabled) : KozmosFieldLook.words(disabled: disabled)
     }
 }
 

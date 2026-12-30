@@ -7,9 +7,10 @@ import {
   defaultRatingItemLabel,
   defaultRatingValueLabel,
   RATING_CLASS,
+  RATING_ITEM_CLASS,
+  RATING_STARS_CLASS,
   RATING_HALF_CLASSES,
   RATING_THUMB_ICON_CLASS,
-  ratingItemClass,
   ratingStarClass,
   ratingThumbClass,
   roundRatingToHalf,
@@ -191,7 +192,7 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
         ref={setGroup}
         role="radiogroup"
         aria-label={label}
-        className={cn(RATING_CLASS, className)}
+        className={cn(thumbs ? RATING_CLASS : RATING_STARS_CLASS, className)}
         {...props}
       >
         {Array.from({ length: max }, (_, index) => {
@@ -205,7 +206,7 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(
               aria-checked={item === value}
               aria-label={itemLabel(item, max, variant)}
               tabIndex={item === tabStop ? 0 : -1}
-              className={ratingItemClass(thumbs)}
+              className={RATING_ITEM_CLASS}
               onClick={() => select(item)}
               onKeyDown={(event) => onKeyDown(event, item)}
               onMouseEnter={() => !thumbs && setHoverValue(item)}

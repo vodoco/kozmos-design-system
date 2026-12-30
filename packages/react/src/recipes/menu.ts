@@ -16,11 +16,11 @@ export const menuSubTriggerClass =
   "kozmos-menu-row flex cursor-default select-none items-center rounded-marker px-2 py-1.5 text-sm outline-none focus:bg-accent data-[state=open]:bg-accent";
 
 export const menuItemClass =
-  "kozmos-menu-row relative flex cursor-default select-none items-center rounded-marker px-2 py-1.5 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50";
+  "kozmos-menu-row relative flex cursor-default select-none items-center rounded-marker px-2 py-1.5 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:text-disabled-foreground";
 
 /** A checkbox or radio item: its indicator sits in the inset at its start. */
 export const menuIndicatorItemClass =
-  "kozmos-menu-row relative flex cursor-default select-none items-center rounded-marker py-1.5 ps-8 pe-2 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50";
+  "kozmos-menu-row relative flex cursor-default select-none items-center rounded-marker py-1.5 ps-8 pe-2 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:text-disabled-foreground";
 
 export const menuIndicatorClass =
   "absolute start-2 flex h-3.5 w-3.5 items-center justify-center";
@@ -29,7 +29,9 @@ export const menuLabelClass = "px-2 py-1.5 text-sm font-semibold";
 
 export const menuSeparatorClass = "-mx-1 my-1 h-px bg-border";
 
-export const menuShortcutClass = "ms-auto text-xs tracking-widest opacity-50";
+/** Quieter than its row by half; a disabled row is grey already (decision 301). */
+export const menuShortcutClass =
+  "ms-auto text-xs tracking-widest opacity-50 [[data-disabled]>&]:opacity-100";
 
 export const menuSubIconClass = "kozmos-rtl-mirror ms-auto h-4 w-4";
 

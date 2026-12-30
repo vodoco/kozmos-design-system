@@ -44,7 +44,6 @@ import com.kozmos.tokens.KozmosThemeTokens
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
-import kotlin.math.roundToInt
 
 /**
  * A part that takes no press does not look as if it did. These stopped the
@@ -56,52 +55,7 @@ class KozmosDisabledLooksTest {
 
     @get:Rule val paparazzi = pixelsPaparazzi(frames)
 
-    /** A part drawn at [strength] when it is disabled, all of it but its outer [edge]. */
-    private class Faded(val name: String, val strength: Float = 0.5f, val edge: Float = 0f, val draw: @Composable (enabled: Boolean) -> Unit)
-
     private val place = KozmosPOIPresentation("coffee", "Harbour Coffee Co.", floorId = "1", floorLabel = "Level 1")
-
-    private val faded = listOf(
-        Faded("Chip") { KozmosChip("Cafes", enabled = it, onClick = {}) },
-        Faded("Chip, selected") { KozmosChip("Cafes", enabled = it, selected = true, onClick = {}) },
-        Faded("CategoryTile") {
-            KozmosCategoryTile(KozmosCategoryPresentation("food", "Food", resultCount = 4), {}, Modifier.width(100.dp), enabled = it) { KozmosIcon("bus") }
-        },
-        Faded("RouteOptionCard") {
-            KozmosRouteOptionCard(
-                KozmosRouteOptionPresentation("q", "Quickest", 360.0, "6 min", 420.0, "420 m", KozmosRoutePreference.Quickest, selected = true),
-                {}, Modifier.width(140.dp), enabled = it
-            )
-        },
-        // Its reason, when it has one, stays at full strength, and so does its
-        // edge, whose corner's arc reaches 6 in.
-        Faded("POIResultCard", strength = 0.6f, edge = 7f) {
-            KozmosPOIResultCard(place, KozmosPOIResultPresentation("coffee", 1, available = it), {}, Modifier.width(140.dp), presentationStyle = KozmosPOIResultPresentationStyle.Sdk)
-        },
-        Faded("Tree's row") {
-            Box(Modifier.height(60.dp).width(140.dp)) { KozmosTree(listOf(KozmosTreeNode("store", "Store room", count = 3, disabled = !it))) }
-        }
-    )
-
-    @Test fun aFadedPartIsFadedWhole() {
-        val wrong = mutableListOf<String>()
-        for (dark in listOf(false, true)) for (part in faded) {
-            val on = paparazzi.drawPart(frames, dark) { part.draw(true) }
-            val off = paparazzi.drawPart(frames, dark) { part.draw(false) }
-            val box = checkNotNull(on.extent()) { "${part.name} drew nothing" }.deflate(part.edge)
-            var drawn = 0
-            var bright = 0
-            points(box) { x, y ->
-                val before = on.at(x, y)
-                if (!DrawnPixels.matches(before, on.page, 24)) {
-                    drawn++
-                    if (!DrawnPixels.matches(off.at(x, y), mix(before, on.page, part.strength), 10)) bright++
-                }
-            }
-            if (drawn < 40 || bright > drawn / 50) wrong += "${if (dark) "dark" else "light"}, ${part.name}: $bright of $drawn points are not at ${part.strength}"
-        }
-        assertEquals(emptyList<String>(), wrong)
-    }
 
     /** A part whose disabled words and marks take another colour: [ink] in place of [lost]. */
     private class Inked(
@@ -111,7 +65,7 @@ class KozmosDisabledLooksTest {
         val draw: @Composable (enabled: Boolean) -> Unit
     )
 
-    private val grey: @Composable () -> Color = { KozmosThemeTokens.primitivesColorsForeground500 }
+    private val grey: @Composable () -> Color = { KozmosThemeTokens.semanticsDisabledForeground }
     private val black: @Composable () -> Color = { KozmosInk.Default }
     private val theme: @Composable () -> Color = { KozmosThemeTokens.primitivesColorsTheme600 }
     private val options = listOf(KozmosListboxOption("a", "Filters", "On the map"), KozmosListboxOption("b", "Layers"))
@@ -123,11 +77,28 @@ class KozmosDisabledLooksTest {
         Inked("Accordion's title", grey, black) { enabled ->
             KozmosAccordion { KozmosAccordionItem(disabled = !enabled) { KozmosAccordionTrigger("a", null, {}, "Where are the lifts?") } }
         },
-        Inked("SettingsRow's name", { KozmosThemeTokens.primitivesColorsForeground400 }, black) {
+        Inked("SettingsRow's name", grey, black) {
             KozmosSettingsRow("Voice guidance", enabled = it, showDivider = false) { modifier, _ -> Box(modifier) }
         },
         Inked("ColorPicker's value", grey, black) { KozmosColorPicker("#135BEC", {}, enabled = it) },
-        Inked("Slider's thumb and range", grey, theme) { KozmosSlider(50f, {}, valueRange = 0f..100f, enabled = it) }
+        Inked("Slider's thumb and range", { KozmosThemeTokens.semanticsBorderSubtle }, theme) { KozmosSlider(50f, {}, valueRange = 0f..100f, enabled = it) },
+        Inked("Chip", grey, black) { KozmosChip("Cafes", enabled = it, onClick = {}) },
+        Inked("Chip, selected", grey, theme) { KozmosChip("Cafes", enabled = it, selected = true, onClick = {}) },
+        Inked("CategoryTile", grey, black) {
+            KozmosCategoryTile(KozmosCategoryPresentation("food", "Food", resultCount = 4), {}, Modifier.width(100.dp), enabled = it) { KozmosIcon("bus") }
+        },
+        Inked("RouteOptionCard", grey, black) {
+            KozmosRouteOptionCard(
+                KozmosRouteOptionPresentation("q", "Quickest", 360.0, "6 min", 420.0, "420 m", KozmosRoutePreference.Quickest, selected = true),
+                {}, Modifier.width(140.dp), enabled = it
+            )
+        },
+        Inked("POIResultCard", grey, black) {
+            KozmosPOIResultCard(place, KozmosPOIResultPresentation("coffee", 1, available = it), {}, Modifier.width(140.dp), presentationStyle = KozmosPOIResultPresentationStyle.Sdk)
+        },
+        Inked("Tree's row", grey, black) {
+            Box(Modifier.height(60.dp).width(140.dp)) { KozmosTree(listOf(KozmosTreeNode("store", "Store room", count = 3, disabled = !it))) }
+        }
     )
 
     @Test fun aDisabledPartTakesTheDisabledColours() {
@@ -149,15 +120,22 @@ class KozmosDisabledLooksTest {
         assertEquals(emptyList<String>(), wrong)
     }
 
-    /** Off and disabled, the box is the line's own grey: Material edged it blue, as if it were chosen. */
-    @Test fun aDisabledEmptyCheckboxIsNotEdgedAsAChosenOne() {
-        for (dark in listOf(false, true)) {
-            val drawn = paparazzi.drawPart(frames, dark) { KozmosCheckbox(false, {}, enabled = false) }
-            val box = checkNotNull(drawn.extent()) { "no box was drawn" }
+    /** Blue says chosen, or press here: Material edged a disabled empty checkbox with it. */
+    @Test fun nothingDisabledIsBlue() {
+        val parts = inked.map { it.name to it.draw } + listOf<Pair<String, @Composable (Boolean) -> Unit>>(
+            "Checkbox" to { KozmosCheckbox(false, {}, enabled = it) },
+            "Checkbox, checked" to { KozmosCheckbox(true, {}, enabled = it) }
+        )
+        val wrong = mutableListOf<String>()
+        for (dark in listOf(false, true)) for ((name, draw) in parts) {
+            // The colour being picked keeps its colour, and the assistant's ring is its own.
+            if (name == "ColorPicker's value" || name == "AISearchButton's disc") continue
+            val drawn = paparazzi.drawPart(frames, dark) { draw(false) }
             var blue = 0
-            points(box) { x, y -> drawn.at(x, y).let { if ((it and 0xFF) - (it shr 16 and 0xFF) > 40) blue++ } }
-            assertEquals("blue points, dark $dark", 0, blue)
+            points(checkNotNull(drawn.extent()) { "$name drew nothing" }) { x, y -> drawn.at(x, y).let { if ((it and 0xFF) - (it shr 16 and 0xFF) > 40) blue++ } }
+            if (blue > 0) wrong += "${if (dark) "dark" else "light"}, $name: $blue"
         }
+        assertEquals("blue points", emptyList<String>(), wrong)
     }
 
     /** The group's flag draws each option as the option's own does. */
@@ -182,10 +160,5 @@ class KozmosDisabledLooksTest {
             }
             y += 0.5f
         }
-    }
-
-    private fun mix(over: Int, under: Int, strength: Float): Int {
-        fun channel(shift: Int) = ((over shr shift and 0xFF) * strength + (under shr shift and 0xFF) * (1 - strength)).roundToInt() shl shift
-        return (0xFF shl 24) or channel(16) or channel(8) or channel(0)
     }
 }

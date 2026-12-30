@@ -17,7 +17,10 @@ function chipFieldState(status: ChipFieldStatus, disabled?: boolean) {
     status === "error" && "border-destructive focus-within:ring-destructive",
     status === "warning" && "border-warning focus-within:ring-warning",
     status === "success" && "border-success focus-within:ring-success",
-    disabled && "cursor-not-allowed bg-muted text-muted-foreground opacity-80",
+    // Read only, by the input's own attribute: the field's grey, and its
+    // value in full ink (decision 310).
+    "has-[input[readonly]:enabled]:bg-muted",
+    disabled && "cursor-not-allowed bg-disabled text-disabled-foreground",
   ];
 }
 
@@ -34,7 +37,7 @@ export function multiSelectFieldClass(
   className?: string,
 ) {
   return cn(
-    "kozmos-multiselect-field relative flex min-h-field w-full items-center gap-2 rounded-control border border-input bg-background px-2 py-1 ring-offset-background focus-within:outline-none focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2",
+    "kozmos-multiselect-field relative flex min-h-field w-full items-center gap-2 rounded-control border border-input bg-background p-[var(--kozmos-chip-field-pad)] ring-offset-background focus-within:outline-none focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2",
     fieldActionsRoom(withClear),
     ...chipFieldState(status, disabled),
     className,
@@ -51,13 +54,17 @@ export function chipInputFieldClass(
   className?: string,
 ) {
   return cn(
-    "kozmos-chip-input relative flex min-h-field w-full cursor-text items-center gap-2 rounded-control border border-input bg-background px-2 py-1 ring-offset-background focus-within:outline-none focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2",
+    "kozmos-chip-input relative flex min-h-field w-full cursor-text items-center gap-2 rounded-control border border-input bg-background p-[var(--kozmos-chip-field-pad)] ring-offset-background focus-within:outline-none focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2",
     ...chipFieldState(status, disabled),
     className,
   );
 }
 
-/** The ChipGroup the chips and the input share, inside the field. */
+/**
+ * The ChipGroup the chips and the input share, inside the field. The first
+ * chip stands as far from the field's top as from its start, and the last
+ * row as far from its foot: 8, or 6 in compact (owned-selection.css).
+ */
 export const CHIP_FIELD_GROUP_CLASS = "min-w-0 flex-1 gap-1.5";
 /** The input after the chips: the same height, padding and placeholder in both. */
 export const CHIP_FIELD_INPUT_CLASS = "kozmos-reset kozmos-multiselect-input";

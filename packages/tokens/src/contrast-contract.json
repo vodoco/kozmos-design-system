@@ -302,6 +302,24 @@
       "minimum": 3
     },
     {
+      "name": "a read-only field's value on its grey fill (decision 310)",
+      "background": "primitives-colors-background-100",
+      "foreground": "primitives-colors-foreground-0",
+      "minimum": 4.5
+    },
+    {
+      "name": "a disabled SegmentedControl's chosen words, and a disabled mixed Switch's dash, on the next grey (decision 301: at least 3:1)",
+      "background": "primitives-colors-background-200",
+      "foreground": "semantics-disabled-foreground",
+      "minimum": 3
+    },
+    {
+      "name": "a disabled Radio's dot, and one disabled tab or segment of an available control, on the disabled fill's grey (decision 301: at least 3:1)",
+      "background": "semantics-disabled-fill",
+      "foreground": "primitives-colors-foreground-500",
+      "minimum": 3
+    },
+    {
       "name": "an inverse tooltip's words on the inverse surface (decision 192, GAP-210)",
       "background": "semantics-inverse-surface",
       "foreground": "semantics-inverse-on-surface",
@@ -664,24 +682,39 @@
         "contains": ".kozmos-map-edit-toolbar-item:is(:disabled, [aria-disabled=\"true\"]) .kozmos-map-edit-toolbar-icon { background-color: transparent; color: var(--primitives-colors-foreground-500); opacity: 1; }"
       },
       {
+        "name": "SwiftUI: the disabled look's fill, which every part reads, is the disabled fill (decisions 197 and 301)",
+        "file": "packages/ios/Sources/Utilities/KozmosDisabledLook.swift",
+        "contains": "static var fill: Color { KozmosColors.semanticsDisabledFill }"
+      },
+      {
+        "name": "SwiftUI: the disabled look's words and icons, which every part reads, are the disabled foreground (decisions 197 and 301)",
+        "file": "packages/ios/Sources/Utilities/KozmosDisabledLook.swift",
+        "contains": "static var ink: Color { KozmosColors.semanticsDisabledForeground }"
+      },
+      {
+        "name": "SwiftUI: a count on a disabled part is the pair turned over (decision 197)",
+        "file": "packages/ios/Sources/Utilities/KozmosDisabledLook.swift",
+        "contains": "static var count: KozmosInkedFill { KozmosInkedFill(fill: ink, ink: fill) }"
+      },
+      {
         "name": "SwiftUI: a disabled filled or ghost Button draws the disabled fill, and an outline, link or glass one keeps its ground (decision 197)",
         "file": "packages/ios/Sources/Components/Button/Button.swift",
-        "contains": "return fillEmotion != nil || variant == .ghost ? KozmosColors.semanticsDisabledFill : backgroundColor"
+        "contains": "return fillEmotion != nil || variant == .ghost ? KozmosDisabledLook.fill : backgroundColor"
       },
       {
         "name": "SwiftUI: a disabled Button's label, icon and spinner take the disabled foreground (decision 197)",
         "file": "packages/ios/Sources/Components/Button/Button.swift",
-        "contains": "if drawsDisabled { return KozmosColors.semanticsDisabledForeground }"
+        "contains": "if drawsDisabled { return KozmosDisabledLook.ink }"
       },
       {
         "name": "SwiftUI: a disabled filled or ghost IconButton draws the disabled fill, as Button does (decision 197)",
         "file": "packages/ios/Sources/Components/IconButton/IconButton.swift",
-        "contains": "return fillEmotion != nil || variant == .ghost ? KozmosColors.semanticsDisabledFill : backgroundColor"
+        "contains": "return fillEmotion != nil || variant == .ghost ? KozmosDisabledLook.fill : backgroundColor"
       },
       {
         "name": "SwiftUI: a disabled or loading map control's surface is the disabled fill (decision 197)",
         "file": "packages/ios/Sources/Components/MapControlButton/MapControlButton.swift",
-        "contains": "if drawsDisabled { return KozmosColors.semanticsDisabledFill }"
+        "contains": "if drawsDisabled { return KozmosDisabledLook.fill }"
       },
       {
         "name": "Compose: a disabled fill (Button, IconButton, MapControlButton, FloatingActionButton, SplitButton) is the disabled pair (decision 197)",
@@ -706,7 +739,7 @@
       {
         "name": "SwiftUI: a disabled IconButton's count is the pair turned over (decision 197)",
         "file": "packages/ios/Sources/Components/IconButton/IconButton.swift",
-        "contains": "fill: drawsDisabled ? KozmosInkedFill(fill: KozmosColors.semanticsDisabledForeground, ink: KozmosColors.semanticsDisabledFill) : nil)"
+        "contains": "fill: drawsDisabled ? KozmosDisabledLook.count : nil)"
       },
       {
         "name": "Compose: a part that is not enabled only because it is loading keeps its idle fill; busy, not unavailable (the owner's ruling of 17 Nov)",
@@ -882,11 +915,6 @@
       "name": "Button's emotion outline and text hover, a named exception (hoverFillExceptions)",
       "file": "packages/styles/src/styles/owned-components.css",
       "count": 2
-    },
-    {
-      "name": "FileUpload's disabled zone holds its muted fill under the pointer: not a hover",
-      "file": "packages/react/src/recipes/file-upload.ts",
-      "count": 1
     }
   ]
 }

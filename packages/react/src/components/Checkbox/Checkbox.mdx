@@ -29,7 +29,7 @@ export function Example() {
         <Checkbox id="terms" />
         <label
           htmlFor="terms"
-          className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+          className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:text-muted-foreground"
         >
           Accept terms and conditions
         </label>
@@ -51,7 +51,7 @@ const isChecked = ref(false)
     <KozmosCheckbox id="terms" v-model:checked="isChecked" />
     <label
       for="terms"
-      class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+      class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:text-muted-foreground"
     >
       Accept terms and conditions
     </label>

@@ -1,6 +1,13 @@
 import { test, expect } from "@playwright/experimental-ct-react";
 import React from "react";
-import { apart, boxOf, coloursAt, wordLines, type Rgb } from "./drawn";
+import {
+  apart,
+  boxOf,
+  coloursAt,
+  furthestApart,
+  wordLines,
+  type Rgb,
+} from "./drawn";
 import {
   Credits,
   Facts,
@@ -150,7 +157,9 @@ test("a location control that waits draws the ring alone, where the arrow was", 
 });
 
 // Its line is as tall as the type and hid what fell outside it, so a label's
-// g and y lost their tails. Drawn again with nothing hidden, it is the same.
+// g and y lost their tails. Drawn again with nothing hidden, it is the same: a
+// lost tail is 162 apart, and the last letter's edge, which leans a fraction of
+// a pixel past its own width in CI's font, 29.
 for (const placement of ["inline", "stacked"])
   test(`${placement}: a labelled location control draws its letters whole`, async ({
     mount,
@@ -169,5 +178,5 @@ for (const placement of ["inline", "stacked"])
         ".kozmos-map-control-words, .kozmos-map-control-line { overflow: visible !important; }",
     });
     const whole = await control.screenshot({ animations: "disabled" });
-    expect(drawn.equals(whole)).toBe(true);
+    expect(await furthestApart(control, drawn, whole)).toBeLessThan(60);
   });

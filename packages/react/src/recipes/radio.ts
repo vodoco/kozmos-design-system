@@ -33,7 +33,7 @@ export function radioRowClass(described: boolean) {
  * currentColor, so the text colour is the dot's.
  */
 export const RADIO_CLASS =
-  "kozmos-tap-target peer aspect-square h-5 w-5 shrink-0 rounded-pill border border-input text-theme-fill ring-offset-background focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 aria-checked:border-primary aria-checked:text-theme-fill";
+  "kozmos-tap-target peer aspect-square h-5 w-5 shrink-0 rounded-pill border border-input text-theme-fill ring-offset-background focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:border-border aria-checked:border-primary aria-checked:text-theme-fill disabled:aria-checked:border-border disabled:aria-checked:bg-disabled disabled:aria-checked:text-[color:var(--primitives-colors-foreground-500)]";
 
 /** The ring in error, over `RADIO_CLASS`. */
 export const RADIO_ERROR_CLASS =
@@ -47,7 +47,7 @@ export const RADIO_DOT_CLASS = "h-2.5 w-2.5 fill-current text-current";
 
 /** A default option's label alone, with no description under it. */
 export const RADIO_LABEL_CLASS =
-  "text-sm font-medium peer-disabled:cursor-not-allowed peer-disabled:opacity-50";
+  "text-sm font-medium peer-disabled:cursor-not-allowed peer-disabled:text-disabled-foreground";
 
 /** A default option's label in error. */
 export const RADIO_LABEL_ERROR_CLASS = "text-destructive-text";
@@ -64,7 +64,7 @@ export function radioBoxClass(
   className?: string,
 ) {
   return cn(
-    "kozmos-radio-card group relative flex w-full min-w-0 rounded-container border border-border p-3 text-foreground transition-colors hover:bg-hover-fill focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 aria-checked:border-primary",
+    "kozmos-radio-card group relative flex w-full min-w-0 rounded-container border border-border p-3 text-foreground transition-colors hover:bg-hover-fill focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed aria-checked:border-primary",
     variant === "tile"
       ? "min-h-24 flex-col items-center justify-center gap-1 text-center"
       : "flex-col items-stretch gap-3 text-start",
