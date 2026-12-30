@@ -31,6 +31,13 @@ thread, for a `Notice` or an offline `EmptyState`.
 
 ## Implementation
 
+On Vue the thread and its input are the default slot, and `#title` and
+`#banner` the panel's other two. Listening for `close` draws the close button
+and closes on Escape, as passing `onClose` does on React. `open-auto-focus` and
+`close-auto-focus` are events, each told first, and `event.preventDefault()`
+leaves focus to the product. Inside a `<Transition>` the panel hands focus back
+and gives back what it covered as it starts to leave, not once it has gone.
+
 On SwiftUI `open` is a binding and on Compose a Boolean, each left out to mean
 open, as React's. On SwiftUI `.kozmosAICompanionPanel(open:...)` lays the panel
 over a view and puts that view out of reach while it is open; on Compose
@@ -55,6 +62,47 @@ back with `onCloseAutoFocus`: the second Kotlin example gives it to
 <div className="subheading">Code</div>
 
 <PlatformSnippets
+    vue={`
+<script setup lang="ts">
+import { ref } from "vue";
+import {
+  KozmosAICompanionPanel,
+  KozmosAIInputBar,
+  KozmosAIMessage,
+  KozmosAIMessageList,
+  KozmosAISearchButton,
+  KozmosUserMessage,
+} from "@kozmos-ds/vue";
+// Kept mounted, and turned on when the visitor opens it: focus moves in then,
+// and back to the button as it closes.
+const open = ref(false);
+const question = ref("");
+const emit = defineEmits<{ ask: [question: string] }>();
+const send = (words: string) => {
+  emit("ask", words);
+  question.value = "";
+};
+</script>
+
+<template>
+  <!-- What it is laid over and fills is out of reach while it is open. -->
+  <div style="position: relative; height: 100%">
+    <slot name="search" />
+    <KozmosAISearchButton @click="open = true" />
+    <KozmosAICompanionPanel
+      :open="open"
+      style="position: absolute; inset: 0"
+      @close="open = false"
+    >
+      <KozmosAIMessageList>
+        <KozmosUserMessage>Where's the nearest pharmacy?</KozmosUserMessage>
+        <KozmosAIMessage>Boots, on Level 1, about 2 minutes' walk.</KozmosAIMessage>
+      </KozmosAIMessageList>
+      <KozmosAIInputBar v-model="question" @submit="send" />
+    </KozmosAICompanionPanel>
+  </div>
+</template>
+    `}
     swift={`
 import SwiftUI
 import Kozmos
@@ -214,7 +262,7 @@ screen from the start needs no `preventDefault()` to keep the page's focus.
 the details of a place picked from the thread — is never taken back, and the
 callback is not called.
 
-Close is drawn at 36px, as the header was drawn round it, with a 44px target.
+Close is an outlined icon button, 44px square, and all of it is its target.
 
 <Canvas of={Stories.OpenAndClose} />
 

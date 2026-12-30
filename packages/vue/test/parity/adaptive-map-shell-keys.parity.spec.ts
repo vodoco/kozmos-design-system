@@ -1,33 +1,21 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act } from "react";
 import * as KozmosReact from "@kozmos-ds/react";
-import {
-  defineComponent,
-  h,
-  nextTick,
-  onBeforeUnmount,
-  onMounted,
-  ref,
-  shallowRef,
-} from "vue";
+import { defineComponent, h } from "vue";
 import {
   KozmosAdaptiveMapShell,
+  KozmosAICompanionPanel,
   KozmosCombobox,
   KozmosFloorSelector,
   KozmosLanguageSwitcher,
   KozmosMapAttribution,
   KozmosMultiSelect,
 } from "../../src/index";
-import {
-  injectMapShellPanel,
-  injectMapShellPanelFill,
-} from "../../src/components/shared/mapShell";
+import { injectMapShellPanel } from "../../src/components/shared/mapShell";
 import {
   focused,
   mountVue,
   press,
-  settle,
   STEPS_TIMEOUT,
   unmountAll,
   useOverlayPage,
@@ -51,9 +39,8 @@ import { element } from "./slotted";
  * resize, a turn of the frame, a detent), which the consumer follows. No
  * test gives a key by hand: the consumers' own specs do.
  *
- * RouteSummary and AICompanionPanel, which read the panel's key and its
- * claim, are not native yet (SDK S7 and S8): a part of the test's stands for
- * each, reading the key as they will.
+ * RouteSummary, which reads the panel's key, is not native yet (SDK S7): a
+ * part of the test's stands for it, reading the key as it will.
  */
 useOverlayPage();
 
@@ -385,55 +372,66 @@ describe("the panel, provided to its header and its content", () => {
 });
 
 describe("the claim of a part that fills the panel, provided to its content", () => {
-  // As AICompanionPanel will: it claims the panel's height with its root
-  // while it is mounted, and lets go as it leaves.
-  const Fills = defineComponent({
-    setup() {
-      const claim = injectMapShellPanelFill();
-      const root = shallowRef<HTMLElement | null>(null);
-      let release: (() => void) | undefined;
-      onMounted(() => {
-        release = claim.value?.(root.value!);
-      });
-      onBeforeUnmount(() => release?.());
-      return () =>
-        h("div", {
-          ref: root,
-          "data-fills": "",
-          "data-claimed": !!claim.value,
-        });
-    },
-  });
-  it("AICompanionPanel's key: the panel ends at the part's own end while it is there, and keeps its 16 again once it goes", async () => {
-    const assistant = ref(true);
-    await mountVue(() =>
-      h(
-        KozmosAdaptiveMapShell,
-        { panelPresentation: "bottom" },
-        {
-          map: () => [h("div")],
-          panelHeader: () => [h(Fills)],
-          panel: () => (assistant.value ? [h(Fills)] : [h("p", "Places")]),
-        },
-      ),
+  const assistant = part(
+    KozmosReact.AICompanionPanel,
+    KozmosAICompanionPanel,
+    {},
+  );
+  const places = element("p", {}, ["Places"]);
+  const end = () => {
+    const { style } = $("[data-kozmos-scroller]")!;
+    return [
+      style.paddingBottom,
+      style.getPropertyValue("--kozmos-panel-inset-bottom"),
+    ];
+  };
+  it("AICompanionPanel's key: the panel ends at the assistant's own end while it is there, and keeps its 16 again once it goes", async () => {
+    const { react, vue } = await shellBoth(
+      {
+        props: { panelPresentation: "bottom" },
+        slots: { map, panel: [assistant] },
+      },
+      [{ slots: { panel: [places] } }, { slots: { panel: [assistant] } }],
+      { see: end },
     );
-    const end = () => {
-      const { style } = $("[data-kozmos-scroller]")!;
-      return [
-        style.paddingBottom,
-        style.getPropertyValue("--kozmos-panel-inset-bottom"),
-      ];
-    };
-    expect(end()).toEqual(["0px", "0px"]);
-    // The content alone may be filled: a header is as tall as it is.
-    expect(
-      [...document.querySelectorAll<HTMLElement>("[data-fills]")].map(
-        (each) => each.dataset.claimed,
-      ),
-    ).toEqual(["false", "true"]);
-    assistant.value = false;
-    await nextTick();
-    await act(settle);
-    expect(end()).toEqual(["16px", "16px"]);
+    expect(react.seen).toEqual([
+      ["0px", "0px"],
+      ["16px", "16px"],
+      ["0px", "0px"],
+    ]);
+    expect(vue.seen).toEqual(react.seen);
+  });
+
+  it("AICompanionPanel's key, closed and opened where it stands: the claim goes and comes with it", async () => {
+    const at = (open: boolean) => ({
+      slots: { panel: [{ ...assistant, props: { open }, vueProps: { open } }] },
+    });
+    const { react, vue } = await shellBoth(
+      {
+        props: { panelPresentation: "bottom" },
+        slots: { map, ...at(false).slots },
+      },
+      [at(true), at(false)],
+      { see: end },
+    );
+    expect(react.seen).toEqual([
+      ["16px", "16px"],
+      ["0px", "0px"],
+      ["16px", "16px"],
+    ]);
+    expect(vue.seen).toEqual(react.seen);
+  });
+
+  it("is the content's alone: a header is as tall as it is", async () => {
+    const { react, vue } = await shellBoth(
+      {
+        props: { panelPresentation: "bottom" },
+        slots: { map, panelHeader: [assistant], panel: [places] },
+      },
+      [],
+      { see: end },
+    );
+    expect(react.seen).toEqual([["16px", "16px"]]);
+    expect(vue.seen).toEqual(react.seen);
   });
 });

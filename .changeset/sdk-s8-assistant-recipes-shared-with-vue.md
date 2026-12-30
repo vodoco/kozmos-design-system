@@ -1,0 +1,5 @@
+---
+"@kozmos-ds/react": patch
+---
+
+AIMessage's, AIMessageList's, AIInputBar's and AICompanionPanel's framework-free rules move into the package's shared `recipes` module, which `@kozmos-ds/vue` builds its own four parts from, so the two run one implementation (Vue SDK S8): the bubble's and its dots' classes; the thread's classes and how it keeps the reader's place, its sends, its question held in view and its jump to latest (decisions 259, 261 and 262); the input bar's classes and what a spoken conversation draws, is named and says in each state (decision 22); the panel's classes and its close's look, where focus goes as it opens and closes, and what it covers made inert. Nothing changes for a product: every export is as before, `dist/index.d.ts`, `index.d.mts` and `index.d.cts`, `style.css` and `dashboard.css` are byte-identical to the build before the move (cmp), and the parts' tests pass unchanged. The published files gain `dist/esm/recipes/` modules for the four (`ai-message`, `ai-message-list`, `ai-input-bar` and `ai-companion-panel`).

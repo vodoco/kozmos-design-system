@@ -625,10 +625,15 @@ async function hoverLookOf(button) {
 /**
  * One enabled button: Tab reaches it and draws a focus that differs from its
  * rest; Enter and Space each fire one click; the pointer's hover changes its
- * look, unless it draws none; a click fires one click. `tabbed` says Tab
- * already put focus on it.
+ * look, unless it draws none (DRAWS_NO_HOVER, or `hovers: false`, as React's
+ * does not); a click fires one click. `tabbed` says Tab already put focus on
+ * it.
  */
-async function pressButton(page, button, { tabbed = false } = {}) {
+async function pressButton(
+  page,
+  button,
+  { tabbed = false, hovers = true } = {},
+) {
   const name = await button.evaluate((el) => window.__kozmosVue.describe(el));
   await away(page);
   if (!tabbed) {
@@ -668,16 +673,15 @@ async function pressButton(page, button, { tabbed = false } = {}) {
   await settle(page);
   if (PHONE) skip(`${name}'s hover`, NO_HOVER);
   else {
-    const hovers = !(await button.evaluate(
-      (el, own) => el.matches(own),
-      DRAWS_NO_HOVER,
-    ));
+    const draws =
+      hovers &&
+      !(await button.evaluate((el, own) => el.matches(own), DRAWS_NO_HOVER));
     assert.equal(
-      same(await hoverLookOf(button), unpointed),
-      !hovers,
-      hovers
+      !same(await hoverLookOf(button), unpointed),
+      draws,
+      draws
         ? `${name} draws no hover: its look is the same under the pointer and at rest`
-        : `${name} draws a hover, which it has none of`,
+        : `${name} draws a hover, which React's does not`,
     );
   }
   const before = await clicks(page);
@@ -7772,6 +7776,480 @@ const INTERACTIONS = {
     await away(page);
     assert.equal(await banner.count(), 1, "the banner is the app's to remove");
     return `the action ${beside ? "beside" : "under"} the words; ${did.join(", then ")}, each reached, pressed and hovered`;
+  },
+
+  /**
+   * AIInputBar's question (SDK S8): Tab reaches the field, whose pill draws
+   * the focus the field itself does not. Send is disabled until there is
+   * something to ask, spaces are nothing, and with a question Enter in the
+   * field and a press each submit once, never leaving the page. A bar its
+   * app holds empty keeps nothing typed; a disabled one takes no focus.
+   */
+  async "assistant-question"(page) {
+    const form = controls(page, "form");
+    const field = form.locator("input");
+    const send = form.getByRole("button", { name: "Send" });
+    const has = (control) =>
+      control.evaluate((el) => el === document.activeElement);
+    assert.equal(await send.isDisabled(), true, "nothing to send yet");
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await settle(page);
+    if (await field.isDisabled()) {
+      assert.equal(
+        await form.evaluate((el) => el.contains(document.activeElement)),
+        false,
+        `Tab passes a disabled bar (focus is on ${await focused(page)})`,
+      );
+      return "disabled, the field and send both: Tab passes it";
+    }
+    assert(
+      await has(field),
+      `Tab reaches the field (focus is on ${await focused(page)})`,
+    );
+    const pill = field.locator("xpath=..");
+    const focusLook = await lookOf(pill);
+    await field.evaluate((el) => el.blur());
+    await settle(page);
+    assert(
+      !same(focusLook, await lookOf(pill)),
+      "the field's pill draws no focus: it looks the same focused and at rest",
+    );
+    await field.focus();
+    await page.keyboard.type("   ");
+    await settle(page);
+    const held = (await field.inputValue()) === "";
+    assert.equal(await send.isDisabled(), true, "spaces are no question");
+    await page.keyboard.type("Gate B4?");
+    await settle(page);
+    if (held) {
+      assert.equal(await field.inputValue(), "", "its app holds it empty");
+      assert.equal(await send.isDisabled(), true, "and nothing to send");
+      return "Tab to the field, its pill draws the focus; its app holds it empty, whatever is typed, and send disabled";
+    }
+    assert.equal(await field.inputValue(), "   Gate B4?");
+    await page.evaluate(() => {
+      window.__kozmosSubmits = [];
+      addEventListener("submit", (event) =>
+        window.__kozmosSubmits.push(event.defaultPrevented),
+      );
+    });
+    await page.keyboard.press("Enter");
+    await settle(page);
+    assert.deepEqual(
+      await page.evaluate(() => window.__kozmosSubmits),
+      [true],
+      "Enter in the field submits once, and leaves the page where it is",
+    );
+    await page.keyboard.press("Tab");
+    await settle(page);
+    await pressButton(page, send, { tabbed: true });
+    assert.deepEqual(
+      await page.evaluate(() => window.__kozmosSubmits),
+      Array(4).fill(true),
+      "Enter, Space and a press on send submit once each",
+    );
+    await field.fill("");
+    await settle(page);
+    assert.equal(await send.isDisabled(), true, "emptied, nothing to send");
+    return "Tab to the field, its pill draws the focus; send disabled for spaces, then Enter in the field, and Enter, Space and a press on send, each submitted once";
+  },
+
+  /**
+   * AIInputBar's microphone in each state its app holds it in (SDK S8,
+   * decision 22): Tab reaches it after the field, unavailable or not, and
+   * Enter, Space and a press each fire one click, focus kept. It hovers only
+   * where a press starts a conversation, as React's. Its region says nothing
+   * for the state it is drawn in.
+   */
+  async "assistant-voice"(page) {
+    const form = controls(page, "form");
+    const mic = form.locator("button[type=button]");
+    const region = form.locator("[role=status]");
+    assert.equal(await mic.count(), 1, "one microphone");
+    const name = await mic.getAttribute("aria-label");
+    const unavailable = (await mic.getAttribute("aria-disabled")) === "true";
+    assert.equal(unavailable, name === "Voice conversation unavailable");
+    assert.equal(await mic.getAttribute("aria-pressed"), null);
+    await focusStart(page);
+    for (const stop of [form.locator("input"), mic]) {
+      await page.keyboard.press("Tab");
+      await settle(page);
+      assert(
+        await stop.evaluate((el) => el === document.activeElement),
+        `Tab reaches the field, then the microphone (focus is on ${await focused(page)})`,
+      );
+    }
+    await pressButton(page, mic, {
+      tabbed: true,
+      hovers: name === "Start voice conversation",
+    });
+    assert.equal(await mic.getAttribute("aria-label"), name, "its app's state");
+    assert.equal(await region.textContent(), "", "and nothing said");
+    return `Tab to the field, then to "${name}"${unavailable ? ", there though a press does nothing" : ""}; pressed by Enter, Space and a press, and nothing said for the state it is drawn in`;
+  },
+
+  /**
+   * A spoken conversation from the keyboard (SDK S8, decision 22), as
+   * check-storybook-interactions.mjs works React's: the microphone's name
+   * says what a press does, one polite region says each change once, focus
+   * stays on the microphone, and the empty field says the live state.
+   * Everything the region comes to hold is recorded as it happens.
+   */
+  async "assistant-conversation"(page) {
+    const region = controls(page, "form [role=status]");
+    const start = page.getByRole("button", {
+      name: "Start voice conversation",
+    });
+    const end = page.getByRole("button", { name: "End voice conversation" });
+    const has = (control) =>
+      control.evaluate((el) => el === document.activeElement);
+    const says = (words) =>
+      page.waitForFunction(
+        (expected) =>
+          document.querySelector(".kozmos-story-surface form [role=status]")
+            ?.textContent === expected,
+        words,
+      );
+    const said = () => region.evaluate((el) => el.kozmosSaid);
+    assert.equal(await region.getAttribute("aria-live"), "polite");
+    assert.equal(await region.textContent(), "", "nothing said as it draws");
+    await region.evaluate((el) => {
+      el.kozmosSaid = [];
+      new MutationObserver(() => el.kozmosSaid.push(el.textContent)).observe(
+        el,
+        { characterData: true, childList: true, subtree: true },
+      );
+    });
+    await start.focus();
+    await page.keyboard.press("Enter");
+    await end.waitFor();
+    await says("Listening…");
+    assert(await has(end), "focus stays on the microphone as it starts");
+    assert.equal(
+      await controls(page, "input").getAttribute("placeholder"),
+      "Listening…",
+      "the empty field says so too",
+    );
+    await page.keyboard.press("Space");
+    await start.waitFor();
+    await says("Voice conversation ended");
+    assert(await has(start), "focus stays on the microphone as it ends");
+    const spoken = ["Connecting…", "Listening…", "Voice conversation ended"];
+    assert.deepEqual(await said(), spoken, "each change is said once");
+    await press(start);
+    await end.waitFor();
+    await press(end);
+    await start.waitFor();
+    await says("Voice conversation ended");
+    assert.deepEqual(
+      await said(),
+      [...spoken, "Connecting…", "Voice conversation ended"],
+      "called off before it connects, by a press",
+    );
+    return "Enter started it and Space ended it with focus on the microphone, a press started it and another called it off; each change said once";
+  },
+
+  /**
+   * AIMessageList (SDK S8): the thread is a Tab stop that draws its focus.
+   * Scrolled up from its end it floats "Jump to latest" in its middle, a
+   * dot and "New messages below" on it once something new is below
+   * (decision 261). Activated from the keyboard it takes the thread to its
+   * end, goes, and hands its focus to the thread; a turn that grows is then
+   * followed (decision 259), and one that grows while the reader is up the
+   * thread leaves them there and puts the dot on the jump. A press on it
+   * takes the thread back to its end.
+   */
+  async "assistant-thread"(page) {
+    const thread = controls(page, "[role=log]");
+    const jump = page.getByRole("button", { name: "Jump to latest" });
+    const has = (control) =>
+      control.evaluate((el) => el === document.activeElement);
+    const place = () =>
+      thread.evaluate((el) => ({
+        at: el.scrollTop,
+        toEnd: el.scrollHeight - el.clientHeight - el.scrollTop,
+      }));
+    const ends = async (why) => {
+      await page
+        .waitForFunction(() => {
+          const el = document.querySelector(".kozmos-story-surface [role=log]");
+          return el.scrollHeight - el.clientHeight - el.scrollTop <= 1;
+        })
+        .catch(async () => {
+          assert.fail(`${why}: it is ${(await place()).toEnd} px short`);
+        });
+      await settle(page);
+    };
+    const news = async () => {
+      const described = await jump.evaluate(
+        (el) =>
+          document.getElementById(el.getAttribute("aria-describedby"))
+            .textContent,
+      );
+      assert.equal(
+        described,
+        (await jump.locator("span[aria-hidden].bg-primary").count())
+          ? "New messages below"
+          : "",
+        "the dot and the words go together",
+      );
+      return described !== "";
+    };
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await settle(page);
+    assert(
+      await has(thread),
+      `Tab reaches the thread (focus is on ${await focused(page)})`,
+    );
+    const focusLook = await lookOf(thread);
+    await thread.evaluate((el) => el.blur());
+    await settle(page);
+    assert(
+      !same(focusLook, await lookOf(thread)),
+      "the thread draws no focus: it looks the same focused and at rest",
+    );
+    if (!(await jump.count())) {
+      assert((await place()).toEnd <= 1, "at its end, it draws no jump");
+      return "a Tab stop that draws its focus, at its end with no jump";
+    }
+    const drawn = await news();
+    const [own, around] = await Promise.all([
+      jump.boundingBox(),
+      thread.boundingBox(),
+    ]);
+    assert(
+      Math.abs(own.x + own.width / 2 - around.x - around.width / 2) <= 1 &&
+        own.y >= around.y &&
+        own.y + own.height <= around.y + around.height,
+      `the jump floats in the thread's middle (${JSON.stringify({ own, around })})`,
+    );
+    await thread.focus();
+    await page.keyboard.press("Tab");
+    await settle(page);
+    assert(
+      await has(jump),
+      `Tab reaches the jump (focus is on ${await focused(page)})`,
+    );
+    const jumpFocus = await lookOf(jump);
+    await jump.evaluate((el) => el.blur());
+    await settle(page);
+    assert(!same(jumpFocus, await lookOf(jump)), "the jump draws no focus");
+    await jump.focus();
+    await page.keyboard.press("Enter");
+    await ends("Enter on the jump takes the thread to its end");
+    await jump.waitFor({ state: "detached" });
+    assert(
+      await has(thread),
+      `the jump hands its focus to the thread (it is on ${await focused(page)})`,
+    );
+    const grow = (words) =>
+      thread.evaluate((el, more) => {
+        const turn = el.lastElementChild.querySelector(".rounded-container");
+        turn.lastChild.after(` ${more}`);
+      }, words);
+    const words = "It is a quiet walk, and there is a lift. ".repeat(6);
+    await grow(words);
+    await ends("a turn that grows is followed at the end");
+    assert.equal(await jump.count(), 0, "and draws no jump");
+    await thread.evaluate((el) => {
+      el.scrollTop = 0;
+    });
+    await jump.waitFor();
+    assert.equal(await news(), false, "up the thread, nothing new yet");
+    await grow(words);
+    await jump.locator("span[aria-hidden].bg-primary").waitFor();
+    assert.equal(await news(), true, "a turn that grows below is news");
+    assert.equal(
+      (await place()).at,
+      0,
+      "and leaves the reader where they were",
+    );
+    await press(jump);
+    await ends("a press on the jump takes the thread to its end");
+    await jump.waitFor({ state: "detached" });
+    return `the thread and its jump each a Tab stop, the jump ${drawn ? "with" : "without"} its dot; Enter went to the end with focus on the thread, a turn that grew was followed there and left alone up the thread, and a press went back to the end`;
+  },
+
+  /**
+   * AICompanionPanel on screen from the start (SDK S8): it takes no focus
+   * (decision 16), only its thread scrolls, and its controls are each a Tab
+   * stop in reading order: its close, the thread, a result's select, the
+   * field and the microphone, buttons pressed and hovered.
+   */
+  async "assistant-panel"(page) {
+    const panel = page.getByRole("region", { name: "Assistant" });
+    assert.equal(
+      await focused(page),
+      "the page",
+      "a panel on screen from the start leaves focus where it was",
+    );
+    assert.deepEqual(
+      await panel.evaluate((el) =>
+        [el, ...el.querySelectorAll("*")]
+          .filter(
+            (each) =>
+              each.clientHeight &&
+              each.scrollHeight - each.clientHeight > 1 &&
+              /auto|scroll/.test(getComputedStyle(each).overflowY),
+          )
+          .map((each) => each.getAttribute("role"))
+          .filter((role) => role !== "log"),
+      ),
+      [],
+      "nothing but the thread scrolls",
+    );
+    const count = await panel
+      .locator(
+        ":is(button:not([disabled]), input:not([disabled]), [tabindex='0']):visible",
+      )
+      .evaluateAll((all) => {
+        all.forEach((el, index) => (el.dataset.kozmosStop = String(index)));
+        return all.length;
+      });
+    const did = [];
+    await focusStart(page);
+    for (let index = 0; index < count; index++) {
+      const control = panel.locator(`[data-kozmos-stop="${index}"]`);
+      await page.keyboard.press("Tab");
+      await settle(page);
+      const { name, kind } = await control.evaluate((el) => ({
+        name: window.__kozmosVue.describe(el),
+        kind: el.matches(".kozmos-poi-result-select")
+          ? "select"
+          : el.localName === "button"
+            ? "button"
+            : el.localName === "input"
+              ? "field"
+              : "thread",
+      }));
+      assert(
+        await control.evaluate((el) => el === document.activeElement),
+        `Tab reaches ${name} (focus is on ${await focused(page)})`,
+      );
+      if (kind === "select") did.push(await pressSelect(page, control, name));
+      else if (kind === "button")
+        did.push(
+          await pressButton(page, control, {
+            tabbed: true,
+            hovers:
+              (await control.getAttribute("aria-label")) !==
+              "End voice conversation",
+          }),
+        );
+      else {
+        const surface =
+          kind === "field" ? control.locator("xpath=..") : control;
+        const focusLook = await lookOf(surface);
+        await control.evaluate((el) => el.blur());
+        await settle(page);
+        assert(
+          !same(focusLook, await lookOf(surface)),
+          `${name} draws no focus: its look is the same focused and at rest`,
+        );
+        did.push(kind);
+      }
+      await control.focus();
+    }
+    await away(page);
+    return `no focus taken; ${count} stop(s), Tab after Tab in reading order: ${did.join("; ")}`;
+  },
+
+  /**
+   * AICompanionPanel opened and closed (SDK S8), as
+   * check-storybook-interactions.mjs works React's: Enter on the button
+   * beneath opens it with focus in it, the button it covers is then out of
+   * reach, by Tab and by script, and Escape closes it, gives the button back
+   * and hands it focus; its close does the same, opened by a press, but in
+   * WebKit, whose press leaves no focus on the button to hand back. The close
+   * is black in the pale edge (decision 319).
+   */
+  async "assistant-opens"(page) {
+    const ask = page.getByRole("button", { name: "AI search" });
+    const panel = page.getByRole("region", { name: "Assistant" });
+    const close = panel.getByRole("button", { name: "Close assistant" });
+    const has = (control) =>
+      control.evaluate((el) => el === document.activeElement);
+    const beneath = controls(page, "button").first();
+    assert.equal(await panel.count(), 0, "closed, it draws nothing");
+    const opens = async (act, how) => {
+      await act();
+      await panel.waitFor();
+      await settle(page);
+      assert(
+        await has(panel),
+        `${how} opens it with focus in it (it is on ${await focused(page)})`,
+      );
+      assert.equal(
+        await beneath.evaluate((el) => {
+          el.focus();
+          return el === document.activeElement;
+        }),
+        false,
+        "the button it covers is out of reach",
+      );
+      assert(await has(panel), "and focus stays in the panel");
+      assert(
+        await beneath.evaluate((el) => el.closest("[inert]") !== null),
+        "and inert, so a reader is not told of it either",
+      );
+      await page.keyboard.press("Shift+Tab");
+      await settle(page);
+      assert.notEqual(
+        await beneath.evaluate((el) => el === document.activeElement),
+        true,
+        "nor does Shift+Tab reach it",
+      );
+    };
+    const closes = async (act, how, onto = ask) => {
+      await act();
+      await panel.waitFor({ state: "detached" });
+      await settle(page);
+      assert.equal(
+        await beneath.evaluate((el) => el.closest("[inert]") === null),
+        true,
+        "what it covered is given back",
+      );
+      if (onto)
+        assert(
+          await has(onto),
+          `${how} hands focus back to the button (it is on ${await focused(page)})`,
+        );
+      else
+        assert.equal(
+          await focused(page),
+          "the page",
+          `${how} leaves focus where the press had put it`,
+        );
+    };
+    await ask.focus();
+    await opens(() => page.keyboard.press("Enter"), "Enter on the button");
+    await drawnAsAPlaces(close);
+    await close.focus();
+    await closes(() => page.keyboard.press("Escape"), "Escape in it");
+    // WebKit gives a button that is pressed no focus, and takes it from one
+    // that had it: there is then none to hand back, as in React's.
+    await page.evaluate(() =>
+      addEventListener(
+        "click",
+        (event) => {
+          window.__kozmosOpenerFocused =
+            event.target.closest("button") === document.activeElement;
+        },
+        { capture: true, once: true },
+      ),
+    );
+    await opens(() => press(ask), "a press on the button");
+    const pressedFocused = await page.evaluate(
+      () => window.__kozmosOpenerFocused,
+    );
+    assert(
+      pressedFocused || ENGINE === "webkit",
+      "a press focuses the button, but in WebKit",
+    );
+    await closes(() => press(close), "its close", pressedFocused ? ask : null);
+    return `Enter opened it with focus in it and the button beneath out of reach, and Escape closed it onto the button; a press opened it and its close closed it${pressedFocused ? " the same" : ", with no focus to hand back"}`;
   },
 
   /**

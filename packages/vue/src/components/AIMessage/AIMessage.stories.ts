@@ -1,0 +1,47 @@
+import type { Meta, StoryObj } from "@storybook/vue3";
+import { h } from "vue";
+import { KozmosAIMessage } from "../../index";
+
+/**
+ * Vue's AIMessage: the stories React's has, with the same names and args,
+ * each inside the KozmosThemeProvider the Storybook's decorator gives every
+ * story. test/parity draws each of React's in both and holds Vue's render to
+ * React's.
+ */
+type Args = Record<string, unknown>;
+const SLOTS = ["children", "actionCard", "trailing"];
+
+const meta: Meta<Args> = {
+  title: "Vue/SDK/Assistant/AIMessage",
+  component: KozmosAIMessage,
+  parameters: { layout: "centered" },
+  // React's node props are Vue's slots: `children` the default slot, the
+  // rest slots of their own names, each drawing its arg's text.
+  render: (args) => ({
+    setup: () => () => {
+      const props: Args = {};
+      const slots: Record<string, () => string> = {};
+      for (const [key, value] of Object.entries(args)) {
+        if (!SLOTS.includes(key)) props[key] = value;
+        else if (value !== undefined && value !== null)
+          slots[key === "children" ? "default" : key] = () => String(value);
+      }
+      return h(KozmosAIMessage, props, slots as never);
+    },
+  }),
+};
+
+export default meta;
+type Story = StoryObj<Args>;
+
+export const Default: Story = {
+  args: { children: "The closest accessible restroom is on the second floor." },
+};
+
+/** Story 10: an acknowledgement is itself the first visible response. */
+export const Streaming: Story = {
+  args: { status: "streaming", children: "Looking through this building…" },
+};
+
+/** Story 10: the ten-second stop, drawn rather than left silent. */
+export const TimedOut: Story = { args: { status: "timedOut" } };

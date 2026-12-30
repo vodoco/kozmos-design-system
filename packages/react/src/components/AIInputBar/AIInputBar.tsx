@@ -7,11 +7,20 @@ import {
   VolumeMax,
 } from "@kozmos-ds/icons";
 import { cn } from "../../utils";
+import { emotionSurfaceProperties } from "../../utils/emotion";
 import {
-  EMOTION_FILLED_CLASSES,
-  EMOTION_OUTLINE_CLASSES,
-  emotionSurfaceProperties,
-} from "../../utils/emotion";
+  AI_INPUT_BAR_CLASS,
+  AI_INPUT_BAR_ICON_CLASS,
+  AI_INPUT_BAR_INPUT_CLASS,
+  AI_INPUT_BAR_SEND_CLASS,
+  AI_INPUT_BAR_SPINNER_SIZE,
+  AI_INPUT_BAR_STATUS_CLASS,
+  aiInputBarFieldClass,
+  aiVoice,
+  aiVoicePlaceholder,
+  aiVoiceSaid,
+  type AIVoiceMark,
+} from "../../recipes/ai-input-bar";
 import { SpinnerArc } from "../Spinner/SpinnerArc";
 import { DensityScope } from "../../theme/DensityScope";
 import type { AIVoiceState } from "@kozmos-ds/product-contracts";
@@ -19,10 +28,6 @@ import type { AIVoiceState } from "@kozmos-ds/product-contracts";
 // The voice state is a shared contract (`@kozmos-ds/product-contracts`), so
 // Vue's AIInputBar names the same type; React re-exports it unchanged.
 export type { AIVoiceState };
-
-/** Connecting, listening or speaking: a press ends it. */
-const isLive = (state: AIVoiceState) =>
-  state === "connecting" || state === "listening" || state === "speaking";
 
 export interface AIInputBarProps extends Omit<
   React.FormHTMLAttributes<HTMLFormElement>,
@@ -94,6 +99,24 @@ export interface AIInputBarProps extends Omit<
   voiceErrorLabel?: string;
 }
 
+/** The microphone's mark: silent, since the button's name says it all. */
+const voiceMark = (mark: AIVoiceMark) => {
+  if (mark === "spinner")
+    return (
+      <SpinnerArc
+        className={AI_INPUT_BAR_ICON_CLASS}
+        size={AI_INPUT_BAR_SPINNER_SIZE}
+      />
+    );
+  const Mark =
+    mark === "speaker"
+      ? VolumeMax
+      : mark === "struck"
+        ? MicrophoneOff01
+        : Microphone01;
+  return <Mark aria-hidden="true" className={AI_INPUT_BAR_ICON_CLASS} />;
+};
+
 /**
  * Text in, question out.
  *
@@ -136,46 +159,33 @@ const AIInputBar = React.forwardRef<HTMLFormElement, AIInputBarProps>(
     const canSend = !disabled && trimmed.length > 0;
 
     const voiceOn = Boolean(onVoiceStart);
-    const live = isLive(voiceState);
-    // Offline, a microphone that is not in use cannot start anything. One
-    // that is listening can always be turned off: a visitor is never left
-    // with a microphone they cannot close.
-    const unavailable =
-      voiceState === "unavailable" || (Boolean(disabled) && !live);
-    const voiceWords: Record<AIVoiceState, string> = {
-      idle: "",
+    const words = {
+      start: voiceStartLabel,
+      end: voiceEndLabel,
       connecting: voiceConnectingLabel,
       listening: voiceListeningLabel,
       speaking: voiceSpeakingLabel,
+      ended: voiceEndedLabel,
       unavailable: voiceUnavailableLabel,
       error: voiceErrorLabel,
     };
+    const voice = aiVoice(voiceState, disabled, words);
     // What the region says: the words for each state the conversation moves
     // to, set as it renders so they are there when the state is. Nothing for
-    // the state it is first drawn in — nothing changed — and back to idle is
-    // an ending only from a live state.
+    // the state it is first drawn in: nothing changed.
     const [said, setSaid] = React.useState({ state: voiceState, words: "" });
-    if (said.state !== voiceState) {
+    if (said.state !== voiceState)
       setSaid({
         state: voiceState,
-        words:
-          voiceState !== "idle"
-            ? voiceWords[voiceState]
-            : isLive(said.state)
-              ? voiceEndedLabel
-              : "",
+        words: aiVoiceSaid(said.state, voiceState, words),
       });
-    }
 
     return (
       // The SDK's geometry under any density (decision 89): a compact
       // ThemeProvider leaves the bar touch, its 44 send included.
       <DensityScope density="touch" asChild>
         <form
-          className={cn(
-            "flex items-center gap-2 border-t border-border px-4 py-3",
-            className,
-          )}
+          className={cn(AI_INPUT_BAR_CLASS, className)}
           onSubmit={(event) => {
             event.preventDefault();
             if (!canSend) return;
@@ -184,31 +194,15 @@ const AIInputBar = React.forwardRef<HTMLFormElement, AIInputBarProps>(
           ref={ref}
           {...props}
         >
-          {/* The pill draws the focus the input cannot. The input is
-            outline-none, and until row 59 nothing showed in its place
-            (WCAG 2.4.7); focus-within, as SearchBar draws it, rings the
-            whole field, `trailing` included. At least 44 tall, level with
-            send, as the prototype draws the two. */}
-          <div
-            className={cn(
-              "flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-pill border border-border px-4 py-2 ring-offset-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2",
-              // The Input family's disabled look, one grey rather than a fade,
-              // on the field as well as the button.
-              disabled ? "cursor-not-allowed bg-disabled" : "bg-card",
-            )}
-          >
-            {/* Owned CSS: WebKit applies no scoped utility to an <input>
-                (GAP-174), and drew a bordered native field in the pill. */}
+          <div className={aiInputBarFieldClass(disabled)}>
             <input
               aria-label={inputLabel}
-              className="kozmos-reset kozmos-ai-input"
+              className={AI_INPUT_BAR_INPUT_CLASS}
               disabled={disabled}
               onChange={(event) => onValueChange(event.target.value)}
-              // While the conversation is live the empty field says where it
-              // is, as the prototype's does: in words, not only in the
-              // microphone's colour and mark.
               placeholder={
-                (voiceOn && live && voiceWords[voiceState]) || placeholder
+                (voiceOn && aiVoicePlaceholder(voiceState, words)) ||
+                placeholder
               }
               ref={inputRef}
               type="text"
@@ -225,62 +219,29 @@ const AIInputBar = React.forwardRef<HTMLFormElement, AIInputBarProps>(
                 state, never `disabled`, so focus stays on it: unavailable is
                 aria-disabled, found by the keyboard and inert. */}
               <button
-                aria-disabled={unavailable || undefined}
-                aria-label={
-                  unavailable
-                    ? voiceUnavailableLabel || voiceStartLabel
-                    : live
-                      ? voiceEndLabel
-                      : voiceStartLabel
-                }
-                className={cn(
-                  "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-pill border ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-                  unavailable
-                    ? // The field's own disabled look.
-                      "cursor-not-allowed border-border bg-disabled text-disabled-foreground"
-                    : live
-                      ? // The themed emotion's tint in a primary edge: the
-                        // prototype's listening microphone, from tokens.
-                        cn(EMOTION_FILLED_CLASSES, "border-primary")
-                      : voiceState === "error"
-                        ? cn(
-                            EMOTION_OUTLINE_CLASSES,
-                            "bg-card hover:bg-hover-fill",
-                          )
-                        : "border-border bg-card text-foreground hover:bg-hover-fill",
-                )}
+                aria-disabled={voice.unavailable || undefined}
+                aria-label={voice.name}
+                className={voice.className}
                 onClick={() => {
-                  if (unavailable) return;
-                  if (live) onVoiceEnd?.();
+                  if (voice.unavailable) return;
+                  if (voice.live) onVoiceEnd?.();
                   else onVoiceStart?.();
                 }}
-                style={
-                  unavailable
-                    ? undefined
-                    : live
-                      ? emotionSurfaceProperties("themed")
-                      : voiceState === "error"
-                        ? emotionSurfaceProperties("danger")
-                        : undefined
-                }
+                style={voice.emotion && emotionSurfaceProperties(voice.emotion)}
                 // Inside a form a button submits it unless it says otherwise,
                 // and the draft in the field would go with it.
                 type="button"
               >
-                {voiceState === "connecting" ? (
-                  <SpinnerArc className="h-5 w-5" size={20} />
-                ) : voiceState === "speaking" ? (
-                  <VolumeMax aria-hidden="true" className="h-5 w-5" />
-                ) : unavailable || voiceState === "error" ? (
-                  <MicrophoneOff01 aria-hidden="true" className="h-5 w-5" />
-                ) : (
-                  <Microphone01 aria-hidden="true" className="h-5 w-5" />
-                )}
+                {voiceMark(voice.mark)}
               </button>
               {/* In the page from the start, so a change is read: a region
                 that arrives with its words often is not. Polite — a change
                 of state never cuts off what is being read. */}
-              <span aria-live="polite" className="sr-only" role="status">
+              <span
+                aria-live="polite"
+                className={AI_INPUT_BAR_STATUS_CLASS}
+                role="status"
+              >
                 {said.words}
               </span>
             </>
@@ -288,11 +249,11 @@ const AIInputBar = React.forwardRef<HTMLFormElement, AIInputBarProps>(
           <IconButton
             aria-label={sendLabel}
             variant="default"
-            className="shrink-0 rounded-pill"
+            className={AI_INPUT_BAR_SEND_CLASS}
             disabled={!canSend}
             type="submit"
           >
-            <Send01 aria-hidden="true" className="h-5 w-5" />
+            <Send01 aria-hidden="true" className={AI_INPUT_BAR_ICON_CLASS} />
           </IconButton>
         </form>
       </DensityScope>

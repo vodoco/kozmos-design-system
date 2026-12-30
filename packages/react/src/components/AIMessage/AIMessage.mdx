@@ -38,6 +38,11 @@ completed, it would be announced on its own.
 
 ## Implementation
 
+On Vue the words are the default slot, and `#trailing` and `#actionCard` the
+other two. The slot may grow while the reply streams: the dots and the words
+stay the same elements, so the thread says each word once. A slot that draws
+nothing yet is no reply, so a turn that timed out then says so.
+
 On SwiftUI and Compose the words are `text`, which React takes as children,
 and `trailing` and `actionCard` are the same slots. The streaming dots pulse as
 React's, grow with the reader's text size as React's do, and rest as React's
@@ -54,6 +59,26 @@ Dynamic Type.
 <div className="subheading">Code</div>
 
 <PlatformSnippets
+    vue={`
+<script setup lang="ts">
+import { KozmosActionCard, KozmosAIMessage } from "@kozmos-ds/vue";
+// The product moves status along as the model answers: streaming while the
+// words arrive, complete when they stop, timedOut when none come in time.
+defineProps<{ words?: string; status: "complete" | "streaming" | "timedOut" }>();
+</script>
+
+<template>
+  <KozmosAIMessage :status="status">
+    {{ words }}
+    <template v-if="$slots.results" #actionCard>
+      <KozmosActionCard>
+        <template #title>2 results</template>
+        <slot name="results" />
+      </KozmosActionCard>
+    </template>
+  </KozmosAIMessage>
+</template>
+    `}
     swift={`
 import SwiftUI
 import Kozmos

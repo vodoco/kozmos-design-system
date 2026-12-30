@@ -41,8 +41,8 @@ rest below the fold.
 `KozmosUserMessage` on SwiftUI and Compose brings its `KozmosAIMessageList` to
 its end in the same way, once, as it appears below the turns: the thread
 judges it from where its turns ended before. Vue's
-`KozmosUserMessage` has no thread to tell yet: Vue's AIMessageList is still to
-be ported, and brings this with it.
+`KozmosUserMessage` tells its `KozmosAIMessageList` as it mounts, as React's
+does.
 
 <div className="subheading">Code</div>
 

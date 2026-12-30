@@ -112,6 +112,8 @@ So are its routes: `KozmosWayfindingCard` with `KozmosWayfindingInputRow`, whose
 `v-model:origin-value` and `v-model:destination-value`, `KozmosRoutingInputGroup`,
 `KozmosRouteLocationField`, whose search is `v-model:query`, `KozmosRouteSetupPanel`,
 `KozmosRouteOptionCard` and `KozmosRoutePreviewPanel`.
+So is the assistant: `KozmosAICompanionPanel`, `KozmosAIMessageList`, `KozmosAIMessage` and
+`KozmosAIInputBar`, whose thread a `KozmosUserMessage` in it tells of each send.
 And so is the map shell, `KozmosAdaptiveMapShell`, with its detent helpers and
 `panelPeekAnchorProps`: it tells the Vue parts in its slots what React's tells React's. A bridged
 part in one of its slots is not told: a navigation `KozmosRouteSummary` there takes

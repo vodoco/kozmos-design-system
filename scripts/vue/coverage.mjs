@@ -1768,6 +1768,84 @@ export const VUE_STORIES = {
   "vue-sdk-map-controls-clientappbanner--narrow": {
     interaction: "client-app-banner",
   },
+  "vue-sdk-assistant-aimessage--default": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "AIMessage, the assistant's turn, holds content and takes no input of its own: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-assistant-aimessage--streaming": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "AIMessage, the assistant's turn, holds content and takes no input of its own: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-assistant-aimessage--timed-out": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "AIMessage, the assistant's turn, holds content and takes no input of its own: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-assistant-aimessagelist--default": {
+    interaction: "assistant-thread",
+  },
+  "vue-sdk-assistant-aimessagelist--jump-to-latest": {
+    interaction: "assistant-thread",
+  },
+  "vue-sdk-assistant-aimessagelist--jump-to-latest-new-activity": {
+    interaction: "assistant-thread",
+  },
+  "vue-sdk-assistant-aimessagelist--jump-to-latest-right-to-left": {
+    interaction: "assistant-thread",
+  },
+  "vue-sdk-assistant-aiinputbar--default": {
+    interaction: "assistant-question",
+  },
+  "vue-sdk-assistant-aiinputbar--empty": {
+    interaction: "assistant-question",
+  },
+  "vue-sdk-assistant-aiinputbar--disabled": {
+    interaction: "assistant-question",
+  },
+  "vue-sdk-assistant-aiinputbar--voice-idle": {
+    interaction: "assistant-voice",
+  },
+  "vue-sdk-assistant-aiinputbar--voice-connecting": {
+    interaction: "assistant-voice",
+  },
+  "vue-sdk-assistant-aiinputbar--voice-listening": {
+    interaction: "assistant-voice",
+  },
+  "vue-sdk-assistant-aiinputbar--voice-speaking": {
+    interaction: "assistant-voice",
+  },
+  "vue-sdk-assistant-aiinputbar--voice-unavailable": {
+    interaction: "assistant-voice",
+  },
+  "vue-sdk-assistant-aiinputbar--voice-error": {
+    interaction: "assistant-voice",
+  },
+  "vue-sdk-assistant-aiinputbar--voice-conversation": {
+    interaction: "assistant-conversation",
+  },
+  "vue-sdk-assistant-aicompanionpanel--conversation": {
+    interaction: "assistant-panel",
+  },
+  "vue-sdk-assistant-aicompanionpanel--streaming": {
+    interaction: "assistant-panel",
+  },
+  "vue-sdk-assistant-aicompanionpanel--voice-conversation": {
+    interaction: "assistant-panel",
+  },
+  "vue-sdk-assistant-aicompanionpanel--timed-out": {
+    interaction: "assistant-panel",
+  },
+  "vue-sdk-assistant-aicompanionpanel--open-and-close": {
+    interaction: "assistant-opens",
+  },
   "vue-sdk-map-controls-adaptivemapshell--sheet-with-place-details": {
     interaction: "map-shell",
   },

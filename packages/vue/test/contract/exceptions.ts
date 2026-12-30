@@ -405,4 +405,8 @@ export const EXCEPTIONS: Record<string, string> = {
     "Vue's KozmosComboboxOption is React's ComboboxOption but for `trailing`'s node (KozmosListbox.options:type); route-location-field.parity.spec.ts offers and chooses the blue dot's place in both",
   "KozmosRouteLocationField.onSelect:payload":
     "The place a choice emits is KozmosComboboxOption, React's ComboboxOption but for `trailing`'s node (KozmosListbox.options:type)",
+  // AIInputBar hands its field to a React ref, as FileUpload hands its input
+  // (KozmosFileUpload.inputRef:type).
+  "KozmosAIInputBar.inputRef:type":
+    "React's inputRef is a React ref; Vue's takes a function, a Vue ref or React's `{ current }` object (KozmosAIInputBarInputRef), and aiinput-bar.parity.spec.ts focuses the field each was handed",
 };
