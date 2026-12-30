@@ -4346,10 +4346,10 @@
     {
       "part": "NavigationItem",
       "prop": "badgeVariant",
-      "platform": ["ios", "android"],
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-504",
-      "why": "The web's rail item stands its badge on the icon's corner, as a count or a dot; both natives draw the badge as a line under the label."
+      "why": "The web's rail item stands its badge on the icon's corner, as a count or a dot; Compose draws none in a rail."
     },
     {
       "part": "NavigationItem",

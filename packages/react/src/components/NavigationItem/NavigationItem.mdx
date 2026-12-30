@@ -110,6 +110,10 @@ badge when there is nothing to show.
 
 Off a rail, and on an item with no icon, the badge is the pill whatever `badgeVariant` is.
 
+SwiftUI's `KozmosNavigationItem` takes `badgeVariant: .count` and `.dot`, drawn and read the same; a badge whose
+`@ViewBuilder` gives nothing draws no mark. Its rail draws no pill, so `.pill`, the default, shows none there. The count
+grows with the reader's text up to two sizes, as an IconButton's does, so it never covers the icon.
+
 <Canvas of={NavigationItemStories.RailBadges} />
 
 <PlatformSnippets
@@ -143,6 +147,22 @@ defineProps({ unread: Number })
     AI Assistant
   </KozmosNavigationItem>
 </template>
+    `}
+    swift={`
+import SwiftUI
+import Kozmos
+
+struct AssistantItem: View {
+    let unread: Int
+
+    var body: some View {
+        KozmosNavigationItem(label: "AI Assistant", placement: .rail, badgeVariant: .count) {
+            KozmosIcon("stars-01", size: .lg)
+        } badge: {
+            if unread > 0 { Text(unread, format: .number) }
+        }
+    }
+}
     `}
 />
 

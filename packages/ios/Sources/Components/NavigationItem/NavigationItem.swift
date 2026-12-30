@@ -22,6 +22,18 @@ public enum KozmosNavigationItemContent {
     case trailing
 }
 
+/// How an item's badge is drawn, as React's `badgeVariant` (GAP-504).
+public enum KozmosNavigationItemBadgeVariant: Sendable, Hashable, CaseIterable {
+    /// A pill after the label. A rail has no room for one and draws none.
+    case pill
+    /// In a rail, a count on the icon's top corner. It grows away from the
+    /// icon, so 3, 12 and 99+ cover the same corner of it.
+    case count
+    /// In a rail, a dot on the icon's top corner. The badge's words are read
+    /// and not drawn.
+    case dot
+}
+
 public enum KozmosNavigationItemState {
     case `default`
     case hover
@@ -43,6 +55,7 @@ public struct KozmosNavigationItem: View {
     @Environment(\.isEnabled) private var isEnabled
     private let icon: AnyView?
     private let badge: AnyView?
+    private let badgeVariant: KozmosNavigationItemBadgeVariant
     private let trailing: AnyView?
 
     public init(
@@ -100,6 +113,9 @@ public struct KozmosNavigationItem: View {
         )
     }
 
+    /// - Parameter badgeVariant: How the badge is drawn (GAP-504): `.count` or
+    ///   `.dot` on the icon's top corner in a rail, read after the label,
+    ///   "Alerts, 12". Anywhere else it is the pill, whatever this says.
     public init<Icon: View, Badge: View>(
         label: String? = nil,
         placement: KozmosNavigationItemPlacement = .side,
@@ -108,6 +124,7 @@ public struct KozmosNavigationItem: View {
         selected: Bool = false,
         disabled: Bool = false,
         focusVisible: Bool = false,
+        badgeVariant: KozmosNavigationItemBadgeVariant = .pill,
         action: @escaping () -> Void = {},
         @ViewBuilder icon: () -> Icon,
         @ViewBuilder badge: () -> Badge
@@ -123,6 +140,7 @@ public struct KozmosNavigationItem: View {
             focusVisible: focusVisible,
             icon: AnyView(icon()),
             badge: AnyView(badge()),
+            badgeVariant: badgeVariant,
             trailing: nil,
             action: action
         )
@@ -167,6 +185,7 @@ public struct KozmosNavigationItem: View {
         focusVisible: Bool,
         icon: AnyView?,
         badge: AnyView?,
+        badgeVariant: KozmosNavigationItemBadgeVariant = .pill,
         trailing: AnyView?,
         action: @escaping () -> Void
     ) {
@@ -180,6 +199,7 @@ public struct KozmosNavigationItem: View {
         self.focusVisible = focusVisible
         self.icon = icon
         self.badge = badge
+        self.badgeVariant = badgeVariant
         self.trailing = trailing
         self.action = action
     }
@@ -224,8 +244,9 @@ public struct KozmosNavigationItem: View {
         // A disabled item draws its words in the disabled grey: the plain
         // style drew that at half again.
         .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: shape))
+        // Inside `.disabled`, which what stands in for the item is under too.
+        .modifier(KozmosNavigationItemName(label: label, mark: markOnIcon ? badge : nil, action: action))
         .disabled(isDisabled)
-        .accessibilityLabel(label ?? "")
         // The selected item has the platform's selected state, which
         // VoiceOver says in the person's language, as React's item is
         // aria-current. It had the value "Selected", English in every
@@ -278,6 +299,7 @@ public struct KozmosNavigationItem: View {
             if shouldRenderIcon, let icon = icon {
                 icon
                     .frame(width: 24, height: 24)
+                    .overlay(alignment: badgeVariant == .dot ? .topTrailing : .topLeading) { iconMark }
             }
 
             if shouldRenderLabel, let label = label {
@@ -289,6 +311,49 @@ public struct KozmosNavigationItem: View {
             }
         }
         .frame(maxWidth: .infinity)
+    }
+
+    /// The badge on a rail item's icon (GAP-504). A count is Counter's small
+    /// brand pill round the badge, hung from the icon's corner by its leading
+    /// edge, 16 along and 8 down over it, so a longer one grows away from the
+    /// icon. It grows with the reader's text size two sizes up and no further,
+    /// as IconButton's does: the icon does not grow, and a larger pill would
+    /// cover it. A dot is 8, 2 past the corner. An empty badge draws neither.
+    /// The stack is always there: an overlay places what is inside a condition
+    /// by its frame, not by its guides, and draws an empty badge's pill.
+    private var iconMark: some View {
+        ZStack {
+            if markOnIcon, let badge {
+                if badgeVariant == .dot {
+                    badge
+                        .hidden()
+                        .frame(width: 8, height: 8)
+                        .background(isDisabled ? foregroundColor : KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle)
+                        .clipShape(Circle())
+                } else {
+                    badge
+                        .kozmosFont(.tiny, weight: .semibold)
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .padding(.horizontal, 5)
+                        .frame(minWidth: 18, minHeight: 18)
+                        .background(isDisabled ? KozmosDisabledLook.fill : KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle)
+                        .foregroundColor(isDisabled ? KozmosDisabledLook.ink : KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle)
+                        .clipShape(Capsule())
+                }
+            }
+        }
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .fixedSize()
+        .alignmentGuide(.leading) { _ in -16 }
+        .alignmentGuide(.trailing) { $0[.trailing] - 2 }
+        .alignmentGuide(.top) { badgeVariant == .dot ? 2 : $0[.bottom] - 8 }
+        .allowsHitTesting(false)
+    }
+
+    /// A count or a dot stands on the icon: in a rail, where both are drawn.
+    private var markOnIcon: Bool {
+        placement == .rail && badgeVariant != .pill && shouldRenderIcon && shouldRenderBadge
     }
 
     private var isSelected: Bool {
@@ -386,5 +451,29 @@ public struct KozmosNavigationItem: View {
 
     private var focusRingColor: Color {
         isFocusVisible ? KozmosColors.primitivesColorsTheme600 : Color.clear
+    }
+}
+
+/// What VoiceOver hears an item called: its label, and after it the badge on
+/// its icon, "Alerts, 12" (GAP-504), whatever views the badge is.
+private struct KozmosNavigationItemName: ViewModifier {
+    let label: String?
+    let mark: AnyView?
+    let action: () -> Void
+
+    func body(content: Content) -> some View {
+        if let mark {
+            content.accessibilityRepresentation {
+                Button(action: action) {
+                    HStack {
+                        Text(label ?? "")
+                        mark
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            }
+        } else {
+            content.accessibilityLabel(label ?? "")
+        }
     }
 }
