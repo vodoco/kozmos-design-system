@@ -150,3 +150,47 @@ test("the picture the suites give for an outside one can be painted, a mask incl
   }, src);
   assert.deepEqual(read, { decoded: "decoded", pixel: [128, 128, 128, 255] });
 });
+
+// A utility's `p-4` is physical and an owned `padding-block-start` logical, or
+// the other way about: one side of the box, so the utility is over the owned
+// rule. Read one way only until 30 Dec 2026, it failed two RouteSummary cards
+// in a row, whose owned rule takes the second's padding away.
+test("an owned declaration under a scoped one of the same side is contested, however each is written", async () => {
+  const page = await browser.newPage();
+  try {
+    await page.setContent(
+      `<!doctype html><html><body>
+        <style>
+          @scope ([data-kozmos-root]) to ([data-kozmos-root]) {
+            .physical { padding: 16px }
+            .logical { padding-inline-end: 16px }
+          }
+          .kozmos-start { padding-block-start: 0 }
+          .kozmos-left { padding-left: 0 }
+        </style>
+        <div data-kozmos-root>
+        <p class="kozmos-start physical">physical over it</p>
+        <p class="kozmos-start">alone</p>
+        <p class="kozmos-start logical">another side</p>
+        <p class="kozmos-left logical" dir="rtl">logical over it, rtl</p>
+        <p class="kozmos-left logical">its other side, ltr</p>
+        </div>
+      </body></html>`,
+    );
+    await page.evaluate(installVueProbes);
+    const contested = await page.evaluate(() =>
+      Object.entries(window.__kozmosVue.ownedDeclarations()).map(
+        ([key, { contested }]) => [key.match(/"(.*)"/)[1], contested],
+      ),
+    );
+    assert.deepEqual(Object.fromEntries(contested), {
+      "physical over it": true,
+      alone: false,
+      "another side": false,
+      "logical over it, rtl": true,
+      "its other side, ltr": false,
+    });
+  } finally {
+    await page.close();
+  }
+});
