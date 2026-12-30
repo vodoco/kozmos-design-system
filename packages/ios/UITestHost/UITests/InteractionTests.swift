@@ -2404,6 +2404,41 @@ final class InteractionTests: XCTestCase {
         XCTAssertEqual(app.buttons["End date"].value as? String, "May 27, 2026")
     }
 
+    /// GAP-421: a range held as one value starts empty, holds its start alone
+    /// once that is chosen, then both.
+    func testARangeHeldAsOneValueStartsEmptyAndIsChosen() {
+        launch("date-range-picker-value")
+        let stay = app.staticTexts["stay"]
+        XCTAssertEqual(stay.label, "none none")
+        app.buttons["Start date"].tap()
+        let start = app.buttons["Thursday, May 21, 2026"]
+        XCTAssertTrue(start.waitForExistence(timeout: 3), "the calendar never opened")
+        start.tap()
+        app.buttons["Wednesday, May 27, 2026"].tap()
+        XCTAssertTrue(gone(start), "the range's end left the calendar open")
+        XCTAssertEqual(callbacks { $0.count < 4 }.count, 4, "open, the start, both, close")
+        XCTAssertTrue(within(3) { stay.label.hasPrefix("2026-05-21") && stay.label.contains(" 2026-05-27") }, stay.label)
+        XCTAssertEqual(app.buttons["Start date"].value as? String, "May 21, 2026")
+        XCTAssertEqual(app.buttons["End date"].value as? String, "May 27, 2026")
+    }
+
+    /// GAP-416: with no panel the hex is typed, in capitals whatever the
+    /// keyboard gives, and an empty field says its placeholder.
+    func testAHexIsTypedWhereThereIsNoPanel() {
+        launch("color-typed")
+        let field = app.textFields["Brand colour"], colour = app.staticTexts["colour"]
+        XCTAssertTrue(field.waitForExistence(timeout: 3), app.debugDescription)
+        XCTAssertEqual(field.value as? String, "#135BEC")
+        XCTAssertFalse(app.buttons["Brand colour"].exists, "nothing opens")
+        field.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 3))
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 7))
+        XCTAssertTrue(within(3) { field.value as? String == "#2563EB" }, "empty, its placeholder: \(field.value ?? "")")
+        field.typeText("#ff8800")
+        XCTAssertTrue(within(3) { field.value as? String == "#FF8800" }, "\(field.value ?? "")")
+        XCTAssertTrue(within(3) { colour.label == "#FF8800" }, colour.label)
+    }
+
     /// The time field opens its list, the chosen time in view and selected;
     /// a time chosen writes it, keeping the day, and closes it.
     func testTheTimeFieldOpensItsListOnTheChosenTime() {

@@ -739,7 +739,7 @@ private struct InteractionFixture: View {
         case "date-picker", "date-picker-mixed", "date-picker-largest", "date-range-picker", "time-picker",
              "time-picker-largest", "date-picker-held-open", "date-range-picker-held-open", "time-picker-held-open",
              "date-picker-locks", "date-range-picker-locks", "time-picker-locks", "date-range-picker-controlled",
-             "date-range-picker-mixed", "date-picker-closed", "calendar-read-only":
+             "date-range-picker-value", "date-range-picker-mixed", "date-picker-closed", "calendar-read-only":
             TemporalFixture(mode: scenario) { events.append($0) }
         case "popover-top", "popover-bottom", "popover-left", "popover-right", "popover-left-rtl", "popover-right-rtl":
             PopoverSideFixture(mode: scenario)
@@ -1105,6 +1105,11 @@ private struct InteractionFixture: View {
             KozmosColorPicker(value: $colour, format: .hex, defaultOpen: true,
                 disabled: scenario == "color-format-disabled", readOnly: scenario == "color-format-readonly")
                 .frame(width: 320)
+        case "color-typed":
+            // A hex typed in the field, with no panel (GAP-416).
+            KozmosColorPicker(value: $colour, label: "Brand colour", format: .hex, required: true, placeholder: "#2563EB",
+                              showPickerPanel: false)
+            Text(colour.isEmpty ? "no colour" : colour).accessibilityIdentifier("colour")
         case "select-counts":
             // Options with a count, one with a count past a thousand, and
             // one without, in the system's own menu (GAP-164).
@@ -1299,6 +1304,9 @@ private struct TemporalFixture: View {
         }
     }
 
+    /// "date-range-picker-value": the range as one value, empty at first.
+    @State private var stay = KozmosDateRangeValue()
+
     private var heldOpen: Bool { mode.hasSuffix("-held-open") }
 
     private func range(_ value: KozmosDateRangeValue) {
@@ -1316,6 +1324,10 @@ private struct TemporalFixture: View {
                     mixed: mode == "date-range-picker-mixed", today: Self.day(22),
                     onOpenChange: opened, onValueChange: range
                 )
+            case "date-range-picker-value":
+                KozmosDateRangePicker(value: $stay, label: "Stay", today: Self.day(22),
+                                      onOpenChange: opened, onValueChange: range)
+                Text("\(Self.words(stay.start)) \(Self.words(stay.end))").accessibilityIdentifier("stay")
             case "date-range-picker-held-open":
                 KozmosDateRangePicker(
                     startDate: $date, endDate: $end, label: "Stay", readOnly: true, today: Self.day(22),
