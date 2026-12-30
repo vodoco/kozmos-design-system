@@ -58,7 +58,12 @@ config's reduced motion reaches it there.
   `toast.dismiss`; it slides out toward the inline end as it goes. `onDismiss` runs once, however it
   closes. Being replaced is not closing: a replaced toast's `onDismiss` runs when its replacement
   closes, before the replacement's own.
-- **Where:** at the window's bottom inline end, above every Kozmos overlay: the toasts' layer is 100,
+- **Where:** at the window's bottom inline end, and under 640 wide along the bottom, 16 from both
+  sides and from the safe area (decision 306). The newest is the lowest, 8 below the one before it. Over a bottom bar or a bottom
+  sheet a toast covers what is under it while it shows: lift it over a bar with the Toaster's `style`,
+  `style={{ bottom: 64 }}` over a BottomNavigation. An on-screen keyboard may
+  cover it, so say what went wrong with a field beside the field.
+- **Layer:** above every Kozmos overlay: the toasts' layer is 100,
   a Dialog's, a Drawer's or a Popover's 50, so a toast covers a Drawer open beside it, inline or not.
   While a panel stays open there, move the list clear of it with the Toaster's `style`, logically, so
   it mirrors: `style={{ insetInlineEnd: 468 }}` beside a 420 panel floating 16 from the edge. Right to

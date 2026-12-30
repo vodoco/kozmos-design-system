@@ -46,10 +46,14 @@ export const DIALOG_MEDIA_CLASS = "kozmos-dialog-media";
 export const DIALOG_FOOTER_CLASS =
   "kozmos-dialog-footer flex min-w-0 gap-2 [overflow-wrap:anywhere]";
 
-/** Stacked keeps DOM, reading and visual order aligned; responsive reverses on a phone. */
+/**
+ * Responsive is a row that ends at the contents' end at every width. Labels
+ * that do not fit in one stack, the last, which is the main one, on top.
+ * Stacked is a column at every width, in the order the actions are written.
+ */
 export const DIALOG_FOOTER_LAYOUT_CLASSES = {
   stacked: "flex-col",
-  responsive: "flex-col-reverse sm:flex-row sm:flex-wrap sm:justify-end",
+  responsive: "flex-wrap-reverse justify-end",
 } as const;
 
 /** The footer's layout classes: stacked for `stacked`, responsive otherwise. */

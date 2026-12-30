@@ -378,12 +378,12 @@ export const KozmosDialogHeader = defineComponent({
   },
 });
 
-/** The dialog's actions: responsive by default, or `stacked`. */
+/** The dialog's actions: a row at the end by default, or `stacked`. */
 export const KozmosDialogFooter = defineComponent({
   name: "KozmosDialogFooter",
   inheritAttrs: false,
   props: {
-    /** Stacked keeps DOM, reading and visual order aligned; put the recommended action first. */
+    /** `responsive` is a row at the end, which stacks when its labels do not fit; put the main action last. `stacked` fills the width and keeps DOM, reading and visual order aligned; put the recommended action first. */
     layout: {
       type: String as PropType<"responsive" | "stacked">,
       default: "responsive",

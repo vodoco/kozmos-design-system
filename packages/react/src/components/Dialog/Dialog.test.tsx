@@ -132,7 +132,7 @@ describe("Dialog", () => {
     const footer = screen.getByTestId("actions");
     expect(footer).toHaveAttribute("data-layout", "stacked");
     expect(footer).toHaveClass("flex-col");
-    expect(footer).not.toHaveClass("flex-col-reverse", "sm:flex-row");
+    expect(footer).not.toHaveClass("flex-wrap-reverse");
     expect(
       screen.getAllByRole("button").map((button) => button.textContent),
     ).toEqual(["Choose another starting point", "Explore map"]);
@@ -146,11 +146,11 @@ describe("Dialog", () => {
     );
     expect(screen.getByText("Open")).toBeInTheDocument();
   });
-  it("keeps the existing responsive footer as the default", () => {
+  it("puts its actions in a row at its end by default, the last on top when they wrap", () => {
     render(<DialogFooter data-testid="footer" />);
     expect(screen.getByTestId("footer")).toHaveClass(
-      "flex-col-reverse",
-      "sm:flex-row",
+      "flex-wrap-reverse",
+      "justify-end",
     );
   });
   it("dismisses through its close and restores trigger focus", async () => {
