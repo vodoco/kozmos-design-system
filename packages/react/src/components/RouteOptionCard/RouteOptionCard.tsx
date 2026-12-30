@@ -7,6 +7,17 @@ import {
 import { Accessibility } from "@kozmos-ds/icons";
 import { cn } from "../../utils";
 import { DensityScope } from "../../theme/DensityScope";
+import {
+  ROUTE_OPTION_DISTANCE_CLASS,
+  ROUTE_OPTION_DURATION_CLASS,
+  ROUTE_OPTION_FIGURES_CLASS,
+  ROUTE_OPTION_GLYPH_CLASS,
+  ROUTE_OPTION_HEAD_CLASS,
+  ROUTE_OPTION_ICON_CLASS,
+  ROUTE_OPTION_LABEL_CLASS,
+  ROUTE_OPTION_WARNING_CLASS,
+  routeOptionCardClass,
+} from "../../recipes/route-option-card";
 
 export interface RouteOptionCardProps extends Omit<
   React.ButtonHTMLAttributes<HTMLButtonElement>,
@@ -18,9 +29,9 @@ export interface RouteOptionCardProps extends Omit<
 }
 
 const preferenceIcons = {
-  quickest: <Clock3 className="h-4 w-4" />,
-  "step-free": <Accessibility className="h-4 w-4" />,
-  custom: <SlidersHorizontal className="h-4 w-4" />,
+  quickest: <Clock3 className={ROUTE_OPTION_GLYPH_CLASS} />,
+  "step-free": <Accessibility className={ROUTE_OPTION_GLYPH_CLASS} />,
+  custom: <SlidersHorizontal className={ROUTE_OPTION_GLYPH_CLASS} />,
 };
 
 const RouteOptionCard = React.forwardRef<
@@ -53,41 +64,29 @@ const RouteOptionCard = React.forwardRef<
             [describedBy, warningId].filter(Boolean).join(" ") || undefined
           }
           aria-pressed={option.selected}
-          className={cn(
-            // The fill is owned: the background colour, and for the chosen
-            // option the theme's 5% tint on it, with a second pixel inside
-            // its theme edge, as a radio card's (kozmos-route-option).
-            "kozmos-route-option flex min-h-24 w-full min-w-52 flex-col justify-between rounded-container border p-3 text-start text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed",
-            option.selected
-              ? "border-primary"
-              : "border-border hover:bg-hover-fill/60",
-            className,
-          )}
+          className={cn(routeOptionCardClass(option.selected), className)}
           data-route-id={option.id}
           disabled={disabled}
           onClick={() => onSelect(option.id)}
           type={type}
           {...props}
         >
-          <span className="flex w-full items-center gap-2 text-sm font-semibold">
-            <span aria-hidden="true" className="text-primary">
+          <span className={ROUTE_OPTION_HEAD_CLASS}>
+            <span aria-hidden="true" className={ROUTE_OPTION_ICON_CLASS}>
               {icon}
             </span>
-            <span className="truncate">{option.label}</span>
+            <span className={ROUTE_OPTION_LABEL_CLASS}>{option.label}</span>
           </span>
-          <span className="mt-3 flex w-full items-end justify-between gap-3">
-            <span className="text-xl font-semibold leading-none">
+          <span className={ROUTE_OPTION_FIGURES_CLASS}>
+            <span className={ROUTE_OPTION_DURATION_CLASS}>
               {option.durationLabel}
             </span>
-            <span className="text-xs text-muted-foreground">
+            <span className={ROUTE_OPTION_DISTANCE_CLASS}>
               {option.distanceLabel}
             </span>
           </span>
           {option.warning && (
-            <span
-              className="mt-2 block text-xs text-warning-text"
-              id={warningId}
-            >
+            <span className={ROUTE_OPTION_WARNING_CLASS} id={warningId}>
               {option.warning}
             </span>
           )}

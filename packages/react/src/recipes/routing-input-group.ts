@@ -1,0 +1,82 @@
+/**
+ * RoutingInputGroup's recipe: a route's points as fields, their marks beside
+ * them and what adds, removes and swaps them, for every framework that draws
+ * one. React's `RoutingInputGroup` and Vue's `KozmosRoutingInputGroup` draw
+ * it, each under a touch DensityScope (decision 89), on the surface role.
+ * Framework-free (`recipes.framework-free.test.ts`).
+ */
+import { cn } from "../utils";
+import { surfaceClass, type SurfaceVariant } from "./surface";
+
+/** The card on its surface, before a caller's classes. */
+export const routingInputGroupClass = (surface?: SurfaceVariant): string =>
+  `flex items-start gap-3 w-full ${surfaceClass(surface)} p-4 rounded-panel shadow-overlay transition-all duration-300`;
+
+/** The marks: a ring for each point, a line under it, a pin for the last. */
+export const ROUTING_MARKS_CLASS =
+  "flex flex-col items-center justify-start mt-3 gap-2 shrink-0";
+export const ROUTING_PIN_CLASS = "w-4 h-4 text-primary shrink-0";
+/** A point's ring: the start's in the theme's colour, a stop's muted. */
+export const routingRingClass = (isFirst: boolean): string =>
+  cn(
+    "w-3.5 h-3.5 shrink-0 border-2 rounded-pill",
+    isFirst ? "border-primary bg-primary/20" : "border-muted-foreground",
+  );
+export const ROUTING_LINE_CLASS = "w-[2px] h-9 bg-border rounded-pill";
+
+export const ROUTING_FIELDS_CLASS = "min-w-0 flex flex-col gap-3 grow";
+export const ROUTING_FIELD_ROW_CLASS = "flex items-center gap-2";
+/**
+ * A field, 40 tall on a wash with no edge. It keeps the control radius and
+ * the standard focus ring, as every other field does. Until 2026-09-22 this
+ * one was rounded-panel (24) and drew no ring (ring-0): the only field in the
+ * system with no visible focus. The owned classes draw it in WebKit, which
+ * applies no scoped utility to an <input> (GAP-174); the utilities stay, as
+ * the wash is a raw colour with no role, and tokens:raw:check counts it here.
+ */
+export const ROUTING_INPUT_CLASS =
+  "kozmos-washed-field kozmos-routing-input h-10 text-sm bg-black/5 dark:bg-white/10 border-transparent focus-visible:bg-black/10 dark:focus-visible:bg-white/20 transition-all duration-300";
+export const ROUTING_REMOVE_CLASS =
+  "w-11 h-11 shrink-0 text-muted-foreground hover:text-destructive-text";
+
+/** Swap and add, at the card's end. */
+export const ROUTING_ACTIONS_CLASS =
+  "flex flex-col gap-2 shrink-0 justify-center";
+export const ROUTING_SWAP_CLASS =
+  "w-11 h-11 mt-6 shrink-0 bg-secondary hover:bg-secondary/80 text-foreground";
+/** Add: under the swap's place with two points, at the top with more. */
+export const routingAddClass = (count: number): string =>
+  cn("w-11 h-11 shrink-0 text-muted-foreground", count === 2 ? "mt-5" : "mt-0");
+/** Remove's, swap's and add's glyphs. */
+export const ROUTING_ICON_CLASS = "w-4 h-4";
+
+/** A point's own words, as the group reads them. */
+interface RoutingPointWords {
+  value: string;
+  placeholder?: string;
+  label?: string;
+}
+
+/** A field's name: its own label, or its place in the route. */
+export const routingPointLabel = (
+  { label }: RoutingPointWords,
+  index: number,
+  count: number,
+): string =>
+  label ||
+  (index === 0
+    ? "Origin"
+    : index === count - 1
+      ? "Destination"
+      : `Stop ${index}`);
+export const routingPointPlaceholder = (
+  { placeholder }: RoutingPointWords,
+  index: number,
+): string =>
+  placeholder || (index === 0 ? "Choose Starting Point" : "Choose Destination");
+/** Remove's name, unless the product gives its own. */
+export const routingRemoveLabel = (point: RoutingPointWords): string =>
+  `Remove ${point.label || point.placeholder || point.value || "route point"}`;
+/** Whether a point is a stop between the ends: the ones that are removed. */
+export const routingPointIsStop = (index: number, count: number): boolean =>
+  index > 0 && index < count - 1;

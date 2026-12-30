@@ -244,7 +244,8 @@ const EDGE_COLOUR = {
     "packages/react/src/recipes/feedback-card.ts",
     // So does SaveLocationCard.
     "packages/react/src/recipes/save-location-card.ts",
-    "packages/react/src/components/RoutingInputGroup/RoutingInputGroup.tsx",
+    // And RoutingInputGroup.
+    "packages/react/src/recipes/routing-input-group.ts",
   ];
   // The classes live apart from the Surface component, so a part that takes
   // only its class does not bring the component into an app's bundle.

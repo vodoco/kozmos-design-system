@@ -4,6 +4,25 @@ import { Button } from "../Button";
 import { MarkerPin01 } from "@kozmos-ds/icons";
 import { Combobox, type ComboboxOption } from "../Combobox";
 import { DensityScope } from "../../theme/DensityScope";
+import {
+  ROUTE_LOCATION_CLASS,
+  ROUTE_LOCATION_MAP_ICON_CLASS,
+  ROUTE_LOCATION_PLACE_DESCRIPTION_CLASS,
+  ROUTE_LOCATION_PLACE_LABEL_CLASS,
+  ROUTE_LOCATION_PLACE_NAME_CLASS,
+  ROUTE_LOCATION_PLACE_WORDS_CLASS,
+  ROUTE_LOCATION_SEARCH_ACTION_CLASS,
+  ROUTE_LOCATION_SEARCH_ACTIONS_CLASS,
+  ROUTE_LOCATION_SEARCH_LABEL_CLASS,
+  ROUTE_LOCATION_SEARCH_ROW_CLASS,
+  routeLocationIsUsable,
+  routeLocationMessage,
+  routeLocationPlaceActionClass,
+  routeLocationPlaceClass,
+  routeLocationPlaceRowClass,
+  routeLocationSuggestions,
+  routeLocationSuggests,
+} from "../../recipes/route-location-field";
 
 export type RouteLocationStatus =
   | "idle"
@@ -88,30 +107,16 @@ export const RouteLocationField = React.forwardRef<
     ref,
   ) => {
     const inputId = React.useId();
-    const allowed = status === "idle" || status === "ready";
-    const counts = new Map<string, number>();
-    for (const option of options)
-      counts.set(option.value, (counts.get(option.value) ?? 0) + 1);
-    const suggestions = allowed
-      ? options.filter(
-          (option) => option.value.trim() && counts.get(option.value) === 1,
-        )
-      : [];
-    const message =
-      statusText ??
-      (status === "loading"
-        ? "Searching locations…"
-        : status === "error"
-          ? "Locations are unavailable"
-          : status === "empty"
-            ? emptyText
-            : undefined);
+    const edits = !!onEdit;
+    const allowed = routeLocationSuggests(status);
+    const suggestions = routeLocationSuggestions(options, allowed);
+    const message = routeLocationMessage(status, statusText, emptyText);
     const actions = (
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
+      <div className={ROUTE_LOCATION_SEARCH_ACTIONS_CLASS}>
         {!location && query && (
           <Button
             type="button"
-            className="h-auto min-h-11 max-w-full whitespace-normal [overflow-wrap:anywhere]"
+            className={ROUTE_LOCATION_SEARCH_ACTION_CLASS}
             variant="ghost"
             disabled={disabled}
             onClick={onClear}
@@ -124,7 +129,7 @@ export const RouteLocationField = React.forwardRef<
           <Button
             type="button"
             variant="ghost"
-            className="h-auto min-h-11 max-w-full whitespace-normal [overflow-wrap:anywhere]"
+            className={ROUTE_LOCATION_SEARCH_ACTION_CLASS}
             disabled={disabled}
             onClick={onCancelEdit}
             onMouseDown={(event) => event.preventDefault()}
@@ -141,49 +146,31 @@ export const RouteLocationField = React.forwardRef<
         <div
           {...props}
           ref={ref}
-          className={cn(
-            "flex min-w-0 flex-col gap-2 text-foreground",
-            className,
-          )}
+          className={cn(ROUTE_LOCATION_CLASS, className)}
         >
           {location ? (
-            <div
-              className={cn(
-                "min-w-0 gap-2 rounded-control border border-border p-3",
-                onEdit
-                  ? "grid grid-cols-[minmax(0,1fr)_fit-content(50%)] gap-x-3"
-                  : "flex flex-col",
-              )}
-            >
-              <div
-                className={
-                  onEdit
-                    ? "contents"
-                    : "flex min-w-0 items-center justify-between gap-3"
-                }
-              >
-                <span className="kozmos-muted-text min-w-0 text-sm [overflow-wrap:anywhere]">
+            <div className={routeLocationPlaceClass(edits)}>
+              <div className={routeLocationPlaceRowClass(edits)}>
+                <span className={ROUTE_LOCATION_PLACE_LABEL_CLASS}>
                   {label}
                 </span>
                 <Button
                   type="button"
                   variant="ghost"
-                  className={cn(
-                    "h-auto min-h-11 max-w-full shrink-0 whitespace-normal [overflow-wrap:anywhere]",
-                    onEdit &&
-                      "col-start-2 row-start-1 row-span-2 min-w-0 self-center",
-                  )}
-                  aria-label={onEdit ? `${changeLabel} ${label}` : clearLabel}
+                  className={routeLocationPlaceActionClass(edits)}
+                  aria-label={edits ? `${changeLabel} ${label}` : clearLabel}
                   disabled={disabled}
                   onClick={onEdit ?? onClear}
                 >
-                  {onEdit ? changeLabel : clearLabel}
+                  {edits ? changeLabel : clearLabel}
                 </Button>
               </div>
-              <div className="min-w-0 [overflow-wrap:anywhere]">
-                <p className="m-0 text-base font-semibold">{location.label}</p>
+              <div className={ROUTE_LOCATION_PLACE_WORDS_CLASS}>
+                <p className={ROUTE_LOCATION_PLACE_NAME_CLASS}>
+                  {location.label}
+                </p>
                 {location.description && (
-                  <p className="kozmos-muted-text m-0 text-sm">
+                  <p className={ROUTE_LOCATION_PLACE_DESCRIPTION_CLASS}>
                     {location.description}
                   </p>
                 )}
@@ -191,10 +178,10 @@ export const RouteLocationField = React.forwardRef<
             </div>
           ) : (
             <>
-              <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+              <div className={ROUTE_LOCATION_SEARCH_ROW_CLASS}>
                 <label
                   htmlFor={inputId}
-                  className="kozmos-muted-text text-sm [overflow-wrap:anywhere]"
+                  className={ROUTE_LOCATION_SEARCH_LABEL_CLASS}
                 >
                   {label}
                 </label>
@@ -210,7 +197,7 @@ export const RouteLocationField = React.forwardRef<
                 onInputValueChange={onQueryChange}
                 options={suggestions}
                 popupActions={[
-                  ...(currentPosition?.value.trim() && !currentPosition.disabled
+                  ...(routeLocationIsUsable(currentPosition)
                     ? [
                         {
                           id: "current-position",
@@ -224,7 +211,11 @@ export const RouteLocationField = React.forwardRef<
                         {
                           id: "choose-map",
                           label: mapLabel,
-                          icon: <MarkerPin01 className="h-4 w-4" />,
+                          icon: (
+                            <MarkerPin01
+                              className={ROUTE_LOCATION_MAP_ICON_CLASS}
+                            />
+                          ),
                           onAction: onChooseMap,
                         },
                       ]
