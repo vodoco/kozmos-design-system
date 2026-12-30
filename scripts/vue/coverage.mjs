@@ -108,10 +108,6 @@ export const VUE_STORIES = {
         "Separator is a line between groups: nothing to focus or press, so there is no interaction; axe scans it",
     },
   },
-  "vue-wayfindingcard--wayfinding-flow": { interaction: "wayfinding-swap" },
-  "vue-wayfindingcard--inside-map-overlay": {
-    interaction: "wayfinding-swap",
-  },
   "vue-foundations-theming-themeprovider--default": {
     interaction: "theme-switch",
     exempt: {
@@ -1779,6 +1775,79 @@ export const VUE_STORIES = {
     interaction: "map-shell",
   },
   "vue-sdk-map-controls-adaptivemapshell--glass-sheet-with-place-details": {
+    interaction: "map-shell",
+  },
+  "vue-sdk-navigation-wayfindingcard--default": {
+    interaction: "wayfinding-swap",
+  },
+  "vue-sdk-navigation-wayfindingcard--inside-map-overlay": {
+    interaction: "wayfinding-swap",
+  },
+  "vue-sdk-navigation-routinginputgroup--default": {
+    interaction: "routing-points",
+  },
+  "vue-sdk-navigation-routinginputgroup--with-stop": {
+    interaction: "routing-stop",
+  },
+  "vue-sdk-navigation-routelocationfield--search": {
+    interaction: "route-search",
+  },
+  "vue-sdk-navigation-routelocationfield--resolved": { interaction: "button" },
+  "vue-sdk-navigation-routelocationfield--with-current-position": {
+    interaction: "route-search",
+  },
+  "vue-sdk-navigation-routelocationfield--host-filtered": {
+    interaction: "route-search-host",
+  },
+  "vue-sdk-navigation-routelocationfield--loading": {
+    interaction: "route-search-waiting",
+  },
+  "vue-sdk-navigation-routelocationfield--empty": {
+    interaction: "route-search-waiting",
+  },
+  "vue-sdk-navigation-routelocationfield--error": {
+    interaction: "route-search-waiting",
+  },
+  "vue-sdk-navigation-routelocationfield--disabled": {
+    interaction: "button-disabled",
+  },
+  "vue-sdk-navigation-routelocationfield--long-location": {
+    interaction: "button",
+  },
+  "vue-sdk-navigation-routesetuppanel--locations": {
+    interaction: "route-setup",
+  },
+  "vue-sdk-navigation-routesetuppanel--pending": {
+    interaction: "one-button-available",
+  },
+  "vue-sdk-navigation-routesetuppanel--map-confirmation": {
+    interaction: "buttons-in-order",
+  },
+  "vue-sdk-navigation-routesetuppanel--invalid-map-point": {
+    interaction: "buttons-in-order",
+  },
+  "vue-sdk-navigation-routesetuppanel--standalone": {
+    interaction: "route-setup",
+  },
+  "vue-sdk-navigation-routesetuppanel--long-labels": {
+    interaction: "one-button-available",
+  },
+  "vue-sdk-navigation-routeoptioncard--selected": {
+    interaction: "button",
+  },
+  "vue-sdk-navigation-routeoptioncard--unavailable": {
+    interaction: "button-disabled",
+  },
+  "vue-sdk-navigation-routepreviewpanel--ready": {
+    interaction: "route-preview",
+  },
+  "vue-sdk-navigation-routepreviewpanel--calculating": {
+    interaction: "one-button-available",
+  },
+  "vue-sdk-map-controls-adaptivemapshell--sheet-with-route-preview": {
+    interaction: "map-shell",
+  },
+  "vue-sdk-map-controls-adaptivemapshell--glass-sheet-with-route-preview": {
     interaction: "map-shell",
   },
 };

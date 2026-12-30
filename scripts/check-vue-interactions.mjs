@@ -412,6 +412,83 @@ async function focusStart(page) {
   await away(page);
 }
 
+/** Tab, from the page's start, reaches each of these, in their order. */
+async function tabThrough(page, stops) {
+  await focusStart(page);
+  for (const [index, stop] of stops.entries()) {
+    await page.keyboard.press("Tab");
+    await settle(page);
+    assert.equal(
+      await stop.evaluate((el) => el === document.activeElement),
+      true,
+      `Tab ${index + 1} reaches ${await stop.evaluate((el) => window.__kozmosVue.describe(el))} (focus is on ${await focused(page)})`,
+    );
+  }
+}
+
+/**
+ * A phone's keyboard, up: the page keeps what is over it, as Android's
+ * resizes its window and as much as an iPhone's leaves in view. Playwright
+ * draws no keyboard, so its room is taken from the viewport: 336 on the
+ * iPhone (its portrait keyboard with the suggestions), and 300 on the Pixel.
+ * `down` gives it back.
+ */
+async function phoneKeyboard(page) {
+  const { width, height } = page.viewportSize();
+  const left = height - (CHROMIUM ? 300 : 336);
+  await page.setViewportSize({ width, height: left });
+  await settle(page);
+  return { height: left, down: () => page.setViewportSize({ width, height }) };
+}
+
+/**
+ * Where a horizontal scroller of options rests: at its start, at its end or
+ * between, whether it is right to left or not, how far it can go, and which
+ * option's start edge is on its own (its snap), or null for none.
+ */
+const carouselRest = (list) =>
+  list.evaluate((el) => {
+    const rtl = getComputedStyle(el).direction === "rtl";
+    const room = el.scrollWidth - el.clientWidth;
+    const from = Math.abs(el.scrollLeft);
+    const box = el.getBoundingClientRect();
+    const snapped = [...el.children].findIndex((item) => {
+      const own = item.getBoundingClientRect();
+      return Math.abs(rtl ? box.right - own.right : own.left - box.left) <= 1.5;
+    });
+    return {
+      room,
+      from,
+      place: from <= 1.5 ? "start" : from >= room - 1.5 ? "end" : "between",
+      snapped: snapped < 0 ? null : snapped,
+    };
+  });
+
+/**
+ * A route's options scroll sideways (RoutePreviewPanel), and Firefox makes a
+ * scroll container a Tab stop of its own, before what it holds: the
+ * platform's, and kept, as a scrolling overlay's is
+ * (buttons-in-scrolling-overlay). After a Tab toward `control`, goes on from
+ * that stop, and returns 1 when there was one.
+ */
+async function pastRouteScroller(page, control) {
+  const stopped = await control.evaluate((el) => {
+    const list = el.closest(".kozmos-route-preview ul");
+    return list !== null && list === document.activeElement;
+  });
+  if (!stopped) return 0;
+  assert.equal(ENGINE, "firefox", `no Tab stop on the options in ${ENGINE}`);
+  await page.keyboard.press("Tab");
+  await settle(page);
+  return 1;
+}
+
+/** Runs `act`, and waits for a horizontal scroller to come to rest. */
+async function listRests(list, act) {
+  const rest = await readingSettled(list, (el) => el.scrollLeft, { act });
+  assert(rest.settled, `the options ${rest.why}: ${rest.timeline}`);
+}
+
 /** The element focus is on, as the probes name it. */
 const focused = (page) =>
   page.evaluate(() =>
@@ -431,6 +508,13 @@ const HOVER_DRAWN_ON = {
   ".kozmos-category-tile": ".kozmos-category-tile-square",
 };
 
+/**
+ * The buttons that draw no hover, which is then held too: a chosen route
+ * option, whose fill and line already say it is the chosen one, as React's
+ * (recipes/route-option-card.ts).
+ */
+const DRAWS_NO_HOVER = '.kozmos-route-option[aria-pressed="true"]';
+
 /** What a hover may change of a button: its look, or its covering part's. */
 async function hoverLookOf(button) {
   for (const [selector, part] of Object.entries(HOVER_DRAWN_ON))
@@ -442,7 +526,8 @@ async function hoverLookOf(button) {
 /**
  * One enabled button: Tab reaches it and draws a focus that differs from its
  * rest; Enter and Space each fire one click; the pointer's hover changes its
- * look; a click fires one click. `tabbed` says Tab already put focus on it.
+ * look, unless it draws none; a click fires one click. `tabbed` says Tab
+ * already put focus on it.
  */
 async function pressButton(page, button, { tabbed = false } = {}) {
   const name = await button.evaluate((el) => window.__kozmosVue.describe(el));
@@ -483,11 +568,19 @@ async function pressButton(page, button, { tabbed = false } = {}) {
   await pointAt(page, at.x, at.y);
   await settle(page);
   if (PHONE) skip(`${name}'s hover`, NO_HOVER);
-  else
-    assert(
-      !same(await hoverLookOf(button), unpointed),
-      `${name} draws no hover: its look is the same under the pointer and at rest`,
+  else {
+    const hovers = !(await button.evaluate(
+      (el, own) => el.matches(own),
+      DRAWS_NO_HOVER,
+    ));
+    assert.equal(
+      same(await hoverLookOf(button), unpointed),
+      !hovers,
+      hovers
+        ? `${name} draws no hover: its look is the same under the pointer and at rest`
+        : `${name} draws a hover, which it has none of`,
     );
+  }
   const before = await clicks(page);
   await pressHere(page);
   await settle(page);
@@ -2874,7 +2967,426 @@ const INTERACTIONS = {
       [destination, "Gate 42"],
       "what was typed is what the swap moves: Vue holds it (v-model:originValue)",
     );
-    return "swapped by pointer and by Enter, and a typed origin swapped from Vue's state";
+    const last = controls(page, "input").nth(1);
+    await last.fill("");
+    await last.pressSequentially("Lounge");
+    await press(swap);
+    await settle(page);
+    assert.deepEqual(
+      await values(page),
+      ["Lounge", destination],
+      "and the other end is Vue's too (v-model:destinationValue)",
+    );
+    return "swapped by pointer and by Enter, and what was typed at either end swapped from Vue's state";
+  },
+
+  /**
+   * A route's two points (RoutingInputGroup, SDK S6): Tab reaches each
+   * field, then the swap, then the add; the swap turns them round by a press
+   * and by Enter; what is typed is the product's; a stop is added between
+   * them, which takes the swap away, and typed in.
+   */
+  async "routing-points"(page) {
+    const swap = page.getByRole("button", { name: "Swap route points" });
+    const add = page.getByRole("button", { name: "Add route point" });
+    const fields = controls(page, "input");
+    const [origin, destination] = await values(page);
+    await tabThrough(page, [fields.nth(0), fields.nth(1), swap, add]);
+    await press(swap);
+    await settle(page);
+    assert.deepEqual(
+      await values(page),
+      [destination, origin],
+      "the swap turns the two points round",
+    );
+    await swap.focus();
+    await page.keyboard.press("Enter");
+    await settle(page);
+    assert.deepEqual(
+      await values(page),
+      [origin, destination],
+      "Enter on the swap turns them back",
+    );
+    await fields.nth(0).fill("");
+    await fields.nth(0).pressSequentially("Lobby");
+    await press(add);
+    await settle(page);
+    assert.deepEqual(
+      await values(page),
+      ["Lobby", "", destination],
+      "a stop is added between what was typed and the destination",
+    );
+    assert.equal(await swap.count(), 0, "three points draw no swap");
+    await fields.nth(1).pressSequentially("Coffee bar");
+    await settle(page);
+    assert.deepEqual(
+      await values(page),
+      ["Lobby", "Coffee bar", destination],
+      "the stop holds what is typed in it",
+    );
+    return "Tab to both fields, the swap and the add; swapped by a press and by Enter; typed; a stop added and typed in";
+  },
+
+  /**
+   * A route with a stop (RoutingInputGroup, SDK S6): Tab reaches the stop's
+   * remove between its field and the next, and Enter on it takes the stop
+   * away, its field and its remove with it.
+   */
+  async "routing-stop"(page) {
+    const remove = page.getByRole("button", { name: /^Remove/ });
+    const fields = controls(page, "input");
+    const [origin, stop, destination] = await values(page);
+    assert(stop, "the story draws a stop");
+    assert.equal(await remove.count(), 1, "the stop alone has a remove");
+    await tabThrough(page, [
+      fields.nth(0),
+      fields.nth(1),
+      remove,
+      fields.nth(2),
+    ]);
+    if (PHONE) await press(remove);
+    else {
+      await remove.focus();
+      await page.keyboard.press("Enter");
+    }
+    await settle(page);
+    assert.deepEqual(
+      await values(page),
+      [origin, destination],
+      "the stop is gone, and the ends are kept",
+    );
+    assert.equal(await remove.count(), 0, "and its remove with it");
+    return `Tab over the stop's remove, and ${PHONE ? "a tap" : "Enter"} on it took the stop away`;
+  },
+
+  /**
+   * A place searched for (RouteLocationField, SDK S6), its options in the
+   * flow under it: Tab reaches the field and ArrowDown opens them, End is on
+   * the last, the map, and Escape closes them; what is typed filters the
+   * places and never the map; a press chooses one, which is drawn in the
+   * search's place; its clear gives the empty search back, and the keyboard
+   * alone chooses it again. A phone's keyboard then covers the foot of the
+   * page (phoneKeyboard): the field and its first option stay in view above it.
+   */
+  async "route-search"(page) {
+    const field = controls(page, "input[role=combobox]");
+    const options = controls(page, "[role=option]");
+    const active = () =>
+      field.evaluate(
+        (el) =>
+          document
+            .getElementById(el.getAttribute("aria-activedescendant") ?? "")
+            ?.textContent?.trim() ?? "nothing",
+      );
+    const map = "Select from the map";
+    await tabThrough(page, [field]);
+    await field.focus();
+    await page.keyboard.press("Escape");
+    await settle(page);
+    assert.equal(await options.count(), 0, "Escape closes the options");
+    await page.keyboard.press("ArrowDown");
+    await settle(page);
+    const all = await options.count();
+    assert(all > 1, `ArrowDown opens the options (${all})`);
+    await page.keyboard.press("End");
+    await settle(page);
+    assert.equal(await active(), map, "End is on the last option, the map");
+    await page.keyboard.type("zzz");
+    await settle(page);
+    assert(
+      (await options.allTextContents()).every(
+        (words) => !words.includes("lobby"),
+      ) && (await options.allTextContents()).includes(map),
+      "what matches no place leaves the map, and no place",
+    );
+    await field.fill("");
+    await page.keyboard.type("North");
+    await settle(page);
+    const place = options.filter({ hasText: "North terminal lobby" });
+    if (PHONE) {
+      const lift = await phoneKeyboard(page);
+      await field.evaluate((el) => el.scrollIntoView({ block: "nearest" }));
+      await settle(page);
+      for (const [what, box] of [
+        ["the field", await field.boundingBox()],
+        ["the place", await place.boundingBox()],
+      ])
+        assert(
+          box.y >= 0 && box.y + box.height <= lift.height,
+          `${what} is in view over the keyboard (${box.y.toFixed(0)} to ${(box.y + box.height).toFixed(0)} of ${lift.height})`,
+        );
+      await press(place);
+      await lift.down();
+    } else await press(place);
+    await settle(page);
+    const clear = page.getByRole("button", { name: "Clear location" });
+    assert.equal(await field.count(), 0, "the place takes the search's place");
+    assert.match(
+      await controls(page, "p").first().textContent(),
+      /North terminal lobby/,
+      "the place chosen is drawn",
+    );
+    await press(clear);
+    await settle(page);
+    assert.equal(await field.inputValue(), "", "its clear empties the search");
+    await field.focus();
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Home");
+    await settle(page);
+    const first = await active();
+    await page.keyboard.press("Enter");
+    await settle(page);
+    assert.equal(
+      await field.count(),
+      0,
+      `Enter chooses the first option (${first})`,
+    );
+    return `Tab to the field, ${all} options opened by ArrowDown, End on the map, filtered by what was typed, a place chosen by a press${PHONE ? " over the phone's keyboard" : ""}, cleared, and the first chosen by Enter`;
+  },
+
+  /**
+   * A search the host answers (RouteLocationField HostFiltered, SDK S6): a
+   * place whose words hold nothing of the query is offered as the host found
+   * it, and chosen by a press.
+   */
+  async "route-search-host"(page) {
+    const field = controls(page, "input[role=combobox]");
+    const options = controls(page, "[role=option]");
+    assert.equal(await field.inputValue(), "lift", "the story searches: lift");
+    await field.focus();
+    await page.keyboard.press("ArrowDown");
+    await settle(page);
+    const found = options.filter({ hasText: "Elevator" });
+    assert.equal(await found.count(), 1, "the host's place is offered");
+    await press(found);
+    await settle(page);
+    assert.match(
+      await controls(page, "p").first().textContent(),
+      /Elevator/,
+      "the place chosen is drawn",
+    );
+    return "Elevator offered for lift, as the host found it, and chosen";
+  },
+
+  /**
+   * A search with no place to offer (RouteLocationField Loading, Empty and
+   * Error, SDK S6): Tab reaches its clear, then the field; the map is the
+   * only option, whatever the search's state, and Enter on it closes the
+   * options.
+   */
+  async "route-search-waiting"(page) {
+    const field = controls(page, "input[role=combobox]");
+    const options = controls(page, "[role=option]");
+    const clear = page.getByRole("button", { name: "Clear search" });
+    await tabThrough(page, [clear, field]);
+    await field.focus();
+    await page.keyboard.press("ArrowDown");
+    await settle(page);
+    assert.deepEqual(
+      (await options.allTextContents()).map((words) => words.trim()),
+      ["Select from the map"],
+      "the map is the only option",
+    );
+    await page.keyboard.press("End");
+    await page.keyboard.press("Enter");
+    await settle(page);
+    assert.equal(await options.count(), 0, "Enter on it closes the options");
+    return "Tab to the clear and the field, the map its one option, chosen by Enter";
+  },
+
+  /**
+   * A route set up (RouteSetupPanel, SDK S6): Tab reaches Close, each
+   * place's clear and Continue; clearing a place turns Continue off, and
+   * finding one again turns it on.
+   */
+  async "route-setup"(page) {
+    const close = page.getByRole("button", { name: "Close route setup" });
+    const clear = page.getByRole("button", { name: "Clear origin" });
+    const other = page.getByRole("button", { name: "Clear destination" });
+    const go = page.getByRole("button", { name: "Continue" });
+    const field = controls(page, "input[role=combobox]");
+    await tabThrough(page, [close, clear, other, go]);
+    await press(clear);
+    await settle(page);
+    assert.equal(await go.isDisabled(), true, "no origin: Continue is off");
+    await field.focus();
+    await page.keyboard.type("Gall");
+    await settle(page);
+    await press(controls(page, "[role=option]").filter({ hasText: "Gallery" }));
+    await settle(page);
+    assert.equal(await go.isDisabled(), false, "an origin found: it is on");
+    const before = await clicks(page);
+    await press(go);
+    await settle(page);
+    assert.equal((await clicks(page)) - before, 1, "Continue is pressed once");
+    return "Tab to Close, both clears and Continue; the origin cleared, Continue off; found again, on and pressed";
+  },
+
+  /**
+   * One button to press among some that are not available (a route being
+   * worked out, whose Cancel alone is left; SDK S6): Tab reaches it alone,
+   * it is pressed, and no other takes a press.
+   */
+  async "one-button-available"(page) {
+    const buttons = await controls(page, "button").all();
+    const open = [];
+    const shut = [];
+    for (const button of buttons)
+      ((await button.isDisabled()) ? shut : open).push(button);
+    assert.equal(open.length, 1, "one button is available");
+    assert(shut.length > 0, "another is not");
+    await tabThrough(page, open);
+    const name = await pressButton(page, open[0], { tabbed: true });
+    await open[0].focus();
+    await page.keyboard.press("Tab");
+    await settle(page);
+    for (const button of shut) {
+      assert.equal(
+        await button.evaluate((el) => el === document.activeElement),
+        false,
+        "Tab passes over an unavailable button",
+      );
+      await button.scrollIntoViewIfNeeded();
+      const box = await button.boundingBox();
+      const before = await clicks(page);
+      await pressAt(page, box.x + box.width / 2, box.y + box.height / 2);
+      await settle(page);
+      const landed = await page.evaluate(
+        (from) => window.__kozmosVue.clicks.slice(from),
+        before,
+      );
+      assert(
+        !landed.some((target) => target.includes("button.")),
+        `a press on an unavailable button reaches it (${landed.join("; ")})`,
+      );
+    }
+    return `${name} alone reached and pressed, ${shut.length} unavailable`;
+  },
+
+  /**
+   * The ways to a place (RoutePreviewPanel, SDK S6): Tab reaches each
+   * option, Back and Continue, each pressed. The options are the browser's
+   * own scroller: with focus in it the arrow that reads forward moves to
+   * the last option and the other back to the first, and a scroll that stops
+   * between two rests on one of them, where it snaps, left to right and
+   * right to left; so does a finger's swipe.
+   */
+  async "route-preview"(page) {
+    const list = controls(page, "ul");
+    const options = await controls(page, "ul button").all();
+    const back = page.getByRole("button", { name: "Back" });
+    const go = page.getByRole("button", { name: "Continue" });
+    assert(options.length > 1, "the story draws more than one option");
+    await focusStart(page);
+    let stops = 0;
+    for (const button of [...options, back, go]) {
+      await page.keyboard.press("Tab");
+      await settle(page);
+      stops += await pastRouteScroller(page, button);
+      // Focus leaves an option that shows in part where it is, in every
+      // engine, and on an iPhone its middle is past the panel's edge: a
+      // finger brings it in before it presses it.
+      await listRests(list, () =>
+        button.evaluate((el) =>
+          el.closest("li")?.scrollIntoView({
+            block: "nearest",
+            inline: "start",
+          }),
+        ),
+      );
+      await pressButton(page, button, { tabbed: true });
+      await button.focus();
+    }
+    assert.equal(
+      stops,
+      ENGINE === "firefox" ? 1 : 0,
+      "the scroller is a stop of its own in Firefox alone, once",
+    );
+    const did = [];
+    for (const dir of ["ltr", "rtl"]) {
+      // Turned round, WebKit keeps the options where they stood on the
+      // screen, which is their other end: each way starts from the start.
+      await listRests(list, () =>
+        list.evaluate((el, dir) => {
+          el.closest("[data-kozmos-root]").setAttribute("dir", dir);
+        }, dir),
+      );
+      await listRests(list, () =>
+        list.evaluate((el) => {
+          el.scrollLeft = 0;
+        }),
+      );
+      const at = () => carouselRest(list);
+      const start = await at();
+      assert(start.room > 0, "the options are wider than the panel");
+      assert.equal(start.snapped, 0, `${dir}: it starts on the first option`);
+      const [on, off] =
+        dir === "rtl"
+          ? ["ArrowLeft", "ArrowRight"]
+          : ["ArrowRight", "ArrowLeft"];
+      await options[0].focus();
+      for (const [key, end] of [
+        [on, "end"],
+        [off, "start"],
+      ]) {
+        await listRests(list, () => page.keyboard.press(key));
+        const now = await at();
+        assert.equal(
+          now.place,
+          end,
+          `${dir}: ${key} takes it to its ${end} (${JSON.stringify(now)})`,
+        );
+      }
+      did.push(`${on} and ${off} ${dir}`);
+      for (const [share, end] of [
+        [0.7, "end"],
+        [0.3, "start"],
+      ]) {
+        await listRests(list, () =>
+          list.evaluate((el, share) => {
+            const way = getComputedStyle(el).direction === "rtl" ? -1 : 1;
+            el.scrollLeft = way * share * (el.scrollWidth - el.clientWidth);
+          }, share),
+        );
+        const now = await at();
+        assert.equal(
+          now.place,
+          end,
+          `${dir}: stopped at ${share} of its way, it rests at its ${end} (${JSON.stringify(now)})`,
+        );
+      }
+      if (!PHONE) continue;
+      if (!CHROMIUM) {
+        skip(
+          "a finger's swipe over the options",
+          "Playwright has no touch swipe in WebKit",
+        );
+        continue;
+      }
+      await list.evaluate((el) => {
+        document.activeElement?.blur();
+        el.scrollLeft = 0;
+      });
+      await settle(page);
+      const box = await list.boundingBox();
+      const way = await swipe(
+        page,
+        box.x + box.width / 2,
+        box.y + 40,
+        dir === "rtl" ? 140 : -140,
+        0,
+        async () => (await at()).place !== "start",
+      );
+      assert(way, `${dir}: a finger's swipe moves the options`);
+      await listRests(list);
+      assert.equal(
+        (await at()).place,
+        "end",
+        `${dir}: and they rest on the last (${JSON.stringify(await at())})`,
+      );
+      did.push(`${way} ${dir}`);
+    }
+    return `${options.length} options, Back and Continue, Tab after Tab, each pressed; the options moved by ${did.join(", ")}`;
   },
 
   /**
@@ -7161,6 +7673,7 @@ const INTERACTIONS = {
         link && ENGINE === "webkit" ? "Alt+Tab" : "Tab",
       );
       await settle(page);
+      await pastRouteScroller(page, control);
       const { name, kind } = await control.evaluate((el) => ({
         name: window.__kozmosVue.describe(el),
         kind: el.matches(".kozmos-map-sheet-handle")
