@@ -149,6 +149,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     and its icon, and a press on it leaves the menu open. `inset = true` starts its words where a ticked item's do, 32 in. Both
     are for Menu's items and a context menu's, a submenu's row too.
   - **`KozmosMenuContent`** (GAP-437): `labelInset`, the same for the label over the items.
+  - **A checkbox or a radio menu's item** says to TalkBack whether it is ticked, or the one chosen. The mark was drawn and nothing was
+    said, in a menu and in a context menu.
 - **Routes and the assistant look as React's do.** Sizes are at the default font size; what was is in brackets.
   - **`KozmosRouteLocationField`'s buttons are drawn on the label's line, over the field, which does not move when they
     appear (decision 321).** Clear, once something is typed, was a button as wide as the field under it, and Cancel was under

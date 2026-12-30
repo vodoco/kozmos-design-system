@@ -7,6 +7,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -134,6 +139,15 @@ internal fun ColumnScope.KozmosMenuItems(
                     { if (item.selected) Icon(KozmosPartMarks.CircleFilled, contentDescription = null, modifier = Modifier.size(8.dp)) }
                 }
                 else -> if (item.inset) ({}) else null
+            },
+            state = when (content.contentType) {
+                KozmosMenuContentType.Checkbox -> {
+                    { role = Role.Checkbox; toggleableState = ToggleableState(item.checked) }
+                }
+                KozmosMenuContentType.Radio -> {
+                    { role = Role.RadioButton; selected = item.selected }
+                }
+                else -> null
             },
             end = if (!submenu && !item.external && item.shortcut == null) null else {
                 {
