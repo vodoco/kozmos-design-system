@@ -352,7 +352,8 @@ const ImageField = React.forwardRef<HTMLDivElement, ImageFieldProps>(
     // An object URL the field made is revoked once it has been drawn and
     // left the images (removed, or the product swapped in its uploaded URL),
     // and every one when the field goes. Not before it is drawn: a product
-    // may commit the new image a render later.
+    // may commit the new image a render later. Nor as Remove is pressed: a
+    // product may refuse the removal, and keep the image drawn (GAP-577).
     const drawn = React.useRef(new Set<string>());
     React.useEffect(() => {
       const now = new Set(images.map((image) => image.src));
@@ -437,14 +438,8 @@ const ImageField = React.forwardRef<HTMLDivElement, ImageFieldProps>(
     };
 
     const remove = (index: number) => {
-      const image = images[index];
       const neighbour = images[index + 1] ?? images[index - 1];
       focusAfterRemove.current = neighbour?.id ?? null;
-      if (objectUrls.current.has(image.src)) {
-        URL.revokeObjectURL(image.src);
-        objectUrls.current.delete(image.src);
-        drawn.current.delete(image.src);
-      }
       setUploadError(null);
       commit(images.filter((_, i) => i !== index));
     };
@@ -652,7 +647,6 @@ const ImageField = React.forwardRef<HTMLDivElement, ImageFieldProps>(
             type="button"
             variant="outline"
             disabled={disabled || full}
-            className="kozmos-image-field-url-add"
             onClick={addUrl}
           >
             {labels.addUrl}

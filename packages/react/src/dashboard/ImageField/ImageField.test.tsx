@@ -262,6 +262,41 @@ describe("ImageField", () => {
     expect(revoked).toEqual(["blob:image-1"]);
   });
 
+  it("keeps a picked image's object URL while the product keeps the image, and gives it back once when it goes (GAP-577)", async () => {
+    const user = userEvent.setup();
+    let allow = false;
+    function Host() {
+      const [images, setImages] = React.useState<ImageFieldImage[]>([]);
+      return (
+        <ImageField
+          label="Images"
+          max={3}
+          value={images}
+          onChange={(next) => {
+            // The product refuses a removal until it allows one.
+            if (allow || next.length > images.length) setImages(next);
+          }}
+        />
+      );
+    }
+    const { container } = render(<Host />);
+    await user.upload(fileInput(container), jpeg());
+    const remove = () =>
+      user.click(screen.getByRole("button", { name: "Remove image 1" }));
+    await remove();
+    // Refused: the image is still drawn, from a URL that still works.
+    expect(
+      container.querySelector(".kozmos-image-field-thumb-image"),
+    ).toHaveAttribute("src", "blob:image-1");
+    expect(revoked).toEqual([]);
+    allow = true;
+    await remove();
+    expect(container.querySelector(".kozmos-image-field-thumb-image")).toBe(
+      null,
+    );
+    expect(revoked).toEqual(["blob:image-1"]);
+  });
+
   it("revokes the object URLs it made when it unmounts", async () => {
     const user = userEvent.setup();
     const { container, unmount } = render(
