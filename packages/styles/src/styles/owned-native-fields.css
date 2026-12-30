@@ -366,6 +366,14 @@
      fill and the focus ring. */
   .kozmos-ai-input {
     @apply min-w-0 flex-1 bg-transparent text-sm text-foreground focus-visible:outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:text-disabled-foreground disabled:placeholder:text-disabled-foreground;
+    /* The pill's full height, over its padding and its 1px edges (GAP-575,
+       as SearchBar's field has it): a tap above or below the words reaches
+       the field. What the margins take back is the field's own padding, so
+       the words stay where they were and a taller line grows the pill as
+       before. The field draws nothing, so nothing moves. */
+    align-self: stretch;
+    margin-block: calc(-0.5rem - 1px);
+    padding-block: calc(0.5rem + 1px);
   }
   /* RoutingInputGroup's and FeedbackCard's fields: no edge, on the field
      wash, black at 5 % on light and white at 10 % on dark, 10 and 20

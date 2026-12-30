@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { ThemeProvider } from "../src/components/ThemeProvider/ThemeProvider";
 import { AdaptiveMapShell } from "../src/components/AdaptiveMapShell";
+import { AIInputBar } from "../src/components/AIInputBar";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -174,6 +175,41 @@ export function PhonePopoverFixture() {
           </PopoverTrigger>
           <PopoverContent className="w-60">Set the dimensions.</PopoverContent>
         </Popover>
+      </div>
+    </ThemeProvider>
+  );
+}
+
+/**
+ * GAP-575: the assistant's bar on a phone: at rest, with a question typed
+ * beside its microphone, and with a control in the field, after the words.
+ */
+export function AssistantBarFixture() {
+  const [question, setQuestion] = useState("Is it step free?");
+  const none = () => undefined;
+  return (
+    <ThemeProvider theme="light">
+      <div style={{ padding: 24, display: "grid", gap: 24, width: 345 }}>
+        <AIInputBar
+          inputLabel="At rest"
+          value=""
+          onValueChange={none}
+          onSubmit={none}
+        />
+        <AIInputBar
+          inputLabel="With a question"
+          value={question}
+          onValueChange={setQuestion}
+          onSubmit={none}
+          onVoiceStart={none}
+        />
+        <AIInputBar
+          inputLabel="With a control"
+          value=""
+          onValueChange={none}
+          onSubmit={none}
+          trailing={<button type="button">Clear</button>}
+        />
       </div>
     </ThemeProvider>
   );

@@ -4,6 +4,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import React from "react";
 import {
+  AssistantBarFixture,
   ColorPickerPressFixture,
   MapSheetFixture,
   PhonePopoverFixture,
@@ -37,6 +38,7 @@ test("each fixture lays out within the phone's width", async ({
     ],
     ["PhoneSelect", <PhoneSelectFixture key="select" />],
     ["PhonePopover", <PhonePopoverFixture key="popover" />],
+    ["AssistantBar", <AssistantBarFixture key="assistant" />],
   ] as const) {
     const mounted = await mount(fixture);
     const width = await page.evaluate(() => ({
@@ -875,6 +877,65 @@ test("a press inside a ColorPicker field's target, outside its box, focuses it (
   // press table holds that, as it was at a5eb3da18): its touch adjustment
   // judges a text field by the line its text is typed on, 17 of its 36.
   expect(failed).toEqual([]);
+});
+
+test("a tap above or below the words in the assistant's bar focuses its field (GAP-575)", async ({
+  mount,
+  page,
+  browserName,
+}) => {
+  // The pill is 44 tall and the words' line 20: 3 inside the pill's top and
+  // its bottom is the pill's padding, over the words' start, their middle
+  // and their end. What the point hits is read first: Chromium's touch
+  // adjustment gives a finger's near miss to the field, and its mouse not.
+  await mount(<AssistantBarFixture />);
+  const missed: string[] = [];
+  for (const name of ["At rest", "With a question", "With a control"]) {
+    const field = page.getByRole("textbox", { name });
+    const pill = (await field.locator("xpath=..").boundingBox())!;
+    expect(Math.round(pill.height), `${name}'s pill`).toBe(44);
+    const words = (await field.boundingBox())!;
+    if (words.height < 43.5)
+      missed.push(`${name}: the field is ${words.height} tall`);
+    for (const [where, y] of [
+      ["above", pill.y + 3],
+      ["below", pill.y + pill.height - 3],
+    ] as const)
+      for (const across of [0.02, 0.5, 0.98]) {
+        const point = { x: words.x + words.width * across, y };
+        const hits = await field.evaluate((element, { x, y }) => {
+          const hit = document.elementFromPoint(x, y);
+          return hit === element ? null : (hit?.outerHTML ?? "nothing");
+        }, point);
+        await pressAt(page, browserName, point);
+        await page.waitForTimeout(50);
+        const focused = await field.evaluate(
+          (element) => element === document.activeElement,
+        );
+        if (hits || !focused)
+          missed.push(
+            `${name}, ${where} the words at ${across}: ${hits ? `hits ${hits.slice(0, 60)}` : "hits the field"}, ${focused ? "focused" : "not focused"}`,
+          );
+        await field.evaluate((element) => element.blur());
+      }
+  }
+  expect(missed).toEqual([]);
+});
+
+test("a taller line grows the assistant's pill, its padding kept (GAP-575)", async ({
+  mount,
+  page,
+}) => {
+  // The field reaches over the pill's padding and its edges, 9 either side:
+  // its own padding keeps them round words that outgrow the 44, as in large
+  // text, and the words where they were.
+  await mount(<AssistantBarFixture />);
+  const field = page.getByRole("textbox", { name: "With a question" });
+  await field.evaluate((element) => {
+    element.style.setProperty("line-height", "48px", "important");
+  });
+  const pill = (await field.locator("xpath=..").boundingBox())!;
+  expect(Math.round(pill.height)).toBe(48 + 18);
 });
 
 test("under the compact mark a control's target is its own box", async ({
