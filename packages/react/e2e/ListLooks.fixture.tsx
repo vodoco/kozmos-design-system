@@ -393,7 +393,7 @@ export function TreeWithActions({
         density={density}
         actionsVisibility="always"
         data={[
-          { id: "a", name: "Level 1" },
+          { id: "a", name: "Level 1", meta: "Draft" },
           { id: "b", name: "Level 2" },
         ]}
         renderActions={({ item }) =>

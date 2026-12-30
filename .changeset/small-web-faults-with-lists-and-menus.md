@@ -13,4 +13,4 @@ A disabled row that would open another menu, `MenuSubTrigger` or `ContextMenuSub
 
 A `Toast` has 24 on every side of what it holds, its line of 1 in it, as in Figma and on the phones: it is 2 less tall, and its action and its cross stand 1 nearer its end. The cross of `ToastClose` is the muted grey of every other close, `foreground/400`; it was half of the ink. `disabled`, it takes no press.
 
-A `Tree` row with actions is as tall as the rows beside it. With small `IconButton`s, 44 each, in `renderActions`, it was 56 where the others were 40, or 44 on touch; it is 44 now. On touch such buttons stand 44 apart, as on the phones, where they were 60, and the last one's target ends where the row does. An action of 28 stands where it did.
+A `Tree` row with actions is as tall as the rows beside it. With small `IconButton`s, 44 each, in `renderActions`, it was 56 where the others were 40, or 44 on touch; it is 44 now. On touch such buttons stand 44 apart, as on the phones, where they were 60; the first one's target begins where what stands before it ends, and the last one's ends where the row does. An action of 28 stands where it did.

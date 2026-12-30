@@ -638,9 +638,12 @@ const readActions = async (page: Page) => {
       boxOf(page.getByRole("button", { name, exact: true })),
     ),
   );
+  const words = await boxOf(first.getByText("Draft", { exact: true }));
   return {
     row: row.height,
     plain: (await boxOf(second)).height,
+    // From the end of what stands before them to the first one's middle.
+    before: Math.max(across(edit) - words.right, words.left - across(edit)),
     step: Math.abs(across(remove) - across(edit)),
     // From the row's end, whichever side that is.
     end: Math.min(across(remove) - row.left, row.right - across(remove)),
@@ -662,6 +665,7 @@ for (const dir of ["ltr", "rtl"] as const)
         expect(read.centred).toBeLessThan(0.51);
         expect(read.step).toBe(44);
         expect(read.end).toBe(22);
+        expect(read.before).toBeCloseTo(22, 0);
       });
 
 test.describe("under a mouse", () => {
