@@ -83,39 +83,41 @@ const RoutingInputGroup = React.forwardRef<
           )}
           {...props}
         >
-          {/* Timeline UI */}
-          <div className="flex flex-col items-center justify-start mt-3 gap-2 shrink-0">
-            {points.map((point, index) => {
-              const isFirst = index === 0;
-              const isLast = index === points.length - 1;
-
-              return (
-                <React.Fragment key={`timeline-${point.id}`}>
-                  {isLast ? (
-                    <MapPin className="w-4 h-4 text-primary shrink-0" />
+          {/* The points: a mark, its field and its remove */}
+          <div className="min-w-0 flex flex-col gap-3 grow">
+            {points.map((point, index) => (
+              <div key={point.id} className="flex items-center gap-2">
+                {/* The point's mark stands in the middle of its own row, and
+                  the line to the next is drawn in halves that meet between
+                  the two, 8 clear of each mark, so both follow a row of any
+                  height (decision 320). */}
+                <span className="relative me-1 flex w-4 shrink-0 items-center justify-center self-stretch">
+                  {index > 0 && (
+                    <span
+                      className={cn(
+                        "absolute inset-x-[7px] -top-1.5 rounded-b-pill bg-border",
+                        index === points.length - 1
+                          ? "bottom-[calc(50%+1rem)]"
+                          : "bottom-[calc(50%+15px)]",
+                      )}
+                    />
+                  )}
+                  {index === points.length - 1 ? (
+                    <MapPin className="h-4 w-4 shrink-0 text-primary" />
                   ) : (
                     <span
                       className={cn(
-                        "w-3.5 h-3.5 shrink-0 border-2 rounded-pill",
-                        isFirst
+                        "h-3.5 w-3.5 shrink-0 rounded-pill border-2",
+                        index === 0
                           ? "border-primary bg-primary/20"
                           : "border-muted-foreground",
                       )}
                     />
                   )}
-
-                  {!isLast && (
-                    <div className="w-[2px] h-9 bg-border rounded-pill" />
+                  {index < points.length - 1 && (
+                    <span className="absolute inset-x-[7px] -bottom-1.5 top-[calc(50%+15px)] rounded-t-pill bg-border" />
                   )}
-                </React.Fragment>
-              );
-            })}
-          </div>
-
-          {/* Inputs List */}
-          <div className="min-w-0 flex flex-col gap-3 grow">
-            {points.map((point, index) => (
-              <div key={point.id} className="flex items-center gap-2">
+                </span>
                 {/* A field keeps the control radius and the standard focus ring,
                   as every other field does. Until 2026-09-22 this one was
                   rounded-panel (24) and drew no ring (ring-0): the only field

@@ -207,7 +207,7 @@ private fun KozmosRouteEstimate(
                     modifier = Modifier.fillMaxWidth().kozmosDrawnHeight()
                 ) {
                     Icon(KozmosPointrIcons.NavigationPointer01, contentDescription = null, modifier = Modifier.size(20.dp))
-                    Text(startNavigationLabel, style = kozmosTextStyle(16.sp, weight = FontWeight.SemiBold))
+                    Text(startNavigationLabel)
                 }
             }
         }

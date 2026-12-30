@@ -166,6 +166,20 @@ class KozmosRouteLocationFieldTest {
         assertFalse(tree.merged.any { "First" in it.texts || "Second" in it.texts || "Blank" in it.texts })
     }
 
+    /** Every way to write one before it had an icon, and with it; the icon is decoration, and the row a button. */
+    @Test fun anActionTakesAnIconAndIsAButtonNamedByItsLabel() {
+        val icon = com.kozmos.components.icon.KozmosPointrIcons.MarkerPin01
+        val byPosition = KozmosPickerAction("a", "Place", false, {})
+        val trailing = KozmosPickerAction("b", "Room") {}
+        assertEquals(listOf(null, null), listOf(byPosition.icon, trailing.icon))
+        val tree = paparazzi.readSemantics { KozmosMaterialTheme {
+            com.kozmos.components.listbox.KozmosListbox(options = emptyList(), actions = listOf(KozmosPickerAction("map", "Map", icon = icon) {}))
+        } }
+        val row = tree.merged.single { "Map" in it.texts && it.click != null }
+        assertEquals(androidx.compose.ui.semantics.Role.Button, row.role)
+        assertEquals("the icon says nothing", null, row.description)
+    }
+
     @Test fun resolvedLocationShowsContextAndDelegatesClearWithoutExternalMapAction() {
         var clears = 0
         var maps = 0
@@ -179,9 +193,10 @@ class KozmosRouteLocationFieldTest {
         val clear = tree.merged.single { (it.description == "Clear origin" || "Clear origin" in it.texts) && it.click != null }
         assertTrue("Selected endpoints use a visible text action, not another close icon", "Clear origin" in clear.texts)
         val label = tree.unmerged.single { it.texts == listOf("From") }
-        val description = tree.unmerged.single { it.texts == listOf(lobby.description) }
-        assertEquals("The action is centered across the entire endpoint", (label.frame.top + description.frame.bottom) / 2f,
+        val name = tree.unmerged.single { it.texts == listOf("Lobby") }
+        assertEquals("Clear is in the label's row, as React's", (label.frame.top + label.frame.bottom) / 2f,
             (clear.frame.top + clear.frame.bottom) / 2f, 1f)
+        assertTrue("and over the name", clear.frame.bottom < name.frame.bottom && label.frame.bottom < name.frame.top)
         clear.click!!.invoke()
         assertFalse(tree.merged.any { "Choose on map" in it.texts })
         assertEquals(1, clears)
@@ -237,6 +252,48 @@ class KozmosRouteLocationFieldTest {
                 assertTrue(read().unmerged.flatMap { it.texts }.contains(lobby.description))
             }
         }
+    }
+
+    /** Where Clear and Cancel are over a field 340 wide, its words [scale] times as large. */
+    private fun buttons(label: String, scale: Float, direction: LayoutDirection = LayoutDirection.Ltr): List<Rect> {
+        var density = 1f
+        val tree = paparazzi.readSemantics {
+            density = LocalDensity.current.density
+            CompositionLocalProvider(LocalDensity provides Density(density, scale), LocalLayoutDirection provides direction) {
+                KozmosMaterialTheme { Box(Modifier.width(340.dp)) {
+                    KozmosRouteLocationField(label, null, "gate", emptyList(), {}, {}, {}, onCancelEdit = {})
+                } }
+            }
+        }
+        return listOf("Clear location", "Cancel").map { words -> tree.merged.single { words in it.texts && it.click != null }.frame }.map { Rect(it.left / density, it.top / density, it.right / density, it.bottom / density) }
+    }
+
+    /** As React's row wraps: the buttons go together under a label that leaves them no room, and never squeeze it into a column of words. */
+    @Test fun buttonsWithNoRoomBesideTheLabelStandTogetherUnderIt() {
+        for ((name, label, scale) in listOf(Triple("a long label", "Where do you start from today, and on which level?", 1f), Triple("twice the text size", "From", 2f)))
+            for (direction in LayoutDirection.values()) {
+                val (clear, cancel) = buttons(label, scale, direction)
+                val start = if (direction == LayoutDirection.Ltr) clear.left else 340f - clear.right
+                assertEquals("$name, $direction: Clear is at the start", 0f, start, 1f)
+                assertEquals("$name, $direction: Cancel is on Clear's line", clear.center.y, cancel.center.y, 1f)
+                assertTrue("$name, $direction: under the label, on one line or two: $clear", clear.top in 20f * scale + 8f - 3f..2 * 20f * scale + 8f)
+            }
+        val (clear, cancel) = buttons("From", 1f)
+        assertEquals("with room, Cancel ends the label's row", 340f, cancel.right, 1f)
+        assertTrue("and Clear is before it", clear.right <= cancel.left && clear.top < 4f)
+    }
+
+    /** Change takes half of the box at most, as React's, so a long word for it leaves the place its half. */
+    @Test fun aLongChangeWrapsInHalfTheBox() {
+        var density = 1f
+        val tree = paparazzi.readSemantics {
+            density = LocalDensity.current.density
+            CompositionLocalProvider(LocalDensity provides Density(density, 2f)) { KozmosMaterialTheme { Box(Modifier.width(320.dp)) {
+                KozmosRouteLocationField("From", lobby, "", emptyList(), {}, {}, {}, onEdit = {}, changeLabel = "Choose another place to start")
+            } } }
+        }
+        val change = tree.merged.single { it.description == "Choose another place to start From" && it.click != null }.frame
+        assertTrue("${change.width / density} wide", change.width / density <= (320f - 26f - 12f) / 2 + 1f)
     }
 
     @Test fun disabledChangeAndCancelAreNotAvailableActions() {

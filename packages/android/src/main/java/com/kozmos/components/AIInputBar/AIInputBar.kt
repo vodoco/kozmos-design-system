@@ -45,6 +45,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.kozmos.components.surface.kozmosInsideEdge
+import com.kozmos.components.surface.KozmosEdge
 import com.kozmos.components.KozmosClickableSurface
 import com.kozmos.components.aimessagelist.kozmosHairline
 import com.kozmos.components.icon.KozmosPointrIcons
@@ -251,6 +253,8 @@ private fun KozmosAIInputRow(
         modifier = Modifier
             .fillMaxWidth()
             .kozmosHairline(KozmosThemeTokens.semanticsBorderSubtle, top = true)
+            // The rule takes its own 1, as React's border does.
+            .kozmosInsideEdge(KozmosEdge.Top)
             .padding(
                 horizontal = KozmosDimensions.primitivesLayoutSpacing200,
                 vertical = KozmosDimensions.primitivesLayoutSpacing150
@@ -300,6 +304,7 @@ private fun KozmosAIInputField(
                 pill
             )
             .border(1.dp, KozmosThemeTokens.semanticsBorderSubtle, pill)
+            .kozmosInsideEdge()
             .padding(
                 horizontal = KozmosDimensions.primitivesLayoutSpacing200,
                 vertical = KozmosDimensions.primitivesLayoutSpacing100
