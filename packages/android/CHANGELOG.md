@@ -21,6 +21,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     says whether it is selected; left out, the row says neither, as before. A press outside the list now only closes it,
     where it also pressed what it fell on, and a press on the trigger closes it, where it did not. A `DropdownMenuItem` of
     Material's that you draw in it still works.
+  - **`KozmosContextMenuArea`'s menu opens where it was asked for right to left too,** where it opened as far again to the
+    right as the press was from the area's left.
   - **`KozmosBottomSheet` is the page's own fill,** with top corners of 24 (28), a line along its top and a grip of 48 by 5
     (32 by 4) with 8 over and under it (22), over the overlay scrim. It drags, folds and closes as it did. The room round
     its contents is still yours.

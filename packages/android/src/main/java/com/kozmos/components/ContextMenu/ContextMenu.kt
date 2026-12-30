@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -172,8 +173,9 @@ internal fun KozmosContextMenuArea(
             )
     ) {
         CompositionLocalProvider(LocalKozmosContextMenuTargets provides target) { content() }
-        // The menu's anchor: an empty box where it was asked for.
-        Box(Modifier.absoluteOffset { state.openAt ?: IntOffset.Zero }.size(0.dp)) {
+        // The menu's anchor: an empty box where it was asked for, which is
+        // counted from the area's left in both directions.
+        Box(Modifier.align(AbsoluteAlignment.TopLeft).absoluteOffset { state.openAt ?: IntOffset.Zero }.size(0.dp)) {
             KozmosMenuPopup(
                 expanded = state.openAt != null,
                 onDismissRequest = { state.openAt = null },
