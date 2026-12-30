@@ -9,14 +9,6 @@ final class KozmosPOICardPressTests: XCTestCase {
     private static let red = Color(red: 1, green: 0, blue: 0)
     private static func isRed(_ r: UInt8, _ g: UInt8, _ b: UInt8, _ a: UInt8) -> Bool { a > 200 && r > 200 && g < 60 && b < 60 }
 
-    /// The pixels of a view, to compare whole pictures.
-    @MainActor private func bytes<V: View>(_ view: V) throws -> Data {
-        let renderer = ImageRenderer(content: view)
-        renderer.scale = 2
-        let image = try XCTUnwrap(renderer.cgImage)
-        return try XCTUnwrap(image.dataProvider?.data as Data?)
-    }
-
     /// A press changes nothing in how a card is drawn, whatever it holds.
     @MainActor func testACardThatIsPressedIsDrawnAsOneThatIsNot() throws {
         for held in 0..<32 {
@@ -32,7 +24,7 @@ final class KozmosPOICardPressTests: XCTestCase {
                         .frame(width: 300).padding(20)
                         .environment(\.colorScheme, scheme).environment(\.layoutDirection, direction)
                 }
-                assertDrawnAlike(try bytes(card(nil)), try bytes(card({})), "holding \(held), \(scheme)")
+                assertDrawnAlike(try DrawnPixels.draw(card(nil)), try DrawnPixels.draw(card({})), "holding \(held), \(scheme)")
             }
         }
     }

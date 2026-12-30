@@ -14,11 +14,8 @@ final class KozmosPOIResultListOptionsTests: XCTestCase {
     private static func isRed(_ r: UInt8, _ g: UInt8, _ b: UInt8, _ a: UInt8) -> Bool { a > 200 && r > 200 && g < 60 && b < 60 }
     private static let red = Color(red: 1, green: 0, blue: 0)
 
-    @MainActor private func bytes<V: View>(_ view: V, height: CGFloat = 600) throws -> Data {
-        let renderer = ImageRenderer(content: view.frame(width: 360).frame(height: height, alignment: .top))
-        renderer.scale = 2
-        let image = try XCTUnwrap(renderer.cgImage)
-        return try XCTUnwrap(image.dataProvider?.data as Data?)
+    @MainActor private func drawn<V: View>(_ view: V, height: CGFloat = 600) throws -> DrawnPixels {
+        try DrawnPixels.draw(view.frame(width: 360).frame(height: height, alignment: .top))
     }
 
     /// 12 over the first result and over the empty state, and under a sheet's
@@ -27,8 +24,8 @@ final class KozmosPOIResultListOptionsTests: XCTestCase {
         for items in [[result("a")], []] {
             let without = KozmosPOIResultList(items: items, resultCountLabel: "", onSelect: { _ in }) { Text("No places") }
             let with = KozmosPOIResultList(items: items, resultCountLabel: "", onSelect: { _ in }, header: { Self.red.frame(height: 20) }) { Text("No places") }
-            assertDrawnAlike(try bytes(with.environment(\.kozmosPanelClearanceTop, 4)),
-                             try bytes(VStack(spacing: 0) { Self.red.frame(height: 20).padding(.top, 4); without.padding(.top, 12) }), "\(items.count) results")
+            assertDrawnAlike(try drawn(with.environment(\.kozmosPanelClearanceTop, 4)),
+                             try drawn(VStack(spacing: 0) { Self.red.frame(height: 20).padding(.top, 4); without.padding(.top, 12) }), "\(items.count) results")
         }
     }
 
@@ -37,7 +34,7 @@ final class KozmosPOIResultListOptionsTests: XCTestCase {
         let says = false
         let plain = KozmosPOIResultList(items: [result("a")], resultCountLabel: "", onSelect: { _ in })
         let quiet = KozmosPOIResultList(items: [result("a")], resultCountLabel: "", onSelect: { _ in }, header: { if says { Text("A notice") } })
-        assertDrawnAlike(try bytes(quiet), try bytes(plain))
+        assertDrawnAlike(try drawn(quiet), try drawn(plain))
     }
 
     /// A group is the group's own part, 12 from what is beside it, and a list
@@ -53,10 +50,10 @@ final class KozmosPOIResultListOptionsTests: XCTestCase {
             KozmosPOIResultGroup(items: members, expanded: true, selectedPoiId: "m1", numbered: true, onSelect: { _ in })
             card("b")
         }
-        assertDrawnAlike(try bytes(list), try bytes(parts))
+        assertDrawnAlike(try drawn(list), try drawn(parts))
         let items = [result("a"), result("b")]
-        assertDrawnAlike(try bytes(KozmosPOIResultList(items: items.map { .result($0) }, resultCountLabel: "", selectedPoiId: "b", onSelect: { _ in })),
-                         try bytes(KozmosPOIResultList(items: items, resultCountLabel: "", selectedPoiId: "b", onSelect: { _ in })))
+        assertDrawnAlike(try drawn(KozmosPOIResultList(items: items.map { .result($0) }, resultCountLabel: "", selectedPoiId: "b", onSelect: { _ in })),
+                         try drawn(KozmosPOIResultList(items: items, resultCountLabel: "", selectedPoiId: "b", onSelect: { _ in })))
     }
 
     #if os(iOS)
