@@ -190,6 +190,7 @@ interface RowDrawing {
   actions: Node;
   actionsVisibility: "auto" | "always";
   checked: KozmosTreeItemChecked | undefined;
+  checkDisabled: boolean | undefined;
   count: Node;
   density: KozmosTreeDensity;
   depth: number;
@@ -243,6 +244,8 @@ function drawTreeItemRow(
     : null;
   const treeitem = role === "treeitem";
   const checkableRow = row.checked !== undefined;
+  // GAP-533: a check that cannot be changed, on a row that opens.
+  const checkOff = checkableRow && row.checkDisabled === true;
   const mixed = row.checked === "mixed";
   const disclosureAtEnd =
     (row.disclosurePosition ?? tree.disclosurePosition()) === "end";
@@ -273,7 +276,8 @@ function drawTreeItemRow(
       "aria-selected": treeitem && !checkableRow ? row.selected : undefined,
       "aria-checked":
         treeitem && checkableRow ? (mixed ? "mixed" : row.checked) : undefined,
-      "aria-disabled": treeitem && row.disabled ? true : undefined,
+      "aria-disabled":
+        treeitem && (row.disabled || checkOff) ? true : undefined,
       "data-depth": row.depth,
       "data-expanded": row.hasChildren ? row.expanded : undefined,
       "data-selected": row.selected || undefined,
@@ -289,6 +293,7 @@ function drawTreeItemRow(
           selected: row.selected,
           focusVisible: row.focusVisible,
           disabled: row.disabled,
+          inert: checkOff && !row.hasChildren,
         }),
         normalizeClass(className),
       ),
@@ -312,7 +317,7 @@ function drawTreeItemRow(
                 : row.checked
                   ? "checked"
                   : "unchecked",
-              class: cn(...treeCheckClasses(row.checked)),
+              class: cn(...treeCheckClasses(row.checked, checkOff)),
             },
             mixed
               ? h(Minus, { "aria-hidden": "true", class: TREE_GLYPH_CLASS })
@@ -470,6 +475,12 @@ const rowProps = {
     type: [Boolean, String] as PropType<KozmosTreeItemChecked>,
     default: undefined,
   },
+  /**
+   * With `checked`: the check cannot be changed, though the row opens
+   * (GAP-533). Draws the box disabled and the rest of the row as it is, and
+   * is the row's `aria-disabled`.
+   */
+  checkDisabled: { type: Boolean, default: false },
   /** As Tree's `disclosure-position`; defaults to the Tree's, else `"start"`. */
   disclosurePosition: {
     type: String as PropType<KozmosTreeDisclosurePosition>,
@@ -523,6 +534,7 @@ interface ComposedRowProps {
   metaPlacement?: KozmosTreeMetaPlacement;
   focusVisible?: boolean;
   checked?: KozmosTreeItemChecked;
+  checkDisabled?: boolean;
   disclosurePosition?: KozmosTreeDisclosurePosition;
   indent?: number;
   selected?: boolean;
@@ -559,6 +571,7 @@ const composedRow =
           actions: slotNode(slots.actions),
           actionsVisibility: props.actionsVisibility ?? "auto",
           checked: props.checked,
+          checkDisabled: props.checkDisabled,
           count: countOf(slots.count),
           density: props.density ?? "default",
           depth: props.depth ?? 0,
@@ -973,7 +986,12 @@ export const KozmosTree = defineComponent({
     });
 
     const selectItem = (item: KozmosTreeItem) => {
-      if (item.disabled || item.section) return;
+      if (
+        item.disabled ||
+        item.section ||
+        (props.checkable && item.checkDisabled)
+      )
+        return;
       anchorId = item.id;
       if (multiple()) setSelectedSet(new Set([item.id]));
       else if (props.selectedId === undefined)
@@ -994,6 +1012,11 @@ export const KozmosTree = defineComponent({
         : EMPTY_TREE_IDS,
     );
     const toggleSelected = (item: KozmosTreeItem) => {
+      // GAP-533: what would check a row opens one that cannot be checked.
+      if (props.checkable && item.checkDisabled) {
+        toggleExpanded(item);
+        return;
+      }
       anchorId = item.id;
       setSelectedSet(
         treeToggledSelection({
@@ -1448,6 +1471,7 @@ export const KozmosTree = defineComponent({
               ? "mixed"
               : isSelected
             : undefined,
+          checkDisabled: props.checkable && item.checkDisabled,
           count: resolveSlot(item.count, context),
           density: props.density,
           depth,

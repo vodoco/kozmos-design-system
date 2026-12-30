@@ -33,17 +33,17 @@ token was declined, so this is not a gap to close.
 
 | Measure                                   | Result |
 | ----------------------------------------- | ------ |
-| Components scanned                        | 132    |
-| Declaring at least one React variant axis | 74     |
-| Variations that are compositional only    | 58     |
-| Components with variant gaps — iOS        | 9/74   |
-| Components with variant gaps — Android    | 10/74  |
-| Components with variant gaps — Figma      | 25/74  |
-| Components with variant gaps — Vue        | 0/74   |
-| Components absent entirely — iOS          | 0/132  |
-| Components absent entirely — Android      | 0/132  |
-| Components absent entirely — Figma        | 4/132  |
-| Components absent entirely — Vue          | 0/132  |
+| Components scanned                        | 133    |
+| Declaring at least one React variant axis | 76     |
+| Variations that are compositional only    | 57     |
+| Components with variant gaps — iOS        | 13/76  |
+| Components with variant gaps — Android    | 14/76  |
+| Components with variant gaps — Figma      | 28/76  |
+| Components with variant gaps — Vue        | 0/76   |
+| Components absent entirely — iOS          | 1/133  |
+| Components absent entirely — Android      | 1/133  |
+| Components absent entirely — Figma        | 5/133  |
+| Components absent entirely — Vue          | 0/133  |
 
 <!-- /generated:headline -->
 
@@ -108,10 +108,22 @@ MapControlsGroup
   - figma missing axes -> locationLabelPlacement (inline, stacked)
 MapView
   - figma missing axes -> variant (framed, fill)
+NavigationItem
+  - ios missing axes -> badgeVariant (pill, count, dot)
+  - android missing axes -> badgeVariant (pill, count, dot)
+  - figma missing axes -> badgeVariant (pill, count, dot)
 Notice
   - figma missing axes -> live (off, polite, assertive); iconAlign (start, center)
 POIResultCard
   - figma missing axes -> presentationStyle (legacy, sdk)
+Rating
+  - ios missing axes -> size (default, sm)
+  - android missing axes -> size (default, sm)
+  - figma missing axes -> size (default, sm)
+ResizeHandle
+  - ios: component/set absent
+  - android: component/set absent
+  - figma: component/set absent
 RouteProgressRail
   - figma missing axes -> appearance (theme, gradient); positionMode (static, live); motion (none, directional); traveller (walking, wheelchair)
 RouteSetupPanel
@@ -127,6 +139,9 @@ Search
 Stepper
   - ios missing axes -> variant (numbered, dots)
   - android missing axes -> variant (numbered, dots)
+Table
+  - ios missing axes -> density (default, compact)
+  - android missing axes -> density (default, compact)
 ThemeProvider
   - figma: component/set absent
 TimePicker
@@ -205,19 +220,19 @@ The design-system contract here is the **spacing token**, not the container.
 
 <!-- generated:absent -->
 
-### iOS — 0 of 132
+### iOS — 1 of 133
 
-None.
+ResizeHandle.
 
-### Android — 0 of 132
+### Android — 1 of 133
 
-None.
+ResizeHandle.
 
-### Figma — 4 of 132
+### Figma — 5 of 133
 
-FieldWrapper, Icon, NavigationAnnouncer, ThemeProvider.
+FieldWrapper, Icon, NavigationAnnouncer, ResizeHandle, ThemeProvider.
 
-### Vue — 0 of 132
+### Vue — 0 of 133
 
 None.
 

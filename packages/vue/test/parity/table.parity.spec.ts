@@ -74,7 +74,13 @@ type StoryModule = Record<
 >;
 
 describe("KozmosTable draws React's Table stories", () => {
-  for (const name of ["Default", "Framed", "Selectable", "SortableNumeric"])
+  for (const name of [
+    "Default",
+    "Framed",
+    "Selectable",
+    "Compact",
+    "SortableNumeric",
+  ])
     it(name, async () => {
       const reactStory = (ReactStories as unknown as StoryModule)[name];
       const vueStory = (VueStories as unknown as StoryModule)[name];

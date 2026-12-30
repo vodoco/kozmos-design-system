@@ -78,3 +78,109 @@ export const WithoutClose: Story = {
     </Dialog>
   ),
 };
+
+/**
+ * GAP-531: what may be lost, with `tone="warning"` on the header. A mark and
+ * a tint that fades out behind the title show it, and a screen reader hears
+ * "Warning" before the title.
+ */
+export const Warning: Story = {
+  render: () => (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button variant="outline">Close the editor</Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader tone="warning">
+          <DialogTitle>Leave without saving?</DialogTitle>
+          <DialogDescription>
+            Your changes to this building will be lost.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button variant="outline">Keep editing</Button>
+          </DialogClose>
+          <DialogClose asChild>
+            <Button variant="destructive">Discard changes</Button>
+          </DialogClose>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  ),
+};
+
+const STATUSES = [
+  {
+    tone: "warning",
+    trigger: "Leave",
+    title: "Leave without saving?",
+    description: "Your changes to this building will be lost.",
+    cancel: "Keep editing",
+    action: "Discard changes",
+  },
+  {
+    tone: "critical",
+    trigger: "Delete",
+    title: "Delete this building?",
+    description: "Its floors and places go with it. This cannot be undone.",
+    cancel: "Cancel",
+    action: "Delete building",
+  },
+  {
+    tone: "success",
+    trigger: "Publish",
+    title: "Building published",
+    description: "People see the new map from now on.",
+    cancel: "Done",
+    action: "View map",
+  },
+  {
+    tone: "info",
+    trigger: "Review",
+    title: "A new map version is ready",
+    description: "See what changed before you publish it.",
+    cancel: "Later",
+    action: "See changes",
+  },
+] as const;
+
+/**
+ * Decision 323: the four statuses a dialog can be about, `warning`,
+ * `critical`, `success` and `info`, each with its own mark and tint.
+ */
+export const Statuses: Story = {
+  render: () => (
+    <div className="flex flex-wrap gap-2">
+      {STATUSES.map((status) => (
+        <Dialog key={status.tone}>
+          <DialogTrigger asChild>
+            <Button variant="outline">{status.trigger}</Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader tone={status.tone}>
+              <DialogTitle>{status.title}</DialogTitle>
+              <DialogDescription>{status.description}</DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <DialogClose asChild>
+                <Button variant="outline">{status.cancel}</Button>
+              </DialogClose>
+              <DialogClose asChild>
+                <Button
+                  variant={
+                    status.tone === "warning" || status.tone === "critical"
+                      ? "destructive"
+                      : "default"
+                  }
+                >
+                  {status.action}
+                </Button>
+              </DialogClose>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      ))}
+    </div>
+  ),
+};

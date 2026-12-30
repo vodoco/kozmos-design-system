@@ -344,7 +344,7 @@
       "id": "navigation-contextmenu",
       "title": "Core/Layout/ContextMenu",
       "component": "ContextMenu",
-      "exports": ["Default", "Open"]
+      "exports": ["Default", "Open", "WithHeader"]
     },
     {
       "file": "packages/react/src/components/Counter/Counter.stories.tsx",
@@ -408,7 +408,7 @@
       "id": "components-dialog",
       "title": "Core/Overlays/Dialog",
       "component": "Dialog",
-      "exports": ["Default", "WithoutClose"]
+      "exports": ["Default", "Statuses", "Warning", "WithoutClose"]
     },
     {
       "file": "packages/react/src/components/DirectionStep/DirectionStep.stories.tsx",
@@ -841,7 +841,14 @@
       "id": "navigation-navigationitem",
       "title": "Core/Layout/NavigationItem",
       "component": "NavigationItem",
-      "exports": ["Side", "Top", "Rail", "RailRightToLeft", "DashboardRail"]
+      "exports": [
+        "Side",
+        "Top",
+        "Rail",
+        "RailRightToLeft",
+        "DashboardRail",
+        "RailBadges"
+      ]
     },
     {
       "file": "packages/react/src/components/Notice/Notice.stories.tsx",
@@ -1079,7 +1086,21 @@
       "id": "input-rating",
       "title": "Core/Inputs/Rating",
       "component": "Rating",
-      "exports": ["Default", "Thumbs", "ReadOnly", "ReadOnlyHalves"]
+      "exports": [
+        "Default",
+        "Thumbs",
+        "ReadOnly",
+        "ReadOnlyHalves",
+        "Small",
+        "SmallThumbs"
+      ]
+    },
+    {
+      "file": "packages/react/src/components/ResizeHandle/ResizeHandle.stories.tsx",
+      "id": "core-layout-resizehandle",
+      "title": "Core/Layout/ResizeHandle",
+      "component": "ResizeHandle",
+      "exports": ["Collapsible", "Default", "PanelAtTheEnd"]
     },
     {
       "file": "packages/react/src/components/RouteLocationField/RouteLocationField.stories.tsx",
@@ -1314,7 +1335,13 @@
       "id": "data-display-table",
       "title": "Core/Data display/Table",
       "component": "Table",
-      "exports": ["Default", "Framed", "Selectable", "SortableNumeric"]
+      "exports": [
+        "Compact",
+        "Default",
+        "Framed",
+        "Selectable",
+        "SortableNumeric"
+      ]
     },
     {
       "file": "packages/react/src/components/Tabs/Tabs.stories.tsx",
@@ -1405,10 +1432,12 @@
       "title": "Core/Data display/Tree",
       "component": "Tree",
       "exports": [
+        "CheckDisabled",
         "Checkable",
         "Composed",
         "Default",
         "Divided",
+        "MetaBelow",
         "RowPrimitive",
         "SectionsAndRanges",
         "Virtualized",

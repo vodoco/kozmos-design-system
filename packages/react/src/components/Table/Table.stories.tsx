@@ -136,6 +136,47 @@ export const Selectable: Story = {
   },
 };
 
+/**
+ * GAP-503: `density="compact"`, for a long table beside something else. A
+ * row of words is 36 where it is 52, and the words are as large. Without
+ * `density` a table follows a compact ThemeProvider or DensityScope.
+ */
+export const Compact: Story = {
+  render: () => {
+    const [selected, setSelected] = React.useState<string[]>(["grace"]);
+    return (
+      <Table
+        density="compact"
+        framed
+        selectable
+        selectedIds={selected}
+        onSelectedIdsChange={setSelected}
+      >
+        <TableHeader>
+          <TableRow>
+            <TableHead>
+              <TableSelectAll />
+            </TableHead>
+            <TableHead>Name</TableHead>
+            <TableHead>Role</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {users.map((user) => (
+            <TableRow key={user.id} rowId={user.id}>
+              <TableCell>
+                <TableRowSelect label={`Select ${user.name}`} />
+              </TableCell>
+              <TableCell className="font-medium">{user.name}</TableCell>
+              <TableCell>{user.role}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    );
+  },
+};
+
 const floors = [
   { name: "Ground", pois: 1204, share: "48.2%" },
   { name: "First", pois: 86, share: "3.4%" },

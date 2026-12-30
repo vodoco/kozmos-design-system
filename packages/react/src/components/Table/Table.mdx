@@ -31,6 +31,81 @@ divider's own colour in dark. The 1px stays, drawn in no colour, so no row moves
 
 <Controls of={TableStories.Framed} />
 
+## Density
+
+`density="compact"` pads a cell by 8 above and below its words where the default pads it by 16 (GAP-503), so a
+row of one line is 36, not 52, and the header is 36, not 48. The words keep their size and the columns their 16 at
+each side. Left out, `density` follows the density the table is in, as a Button does: compact in a compact
+ThemeProvider or DensityScope. `density="default"` keeps a table roomy there.
+
+It sizes the table alone. On touch the controls in it keep their 44: a header is then 44, and so is a selectable
+row, as tall as its checkbox's target, so no two rows' targets meet.
+
+<Canvas>
+  <Story of={TableStories.Compact} />
+</Canvas>
+
+<PlatformSnippets
+    react={`
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@kozmos-ds/react";
+
+export function SuggestedChanges() {
+  return (
+    <Table density="compact">
+      <TableHeader>
+        <TableRow>
+          <TableHead>Place</TableHead>
+          <TableHead>Change</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        <TableRow>
+          <TableCell>Pharmacy</TableCell>
+          <TableCell>Opening hours</TableCell>
+        </TableRow>
+      </TableBody>
+    </Table>
+  );
+}
+    `}
+    vue={`
+<script setup>
+import {
+  KozmosTable,
+  KozmosTableBody,
+  KozmosTableCell,
+  KozmosTableHead,
+  KozmosTableHeader,
+  KozmosTableRow,
+} from "@kozmos-ds/vue"
+</script>
+
+<template>
+  <KozmosTable density="compact">
+    <KozmosTableHeader>
+      <KozmosTableRow>
+        <KozmosTableHead>Place</KozmosTableHead>
+        <KozmosTableHead>Change</KozmosTableHead>
+      </KozmosTableRow>
+    </KozmosTableHeader>
+    <KozmosTableBody>
+      <KozmosTableRow>
+        <KozmosTableCell>Pharmacy</KozmosTableCell>
+        <KozmosTableCell>Opening hours</KozmosTableCell>
+      </KozmosTableRow>
+    </KozmosTableBody>
+  </KozmosTable>
+</template>
+    `}
+/>
+
 ## Highlighting a new row
 
 A row just added to Access Permissions, or to a new client's users, scrolls into view with a short tint so the eye finds

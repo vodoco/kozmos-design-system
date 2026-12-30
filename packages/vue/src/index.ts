@@ -235,6 +235,7 @@ export type {
 } from "./components/Listbox/types";
 export type {
   KozmosRatingLabel,
+  KozmosRatingSize,
   KozmosRatingVariant,
 } from "./components/Rating/types";
 export type {
@@ -344,7 +345,10 @@ export {
   KozmosDialogDescription,
   KozmosDialogClose,
 } from "./components/Dialog/Dialog";
-export type { KozmosDialogContentSize } from "./components/Dialog/types";
+export type {
+  KozmosDialogContentSize,
+  KozmosDialogHeaderTone,
+} from "./components/Dialog/types";
 export {
   KozmosTooltip,
   KozmosTooltipProvider,
@@ -434,6 +438,7 @@ export type {
 export { KozmosSearch } from "./components/Search/Search";
 export { KozmosNavigationItem } from "./components/NavigationItem/NavigationItem";
 export type {
+  KozmosNavigationItemBadgeVariant,
   KozmosNavigationItemContent,
   KozmosNavigationItemDensity,
   KozmosNavigationItemPlacement,
@@ -455,6 +460,7 @@ export {
   KozmosTableSelectAll,
 } from "./components/Table/Table";
 export type {
+  KozmosTableDensity,
   KozmosTableRowHighlight,
   KozmosTableSelectionAnnouncement,
   KozmosTableSortDirection,
@@ -526,6 +532,8 @@ export { KozmosCategoryField } from "./components/CategoryField/CategoryField";
 export { KozmosBrowseCategoriesPanel } from "./components/BrowseCategoriesPanel/BrowseCategoriesPanel";
 export { KozmosSaveLocationCard } from "./components/SaveLocationCard/SaveLocationCard";
 export { KozmosAdaptiveMapShell } from "./components/AdaptiveMapShell/AdaptiveMapShell";
+export { KozmosResizeHandle } from "./components/ResizeHandle/ResizeHandle";
+export type { KozmosResizeHandlePanelPlacement } from "./components/ResizeHandle/types";
 export { KozmosPOIDetailPanel } from "./components/POIDetailPanel/POIDetailPanel";
 export { KozmosMapInfoPanel } from "./components/MapInfoPanel/MapInfoPanel";
 export { KozmosMapInfo } from "./components/MapInfoPanel/MapInfo";

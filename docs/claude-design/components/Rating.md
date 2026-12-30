@@ -30,6 +30,20 @@ export function RatingExample() {
 It forwards its ref to `HTMLDivElement`. Its props are `RatingProps`, which extends `Omit<React.HTMLAttributes<HTMLDivElement>, "onChange">`.
 
 - `variant`: `RatingVariant`, optional, default `"stars"`.
+- `size`: `RatingSize`, optional, default `"default"`.
+
+  How large the marks are (GAP-507). `sm` is for a rating in a line of
+  small controls, thumbs under a reply beside a small Button: a star or a
+  thumb's icon is 16, not 24 or 20, and a thumb's disc 28, not 40. An
+  option is as large as a small IconButton, 44 on touch and 28 in compact
+  density.
+
+- `thumbsUpFirst`: `boolean`, optional, default `false`.
+
+  Draw thumbs up before thumbs down (GAP-507). The values keep their
+  meaning, 1 down and 2 up, and the arrow keys, Home and End follow the
+  order drawn. Stars take no notice of it.
+
 - `max`: `number`, optional, default `5`.
 
   Ignored when `variant` is `thumbs`, which is always a choice of two.
@@ -78,4 +92,13 @@ From `@kozmos-ds/react`.
  * is the same "1 is the lowest" rule the stars follow.
  */
 type RatingVariant = "stars" | "thumbs";
+```
+
+### RatingSize
+
+From `@kozmos-ds/react`.
+
+```ts
+/** How large a rating's marks are (GAP-507). */
+type RatingSize = "default" | "sm";
 ```

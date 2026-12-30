@@ -16,6 +16,7 @@ import {
   ContextMenuItem,
   ContextMenuTrigger,
 } from "../ContextMenu/ContextMenu";
+import { flattenTreeItems, treeVirtualOffsets } from "../../recipes/tree";
 
 // GAP-151 (decision 132): a set of selected rows with Shift and Ctrl or Cmd
 // ranges, section headings, only the rows in view drawn, and a context menu
@@ -263,7 +264,8 @@ describe("Tree metaPlacement (GAP-107)", () => {
     const meta = screen.getByText("Changes awaiting publish");
     const column = meta.parentElement as HTMLElement;
     expect(column).toHaveAttribute("data-tree-meta-placement", "below");
-    expect(column).toHaveClass("flex-col", "flex-1", "min-w-0");
+    // One step of space, 4, between the name and its meta (GAP-505).
+    expect(column).toHaveClass("flex-col", "flex-1", "min-w-0", "gap-1");
     // The name and its count are the first line; the meta the second.
     expect(column.firstElementChild).toContainElement(
       screen.getByText("Bean & Leaf Café"),
@@ -280,6 +282,24 @@ describe("Tree metaPlacement (GAP-107)", () => {
     expect(
       screen.getByRole("treeitem").querySelector("[data-tree-meta-placement]"),
     ).toBeNull();
+  });
+
+  it("a virtualised tree reckons a row with a meta line as tall as it is drawn (GAP-505)", () => {
+    // 52, and 48 compact, as e2e/TreeRows.spec.tsx measures them; on touch,
+    // where a row is 44 at the least, no more.
+    const rows = flattenTreeItems(cafe, new Set());
+    const reckoned = (compact: boolean, rowHeight: number) =>
+      treeVirtualOffsets(rows, new Map(), {
+        compact,
+        rowHeight,
+        divided: false,
+        metaBelow: true,
+        renderMeta: false,
+      })[1];
+    expect(reckoned(false, 40)).toBe(52);
+    expect(reckoned(true, 32)).toBe(48);
+    expect(reckoned(false, 44)).toBe(52);
+    expect(reckoned(true, 44)).toBe(48);
   });
 
   it("is a TreeItemRow prop, and composed rows take the Tree's", () => {

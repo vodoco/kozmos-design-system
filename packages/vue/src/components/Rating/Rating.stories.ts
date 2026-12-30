@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/vue3";
 import { h, ref } from "vue";
-import { KozmosRating } from "../../index";
+import { KozmosButton, KozmosRating } from "../../index";
 
 /**
  * Vue's Rating: the stories React's has, with the same names and args, each
@@ -59,6 +59,56 @@ export const Thumbs: Story = {
           ]),
         ]);
     },
+  }),
+};
+
+/**
+ * GAP-507: thumbs under a reply, beside a small Button. `size="sm"` draws the
+ * small marks, 44 to press on touch and 28 in compact density, and
+ * `thumbs-up-first` puts up before down. The values stay 1 down and 2 up, and
+ * the arrow keys follow the order drawn.
+ */
+export const SmallThumbs: Story = {
+  render: () => ({
+    setup() {
+      const value = ref(0);
+      return () =>
+        h("div", { class: "flex flex-col items-start gap-4" }, [
+          h("div", { class: "flex flex-wrap items-center gap-2" }, [
+            h(KozmosRating, {
+              label: "Rate this reply",
+              modelValue: value.value,
+              "onUpdate:modelValue": (next: number) => (value.value = next),
+              size: "sm",
+              thumbsUpFirst: true,
+              variant: "thumbs",
+            }),
+            h(
+              KozmosButton,
+              { size: "sm", variant: "ghost" },
+              () => "Report a problem",
+            ),
+          ]),
+          h("p", { class: "text-sm text-muted-foreground" }, [
+            "value: ",
+            String(value.value),
+            " ",
+            value.value === 0
+              ? "(unanswered)"
+              : value.value === 1
+                ? "(down)"
+                : "(up)",
+          ]),
+        ]);
+    },
+  }),
+};
+
+/** `size="sm"` on the stars, chosen and read, and on thumbs only read. */
+export const Small: Story = {
+  render: () => ({
+    components: { KozmosRating },
+    template: `<div class="flex flex-col items-start gap-3"><KozmosRating size="sm" :model-value="3" /><KozmosRating read-only size="sm" :model-value="3.5" /><KozmosRating read-only size="sm" thumbs-up-first :model-value="2" variant="thumbs" /></div>`,
   }),
 };
 

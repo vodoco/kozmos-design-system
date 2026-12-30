@@ -56,17 +56,19 @@ describe("KozmosIcon draws what React's Icon draws", () => {
       inTheme(
         box(
           "flex items-center gap-4",
-          (["default", "muted", "primary", "destructive"] as const).map(
-            (color) =>
-              icon(
-                { icon: IconsReact.Settings01, color },
-                { icon: IconsVue.Settings01, color },
-              ),
+          (
+            ["default", "muted", "primary", "destructive", "warning"] as const
+          ).map((color) =>
+            icon(
+              { icon: IconsReact.Settings01, color },
+              { icon: IconsVue.Settings01, color },
+            ),
           ),
         ),
       ),
     );
     expect(react).toContain("text-destructive-text");
+    expect(react).toContain("text-warning-text");
     expect(vue).toBe(react);
   });
 

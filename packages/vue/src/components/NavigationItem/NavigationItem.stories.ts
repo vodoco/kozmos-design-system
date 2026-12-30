@@ -11,6 +11,7 @@ import {
   NavigationPointer01 as NavigationPointer,
   SearchMd as Search,
   Settings01 as Settings,
+  Stars01 as Stars,
   Users01 as Users,
   Wifi,
 } from "@kozmos-ds/icons/vue";
@@ -137,6 +138,41 @@ export const RailRightToLeft: Story = {
         { dir: "rtl", theme: globals?.theme === "dark" ? "dark" : "light" },
         () => [appRail()],
       ),
+  }),
+};
+
+const badgedItem = (
+  glyph: Component,
+  label: string,
+  badge: string,
+  props: Record<string, unknown>,
+) =>
+  h(
+    KozmosNavigationItem,
+    { placement: "rail", ...props },
+    { badge: () => badge, icon: icon(glyph, "h-6 w-6"), default: () => label },
+  );
+
+// A badge on the icon's corner (GAP-504): a count that grows away from the
+// icon, "99+" the longest, a dot where there is nothing to count, and each on
+// a selected and on a disabled item. The badge is in the item's name.
+export const RailBadges: Story = {
+  name: "Rail, badges on the icons",
+  render: () => ({
+    setup: () => () =>
+      h("nav", { "aria-label": "Main", class: railClassName }, [
+        badgedItem(Stars, "AI Assistant", "New reply", { badgeVariant: "dot" }),
+        badgedItem(Bell, "Notifications", "3", {
+          badgeVariant: "count",
+          selected: true,
+        }),
+        badgedItem(MapIcon, "Map Content", "12", { badgeVariant: "count" }),
+        badgedItem(Users, "User Management", "99+", { badgeVariant: "count" }),
+        badgedItem(Wifi, "IoT Devices", "3", {
+          badgeVariant: "count",
+          disabled: true,
+        }),
+      ]),
   }),
 };
 

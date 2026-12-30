@@ -20,6 +20,8 @@ export const iconVariants = cva("", {
       muted: "text-muted-foreground",
       primary: "text-primary",
       destructive: "text-destructive-text",
+      // Alert's warning ink (GAP-531).
+      warning: "text-warning-text",
     },
   },
   defaultVariants: {

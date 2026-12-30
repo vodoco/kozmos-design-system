@@ -75,6 +75,7 @@ export * from "./components/TourStep";
 export * from "./components/FieldWrapper/FieldWrapper";
 
 export * from "./components/Accordion/Accordion";
+export * from "./components/ResizeHandle/ResizeHandle";
 export * from "./components/Separator/Separator";
 export * from "./components/MapView/MapView";
 export * from "./components/LocationPin/LocationPin";

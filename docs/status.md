@@ -22,7 +22,7 @@ This report does **not** prove visual fidelity, accessibility conformance, behav
 
 | Lane                   | Components | Web   | Web Tests | Web CCL | iOS   | iOS CCL | Android | Android CCL |
 | ---------------------- | ---------- | ----- | --------- | ------- | ----- | ------- | ------- | ----------- |
-| Core                   | 84         | 84/84 | 84/84     | 83/84   | 84/84 | 83/84   | 84/84   | 83/84       |
+| Core                   | 85         | 85/85 | 85/85     | 83/85   | 84/85 | 83/85   | 84/85   | 83/85       |
 | Code-Only / Utility    | 4          | 4/4   | 4/4       | —       | 4/4   | —       | 4/4     | —           |
 | Product / SDK          | 42         | 42/42 | 42/42     | 41/41   | 42/42 | 41/41   | 42/42   | 41/41       |
 | Platform / Form-Factor | 2          | 2/2   | 2/2       | 2/2     | 2/2   | 2/2     | 2/2     | 2/2         |
@@ -90,6 +90,7 @@ Domain-neutral design-system components expected to reach Figma, Code Connect, a
 | Progress             | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | Radio                | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | Rating               | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
+| ResizeHandle         | ✅         | ✅          | ✅         | ❌                      | ❌                        | ✅           | ✅           | ❌         | ❌                      | ❌                        | ❌             | ❌                          | ❌                            |
 | ScrollArea           | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | Search               | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | SegmentedControl     | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
@@ -213,18 +214,18 @@ Pointr Cloud's Dashboard modules (decision 88): web parts built from Core, shipp
 
 ## Summary
 
-- Web components: 140/140
-- Web stories: 140/140
-- Web tests: 140/140
-- Web Code Connect files: 134/135
-- Web Code Connect scaffolds: 0/135
-- Web Code Connect linked: 134/135
-- iOS components: 132/140
-- iOS Code Connect files: 126/135
-- iOS Code Connect scaffolds: 0/135
-- iOS Code Connect linked: 126/135
-- Android components: 132/140
-- Android Code Connect files: 126/135
-- Android Code Connect scaffolds: 0/135
-- Android Code Connect linked: 126/135
-- Code Connect not applicable: 5/140
+- Web components: 141/141
+- Web stories: 141/141
+- Web tests: 141/141
+- Web Code Connect files: 134/136
+- Web Code Connect scaffolds: 0/136
+- Web Code Connect linked: 134/136
+- iOS components: 132/141
+- iOS Code Connect files: 126/136
+- iOS Code Connect scaffolds: 0/136
+- iOS Code Connect linked: 126/136
+- Android components: 132/141
+- Android Code Connect files: 126/136
+- Android Code Connect scaffolds: 0/136
+- Android Code Connect linked: 126/136
+- Code Connect not applicable: 5/141

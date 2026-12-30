@@ -55,6 +55,60 @@
     border-start-start-radius: calc(var(--semantics-radius-panel) * 1px - 1px);
     border-start-end-radius: calc(var(--semantics-radius-panel) * 1px - 1px);
   }
+  /* A status's header (GAP-531, decision 323): the plain header, nothing
+     moved, with a tint of the status's colour that fades out within the
+     title's area: from the dialog's top edge to 16 under the title, or to the
+     description when the header holds one, 8 under it. It lies under the
+     title's words, over the dialog's own surface. The mark, 20, is centred on
+     the title's first line, 8 before it. */
+  .kozmos-dialog-tone-warning {
+    --kozmos-dialog-tint: var(--semantics-emotion-alert-surface);
+    --kozmos-dialog-ink: var(--semantics-emotion-alert-text);
+  }
+  .kozmos-dialog-tone-critical {
+    --kozmos-dialog-tint: var(--semantics-emotion-danger-surface);
+    --kozmos-dialog-ink: var(--semantics-emotion-danger-text);
+  }
+  .kozmos-dialog-tone-success {
+    --kozmos-dialog-tint: var(--semantics-emotion-success-surface);
+    --kozmos-dialog-ink: var(--semantics-emotion-success-text);
+  }
+  .kozmos-dialog-tone-info {
+    --kozmos-dialog-tint: var(--semantics-emotion-informative-surface);
+    --kozmos-dialog-ink: var(--semantics-emotion-informative-text);
+  }
+  .kozmos-dialog-tone .kozmos-corner-title {
+    position: relative;
+    isolation: isolate;
+    padding-inline-start: 1.75rem;
+  }
+  .kozmos-dialog-content .kozmos-dialog-tone > .kozmos-corner-title::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: -1rem -1rem -0.5rem;
+    background: linear-gradient(var(--kozmos-dialog-tint), transparent);
+    opacity: 0.35;
+    pointer-events: none;
+  }
+  .kozmos-dialog-content
+    .kozmos-dialog-tone
+    > .kozmos-corner-title:last-child::before {
+    inset-block-end: -1rem;
+  }
+  /* Under a picture the title is not at the dialog's top: the mark and the
+     word say it alone. */
+  .kozmos-dialog-content
+    .kozmos-dialog-tone
+    > .kozmos-dialog-media
+    ~ .kozmos-corner-title::before {
+    content: none;
+  }
+  .kozmos-dialog-mark {
+    @apply absolute start-0 h-5 w-5;
+    inset-block-start: calc(var(--kozmos-corner-lead) + 0.125rem);
+    color: var(--kozmos-dialog-ink);
+  }
   .kozmos-dialog-content:has(.kozmos-dialog-media) .kozmos-dialog-close {
     @apply bg-background;
   }
@@ -152,5 +206,11 @@
   }
   .kozmos-bottom-sheet-close > :where(svg) {
     @apply h-4 w-4;
+  }
+  /* A context menu's header (GAP-499): while its list is open over the rows,
+     a press beside the list closes it and chooses nothing, and the pointer
+     takes no focus from the field. */
+  .kozmos-menu-header:has([aria-expanded="true"]) + * {
+    pointer-events: none;
   }
 }

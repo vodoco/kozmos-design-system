@@ -115,6 +115,16 @@ export interface TreeItem {
   children?: TreeItem[];
   disabled?: boolean;
   /**
+   * In a `checkable` tree, a row whose check cannot be changed, but which
+   * opens and takes focus as any row does (GAP-533): a client that already
+   * has a role, whose sites can still be checked. Its box is drawn disabled
+   * and the row is `aria-disabled`, with its `aria-checked` as the app has
+   * it. A press, Space and Enter open and close it instead, and neither a
+   * parent's mixed state nor the checking of its rows counts it. Say why in
+   * its `meta`. `disabled` closes the whole row.
+   */
+  checkDisabled?: boolean;
+  /**
    * A section heading (GAP-151): its name and count drawn as a heading over
    * its `children`, which are the section's items, at the section's own depth.
    * A section is always open, and is never focused, selected or counted as a
@@ -299,6 +309,12 @@ export interface TreeItemRowProps extends React.HTMLAttributes<HTMLDivElement> {
    * and is `aria-checked="mixed"` (GAP-279).
    */
   checked?: TreeItemChecked;
+  /**
+   * With `checked`: the check cannot be changed, though the row opens
+   * (GAP-533). Draws the box disabled and the rest of the row as it is, and
+   * is the row's `aria-disabled`.
+   */
+  checkDisabled?: boolean;
   /**
    * As Tree's `disclosurePosition`: `"end"` draws the disclosure at the
    * row's end. Defaults to the Tree's, else `"start"`.
@@ -570,7 +586,8 @@ const Tree = React.forwardRef<HTMLDivElement, TreeProps>(
 
     const selectItem = React.useCallback(
       (item: TreeItem) => {
-        if (item.disabled || item.section) return;
+        if (item.disabled || item.section || (checkable && item.checkDisabled))
+          return;
 
         anchorId.current = item.id;
         if (multiple) {
@@ -580,7 +597,7 @@ const Tree = React.forwardRef<HTMLDivElement, TreeProps>(
         }
         onSelectionChange?.(item);
       },
-      [multiple, onSelectionChange, selectedId, setSelectedSet],
+      [checkable, multiple, onSelectionChange, selectedId, setSelectedSet],
     );
 
     /** The enabled rows from the anchor to `toId`, in the order drawn. */
@@ -610,6 +627,11 @@ const Tree = React.forwardRef<HTMLDivElement, TreeProps>(
 
     const toggleSelected = React.useCallback(
       (item: TreeItem) => {
+        // GAP-533: what would check a row opens one that cannot be checked.
+        if (checkable && item.checkDisabled) {
+          toggleExpanded(item);
+          return;
+        }
         anchorId.current = item.id;
         setSelectedSet(
           treeToggledSelection({
@@ -622,7 +644,15 @@ const Tree = React.forwardRef<HTMLDivElement, TreeProps>(
           }),
         );
       },
-      [checkable, checkRule, data, mixedSet, selectedSet, setSelectedSet],
+      [
+        checkable,
+        checkRule,
+        data,
+        mixedSet,
+        selectedSet,
+        setSelectedSet,
+        toggleExpanded,
+      ],
     );
 
     // ---- Virtualisation (GAP-151) ----------------------------------------
@@ -1337,6 +1367,7 @@ const TreeNodeRow = ({
       data-tree-id={item.id}
       actions={actions}
       checked={checkable ? (isMixed ? "mixed" : isSelected) : undefined}
+      checkDisabled={checkable && item.checkDisabled}
       count={count}
       density={density}
       depth={depth}
@@ -1558,6 +1589,7 @@ const TreeItemRow = React.forwardRef<HTMLDivElement, TreeItemRowProps>(
       actions,
       actionsVisibility = "auto",
       checked,
+      checkDisabled = false,
       className,
       count,
       density = "default",
@@ -1610,6 +1642,8 @@ const TreeItemRow = React.forwardRef<HTMLDivElement, TreeItemRowProps>(
     const treeitem = role === "treeitem";
     // GAP-277: a check, and the disclosure at the start or the end.
     const checkableRow = checked !== undefined;
+    // GAP-533: a check that cannot be changed, on a row that opens.
+    const checkOff = checkableRow && checkDisabled;
     // GAP-279: a parent some but not all of whose rows are checked.
     const mixed = checked === "mixed";
     const treeDisclosurePosition = React.useContext(
@@ -1647,7 +1681,7 @@ const TreeItemRow = React.forwardRef<HTMLDivElement, TreeItemRowProps>(
         aria-checked={
           treeitem && checkableRow ? (mixed ? "mixed" : checked) : undefined
         }
-        aria-disabled={treeitem && disabled ? true : undefined}
+        aria-disabled={treeitem && (disabled || checkOff) ? true : undefined}
         data-depth={depth}
         data-expanded={hasChildren ? expanded : undefined}
         data-selected={selected || undefined}
@@ -1663,6 +1697,7 @@ const TreeItemRow = React.forwardRef<HTMLDivElement, TreeItemRowProps>(
             selected,
             focusVisible,
             disabled,
+            inert: checkOff && !hasChildren,
           }),
           className,
         )}
@@ -1679,7 +1714,7 @@ const TreeItemRow = React.forwardRef<HTMLDivElement, TreeItemRowProps>(
               mixed ? "mixed" : checked ? "checked" : "unchecked"
             }
             // Mixed is painted as checked, with Checkbox's dash (#566).
-            className={cn(...treeCheckClasses(checked))}
+            className={cn(...treeCheckClasses(checked, checkOff))}
           >
             {mixed ? (
               <Minus aria-hidden="true" className={TREE_GLYPH_CLASS} />
