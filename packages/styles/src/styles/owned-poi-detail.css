@@ -418,6 +418,12 @@
   .kozmos-poi-body:empty {
     display: none;
   }
+  /* The 8 under the pictures are their scrollbar's: it stands in the room
+     that follows, so they are as far from the next section, or from the
+     card's end, as any section is. */
+  .kozmos-poi-body .kozmos-poi-gallery-list {
+    margin-block-end: -0.5rem;
+  }
   .kozmos-poi-sections {
     display: flex;
     flex-direction: column;
@@ -544,6 +550,16 @@
     @apply bg-muted rounded-control;
     margin: 0.5rem 1rem;
     padding: 0.75rem;
+  }
+  /* The last thing in a card, it leaves the 16 the others end with. */
+  .kozmos-poi-detail
+    > :has(> .kozmos-poi-action-message):not(
+      :has(
+        ~ :is(.kozmos-poi-summary, .kozmos-poi-body:not(:empty)),
+        ~ * > .kozmos-poi-action-message
+      )
+    ) {
+    padding-bottom: 0.5rem;
   }
   /* An error message, in the alert region it is put into (GAP-226). */
   [role="alert"] > .kozmos-poi-action-message {
