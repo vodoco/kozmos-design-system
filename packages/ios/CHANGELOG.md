@@ -6,6 +6,51 @@ Kozmos is consumed from this repository's `packages/ios` source as the `Kozmos` 
 
 Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is tagged yet.
 
+- **Fields take more of what React's do.** Every option is new and is off until you pass it: a call that compiled before
+  draws and says what it did.
+  - **`KozmosFieldWrapper` and `KozmosFormField`** (GAP-424): `.labelAction { }`, a link or a button at the end of the
+    label's line, in the optional text's place; `group`, for several controls under one label, which VoiceOver is given as
+    one named group; `count`, the words of a count ahead of the message, "28/512 · Too short."; and `mixed`, `mixedLabel`,
+    `onResetMixed` and `resetMixedLabel`, for a control of your own that stands for several values. A long label now
+    ends 12 from the words at its line's end, as on the web, where it kept 36.
+  - **`KozmosDatePicker` and `KozmosTimePicker`** (GAP-420, GAP-463): `description`, the words between the label and the
+    field, grey whatever the field's status.
+  - **`KozmosDateRangePicker`** (GAP-421): `description`; `hideFieldLabels`, for a filter bar one field tall whose one
+    label names the range, where VoiceOver still names each field and an empty one draws its label as its hint; and
+    `value`, a binding to a `KozmosDateRangeValue`, either end of which may be empty, in place of `startDate` and
+    `endDate`, which cannot be.
+  - **`KozmosColorPicker`** (GAP-416): `description`; `onFormatChange`, with which `format` is followed as you change it;
+    `open`, a binding, and `onOpenChange`; `placeholder`, for an empty `value`; and `showPickerPanel`, which false leaves
+    the swatch and a hex that is typed in the field.
+  - **`KozmosFileUpload`** (GAP-425): `value`, the files held by your app, or `defaultFiles` to start from, each a new
+    `KozmosFileUploadFile(url:name:size:)` whose name and size may be your own; `description`; `emptyDescription`, a
+    second line in the drop area, or `maxSizeLabel` to write `maxSize` there, for which
+    `KozmosFileUpload.defaultMaxSizeLabel` gives React's words; and `listLabel`, the list's name to VoiceOver.
+  - **`KozmosChipInput`** (GAP-414): `inputValue`, a binding, for an app that holds the text being typed.
+  - **`KozmosCombobox`** (GAP-417): `popupLayout`, `.overlay` for a list that opens over the page as the field takes the
+    focus, and moves nothing; the field keeps its keyboard, whose arrows, from iOS 17, open the list and go through its
+    rows and commands. `.inline` is the default and what it was.
+  - **`KozmosMultiSelect`** (GAP-439): `maxSelected`, at which every option not chosen is disabled, and
+    `maxSelectedLabel`, what VoiceOver hears then, "Limit of 3 reached"; and `filterOption`, your own rule for which
+    options are listed for what is typed.
+  - **`KozmosRadioGroup`** (GAP-446): `label`, drawn over the options and the group's name to VoiceOver, with the
+    required mark; and `error` or `errorMessage`, which draws the label in the danger text and its words under the group.
+  - **`KozmosSelectItem`** (GAP-451): `disabled`, true for an option that is listed and cannot be chosen.
+  - **A row the keyboard reaches keeps the list's room,** 12 from the panel's edge, over the first and under the last, in
+    `KozmosCombobox`'s overlaid list and `KozmosTimePicker`'s, where it stood on the edge. So does the chosen time as the
+    list opens.
+  - **A required field's mark stays by a long label.** On a label that broke over two lines the "\*" stood at the end of
+    the first; it follows the last word now, as on the web, on every field that draws a label.
+  - **"Reset to multiple values" takes a press 44 tall**, on every part that offers it, where it took one on its words
+    alone, 20 tall.
+  - **A press anywhere in `KozmosMultiSelect`'s field opens its list,** with the keyboard: on the line that is typed in,
+    on a chosen chip's words and on the room round them. The line gave the keyboard and no list, and the rest nothing. A
+    chip's remove still only removes.
+  - **What is typed stands at the right in an app that reads right to left,** whatever language it is in, as on the web and
+    as its hint does. An English name or a number in an Arabic app stood at the left. It is so in every field that is
+    typed in; `KozmosTextarea`'s from iOS 26. From iOS 26 too an Arabic value in an app that reads left to right stands at
+    the left, for the same reason.
+
 - **Changed look: every text is the size it is on the web (decision 300, GAP-567).** Kozmos drew Apple's text styles, 15
   and 17 where the web and Figma have 14 and 16. A control's label, a field's words and a description are now 14 on a
   line of 20, running text is 16 on 24, a caption 12 on 16 and a panel's title 20 on 28; the headings are 36, 30, 24, 20,
@@ -270,7 +315,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **`KozmosRoutingInputGroup`'s marks stand level with their fields** at every text size, with a line 8 clear of the two it joins
     (decision 320). They ran down from the card's top, so the pin was 14 under the middle of its field, and with a stop more. A
     card with stops is as tall as its fields: 10 shorter with one stop.
-  - **A press over or under the words of `KozmosCombobox`'s field opens it,** with the keyboard. Only the words took it.
+  - **A press anywhere in `KozmosCombobox`'s field opens it,** with the keyboard: on its words, over them and under them. One
+    on the words gave the keyboard and no list in the page, and the rest nothing.
   - **The commands in an open list are rows,** as its options are, 44 tall, the first under a line; they were ghost buttons with
     their words in the middle. It is so in `KozmosListbox`, `KozmosCombobox` and `KozmosRouteLocationField`.
     **New:** `KozmosPickerAction(id:label:disabled:iconName:action:)` takes the name of an icon to draw before the words.

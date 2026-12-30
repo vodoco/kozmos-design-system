@@ -43,6 +43,22 @@ public struct KozmosChip<Icon: View>: View {
         return chip
     }
 
+    /// A press on the words of a chip that does nothing itself.
+    private var fieldPress: (() -> Void)?
+
+    /// A chip in a field that is typed in: a press on its words is the
+    /// field's, as a click there is on the web.
+    func inField(onPress: @escaping () -> Void) -> Self {
+        var chip = self
+        chip.fieldPress = onPress
+        return chip
+    }
+
+    private func press() {
+        guard !drawsDisabled else { return }
+        (action ?? fieldPress)?()
+    }
+
     public init(
         text: String,
         variant: KozmosChipVariant = .neutral,
@@ -110,10 +126,7 @@ public struct KozmosChip<Icon: View>: View {
             Capsule().strokeBorder(borderColor, lineWidth: Self.edge)
         )
         .contentShape(Capsule())
-        .onTapGesture {
-            guard !drawsDisabled else { return }
-            action?()
-        }
+        .onTapGesture(perform: press)
         // After the chip's capsule: a content shape bounds every tap inside
         // what it shapes, and the remove's target reaches past the chip.
         .overlay(alignment: .trailing) { removeButton }
@@ -163,17 +176,15 @@ public struct KozmosChip<Icon: View>: View {
     /// the words stop, when it has a remove, which is laid over the chip and
     /// runs up to the words. In front of the remove, the words keep every tap
     /// on them, whatever room iOS gives a touch round the remove's target;
-    /// with no action, a tap on them does nothing. Hidden from VoiceOver,
+    /// with no action, a tap on them is the field's the chip is in, or does
+    /// nothing. Hidden from VoiceOver,
     /// which reads the chip and its remove as before.
     @ViewBuilder
     private var wordsTarget: some View {
         if onRemove != nil {
             Color.clear
                 .contentShape(Rectangle())
-                .onTapGesture {
-                    guard !drawsDisabled else { return }
-                    action?()
-                }
+                .onTapGesture(perform: press)
                 .padding(.trailing, trailingPadding + Self.removeMark + KozmosDimensions.primitivesLayoutSpacing50)
                 .accessibilityHidden(true)
         }

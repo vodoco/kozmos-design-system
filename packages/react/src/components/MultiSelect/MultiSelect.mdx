@@ -40,6 +40,10 @@ the field: the button pressed goes with what it removed. After a clear the
 field's list stays closed, since the visitor cleared the choice and did not ask
 for options; typing or an arrow key opens it.
 
+On iPhone and Android a press anywhere in the field but on its buttons, on a chosen chip's words too,
+gives it the keyboard and opens the list in the page. Focus alone does not open it. The open button opens
+the list alone. On Android, focus that leaves does not close it.
+
 The clear and open buttons are Combobox's: each as tall as the field, 44 at
 touch density and 40 at compact, at the field's end in either direction. On
 one line the field keeps its height. The buttons keep the field's end free, so
@@ -347,7 +351,8 @@ strength and selectable, never dimmed, as React's and Compose's; so are its date
   its words change (a new `maxSelected` or `maxSelectedLabel`, say for another
   language), nor for a field that mounts already there or is given a limit it
   already meets. Removing a choice clears it, and reaching the limit again
-  says it again.
+  says it again. SwiftUI's and Compose's `KozmosMultiSelect` take both props and
+  say it the same way, and take `filterOption`, given the option and the typed text.
 
 ## Stories
 

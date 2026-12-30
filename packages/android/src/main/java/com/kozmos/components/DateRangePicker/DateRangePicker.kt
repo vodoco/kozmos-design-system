@@ -32,6 +32,7 @@ import com.kozmos.components.calendar.KozmosPickerRangeCalendar
 import com.kozmos.components.fieldwrapper.KozmosMixedReset
 import com.kozmos.components.fieldwrapper.KozmosMixedValue
 import com.kozmos.components.fieldwrapper.KozmosFieldState
+import com.kozmos.components.fieldwrapper.KozmosFieldDescription
 import com.kozmos.components.fieldwrapper.KozmosFieldLabel
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.input.KozmosInputStatus
@@ -118,7 +119,14 @@ fun KozmosDateRangePicker(
      * (decision 265, GAP-469).
      */
     required: Boolean = false,
-    requiredLabel: String = KozmosFieldState.REQUIRED_LABEL
+    requiredLabel: String = KozmosFieldState.REQUIRED_LABEL,
+    /** Words between [label] and the fields, what to know before a range is chosen. */
+    description: String? = null,
+    /**
+     * [startLabel] and [endLabel] are not drawn, for a filter bar one field
+     * tall whose [label] names the range. TalkBack still names each field.
+     */
+    hideFieldLabels: Boolean = false
 ) {
     val statusColor = status.fieldWords
     var ownOpen by remember { mutableStateOf(false) }
@@ -172,6 +180,8 @@ fun KozmosDateRangePicker(
             )
         }
 
+        KozmosFieldDescription(description)
+
         // Medium, as React's, under the range's semibold label.
         val endLabelStyle = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium)
 
@@ -201,6 +211,7 @@ fun KozmosDateRangePicker(
                     requiredLabel = requiredLabel,
                     marked = false,
                     labelStyle = endLabelStyle,
+                    labelShown = !hideFieldLabels,
                     onOverflow = { tight = true }
                 )
                 KozmosPickerField(
@@ -221,6 +232,7 @@ fun KozmosDateRangePicker(
                     requiredLabel = requiredLabel,
                     marked = false,
                     labelStyle = endLabelStyle,
+                    labelShown = !hideFieldLabels,
                     onOverflow = { tight = true }
                 )
             }

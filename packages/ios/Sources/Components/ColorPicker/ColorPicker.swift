@@ -18,11 +18,27 @@ public enum KozmosColorPickerFormat {
     }
 }
 
+/// A colour, "#135BEC", in a field that opens a panel of ways to choose one.
+///
+/// `format` is what the panel's values are first written in, and the visitor
+/// switches it; `onFormatChange` hears that. With it, a `format` the app
+/// changes is followed too, so an app can hold it. `open` holds the panel open
+/// or closed, else it starts at `defaultOpen`; `onOpenChange` hears each change.
+///
+/// `showPickerPanel` false leaves the swatch and the hex alone, and the hex is
+/// typed in the field, as React's always is: `value` is written a whole
+/// colour, "#FFF" as "#FFFFFF", and half of one stays in the field.
+///
+/// `placeholder` is what the field shows while `value` is empty; without it an
+/// empty value is drawn as #135BEC.
 public struct KozmosColorPicker: View {
     @Binding public var value: String
     @Binding public var alpha: Double
 
     public let label: String?
+    /// Words between the label and the field (GAP-416): grey whatever the
+    /// field's status, and read by VoiceOver before it.
+    public let description: String?
     public let helperText: String?
     public let paletteLabel: String
     public let presets: [String]
@@ -36,8 +52,20 @@ public struct KozmosColorPicker: View {
     public let required: Bool
     public let requiredLabel: String
 
-    @State private var isOpen: Bool
+    public let placeholder: String?
+    public let showPickerPanel: Bool
+    private let format: KozmosColorPickerFormat
+    private let onFormatChange: ((KozmosColorPickerFormat) -> Void)?
+    private let open: Binding<Bool>?
+    private let onOpenChange: ((Bool) -> Void)?
+
+    @State private var ownOpen: Bool
     @State private var currentFormat: KozmosColorPickerFormat
+    /// What has been typed in the field without a panel, until it is a
+    /// colour the app holds.
+    @State private var draft: KozmosHexDraft?
+    @FocusState private var hexFocused: Bool
+    @Environment(\.locale) private var locale
     @Environment(\.kozmosAnalytics) private var trackEvent
     @Environment(\.isEnabled) private var isEnabled
 
@@ -55,8 +83,21 @@ public struct KozmosColorPicker: View {
         status: KozmosInputStatus = .default,
         readOnlyLabel: String = KozmosFieldState.readOnlyLabel,
         required: Bool = false,
-        requiredLabel: String = KozmosFieldState.requiredLabel
+        requiredLabel: String = KozmosFieldState.requiredLabel,
+        description: String? = nil,
+        onFormatChange: ((KozmosColorPickerFormat) -> Void)? = nil,
+        open: Binding<Bool>? = nil,
+        onOpenChange: ((Bool) -> Void)? = nil,
+        placeholder: String? = nil,
+        showPickerPanel: Bool = true
     ) {
+        self.description = description
+        self.format = format
+        self.onFormatChange = onFormatChange
+        self.open = open
+        self.onOpenChange = onOpenChange
+        self.placeholder = placeholder
+        self.showPickerPanel = showPickerPanel
         self.readOnlyLabel = readOnlyLabel
         self.required = required
         self.requiredLabel = requiredLabel
@@ -69,8 +110,23 @@ public struct KozmosColorPicker: View {
         self.disabled = disabled
         self.readOnly = readOnly
         self.status = status
-        self._isOpen = State(initialValue: defaultOpen)
+        self._ownOpen = State(initialValue: defaultOpen)
         self._currentFormat = State(initialValue: format)
+    }
+
+    private var isOpen: Bool { openState.wrappedValue }
+
+    private var openState: Binding<Bool> {
+        KozmosOpenState(open: open, own: $ownOpen, onOpenChange: onOpenChange).binding
+    }
+
+    /// The format the visitor chooses, heard where the app asks to.
+    var chosenFormat: Binding<KozmosColorPickerFormat> {
+        Binding(get: { currentFormat }, set: { next in
+            guard next != currentFormat else { return }
+            currentFormat = next
+            onFormatChange?(next)
+        })
     }
 
     public var body: some View {
@@ -79,6 +135,8 @@ public struct KozmosColorPicker: View {
                 KozmosFieldLabel(text: label, required: required, color: labelColor)
             }
 
+            KozmosFieldDescription(description)
+
             if readOnly && !drawsDisabled {
                 // Read only (decision 222): its swatch and value at full
                 // strength, the value selectable, said with "Read only", no
@@ -86,9 +144,11 @@ public struct KozmosColorPicker: View {
                 trigger(selectable: true)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(label ?? "Color")
-                    .accessibilityValue(normalizedValue)
+                    .accessibilityValue(hint ?? normalizedValue)
                     .accessibilityHint(KozmosFieldState.hint(readOnly: true, readOnlyLabel: readOnlyLabel, inError: false,
                                                              errorMessage: nil, required: required, requiredLabel: requiredLabel))
+            } else if !showPickerPanel {
+                hexField
             } else {
                 Button(action: toggleOpen) {
                     trigger(selectable: false)
@@ -98,14 +158,14 @@ public struct KozmosColorPicker: View {
                 .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)))
                 .disabled(disabled || readOnly)
                 .accessibilityLabel(label ?? "Color")
-                .accessibilityValue(normalizedValue)
+                .accessibilityValue(hint ?? normalizedValue)
                 // Required (GAP-469), then what a press does.
                 .accessibilityHint(KozmosFieldState.hint(readOnly: false, readOnlyLabel: "", inError: false, errorMessage: nil,
                                                          leading: [isOpen ? "Closes the color picker" : "Opens the color picker"],
                                                          required: required, requiredLabel: requiredLabel))
             }
 
-            if isOpen {
+            if isOpen && showPickerPanel {
                 pickerPanel
             }
 
@@ -116,6 +176,11 @@ public struct KozmosColorPicker: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        // Followed only where the app hears of the visitor's: else `format`
+        // is where it starts.
+        .onChange(of: format) { next in
+            if onFormatChange != nil { currentFormat = next }
+        }
     }
 
     private var pickerPanel: some View {
@@ -225,7 +290,7 @@ public struct KozmosColorPicker: View {
             // React's columns: minmax(3.5rem, 1fr), and 6rem for HEX.
             minimumColumn: currentFormat == .hex ? 96 : 56
         ) {
-            KozmosColorFormatMenu(format: $currentFormat)
+            KozmosColorFormatMenu(format: chosenFormat)
                 .foregroundColor(textColor)
             // Disabled with the picker, and named, as React's select is
             // (`aria-label="Color format"`): VoiceOver heard only the format.
@@ -419,13 +484,95 @@ public struct KozmosColorPicker: View {
         }
     }
 
+    /// The field without a panel: the hex typed beside its swatch, in
+    /// capitals however it is typed, as the web's.
+    private var hexField: some View {
+        let shown = shownHex
+        return HStack(spacing: 0) {
+            swatch
+            TextField("", text: Binding(get: { shown }, set: type))
+                .kozmosWordsAtStart()
+                .autocorrectionDisabled()
+                #if os(iOS)
+                .textInputAutocapitalization(.characters)
+                #endif
+                .focused($hexFocused)
+                .foregroundColor(textColor)
+                .disabled(disabled)
+                .accessibilityLabel(label ?? "Color")
+                // The hint is said as it was given, where it is drawn in
+                // capitals: capitals can be heard letter by letter.
+                .accessibilityValue(Text(verbatim: shown.isEmpty ? placeholder ?? "" : shown))
+                .accessibilityHint(KozmosFieldState.hint(readOnly: false, readOnlyLabel: "", inError: status == .error,
+                                                         errorMessage: helperText, required: required, requiredLabel: requiredLabel))
+                .background(alignment: .leading) {
+                    if shown.isEmpty, let placeholder { hintWords(placeholder) }
+                }
+                .kozmosFont(.small, lineBox: false)
+                .padding(.leading, valueInset)
+        }
+        .modifier(KozmosColorFieldFrame(fill: fieldBackgroundColor, edge: fieldBorderColor, inset: Self.swatchInset))
+        // The swatch is the field's too.
+        .contentShape(Rectangle())
+        .onTapGesture { if !drawsDisabled { hexFocused = true } }
+        // What was typed goes to capitals, and is dropped once the field no
+        // longer shows it.
+        .onChange(of: draft) { _ in settle() }
+        .onChange(of: value) { _ in settle() }
+        .onChange(of: hexFocused) { _ in settle() }
+    }
+
+    private var shownHex: String {
+        let text = KozmosHexDraft.shown(value: value, draft: draft)
+        return text == draft?.text ? text : text.uppercased()
+    }
+
+    /// Kept as it is typed, and written once it is a whole colour.
+    private func type(_ typed: String) {
+        guard typed != shownHex else { return }
+        draft = KozmosHexDraft(text: typed, over: value, within: !typed.hasPrefix(shownHex))
+        if KozmosHexDraft.isColour(typed) { commitValue(typed) }
+    }
+
+    private func settle() {
+        guard let draft else { return }
+        let capitals = draft.text.uppercased()
+        if draft.text != shownHex {
+            self.draft = nil
+        } else if draft.text != capitals, !(draft.within && hexFocused) {
+            // Shown as typed first, then in capitals: SwiftUI leaves a field
+            // as it was typed in where its text comes back changed at once.
+            // A letter typed within the text waits for the field to be left:
+            // a text that is changed takes the caret to its end.
+            self.draft = KozmosHexDraft(text: capitals, over: draft.over)
+        }
+    }
+
+    /// What an empty value says in its place.
+    private var hint: String? {
+        guard let placeholder, !placeholder.isEmpty, value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+        return placeholder
+    }
+
+    /// The hint in capitals, as the hex it stands for and as the web draws it.
+    private func hintWords(_ words: String) -> some View {
+        Text(verbatim: words.uppercased(with: locale))
+            .kozmosFont(.small)
+            .foregroundColor(KozmosFieldLook.muted(disabled: drawsDisabled))
+            .lineLimit(1)
+            .accessibilityHidden(true)
+    }
+
     /// The field: the swatch, the value and the chevron. Read only, the
     /// value can be selected and copied.
     @ViewBuilder private func trigger(selectable: Bool) -> some View {
         HStack(spacing: 0) {
             swatch
 
-            if selectable {
+            if let hint {
+                hintWords(hint)
+                    .padding(.leading, valueInset)
+            } else if selectable {
                 Text(normalizedValue)
                     .kozmosFont(.small)
                     .foregroundColor(textColor)
@@ -442,20 +589,13 @@ public struct KozmosColorPicker: View {
 
             Spacer(minLength: KozmosDimensions.primitivesLayoutSpacing300)
 
-            KozmosPartMark("chevron-down", size: 16, growsWith: .subheadline, upTo: KozmosPartMark.boxLimit)
-                .rotationEffect(.degrees(isOpen ? 180 : 0))
-                .foregroundColor(KozmosFieldLook.muted(disabled: drawsDisabled))
+            if showPickerPanel {
+                KozmosPartMark("chevron-down", size: 16, growsWith: .subheadline, upTo: KozmosPartMark.boxLimit)
+                    .rotationEffect(.degrees(isOpen ? 180 : 0))
+                    .foregroundColor(KozmosFieldLook.muted(disabled: drawsDisabled))
+            }
         }
-        .padding(.leading, Self.swatchInset)
-        .padding(.trailing, KozmosDimensions.primitivesLayoutSpacing150)
-        // 44 tall, and taller where the reader's text is.
-        .frame(maxWidth: .infinity, minHeight: 44)
-        .background(fieldBackgroundColor)
-        .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
-        .overlay(
-            RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                .strokeBorder(fieldBorderColor, lineWidth: 1)
-        )
+        .modifier(KozmosColorFieldFrame(fill: fieldBackgroundColor, edge: fieldBorderColor, inset: Self.swatchInset))
     }
 
     /// How far the swatch stands in from the field's start edge.
@@ -481,7 +621,7 @@ public struct KozmosColorPicker: View {
 
     private func toggleOpen() {
         guard !drawsDisabled, !readOnly else { return }
-        isOpen.toggle()
+        openState.wrappedValue.toggle()
     }
 
     private func commitValue(_ nextValue: String) {
@@ -491,6 +631,51 @@ public struct KozmosColorPicker: View {
 
     private func updateColor(h: Double, s: Double, l: Double) {
         commitValue(rgbToHex(hslToRgb(h: h, s: s, l: l)))
+    }
+}
+
+/// The picker's field round its swatch and its words: 44 tall, and taller
+/// where the reader's text is.
+private struct KozmosColorFieldFrame: ViewModifier {
+    let fill: Color
+    let edge: Color
+    let inset: CGFloat
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.leading, inset)
+            .padding(.trailing, KozmosDimensions.primitivesLayoutSpacing150)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .background(fill)
+            .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
+            .overlay(
+                RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
+                    .strokeBorder(edge, lineWidth: 1)
+            )
+    }
+}
+
+/// What has been typed in the field without a panel, and the app's colour it
+/// was typed over: React's `ColorPickerDraft` (GAP-318).
+struct KozmosHexDraft: Equatable {
+    let text: String
+    let over: String
+    /// Typed or deleted within the text, not after it.
+    var within = false
+
+    /// What the field shows, as React's `colorPickerFieldText`: a whole
+    /// colour while it is the app's, half of one until the app's changes.
+    static func shown(value: String, draft: KozmosHexDraft?) -> String {
+        guard let draft else { return value }
+        if isColour(draft.text) {
+            return isColour(value) && normalizedHexColor(draft.text) == normalizedHexColor(value) ? draft.text : value
+        }
+        return draft.over == value ? draft.text : value
+    }
+
+    static func isColour(_ text: String) -> Bool {
+        text.trimmingCharacters(in: .whitespacesAndNewlines)
+            .range(of: "^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$", options: .regularExpression) != nil
     }
 }
 

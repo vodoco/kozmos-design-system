@@ -14,14 +14,17 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.LiveSemantics
+import com.kozmos.components.StandInImages
 import com.kozmos.components.live
 import com.kozmos.components.semanticsPaparazzi
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
 import com.kozmos.contracts.KozmosPOIMediaPresentation
 import kotlin.math.abs
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
@@ -44,6 +47,11 @@ import org.junit.Test
 class KozmosPOIMediaGalleryIndexTest {
     @get:Rule
     val paparazzi = semanticsPaparazzi()
+
+    /** The photos load: one that does not says so in its name. */
+    @Before fun photosLoad() = StandInImages.answer(paparazzi) { StandInImages.loaded(it) }
+
+    @After fun restore() = StandInImages.stop()
 
     private val photos = (1..3).map { KozmosPOIMediaPresentation(id = "photo-$it", src = "file:///photo-$it.jpg", alt = "Photo $it") }
 

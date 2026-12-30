@@ -1,6 +1,11 @@
 package com.kozmos.components.stepper
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import com.kozmos.components.icon.KozmosPointrIcons
+import com.kozmos.components.motion.rememberKozmosAnimationsOn
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 
@@ -9,6 +14,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -18,6 +24,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -27,20 +34,47 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
+import com.kozmos.tokens.KozmosMotion
 import com.kozmos.tokens.KozmosThemeTokens
 
+/**
+ * How a [KozmosStepper] draws its steps, React's `variant`: [Numbered], a
+ * numbered circle over each step's name, or [Dots], one dot a step and no
+ * name drawn, as a tour's progress is.
+ */
+enum class KozmosStepperVariant { Numbered, Dots }
+
+/**
+ * Where someone is in a few steps. [currentStep] counts from 0; the steps
+ * before it are done, and at `steps.size` all of them are.
+ *
+ * In [KozmosStepperVariant.Dots] (GAP-457) the current dot is the long one,
+ * so its shape says it as well as its colour. TalkBack hears the group as
+ * [positionLabel], given the step from 1 and how many there are, "Step 2 of 5"
+ * by default, and each dot by its step's name. The numbered steps have no
+ * such name, as on the web.
+ */
 @Composable
 fun KozmosStepper(
     steps: List<String>,
     currentStep: Int,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    // Last, so a call by position still compiles.
+    variant: KozmosStepperVariant = KozmosStepperVariant.Numbered,
+    positionLabel: (Int, Int) -> String = { step, count -> "Step $step of $count" }
 ) {
+    if (variant == KozmosStepperVariant.Dots) {
+        StepperDots(steps, currentStep, modifier, positionLabel)
+        return
+    }
     StepperRow(modifier = modifier.fillMaxWidth()) {
         steps.forEachIndexed { index, step ->
             val isCompleted = index < currentStep
@@ -126,6 +160,46 @@ fun KozmosStepper(
                         .drawBehind { if (size.width > size.height) drawRoundRect(line, cornerRadius = CornerRadius(size.height / 2)) }
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun StepperDots(steps: List<String>, currentStep: Int, modifier: Modifier, positionLabel: (Int, Int) -> String) {
+    val animated = rememberKozmosAnimationsOn()
+    // With no steps there is no tour, and nothing to name.
+    val said = if (steps.isEmpty()) null else positionLabel(currentStep.coerceIn(steps.indices) + 1, steps.size)
+    Row(
+        modifier = modifier.semantics {
+            if (said != null) {
+                contentDescription = said
+                isTraversalGroup = true
+            }
+        },
+        horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing75),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        steps.forEachIndexed { index, step ->
+            val current = index == currentStep
+            val width by animateDpAsState(
+                if (current) 20.dp else 8.dp,
+                if (animated) tween(KozmosMotion.semanticsMotionDurationStandard, easing = KozmosMotion.semanticsMotionEasingStandard) else snap(),
+                label = "dot width"
+            )
+            val colour by animateColorAsState(
+                if (index <= currentStep) KozmosThemeTokens.primitivesColorsTheme500 else KozmosThemeTokens.primitivesColorsForeground500,
+                if (animated) tween(KozmosMotion.semanticsMotionDurationQuick, easing = KozmosMotion.semanticsMotionEasingStandard) else snap(),
+                label = "dot colour"
+            )
+            Box(
+                Modifier
+                    .size(width, 8.dp)
+                    .background(colour, CircleShape)
+                    .semantics {
+                        contentDescription = step
+                        if (current) selected = true
+                    }
+            )
         }
     }
 }

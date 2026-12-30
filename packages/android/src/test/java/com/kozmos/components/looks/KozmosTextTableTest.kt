@@ -78,7 +78,6 @@ class KozmosTextTableTest {
         "BottomSheet: title" to "the sheet's words are the app's: Compose's has no title of its own",
         "BottomSheet: description" to "the sheet's words are the app's: Compose's has no description of its own",
         "FileUpload: instruction" to "Compose's field says its action alone: a phone has no file to drag",
-        "FileUpload: limits" to "Compose's field does not say its largest file: an app does, in `helperText`",
         "POIDetailPanel: fact label" to "Compose draws a fact's icon for its label, which TalkBack says",
         "POIMediaGallery: unavailable" to "Compose leaves a photo that did not load out, and draws no words for it",
         "MapControlButton: label" to "its line is a box: aMapControlsLinesAreSixteenApart",

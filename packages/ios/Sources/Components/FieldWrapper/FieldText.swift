@@ -124,6 +124,69 @@ enum KozmosTextLimit {
     }
 }
 
+extension View {
+    /// All of a typed field's box takes a press, over its words and under them
+    /// too, as the web's: iOS gave one there to the nearest button. Beside the
+    /// text field's own: that takes a press on its line for itself, to set the
+    /// caret, and a tap gesture alone never heard of one.
+    func kozmosFieldPress(_ press: @escaping () -> Void) -> some View {
+        contentShape(Rectangle())
+            .simultaneousGesture(TapGesture().onEnded(press))
+    }
+}
+
+extension View {
+    /// A text field's words at its start edge, the right in an app that reads
+    /// right to left, whatever language they are in, as on the web. Left to
+    /// itself a field goes by the words: an English name in an Arabic app
+    /// stood at the left, across the field from its own hint. How the words
+    /// themselves run is still theirs. Given to the text field alone, inside
+    /// its padding. `centred`, they stay in the middle. A `TextEditor` is an
+    /// `area`: before iOS 26 it is left to itself.
+    func kozmosWordsAtStart(centred: Bool = false, area: Bool = false) -> some View {
+        modifier(KozmosWordsAtStart(centred: centred, area: area))
+    }
+}
+
+private struct KozmosWordsAtStart: ViewModifier {
+    let centred: Bool
+    let area: Bool
+    @Environment(\.layoutDirection) private var layoutDirection
+
+    @ViewBuilder func body(content: Content) -> some View {
+        #if os(iOS)
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            content
+                .multilineTextAlignment(centred ? .center : .leading)
+                .multilineTextAlignment(strategy: .layoutBased)
+        } else {
+            rightInRightToLeft(content)
+        }
+        #else
+        rightInRightToLeft(content)
+        #endif
+        #else
+        content.multilineTextAlignment(centred ? .center : .leading)
+        #endif
+    }
+
+    /// Before iOS 26: the leading edge is the words' own, and only the
+    /// trailing one of a field that reads left to right is always the right.
+    /// Left to right, nothing changes: an Arabic value there still goes right.
+    /// A text area's trailing edge is its words' own on iOS 26, where Arabic
+    /// would go left by it, and may be before: it is not given it.
+    @ViewBuilder private func rightInRightToLeft(_ content: Content) -> some View {
+        if area {
+            content
+        } else {
+            content
+                .multilineTextAlignment(centred ? .center : layoutDirection == .rightToLeft ? .trailing : .leading)
+                .environment(\.layoutDirection, .leftToRight)
+        }
+    }
+}
+
 /// A text field that takes at most `limit` characters (GAP-471), shown as
 /// it holds them. A binding that refuses a keystroke is not enough: SwiftUI
 /// sees no change and the field keeps showing what was typed. So a refused

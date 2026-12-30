@@ -14,15 +14,23 @@ import SwiftUI
 /// day, as React's. Disabled or read only, it opens nothing, even held open,
 /// and an open panel closes, as `KozmosDatePicker`'s.
 ///
-/// The ends are `Binding<Date>`s, which cannot be empty, so the first day
-/// chosen is written to both (a one-day range) until the second is, where
-/// React's empties the end field (a platform difference); `onValueChange`
-/// hears React's values, `{ start }` and then `{ start, end }`.
+/// `value` holds the range as React's does, either end of which may be empty.
+/// `startDate` and `endDate` are `Binding<Date>`s, which cannot be, so the
+/// first day chosen is written to both (a one-day range) until the second is,
+/// where React's empties the end field (a platform difference). With either,
+/// `onValueChange` hears React's values, `{ start }` and then `{ start, end }`.
 public struct KozmosDateRangePicker: View {
     @Binding public var startDate: Date
     @Binding public var endDate: Date
 
+    /// The range held as one value (GAP-421), where the caller holds it so:
+    /// either end may be empty.
+    private let value: Binding<KozmosDateRangeValue>?
+
     public let label: String?
+    /// Words between the label and the fields (GAP-421).
+    public let description: String?
+    public let hideFieldLabels: Bool
     public let startLabel: String
     public let endLabel: String
     public let helperText: String?
@@ -100,14 +108,130 @@ public struct KozmosDateRangePicker: View {
         nextMonthLabel: String = "Next month",
         required: Bool = false,
         requiredLabel: String = KozmosFieldState.requiredLabel,
+        /// Words between the label and the fields (GAP-421).
+        description: String? = nil,
+        /// `startLabel` and `endLabel` are not drawn, for a filter bar one
+        /// field tall whose `label` names the range. VoiceOver still names
+        /// each field, and an empty one shows its name as its hint.
+        hideFieldLabels: Bool = false,
         onValueChange: ((KozmosDateRangeValue) -> Void)? = nil
+    ) {
+        self.init(
+            startDate: startDate, endDate: endDate, value: nil, label: label, startLabel: startLabel,
+            endLabel: endLabel, helperText: helperText, disabled: disabled, readOnly: readOnly, status: status,
+            showsCalendarPreview: showsCalendarPreview, minimumDate: minimumDate, maximumDate: maximumDate,
+            mixed: mixed, mixedLabel: mixedLabel, onResetMixed: onResetMixed, resetMixedLabel: resetMixedLabel,
+            readOnlyLabel: readOnlyLabel, months: months, locale: locale, isDateUnavailable: isDateUnavailable,
+            today: today, open: open, defaultOpen: defaultOpen, onOpenChange: onOpenChange,
+            chooseDatesLabel: chooseDatesLabel, previousMonthLabel: previousMonthLabel,
+            nextMonthLabel: nextMonthLabel, required: required, requiredLabel: requiredLabel,
+            description: description, hideFieldLabels: hideFieldLabels, onValueChange: onValueChange
+        )
+    }
+
+    /// The range as one value (GAP-421), as React's `value`, either end of
+    /// which may be empty: an empty end's field is empty, and the first day
+    /// chosen is the start alone until the second is. A day chosen in an end
+    /// that had none keeps the other end's time of day, else the day's start.
+    /// `startDate` and `endDate`, read from outside, are then the ends, or
+    /// now for an empty one.
+    public init(
+        value: Binding<KozmosDateRangeValue>,
+        label: String? = nil,
+        startLabel: String = "Start date",
+        endLabel: String = "End date",
+        helperText: String? = nil,
+        disabled: Bool = false,
+        readOnly: Bool = false,
+        status: KozmosInputStatus = .default,
+        showsCalendarPreview: Bool = false,
+        minimumDate: Date? = nil,
+        maximumDate: Date? = nil,
+        mixed: Bool = false,
+        mixedLabel: String = KozmosMixedValue.label,
+        onResetMixed: (() -> Void)? = nil,
+        resetMixedLabel: String = KozmosMixedValue.resetLabel,
+        /// Said on a read-only field (decision 222, GAP-235).
+        readOnlyLabel: String = KozmosFieldState.readOnlyLabel,
+        months: Int? = nil,
+        locale: Locale? = nil,
+        isDateUnavailable: ((Date) -> Bool)? = nil,
+        today: Date? = nil,
+        open: Binding<Bool>? = nil,
+        defaultOpen: Bool = false,
+        onOpenChange: ((Bool) -> Void)? = nil,
+        chooseDatesLabel: String = "Choose dates",
+        previousMonthLabel: String = "Previous month",
+        nextMonthLabel: String = "Next month",
+        required: Bool = false,
+        requiredLabel: String = KozmosFieldState.requiredLabel,
+        /// Words between the label and the fields (GAP-421).
+        description: String? = nil,
+        /// `startLabel` and `endLabel` are not drawn, for a filter bar one
+        /// field tall whose `label` names the range. VoiceOver still names
+        /// each field, and an empty one shows its name as its hint.
+        hideFieldLabels: Bool = false,
+        onValueChange: ((KozmosDateRangeValue) -> Void)? = nil
+    ) {
+        self.init(
+            startDate: Binding(get: { value.wrappedValue.start ?? Date() }, set: { value.wrappedValue.start = $0 }),
+            endDate: Binding(get: { value.wrappedValue.end ?? Date() }, set: { value.wrappedValue.end = $0 }),
+            value: value, label: label, startLabel: startLabel, endLabel: endLabel, helperText: helperText,
+            disabled: disabled, readOnly: readOnly, status: status, showsCalendarPreview: showsCalendarPreview,
+            minimumDate: minimumDate, maximumDate: maximumDate, mixed: mixed, mixedLabel: mixedLabel,
+            onResetMixed: onResetMixed, resetMixedLabel: resetMixedLabel, readOnlyLabel: readOnlyLabel,
+            months: months, locale: locale, isDateUnavailable: isDateUnavailable, today: today, open: open,
+            defaultOpen: defaultOpen, onOpenChange: onOpenChange, chooseDatesLabel: chooseDatesLabel,
+            previousMonthLabel: previousMonthLabel, nextMonthLabel: nextMonthLabel, required: required,
+            requiredLabel: requiredLabel, description: description, hideFieldLabels: hideFieldLabels,
+            onValueChange: onValueChange
+        )
+    }
+
+    private init(
+        startDate: Binding<Date>,
+        endDate: Binding<Date>,
+        value: Binding<KozmosDateRangeValue>?,
+        label: String?,
+        startLabel: String,
+        endLabel: String,
+        helperText: String?,
+        disabled: Bool,
+        readOnly: Bool,
+        status: KozmosInputStatus,
+        showsCalendarPreview: Bool,
+        minimumDate: Date?,
+        maximumDate: Date?,
+        mixed: Bool,
+        mixedLabel: String,
+        onResetMixed: (() -> Void)?,
+        resetMixedLabel: String,
+        readOnlyLabel: String,
+        months: Int?,
+        locale: Locale?,
+        isDateUnavailable: ((Date) -> Bool)?,
+        today: Date?,
+        open: Binding<Bool>?,
+        defaultOpen: Bool,
+        onOpenChange: ((Bool) -> Void)?,
+        chooseDatesLabel: String,
+        previousMonthLabel: String,
+        nextMonthLabel: String,
+        required: Bool,
+        requiredLabel: String,
+        description: String?,
+        hideFieldLabels: Bool,
+        onValueChange: ((KozmosDateRangeValue) -> Void)?
     ) {
         self.readOnlyLabel = readOnlyLabel
         self.required = required
         self.requiredLabel = requiredLabel
         self._startDate = startDate
         self._endDate = endDate
+        self.value = value
         self.label = label
+        self.description = description
+        self.hideFieldLabels = hideFieldLabels
         self.startLabel = startLabel
         self.endLabel = endLabel
         self.helperText = helperText
@@ -152,7 +276,7 @@ public struct KozmosDateRangePicker: View {
     /// fields', else (mixed) none.
     private var range: Binding<KozmosDateRangeValue> {
         Binding(
-            get: { pending ?? (mixed ? KozmosDateRangeValue() : KozmosDateRangeValue(start: startDate, end: endDate)) },
+            get: { pending ?? (mixed ? KozmosDateRangeValue() : held) },
             set: { _ in }
         )
     }
@@ -160,8 +284,24 @@ public struct KozmosDateRangePicker: View {
     /// Drawn disabled: by its own argument, or from outside it.
     private var drawsDisabled: Bool { disabled || !isEnabled }
 
-    private func written(_ date: Date) -> String {
-        KozmosTemporalFormat.date(date, locale: calendarLocale ?? locale, timeZone: timeZone)
+    /// The fields' range: either end may be empty where the caller holds it
+    /// as one value.
+    var held: KozmosDateRangeValue {
+        value?.wrappedValue ?? KozmosDateRangeValue(start: startDate, end: endDate)
+    }
+
+    /// Holds what was chosen: the start alone, or both ends.
+    func write(_ next: KozmosDateRangeValue) {
+        if let value {
+            value.wrappedValue = next
+        } else if let start = next.start {
+            startDate = start
+            endDate = next.end ?? start
+        }
+    }
+
+    private func written(_ date: Date?) -> String {
+        date.map { KozmosTemporalFormat.date($0, locale: calendarLocale ?? locale, timeZone: timeZone) } ?? ""
     }
 
     public var body: some View {
@@ -175,10 +315,12 @@ public struct KozmosDateRangePicker: View {
                 KozmosFieldLabel(text: label, required: required, color: labelColor)
             }
 
+            KozmosFieldDescription(description)
+
             ends {
-                end(startLabel, written(startDate), fromEnd: false, shown: shown)
+                end(startLabel, written(held.start), fromEnd: false, shown: shown)
                     .kozmosResetFocus($startAccessibilityFocused, offered: resets)
-                end(endLabel, written(endDate), fromEnd: true, shown: shown)
+                end(endLabel, written(held.end), fromEnd: true, shown: shown)
             }
             // One panel for both, anchored to the two, as React's.
             .kozmosPanelPopover(isPresented: shown) {
@@ -225,15 +367,17 @@ public struct KozmosDateRangePicker: View {
     /// One end: its label above its field.
     private func end(_ name: String, _ value: String, fromEnd: Bool, shown: Binding<Bool>) -> some View {
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing75) {
-            Text(name)
-                .kozmosFont(.small, weight: .medium)
-                .foregroundColor(KozmosTemporalFieldColors.label(status: status, disabled: drawsDisabled))
-                .accessibilityHidden(true)
+            if !hideFieldLabels {
+                Text(name)
+                    .kozmosFont(.small, weight: .medium)
+                    .foregroundColor(KozmosTemporalFieldColors.label(status: status, disabled: drawsDisabled))
+                    .accessibilityHidden(true)
+            }
             KozmosTemporalFieldBox(
                 name: name, value: value, hint: nil, status: status, disabled: drawsDisabled, readOnly: readOnly,
                 iconName: "calendar", open: shown.wrappedValue && fromEnd == openedFromEnd, mixed: mixed, mixedLabel: mixedLabel,
                 readOnlyLabel: readOnlyLabel, required: required, requiredLabel: requiredLabel,
-                showsChevron: false,
+                placeholder: hideFieldLabels ? name : "", showsChevron: false,
                 onOpen: {
                     openedFromEnd = fromEnd
                     shown.wrappedValue = true
@@ -253,16 +397,15 @@ public struct KozmosDateRangePicker: View {
                 locale: calendarLocale ?? locale,
                 months: months,
                 // One month opens on the month of the field pressed.
-                defaultMonth: months == 1 && !mixed ? (openedFromEnd ? endDate : startDate) : nil,
+                defaultMonth: months == 1 && !mixed ? (openedFromEnd ? held.end : held.start) : nil,
                 isDateUnavailable: isDateUnavailable,
                 today: today,
                 autoFocus: true,
                 previousMonthLabel: previousMonthLabel,
                 nextMonthLabel: nextMonthLabel,
                 onValueChange: { next in
-                    guard let start = next.start else { return }
-                    startDate = start
-                    endDate = next.end ?? start
+                    guard next.start != nil else { return }
+                    write(next)
                     onValueChange?(next)
                     if next.end == nil {
                         pending = next
@@ -273,10 +416,10 @@ public struct KozmosDateRangePicker: View {
             )
             // Opened from the end's field, the keyboard starts on the end's
             // day, as React's focuses `[data-day=end]`.
-            .startingOn(openedFromEnd && !mixed ? endDate : nil)
+            .startingOn(openedFromEnd && !mixed ? held.end : nil)
             // Mixed, it shows no range, and the start chosen still keeps
             // the start's time of day.
-            .keepingTimeOf(startDate)
+            .keepingTimeOf(held.start ?? held.end)
             .environment(\.timeZone, timeZone)
         }
     }
@@ -330,11 +473,15 @@ public struct KozmosDateRangePicker: View {
     }
 
     var summary: String {
+        // An empty end by its field's label, as Compose's.
+        guard let start = held.start, let end = held.end else {
+            return "\(held.start == nil ? startLabel : written(held.start)) \u{2013} \(held.end == nil ? endLabel : written(held.end))"
+        }
         var style = Date.IntervalFormatStyle(date: .abbreviated, time: .omitted)
         style.locale = locale
         style.calendar = calendar
         style.timeZone = timeZone
-        return (min(startDate, endDate)..<max(startDate, endDate)).formatted(style)
+        return (min(start, end)..<max(start, end)).formatted(style)
     }
 
     static func earlier(_ a: Date, _ b: Date?) -> Date { b.map { min(a, $0) } ?? a }

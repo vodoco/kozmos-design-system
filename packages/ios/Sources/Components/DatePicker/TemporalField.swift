@@ -54,6 +54,8 @@ struct KozmosTemporalField<Panel: View>: View {
     var requiredLabel: String = KozmosFieldState.requiredLabel
     /// The field's name when it has no label: React's `chooseDateLabel`.
     var unlabelledName: String = ""
+    /// Words between the label and the field, read by VoiceOver before it.
+    var description: String? = nil
     /// The field's width, for a panel as wide as it (TimePicker's list).
     var onWidth: ((CGFloat) -> Void)? = nil
     @ViewBuilder let panel: () -> Panel
@@ -73,6 +75,7 @@ struct KozmosTemporalField<Panel: View>: View {
                                  color: KozmosTemporalFieldColors.label(status: status, disabled: drawsDisabled))
                     .accessibilityHidden(true)
             }
+            KozmosFieldDescription(description)
             KozmosTemporalFieldBox(
                 name: label.isEmpty ? unlabelledName : label, value: value, hint: helperText, status: status,
                 disabled: drawsDisabled, readOnly: readOnly, iconName: iconName, open: shown.wrappedValue,
@@ -136,6 +139,9 @@ struct KozmosTemporalFieldBox: View {
     var readOnlyLabel: String = KozmosFieldState.readOnlyLabel
     var required: Bool = false
     var requiredLabel: String = KozmosFieldState.requiredLabel
+    /// Drawn in an empty field in the hint's colour, and never said: a range
+    /// field whose label is not drawn shows its name.
+    var placeholder: String = ""
     /// Off in a range, whose two fields have no room for one each.
     var showsChevron = true
     let onOpen: () -> Void
@@ -158,7 +164,7 @@ struct KozmosTemporalFieldBox: View {
                 // selectable, said with its name and "Read only".
                 KozmosReadOnlyValue(
                     text: value,
-                    placeholder: "",
+                    placeholder: placeholder,
                     textColor: KozmosInk.default,
                     placeholderColor: KozmosColors.primitivesColorsForeground400,
                     alignment: .leading,
@@ -173,9 +179,9 @@ struct KozmosTemporalFieldBox: View {
                     iconName: iconName, status: status, disabled: drawsDisabled, readOnly: readOnly, open: open,
                     showsChevron: showsChevron
                 ) {
-                    Text(mixed ? mixedLabel : value)
+                    Text(mixed ? mixedLabel : value.isEmpty ? placeholder : value)
                         .kozmosFont(.small)
-                        .foregroundColor(KozmosTemporalFieldColors.words(mixed: mixed, disabled: drawsDisabled))
+                        .foregroundColor(KozmosTemporalFieldColors.words(mixed: mixed || value.isEmpty, disabled: drawsDisabled))
                         .kozmosLines()
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }

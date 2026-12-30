@@ -37,6 +37,11 @@ keeps working when it is used without one. Give `defaultValue` for the
 control's first choice. A product that wants exactly one choice at all times
 ignores the `undefined` and keeps its `value`.
 
+Compose's `KozmosSegmentedControl` takes `items` too, each a
+`KozmosSegmentedControlItem(value, label, disabled)`, with `value`, null for
+nothing chosen, and `onValueChange`. A chosen segment stays chosen there when it
+is pressed again, as a radio does on a phone (decision 263).
+
 ## In a narrow space
 
 An option keeps its width, 97, 117 or 137 by `size`, when there is room, or its words' if they are

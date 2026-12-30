@@ -69,6 +69,10 @@ final class KozmosFieldHintColourTests: XCTestCase {
         Field(file: "Textarea/Textarea.swift") {
             AnyView(KozmosTextarea(text: .constant(""), placeholder: hint, readOnly: $0 == .readOnly).disabled($0 == .disabled))
         },
+        Field(file: "ColorPicker/ColorPicker.swift") {
+            AnyView(KozmosColorPicker(value: .constant(""), disabled: $0 == .disabled, readOnly: $0 == .readOnly, placeholder: hint,
+                                      showPickerPanel: false))
+        },
         Field(file: "AIInputBar/AIInputBar.swift", only: [.enabled, .disabled]) {
             AnyView(KozmosAIInputBar(text: .constant(""), onSubmit: { _ in }, placeholder: hint, disabled: $0 == .disabled))
         },

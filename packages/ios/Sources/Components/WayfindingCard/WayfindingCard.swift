@@ -152,6 +152,7 @@ private struct KozmosWayfindingField: View {
             text: $text,
             prompt: .kozmosHint(placeholder)
         )
+        .kozmosWordsAtStart()
         .kozmosFont(.small, lineBox: false)
         .foregroundColor(KozmosInk.default)
         .tint(KozmosColors.primitivesColorsTheme600)

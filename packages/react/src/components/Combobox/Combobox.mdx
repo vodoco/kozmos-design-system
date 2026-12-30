@@ -158,13 +158,28 @@ instead of repeating the same loading/error message. Native lists fit short cont
 and retain a height-capped scrolling viewport for longer results.
 
 SwiftUI optionally accepts `expanded: Binding<Bool>`; Compose retains `expanded` and
-`onExpandedChange`. User edits can open the picker; host query updates alone do not
-reopen it after a selection or command. Commands request input focus and request closure **before** invoking
+`onExpandedChange`. A press on the field and what is typed open the picker; host query updates alone do
+not reopen it after a selection or command. Commands request input focus and request closure **before** invoking
 the callback. A controlling host must honour that closure request and owns focus in any
 new map/dialog it opens. Disabled/read-only fields hide the popup even if forced open.
 Native keyboard/assistive-technology behavior uses native controls; the React arrow-key
 and overlay-layer implementation is not a claim of identical native behavior. Verify
 VoiceOver/TalkBack, keyboard insets and focus transfer in the integrating application.
+
+SwiftUI's and Compose's `popupLayout` says where the open list goes. `inline` (`KozmosComboboxPopupLayout.Inline`),
+their default, is in the layout under the field; `overlay` (`Overlay`) is React's default: under the field, as
+wide, over the page, and over the field where there is more room. It opens as the field takes the focus,
+as on the web, and the field keeps the focus and its keyboard. A choice, a press outside, Escape and focus
+that leaves the field close it, as Back does on Android. A press outside leaves the focus in the field on
+Android: the list stays closed until the field is pressed or typed in, or its button or an arrow, down or up,
+is pressed. The arrows go through the rows and the commands under them, open or not: one press opens the list
+and goes to the row after or before the one they were last on, or to the first or the last, as it does once
+something is typed. On Android, with Alt or without, the focus goes into the rows; on iPhone, from iOS 17, it
+stays in the field, as on the web, and Return chooses. Opened by the field's button, VoiceOver and TalkBack go into its rows. The natives' Combobox sends no
+analytics, so it takes no `includeValueInAnalytics`.
+
+`Inline` opens by a press on the field too, but not by focus alone, which would move the page as a
+keyboard passes, and focus that leaves does not close it.
 
 Compose's new action overload requires `controlLabels`, `filterLocally` and `popupActions`;
 all three older overloads retain positional and trailing-lambda compatibility. Swift's

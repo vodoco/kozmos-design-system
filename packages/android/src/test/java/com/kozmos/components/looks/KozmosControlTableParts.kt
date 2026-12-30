@@ -68,6 +68,7 @@ import com.kozmos.components.routeoptioncard.KozmosRouteOptionCard
 import com.kozmos.components.search.KozmosSearch
 import com.kozmos.components.searchbar.KozmosSearchBar
 import com.kozmos.components.segmentedcontrol.KozmosSegmentedControl
+import com.kozmos.components.segmentedcontrol.KozmosSegmentedControlItem
 import com.kozmos.components.select.KozmosSelect
 import com.kozmos.components.select.KozmosSelectTrigger
 import com.kozmos.components.slider.KozmosSlider
@@ -285,6 +286,9 @@ internal val controlTableParts: List<ControlPart> = listOf(
     },
     ControlPart("SegmentedControl", words = { text("Map") }, ringed = true) { Segments(it) },
     ControlPart("SegmentedControl chosen", box = choice(true), words = { text("List") }, cornerAtTheRight = true) { Segments(it) },
+    ControlPart("SegmentedControl one segment", box = choice(false), words = { text("Map") }) {
+        KozmosSegmentedControl(listOf(KozmosSegmentedControlItem("list", "List"), KozmosSegmentedControlItem("map", "Map", disabled = !it.enabled)), "list", {})
+    },
     ControlPart("ToggleButton", words = { text("Labels") }, mark = { box -> text("Labels")?.let { Rect(box.left + 6, it.top, it.left - 2, it.bottom) } }) {
         KozmosToggleButton(it.on, {}, label = "Labels", icon = WholeIcon, enabled = it.enabled)
     },

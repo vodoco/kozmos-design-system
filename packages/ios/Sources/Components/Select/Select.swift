@@ -315,14 +315,19 @@ public struct KozmosSelectField: View {
 /// subtitle; only the checkmark, the item's image, comes and goes. The menu
 /// starts the subtitle where it starts the title, so a count never moves
 /// when the choice does.
+///
+/// `disabled` (GAP-451): the option is listed and cannot be chosen. The menu
+/// draws it in the system's own grey, and VoiceOver says it is dimmed.
 public struct KozmosSelectItem: View {
     let value: String
     let label: String
     let count: Int?
+    let disabled: Bool
     @Binding var selection: String
     @Environment(\.kozmosAnalytics) var trackEvent
     
-    public init(value: String, label: String, count: Int? = nil, selection: Binding<String>) {
+    public init(value: String, label: String, count: Int? = nil, selection: Binding<String>, disabled: Bool = false) {
+        self.disabled = disabled
         self.value = value
         self.label = label
         self.count = count
@@ -355,6 +360,7 @@ public struct KozmosSelectItem: View {
                 }
             }
         }
+        .disabled(disabled)
         .modifier(KozmosSelectItemCountLabel(label: label, countText: countText))
     }
 }
