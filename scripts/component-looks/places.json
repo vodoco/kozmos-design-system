@@ -513,6 +513,11 @@
         "words": "primitives-colors-foreground-400"
       }
     },
+    "POICard description": {
+      "rest": {
+        "words": "primitives-colors-foreground-400"
+      }
+    },
     "POICard action": {
       "rest": {
         "height": 44,

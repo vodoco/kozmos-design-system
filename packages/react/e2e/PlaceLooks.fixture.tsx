@@ -463,6 +463,13 @@ const DRAW: Record<string, (state: string) => React.ReactNode> = {
   MetaStrip: (state) => strip(state === "with labels"),
   POICard: card,
   "POICard subtitle": card,
+  "POICard description": () => (
+    <POICard
+      description="Bread and pastries, baked on the quay."
+      subtitle="Level 1, Main Mall"
+      title="Quay Bakery"
+    />
+  ),
   "POICard action": card,
   POIDetailPanel: () => place(),
   "POIDetailPanel quick action": quickAction,
