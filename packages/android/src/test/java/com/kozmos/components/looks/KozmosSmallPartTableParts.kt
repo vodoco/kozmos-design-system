@@ -180,9 +180,9 @@ internal val smallPartTableParts: List<SmallPart> = listOf(
     },
     SmallPart("ToggleButton", words = "Labels", mark = { box, fill -> (if (state.mixed) dashBefore("Labels") else beforeTheWords("Labels"))(box, fill) }) {
         KozmosToggleButton(
-            checked = it == "on", onCheckedChange = {}, label = "Labels", mixed = it == "mixed",
+            checked = it == "on" || it == "outline-on", onCheckedChange = {}, label = "Labels", mixed = it == "mixed",
             icon = if (it == "rest" || it == "on") WholeIcon else null,
-            variant = if (it == "outline") KozmosToggleButtonVariant.Outline else KozmosToggleButtonVariant.Default,
+            variant = if (it.startsWith("outline")) KozmosToggleButtonVariant.Outline else KozmosToggleButtonVariant.Default,
             size = sizeOf(it, KozmosToggleButtonSize.Small, KozmosToggleButtonSize.Default, KozmosToggleButtonSize.Large)
         )
     },

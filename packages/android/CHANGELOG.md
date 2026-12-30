@@ -8,7 +8,7 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 
 - **The small parts look as React's do.** Sizes are at the default font size; what was is in brackets.
   - **`KozmosToggleButton`** is 44 tall at every `size` (32, 36 and 40), as a button is; `size` is the room beside its words,
-    12, 16 or 24. `Outline` has the subtle border on the page's own fill, and is 2 wider. It is still pressed in 48.
+    12, 16 or 24. `Outline` has the subtle border on the page's own fill, is 2 wider, and on it is the theme fill, as the other, where it was grey. It is still pressed in 48.
   - **`KozmosSplitButton`** is 44 tall (40), its words 16 from its sides (24) and the menu's half 44 wide (72). A line of 1
     parts the halves on their fill, in the words' colour at 32 %, where the page showed between them. The caret and its
     half grow with the font size, both halves stay one height, and words too long for the room wrap beside the menu's
