@@ -25,7 +25,7 @@ public struct KozmosWayfindingCard<Content: View>: View {
                     Button(action: onClose) {
                         // Pointr's x-close at 16, as the web's (decision 253).
                         KozmosCloseMark(size: 16)
-                            .kozmosInk(KozmosColors.primitivesColorsForeground500)
+                            .kozmosInk(KozmosColors.componentsSecondaryButtonsThemedButtonForegroundContentIdle)
                             .frame(width: 44, height: 44)
                             .contentShape(Rectangle())
                     }
@@ -34,8 +34,9 @@ public struct KozmosWayfindingCard<Content: View>: View {
                     .kozmosCornerButton(beside: .small)
                 }
             }
-            .padding(KozmosCorner.inset)
-            
+            .padding([.horizontal, .top], KozmosCorner.inset)
+            .padding(.bottom, KozmosDimensions.primitivesLayoutSpacing100)
+
             content
                 .padding([.horizontal, .bottom], KozmosCorner.inset)
         }
@@ -119,12 +120,12 @@ public struct KozmosWayfindingInputRow: View {
                         .kozmosInk(KozmosInk.default)
                         .frame(width: 44, height: 44)
                         .background(
-                            Circle()
+                            RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl, style: .continuous)
                                 .fill(KozmosColors.primitivesColorsBackground200)
                                 .kozmosElevation(KozmosShadows.semanticsElevationRaised)
                         )
                 }
-                .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: Circle()))
+                .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl, style: .continuous)))
                 .accessibilityLabel(swapLabel)
                 .padding(.trailing, 12)
             }
@@ -165,12 +166,12 @@ private struct KozmosWayfindingField: View {
         .padding(.trailing, 64)
         .frame(minHeight: 40)
         .background(
-            RoundedRectangle(cornerRadius: radius)
+            RoundedRectangle(cornerRadius: radius, style: .continuous)
                 .fill(KozmosColors.primitivesColorsBackground50)
                 .kozmosElevation(KozmosShadows.semanticsElevationRaised)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: radius + 2.5)
+            RoundedRectangle(cornerRadius: radius + 2.5, style: .continuous)
                 .stroke(KozmosColors.primitivesColorsTheme600, lineWidth: 1)
                 .padding(-2.5)
                 .opacity(focused ? 1 : 0)

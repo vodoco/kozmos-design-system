@@ -106,7 +106,8 @@ public struct KozmosRoutingInputGroup: View {
                 }
             }
         }
-        .padding(KozmosDimensions.primitivesLayoutSpacing200)
+        // 16 inside the card's line, which is drawn inside its frame.
+        .padding(KozmosCorner.padding)
         .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusPanel, style: .continuous))
         // The solid surface React's card sits on by default: the background
         // with the subtle border. It was the background at 90 % under a

@@ -36,8 +36,8 @@ final class KozmosRoutingInputGroupTests: XCTestCase {
         let near = { (r: UInt8, g: UInt8, b: UInt8, to: (Int, Int, Int), by: Int) -> Bool in
             abs(Int(r) - to.0) <= by && abs(Int(g) - to.1) <= by && abs(Int(b) - to.2) <= by
         }
-        // The group's content starts 16 in from its edge at (20, 20).
-        let origin = CGPoint(x: 36, y: 36)
+        // The group's content starts 16 inside its line, at (20, 20).
+        let origin = CGPoint(x: 37, y: 37)
         func box(_ region: CGRect, _ match: @escaping (UInt8, UInt8, UInt8) -> Bool) throws -> CGRect {
             let found = try XCTUnwrap(
                 pixels.boundingBox(in: region.offsetBy(dx: origin.x, dy: origin.y), where: match),
@@ -46,7 +46,7 @@ final class KozmosRoutingInputGroupTests: XCTestCase {
             return found.offsetBy(dx: -origin.x, dy: -origin.y)
         }
         let wash = { (r: UInt8, g: UInt8, b: UInt8) in near(r, g, b, (242, 242, 242), 1) }
-        let fields = 328.0 - 16 - 12 - 12 - 44
+        let fields = 326.0 - 16 - 12 - 12 - 44
         let start = try box(CGRect(x: 20, y: -2, width: fields + 10, height: 46), wash)
         let end = try box(CGRect(x: 20, y: 46, width: fields + 10, height: 48), wash)
         let ring = try box(CGRect(x: -2, y: 0, width: 20, height: 30)) { near($0, $1, $2, (16, 81, 232), 40) }

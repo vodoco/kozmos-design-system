@@ -12,8 +12,8 @@ final class KozmosMainButtonWidthTests: XCTestCase {
     @MainActor func testTheMainButtonFillsItsRow() async throws {
         let option = KozmosRouteOptionPresentation(id: "fast", label: "Fastest", durationSeconds: 120, durationLabel: "2 min", distanceMetres: 200, distanceLabel: "200 m", preference: .quickest, selected: true)
         let parts: [(name: String, room: CGFloat, view: AnyView)] = [
-            // Its padding, 24 a side.
-            ("FeedbackCard", Self.width - 48, AnyView(KozmosFeedbackCard())),
+            // 24 a side, inside the card's 1 edge.
+            ("FeedbackCard", Self.width - 50, AnyView(KozmosFeedbackCard())),
             // 16 a side, and the back button, 44, 12 before it.
             ("RoutePreviewPanel", Self.width - 32 - 44 - 12, AnyView(
                 KozmosRoutePreviewPanel(destinationName: "Gate 12", options: [option], status: .ready, backLabel: "Back", continueLabel: "Start",
