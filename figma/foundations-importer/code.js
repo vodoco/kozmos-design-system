@@ -19,7 +19,7 @@ const RUN_NAMESPACE = "kozmos_ds_importer";
  * Derived from a hash of this file by `pnpm figma:stamp`, and held current by
  * `pnpm figma:stamp --check`. Never edit it by hand.
  */
-const PLUGIN_BUILD = "f12cca659311";
+const PLUGIN_BUILD = "0bdc1af65307";
 const EXAMPLE_CHILD_SIZING_DATA_KEY = "exampleChildSizing";
 // Inter, because Figma takes one real family and the System role is a stack.
 // `ui-sans-serif, system-ui, -apple-system, ... Roboto ...` resolves to SF Pro
@@ -55600,6 +55600,9 @@ async function dressMapControl(
       );
   }
 
+  // A scale takes the line with it, and the Button's icon has 2 at 16.
+  if (icon) scaleIconStrokes(icon, MAP_CONTROL_ICON_SIZE);
+
   const label = button.findOne((node) => node.name === "Label Text");
   if (label) {
     for (const field of ["fontSize", "lineHeight"])
@@ -56364,8 +56367,8 @@ async function updatePOIDetailPanelVariant(
     styleKey: "cardDescription",
     fonts,
     bold: false,
-    fontSize: 12,
-    lineHeight: 16,
+    fontSize: 14,
+    lineHeight: 20,
     colorToken: "Colors/foreground/400",
     colorFallback: "#5D626F",
     variableByName,

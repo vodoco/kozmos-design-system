@@ -3368,6 +3368,17 @@ section("What no table says");
     trails.length > 0 && trails.every((gap) => gap === 8),
     `Breadcrumb: 8 between a name and the next mark (${trails.join(", ")})`,
   );
+  const lines = setOf("MapControlButton").children.flatMap((variant) =>
+    layersAt(variant, ["Control Button", "Icon"]).flatMap((icon) =>
+      icon
+        .findAll((node) => node.type === "VECTOR")
+        .map((vector) => `${icon.width}: ${vector.strokeWeight}`),
+    ),
+  );
+  ok(
+    lines.length > 0 && lines.every((line) => line === "24: 2"),
+    `MapControlButton: the icon is 24 with a line of 2 (${[...new Set(lines)].join("; ")})`,
+  );
   const icons = setOf("BottomNavigation").children.flatMap((variant) =>
     variant.findAll((node) => node.type === "INSTANCE"),
   );
@@ -3518,7 +3529,7 @@ section(
 );
 if (SHOW_ROWS) for (const row of notDrawn) console.log(`  -    ${row}`);
 if (SHOW_ROWS)
-  for (const row of heldElsewhere) console.log(`  =    ${row} holds it`);
+  for (const row of heldElsewhere) console.log(`  =    ${row} held`);
 console.log(
   `\n${passes} passed, ${failures} failed — ${path.relative(ROOT, PLUGIN)}`,
 );

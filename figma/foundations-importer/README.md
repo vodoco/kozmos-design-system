@@ -237,7 +237,7 @@ convention that avoids variant explosion:
   None, Available, Busy, Unknown and Stale, a status drawn on the Default card
   and the Default row (the row POIResultGroup draws its members with): the
   place's live status under the meta, in the text style
-  `POIResultCard / Live Status` (12/16 Medium), Available in
+  `POIResultCard / Live Status` (12/16 Semi Bold), Available in
   Emotion/success/text, Busy in Emotion/danger/text, Status unknown in
   Emotion/alert/text, and Stale "Busy · As of 09:36" in foreground/400. None
   draws nothing. A status's words are its own text property, so they survive
@@ -270,7 +270,7 @@ run after them: Core's sets first, then POIResultCard before POIResultGroup and
 RouteLocationField before RouteSetupPanel, as Update All Product / SDK does.
 
 - **MapStatusPill** — `Tone` of Neutral, Progress, Success, Danger and Warning
-  (decision 39): the map controls' surface, 48 tall, the 13/16 words in
+  (decision 39): the map controls' surface, 48 tall, the 12/15 words in
   foreground/300. Progress is the loading ring, 20; Success a check and the words
   in Emotion/success/text; Danger a warning triangle in Emotion/danger/text;
   Warning, Turn Back, Emotion/alert/fill under Emotion/alert/onFill. Status Text
