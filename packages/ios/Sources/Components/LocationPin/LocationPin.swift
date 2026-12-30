@@ -94,6 +94,7 @@ public struct KozmosLocationPin: View {
     let openLabel: String
     /// Tells the second of two quick taps from a new one.
     @State private var doubleTap = KozmosDoubleTapGate()
+    @State private var touchClock = KozmosTouchClock()
     /// The product's analytics: the same events React's pin sends.
     @Environment(\.kozmosAnalytics) private var trackEvent
 
@@ -200,6 +201,7 @@ public struct KozmosLocationPin: View {
             .accessibilityAddTraits(accessibilityTraits)
             .modifier(Actions(pressable: pressable, dimmed: isDisabled && hasAction, tap: handleTap, select: select,
                               open: onOpen == nil ? nil : open, openLabel: openLabel))
+            .readsTouches(with: touchClock, when: pressable && onOpen != nil)
             // The anchor at the centre of the frame.
             .padding(.top, plan.paddingTop)
             .padding(.bottom, plan.paddingBottom)
@@ -214,7 +216,7 @@ public struct KozmosLocationPin: View {
     private func handleTap() {
         guard pressable else { return }
         guard onOpen != nil else { return select() }
-        switch doubleTap.press("pin", at: ProcessInfo.processInfo.systemUptime) {
+        switch doubleTap.press("pin", at: touchClock.time()) {
         case .select: select()
         case .open: open()
         case .ignore: break

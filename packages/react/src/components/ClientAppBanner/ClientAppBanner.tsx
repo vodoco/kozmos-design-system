@@ -117,12 +117,21 @@ const ClientAppBanner = React.forwardRef<HTMLElement, ClientAppBannerProps>(
                 // A new icon is a new image: without the key, an icon taken
                 // away after it loaded left the square empty, with no initial.
                 key={appIconSrc ?? ""}
-                {...clientAppIconAria(appIconAlt)}
-                className={CLIENT_APP_BANNER_ICON_CLASS}
+                // Named, the icon is one image whether it has loaded or not:
+                // the initial standing in for it is not read as a letter.
+                // Unnamed, it is decoration beside the app's name.
+                aria-hidden={iconNamed ? undefined : true}
+                aria-label={iconNamed ? appIconAlt : undefined}
+                role={iconNamed ? "img" : undefined}
+                // The utilities say under @scope what the owned rule says
+                // without it, over the Avatar's own 40 circle: 48 at every
+                // text size, as on SwiftUI and Compose. The initial's ground
+                // is said over the Avatar's too, which is the edge's grey.
+                className="kozmos-client-app-banner-icon h-[48px] w-[48px] rounded-control border border-border"
               >
                 {appIconSrc && <AvatarImage alt="" src={appIconSrc} />}
-                <AvatarFallback className={CLIENT_APP_BANNER_INITIAL_CLASS}>
-                  {clientAppInitial(appName)}
+                <AvatarFallback className="kozmos-client-app-banner-initial rounded-control bg-muted text-foreground kozmos-text-lg kozmos-text-semibold">
+                  {initialOf(appName)}
                 </AvatarFallback>
               </Avatar>
               <div className={CLIENT_APP_BANNER_TEXT_CLASS}>

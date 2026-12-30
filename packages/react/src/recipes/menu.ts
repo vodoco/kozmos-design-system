@@ -33,7 +33,10 @@ export const menuSeparatorClass = "-mx-1 my-1 h-px bg-border";
 export const menuShortcutClass =
   "ms-auto text-xs tracking-widest opacity-50 [[data-disabled]>&]:opacity-100";
 
-export const menuSubIconClass = "kozmos-rtl-mirror ms-auto h-4 w-4";
+/** A submenu row's end, as an external one's: 8 clear of the words at the least. */
+export const menuSubEndClass = "ms-auto flex shrink-0 ps-2";
+
+export const menuSubIconClass = "kozmos-rtl-mirror h-4 w-4";
 
 /** The inset an `inset` item, label or submenu row starts at. */
 export const MENU_INSET_CLASS = "ps-8";

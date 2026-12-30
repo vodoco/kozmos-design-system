@@ -10,7 +10,7 @@ import com.figma.code.connect.FigmaType
 // The set React's LanguageSwitcher.figma.tsx connects (GAP-206, SDK-UI-003):
 // State is pending (Pending), an error with Retry (Failed) and disabled
 // (Disabled). Language Text is the committed language's name, Pending Text
-// pendingLabel, Error Text the error. The open list is Material's menu.
+// pendingLabel, Error Text the error. The open list is Select's.
 @FigmaConnect("https://figma.com/design/Yj4O8p6Y9h2Sa9zJVoAiVY?node-id=2606-19224")
 class KozmosLanguageSwitcherConnect {
     @FigmaProperty(FigmaType.Text, "Language Text")

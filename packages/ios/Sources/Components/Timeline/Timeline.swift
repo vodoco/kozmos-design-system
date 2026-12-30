@@ -13,10 +13,6 @@ public enum KozmosTimelineDensity {
         }
     }
 
-    /// An entry's title and its description, a step smaller in the compact one.
-    var titleStep: KozmosTextStep { self == .compact ? .body : .large }
-    var descriptionStep: KozmosTextStep { self == .compact ? .small : .body }
-
     var itemBottomPadding: CGFloat {
         switch self {
         case .default:
@@ -68,7 +64,6 @@ public struct KozmosTimeline<Content: View>: View {
             content
         }
         .environment(\.kozmosTimelineDensity, density)
-        .padding()
     }
 }
 
@@ -84,35 +79,65 @@ public struct KozmosTimelineItem<Content: View>: View {
     }
     
     public var body: some View {
-        HStack(alignment: .top, spacing: KozmosDimensions.primitivesLayoutSpacing200) {
-            VStack(spacing: KozmosDimensions.primitivesLayoutSpacing0) {
-                // The dot is a mark on the surface, theme 600 as React's, and
-                // its halo a quiet tint of the same base (decision 59).
-                Circle()
-                    .fill(KozmosColors.primitivesColorsTheme600)
-                    .frame(width: 12, height: 12)
-                    .background(
-                        Circle()
-                            .fill(KozmosColors.primitivesColorsTheme600.opacity(0.2))
-                            .frame(width: KozmosDimensions.primitivesLayoutSizing300, height: KozmosDimensions.primitivesLayoutSizing300)
-                    )
-                
-                if !isLast {
-                    Rectangle()
-                        .fill(KozmosColors.primitivesColorsBackground300)
-                        .frame(width: 2)
-                        .frame(maxHeight: .infinity)
-                        .padding(.top, KozmosDimensions.primitivesLayoutSpacing50)
-                }
-            }
-            .frame(width: KozmosDimensions.primitivesLayoutSizing300)
-            
-            VStack(alignment: .leading, spacing: density.contentSpacing) {
-                content
-            }
-            .padding(.bottom, !isLast ? density.itemBottomPadding : KozmosDimensions.primitivesLayoutSpacing0)
+        VStack(alignment: .leading, spacing: density.contentSpacing) {
+            content
         }
+        .padding(.leading, 36)
+        .padding(.bottom, !isLast ? density.itemBottomPadding : KozmosDimensions.primitivesLayoutSpacing0)
         .fixedSize(horizontal: false, vertical: true)
+        .overlayPreferenceValue(KozmosTimelineFirstLine.self) { line in
+            GeometryReader { room in
+                marks(at: line.map { room[$0.bounds].minY + $0.height / 2 } ?? KozmosTextStep.small.line / 2, in: room.size.height)
+            }
+        }
+    }
+
+    /// A dot of 10 on the `middle` of the entry's first line, 14 in from the
+    /// start, and a line of 2 to the next entry's, 4 clear of each (decision
+    /// 309). The next dot is as far down its entry as this one: the line runs
+    /// out of this entry to it.
+    private func marks(at middle: CGFloat, in height: CGFloat) -> some View {
+        let dot: CGFloat = 10, inset: CGFloat = 14
+        let clear = dot / 2 + KozmosDimensions.primitivesLayoutSpacing50
+        return ZStack(alignment: .topLeading) {
+            Circle()
+                .fill(KozmosColors.primitivesColorsTheme600)
+                .frame(width: dot, height: dot)
+                .padding(.leading, inset - dot / 2)
+                .padding(.top, middle - dot / 2)
+            if !isLast {
+                Capsule()
+                    .fill(KozmosColors.semanticsBorderSubtle)
+                    .frame(width: 2, height: max(0, height - 2 * clear))
+                    .padding(.leading, inset - 1)
+                    .padding(.top, middle + clear)
+            }
+        }
+    }
+}
+
+/// The first line of an entry's words, which its dot is on the middle of: the
+/// time's, or the title's where there is no time. Words of an app's own are
+/// taken for a line of 20.
+private struct KozmosTimelineFirstLine: PreferenceKey {
+    struct Line {
+        let bounds: Anchor<CGRect>
+        let height: CGFloat
+    }
+    static var defaultValue: Line? { nil }
+    static func reduce(value: inout Line?, nextValue: () -> Line?) { value = value ?? nextValue() }
+}
+
+/// Words that a dot can stand on the first line of.
+private struct KozmosTimelineWords: ViewModifier {
+    @ScaledMetric private var line: CGFloat
+
+    init(_ step: KozmosTextStep) {
+        _line = ScaledMetric(wrappedValue: step.line, relativeTo: step.curve)
+    }
+
+    func body(content: Content) -> some View {
+        content.anchorPreference(key: KozmosTimelineFirstLine.self, value: .bounds) { .init(bounds: $0, height: line) }
     }
 }
 
@@ -125,13 +150,13 @@ public struct KozmosTimelineTime: View {
     
     public var body: some View {
         Text(time)
-            .kozmosFont(.smallTight)
+            .kozmosFont(.small)
             .foregroundColor(KozmosColors.primitivesColorsForeground400)
+            .modifier(KozmosTimelineWords(.small))
     }
 }
 
 public struct KozmosTimelineTitle: View {
-    @Environment(\.kozmosTimelineDensity) private var density
     let title: String
     
     public init(_ title: String) {
@@ -140,13 +165,13 @@ public struct KozmosTimelineTitle: View {
     
     public var body: some View {
         Text(title)
-            .kozmosFont(density.titleStep, weight: .semibold)
+            .kozmosFont(.body, weight: .semibold)
             .foregroundColor(KozmosInk.default)
+            .modifier(KozmosTimelineWords(.body))
     }
 }
 
 public struct KozmosTimelineDescription: View {
-    @Environment(\.kozmosTimelineDensity) private var density
     let description: String
     
     public init(_ description: String) {
@@ -155,9 +180,10 @@ public struct KozmosTimelineDescription: View {
     
     public var body: some View {
         Text(description)
-            .kozmosFont(density.descriptionStep)
+            .kozmosFont(.small)
             .foregroundColor(KozmosColors.primitivesColorsForeground400)
             .fixedSize(horizontal: false, vertical: true)
+            .modifier(KozmosTimelineWords(.small))
     }
 }
 

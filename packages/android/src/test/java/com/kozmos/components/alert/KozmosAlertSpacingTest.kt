@@ -26,11 +26,11 @@ import kotlin.math.abs
  *
  * React lifted a title-less description 3 with a transform, which left its
  * box behind, so the words had 13 above and 19 below. Compose's alert put the
- * icon and the words at the top of a row as tall as the icon, 24, and a line
- * of the description is 19, so a title-less description had 16 above it and
- * 21 below. One line of words is now centred on the icon, as React's is; a
- * title and its description, or a longer description, stay at the top, as
- * before.
+ * icon and the words at the top of a row as tall as the icon, so a title-less
+ * description had 16 above it and 21 below. The icon, 16, is now in the
+ * middle of the words' first line, 20, as React's is, and the alert's room is
+ * inside its line: 16 round a title and its description, and 14 over and
+ * under a description alone beside the icon.
  *
  * Measured from each tagged part's frame to the alert's edges.
  */
@@ -68,7 +68,7 @@ class KozmosAlertSpacingTest {
     }
 
     @Test
-    fun aTitledAlertIsDrawnAsBefore() {
+    fun aTitledAlertHasSixteenRoundItsWordsInsideItsLine() {
         val read = measure {
             KozmosAlert(Modifier.testTag("alert")) {
                 KozmosAlertIcon(modifier = Modifier.testTag("icon"))
@@ -78,9 +78,10 @@ class KozmosAlertSpacingTest {
                 }
             }
         }
-        assertNear("the words' top", 16f, read.inset("words").first)
-        assertNear("the words' bottom", 16f, read.inset("words").second)
-        assertNear("the icon's top", 16f, read.inset("icon").first)
+        assertNear("the words' top", 17f, read.inset("words").first)
+        assertNear("the words' bottom", 17f, read.inset("words").second)
+        assertNear("the icon's line is the title's", 17f, read.inset("icon").first)
+        assertNear("the icon's line is as tall", 20f, read["icon"].height)
     }
 
     @Test
@@ -95,9 +96,9 @@ class KozmosAlertSpacingTest {
             }
         }
         assertTrue("the description is not longer than the icon", read["words"].height > read["icon"].height)
-        assertNear("the words' top", 16f, read.inset("words").first)
-        assertNear("the words' bottom", 16f, read.inset("words").second)
-        assertNear("the icon's top", 16f, read.inset("icon").first)
+        assertNear("the words' top", 15f, read.inset("words").first)
+        assertNear("the words' bottom", 15f, read.inset("words").second)
+        assertNear("the icon's line is the words' first", 15f, read.inset("icon").first)
     }
 
     /** A caller's own smaller icon is centred on a line of words, too. */

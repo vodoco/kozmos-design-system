@@ -12,8 +12,8 @@ Items can be links or callback buttons; the host owns navigation and marks the a
 
 Its items are its own: an icon over an **11px label on a 14px line**, up to two lines, sharing the
 bar's width, a selected item on the muted fill. They are not NavigationItem's rail items, and do not
-take the rail's width, padding or selected bar. iOS draws the same 64pt tiles, and Android is
-Material's navigation bar with 11sp labels.
+take the rail's width, padding or selected bar. SwiftUI and Compose draw the same items, 64 tall, on a
+bar with a line along its top (decision 307).
 
 <Canvas>
   <Story of={BottomNavigationStories.Default} />
@@ -25,9 +25,8 @@ Material's navigation bar with 11sp labels.
 
 By default the items meet the bar's top line, so a selected item's fill touches it. `inset` puts 8
 between the line and the items (GAP-245): `<BottomNavigation inset items={…} />` on React and Vue,
-`KozmosBottomNavigation(selection:items:inset: true)` on SwiftUI, where the tiles sit 4 below the
-line by default and 8 with it. Compose's bar is Material's `NavigationBar`, which draws no top line
-and keeps its selected indicator 12 below its top edge, so it takes no `inset`.
+`KozmosBottomNavigation(selection:items:inset: true)` on SwiftUI. Compose's bar takes no `inset`: its
+items meet the line.
 
 ## Implementation
 

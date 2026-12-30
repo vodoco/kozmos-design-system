@@ -34,7 +34,6 @@ import com.kozmos.components.iconbutton.KozmosIconButton
 import com.kozmos.components.iconbutton.KozmosIconButtonSize
 import com.kozmos.components.iconbutton.KozmosIconButtonVariant
 import com.kozmos.components.iconbutton.LocalKozmosIconButtonGlyphSize
-import com.kozmos.components.iconbutton.LocalKozmosIconButtonShape
 import com.kozmos.components.surface.KozmosCorner
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.KozmosShadowedSurface
@@ -189,10 +188,7 @@ private fun KozmosRouteEstimate(
                     // what is drawn, and its corner is a button's, which runs
                     // along the card's (decision 314). Its mark is Pointr's
                     // x-close at 20, as the web's (decision 253).
-                    CompositionLocalProvider(
-                        LocalKozmosIconButtonGlyphSize provides 20.dp,
-                        LocalKozmosIconButtonShape provides RoundedCornerShape(KozmosCorner.ButtonRadius)
-                    ) {
+                    CompositionLocalProvider(LocalKozmosIconButtonGlyphSize provides 20.dp) {
                         KozmosIconButton(
                             icon = KozmosPointrIcons.XClose,
                             onClick = onEndRoute,

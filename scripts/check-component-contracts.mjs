@@ -11450,7 +11450,7 @@ for (const [key, call] of [
   ["androidButton", "KozmosFillButton("],
   ["androidIconButton", "KozmosFillSurface("],
   ["androidFloatingActionButton", "KozmosFillSurface("],
-  ["androidSplitButton", "KozmosFillButton("],
+  ["androidSplitButton", "KozmosFillSurface("],
   ["androidMapControlButton", "KozmosClickableSurface("],
 ]) {
   assertContains(
@@ -12880,10 +12880,10 @@ for (const [part, chevrons] of [
     "tint: .blue",
     "SwiftUI Progress drawing SwiftUI's blue",
   );
-  // The bar alone: the ring below it is a prominent fill, theme 500.
+  // The bar with a value alone: the ring above it is a prominent fill, theme 500.
   const swiftBar = swiftContent.slice(
-    swiftContent.indexOf("ProgressView(value: value, total: total)"),
-    swiftContent.indexOf("private var ring"),
+    swiftContent.indexOf("struct KozmosValueBar: View {"),
+    swiftContent.indexOf("struct KozmosProgressBarShape: Shape {"),
   );
   assertNotContains(
     swift,
@@ -12894,8 +12894,14 @@ for (const [part, chevrons] of [
   assertContains(
     swift,
     swiftBar,
-    ".tint(KozmosColors.primitivesColorsTheme600)",
+    ".fill(KozmosColors.primitivesColorsTheme600)",
     "SwiftUI Progress drawing React's primary",
+  );
+  assertContains(
+    swift,
+    swiftBar,
+    "Rectangle().fill(KozmosColors.primitivesColorsBackground200)",
+    "SwiftUI Progress drawing React's track",
   );
   const kotlin =
     "packages/android/src/main/java/com/kozmos/components/Progress/Progress.kt";

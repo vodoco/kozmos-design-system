@@ -182,6 +182,22 @@ final class KozmosProgressIndeterminateTests: XCTestCase {
         XCTAssertEqual(bar, system)
     }
 
+    /// The bar with a value is one of our own drawing, and VoiceOver meets it
+    /// as it met the system's: a progress bar and its percentage, named
+    /// "Progress" unless the product names it. It had no name.
+    @MainActor
+    func testTheBarWithAValueIsTheSystemsProgressBar() async throws {
+        let bar = try await axElements(KozmosProgress(value: 2, total: 5))
+        let system = try await axElements(ProgressView(value: 0.4) { Text("Progress") })
+        XCTAssertEqual(bar.count, 1, "the bar is one element: \(bar)")
+        XCTAssertEqual(bar, system)
+        let named = try await axElements(KozmosProgress(value: 0.4).accessibilityLabel("Upload"))
+        let systemNamed = try await axElements(ProgressView(value: 0.4).accessibilityLabel("Upload"))
+        XCTAssertEqual(named, systemNamed)
+        let given = try await axElements(KozmosProgress(value: 0.4, accessibilityName: "Upload"))
+        XCTAssertTrue(given.first?.hasPrefix("Upload | ") ?? false, "\(given)")
+    }
+
     /// Each element VoiceOver walks: its name, value and traits.
     @MainActor
     private func axElements<V: View>(_ view: V) async throws -> [String] {
@@ -219,7 +235,7 @@ final class KozmosProgressIndeterminateTests: XCTestCase {
     func testTheTopBarIsNamed() {
         XCTAssertEqual(KozmosProgress(value: 0.4, placement: .top).accessibilityName, "Progress")
         XCTAssertEqual(KozmosProgress(value: 0.4, placement: .top, accessibilityName: "Upload").accessibilityName, "Upload")
-        XCTAssertEqual(KozmosTopBar(fraction: 0.4, accessibilityName: "Upload").accessibilityName, "Upload")
+        XCTAssertEqual(KozmosValueBar(placement: .top, fraction: 0.4, accessibilityName: "Upload").accessibilityName, "Upload")
     }
 
     #if os(iOS)
@@ -267,7 +283,7 @@ final class KozmosProgressIndeterminateTests: XCTestCase {
     /// The top bar is 4 tall and square: its corner pixel is drawn.
     @MainActor
     func testTheTopBarIsDrawnFourTallAndSquare() throws {
-        let top = try draw(KozmosTopBar(fraction: 0.5))
+        let top = try draw(KozmosValueBar(placement: .top, fraction: 0.5))
         XCTAssertEqual(CGFloat(top.height) / top.scale, 4)
         XCTAssertTrue(top.isDrawn(at: CGPoint(x: 0.25, y: 0.25)), "the top bar's corner is not square")
     }
@@ -277,13 +293,35 @@ final class KozmosProgressIndeterminateTests: XCTestCase {
     @MainActor
     func testTheTopBarFillsFromTheInlineStart() throws {
         let theme = try DrawnPixels.resolved(KozmosColors.primitivesColorsTheme600, in: .light)
-        let ltr = try XCTUnwrap(draw(KozmosTopBar(fraction: 0.25)).boundingBox(where: DrawnPixels.matches(theme)))
+        let ltr = try XCTUnwrap(draw(KozmosValueBar(placement: .top, fraction: 0.25)).boundingBox(where: DrawnPixels.matches(theme)))
         XCTAssertEqual(ltr.minX, 0, accuracy: 1)
         XCTAssertEqual(ltr.width, 50, accuracy: 1)
-        let rtl = try XCTUnwrap(draw(KozmosTopBar(fraction: 0.25), direction: .rightToLeft)
+        let rtl = try XCTUnwrap(draw(KozmosValueBar(placement: .top, fraction: 0.25), direction: .rightToLeft)
             .boundingBox(where: DrawnPixels.matches(theme)))
         XCTAssertEqual(rtl.maxX, 200, accuracy: 1)
         XCTAssertEqual(rtl.width, 50, accuracy: 1)
+    }
+
+    /// In the flow it fills from the inline start too, its end round and its
+    /// start the bar's own round end, however little is done.
+    @MainActor
+    func testTheBarInTheFlowFillsFromTheInlineStart() throws {
+        let theme = DrawnPixels.matches(try DrawnPixels.resolved(KozmosColors.primitivesColorsTheme600, in: .light))
+        for (fraction, wide) in [(0.5, 100), (0.02, 4), (1, 200)] as [(Double, CGFloat)] {
+            for direction in [LayoutDirection.leftToRight, .rightToLeft] {
+                let bar = try draw(KozmosProgress(value: fraction), direction: direction)
+                XCTAssertEqual(CGFloat(bar.height) / bar.scale, 8)
+                let fill = try XCTUnwrap(bar.boundingBox(where: theme), "\(fraction), \(direction)")
+                XCTAssertEqual(fill.width, wide, accuracy: 1.1, "\(fraction), \(direction)")
+                XCTAssertEqual(direction == .leftToRight ? fill.minX : 200 - fill.maxX, 0, accuracy: 1, "\(fraction), \(direction)")
+                guard fraction == 0.5 else { continue }
+                // The corner of the fill's end is the track's.
+                let corner = CGPoint(x: direction == .leftToRight ? 99.25 : 100.75, y: 0.25)
+                let there = bar.pixel(at: corner)
+                XCTAssertFalse(theme(there.r, there.g, there.b, there.a), "\(direction): the fill's end is square")
+            }
+        }
+        XCTAssertNil(try draw(KozmosProgress(value: 0)).boundingBox(where: theme), "nothing done, nothing filled")
     }
 
     /// The indeterminate bar draws its track and at most a quarter of it in

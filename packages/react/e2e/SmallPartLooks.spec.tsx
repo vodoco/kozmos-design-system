@@ -3,8 +3,9 @@ import { join } from "node:path";
 import { test, expect } from "@playwright/experimental-ct-react";
 import type { Locator } from "@playwright/test";
 import React from "react";
-import { apart, boxOf, coloursAt, wordLines } from "./drawn";
+import { apart, boxOf, coloursAt } from "./drawn";
 import {
+  BannerInitial,
   FilledParts,
   LinkHovers,
   LinkLines,
@@ -437,11 +438,23 @@ test("compact: SplitButton's menu half is 32 wide at every size, and its halves 
 });
 
 // A link in a sentence was told from the words round it by its colour alone.
-for (const dir of ["ltr", "rtl"] as const)
-  test(`${dir}: a Link is underlined at the size of the text round it, and not up to its icon`, async ({
+for (const [dir, font] of [
+  ["ltr", ""],
+  ["rtl", ""],
+  // Its space is over twice as wide, and the line ran on under it.
+  ["ltr", "monospace"],
+  ["rtl", "monospace"],
+] as const)
+  test(`${dir}${font && `, ${font}`}: a Link is underlined at the size of the text round it, and not up to its icon`, async ({
     mount,
+    page,
   }) => {
     const component = await mount(<LinkLines theme="light" dir={dir} />);
+    if (font)
+      await page.addStyleTag({
+        // Named twice: named alone, it is drawn smaller.
+        content: `* { font-family: ${font}, ${font} !important; }`,
+      });
     for (const [id, size] of [
       ["small", "14px"],
       ["large", "18px"],
@@ -452,25 +465,57 @@ for (const dir of ["ltr", "rtl"] as const)
       await expect(link, id).toHaveCSS("font-size", size);
       await expect(link, id).toHaveCSS("font-weight", "500");
     }
-    // The line under the words, and none in the gap before the icon.
+    // The line under the words, from their first letter to their last, and none
+    // on to the icon. It is drawn below the link's own box, and breaks round a
+    // tail where the font has one: so it is what the paragraph's picture loses
+    // when the line is taken away, read column by column.
     const link = component.getByTestId("external");
-    const box = await boxOf(link);
-    const icon = await boxOf(link.locator("svg"));
-    const [words] = await wordLines(link);
-    const middle = (x: number) => x - box.left;
-    const gap = dir === "ltr" ? icon.left - 2 : icon.right + 2;
-    const word = dir === "ltr" ? words.left + 20 : words.right - 20;
-    const column = (x: number) =>
-      Array.from(
-        { length: Math.floor(box.height) },
-        (_, y) => [middle(x), y + 0.5] as const,
+    const paragraph = link.locator("..");
+    const at = await link.evaluate((element) => {
+      const name = document
+        .createTreeWalker(element, NodeFilter.SHOW_TEXT)
+        .nextNode()!;
+      const range = document.createRange();
+      range.setStart(name, 0);
+      range.setEnd(name, name.textContent!.trimEnd().length);
+      const words = range.getBoundingClientRect();
+      const own = element.getBoundingClientRect();
+      const round = element.parentElement!.getBoundingClientRect();
+      return {
+        left: own.left - round.left,
+        right: own.right - round.left,
+        height: round.height,
+        words: [words.left - round.left, words.right - round.left],
+      };
+    });
+    const columns = Array.from(
+      { length: Math.floor(at.right - at.left) },
+      (_, x) => at.left + x + 0.5,
+    );
+    const rows = Math.floor(at.height);
+    const picture = () =>
+      coloursAt(
+        paragraph,
+        columns.flatMap((x) =>
+          Array.from({ length: rows }, (_, y) => [x, y + 0.5] as const),
+        ),
       );
-    const drawn = async (x: number) => {
-      const [first, ...rest] = await coloursAt(link, column(x));
-      return rest.some((colour) => apart(colour, first) > 120);
-    };
-    expect(await drawn(gap), "in the gap").toBe(false);
-    expect(await drawn(word), "under the words").toBe(true);
+    const lined = await picture();
+    await link.evaluate((element) => {
+      element.style.textDecorationLine = "none";
+    });
+    const bare = await picture();
+    const line = columns.filter((_, x) =>
+      Array.from({ length: rows }, (_, y) => x * rows + y).some(
+        (point) => apart(lined[point], bare[point]) > 120,
+      ),
+    );
+    expect(line.length, "columns with a line").toBeGreaterThan(20);
+    expect(Math.abs(line[0] - at.words[0]), "its start").toBeLessThan(3);
+    expect(Math.abs(line.at(-1)! - at.words[1]), "its end").toBeLessThan(3);
+    // What joins the icon to the words makes their line no taller.
+    const plain = component.getByTestId("large").locator("..");
+    expect(at.height, "the line's height").toBe((await boxOf(plain)).height);
   });
 
 // The line was the default Link's hover until it showed at rest.
@@ -670,3 +715,39 @@ for (const theme of ["light", "dark"] as const)
     expect(apart(done, left), "a bar's share done").toBeGreaterThan(60);
     expect(apart(done, system.Canvas), "on the page").toBeGreaterThan(200);
   });
+
+for (const theme of ["light", "dark"] as const) {
+  test(`an app's initial in its banner is on the muted fill, inside its edge, in ${theme}`, async ({
+    mount,
+  }) => {
+    // It is an Avatar's, whose own ground is the edge's grey: on that the
+    // edge was lost.
+    const component = await mount(<BannerInitial theme={theme} />);
+    const drawn = await component
+      .locator(".kozmos-client-app-banner-initial")
+      .evaluate((initial) => {
+        const probe = initial.ownerDocument.createElement("i");
+        initial.append(probe);
+        const role = (name: string) => {
+          probe.style.color = `var(--${name})`;
+          return getComputedStyle(probe).color;
+        };
+        const own = getComputedStyle(initial);
+        const said = {
+          fill: role("primitives-colors-background-100"),
+          words: role("primitives-colors-foreground-0"),
+          edge: role("semantics-border-subtle"),
+        };
+        return {
+          said,
+          got: {
+            fill: own.backgroundColor,
+            words: own.color,
+            edge: getComputedStyle(initial.parentElement!).borderTopColor,
+          },
+        };
+      });
+    expect(drawn.got).toEqual(drawn.said);
+    expect(drawn.got.fill).not.toBe(drawn.got.edge);
+  });
+}

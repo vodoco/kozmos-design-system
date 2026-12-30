@@ -176,11 +176,11 @@ final class KozmosLinkExternalTests: XCTestCase {
     }
 
     /// The guard: a link that stays in the app draws its words alone, the
-    /// ink of the same words in the theme colour.
+    /// ink of the same words underlined in the theme colour.
     @MainActor func testALinkThatStaysDrawsNoIcon() async throws {
         let plain = try await render(scene(external: false, .leftToRight), "gap-202-link-plain")
         let text = try await render(
-            Text("Privacy Policy")
+            Text("Privacy Policy").underline()
                 .kozmosFont(.body, weight: .medium)
                 .foregroundColor(KozmosColors.primitivesColorsTheme600)
                 .padding(.horizontal, 16)

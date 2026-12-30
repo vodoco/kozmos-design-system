@@ -3553,11 +3553,15 @@
      and the icon are one unbreakable run, so the icon never starts a line
      alone. The icon is the text's size and colour (currentColor), centred on
      its capitals, and points to the inline end, as Compose's AutoMirrored
-     OpenInNew and SwiftUI's arrow.up.forward do. The space gives its width
-     to the icon's margin, so the underline stops at the last word. */
+     OpenInNew and SwiftUI's arrow.up.forward do. The space has no size, so
+     the underline stops at the last word however wide the font's own space
+     is, and the gap is the icon's margin. */
   .kozmos-link-external {
     white-space: nowrap;
-    word-spacing: -0.25em;
+  }
+  .kozmos-link-external-joiner {
+    font-size: 0;
+    line-height: 0;
   }
   .kozmos-link-external-icon {
     display: inline-block;
