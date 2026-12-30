@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -61,15 +62,16 @@ fun KozmosMapInfoPanel(content: KozmosMapInfoContent, onClose: () -> Unit, modif
             }
             // Pointr's x-close at 24, as the web's (decision 253).
             CompositionLocalProvider(LocalKozmosIconButtonGlyphSize provides 24.dp) {
-                // Level with the title's line, as React's; it hung 8 under it
+                // 16 from the top and the end, level with the title's
+                // line, as React's; it hung 8 under it
                 // and held the row 44 tall.
                 val line = with(LocalDensity.current) { MaterialTheme.typography.titleLarge.run { kozmosLineToPx(fontSize, lineHeight) }.toDp() }
-                KozmosIconButton(KozmosPointrIcons.XClose, onClick = onClose, contentDescription = closeLabel, modifier = Modifier.takingNoHeight(line / 2))
+                KozmosIconButton(KozmosPointrIcons.XClose, onClick = onClose, contentDescription = closeLabel, modifier = Modifier.takingNoHeight(line / 2).offset(x = KozmosDimensions.primitivesLayoutSpacing100))
             }
         }
         content.introduction?.takeIf { it.isNotEmpty() }?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = KozmosThemeTokens.primitivesColorsForeground400) }
-        if (content.faqs.isNotEmpty()) {
-            Text(faqLabel, style = MaterialTheme.typography.bodyMedium, color = KozmosInk.Default, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+        if (content.faqs.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)) {
+            Text(faqLabel, style = MaterialTheme.typography.bodyMedium, color = KozmosThemeTokens.primitivesColorsForeground400, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
             KozmosAccordion {
                 content.faqs.forEach { faq ->
                     key(faq.id) {
@@ -88,10 +90,13 @@ fun KozmosMapInfoPanel(content: KozmosMapInfoContent, onClose: () -> Unit, modif
             }
         }
         if (content.credits.isNotEmpty() || content.links.isNotEmpty() || content.versions.isNotEmpty()) {
-            Spacer(Modifier.height(KozmosDimensions.primitivesLayoutSpacing400).weight(1f))
-            Column(verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)) {
-                if (content.credits.isNotEmpty()) {
-                    Text(copyrightLabel, style = MaterialTheme.typography.bodyMedium, color = KozmosInk.Default, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+            // With the 16 on each side of it, 48 over the foot at the least.
+            Spacer(Modifier.height(KozmosDimensions.primitivesLayoutSpacing200).weight(1f))
+            Column(verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing150)) {
+                // The credits keep 8 between them, where the web's touch: each
+                // may be a link, and a finger needs the room.
+                if (content.credits.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)) {
+                    Text(copyrightLabel, style = MaterialTheme.typography.bodyMedium, color = KozmosThemeTokens.primitivesColorsForeground400, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
                     content.credits.forEach { InfoEntry(it) }
                 }
                 if (content.links.isNotEmpty()) {
