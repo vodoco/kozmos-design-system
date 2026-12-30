@@ -19,7 +19,7 @@ const RUN_NAMESPACE = "kozmos_ds_importer";
  * Derived from a hash of this file by `pnpm figma:stamp`, and held current by
  * `pnpm figma:stamp --check`. Never edit it by hand.
  */
-const PLUGIN_BUILD = "364d382a0206";
+const PLUGIN_BUILD = "3bbb23a0e391";
 const EXAMPLE_CHILD_SIZING_DATA_KEY = "exampleChildSizing";
 // Inter, because Figma takes one real family and the System role is a stack.
 // `ui-sans-serif, system-ui, -apple-system, ... Roboto ...` resolves to SF Pro
@@ -54878,13 +54878,13 @@ async function updateWayfindingCardVariant(
     );
     appendWithSizing(header, title, "FILL", null);
 
-    const close = await mapPartCloseButton(
-      "WayfindingCard",
-      "Ghost",
+    const close = await blackCloseButton({
+      name: "Close Action",
+      role: "wayfinding-card-close",
+      owner: "WayfindingCard",
       variableByName,
       stats,
-      { name: "Close Action" },
-    );
+    });
     header.appendChild(close);
 
     appendWithSizing(component, header, "FILL", "HUG");
@@ -54955,7 +54955,7 @@ const WAYFINDING_CARD_DESCRIPTION = [
   "Content maps to the presence of WayfindingCard.title and onClose.",
   "Title Text maps to WayfindingCard.title.",
   "Body Text maps to WayfindingCard.children.",
-  "Titled cards compose a live IconButton instance for onClose, its X at 16, in the card's corner: 8 from the top and 8 from the side, the card's corner 24 and the button's 16, level with the title (decision 313).",
+  "Titled cards compose a live IconButton instance for onClose, black in the pale edge with its X at 20 (decision 319), in the card's corner: 8 from the top and 8 from the side, the card's corner 24 and the button's 16, level with the title (decision 313).",
   "Input Row, off by default, shows WayfindingInputRow in the card: the origin and the destination, their marks beside them, and the swap over the fields' end.",
 ];
 
@@ -57608,12 +57608,6 @@ const AI_INK = { name: "Colors/foreground/0", fallback: "#000000" };
 const AI_MUTED_INK = { name: "Colors/foreground/400", fallback: "#5D626F" };
 const AI_PRIMARY = { name: "Colors/theme/600", fallback: "#1051E8" };
 const AI_PANEL_FILL = { name: "Colors/background/0", fallback: "#FFFFFF" };
-// The close's outline, neutral (decision 73): React's neutral outline's ink,
-// as its edge and its X.
-const AI_NEUTRAL_OUTLINE_INK = {
-  name: "Secondary Buttons/neutral/button/foreground/content/idle",
-  fallback: "#5D626F",
-};
 
 function aiPaint(token, variableByName, stats) {
   return paintFromVariable(token.name, token.fallback, variableByName, stats);
@@ -58474,7 +58468,7 @@ async function aiVoiceButton(voice, disabled, variableByName, stats) {
  * again: the swap replaces the layer the variant's tint was laid on, so the
  * glyph would draw in its source's black. CORE_UPDATE_SEQUENCE runs IconButton
  * before Product / SDK, and SETS_THAT_OVERRIDE_INSIDE lists these sets after
- * it. `ink` is the variant's own unless given (the close's neutral outline).
+ * it. `ink` is the variant's own unless given (a close's black).
  */
 async function aiIconButton({
   name,
@@ -58533,8 +58527,43 @@ async function aiIconButton({
       variableByName,
       stats,
     );
+    if (ink) {
+      // What it asked for, for the repair that reads its icon later.
+      button.setSharedPluginData(RUN_NAMESPACE, ASKED_INK, ink.name);
+      button.setSharedPluginData(
+        RUN_NAMESPACE,
+        ASKED_INK_FALLBACK,
+        ink.fallback,
+      );
+    }
   }
   return button;
+}
+
+/**
+ * A panel's close as a place's is (decisions 303 and 319): the outline
+ * IconButton, 44, its X at 20, black in the pale edge, so the one button in
+ * colour is the one that goes on.
+ */
+async function blackCloseButton({ name, role, owner, variableByName, stats }) {
+  const close = await aiIconButton({
+    name,
+    role,
+    variant: "Outline",
+    state: "Default",
+    iconName: "x-close",
+    ink: { name: "Colors/foreground/0", fallback: "#000000" },
+    owner,
+    variableByName,
+    stats,
+  });
+  if (close.type === "INSTANCE") {
+    // The edge is the instance's own.
+    close.strokes = [
+      paintFromVariable("Border/Subtle", "#C7CAD1", variableByName, stats),
+    ];
+  }
+  return close;
 }
 
 function retintAIIconButtonIcon(button, ink, owner, variableByName, stats) {
@@ -58920,21 +58949,13 @@ async function aiPanelHeader(
   setHorizontalFillTextSizing(title);
   setTextAutoResize(title, "TRUNCATE");
 
-  const close = await aiIconButton({
+  const close = await blackCloseButton({
     name: "Close",
     role: "ai-companion-panel-close",
-    variant: "Outline",
-    state: "Default",
-    iconName: "x-close",
-    ink: AI_NEUTRAL_OUTLINE_INK,
     owner: "AICompanionPanel",
     variableByName,
     stats,
   });
-  if (close.type === "INSTANCE") {
-    // The neutral outline's edge, on the instance itself.
-    close.strokes = [aiPaint(AI_NEUTRAL_OUTLINE_INK, variableByName, stats)];
-  }
   appendWithSizing(header, close, "FIXED", "FIXED");
 }
 
@@ -61283,11 +61304,13 @@ async function updateRoutePreviewPanelVariant(
     height: 76,
   });
   const back = await productSdkControlButton({
+    // Black in the pale edge, so Continue is the one button in colour
+    // (decision 319).
     name: "Back Button",
     glyph: "‹",
     iconName: "arrow-left",
     iconSize: 20,
-    outline: true,
+    place: true,
     fonts,
     variableByName,
     stats,
@@ -62911,16 +62934,19 @@ async function updateRouteLocationFieldVariant(
   component.cornerRadius = resolved ? KOZMOS_RADIUS.control : 0;
 
   // The label, 14 in the muted ink, at the start of a row whose end holds
-  // the field's action.
+  // the field's action. Over a search the row stays the label's 20 whatever
+  // stands in it, so the field does not move when Clear search appears: the
+  // 44 of its press lies over the row's edges (decision 321).
+  const message = ROUTE_LOCATION_FIELD_MESSAGES[value];
   const header = productSdkFrame("Header", {
     direction: "horizontal",
     primarySizing: "FIXED",
-    counterSizing: "AUTO",
+    counterSizing: resolved ? "AUTO" : "FIXED",
     primaryAlign: "SPACE_BETWEEN",
     counterAlign: "CENTER",
     spacing: 8,
     width: inner,
-    height: 44,
+    height: resolved ? 44 : 20,
   });
   const label = await mapPartText({
     name: "Field Label",
@@ -62933,7 +62959,6 @@ async function updateRouteLocationFieldVariant(
     width: 160,
   });
   appendWithSizing(header, label, "FILL", "HUG");
-  const message = ROUTE_LOCATION_FIELD_MESSAGES[value];
   if (resolved) {
     appendWithSizing(
       header,
@@ -62960,7 +62985,7 @@ async function updateRouteLocationFieldVariant(
       null,
     );
   }
-  appendWithSizing(component, header, "FILL", "HUG");
+  appendWithSizing(component, header, "FILL", resolved ? "HUG" : "FIXED");
 
   if (resolved) {
     const place = productSdkFrame("Place", {
@@ -63063,7 +63088,7 @@ const ROUTE_LOCATION_FIELD_DESCRIPTION = [
   "State maps to location and status: Search (no location, idle or ready), Loading, Empty, Error, and Resolved (location set).",
   "Label Text maps to label; Location Text to location.label, Description Text to location.description (Show Description).",
   "The search is a Combobox instance, its own label hidden as React's is; Placeholder Text is placeholder and Helper Text the status's statusText.",
-  "Clear search, Clear location (clearLabel) and, with onEdit, Change (changeLabel) are ghost Buttons, edited on the instance.",
+  "Clear search (clearSearchLabel), Clear location (clearLabel) and, with onEdit, Change (changeLabel) are ghost Buttons, edited on the instance.",
 ];
 
 async function buildRouteLocationFieldComponent() {
@@ -63161,14 +63186,13 @@ async function updateRouteSetupPanelVariant(
     "FILL",
     "HUG",
   );
-  // An outline IconButton with its X at 24, which no size of IconButton has,
-  // so it is drawn here rather than nested.
+  // A place's close (decision 303): black in the pale edge, its X at 20.
   const close = await productSdkControlButton({
     name: "Close Button",
     glyph: "×",
     iconName: "x-close",
-    iconSize: 24,
-    outline: true,
+    iconSize: 20,
+    place: true,
     fonts,
     variableByName,
     stats,
@@ -63708,12 +63732,17 @@ async function updateRoutingInputGroupVariant(
   component.effects = [elevationEffect("overlay")];
   setNodePropertyIfSupported(component, "strokesIncludedInLayout", true);
 
-  // A ring, a line and a pin, 8 apart: they start level with the first field's
-  // words and keep their own rhythm, as every platform draws them.
+  // Each mark stands in the middle of its own row, and the line between two
+  // fills what is left, 8 clear of each (decision 320). A row is its field's
+  // 40, or 44 with a Remove, and the rows are 12 apart.
+  const rows = pointCount === 3 ? [40, 44, 40] : [40, 40];
+  const sizes = rows.map((_, index) => (index < rows.length - 1 ? 14 : 16));
+  const lead = (index) => (rows[index] - sizes[index]) / 2;
   const marks = routePointMarks({
-    primarySizing: "AUTO",
+    primarySizing: "FIXED",
     spacing: 8,
-    height: 94,
+    paddingTop: lead(0),
+    height: rows.reduce((sum, row) => sum + row, 12 * (rows.length - 1)),
   });
   for (let index = 0; index < pointCount - 1; index += 1) {
     const first = index === 0;
@@ -63735,11 +63764,17 @@ async function updateRoutingInputGroupVariant(
       });
     }
     marks.appendChild(ring);
-    marks.appendChild(routePointLine(36, variableByName, stats));
+    marks.appendChild(
+      routePointLine(
+        lead(index) + 12 + lead(index + 1) - 2 * 8,
+        variableByName,
+        stats,
+      ),
+    );
   }
   const pin = await routePointPin("RoutingInputGroup", variableByName, stats);
   if (pin) appendWithSizing(marks, pin, "FIXED", "FIXED");
-  appendWithSizing(component, marks, "FIXED", "HUG");
+  appendWithSizing(component, marks, "FIXED", "FIXED");
 
   const fields = productSdkFrame("Point Fields", {
     primarySizing: "AUTO",
@@ -100888,6 +100923,14 @@ function iconSlotPaintIsExpected(icon, config, variableByName) {
 }
 
 /**
+ * On an instance that draws its icon in an ink of its own, not its variant's:
+ * that ink. The slot inside keeps the record it came with, which nothing out
+ * here can write.
+ */
+const ASKED_INK = "icon-foreground-token";
+const ASKED_INK_FALLBACK = "icon-foreground-fallback";
+
+/**
  * Re-apply the tint an icon slot already records.
  *
  * Every slot the importer draws writes its own colour token into shared plugin
@@ -100906,13 +100949,25 @@ function iconSlotPaintIsExpected(icon, config, variableByName) {
  *
  * A slot living inside another instance cannot be written — Figma owns those
  * children — so it is counted and named in a warning instead of failing
- * silently, which is how Sidebar's remaining ten hid for so long.
+ * silently, which is how Sidebar's remaining ten hid for so long. It is held
+ * to the ink the instance asked for, when it asked for one.
  */
 function repairIconSlotTints(root, variableByName, stats) {
   const result = { checked: 0, repaired: 0, paintless: 0, unreachable: [] };
-  const walk = (node, insideInstance) => {
+  const walk = (node, insideInstance, asked) => {
     const isInstance = node.type === "INSTANCE";
+    let ink = asked;
     if (isInstance && node.getSharedPluginData) {
+      if (!insideInstance) {
+        const name = node.getSharedPluginData(RUN_NAMESPACE, ASKED_INK);
+        ink = name && {
+          foreground: name,
+          foregroundFallback: node.getSharedPluginData(
+            RUN_NAMESPACE,
+            ASKED_INK_FALLBACK,
+          ),
+        };
+      }
       let kind = "";
       try {
         kind = node.getSharedPluginData(RUN_NAMESPACE, "kind");
@@ -100942,7 +100997,10 @@ function repairIconSlotTints(root, variableByName, stats) {
           } else if (
             !iconSlotPaintIsExpected(
               node,
-              { foreground: foreground, foregroundFallback: fallback },
+              (insideInstance && ink) || {
+                foreground: foreground,
+                foregroundFallback: fallback,
+              },
               variableByName,
             )
           ) {
@@ -100964,11 +101022,11 @@ function repairIconSlotTints(root, variableByName, stats) {
     }
     if (node.children) {
       for (const child of node.children) {
-        walk(child, insideInstance || isInstance);
+        walk(child, insideInstance || isInstance, ink);
       }
     }
   };
-  walk(root, false);
+  walk(root, false, null);
   if (result.repaired) {
     incrementStat(stats, "iconSlotTintRepairs", result.repaired);
   }

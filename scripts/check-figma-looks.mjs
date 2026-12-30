@@ -1392,6 +1392,10 @@ const PLACE_PARTS = {
     disabled: "Figma draws no level that cannot be chosen",
     "disabled and chosen": "Figma draws no level that cannot be chosen",
   },
+  "FloorSelector count": {
+    rest: "Figma draws no number of results on a level",
+    chosen: "Figma draws no number of results on a level",
+  },
   "FloorSelector tile": { rest: COLLAPSIBLE, "at the top level": COLLAPSIBLE },
   "FloorSelector column level": {
     rest: COLLAPSIBLE,
@@ -1556,6 +1560,9 @@ const PLACE_PARTS = {
       measures: ({ box }) => ({ start: box(["FAQ Accordion"]).x }),
     },
   },
+  "MapInfoPanel credit": {
+    rest: "Figma's panel has one credit, so nothing between two",
+  },
   "MapInfoPanel link": {
     rest: {
       set: "MapInfoPanel",
@@ -1624,6 +1631,14 @@ const PLACE_PARTS = {
             start: title.x - 1,
             top: title.y - body.y,
             between: under(title, box(["Subtitle Text"])),
+            // Media has no buttons to measure; Full has.
+            ...(boxes(["Media Slot"]).length
+              ? {
+                  under: buttons
+                    ? under(box(["Description Text"]), buttons)
+                    : 12,
+                }
+              : {}),
             apart: buttons ? shownNumber(buttons.node, "itemSpacing") : 8,
             bottom: variant.height - 1 - last.y - last.height,
           };
@@ -1707,6 +1722,11 @@ const PLACE_PARTS = {
     error: "Figma's panel draws no message",
   },
   "POIDetailPanel restriction": { rest: DETAILS },
+  "POIDetailPanel foot": {
+    "under a message": "Figma's panel draws no message",
+    "under a restriction": DETAILS,
+    "under pictures": DETAILS,
+  },
   "POIDetailPanel logo": { rest: "Figma's panel draws no logo" },
   "POIDetailPanel summary": {
     rest: "Figma draws the strip as MetaStrip, not in the panel",
@@ -2171,10 +2191,14 @@ const clearSearch = ({ box }) => {
   const field = box(["Search"]);
   return {
     end: field.x + field.width - button.x - button.width,
-    under: under(button, field),
     level: level(box(FIELD_LABEL), button),
   };
 };
+/** The label beside it: the field is where it is with nothing there. */
+const labelBeside = ({ box }) => ({
+  under: under(box(FIELD_LABEL), box(["Search"])),
+  level: level(box(FIELD_LABEL), box(["Header", "Clear Search Button"])),
+});
 const setup = (state, more) => ({
   set: "RouteSetupPanel",
   v: `State=${state}, Presentation=Standalone`,
@@ -2241,12 +2265,44 @@ const routing = (v, box, measures, more = {}) => ({
   ...more,
 });
 const POINT = /^Point Field Slot/;
+/** The marks and the lines between them, from the start to the end. */
+const railOf = (boxes) => boxes(["Route Marks", /Ring$|Line$|Pin$/]);
+/** A mark's middle less its own field's, by its place on the route. */
+const besideField = (boxes, step) => {
+  const marks = railOf(boxes).filter(({ node }) => node.name !== "Route Line");
+  const fields = boxes([POINT]);
+  return boxes(step).map((at) =>
+    level(at, fields[marks.findIndex((mark) => mark.y === at.y)]),
+  );
+};
 const marksOffLine =
   (step) =>
   ({ boxes }) => {
     const [line] = boxes(["Route Marks", "Route Line"]);
-    return { offLine: boxes(step).map((at) => across(at, line)) };
+    return {
+      offLine: boxes(step).map((at) => across(at, line)),
+      level: besideField(boxes, step),
+    };
   };
+const routeLine = (v) =>
+  routing(v, ["Route Marks", "Route Line"], ({ boxes }) => {
+    const marks = railOf(boxes);
+    const lines = marks.filter(({ node }) => node.name === "Route Line");
+    return {
+      over: lines.map((line) => under(marks[marks.indexOf(line) - 1], line)),
+      under: lines.map((line) => under(line, marks[marks.indexOf(line) + 1])),
+    };
+  });
+const routePin = (v, more) =>
+  routing(
+    v,
+    undefined,
+    ({ box, boxes }) => ({
+      ...more(box(["Route Marks", "Destination Pin"])),
+      level: besideField(boxes, ["Route Marks", "Destination Pin"]),
+    }),
+    { mark: ["Route Marks", "Destination Pin"] },
+  );
 const feedbackSubmit = (state) => ({
   set: "FeedbackCard",
   v: `State=${state}`,
@@ -2611,8 +2667,8 @@ const ROUTE_PARTS = {
     rest: location("Search", undefined, FIELD_LABEL, ({ box }) => ({
       under: under(box(FIELD_LABEL), box(["Search"])),
     })),
-    query: location("Loading|Empty", undefined, FIELD_LABEL, clearSearch),
-    failed: location("Error", undefined, FIELD_LABEL, clearSearch),
+    query: location("Loading|Empty", undefined, FIELD_LABEL, labelBeside),
+    failed: location("Error", undefined, FIELD_LABEL, labelBeside),
     disabled: NO_DISABLED_FIELD,
   },
   "RouteLocationField field": {
@@ -2888,22 +2944,12 @@ const ROUTE_PARTS = {
     ),
   },
   "RoutingInputGroup line": {
-    rest: routing("", ["Route Marks", "Route Line"], ({ boxes }) => {
-      const marks = boxes(["Route Marks", /Ring$|Line$|Pin$/]);
-      const lines = marks.filter(({ node }) => node.name === "Route Line");
-      return {
-        over: lines.map((line) => under(marks[marks.indexOf(line) - 1], line)),
-        under: lines.map((line) => under(line, marks[marks.indexOf(line) + 1])),
-      };
-    }),
+    rest: routeLine("TwoPoints"),
+    "three points": routeLine("ThreePoints"),
   },
   "RoutingInputGroup pin": {
-    rest: routing(
-      "",
-      undefined,
-      ({ box }) => ({ start: box(["Route Marks", "Destination Pin"]).x - 1 }),
-      { mark: ["Route Marks", "Destination Pin"] },
-    ),
+    rest: routePin("TwoPoints", (pin) => ({ start: pin.x - 1 })),
+    "three points": routePin("ThreePoints", () => ({})),
   },
   "RoutingInputGroup swap": {
     rest: routing(

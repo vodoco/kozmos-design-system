@@ -1637,17 +1637,17 @@ section("A set runs after the sets it reaches into");
     retintPageHeaderInfoIcon: ["IconButton", "PageHeader"],
     // GAP-206: ClientAppBanner's Dismiss, x-close, tinted again after the swap.
     retintClientAppBannerDismissIcon: ["IconButton", "ClientAppBanner"],
-    // GAP-206: AIInputBar's send-01 and AICompanionPanel's x-close.
-    retintAIIconButtonIcon: ["IconButton", ["AIInputBar", "AICompanionPanel"]],
+    // GAP-206: AIInputBar's send-01, and the black closes' x-close (319).
+    retintAIIconButtonIcon: [
+      "IconButton",
+      ["AIInputBar", "AICompanionPanel", "WayfindingCard"],
+    ],
     // One helper, every shell that composes a navigation row: the writer is a
     // list, not a name.
     retintNavigationItemLeadingIcon: ["NavigationItem", ["Navbar", "Sidebar"]],
     // GAP-206: the closes' x-close, tinted again after the swap (End's in a
     // route's summary too, decision 314), and the search's own label, hidden.
-    retintMapPartCloseIcon: [
-      "IconButton",
-      ["MapInfoPanel", "RouteSummary", "WayfindingCard"],
-    ],
+    retintMapPartCloseIcon: ["IconButton", ["MapInfoPanel", "RouteSummary"]],
     hideRouteLocationComboboxLabel: ["Combobox", "RouteLocationField"],
     // A Badge's counter on the theme fill, and a chip in a field that takes no
     // change (decisions 301 and 310).
@@ -11222,6 +11222,45 @@ section("Icon slots repaired from what they record");
   ok(
     nestedStats.warnings.some((warning) => /nested instance/.test(warning)),
     "and the run warns which slots it could not reach",
+  );
+
+  // A close draws its X in an ink of its own, over the record the slot came
+  // with. The instance says which, and only that ink is right there.
+  const inked = (asked, painted) => {
+    const askedSet = new MockNode("COMPONENT_SET", "WayfindingCard");
+    const askedVariant = new MockNode("COMPONENT", "Content=Titled");
+    askedSet.appendChild(askedVariant);
+    const close = new MockNode("INSTANCE", "Close Action");
+    askedVariant.appendChild(close);
+    const { slot } = makeSlot();
+    close.appendChild(slot);
+    if (asked)
+      close.setSharedPluginData(
+        plugin.RUN_NAMESPACE,
+        "icon-foreground-token",
+        asked,
+      );
+    plugin.applyIconColorOverrides(
+      slot,
+      painted,
+      "#000000",
+      variableByName,
+      freshStats(),
+    );
+    return plugin.repairIconSlotTints(askedSet, variableByName, freshStats())
+      .unreachable.length;
+  };
+  ok(
+    inked("Colors/foreground/0", "Colors/foreground/0") === 0,
+    "an instance that asked for an ink of its own is held to that ink",
+  );
+  ok(
+    inked("Colors/foreground/0", "Colors/foreground/400") === 1,
+    "and is still named when it is painted in another",
+  );
+  ok(
+    inked(null, "Colors/foreground/0") === 1,
+    "and one that asked for none is held to the record it came with",
   );
 }
 
@@ -27055,11 +27094,9 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
               return key && child.componentProperties[key];
             })
           : [];
-        // An outline icon button with its X at 24, a size IconButton has not.
+        // A place's close: black in the pale edge, its X at 20.
         const close = named(panel, "Close Button");
         const cross = close && named(close, "Close Button Icon");
-        const closeInk =
-          "Secondary Buttons/themed/button/foreground/content/idle";
         partOk =
           JSON.stringify(got) ===
             JSON.stringify(fields.map((value) => `State=${value}`)) &&
@@ -27071,11 +27108,11 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
           close.height === 44 &&
           close.cornerRadius === plugin.KOZMOS_RADIUS.control &&
           bound(close.fills[0]) === "Colors/background/0" &&
-          bound(close.strokes[0]) === closeInk &&
+          bound(close.strokes[0]) === "Border/Subtle" &&
           cross &&
           cross.mainComponent.name.endsWith("x-close") &&
-          cross.width === 24 &&
-          mark(cross) === closeInk;
+          cross.width === 20 &&
+          mark(cross) === "Colors/foreground/0";
         detail = `fields ${got.join(" + ")} (${labels.join(", ")}), close ${close && close.width} in ${close && bound(close.strokes[0])}, ${cross && cross.mainComponent.name} at ${cross && cross.width}`;
       } else {
         const image = named(panel, "Destination Image");
@@ -27784,7 +27821,6 @@ const aiInput = await aiBuild(
 
 section("GAP-206: AICompanionPanel draws the assistant surface");
 // React's neutral outline, its edge and its X.
-const aiNeutralInk = "Secondary Buttons/neutral/button/foreground/content/idle";
 const aiPanel = await aiBuild(
   "AICompanionPanel",
   ai.AI_COMPANION_PANEL_CONTENT || [],
@@ -27869,12 +27905,13 @@ const aiPanel = await aiBuild(
         close.width === 44 &&
         close.height === 44 &&
         aiBound(close, "width") === "IconButton/size/default" &&
-        aiStroke(close) === aiNeutralInk &&
+        aiStroke(close) === "Border/Subtle" &&
         x &&
         x.mainComponent === aiGlyph["x-close"] &&
         x.width === 20 &&
-        aiStroke(x.findOne((node) => node.type === "VECTOR")) === aiNeutralInk,
-      `AICompanionPanel ${variant.name}: the close is IconButton's outline, neutral (decision 73), 44 with x-close at 20 (${close && close.mainComponent && close.mainComponent.name}, ${aiStroke(close)}, ${x && x.mainComponent && x.mainComponent.name})`,
+        aiStroke(x.findOne((node) => node.type === "VECTOR")) ===
+          "Colors/foreground/0",
+      `AICompanionPanel ${variant.name}: the close is IconButton's outline, black in the pale edge (decision 319), 44 with x-close at 20 (${close && close.mainComponent && close.mainComponent.name}, ${aiStroke(close)}, ${x && x.mainComponent && x.mainComponent.name})`,
     );
     const banner = named(variant, "Banner");
     const bannerSlot = banner && named(banner, "Banner Slot");
