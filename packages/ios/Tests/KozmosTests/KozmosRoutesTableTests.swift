@@ -32,7 +32,6 @@ final class KozmosRoutesTableTests: KozmosLooksTableTestCase {
         name(["Itinerary Change / rest", "RouteLocationField Clear search / query", "RouteLocationField Clear / chosen, clear", "RouteLocationField Change / chosen, change",
               "WayfindingCard close / rest", "RoutingInputGroup add / rest", "RoutingInputGroup add / three points", "RoutingInputGroup remove / three points"],
              "nothing is drawn behind it: its part's own test reads its colour, where it stands and its target")
-        name(["RouteSetupPanel close / rest"], "iPhone's X is a place's, black in the pale edge: testASetupStandsAsTheTableSays reads it")
         name(["RoutePreviewPanel line / rest", "RoutePreviewPanel line / over the foot", "RouteLocationField list line / open", "RouteLocationField list action / open",
               "AICompanionPanel line / rest", "AICompanionPanel line / under the banner", "AIInputBar / rest", "WayfindingCard line / rest"],
              "a line, or a row on its list: its part's own test reads it")
@@ -312,6 +311,7 @@ final class KozmosRoutesTableTests: KozmosLooksTableTestCase {
         all.append(part("RouteLocationField Clear", "chosen, disabled", height: 180, within: CGRect(x: 180, y: 6, width: 186, height: 100), on: ground) { location("chosen, disabled") })
 
         all.append(part("RouteSetupPanel", "rest", height: 300, also: [muted, block, theme500, onTheme]) { setup("rest") })
+        all.append(part("RouteSetupPanel close", "rest", height: 300, within: CGRect(x: 312, y: 8.3, width: 50.3, height: 50), on: ground, glyph: glyph("x-close", 20)) { setup("rest") })
         for state in ["rest", "not ready", "waiting"] {
             all.append(part("RouteSetupPanel Continue", state, height: 300, within: CGRect(x: 8, y: 157, width: 354, height: 52), on: ground, under: [2, 6, 10], said: "Go") { setup(state) })
         }
@@ -944,14 +944,10 @@ final class KozmosRoutesTableTests: KozmosLooksTableTestCase {
             let card = try look.inside(), title = try look.text("Set up"), words = try look.text("Choose a start.")
             try r.hold("RouteSetupPanel / rest", in: look, words: title, ["words": title.minX - card.minX])
             try r.hold("RouteSetupPanel description / rest", in: look, words: words, ["start": words.minX - card.minX])
-            // iPhone's X is a place's: black in the pale edge (`KozmosPlacesTableTests`).
             // Clear of the card's own corner, whose line is the same.
             let close = try look.box(Self.subtle, in: CGRect(x: card.maxX - 62, y: card.minY + 7.2, width: 54.8, height: 54))
             try r.size("RouteSetupPanel close / rest", close)
-            let mark = try look.mark(Self.glyph("x-close", 20), 20, Self.ink, in: close.insetBy(dx: 6, dy: 6))
-            XCTAssertEqual(mark.width, try XCTUnwrap(Self.table()["RouteSetupPanel close"]?["rest"]?.markSize), accuracy: 0.6)
             try r.hold("RouteSetupPanel close / rest", in: look, ["over": close.minY - card.minY, "end": card.maxX - close.maxX, "level": close.midY - title.midY])
-            r.read.insert("RouteSetupPanel close / rest / mark")
             for state in ["rest", "not ready", "waiting"] {
                 let look = try await r.draw(Self.setup(state), height: 300)
                 let own = try look.box(Self.block), go = try look.block(state == "rest" ? Self.theme500 : Self.greyFill, in: CGRect(x: card.minX, y: own.maxY + 1, width: card.width, height: card.maxY - own.maxY - 1))
