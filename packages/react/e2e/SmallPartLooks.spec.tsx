@@ -534,6 +534,36 @@ for (const dir of ["ltr", "rtl"] as const)
       expect(found).toEqual([]);
     });
 
+// The outline's own edge made its menu half 33 wide in compact: 8 of room on
+// each side of the caret and the edge's 1 were more than the 32.
+test("compact: SplitButton's menu half is 32 wide in every variant", async ({
+  mount,
+}) => {
+  const component = await mount(<SplitLooks theme="light" density="compact" />);
+  const widths: Record<string, number> = {};
+  for (const variant of [
+    "default",
+    "secondary",
+    "subtle",
+    "outline",
+    "ghost",
+    "link",
+    "destructive",
+  ]) {
+    const menu = component.getByTestId(variant).locator("button").last();
+    widths[variant] = (await boxOf(menu)).width;
+  }
+  expect(widths).toEqual({
+    default: 32,
+    secondary: 32,
+    subtle: 32,
+    outline: 32,
+    ghost: 32,
+    link: 32,
+    destructive: 32,
+  });
+});
+
 test("compact: SplitButton's menu half is 32 wide at every size, and its halves one height", async ({
   mount,
 }) => {
