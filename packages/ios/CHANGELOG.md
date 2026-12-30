@@ -6,6 +6,14 @@ Kozmos is consumed from this repository's `packages/ios` source as the `Kozmos` 
 
 Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is tagged yet.
 
+- **Fields take more of what React's do.** Every option is new and is off until you pass it: a call that compiled before
+  draws and says what it did.
+  - **`KozmosFieldWrapper` and `KozmosFormField`** (GAP-424): `.labelAction { }`, a link or a button at the end of the
+    label's line, in the optional text's place; `group`, for several controls under one label, which VoiceOver is given as
+    one named group; `count`, the words of a count ahead of the message, "28/512 · Too short."; and `mixed`, `mixedLabel`,
+    `onResetMixed` and `resetMixedLabel`, for a control of your own that stands for several values. A long label now
+    ends 12 from the words at its line's end, as on the web, where it kept 36.
+
 - **Changed look: every text is the size it is on the web (decision 300, GAP-567).** Kozmos drew Apple's text styles, 15
   and 17 where the web and Figma have 14 and 16. A control's label, a field's words and a description are now 14 on a
   line of 20, running text is 16 on 24, a caption 12 on 16 and a panel's title 20 on 28; the headings are 36, 30, 24, 20,

@@ -2437,62 +2437,6 @@
       "why": "Natives' card always asks for stars: the two-option thumbs form React's variant=\"thumbs\" draws, as the Express Maps prompt uses, has no card form, though KozmosRating takes a variant."
     },
     {
-      "part": "FieldWrapper",
-      "prop": "count",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-424",
-      "why": "Natives draw no character count on the message line, before the message, as React's count is."
-    },
-    {
-      "part": "FieldWrapper",
-      "prop": "group",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-424",
-      "why": "Natives always name one control: React's group names a set of separately labelled controls as one group, a fieldset to a screen reader."
-    },
-    {
-      "part": "FieldWrapper",
-      "prop": "labelAction",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-424",
-      "why": "Natives take no action beside the label, where React's draws one (a link or a button) in the optional text's place."
-    },
-    {
-      "part": "FieldWrapper",
-      "prop": "mixed",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-424",
-      "why": "Natives' wrapper cannot mark its field mixed: KozmosDatePicker and the other controls that take `mixed` do it themselves, but a control a product builds into the wrapper cannot."
-    },
-    {
-      "part": "FieldWrapper",
-      "prop": "mixedLabel",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-424",
-      "why": "Natives' wrapper keeps no mixed label to describe its field with."
-    },
-    {
-      "part": "FieldWrapper",
-      "prop": "onResetMixed",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-424",
-      "why": "Natives' wrapper draws no reset under its field: only the controls that take `onResetMixed` themselves do."
-    },
-    {
-      "part": "FieldWrapper",
-      "prop": "resetMixedLabel",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-424",
-      "why": "Natives' wrapper draws no reset, so it has no name for one."
-    },
-    {
       "part": "FileUpload",
       "prop": "accept",
       "platform": "ios",
@@ -2603,62 +2547,6 @@
       "kind": "idiom",
       "binding": "selectedFloor",
       "why": "SwiftUI's takes the floor as `selectedFloor: Binding<String>`, which the caller both sets and hears."
-    },
-    {
-      "part": "FormField",
-      "prop": "count",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-424",
-      "why": "SwiftUI's KozmosFormField is KozmosFieldWrapper by a typealias, so it lacks what FieldWrapper lacks."
-    },
-    {
-      "part": "FormField",
-      "prop": "group",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-424",
-      "why": "SwiftUI's KozmosFormField is KozmosFieldWrapper by a typealias, so it lacks what FieldWrapper lacks."
-    },
-    {
-      "part": "FormField",
-      "prop": "labelAction",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-424",
-      "why": "SwiftUI's KozmosFormField is KozmosFieldWrapper by a typealias, so it lacks what FieldWrapper lacks."
-    },
-    {
-      "part": "FormField",
-      "prop": "mixed",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-424",
-      "why": "SwiftUI's KozmosFormField is KozmosFieldWrapper by a typealias, so it lacks what FieldWrapper lacks."
-    },
-    {
-      "part": "FormField",
-      "prop": "mixedLabel",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-424",
-      "why": "SwiftUI's KozmosFormField is KozmosFieldWrapper by a typealias, so it lacks what FieldWrapper lacks."
-    },
-    {
-      "part": "FormField",
-      "prop": "onResetMixed",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-424",
-      "why": "SwiftUI's KozmosFormField is KozmosFieldWrapper by a typealias, so it lacks what FieldWrapper lacks."
-    },
-    {
-      "part": "FormField",
-      "prop": "resetMixedLabel",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-424",
-      "why": "SwiftUI's KozmosFormField is KozmosFieldWrapper by a typealias, so it lacks what FieldWrapper lacks."
     },
     {
       "part": "Grid",

@@ -1,0 +1,196 @@
+#if os(iOS)
+import SwiftUI
+import XCTest
+
+@testable import Kozmos
+
+/// GAP-424: what React's FieldWrapper takes and iPhone's did not, an action
+/// by the label, a named group, a count and a mixed value, on it and on
+/// FormField, the same part by its other name. As Compose's
+/// `KozmosFieldWrapperOptionsTest`.
+final class KozmosFieldWrapperOptionsTests: XCTestCase {
+    /// A page 328 wide, its field at the top.
+    @MainActor private func page(_ field: some View) -> some View {
+        field.frame(width: 328).frame(maxHeight: .infinity, alignment: .top)
+    }
+
+    /// `view`'s elements by name, in VoiceOver's order, and their frames.
+    @MainActor private func heard(_ view: some View) async throws -> [(name: String, frame: CGRect)] {
+        var found: [(name: String, frame: CGRect)] = []
+        try await inspectAccessibility(page(view), size: CGSize(width: 328, height: 600)) { window in
+            found = accessibilityElements(window).compactMap { element in
+                let name = element.accessibilityLabel ?? (element as? UITextField)?.placeholder
+                return name.map { ($0, element.accessibilityFrame) }
+            }
+        }
+        return found
+    }
+
+    /// The names of the containers and the elements, in VoiceOver's order.
+    @MainActor private func names(_ view: some View) async throws -> [String] {
+        var found: [String] = []
+        try await inspectAccessibility(page(view), size: CGSize(width: 328, height: 600)) { window in
+            found = accessibilityNodes(window).compactMap(\.accessibilityLabel).filter { !$0.isEmpty }
+        }
+        return found
+    }
+
+    @MainActor private func frame(of name: String, in view: some View) async throws -> CGRect {
+        let all = try await heard(view)
+        return try XCTUnwrap(all.first { $0.name == name }?.frame, "no \(name) in \(all.map(\.name))")
+    }
+
+    private var control: some View { Color.clear.frame(height: 44) }
+
+    @MainActor func testAnActionStandsAtTheLabelsEndInTheOptionalTextsPlace() async throws {
+        let field = KozmosFieldWrapper(label: "Hours", optionalText: "Optional", required: true) { control }
+            .labelAction { Button("Copy") {} }
+        let all = try await heard(field)
+        XCTAssertEqual(all.map(\.name), ["Hours", "Copy"], "the optional text gives way to it")
+        let label = try XCTUnwrap(all.first).frame, action = try XCTUnwrap(all.last).frame
+        XCTAssertEqual(action.maxX, 328, accuracy: 0.5, "at the field's end")
+        XCTAssertEqual(action.midY, label.midY, accuracy: 1, "on the label's line")
+    }
+
+    /// The words of a link or a button in it are the optional text's: 12 on
+    /// 20, in its grey, light and dark.
+    @MainActor func testAnActionsWordsAreTheOptionalTexts() async throws {
+        let texts = DrawnTexts.read(KozmosFieldWrapper(label: "Hours") { control }.labelAction { Text("Copy") }, width: 328)
+        let words = try XCTUnwrap(texts.first { $0.words == "Copy" }, "\(texts)")
+        XCTAssertEqual(words.size, 12, accuracy: 0.05)
+        XCTAssertEqual(words.weight, 400)
+        for scheme in [ColorScheme.light, .dark] {
+            let grey = try rgb(KozmosColors.primitivesColorsForeground400, scheme)
+            let drawn = try await RenderedPixels.render(
+                page(KozmosFieldWrapper(label: "Hours") { control }.labelAction { Text("Copy") })
+                    .background(KozmosColors.primitivesColorsBackground0).environment(\.colorScheme, scheme),
+                size: CGSize(width: 328, height: 120))
+            let found = drawn.count(in: CGRect(x: 280, y: 0, width: 48, height: 20)) { near($0, $1, $2, grey, 6) }
+            XCTAssertGreaterThan(found, 5, "in the optional text's grey, \(scheme)")
+        }
+    }
+
+    /// Out of sight, a label leaves its action where it was, as the web's does.
+    @MainActor func testAnActionStaysWhereTheLabelIsHidden() async throws {
+        for label in ["Hours", nil] {
+            let all = try await heard(KozmosFieldWrapper(label: label, required: true, hideLabel: true) { control }.labelAction { Button("Copy") {} })
+            XCTAssertEqual(all.map(\.name), ["Copy"])
+            XCTAssertEqual(try XCTUnwrap(all.first).frame.maxX, 328, accuracy: 0.5)
+        }
+    }
+
+    /// React's `gap-3`: it kept 36 from words at its line's end.
+    @MainActor func testALongLabelKeeps12FromWhatIsAtItsLinesEnd() async throws {
+        // Broken at any letter, so its lines are as long as they may be but for one.
+        let long = String(repeating: "i", count: 200)
+        let action = try await heard(KozmosFieldWrapper(label: long) { control }.labelAction { Text("Copy") })
+        let optional = try await heard(KozmosFieldWrapper(label: long, optionalText: "Optional") { control })
+        for all in [action, optional] {
+            XCTAssertEqual(all.count, 2)
+            let words = try XCTUnwrap(all.first).frame, end = try XCTUnwrap(all.last).frame
+            XCTAssertGreaterThan(words.height, 36, "over two lines")
+            XCTAssertEqual(end.minX - words.maxX, 14, accuracy: 3, "\(words), \(end)")
+            XCTAssertEqual(end.maxX, 328, accuracy: 0.5)
+        }
+    }
+
+    @MainActor func testAGroupIsNamedOnceByItsLabel() async throws {
+        @ViewBuilder func days() -> some View {
+            KozmosCheckbox(checked: .constant(false), label: "Monday")
+            KozmosCheckbox(checked: .constant(true), label: "Tuesday")
+        }
+        for hidden in [false, true] {
+            let all = try await names(KozmosFieldWrapper(label: "Days", hideLabel: hidden, group: true) { VStack { days() } })
+            XCTAssertEqual(all.filter { $0 == "Days" }.count, 1, "hidden \(hidden): \(all)")
+            XCTAssertEqual(all.first, "Days", "the group's, ahead of what is in it: \(all)")
+            XCTAssertTrue(all.contains("Monday") && all.contains("Tuesday"), "\(all)")
+        }
+        // The one that is named holds both, and is no stop of its own.
+        try await inspectAccessibility(page(KozmosFieldWrapper(label: "Days", group: true) { VStack { days() } })) { window in
+            let group = try XCTUnwrap(accessibilityNodes(window).first { $0.accessibilityLabel == "Days" })
+            XCTAssertFalse(group.isAccessibilityElement)
+            XCTAssertEqual(accessibilityElements(group).compactMap(\.accessibilityLabel), ["Monday", "Tuesday"])
+        }
+        let drawn = DrawnTexts.read(KozmosFieldWrapper(label: "Days", group: true) { control })
+        XCTAssertEqual(drawn.map(\.words), ["Days"], "its label is still drawn")
+        // Not asked, no group: the label is text of its own.
+        try await inspectAccessibility(page(KozmosFieldWrapper(label: "Days") { VStack { days() } })) { window in
+            XCTAssertTrue(try accessibilityElement(named: "Days", in: window).isAccessibilityElement)
+        }
+    }
+
+    @MainActor func testACountIsAheadOfTheMessageOnItsLineOrAlone() {
+        func lines(_ field: KozmosFieldWrapper<EmptyView>) -> [String] { DrawnTexts.read(field).map(\.words) }
+        XCTAssertEqual(lines(KozmosFieldWrapper(errorMessage: "Too short.", count: "28/512") {}), ["28/512 · Too short."])
+        XCTAssertEqual(lines(KozmosFieldWrapper(helperText: "Say why.", count: "28/512") {}), ["28/512 · Say why."])
+        XCTAssertEqual(lines(KozmosFieldWrapper(count: "28/512") {}), ["28/512"])
+        XCTAssertEqual(lines(KozmosFormField(count: "28/512") {}), ["28/512"])
+    }
+
+    @MainActor func testAMixedFieldSaysSoOnceAfterItsControlAndDrawsNothing() async throws {
+        func field(mixed: Bool, _ label: String = KozmosMixedValue.label, group: Bool = false) -> some View {
+            KozmosFieldWrapper(label: "Season", helperText: "Ask first.", group: group, mixed: mixed, mixedLabel: label) {
+                KozmosCheckbox(checked: .constant(false), label: "Winter")
+            }
+        }
+        let plain = try await heard(field(mixed: false)), mixed = try await heard(field(mixed: true))
+        XCTAssertEqual(plain.map(\.name), ["Season", "Winter", "Ask first."])
+        XCTAssertEqual(mixed.map(\.name), ["Season", "Winter", "Multiple values", "Ask first."])
+        XCTAssertEqual(plain.last?.frame, mixed.last?.frame, "the message is where it was")
+        XCTAssertEqual(DrawnTexts.read(field(mixed: true)).map(\.words), ["Season", "Winter", "Ask first."], "nothing more is drawn")
+        let group = try await names(field(mixed: true, "Several", group: true))
+        XCTAssertEqual(group, ["Season", "Winter", "Several", "Ask first."])
+        let alone = try await heard(KozmosFieldWrapper(label: "Season", mixed: true) {
+            KozmosCheckbox(checked: .constant(false), label: "Winter")
+            KozmosCheckbox(checked: .constant(false), label: "Summer")
+        })
+        XCTAssertEqual(alone.map(\.name), ["Season", "Winter", "Summer", "Multiple values"], "once for two controls, and with no message")
+        let silent = try await heard(field(mixed: true, ""))
+        XCTAssertEqual(silent.map(\.name), ["Season", "Winter", "Ask first."], "with no words it says none")
+    }
+
+    @MainActor func testTheResetIsUnderAFieldThatIsNoLongerMixed() async throws {
+        var resets = 0
+        func field(mixed: Bool, words: String = KozmosMixedValue.resetLabel) -> some View {
+            KozmosFieldWrapper(label: "Season", helperText: "Ask first.", mixed: mixed, onResetMixed: { resets += 1 }, resetMixedLabel: words) {
+                KozmosCheckbox(checked: .constant(false), label: "Winter")
+            }
+        }
+        let mixed = try await heard(field(mixed: true))
+        XCTAssertFalse(mixed.map(\.name).contains("Reset to multiple values"), "none while mixed")
+        let disabled = try await heard(field(mixed: false).disabled(true))
+        XCTAssertFalse(disabled.map(\.name).contains("Reset to multiple values"), "none while disabled")
+        try await inspectAccessibility(page(field(mixed: false, words: "Put them back"))) { window in
+            XCTAssertEqual(accessibilityElements(window).compactMap(\.accessibilityLabel), ["Season", "Winter", "Put them back", "Ask first."])
+            let reset = try accessibilityElement(named: "Put them back", in: window)
+            XCTAssertTrue(reset.accessibilityTraits.contains(.button))
+            XCTAssertTrue(reset.accessibilityActivate())
+            try await Task.sleep(nanoseconds: 100_000_000)
+        }
+        XCTAssertEqual(resets, 1)
+    }
+
+    /// What each call drew before these came: a label, a description, the
+    /// optional text and the message at the places they had.
+    @MainActor func testACallWithNoneOfTheseIsAsItWas() async throws {
+        let field = KozmosFieldWrapper(label: "Name", description: "As the sign says it", optionalText: "Optional", helperText: "Up to 40") { control }
+        let drawn = DrawnTexts.read(field, width: 328)
+        XCTAssertEqual(drawn.map(\.words), ["Name", "Optional", "As the sign says it", "Up to 40"])
+        let label = drawn[0].baselines[0]
+        XCTAssertEqual(drawn[1].baselines[0], label, accuracy: 0.5, "on the label's baseline")
+        XCTAssertEqual(drawn[2].baselines[0] - label, 26, accuracy: 0.7, "6 under the label's line")
+        XCTAssertEqual(drawn[3].baselines[0] - drawn[2].baselines[0], 20 + 6 + 44 + 6, accuracy: 0.5, "6 over and 6 under a control of 44")
+        XCTAssertEqual(drawn[2].x, 0, accuracy: 0.5)
+    }
+
+    private func near(_ r: UInt8, _ g: UInt8, _ b: UInt8, _ colour: (UInt8, UInt8, UInt8), _ tolerance: Int) -> Bool {
+        abs(Int(r) - Int(colour.0)) <= tolerance && abs(Int(g) - Int(colour.1)) <= tolerance && abs(Int(b) - Int(colour.2)) <= tolerance
+    }
+
+    @MainActor private func rgb(_ colour: Color, _ scheme: ColorScheme) throws -> (UInt8, UInt8, UInt8) {
+        let drawn = try DrawnPixels.draw(Rectangle().fill(colour).frame(width: 4, height: 4).environment(\.colorScheme, scheme))
+        let pixel = drawn.pixel(at: CGPoint(x: 2, y: 2))
+        return (pixel.r, pixel.g, pixel.b)
+    }
+}
+#endif

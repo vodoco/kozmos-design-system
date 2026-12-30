@@ -77,6 +77,28 @@ struct KozmosFieldFrame<Content: View>: View {
     }
 }
 
+/// A field's description, between its label and its control, as React's
+/// FieldWrapper draws it: the message's 14 on 20 in foreground/400, whatever
+/// the field's status. VoiceOver reads it as text, before the control. No
+/// words, no view, and a stack leaves no gap for it.
+struct KozmosFieldDescription: View {
+    let text: String?
+
+    init(_ text: String?) {
+        self.text = text
+    }
+
+    var body: some View {
+        if let text, !text.isEmpty {
+            Text(text)
+                .kozmosFont(.small)
+                .foregroundColor(KozmosColors.primitivesColorsForeground400)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
 /// A field named by its label, as React's `<label htmlFor>` names it, when
 /// the label says something (GAP-375): VoiceOver says the label, not the
 /// placeholder, and a text area, which had no name at all, has one. With no

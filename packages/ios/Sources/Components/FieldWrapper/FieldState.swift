@@ -119,14 +119,19 @@ struct KozmosFieldLabel: View {
         if required {
             HStack(alignment: .firstTextBaseline, spacing: Self.markSpacing) {
                 words
-                Text(verbatim: "*")
-                    .kozmosFont(.small, weight: weight)
-                    .foregroundColor(KozmosColors.semanticsEmotionDangerText)
-                    .accessibilityHidden(true)
+                Self.mark(weight: weight)
             }
         } else {
             words
         }
+    }
+
+    /// Seen, not heard: the control says "Required" itself (GAP-469).
+    static func mark(weight: Font.Weight = .semibold) -> some View {
+        Text(verbatim: "*")
+            .kozmosFont(.small, weight: weight)
+            .foregroundColor(KozmosColors.semanticsEmotionDangerText)
+            .accessibilityHidden(true)
     }
 
     private var words: some View {

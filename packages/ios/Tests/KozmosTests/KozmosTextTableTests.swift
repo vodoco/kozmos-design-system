@@ -210,6 +210,9 @@ extension KozmosTextTableTests {
             KozmosFieldWrapper(label: "Name\nof it", description: "As the sign\nsays it", optionalText: "Not\nneeded", helperText: "Up to 40\ncharacters") { EmptyView() }
         })
         all.append(draw("FieldWrapper", ["count": "4/40"]) { KozmosInput(text: .constant("Cafe"), label: "Title", count: KozmosCharacterCount(limit: 40)) })
+        all.append(draw("FieldWrapper", ["optional": "Copy\nit", "count": "28/512"]) {
+            KozmosFieldWrapper(label: "Name", count: "28/512") { EmptyView() }.labelAction { Text("Copy\nit") }
+        })
         all.append(draw("Input", ["value": "Cafe"]) { KozmosInput(text: .constant("Cafe"), label: "Name") })
         all.append(draw("Input", ["placeholder": "Enter email"]) { KozmosInput(text: .constant(""), label: "Email", placeholder: "Enter email") })
         all.append(draw("Input", ["mixed reset": "Reset to\nmany values"]) { KozmosInput(text: .constant("Cafe"), label: "Name", onResetMixed: {}, resetMixedLabel: "Reset to\nmany values") })
