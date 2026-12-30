@@ -5,6 +5,7 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.kozmos.components.select.KozmosSelectItem
 import com.kozmos.components.radio.KozmosRadioGroup
 import com.kozmos.components.listbox.KozmosListboxOption
 import com.kozmos.components.multiselect.KozmosMultiSelect
@@ -168,6 +169,9 @@ class KozmosNativePropsCallFormsTest {
         // Before the group's label and its error (GAP-446), by position, and with them.
         KozmosRadioGroup(Modifier, false, "Multiple values", null, "Reset", true, false, "Required", {})
         KozmosRadioGroup(label = "Floor", error = true, errorMessage = "Choose one.") {}
+        // An option that cannot be chosen (GAP-451).
+        KozmosSelectItem("a", "A", {}, {}, Modifier, 3, true)
+        KozmosSelectItem("a", "A", {}, {}, enabled = false)
     }
 
     /**

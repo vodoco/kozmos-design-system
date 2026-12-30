@@ -5657,14 +5657,6 @@
     },
     {
       "part": "SelectItem",
-      "prop": "disabled",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-451",
-      "why": "Compose's KozmosSelectItem takes no `enabled`: an option cannot be disabled."
-    },
-    {
-      "part": "SelectItem",
       "prop": "textValue",
       "platform": ["ios", "android"],
       "kind": "decided",
