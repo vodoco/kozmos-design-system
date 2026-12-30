@@ -239,7 +239,7 @@
       "id": "navigation-breadcrumb",
       "title": "Core/Layout/Breadcrumb",
       "component": "Breadcrumb",
-      "exports": ["Default"]
+      "exports": ["Default", "Separator"]
     },
     {
       "file": "packages/react/src/components/BrowseCategoriesPanel/BrowseCategoriesPanel.stories.tsx",

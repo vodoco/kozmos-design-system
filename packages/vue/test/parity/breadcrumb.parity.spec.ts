@@ -109,6 +109,41 @@ describe("KozmosBreadcrumb draws what React's Breadcrumb draws", () => {
     expect(vue).toBe(react);
   });
 
+  it("Separator: the mark the trail is given, between the names; a separator's own wins (GAP-596)", async () => {
+    const { react, vue } = await pair(
+      () =>
+        R(
+          KozmosReact.Breadcrumb,
+          { separator: "/" },
+          R(
+            KozmosReact.BreadcrumbList,
+            null,
+            R(KozmosReact.BreadcrumbItem, null, "Home"),
+            R(KozmosReact.BreadcrumbSeparator),
+            R(KozmosReact.BreadcrumbItem, null, "Levels"),
+            R(KozmosReact.BreadcrumbSeparator, null, "→"),
+            R(KozmosReact.BreadcrumbItem, null, "Level 2"),
+          ),
+        ),
+      () =>
+        h(KozmosBreadcrumb, null, {
+          separator: () => "/",
+          default: () =>
+            h(KozmosBreadcrumbList, null, () => [
+              h(KozmosBreadcrumbItem, null, () => "Home"),
+              h(KozmosBreadcrumbSeparator),
+              h(KozmosBreadcrumbItem, null, () => "Levels"),
+              h(KozmosBreadcrumbSeparator, null, () => "→"),
+              h(KozmosBreadcrumbItem, null, () => "Level 2"),
+            ]),
+        }),
+    );
+    expect(react).toContain('"/"');
+    expect(react).not.toContain("<svg");
+    expect(react).not.toContain("separator=");
+    expect(vue).toBe(react);
+  });
+
   it("a link drawn on its child, as-child", async () => {
     const { react, vue } = await pair(
       () =>

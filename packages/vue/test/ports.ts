@@ -449,6 +449,7 @@ export const PORTS: Port[] = [
     stories: "components/Breadcrumb/Breadcrumb.stories.tsx",
     elsewhere: {
       Default: "parity/breadcrumb.parity.spec.ts",
+      Separator: "parity/breadcrumb.parity.spec.ts",
     },
     drawnIn: "parity/breadcrumb.parity.spec.ts",
     sample: { children: "Trail" },
