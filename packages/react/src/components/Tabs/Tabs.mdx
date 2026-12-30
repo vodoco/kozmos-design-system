@@ -32,11 +32,15 @@ Every platform draws the same tabs: a muted track (background/100), and the sele
 
 SwiftUI's `KozmosTabsTrigger(value:title:selection:icon:)` and Compose's `KozmosTabsTrigger(..., icon = { ... })` draw the same stack, and there too every tab in a list with an icon takes the stacked height. Only tabs inside the list do: a SwiftUI trigger standing alone keeps its own height. Compose's `KozmosTabsList` sizes its tabs by their intrinsic height, so put only `KozmosTabsTrigger`s in it: a composable placed straight in the list that cannot be measured that way, a `SubcomposeLayout` such as `BoxWithConstraints`, a lazy list or `SubcomposeAsyncImage`, throws there. A trigger's `icon` may be any of these, because it is drawn in a fixed 20dp box.
 
+## On a phone
+
+Under 640 wide the list fills the space it is given and its tabs are one width, as SwiftUI's and Compose's are on a phone. A tab is never narrower than its words: a long one takes what it needs, and the others share the rest. From 640 the list is as wide as its tabs. Beside another control in a flex row it is as wide as its tabs at any width.
+
 ## When the tabs don't fit
 
 A list wider than the space it is given scrolls sideways inside its own track (GAP-254, decision 182). The track stays the width of the space, so the page never widens; each tab keeps its natural width, its words never cut short or wrapped. No scroll bar is drawn, on any platform; touch, a trackpad and a wheel scroll it. The selected tab is in view when the list is first shown (Structural below, without scrolling) and is brought into view, by the least distance, whenever the selection moves; a tab the keyboard focuses is brought into view too. The move is animated unless motion is reduced. Right to left the list starts at the right and scrolls the other way. It is still one tablist of tabs; the track adds no role and no tab stop.
 
-A list that fits is drawn exactly as before. Only a list that overflows becomes a scroll container, because a scroll container clips what is drawn past its edge: the track's 4px padding is inside it, so the raised segment, its shadow and the focus ring are drawn in the track, and only the shadow's faintest tail, which reaches 2px below the track, is cut at its edge. A list that fits keeps that tail.
+Only a list that overflows becomes a scroll container, because a scroll container clips what is drawn past its edge: the track's 4px padding is inside it, so the raised segment, its shadow and the focus ring are drawn in the track, and only the shadow's faintest tail, which reaches 2px below the track, is cut at its edge. A list that fits keeps that tail.
 
 <Canvas>
   <Story of={TabsStories.ManyTabsNarrow} />
