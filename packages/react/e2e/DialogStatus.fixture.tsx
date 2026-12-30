@@ -18,7 +18,7 @@ export function StatusDialog({
   density,
   tone = "warning",
   title = "Leave without saving?",
-  described = "after",
+  described = "within",
   media = false,
 }: {
   dir?: "ltr" | "rtl";
@@ -26,8 +26,8 @@ export function StatusDialog({
   density?: "touch" | "compact";
   tone?: DialogHeaderTone;
   title?: string;
-  /** Where the description stands: after the header, or in it. */
-  described?: "after" | "within";
+  /** Where the description stands: in the header, or a section after it. */
+  described?: "within" | "after";
   media?: boolean;
 }) {
   const description = (

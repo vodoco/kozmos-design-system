@@ -119,14 +119,14 @@ export const Warning: Story = {
           h(KozmosButton, { variant: "outline" }, () => "Close the editor"),
         ),
         h(KozmosDialogContent, null, () => [
-          h(KozmosDialogHeader, { tone: "warning" }, () =>
+          h(KozmosDialogHeader, { tone: "warning" }, () => [
             h(KozmosDialogTitle, null, () => "Leave without saving?"),
-          ),
-          h(
-            KozmosDialogDescription,
-            null,
-            () => "Your changes to this building will be lost.",
-          ),
+            h(
+              KozmosDialogDescription,
+              null,
+              () => "Your changes to this building will be lost.",
+            ),
+          ]),
           h(KozmosDialogFooter, null, () => [
             h(KozmosDialogClose, { asChild: true }, () =>
               h(KozmosButton, { variant: "outline" }, () => "Keep editing"),
@@ -195,10 +195,10 @@ export const Statuses: Story = {
               h(KozmosButton, { variant: "outline" }, () => status.trigger),
             ),
             h(KozmosDialogContent, null, () => [
-              h(KozmosDialogHeader, { tone: status.tone }, () =>
+              h(KozmosDialogHeader, { tone: status.tone }, () => [
                 h(KozmosDialogTitle, null, () => status.title),
-              ),
-              h(KozmosDialogDescription, null, () => status.description),
+                h(KozmosDialogDescription, null, () => status.description),
+              ]),
               h(KozmosDialogFooter, null, () => [
                 h(KozmosDialogClose, { asChild: true }, () =>
                   h(KozmosButton, { variant: "outline" }, () => status.cancel),

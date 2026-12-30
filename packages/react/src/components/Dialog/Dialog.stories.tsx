@@ -93,10 +93,10 @@ export const Warning: Story = {
       <DialogContent>
         <DialogHeader tone="warning">
           <DialogTitle>Leave without saving?</DialogTitle>
+          <DialogDescription>
+            Your changes to this building will be lost.
+          </DialogDescription>
         </DialogHeader>
-        <DialogDescription>
-          Your changes to this building will be lost.
-        </DialogDescription>
         <DialogFooter>
           <DialogClose asChild>
             <Button variant="outline">Keep editing</Button>
@@ -160,8 +160,8 @@ export const Statuses: Story = {
           <DialogContent>
             <DialogHeader tone={status.tone}>
               <DialogTitle>{status.title}</DialogTitle>
+              <DialogDescription>{status.description}</DialogDescription>
             </DialogHeader>
-            <DialogDescription>{status.description}</DialogDescription>
             <DialogFooter>
               <DialogClose asChild>
                 <Button variant="outline">{status.cancel}</Button>

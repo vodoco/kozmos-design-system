@@ -98,12 +98,14 @@ for (const density of ["touch", "compact"] as const) {
             plain[part][side],
             0,
           );
-      // To the dialog's three edges, and 16 under the title.
+      // The words belong to the title: 8 under it, as in a plain dialog
+      // (decision 325), and the tint goes no further.
+      expect(status.description.top - status.title.bottom).toBeCloseTo(8, 0);
+      expect(status.tint!.bottom).toBeCloseTo(status.description.top, 0);
+      // To the dialog's three edges.
       expect(status.tint!.left).toBeCloseTo(0, 0);
       expect(status.tint!.right).toBeCloseTo(0, 0);
       expect(status.tint!.top).toBeCloseTo(0, 0);
-      expect(status.tint!.bottom - status.title.bottom).toBeCloseTo(16, 0);
-      expect(status.tint!.bottom).toBeLessThan(status.description.top);
       expect(status.overflow).toBe(0);
       // The mark and the words level with the close, the mark 8 before them.
       expect(middle(status.mark!)).toBeCloseTo(middle(status.close), 0);
@@ -123,20 +125,21 @@ for (const density of ["touch", "compact"] as const) {
   }
 }
 
-test("the tint grows with a long title, and stops at a description in the header (decision 323)", async ({
+test("the tint grows with a long title, and to 16 under it when the description is a section of its own (decision 323)", async ({
   mount,
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   const title = "Leave the building editor without saving what you changed?";
   const component = await mount(<StatusDialog title={title} />);
-  const after = await read(page);
-  expect(after.title.bottom - after.title.top).toBeGreaterThan(50);
-  expect(after.tint!.bottom - after.title.bottom).toBeCloseTo(16, 0);
-  await component.update(<StatusDialog title={title} described="within" />);
   const within = await read(page);
+  expect(within.title.bottom - within.title.top).toBeGreaterThan(50);
   expect(within.tint!.bottom).toBeCloseTo(within.description.top, 0);
   expect(within.description.left).toBeCloseTo(16, 0);
+  await component.update(<StatusDialog title={title} described="after" />);
+  const after = await read(page);
+  expect(after.tint!.bottom - after.title.bottom).toBeCloseTo(16, 0);
+  expect(after.tint!.bottom).toBeLessThan(after.description.top);
 });
 
 test("under a picture the mark and the word say it, with no tint (decision 323)", async ({

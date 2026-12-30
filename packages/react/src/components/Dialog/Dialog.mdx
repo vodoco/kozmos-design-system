@@ -31,7 +31,7 @@ See **Examples / Navigation journey** for five controlled failure states and act
 
 `tone` on `DialogHeader` says what the dialog is about (GAP-531): `warning` for what may be lost, such as changes that are not saved; `critical` for what cannot be undone; `success` and `info`. `default` is the plain header. A tint of the status's colour fades out behind the title, and goes no further down than the title's area; the rest of the dialog, and where everything stands, is the plain dialog's. The status's mark stands before the title. The colour never says it alone: a screen reader hears "Warning", "Critical", "Success" or "Information" before the title, as part of the dialog's name, and `toneLabel` localizes the word. In forced colours the tint goes and the mark stays.
 
-Make the header the dialog's first child and the `DialogTitle` the header's own child, so the tint starts at the dialog's top edge. Under `media` there is no tint: the picture is at the top, and the mark and the word say it. `tone` draws the header and nothing else, so name what each button does and let the safe one come first. SwiftUI and Compose have no tone yet.
+Make the header the dialog's first child and the `DialogTitle` the header's own child, so the tint starts at the dialog's top edge. Put the `DialogDescription` in the header too: it then stands 8 under the title, where the tint ends, not a section's 24. Under `media` there is no tint: the picture is at the top, and the mark and the word say it. `tone` draws the header and nothing else, so name what each button does and let the safe one come first. SwiftUI and Compose have no tone yet.
 
 <Canvas>
   <Story of={DialogStories.Warning} />
@@ -61,10 +61,10 @@ export function UnsavedChanges({ onDiscard }: { onDiscard: () => void }) {
       <DialogContent>
         <DialogHeader tone="warning">
           <DialogTitle>Leave without saving?</DialogTitle>
+          <DialogDescription>
+            Your changes to this building will be lost.
+          </DialogDescription>
         </DialogHeader>
-        <DialogDescription>
-          Your changes to this building will be lost.
-        </DialogDescription>
         <DialogFooter>
           <DialogClose asChild>
             <Button variant="outline">Keep editing</Button>
@@ -101,10 +101,10 @@ const emit = defineEmits(["discard"])
     <KozmosDialogContent>
       <KozmosDialogHeader tone="warning">
         <KozmosDialogTitle>Leave without saving?</KozmosDialogTitle>
+        <KozmosDialogDescription>
+          Your changes to this building will be lost.
+        </KozmosDialogDescription>
       </KozmosDialogHeader>
-      <KozmosDialogDescription>
-        Your changes to this building will be lost.
-      </KozmosDialogDescription>
       <KozmosDialogFooter>
         <KozmosDialogClose as-child>
           <KozmosButton variant="outline">Keep editing</KozmosButton>
