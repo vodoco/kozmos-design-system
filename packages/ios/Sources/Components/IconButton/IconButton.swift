@@ -28,9 +28,8 @@ public struct KozmosIconButton: View {
     /// A part's own mark, at the size its web twin draws it, in place of the
     /// one `iconName` names: a close, AIInputBar's send.
     private var mark: KozmosPartMark?
-    /// The corner of the button's box: nil, a circle; 16 for one that follows
-    /// its card's corner (decision 313).
-    private var corner: CGFloat?
+    /// A circle in place of the button's own corner: see `round()`.
+    private var isRound = false
     /// False under a `.disabled` set round the button: drawn as `isDisabled` is.
     @Environment(\.isEnabled) private var isEnabled
 
@@ -95,18 +94,19 @@ public struct KozmosIconButton: View {
         self.mark = mark
     }
     
-    /// The button at the Button's own corner, for one in a card's corner or
-    /// centred at its end: the card's curve runs parallel to it
-    /// (`KozmosCorner`). A circle has no corner to follow.
-    func followingCardCorner(_ follows: Bool = true) -> KozmosIconButton {
+    /// A circle, for a part whose web twin is one: AIInputBar's send alone,
+    /// beside its round field.
+    func round() -> KozmosIconButton {
         var button = self
-        button.corner = follows ? KozmosCorner.button : nil
+        button.isRound = true
         return button
     }
 
-    /// The corner given, smooth, or a circle, which half the side draws.
+    /// A Button's own corner, 16 and smooth, at every size (decision 302): the
+    /// fill, the edge, the glass, the touch and a pointer's hover all take it.
     private var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: corner ?? side / 2, style: corner == nil ? .circular : .continuous)
+        isRound ? RoundedRectangle(cornerRadius: side / 2, style: .circular)
+            : RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
     }
 
     public var body: some View {

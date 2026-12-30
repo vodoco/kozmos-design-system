@@ -9,8 +9,8 @@ import XCTest
 final class KozmosSmoothCornersTests: XCTestCase {
     /// What is drawn as an arc, by its file and its line of source.
     private static let arcs: [String: String] = [
-        "IconButton.swift: RoundedRectangle(cornerRadius: corner ?? side / 2, style: corner == nil ? .circular : .continuous)":
-            "a circle; a corner given is smooth",
+        "IconButton.swift: isRound ? RoundedRectangle(cornerRadius: side / 2, style: .circular)":
+            "a circle, the assistant's send, which testOnlyTheAssistantsSendIsRound holds",
         "Skeleton.swift: guard min(rect.width, rect.height) > 2 * radius else { return Capsule(style: .circular).path(in: rect) }":
             "a low line's round ends",
         "POIResultCard.swift: path.addArc(center: CGPoint(x: end - radius, y: bottom - radius), radius: radius,":
@@ -100,30 +100,66 @@ final class KozmosSmoothCornersTests: XCTestCase {
         }
     }
 
-    /// A button in a card's corner is smooth, and one with none is a circle.
-    @MainActor func testACornerButtonIsSmoothAndACircleStaysOne() throws {
-        func drawn(_ view: some View) throws -> DrawnPixels {
-            try DrawnPixels.draw(view.frame(width: 44, height: 44).background(Color.white).environment(\.colorScheme, .light), scale: 3)
+    /// How far in from the left each row of the top-left corner starts, in
+    /// points, read off a drawing 200 by 120 with something `side` square in
+    /// its middle, or `end` from its right: a fill, a line and glass alike.
+    @MainActor private static func starts(_ part: some View, side: CGFloat, end: CGFloat? = nil, _ scheme: ColorScheme) async throws -> [CGFloat] {
+        let size = CGSize(width: 200, height: 120)
+        let drawn = try await RenderedPixels.render(ZStack { Color.red; part }.ignoresSafeArea().environment(\.colorScheme, scheme), size: size)
+        let ground = drawn.color(at: CGPoint(x: 20, y: 20))
+        let left = end.map { size.width - side - $0 } ?? (size.width - side) / 2, top = (size.height - side) / 2
+        return stride(from: CGFloat(1.5), to: 18, by: 1).map { down in
+            stride(from: 1 / drawn.scale / 2, to: side / 2, by: 1 / drawn.scale).first { across in
+                let c = drawn.color(at: CGPoint(x: left + across, y: top + down))
+                return max(abs(Int(c.r) - Int(ground.r)), abs(Int(c.g) - Int(ground.g)), abs(Int(c.b) - Int(ground.b))) > 60
+            } ?? side / 2
         }
-        let button = KozmosIconButton(iconName: "x-close", variant: .default) {}
-        let fill = KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle
-        let shapes: [(String, DrawnPixels, DrawnPixels)] = [
-            ("in a corner", try drawn(button.followingCardCorner()), try drawn(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(fill))),
-            ("alone", try drawn(button), try drawn(Circle().fill(fill))),
+    }
+
+    /// Decision 302: an icon button is a rounded square of 16, a Button's own
+    /// corner, in every variant, at every size and in every state.
+    @MainActor func testAnIconButtonIsARoundedSquareInEveryVariantAtEverySize() async throws {
+        let variants: [(String, KozmosIconButtonVariant)] = [
+            ("default", .default), ("destructive", .destructive), ("secondary", .secondary), ("outline", .outline), ("glass", .glass), ("ghost", .ghost),
         ]
-        for (name, got, want) in shapes {
-            func apart(_ other: DrawnPixels) -> Int {
-                // The corner, clear of the mark.
-                var total = 0
-                for y in stride(from: CGFloat(0.17), to: 11, by: 1.0 / 3) {
-                    for x in stride(from: CGFloat(0.17), to: 11, by: 1.0 / 3) {
-                        total += abs(Int(got.pixel(at: CGPoint(x: x, y: y)).r) - Int(other.pixel(at: CGPoint(x: x, y: y)).r))
+        let states: [(String, Bool, Bool)] = [("rest", false, false), ("disabled", true, false), ("loading", false, true)]
+        for (side, sizes) in [(CGFloat(44), [("default", KozmosIconButtonSize.default), ("sm", .sm)]), (48, [("lg", .lg)])] {
+            for scheme in [ColorScheme.light, .dark] {
+                let square = try await Self.starts(RoundedRectangle(cornerRadius: 16).fill(.white).frame(width: side, height: side), side: side, scheme)
+                let round = try await Self.starts(Circle().fill(.white).frame(width: side, height: side), side: side, scheme)
+                XCTAssertGreaterThan(zip(square, round).map { abs($0 - $1) }.max() ?? 0, 3, "\(side): the two are told apart")
+                for (size, given) in sizes {
+                    for (name, variant) in variants {
+                        // A ghost has nothing to see until it is disabled, and a link never has.
+                        for (state, off, busy) in states where variant != .ghost || off {
+                            let button = KozmosIconButton(iconName: "", variant: variant, size: given, isDisabled: off, isLoading: busy) {}
+                            let got = try await Self.starts(button, side: side, scheme)
+                            let apart = zip(square, got).map { abs($0 - $1) }.max() ?? 0
+                            XCTAssertLessThan(apart, 1, "\(name), \(size), \(state), \(scheme): its corner is \(apart) from a smooth 16")
+                        }
                     }
                 }
-                return total
             }
-            XCTAssertLessThan(apart(want), 200, name)
         }
+    }
+
+    /// The one icon button that is a circle, beside its round field, as on
+    /// the web. Another needs a web twin that is one.
+    @MainActor func testOnlyTheAssistantsSendIsRound() async throws {
+        let round = try await Self.starts(Circle().fill(.white).frame(width: 44, height: 44), side: 44, .light)
+        let send = try await Self.starts(KozmosAIInputBar(text: .constant("Where is gate 12?"), onSubmit: { _ in }), side: 44, end: 16, .light)
+        XCTAssertLessThan(zip(round, send).map { abs($0 - $1) }.max() ?? 0, 1, "\(send), not \(round)")
+
+        let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Sources")
+        var callers: [String] = []
+        for case let file as URL in try XCTUnwrap(FileManager.default.enumerator(at: sources, includingPropertiesForKeys: nil))
+        where file.pathExtension == "swift" {
+            let calls = try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n")
+                .filter { $0.components(separatedBy: "//")[0].contains(".round()") }
+            callers += calls.map { _ in file.lastPathComponent }
+        }
+        XCTAssertEqual(callers, ["AIInputBar.swift"])
     }
 }
 #endif
