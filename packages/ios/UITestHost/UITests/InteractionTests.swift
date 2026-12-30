@@ -3850,6 +3850,19 @@ final class InteractionTests: XCTestCase {
         received("picked|show")
     }
 
+    /// GAP-403: a second press leaves the open section open; another's opens it
+    /// and closes the first.
+    func testAnAccordionThatKeepsOneOpen() {
+        launch("accordion-stays-open")
+        let hours = app.staticTexts["Nine to five"], access = app.staticTexts["Lifts at both ends"]
+        XCTAssertTrue(hours.waitForExistence(timeout: 5), app.debugDescription)
+        app.buttons["Opening hours"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertFalse(hours.waitForNonExistence(timeout: 1), "a second press closed it")
+        app.buttons["Step-free access"].tap()
+        XCTAssertTrue(access.waitForExistence(timeout: 3))
+        XCTAssertTrue(within(3) { !hours.exists })
+    }
+
     /// `received` itself: a callback the app reports a second after the touch
     /// is waited for. Read once, it was "none".
     func testACallbackTheAppReportsLateIsWaitedFor() {

@@ -18,6 +18,10 @@ private struct KozmosAccordionItemDisabledKey: EnvironmentKey {
     static let defaultValue = false
 }
 
+private struct KozmosAccordionCollapsibleKey: EnvironmentKey {
+    static let defaultValue = true
+}
+
 private struct KozmosAccordionHeadingLevelKey: EnvironmentKey {
     static let defaultValue = KozmosHeadingLevel.h3
 }
@@ -33,6 +37,12 @@ private extension EnvironmentValues {
         set { self[KozmosAccordionItemDisabledKey.self] = newValue }
     }
 
+    /// Whether a second press closes the one open item.
+    var kozmosAccordionCollapsible: Bool {
+        get { self[KozmosAccordionCollapsibleKey.self] }
+        set { self[KozmosAccordionCollapsibleKey.self] = newValue }
+    }
+
     /// The level of the accordion's headers: `.h3` where none sets one.
     var kozmosAccordionHeadingLevel: KozmosHeadingLevel {
         get { self[KozmosAccordionHeadingLevelKey.self] }
@@ -43,6 +53,7 @@ private extension EnvironmentValues {
 public struct KozmosAccordion<Content: View>: View {
     let variant: KozmosAccordionVariant
     let headingLevel: KozmosHeadingLevel
+    let collapsible: Bool
     let content: Content
 
     /// Each trigger is a heading as well as a button, as React's and Compose's
@@ -50,15 +61,29 @@ public struct KozmosAccordion<Content: View>: View {
     /// `headingLevel` is the level it is heard at, `.h3` unless you say
     /// otherwise: use the one that follows the heading over the accordion. It
     /// changes nothing drawn.
-    public init(variant: KozmosAccordionVariant = .default, headingLevel: KozmosHeadingLevel = .h3, @ViewBuilder content: () -> Content) {
+    ///
+    /// `collapsible` is whether a second press closes the open item (GAP-403),
+    /// as it does unless you say otherwise. False, one item stays open until
+    /// another is opened: a press on it does nothing, it is drawn as any open
+    /// item, and VoiceOver hears it is open and dimmed, as React's single
+    /// accordion that is not `collapsible`. Start with one open. It is not
+    /// read by triggers given a set of values, which can always be closed.
+    public init(
+        variant: KozmosAccordionVariant = .default,
+        headingLevel: KozmosHeadingLevel = .h3,
+        collapsible: Bool = true,
+        @ViewBuilder content: () -> Content
+    ) {
         self.variant = variant
         self.headingLevel = headingLevel
+        self.collapsible = collapsible
         self.content = content()
     }
     public var body: some View {
         VStack(spacing: variant == .boxed ? KozmosDimensions.primitivesLayoutSpacing100 : 0) { content }
             .environment(\.kozmosAccordionVariant, variant)
             .environment(\.kozmosAccordionHeadingLevel, headingLevel)
+            .environment(\.kozmosAccordionCollapsible, collapsible)
     }
 }
 
@@ -100,6 +125,9 @@ private extension EnvironmentValues {
 public struct KozmosAccordionTrigger: View {
     let value: String
     @Binding var selection: String?
+    /// The open items, where several can be open at once; else nothing.
+    @Binding var selections: Set<String>
+    let opensSeveral: Bool
     let title: String
     /// The boxed form's small line over the title, and the product's words.
     let label: String?
@@ -112,6 +140,7 @@ public struct KozmosAccordionTrigger: View {
     /// The level of this trigger alone; none is its accordion's.
     let headingLevel: KozmosHeadingLevel?
     @Environment(\.kozmosAccordionHeadingLevel) private var accordionLevel
+    @Environment(\.kozmosAccordionCollapsible) private var collapsible
     @Environment(\.kozmosAnalytics) var trackEvent
     @Environment(\.kozmosAccordionVariant) private var variant
     @Environment(\.kozmosAccordionItemDisabled) private var itemDisabled
@@ -145,6 +174,8 @@ public struct KozmosAccordionTrigger: View {
         self.value = value
         self.title = title
         self._selection = selection
+        self._selections = .constant([])
+        self.opensSeveral = false
         self.label = label
         self.icon = nil
         self.loading = loading
@@ -169,6 +200,8 @@ public struct KozmosAccordionTrigger: View {
         self.value = value
         self.title = title
         self._selection = selection
+        self._selections = .constant([])
+        self.opensSeveral = false
         self.label = label
         self.icon = AnyView(icon())
         self.loading = loading
@@ -177,28 +210,96 @@ public struct KozmosAccordionTrigger: View {
         self.headingLevel = headingLevel
     }
 
-    private var isExpanded: Bool { selection == value }
+    /// Several items open at once (GAP-403), as React's `type="multiple"`:
+    /// `selection` is the values of all that are open, and a press adds this
+    /// one's or takes it out. Give the item's content the same set.
+    public init(
+        value: String,
+        title: String,
+        selection: Binding<Set<String>>,
+        label: String? = nil,
+        loading: Bool = false,
+        loadingLabel: String = "Loading",
+        accessibilityIdentifier: String? = nil,
+        headingLevel: KozmosHeadingLevel? = nil
+    ) {
+        self.init(value: value, title: title, selections: selection, label: label, loading: loading, loadingLabel: loadingLabel,
+                  accessibilityIdentifier: accessibilityIdentifier, headingLevel: headingLevel, icon: nil)
+    }
+
+    /// The same, with the boxed form's `icon`.
+    public init<Icon: View>(
+        value: String,
+        title: String,
+        selection: Binding<Set<String>>,
+        label: String? = nil,
+        loading: Bool = false,
+        loadingLabel: String = "Loading",
+        accessibilityIdentifier: String? = nil,
+        headingLevel: KozmosHeadingLevel? = nil,
+        @ViewBuilder icon: () -> Icon
+    ) {
+        self.init(value: value, title: title, selections: selection, label: label, loading: loading, loadingLabel: loadingLabel,
+                  accessibilityIdentifier: accessibilityIdentifier, headingLevel: headingLevel, icon: AnyView(icon()))
+    }
+
+    private init(
+        value: String,
+        title: String,
+        selections: Binding<Set<String>>,
+        label: String?,
+        loading: Bool,
+        loadingLabel: String,
+        accessibilityIdentifier: String?,
+        headingLevel: KozmosHeadingLevel?,
+        icon: AnyView?
+    ) {
+        self.value = value
+        self.title = title
+        self._selection = .constant(nil)
+        self._selections = selections
+        self.opensSeveral = true
+        self.label = label
+        self.icon = icon
+        self.loading = loading
+        self.loadingLabel = loadingLabel
+        self.identifier = accessibilityIdentifier
+        self.headingLevel = headingLevel
+    }
+
+    private var isExpanded: Bool { opensSeveral ? selections.contains(value) : selection == value }
+    /// The one open item of an accordion that keeps one open: drawn as it is,
+    /// and a press does nothing.
+    private var staysOpen: Bool { isExpanded && !opensSeveral && !collapsible }
     private var isBoxed: Bool { variant == .boxed }
     private var isInert: Bool { loading || itemDisabled || !isEnabled }
 
-    private func change(to next: String?) {
+    private func change(open: Bool) {
         // The boxed form is still under reduced motion, as React's is. The
         // default form animates as it always has.
         if isBoxed && reduceMotion {
-            selection = next
+            write(open: open)
         } else {
-            withAnimation { selection = next }
+            withAnimation { write(open: open) }
+        }
+    }
+
+    private func write(open: Bool) {
+        if !opensSeveral {
+            selection = open ? value : nil
+        } else if open {
+            selections.insert(value)
+        } else {
+            selections.remove(value)
         }
     }
 
     private func toggle() {
-        guard !isInert else { return }
+        guard !isInert, !staysOpen else { return }
         if !isExpanded {
             trackEvent(KozmosAnalyticsEvent(eventName: "accordion_toggled", component: "Accordion", properties: ["value": value]))
-            change(to: value)
-        } else {
-            change(to: nil)
         }
+        change(open: !isExpanded)
     }
 
     /// 16 and growing with the title's words; 20 in the boxed form's box of
@@ -300,15 +401,17 @@ public struct KozmosAccordionTrigger: View {
         func makeBody(configuration: Configuration) -> some View { configuration.label }
     }
 
+    /// One that stays open is disabled for VoiceOver's sake, and drawn as if
+    /// it were not: what it holds is told it is live.
     @ViewBuilder private var button: some View {
         if isBoxed {
-            Button(action: toggle) { boxedRow }
+            Button(action: toggle) { boxedRow.environment(\.isEnabled, !isInert) }
                 .buttonStyle(BoxedButtonStyle())
-                .disabled(isInert)
+                .disabled(isInert || staysOpen)
         } else {
-            Button(action: toggle) { defaultRow }
+            Button(action: toggle) { defaultRow.environment(\.isEnabled, !isInert) }
                 .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: Rectangle()))
-                .disabled(isInert)
+                .disabled(isInert || staysOpen)
         }
     }
 
@@ -336,7 +439,7 @@ public struct KozmosAccordionTrigger: View {
                     label: spokenLabel,
                     identifier: identifier,
                     isExpanded: isExpanded,
-                    isEnabled: !isInert,
+                    isEnabled: !isInert && !staysOpen,
                     busyLabel: busyLabel,
                     headingLevel: level,
                     toggle: toggle
@@ -447,17 +550,28 @@ struct KozmosAccordionTriggerElement: UIViewRepresentable {
 public struct KozmosAccordionContent<Content: View>: View {
     let value: String
     @Binding var selection: String?
+    @Binding var selections: Set<String>
     let content: Content
     @Environment(\.kozmosAccordionVariant) private var variant
-    
+
     public init(value: String, selection: Binding<String?>, @ViewBuilder content: () -> Content) {
         self.value = value
         self._selection = selection
+        self._selections = .constant([])
         self.content = content()
     }
-    
+
+    /// The content of an item that can be open with others: `selection` is the
+    /// set its trigger is given.
+    public init(value: String, selection: Binding<Set<String>>, @ViewBuilder content: () -> Content) {
+        self.value = value
+        self._selection = .constant(nil)
+        self._selections = selection
+        self.content = content()
+    }
+
     public var body: some View {
-        if selection == value {
+        if selection == value || selections.contains(value) {
             if variant == .boxed {
                 // In the page's flow under its header, 8 below it. It holds
                 // a form as often as words, so no line's room is added.

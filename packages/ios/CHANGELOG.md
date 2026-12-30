@@ -128,6 +128,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **`KozmosToast`** (GAP-464): `live: .polite`, to be said after what VoiceOver is saying and not over it;
     `actionAltText`, what is said last of an action the reader may not reach in time; and `actionDisabled` and
     `closeDisabled`, its two buttons in the disabled grey, which take no press.
+  - **`KozmosAccordion`** (GAP-403): several items open at once, when a trigger and its content are given a `Set<String>` as
+    their `selection`; and `collapsible: false`, with which the one open item stays open until another is opened, and
+    VoiceOver hears that it is expanded and dimmed.
 
 - **Changed look: every text is the size it is on the web (decision 300, GAP-567).** Kozmos drew Apple's text styles, 15
   and 17 where the web and Figma have 14 and 16. A control's label, a field's words and a description are now 14 on a

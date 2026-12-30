@@ -308,7 +308,7 @@
     {
       "part": "Accordion",
       "prop": "collapsible",
-      "platform": ["ios", "android"],
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-403",
       "why": "Natives always collapse: pressing the open trigger sets the selection to nil. React's single accordion keeps its open item open unless collapsible is set (Radix's default is not collapsible), and the natives cannot."
@@ -365,7 +365,15 @@
     {
       "part": "Accordion",
       "prop": "type",
-      "platform": ["ios", "android"],
+      "platform": "ios",
+      "kind": "idiom",
+      "via": "KozmosAccordionTrigger.selection",
+      "why": "The kind of `selection` a trigger and its content are given says it: a `String?` is React's single, a `Set<String>` its multiple."
+    },
+    {
+      "part": "Accordion",
+      "prop": "type",
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-403",
       "why": "One open item at a time only: each trigger compares its value with one `String?` selection, so React's type=\"multiple\", several items open at once, cannot be drawn."

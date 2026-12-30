@@ -1223,6 +1223,8 @@ private struct InteractionFixture: View {
             TreeHeldFixture(refuses: scenario == "tree-refused") { events.append($0) }
         case "tree-actions", "tree-actions-auto":
             TreeActionsFixture(auto: scenario == "tree-actions-auto") { events.append($0) }
+        case "accordion-stays-open":
+            AccordionStaysOpenFixture()
         case "menu-checked", "menu-chosen":
             // A menu of items that are on or off, and one where one of several
             // is chosen: what VoiceOver is told, beside the mark drawn.
@@ -2033,6 +2035,22 @@ private struct TreeActionsFixture: View {
             },
             actionsVisibility: auto ? .auto : .always)
             .frame(height: 200)
+    }
+}
+
+/// GAP-403: an accordion that keeps one section open.
+private struct AccordionStaysOpenFixture: View {
+    @State private var open: String? = "hours"
+
+    var body: some View {
+        KozmosAccordion(collapsible: false) {
+            ForEach([("hours", "Opening hours", "Nine to five"), ("access", "Step-free access", "Lifts at both ends")], id: \.0) { value, title, words in
+                KozmosAccordionItem {
+                    KozmosAccordionTrigger(value: value, title: title, selection: $open)
+                    KozmosAccordionContent(value: value, selection: $open) { Text(words) }
+                }
+            }
+        }
     }
 }
 

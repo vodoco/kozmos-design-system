@@ -124,6 +124,18 @@ enum KozmosNativeOptionsCallForms {
         KozmosToast(isPresented: shown, title: "Saved", actionTitle: "Undo") { press() }
         KozmosToast(isPresented: shown, message: "Saved")
     }
+
+    @ViewBuilder static func accordions(open: Binding<String?>) -> some View {
+        let _: KozmosAccordion<Text> = KozmosAccordion(variant: .boxed, headingLevel: .h2, content: { Text("Hours") })
+        KozmosAccordion {
+            KozmosAccordionTrigger(value: "hours", title: "Hours", selection: open, label: "Today", loading: false, loadingLabel: "Loading", accessibilityIdentifier: "hours", headingLevel: .h4)
+            KozmosAccordionTrigger(value: "hours", title: "Hours", selection: open) { Text("H") }
+            KozmosAccordionTrigger(value: "hours", title: "Hours", selection: .constant(nil))
+            KozmosAccordionTrigger(value: "hours", title: "Hours", selection: .constant("hours"))
+            KozmosAccordionContent(value: "hours", selection: open) { Text("Nine to five") }
+            KozmosAccordionContent(value: "hours", selection: .constant("hours"), content: { Text("Nine to five") })
+        }
+    }
 }
 
 final class KozmosNativeOptionsCallFormsTests: XCTestCase {
