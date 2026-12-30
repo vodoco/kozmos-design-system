@@ -19,7 +19,7 @@ const RUN_NAMESPACE = "kozmos_ds_importer";
  * Derived from a hash of this file by `pnpm figma:stamp`, and held current by
  * `pnpm figma:stamp --check`. Never edit it by hand.
  */
-const PLUGIN_BUILD = "0bdc1af65307";
+const PLUGIN_BUILD = "73f834ef7747";
 const EXAMPLE_CHILD_SIZING_DATA_KEY = "exampleChildSizing";
 // Inter, because Figma takes one real family and the System role is a stack.
 // `ui-sans-serif, system-ui, -apple-system, ... Roboto ...` resolves to SF Pro
@@ -2596,7 +2596,7 @@ const COMPONENT_DOCS = [
     ],
     properties: ["Presentation: IconOnly, Labelled", "Label Text"],
     accessibility: [
-      "Both presentations keep a 44px target, including the icon-only variant.",
+      "Both presentations are 48 tall, the icon-only one 48 wide, over the 44px target.",
       "label is the accessible name in both presentations, not just the visible one.",
       "Glyphs never auto-mirror, so a compass keeps its physical orientation in RTL.",
     ],
@@ -2663,7 +2663,7 @@ const COMPONENT_DOCS = [
       "POIDetailPanel presents one venue in full: media, description, services, and actions.",
     usage: [
       "Use Panel when docked beside the map, Sheet when anchored to the bottom edge.",
-      "Use Inline when the panel sits in document flow with no surface chrome.",
+      "Use Inline when the panel sits in the page: a card with no close.",
       "Compose the media slot with POIMediaGallery rather than extending this set.",
     ],
     api: [
@@ -2677,7 +2677,7 @@ const COMPONENT_DOCS = [
       "Title Text, Subtitle Text, Description Text",
     ],
     accessibility: [
-      "Sheet shows a grabber so the drag affordance is not gesture-only.",
+      "Sheet has no handle of its own: the sheet it sits in draws it.",
       "Inline drops the close affordance because there is nothing to dismiss.",
       "actionStates carry loading and error messages that product code must announce.",
     ],
@@ -2900,7 +2900,7 @@ const COMPONENT_DOCS = [
     accessibility: [
       "Selection thickens the border as well as recolouring it, so it is not colour-only.",
       "The tile is a button; product code owns its pressed state.",
-      "Disabled dims the tile but must also be exposed as disabled to assistive technology.",
+      "Disabled greys the tile and must also be exposed as disabled to assistive technology.",
     ],
   },
   {
@@ -2944,19 +2944,20 @@ const COMPONENT_DOCS = [
       "LiveStatus maps to result.liveStatus, or poi.liveStatus (decision 241): None draws nothing.",
       "Available Text, Busy Text and Unknown Text map to the status's label; Stale Status Text to its label and Stale Time Text to its staleLabel.",
       "Title Text maps to poi.name.",
-      "Meta Text maps to floorLabel and travelEstimate.",
+      "Category Text maps to poi.categoryLabel.",
+      "Meta Text maps to result.unitLabel, poi.floorLabel and poi.buildingLabel.",
       "onSelect receives the canonical POI ID.",
     ],
     properties: [
       "State: Default, Selected, Featured, Unavailable",
       "Appearance: Card, Row",
       "LiveStatus: None, Available, Busy, Unknown, Stale (on Default only)",
-      "Title Text, Meta Text",
+      "Title Text, Category Text, Meta Text",
       "Available Text, Busy Text, Unknown Text, Stale Status Text, Stale Time Text",
     ],
     accessibility: [
       "Featured uses a labelled badge, so a sponsored result is never identified by colour alone.",
-      "Selection thickens the border as well as recolouring it.",
+      "Selection changes the fill alone, so product code must also say it.",
       "Product code must keep the row and its LocationPin announced together.",
     ],
   },
@@ -2965,7 +2966,7 @@ const COMPONENT_DOCS = [
     componentSetName: "POIResultList",
     category: "Product / SDK",
     summary:
-      "POIResultList stacks venue results under a count and an optional empty state.",
+      "POIResultList stacks venue results, 12 apart, or shows an empty state.",
     usage: [
       "Use Basic for a plain result list.",
       "Use Selected to show the list with an active row.",
