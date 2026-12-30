@@ -532,6 +532,8 @@ export { KozmosCategoryField } from "./components/CategoryField/CategoryField";
 export { KozmosBrowseCategoriesPanel } from "./components/BrowseCategoriesPanel/BrowseCategoriesPanel";
 export { KozmosSaveLocationCard } from "./components/SaveLocationCard/SaveLocationCard";
 export { KozmosAdaptiveMapShell } from "./components/AdaptiveMapShell/AdaptiveMapShell";
+export { KozmosResizeHandle } from "./components/ResizeHandle/ResizeHandle";
+export type { KozmosResizeHandlePanelPlacement } from "./components/ResizeHandle/types";
 export {
   anchoredCollapsedHeight,
   decidePanelDrag,

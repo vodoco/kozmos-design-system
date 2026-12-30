@@ -204,6 +204,7 @@
       "PropertyField": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "PropertyPicker": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "RatingEditor": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
+      "ResizeHandle": "a panel's edge dragged on a wide screen: React and Vue build it first, and whether an iPad's or a tablet's side panel takes one is GAP-530's to say",
       "ToastProvider": {
         "why": "SwiftUI has no toaster: KozmosToast is one toast the caller presents (`isPresented`), with no queue a product adds toasts to, no region and no limit, so nothing compares React's ToastProvider (GAP-167 says SwiftUI still has no `toast()`)",
         "row": "GAP-464"
@@ -243,6 +244,7 @@
       "PropertyField": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "PropertyPicker": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "RatingEditor": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
+      "ResizeHandle": "a panel's edge dragged on a wide screen: React and Vue build it first, and whether an iPad's or a tablet's side panel takes one is GAP-530's to say",
       "TooltipTrigger": "React's anchor, Radix's wrapper round the caller's own control: KozmosTooltip's `content` is the anchor itself, the caller's own, with its own `enabled`"
     }
   },

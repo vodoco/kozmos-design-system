@@ -3046,6 +3046,22 @@ export const PORTS: Port[] = [
       layoutChange: "parity/adaptive-map-shell.parity.spec.ts",
     },
   },
+  {
+    vue: "KozmosResizeHandle",
+    react: "ResizeHandle",
+    stories: "components/ResizeHandle/ResizeHandle.stories.tsx",
+    elsewhere: {
+      Default: "parity/resize-handle.parity.spec.ts",
+      Collapsible: "parity/resize-handle.parity.spec.ts",
+      PanelAtTheEnd: "parity/resize-handle.parity.spec.ts",
+    },
+    drawnIn: "parity/resize-handle.parity.spec.ts",
+    sample: { min: 160, max: 240 },
+    events: {
+      "update:modelValue": "parity/resize-handle.parity.spec.ts",
+      valueCommit: "parity/resize-handle.parity.spec.ts",
+    },
+  },
 ];
 
 /**

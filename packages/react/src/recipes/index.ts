@@ -105,6 +105,7 @@ export * from "./progress";
 export * from "./radio";
 export * from "./rating";
 export * from "./reduced-motion";
+export * from "./resize-handle";
 export * from "./safe-href";
 export * from "./save-location-card";
 export * from "./scroll-area";

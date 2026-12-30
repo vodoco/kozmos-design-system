@@ -4577,6 +4577,92 @@ const INTERACTIONS = {
   },
 
   /**
+   * A panel's edge (GAP-530): Tab reaches it and shows its grip; the arrows
+   * move it the way they point, End and Home take it to its limits; a drag
+   * takes the panel with it, by the mouse, or a finger in Chromium. One that
+   * can be put away goes by a press and by Enter, and comes back as it was.
+   */
+  async "resize-handle"(page) {
+    const handle = controls(page, "[role=separator]");
+    const read = async (name) => Number(await handle.getAttribute(name));
+    const id = await handle.getAttribute("aria-controls");
+    const panel = page.locator(`[id="${id}"]`);
+    const at = async (width, by) => {
+      await settle(page);
+      assert.equal(await read("aria-valuenow"), width, by);
+      const drawn = await panel.evaluate((el) => el.offsetWidth);
+      assert.equal(drawn, width, `the panel is as wide as it says: ${by}`);
+    };
+    const grows =
+      (await handle.getAttribute("data-panel")) === "end" ? "Left" : "Right";
+    const grip = handle.locator("span").nth(1);
+    const [least, most, start] = [
+      160,
+      await read("aria-valuemax"),
+      await read("aria-valuenow"),
+    ];
+    await focusStart(page);
+    const atRest = await lookOf(grip);
+    await page.keyboard.press("Tab");
+    await settle(page);
+    assert.match(
+      await focused(page),
+      /Resize the assistant/,
+      "Tab reaches it by its name",
+    );
+    assert(!same(atRest, await lookOf(grip)), "its grip shows the focus");
+    await page.keyboard.press(`Arrow${grows}`);
+    await at(start + 16, "an arrow moves it a step");
+    await page.keyboard.press("End");
+    await at(most, "End");
+    await page.keyboard.press("Home");
+    await at(least, "Home");
+    const middle = async () => {
+      const box = await handle.boundingBox();
+      return [box.x + box.width / 2, box.y + box.height / 2];
+    };
+    const [x, y] = await middle();
+    const by = grows === "Right" ? 40 : -40;
+    let dragged = "";
+    if (!PHONE) {
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + by, y, { steps: 5 });
+      await page.mouse.up();
+      await at(least + 40, "a drag");
+      dragged = ", dragged by the mouse";
+    } else if (CHROMIUM) {
+      const cdp = await page.context().newCDPSession(page);
+      const touch = (type, ...touchPoints) =>
+        cdp.send("Input.dispatchTouchEvent", { type, touchPoints });
+      await touch("touchStart", { x, y });
+      for (let step = 1; step <= 5; step++)
+        await touch("touchMove", { x: x + (by * step) / 5, y });
+      await touch("touchEnd");
+      await cdp.detach();
+      await at(least + 40, "a finger's drag");
+      dragged = ", dragged by a finger";
+    } else skip("a drag", "Playwright draws no finger's drag in WebKit");
+    const width = await read("aria-valuenow");
+    if ((await read("aria-valuemin")) > 0) {
+      await page.keyboard.press("Enter");
+      await at(width, "Enter leaves a panel that cannot be put away");
+      return `Tab, an arrow, End and Home from ${least} to ${most}${dragged}`;
+    }
+    const pressed = async () => press(handle);
+    await pressed();
+    await at(0, "a press puts it away");
+    await pressed();
+    await at(width, "a press brings it back as it was");
+    await handle.focus();
+    await page.keyboard.press("Enter");
+    await at(0, "Enter puts it away");
+    await page.keyboard.press("Enter");
+    await at(width, "Enter brings it back");
+    return `Tab, an arrow, End and Home from ${least} to ${most}${dragged}; a press and Enter put it away and bring it back at ${width}`;
+  },
+
+  /**
    * An inline panel (GAP-198), open from the start: it took no focus, the
    * page beside it stays usable (a press on the header's Help leaves it
    * open), Escape from inside closes it and gives its trigger the focus, and

@@ -33,17 +33,17 @@ token was declined, so this is not a gap to close.
 
 | Measure                                   | Result |
 | ----------------------------------------- | ------ |
-| Components scanned                        | 132    |
-| Declaring at least one React variant axis | 75     |
+| Components scanned                        | 133    |
+| Declaring at least one React variant axis | 76     |
 | Variations that are compositional only    | 57     |
-| Components with variant gaps — iOS        | 12/75  |
-| Components with variant gaps — Android    | 13/75  |
-| Components with variant gaps — Figma      | 27/75  |
-| Components with variant gaps — Vue        | 7/75   |
-| Components absent entirely — iOS          | 0/132  |
-| Components absent entirely — Android      | 0/132  |
-| Components absent entirely — Figma        | 4/132  |
-| Components absent entirely — Vue          | 12/132 |
+| Components with variant gaps — iOS        | 13/76  |
+| Components with variant gaps — Android    | 14/76  |
+| Components with variant gaps — Figma      | 28/76  |
+| Components with variant gaps — Vue        | 7/76   |
+| Components absent entirely — iOS          | 1/133  |
+| Components absent entirely — Android      | 1/133  |
+| Components absent entirely — Figma        | 5/133  |
+| Components absent entirely — Vue          | 12/133 |
 
 <!-- /generated:headline -->
 
@@ -126,6 +126,10 @@ Rating
   - ios missing axes -> size (default, sm)
   - android missing axes -> size (default, sm)
   - figma missing axes -> size (default, sm)
+ResizeHandle
+  - ios: component/set absent
+  - android: component/set absent
+  - figma: component/set absent
 RouteLocationField
   - vue: component absent
 RouteProgressRail
@@ -226,19 +230,19 @@ The design-system contract here is the **spacing token**, not the container.
 
 <!-- generated:absent -->
 
-### iOS — 0 of 132
+### iOS — 1 of 133
 
-None.
+ResizeHandle.
 
-### Android — 0 of 132
+### Android — 1 of 133
 
-None.
+ResizeHandle.
 
-### Figma — 4 of 132
+### Figma — 5 of 133
 
-FieldWrapper, Icon, NavigationAnnouncer, ThemeProvider.
+FieldWrapper, Icon, NavigationAnnouncer, ResizeHandle, ThemeProvider.
 
-### Vue — 12 of 132
+### Vue — 12 of 133
 
 AICompanionPanel, AIInputBar, AIMessage, AIMessageList, ArrivalPanel, ClientAppBanner, Itinerary, ManoeuvreCard, MapInfoPanel, RouteLocationField, RouteProgressRail, RouteSetupPanel.
 

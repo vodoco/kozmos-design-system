@@ -1703,6 +1703,15 @@ export const VUE_STORIES = {
   "vue-sdk-map-controls-languageswitcher--embedded-map": {
     interaction: "language-switcher-in-map",
   },
+  "vue-core-layout-resizehandle--default": {
+    interaction: "resize-handle",
+  },
+  "vue-core-layout-resizehandle--collapsible": {
+    interaction: "resize-handle",
+  },
+  "vue-core-layout-resizehandle--panel-at-the-end": {
+    interaction: "resize-handle",
+  },
 };
 
 /** What every Vue story's id starts with, and no React story's. */
