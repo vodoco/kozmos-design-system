@@ -1,0 +1,5 @@
+---
+"@kozmos-ds/react": patch
+---
+
+DirectionStep's, Itinerary's, ManoeuvreCard's, RouteProgressRail's, RouteSummary's and ArrivalPanel's framework-free rules move into the package's shared `recipes` module, which `@kozmos-ds/vue` builds its own parts from, so the two run one implementation (Vue SDK S7): the directions there are and a step's distance and time on one line; which step of an itinerary is the current one; what a manoeuvre card is filled with, how many lines its instruction takes, what it says and where focus goes as it opens and closes; where the visitor is on the rail, which waypoints it draws, what it says and when its figure walks; and every class and place the six draw. Nothing changes for a product: every export is as before, `dist/index.d.ts`, `index.d.mts` and `index.d.cts`, `style.css` and `dashboard.css` are byte-identical to the build before the move (cmp), and the parts' tests pass unchanged. The published files gain `dist/esm/recipes/` modules for the six (`direction-step`, `itinerary`, `manoeuvre-card`, `route-progress-rail`, `route-summary` and `arrival-panel`).
