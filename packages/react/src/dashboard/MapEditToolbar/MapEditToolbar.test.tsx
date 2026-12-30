@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import {
@@ -612,6 +613,27 @@ describe("MapEditToolbar (CLOUD-UI-005)", () => {
       expect(item("More")).toHaveFocus();
       fireEvent.keyDown(item("More"), { key: "End" });
       expect(item("More")).toHaveFocus();
+    });
+
+    it("refits when its field appears, and gives the items back when it goes (GAP-576)", () => {
+      // Seven items of 56 and two dividers of 9: 410. The field takes 56.
+      emulateMap({ current: 420 });
+      const draw = (field?: React.ReactNode) => (
+        <MapEditToolbar label="Geometry tools" items={CREATE} field={field} />
+      );
+      const more = () =>
+        within(toolbar()).queryByRole("button", { name: "More" });
+      const { rerender } = render(draw());
+      expect(within(toolbar()).getAllByRole("button")).toHaveLength(7);
+      expect(more()).toBeNull();
+      rerender(draw(<input aria-label="GeoJSON" />));
+      expect(more()).toBeInTheDocument();
+      expect(within(toolbar()).queryByRole("button", { name: "Clear" })).toBe(
+        null,
+      );
+      rerender(draw());
+      expect(within(toolbar()).getAllByRole("button")).toHaveLength(7);
+      expect(more()).toBeNull();
     });
 
     it("refits as the map is resized", () => {
