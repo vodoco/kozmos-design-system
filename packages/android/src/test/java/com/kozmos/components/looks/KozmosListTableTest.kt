@@ -67,6 +67,7 @@ class KozmosListTableTest {
     /** What of [look] is not drawn, in words. */
     private fun unlike(at: ListDrawing, part: ListPart, look: ListLook, roles: Map<String, Int>): List<String> {
         val drawing = at.drawing
+        val state = at.state
         val wrong = mutableListOf<String>()
         fun compare(what: String, got: Any?, want: Any?) {
             if (got != want) wrong += "$what $got, not $want"
@@ -97,7 +98,7 @@ class KozmosListTableTest {
         }
 
         if (look.words != null || look.type != null) {
-            val (place, node) = part.words?.let(at::wordsOf) ?: return wrong + "words not found"
+            val (place, node) = part.words(state)?.let(at::wordsOf) ?: return wrong + "words not found"
             look.words?.let { colour("words", drawing.farthest(place, drawing.commonest(place)), it) }
             look.type?.let { type ->
                 val style = node.textLayout!!.layoutInput.style

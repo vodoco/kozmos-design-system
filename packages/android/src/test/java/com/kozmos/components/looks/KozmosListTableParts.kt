@@ -23,6 +23,10 @@ import com.kozmos.components.alert.KozmosAlertDescription
 import com.kozmos.components.alert.KozmosAlertIcon
 import com.kozmos.components.alert.KozmosAlertTitle
 import com.kozmos.components.icon.KozmosPointrIcons
+import com.kozmos.components.pagination.KozmosPagination
+import com.kozmos.components.pagination.KozmosPaginationEllipsis
+import com.kozmos.components.pagination.KozmosPaginationLink
+import com.kozmos.components.pagination.KozmosPaginationPrevious
 import com.kozmos.components.stepper.KozmosStepper
 import com.kozmos.components.timeline.KozmosTimeline
 import com.kozmos.components.timeline.KozmosTimelineDensity
@@ -40,8 +44,8 @@ internal class ListPart(
     val name: String,
     /** Where the part's own box is. */
     val box: ListDrawing.() -> Rect? = { null },
-    /** Its words, by which they are found. */
-    val words: String? = null,
+    /** Its words, by which they are found, in a state. */
+    val words: (String) -> String? = { null },
     /** Where its mark is drawn, and nothing else is. */
     val mark: ListDrawing.() -> Rect? = { null },
     /** The icon its mark is, whose own drawing says how large it is drawn; null, the mark is all of its box. */
@@ -166,7 +170,7 @@ private val timelineMeasures: ListDrawing.() -> Map<String, Float> = {
 /** Notices, questions, steps and what happened when. */
 private val notices = listOf(
     ListPart(
-        "Alert", words = "Level 3 is closed", mark = alertsMark,
+        "Alert", words = { "Level 3 is closed" }, mark = alertsMark,
         measures = {
             val (title, mark) = words("Level 3 is closed") to (alertsMark() ?: Rect.Zero)
             mapOf(
@@ -176,13 +180,13 @@ private val notices = listOf(
             )
         }
     ) { Notice() },
-    ListPart("Alert description", words = "It opens again on Monday") { Notice() },
+    ListPart("Alert description", words = { "It opens again on Monday" }) { Notice() },
     ListPart(
-        "Accordion", box = question, words = "When is the desk open?", icon = KozmosPointrIcons.ChevronDown,
+        "Accordion", box = question, words = { "When is the desk open?" }, icon = KozmosPointrIcons.ChevronDown,
         mark = { question()?.let { box -> drawnIn(if (rtl) Rect(box.left - 1f, box.top + 8f, box.left + 22f, box.bottom - 8f) else Rect(box.right - 22f, box.top + 8f, box.right + 1f, box.bottom - 8f)) } }
     ) { Question(it) },
     ListPart(
-        "Accordion answer", words = "From nine to six",
+        "Accordion answer", words = { "From nine to six" },
         measures = {
             val answer = words("From nine")
             mapOf("under" to (drawnIn(Rect(room.center.x, answer.bottom, room.right, answer.bottom + 40f), Subtle)?.top ?: Float.NaN) - (answer.center.y + 10f))
@@ -192,9 +196,47 @@ private val notices = listOf(
     ListPart("Timeline", measures = timelineMeasures) { Events(it) },
     ListPart("Timeline dot", box = { dot(0) }) { Events(it) },
     ListPart("Timeline line", box = { beforeTheWords(Subtle, dot(0)!!.bottom, dot(1)!!.top) }) { Events(it) },
-    ListPart("Timeline time", words = "10:00") { Events(it) },
-    ListPart("Timeline title", words = "Created") { Events(it) },
-    ListPart("Timeline description", words = "Line 0 about it") { Events(it) }
+    ListPart("Timeline time", words = { "10:00" }) { Events(it) },
+    ListPart("Timeline title", words = { "Created" }) { Events(it) },
+    ListPart("Timeline description", words = { "Line 0 about it" }) { Events(it) }
 )
 
-internal val listTableParts: List<ListPart> = notices
+/**
+ * The row of pages: Previous, a page, the current one and more pages. The
+ * table's "disabled" is a page and a Previous that take no press.
+ */
+@Composable private fun Pages(state: String) = KozmosPagination {
+    val enabled = state != "disabled"
+    KozmosPaginationPrevious({}, enabled = enabled)
+    KozmosPaginationLink("1", onClick = {}, enabled = enabled)
+    KozmosPaginationLink("2", isActive = true, onClick = {})
+    KozmosPaginationEllipsis()
+}
+
+private fun ListDrawing.pressable(words: String): Rect = checkNotNull(node { it.click != null && words in it.texts }) { "nothing to press says \"$words\"" }
+
+private val morePages: ListDrawing.() -> Rect? = { node { it.description == "..." } }
+
+/** Moving about. */
+private val ways = listOf(
+    ListPart("Pagination page", box = { pressable(if (state == "current") "2" else "1") }, words = { if (it == "current") "2" else "1" }, measures = {
+        // Its dots are drawn in the middle of a box 36 wide, which takes no press.
+        val dots = morePages()!!.center.x.let { Rect(it - 18f, 0f, it + 18f, 44f) }
+        val row = listOf(pressable("Previous"), pressable("1"), pressable("2"), dots)
+        mapOf(
+            "apart" to row.zipWithNext(::between).maxByOrNull { abs(it - 4f) }!!,
+            "offCentre" to (row.minOf { it.left } + row.maxOf { it.right }) / 2 - room.center.x
+        )
+    }) { Pages(it) },
+    ListPart(
+        "Pagination previous", box = { pressable("Previous") }, words = { "Previous" }, icon = KozmosPointrIcons.ChevronLeft,
+        mark = {
+            val (all, words) = pressable("Previous") to words("Previous")
+            val fill = drawing.at(all.center.x, all.top + 3f)
+            drawnIn(if (rtl) Rect(words.right + 1f, all.top + 12f, all.right - 4f, all.bottom - 12f) else Rect(all.left + 4f, all.top + 12f, words.left - 1f, all.bottom - 12f), fill)
+        }
+    ) { Pages(it) },
+    ListPart("Pagination more pages", mark = { morePages()?.let { drawnIn(it.inflate(3f)) } }, icon = KozmosPointrIcons.DotsHorizontal) { Pages(it) }
+)
+
+internal val listTableParts: List<ListPart> = notices + ways
