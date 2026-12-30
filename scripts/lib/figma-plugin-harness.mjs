@@ -700,11 +700,17 @@ export class MockNode {
       this.strokesIncludedInLayout !== false &&
       Array.isArray(this._strokes) &&
       this._strokes.some((paint) => paint && paint.visible !== false);
-    const stroke =
-      stroked && typeof box.strokeWeight === "number" ? box.strokeWeight : 0;
-    const width = (box.paddingLeft || 0) + (box.paddingRight || 0) + 2 * stroke;
+    const stroke = (side) => (stroked ? strokeOnSide(this, side) : 0);
+    const width =
+      (box.paddingLeft || 0) +
+      (box.paddingRight || 0) +
+      stroke("Left") +
+      stroke("Right");
     const height =
-      (box.paddingTop || 0) + (box.paddingBottom || 0) + 2 * stroke;
+      (box.paddingTop || 0) +
+      (box.paddingBottom || 0) +
+      stroke("Top") +
+      stroke("Bottom");
     if (this.width < width) this.width = width;
     if (this.height < height) this.height = height;
   }
@@ -1231,9 +1237,35 @@ for (const field of AUTO_LAYOUT_BOX_FIELDS) {
     set(value) {
       if (!this._box) this._box = {};
       this._box[field] = value;
+      // One weight for all four sides replaces what each had of its own.
+      if (field === "strokeWeight")
+        for (const side of STROKE_SIDES)
+          delete this._box[`stroke${side}Weight`];
       this.holdAutoLayoutMinimum();
     },
   });
+}
+
+// An edge on some sides alone, as an input bar's top line: each side is laid
+// out at its own weight, as a border of the web's is.
+const STROKE_SIDES = ["Top", "Right", "Bottom", "Left"];
+for (const side of STROKE_SIDES) {
+  Object.defineProperty(MockNode.prototype, `stroke${side}Weight`, {
+    configurable: true,
+    get() {
+      return this._box ? this._box[`stroke${side}Weight`] : undefined;
+    },
+    set(value) {
+      if (!this._box) this._box = {};
+      this._box[`stroke${side}Weight`] = value;
+      this.holdAutoLayoutMinimum();
+    },
+  });
+}
+function strokeOnSide(node, side) {
+  const own = node[`stroke${side}Weight`];
+  const weight = typeof own === "number" ? own : node.strokeWeight;
+  return typeof weight === "number" ? weight : 0;
 }
 
 /** Auto-layout frames under `root` that are not the size last asked of them. */
@@ -1345,13 +1377,17 @@ const hugsAxis = (node, axis) =>
     : node.counterAxisSizingMode) === "AUTO";
 
 function laidOutStroke(node) {
-  if (node.strokesIncludedInLayout === false) return 0;
   const stroked =
+    node.strokesIncludedInLayout !== false &&
     Array.isArray(node.strokes) &&
     node.strokes.some((paint) => paint && paint.visible !== false);
-  return stroked && typeof node.strokeWeight === "number"
-    ? node.strokeWeight
-    : 0;
+  const on = (side) => (stroked ? strokeOnSide(node, side) : 0);
+  return {
+    top: on("Top"),
+    right: on("Right"),
+    bottom: on("Bottom"),
+    left: on("Left"),
+  };
 }
 
 // Space-between is Figma's auto gap: the item spacing is ignored.
@@ -1365,10 +1401,12 @@ function hugWidth(node) {
   const flow = inFlow(node);
   if (!flow.length) return node.width;
   const widths = flow.map(hugWidth);
+  const stroke = laidOutStroke(node);
   const inset =
     (node.paddingLeft || 0) +
     (node.paddingRight || 0) +
-    2 * laidOutStroke(node);
+    stroke.left +
+    stroke.right;
   const content =
     node.layoutMode === "HORIZONTAL"
       ? inset +
@@ -1422,10 +1460,10 @@ function layOut(node) {
   const horizontal = node.layoutMode === "HORIZONTAL";
   const flow = inFlow(node);
   const stroke = laidOutStroke(node);
-  const left = (node.paddingLeft || 0) + stroke;
-  const top = (node.paddingTop || 0) + stroke;
-  const insetX = left + (node.paddingRight || 0) + stroke;
-  const insetY = top + (node.paddingBottom || 0) + stroke;
+  const left = (node.paddingLeft || 0) + stroke.left;
+  const top = (node.paddingTop || 0) + stroke.top;
+  const insetX = left + (node.paddingRight || 0) + stroke.right;
+  const insetY = top + (node.paddingBottom || 0) + stroke.bottom;
   const gap = flowGap(node, flow.length);
 
   if (flow.length && hugsAxis(node, "width")) {
