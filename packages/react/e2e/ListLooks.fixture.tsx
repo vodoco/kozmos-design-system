@@ -13,7 +13,22 @@ import {
   BottomSheetContent,
   BottomSheetTitle,
 } from "../src/components/BottomSheet";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "../src/components/Breadcrumb";
 import { Button } from "../src/components/Button";
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuSub,
+  ContextMenuSubTrigger,
+  ContextMenuTrigger,
+} from "../src/components/ContextMenu";
 import {
   Dialog,
   DialogContent,
@@ -22,6 +37,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "../src/components/Dialog";
+import {
+  Menu,
+  MenuContent,
+  MenuSub,
+  MenuSubTrigger,
+  MenuTrigger,
+} from "../src/components/Menu";
 import {
   Pagination,
   PaginationContent,
@@ -340,6 +362,60 @@ export function LongTree({ density }: { density: "default" | "compact" }) {
           name: `Room ${index + 1}`,
         }))}
       />
+    </ThemeProvider>
+  );
+}
+
+/** A trail of three. */
+export function Trail({ dir }: { dir: "ltr" | "rtl" }) {
+  return (
+    <ThemeProvider theme="light" dir={dir}>
+      <Breadcrumb>
+        <BreadcrumbList>
+          <BreadcrumbItem>
+            <BreadcrumbLink href="#venues">Venues</BreadcrumbLink>
+          </BreadcrumbItem>
+          <BreadcrumbSeparator />
+          <BreadcrumbItem>
+            <BreadcrumbPage>Settings</BreadcrumbPage>
+          </BreadcrumbItem>
+        </BreadcrumbList>
+      </Breadcrumb>
+    </ThemeProvider>
+  );
+}
+
+/** An open menu whose widest row opens another. */
+export function MenuInAMenu({
+  dir,
+  context,
+}: {
+  dir: "ltr" | "rtl";
+  context?: true;
+}) {
+  return (
+    <ThemeProvider theme="light" dir={dir}>
+      {context ? (
+        <ContextMenu dir={dir}>
+          <ContextMenuTrigger>Level 1</ContextMenuTrigger>
+          <ContextMenuContent>
+            <ContextMenuSub>
+              <ContextMenuSubTrigger>
+                Move this place to a level
+              </ContextMenuSubTrigger>
+            </ContextMenuSub>
+          </ContextMenuContent>
+        </ContextMenu>
+      ) : (
+        <Menu open dir={dir}>
+          <MenuTrigger>Level 1</MenuTrigger>
+          <MenuContent>
+            <MenuSub>
+              <MenuSubTrigger>Move this place to a level</MenuSubTrigger>
+            </MenuSub>
+          </MenuContent>
+        </Menu>
+      )}
     </ThemeProvider>
   );
 }

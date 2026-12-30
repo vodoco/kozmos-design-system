@@ -8,9 +8,11 @@ import {
   FilledMarks,
   ListLook,
   LongTree,
+  MenuInAMenu,
   PageLinks,
   PhoneToasts,
   TabRows,
+  Trail,
 } from "./ListLooks.fixture";
 
 // How lists, notices and navigation look, held to one table: SwiftUI's and
@@ -655,6 +657,67 @@ test("a disabled Accordion's title is not underlined under the pointer", async (
     await mounted.unmount();
   }
 });
+
+/** From the end of the words in `row` to its chevron, on the side it is on. */
+const clearOfTheWords = (row: Locator) =>
+  row.evaluate((element) => {
+    const range = document.createRange();
+    const words = document
+      .createTreeWalker(element, NodeFilter.SHOW_TEXT)
+      .nextNode()!;
+    range.selectNodeContents(words);
+    const word = range.getBoundingClientRect();
+    const icon = element.querySelector("svg")!.getBoundingClientRect();
+    return Math.max(icon.left - word.right, word.left - icon.right);
+  });
+
+for (const dir of ["ltr", "rtl"] as const) {
+  test(`${dir}: a trail's names stand 8 from the chevrons, on a phone and wider`, async ({
+    mount,
+    page,
+  }) => {
+    await mount(<Trail dir={dir} />);
+    for (const width of [402, 800]) {
+      await page.setViewportSize({ width, height: 780 });
+      const [name, chevron, last] = await Promise.all(
+        (await page.locator("ol > li").all()).map(boxOf),
+      );
+      const [before, after] =
+        dir === "ltr"
+          ? [chevron.left - name.right, last.left - chevron.right]
+          : [name.left - chevron.right, chevron.left - last.right];
+      expect(before, `before, at ${width}`).toBeCloseTo(8, 1);
+      expect(after, `after, at ${width}`).toBeCloseTo(8, 1);
+    }
+  });
+
+  test(`${dir}: the chevron of a row that opens another menu stands clear of its words`, async ({
+    mount,
+    page,
+  }) => {
+    for (const context of [undefined, true] as const) {
+      const mounted = await mount(<MenuInAMenu dir={dir} context={context} />);
+      if (context) await page.getByText("Level 1").click({ button: "right" });
+      const row = page.getByRole("menuitem");
+      await expect(row).toBeVisible();
+      // The menu grows as it opens: measured once it has.
+      await row.evaluate((element) =>
+        Promise.all(
+          element
+            .closest("[role=menu]")!
+            .getAnimations()
+            .map((animation) => animation.finished),
+        ),
+      );
+      expect(
+        await clearOfTheWords(row),
+        context ? "a context menu's" : "a menu's",
+      ).toBeCloseTo(8, 1);
+      await page.keyboard.press("Escape");
+      await mounted.unmount();
+    }
+  });
+}
 
 // Forced colours paint every fill in the page's own: a line or a dot that is
 // a fill alone was not there.

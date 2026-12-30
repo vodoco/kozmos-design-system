@@ -50,6 +50,7 @@ import {
   menuLabelClass,
   menuSeparatorClass,
   menuShortcutClass,
+  menuSubEndClass,
   menuSubIconClass,
   menuSubTriggerClass,
   menuTargetKeepsTab,
@@ -1089,7 +1090,9 @@ export function createMenuParts(
               },
               () => [
                 ...(slots.default?.() ?? []),
-                h(ChevronRight, { class: menuSubIconClass }),
+                h("span", { class: menuSubEndClass }, [
+                  h(ChevronRight, { class: menuSubIconClass }),
+                ]),
               ],
             ),
           ],
