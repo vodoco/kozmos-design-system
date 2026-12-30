@@ -3224,6 +3224,18 @@
     )[data-state][data-state][data-state] {
     animation: none;
   }
+  /* FeedbackCard's thanks fade and grow in where its question was, and are
+     there whole under either signal. The duration is a transition's too, and
+     React draws them in the question's own element, whose padding it eased. */
+  @media (prefers-reduced-motion: no-preference) {
+    .kozmos-feedback-thanks {
+      @apply animate-in fade-in zoom-in duration-300;
+    }
+  }
+  [data-kozmos-motion="reduced"] .kozmos-feedback-thanks {
+    animation: none;
+    transition: none;
+  }
   /* Last in the owned block on purpose: these rules and the animations
      they stop are all one class, so source order is what decides, and a
      `@apply animate-spin` declared later would simply win. */

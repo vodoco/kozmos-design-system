@@ -2269,15 +2269,19 @@ const INTERACTIONS = {
       "answered, the submit can be pressed",
     );
     await submit.focus();
+    const still = await arriving(
+      page,
+      '#storybook-root :has(> [tabindex="-1"]:is(h2, h3, h4))',
+    );
     await page.keyboard.press("Enter");
-    await settle(page);
+    await still("the thanks");
     assert.equal(await radios.count(), 0, "sent, the question goes");
     assert.equal(
       await controls(page, ":is(h2, h3, h4, h5, h6)").count(),
       1,
       "sent, the card thanks the visitor under its heading",
     );
-    return `Tab to the scale, then the comment, typed into; a click chose the top answer, and Enter on "${words}" sent it, the thanks in its place`;
+    return `Tab to the scale, then the comment, typed into; a click chose the top answer, and Enter on "${words}" sent it, the thanks in its place, still under reduced motion`;
   },
 
   /**

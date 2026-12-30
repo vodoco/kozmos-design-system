@@ -31,6 +31,8 @@
  * with their scrim (GAP-590), is read in every frame too, under the config's
  * reduced motion and under the system's: from the first it is drawn in, it is
  * opaque, its full size and in its place, and it is gone as Escape closes it.
+ * FeedbackCard's thanks, drawn in place of its question, are read as they
+ * arrive the same way.
  * Under no-preference it still moves, both ways, so the reading can fail.
  *
  *   pnpm --filter "@kozmos-ds/react..." build
@@ -215,15 +217,19 @@ await scenario(
   },
 );
 
+/** FeedbackCard's thanks, the box round the heading that takes the focus. */
+const THANKS = ':has(> [tabindex="-1"]:is(h2, h3, h4))';
+
 /**
  * Opens a part and closes it, and gives its content's box and opacity, and
  * its scrim's opacity, in every frame each way.
  */
 async function frames(page, part, config) {
-  await page.evaluate(() => {
+  const probe = part === "feedbackcard" ? THANKS : '[data-probe="content"]';
+  await page.evaluate((probe) => {
     const drawn = (window.drawnFrames = { open: [], closed: [] });
     const read = () => {
-      const content = document.querySelector('[data-probe="content"]');
+      const content = document.querySelector(probe);
       const scrim = document.querySelector(".kozmos-modal-overlay");
       const either = content ?? scrim;
       if (either) {
@@ -244,11 +250,15 @@ async function frames(page, part, config) {
       requestAnimationFrame(read);
     };
     requestAnimationFrame(read);
-  });
+  }, probe);
   await page.evaluate(
     ({ part, config }) => window.portalMotion.mount({ part, config }),
     { part, config },
   );
+  if (part === "feedbackcard") {
+    await page.getByRole("radio").first().click();
+    await page.getByRole("button", { name: "Submit Feedback" }).click();
+  }
   if (part === "contextmenu")
     await page.getByRole("button", { name: "Floor plan" }).click({
       button: "right",
@@ -261,9 +271,10 @@ async function frames(page, part, config) {
     // The portal reads right to left.
     await page.keyboard.press("ArrowLeft");
   }
-  const content = page.locator('[data-probe="content"]');
+  const content = page.locator(probe);
   await content.waitFor();
   await page.waitForTimeout(400);
+  if (part === "feedbackcard") return page.evaluate(() => window.drawnFrames);
   await page.keyboard.press("Escape");
   await content.waitFor({ state: "detached" });
   return page.evaluate(() => window.drawnFrames);
@@ -278,6 +289,7 @@ for (const part of [
   "dialog",
   "drawer",
   "bottomsheet",
+  "feedbackcard",
 ])
   for (const [how, config, system] of [
     ["the system's reduced motion", FLUID, "reduce"],
@@ -294,7 +306,8 @@ for (const part of [
       );
       if (config === FLUID && system === "no-preference") {
         assert.ok(moving.length > 0, "it moves as it opens");
-        assert.ok(closed.length > 0, "and as it closes");
+        if (part !== "feedbackcard")
+          assert.ok(closed.length > 0, "and as it closes");
       } else {
         assert.deepEqual(
           moving,

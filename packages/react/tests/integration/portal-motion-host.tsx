@@ -20,6 +20,7 @@ import {
   DrawerContent,
   DrawerDescription,
   DrawerTitle,
+  FeedbackCard,
   Menu,
   MenuContent,
   MenuItem,
@@ -53,7 +54,8 @@ import {
  * DesignConfigProvider, for scripts/check-portal-motion.mjs: Popover,
  * Dialog, Drawer, BottomSheet, Tooltip, Select, Menu and Combobox's list,
  * each holding a Spinner (a loop) where its content takes one, and Toast,
- * which draws in place, as a control. Escape closes each. The provider is
+ * which draws in place, as a control. Escape closes each. FeedbackCard, in
+ * place too, is there for the thanks it draws once sent. The provider is
  * dark, compact and right to left, so what reaches the portal can be read.
  */
 type Part =
@@ -68,6 +70,7 @@ type Part =
   | "contextmenu"
   | "combobox"
   | "toast"
+  | "feedbackcard"
   | "nested"
   | "nestedConfig";
 
@@ -211,6 +214,8 @@ function Open({ part }: { part: Part }) {
           <ToastViewport />
         </ToastProvider>
       );
+    case "feedbackcard":
+      return <FeedbackCard variant="thumbs" />;
     case "nestedConfig":
       // A provider inside the reduced one, fluid: reduced motion carries
       // downward, so its portal is reduced as well.
