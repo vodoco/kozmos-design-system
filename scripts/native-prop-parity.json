@@ -549,10 +549,10 @@
     {
       "part": "Alert",
       "prop": "live",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-405",
-      "why": "Natives never announce an alert: React's live=\"polite\" or \"assertive\" reads a notice out as it appears; SwiftUI posts no announcement and Compose sets no live region."
+      "why": "SwiftUI never announces an alert: React's live=\"polite\" or \"assertive\" reads a notice out as it appears, and SwiftUI posts no announcement."
     },
     {
       "part": "Alert",

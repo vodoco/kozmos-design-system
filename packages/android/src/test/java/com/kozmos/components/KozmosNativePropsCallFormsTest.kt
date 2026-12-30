@@ -60,6 +60,9 @@ import com.kozmos.components.tree.KozmosTreeItem
 import com.kozmos.components.tree.KozmosTreeNode
 import com.kozmos.contracts.KozmosMapCollisionInsets
 import com.kozmos.contracts.KozmosMapReadiness
+import com.kozmos.components.alert.KozmosAlert
+import com.kozmos.components.alert.KozmosAlertLive
+import com.kozmos.components.alert.KozmosAlertStatus
 import org.junit.Test
 
 /**
@@ -311,5 +314,13 @@ class KozmosNativePropsCallFormsTest {
             topControlsLabel = "Top",
             controlsPadCamera = true
         ) { _ -> }
+    }
+
+    /** The parts before O1's options, by position and with a trailing lambda, and with them. */
+    @Composable
+    private fun WordAndNameForms() {
+        KozmosAlert(Modifier, KozmosAlertStatus.Info) { Text("Body") }
+        KozmosAlert(Modifier, KozmosAlertStatus.Info, { Text("Body") })
+        KozmosAlert(live = KozmosAlertLive.Polite) { Text("Body") }
     }
 }
