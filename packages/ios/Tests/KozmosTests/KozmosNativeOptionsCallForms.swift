@@ -49,8 +49,8 @@ enum KozmosNativeOptionsCallForms {
             KozmosChip(text: "Cafes", selected: true, onRemove: press)
         }
         KozmosChipGroup { KozmosChip(text: "Cafes", action: press) }
-        KozmosIconButton(iconName: "star-01", variant: .outline, size: .sm, isDisabled: false, isLoading: false, counter: 2, counterLabel: { "\($0) new" }, action: press)
-        KozmosIconButton(iconName: "star-01") { press() }
+        KozmosIconButton(iconName: "clock", variant: .outline, size: .sm, isDisabled: false, isLoading: false, counter: 2, counterLabel: { "\($0) new" }, action: press)
+        KozmosIconButton(iconName: "clock") { press() }
         KozmosFloatingActionButton(iconName: "plus", accessibilityLabel: "Add", variant: .default, size: .sm, action: press)
         KozmosFloatingActionButton { press() }
         KozmosSegmentedControl(selection: index, items: ["List", "Map"], size: .sm, disabled: false, fullWidth: true, label: "Show as", error: true, errorMessage: "Choose one",
