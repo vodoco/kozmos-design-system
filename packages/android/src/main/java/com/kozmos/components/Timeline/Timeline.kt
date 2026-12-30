@@ -1,19 +1,11 @@
 package com.kozmos.components.timeline
 
-import androidx.compose.ui.unit.sp
-import com.kozmos.components.surface.KozmosInk
-import com.kozmos.tokens.KozmosDimensions
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -23,11 +15,24 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.AlignmentLine
+import androidx.compose.ui.layout.HorizontalAlignmentLine
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.kozmos.components.surface.KozmosInk
+import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.tokens.kozmosLineToPx
 import com.kozmos.tokens.kozmosTextStyle
-import com.kozmos.tokens.kozmosTightLine
+import kotlin.math.min
+import kotlin.math.roundToInt
 
 data class KozmosTimelineEntry(
     val time: String,
@@ -58,11 +63,18 @@ private val KozmosTimelineDensity.itemBottomPadding
         KozmosDimensions.primitivesLayoutSpacing400
     }
 
-private val KozmosTimelineDensity.titleSize
-    get() = if (this == KozmosTimelineDensity.Compact) 16.sp else 18.sp
+/** Where an event's first line of words has its middle, whichever part says it: its dot is level with it. */
+private val FirstLineMiddle = HorizontalAlignmentLine(::min)
 
-private val KozmosTimelineDensity.descriptionSize
-    get() = if (this == KozmosTimelineDensity.Compact) 14.sp else 16.sp
+/** Says where the middle of this text's first line is: a text of [size] on its own line. */
+@Composable
+private fun Modifier.saysItsFirstLine(size: TextUnit): Modifier {
+    val middle = with(LocalDensity.current) { kozmosLineToPx(size) / 2 }.roundToInt()
+    return layout { measurable, constraints ->
+        val text = measurable.measure(constraints)
+        layout(text.width, text.height, mapOf(FirstLineMiddle to middle)) { text.place(0, 0) }
+    }
+}
 
 @Composable
 fun KozmosTimeline(
@@ -87,47 +99,49 @@ fun KozmosTimelineItem(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val density = LocalKozmosTimelineDensity.current
-
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(IntrinsicSize.Min)
-    ) {
-        Column(
-            horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
-            modifier = Modifier.width(KozmosDimensions.primitivesLayoutSizing500)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(KozmosDimensions.primitivesLayoutSpacing150)
-                    .clip(CircleShape)
-                    // A mark on a surface: theme/600 (decision 59).
-                    .background(KozmosThemeTokens.primitivesColorsTheme600)
+    val line = with(LocalDensity.current) { kozmosLineToPx(14.sp) }
+    Layout(
+        modifier = modifier.fillMaxWidth(),
+        content = {
+            // The one marker every event has (decision 309), a mark on a
+            // surface: theme/600 (decision 59).
+            Box(Modifier.size(DotSize).background(KozmosThemeTokens.primitivesColorsTheme600, CircleShape))
+            Column(
+                modifier = Modifier.padding(start = WordsStart),
+                verticalArrangement = Arrangement.spacedBy(density.contentSpacing),
+                content = content
             )
-            if (!isLast) {
-                Box(
-                    modifier = Modifier
-                        .width(KozmosDimensions.primitivesLayoutSpacing25)
-                        .fillMaxHeight()
-                        .background(KozmosThemeTokens.semanticsBorderSubtle)
-                        .padding(top = KozmosDimensions.primitivesLayoutSpacing50)
-                )
-            }
+            if (!isLast) Box(Modifier.width(LineWidth).background(KozmosThemeTokens.semanticsBorderSubtle, CircleShape))
         }
-        
-        Column(
-            modifier = Modifier
-                .padding(
-                    start = KozmosDimensions.primitivesLayoutSpacing100, 
-                    bottom = if (isLast) KozmosDimensions.primitivesLayoutSpacing0 else density.itemBottomPadding
-                )
-                .fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(density.contentSpacing)
-        ) {
-            content()
+    ) { measurables, constraints ->
+        val dot = measurables[0].measure(Constraints())
+        val words = measurables[1].measure(constraints.copy(minHeight = 0))
+        val under = if (isLast) 0 else density.itemBottomPadding.roundToPx()
+        val height = constraints.constrainHeight(words.height + under)
+        // An event that begins with something else than a time or a title: a line of its size.
+        val middle = words[FirstLineMiddle].takeIf { it != AlignmentLine.Unspecified } ?: (line / 2).roundToInt()
+        // From under this dot to over the next event's, whose first line is
+        // taken to be as tall as this one's.
+        val clear = dot.height / 2 + LineGap.roundToPx()
+        val joining = measurables.getOrNull(2)?.measure(Constraints.fixedHeight((height - 2 * clear).coerceAtLeast(0)))
+        layout(words.width, height) {
+            val centre = DotMiddle.roundToPx()
+            joining?.placeRelative(centre - joining.width / 2, middle + clear)
+            dot.placeRelative(centre - dot.width / 2, middle - dot.height / 2)
+            words.placeRelative(0, 0)
         }
     }
 }
+
+private val DotSize = 10.dp
+private val LineWidth = KozmosDimensions.primitivesLayoutSpacing25
+
+/** From the start edge to the middle of the dots, and to the words. */
+private val DotMiddle = 14.dp
+private val WordsStart = 36.dp
+
+/** Between a dot and the line at either side of it. */
+private val LineGap = KozmosDimensions.primitivesLayoutSpacing50
 
 @Composable
 fun KozmosTimelineTime(
@@ -136,10 +150,9 @@ fun KozmosTimelineTime(
 ) {
     Text(
         text = time,
-        // As tall as it is large, React's `leading-none`.
-        style = kozmosTextStyle(14.sp, line = 14.sp, weight = FontWeight.Normal),
+        style = kozmosTextStyle(14.sp, weight = FontWeight.Normal),
         color = KozmosThemeTokens.primitivesColorsForeground400,
-        modifier = modifier.kozmosTightLine(14.sp)
+        modifier = modifier.saysItsFirstLine(14.sp)
     )
 }
 
@@ -150,9 +163,10 @@ fun KozmosTimelineTitle(
 ) {
     Text(
         text = title,
-        style = kozmosTextStyle(LocalKozmosTimelineDensity.current.titleSize, weight = FontWeight.SemiBold),
+        // The same in either density, which changes the room alone (decision 309).
+        style = kozmosTextStyle(16.sp, weight = FontWeight.SemiBold),
         color = KozmosInk.Default,
-        modifier = modifier
+        modifier = modifier.saysItsFirstLine(16.sp)
     )
 }
 
@@ -163,9 +177,9 @@ fun KozmosTimelineDescription(
 ) {
     Text(
         text = description,
-        style = kozmosTextStyle(LocalKozmosTimelineDensity.current.descriptionSize, weight = FontWeight.Normal),
+        style = kozmosTextStyle(14.sp, weight = FontWeight.Normal),
         color = KozmosThemeTokens.primitivesColorsForeground400,
-        modifier = modifier
+        modifier = modifier.saysItsFirstLine(14.sp)
     )
 }
 

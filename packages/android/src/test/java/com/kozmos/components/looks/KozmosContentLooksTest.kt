@@ -68,7 +68,8 @@ class KozmosContentLooksTest {
         assertEquals("the title's start", 0f, title.left, 0.5f)
         assertEquals("the answer's start", title.left, answer.left, 0.5f)
         assertEquals("the answer's line", 20f, answer.height, 0.6f)
-        val lines = checkNotNull(drawn.extent { DrawnPixels.matches(it, line, 3) })
+        // Under the answer: the edges of its grey letters are the line's grey too.
+        val lines = checkNotNull(drawn.extent(Rect(0f, answer.bottom, 300f, answer.bottom + 40f)) { DrawnPixels.matches(it, line, 3) })
         assertEquals("the line's place", answer.bottom + 16f, lines.top, 1f)
         assertTrue("a second line: $lines", lines.height < 2f)
     }
