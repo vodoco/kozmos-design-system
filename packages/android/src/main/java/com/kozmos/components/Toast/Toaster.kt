@@ -13,13 +13,18 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -263,8 +268,8 @@ object toast {
  * Draws the toasts [toast] shows, as React's `<Toaster>`: put one over the
  * app's content, in a box that fills the screen, and call `toast()` from
  * anywhere. They stack at the box's bottom inline end, 16 from its edges and
- * at most 420 wide, oldest first, `limit` at a time; the rest wait their
- * turn. Each closes after its time, which pauses while the toasts are pressed
+ * from the system's bars, at most 420 wide and 8 apart, oldest first, `limit`
+ * at a time; the rest wait their turn. Each closes after its time, which pauses while the toasts are pressed
  * or focused, on its close button (named [closeLabel]), its action, Escape
  * from a keyboard while focus is in it, or a swipe toward the inline end; it
  * never takes focus. It is a Kozmos host, not Material's snackbar host
@@ -308,11 +313,16 @@ fun KozmosToaster(
     var hovered by remember { mutableStateOf(false) }
     var focused by remember { mutableStateOf(false) }
     val paused = { held || hovered || focused }
-    Box(modifier.fillMaxSize()) {
+    // Inside the system's bars, as the map's overlay is, where the app leaves
+    // them to what it draws.
+    Box(modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
         Column(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .widthIn(max = 420.dp)
+                // As tall as its toasts: with more than there is room for,
+                // the newest, the lowest, is the one still whole.
+                .wrapContentHeight(Alignment.Bottom, unbounded = true)
                 .padding(KozmosDimensions.primitivesLayoutSpacing200)
                 // Named as React's region is (decision 271), while it holds
                 // a toast: an empty region is no group to walk.
@@ -329,7 +339,8 @@ fun KozmosToaster(
                             }
                         }
                     }
-                }
+                },
+            verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)
         ) {
             shown.forEach { record ->
                 key(record.key) {

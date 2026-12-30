@@ -271,7 +271,6 @@ public struct KozmosRouteSummary<TransportModeIcon: View>: View {
                 if endsInRow, let onEndRoute {
                     // Pointr's x-close at 20, as the web's (decision 253).
                     KozmosIconButton(closeMarkSize: 20, variant: .destructive, size: .lg, action: onEndRoute)
-                        .followingCardCorner()
                         .accessibilityLabel(endRouteLabel)
                 }
             }

@@ -257,7 +257,7 @@ public struct KozmosButton: View {
     private func backgroundColor(isPressed: Bool, isFocused: Bool) -> Color {
         // A filled variant, an emotion's fill included, takes the pair's
         // fill, and so does ghost, so it never reads as an enabled grey
-        // ghost. Outline keeps the page under it; link gains no fill (its
+        // ghost. Outline keeps the page's fill; link gains no fill (its
         // enabled words are the theme's, so grey already differs); glass
         // keeps the glass, which is its surface, not this fill.
         if drawsDisabled {
@@ -286,17 +286,20 @@ public struct KozmosButton: View {
 
     private var backgroundColor: Color {
         if let emotion, let tier {
-            // A bordered or text button keeps its transparent ground; only a
-            // filled one takes the emotion's background.
+            // Only a filled button takes the emotion's background: a bordered
+            // one keeps the page's, and a text one its transparent ground.
             switch variant {
-            case .outline, .ghost, .link: return Color.clear
+            case .outline: return KozmosColors.primitivesColorsBackground0
+            case .ghost, .link: return Color.clear
             default: return Self.emotionBackground(tier, emotion)
             }
         }
         switch variant {
         case .default: return KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle // Used specific component token
         case .destructive: return KozmosColors.componentsPrimaryButtonsDangerButtonBackgroundIdle
-        case .outline, .ghost: return Color.clear
+        // The page's colour, whatever the button stands on, as the web's.
+        case .outline: return KozmosColors.primitivesColorsBackground0
+        case .ghost: return Color.clear
         case .secondary: return KozmosColors.componentsPrimaryButtonsNeutralButtonBackgroundIdle
         case .subtle: return KozmosColors.componentsSubtleButtonsThemedButtonBackgroundIdle
         case .link: return Color.clear

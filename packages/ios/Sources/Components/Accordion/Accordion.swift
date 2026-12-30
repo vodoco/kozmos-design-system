@@ -148,17 +148,6 @@ public struct KozmosAccordionTrigger: View {
         self.identifier = accessibilityIdentifier
     }
 
-    /// The default form's title: 16, or 14 where a part draws its questions
-    /// smaller, as the map info panel's.
-    private var titleStep: KozmosTextStep = .body
-
-    /// The trigger with its title at a part's own step.
-    func titled(_ step: KozmosTextStep) -> Self {
-        var trigger = self
-        trigger.titleStep = step
-        return trigger
-    }
-
     private var isExpanded: Bool { selection == value }
     private var isBoxed: Bool { variant == .boxed }
     private var isInert: Bool { loading || itemDisabled || !isEnabled }
@@ -191,16 +180,16 @@ public struct KozmosAccordionTrigger: View {
     }
 
     private var defaultRow: some View {
-        HStack {
+        HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
             Text(title)
-                .kozmosFont(titleStep, weight: .medium)
+                .kozmosFont(.small, weight: .medium)
                 .foregroundColor(KozmosFieldLook.words(disabled: isInert))
-            Spacer()
+                .frame(maxWidth: .infinity, alignment: .leading)
             if loading {
-                KozmosSpinner(size: .sm, color: KozmosColors.primitivesColorsForeground500)
+                KozmosSpinner(size: .sm, color: KozmosFieldLook.muted(disabled: isInert))
                     .accessibilityHidden(true)
             } else {
-                chevron.foregroundColor(isInert ? KozmosDisabledLook.ink : KozmosColors.primitivesColorsForeground500)
+                chevron.foregroundColor(KozmosFieldLook.muted(disabled: isInert))
             }
         }
         .padding(.vertical, KozmosDimensions.primitivesLayoutSpacing200)
@@ -438,9 +427,11 @@ public struct KozmosAccordionContent<Content: View>: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.top, KozmosDimensions.primitivesLayoutSpacing100)
             } else {
-                // Level with the title and 16 over the rule, as the web's.
+                // Level with the title and 16 over the rule, as the web's,
+                // and grey under its black title unless it names a colour.
                 content
                     .kozmosFont(.small)
+                    .foregroundColor(KozmosColors.primitivesColorsForeground400)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.bottom, KozmosDimensions.primitivesLayoutSpacing200)
             }

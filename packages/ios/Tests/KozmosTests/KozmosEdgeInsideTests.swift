@@ -54,7 +54,7 @@ final class KozmosEdgeInsideTests: XCTestCase {
             Part("DatePicker", line: input) { KozmosDatePicker(selection: .constant(Date(timeIntervalSince1970: 0)), label: "Visit date") },
             Part("ColorPicker", line: input) { KozmosColorPicker(label: "Brand color") },
             Part("OTPInput", line: input) { KozmosOTPInput(value: .constant(""), label: "Code") },
-            Part("ToggleButton", line: KozmosColors.primitivesColorsBackground400) {
+            Part("ToggleButton", line: subtle) {
                 KozmosToggleButton(isOn: .constant(false), label: "Labels", variant: .outline)
             },
             Part("Tag", line: subtle) { KozmosTag("Level 2", variant: .outline) },

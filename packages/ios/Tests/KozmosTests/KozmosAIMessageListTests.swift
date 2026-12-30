@@ -896,6 +896,42 @@ final class KozmosAIMessageListTests: XCTestCase {
         }
     }
 
+    /// The last turn ends 16 above the thread's bottom at its end, its bottom
+    /// padding, as on the web and on Android: the scroll view's own stack put
+    /// 8 more under it.
+    @MainActor func testTheLastTurnEndsSixteenAboveTheThreadsBottom() async throws {
+        final class Read { var turn = CGFloat.nan; var thread = CGFloat.nan }
+        let read = Read()
+        struct Bottom: View {
+            let heard: (CGFloat) -> Void
+            var body: some View {
+                GeometryReader { geometry in
+                    let bottom = geometry.frame(in: .global).maxY
+                    Color.clear.onAppear { heard(bottom) }.onChange(of: bottom) { heard($0) }
+                }
+            }
+        }
+        let view = KozmosAIMessageList {
+            Text("A turn").frame(height: 900).background(Bottom { read.turn = $0 })
+        }
+        .frame(width: 390, height: 400)
+        .background(Bottom { read.thread = $0 })
+        #if os(iOS)
+        let root = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 640))
+        root.rootViewController = UIHostingController(rootView: view)
+        root.makeKeyAndVisible()
+        defer { root.isHidden = true }
+        #else
+        let root = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 390, height: 640), styleMask: [.borderless], backing: .buffered, defer: false)
+        root.isReleasedWhenClosed = false
+        root.contentView = NSHostingView(rootView: view)
+        root.orderFront(nil)
+        defer { root.close() }
+        #endif
+        _ = await waited("the thread at its end") { abs(read.thread - read.turn - 16) < 0.5 }
+        XCTAssertEqual(read.thread - read.turn, 16, accuracy: 0.5)
+    }
+
     /// N2's testItFollowsGrowthEvenAfterTheReaderScrolledUp, turned round by
     /// decision 259: a reader who scrolled up keeps their place, offset and
     /// all, as a turn arrives and a reply grows.

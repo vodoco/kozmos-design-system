@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.ripple.rememberRipple
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.OutlinedIconButton
@@ -37,10 +36,11 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.KozmosSurfaceDefaults
 import com.kozmos.components.surface.KozmosSurfaceStyle
+import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.kozmosTextStyle
 import androidx.compose.runtime.compositionLocalOf
@@ -70,13 +70,17 @@ enum class KozmosIconButtonSize {
 internal val LocalKozmosIconButtonGlyphSize = compositionLocalOf<Dp?> { null }
 
 /**
- * The shape a [KozmosIconButton] with an edge or a fill is drawn in: a circle,
- * but where a part puts one in its card's corner, whose curve a button's own
- * 16 follows (decision 313): RouteSetupPanel's close and RouteSummary's End.
+ * What a [KozmosIconButton] is drawn in, its press with it: a rounded square, a
+ * button's own 16, at every size and in every variant (decision 302). It was
+ * a circle, as the assistant's Send still is, in its round field.
  */
-internal val LocalKozmosIconButtonShape = compositionLocalOf<Shape> { CircleShape }
+internal val LocalKozmosIconButtonShape = compositionLocalOf<Shape> { RoundedCornerShape(KozmosDimensions.semanticsRadiusControl) }
 
 /**
+ * An action with an icon and no words: a rounded square of 44, or 48 when
+ * [size] is Lg, as [KozmosButton][com.kozmos.components.button.KozmosButton]
+ * draws one.
+ *
  * @param counter A count at the button's top-end corner (GAP-197): the tours
  * left on a help button, unread notices. Drawn as [KozmosCounter][com.kozmos.components.counter.KozmosCounter]
  * is, small, in the theme fill (Brand), not a Badge, which is a status
@@ -126,7 +130,7 @@ fun KozmosIconButton(
     // Disabled, it is drawn from the disabled pair (decision 197, GAP-218),
     // as Button is, not at half and not in Material's grey: its icon in the
     // disabled foreground; a filled variant and a ghost on the disabled fill;
-    // an outline on no fill, its ring in the foreground too; a link on no
+    // an outline on the page's own, its ring in the foreground too; a link on no
     // fill; glass on its own glass; and its counter the pair inverted, the
     // foreground's pill under the fill's digits (4.80:1 light, 6.51:1 dark).
     // Loading is busy, not unavailable: it keeps its variant's own colours
@@ -184,7 +188,11 @@ fun KozmosIconButton(
                 enabled = enabled && !isLoading,
                 interactionSource = source,
                 shape = shape,
+                // The page's own colour inside the ring, as Figma's and the web's:
+                // on a grey card or a map it is not clear.
                 colors = IconButtonDefaults.outlinedIconButtonColors(
+                    containerColor = KozmosThemeTokens.primitivesColorsBackground0,
+                    disabledContainerColor = KozmosThemeTokens.primitivesColorsBackground0,
                     contentColor = KozmosThemeTokens.componentsSecondaryButtonsThemedButtonForegroundContentIdle,
                     disabledContentColor = if (disabled) disabledInk else themedInk
                 ),
@@ -195,19 +203,21 @@ fun KozmosIconButton(
             )
         }
         KozmosIconButtonVariant.Ghost, KozmosIconButtonVariant.Link -> {
-            IconButton(
+            // On Kozmos's own surface: Material's is a circle, and takes no shape.
+            KozmosClickableSurface(
                 onClick = onClick,
                 modifier = rootModifier,
                 enabled = enabled && !isLoading,
+                shape = shape,
+                // A disabled ghost on the disabled fill; a link on none.
+                color = if (disabled && variant == KozmosIconButtonVariant.Ghost) disabledFill else Color.Transparent,
+                contentColor = if (disabled) disabledInk else themedInk,
                 interactionSource = source,
-                colors = IconButtonDefaults.iconButtonColors(
-                    contentColor = KozmosThemeTokens.componentsSecondaryButtonsThemedButtonForegroundContentIdle,
-                    // A disabled ghost on the disabled fill; a link on none.
-                    disabledContainerColor = if (disabled && variant == KozmosIconButtonVariant.Ghost) disabledFill else Color.Transparent,
-                    disabledContentColor = if (disabled) disabledInk else themedInk
-                ),
-                content = content
-            )
+                indication = rememberRipple(),
+                focusRing = false
+            ) {
+                Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) { content() }
+            }
         }
         else -> {
             // Every one but Glass is a fill with its own pressed, focus and
@@ -236,7 +246,7 @@ fun KozmosIconButton(
             } else {
                 // The glass variant is the glass surface, composed from the
                 // token, and keeps Material's ripple. Drawn on Kozmos's own
-                // surface so its line is on the 44 circle: on the modifier of
+                // surface so its line is on the 44 square: on the modifier of
                 // Material's button it ran round the 48 touch target.
                 KozmosClickableSurface(
                     onClick = onClick,

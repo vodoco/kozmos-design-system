@@ -62,8 +62,8 @@ import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.motion.rememberKozmosAnimationsOn
+import com.kozmos.components.surface.KozmosDisabled
 import com.kozmos.components.surface.KozmosInk
-import kotlin.math.ceil
 import kotlin.math.roundToInt
 import kotlin.math.sign
 import com.kozmos.components.icon.KozmosIconSize
@@ -126,8 +126,9 @@ fun KozmosTabs(
  * the raised segment fills the track whichever tab is selected. With no
  * icons every tab is the same 44dp as before.
  *
- * A list that fits its width is laid out as a `Row` would lay it out: its
- * tabs share the width by their weights, each as wide as the widest needs.
+ * A list that fits its width fills it, as React's does under 640: its tabs
+ * share it by their weights, and one whose words need more than its share
+ * takes what they need, and the others share the rest.
  * One that does not (GAP-254, decision 182) scrolls sideways inside its own
  * track, with no scroll bar (decision 75): the track keeps the width it is
  * given and is the scrolling viewport, its 4dp ends inside the scrolled
@@ -269,9 +270,10 @@ private object TabsRowScope : RowScope {
 private class TabsRow(val widths: IntArray, val fill: BooleanArray, val height: Int, val scrolls: Boolean)
 
 /**
- * Lays the tabs out as `Row(Modifier.padding(horizontal = 4.dp)
- * .height(IntrinsicSize.Min))` did while they fit, weights and all, and at
- * their natural widths, from the start, once they do not.
+ * Lays the tabs out over the whole track while their words fit in it, as
+ * `Row(Modifier.padding(horizontal = 4.dp).height(IntrinsicSize.Min))` would
+ * but for a tab whose words need more than its share, and at their natural
+ * widths, from the start, once they do not.
  */
 private class TabsMeasurePolicy(private val scroll: ScrollState, private val reveal: TabsReveal) : MeasurePolicy {
 
@@ -280,35 +282,33 @@ private class TabsMeasurePolicy(private val scroll: ScrollState, private val rev
         val data = measurables.map { it.parentData as? TabsParentData }
         val weights = FloatArray(measurables.size) { data[it]?.weight ?: 0f }
         val naturals = IntArray(measurables.size) { measurables[it].maxIntrinsicWidth(Constraints.Infinity) }
-        val totalWeight = weights.sum()
         val room = (track - 2 * inset).coerceAtLeast(0)
-        // What equal shares need: each weighted tab as wide as the widest
-        // needs for its weight, beside the others' own widths.
-        val fixed = naturals.indices.filter { weights[it] == 0f }.sumOf { naturals[it] }
-        val perWeight = naturals.indices.filter { weights[it] > 0f }.maxOfOrNull { naturals[it] / weights[it] } ?: 0f
-        val needed = fixed + ceil(perWeight * totalWeight).toInt()
-        val scrolls = needed > room
+        val scrolls = naturals.sum() > room
         val widths = IntArray(measurables.size)
         val fill = BooleanArray(measurables.size) { data[it]?.fill ?: true }
         if (scrolls) {
             naturals.copyInto(widths)
             fill.fill(true)
         } else {
-            // As a Row shares out its room: the tabs without a weight take
-            // their own width, the rest split what is left by weight, the
-            // rounding's remainder a pixel at a time from the start.
-            var used = 0
-            for (i in naturals.indices) if (weights[i] == 0f) {
-                widths[i] = minOf(naturals[i], room - used).coerceAtLeast(0)
-                used += widths[i]
-            }
-            val remaining = room - used
-            val unit = if (totalWeight > 0f) remaining / totalWeight else 0f
-            var remainder = remaining - naturals.indices.filter { weights[it] > 0f }.sumOf { (unit * weights[it]).roundToInt() }
-            for (i in naturals.indices) if (weights[i] > 0f) {
+            // The tabs without a weight take their own width, and so does one
+            // whose words need more than its share, as a flex row has it; the
+            // others split what is left by weight, the rounding's remainder a
+            // pixel at a time from the start.
+            naturals.copyInto(widths)
+            var sharing = naturals.indices.filter { weights[it] > 0f }
+            var unit: Float
+            do {
+                val left = room - naturals.indices.filter { it !in sharing }.sumOf { naturals[it] }
+                unit = left / sharing.sumOf { weights[it].toDouble() }.toFloat()
+                val before = sharing.size
+                sharing = sharing.filter { naturals[it] <= unit * weights[it] }
+            } while (sharing.size in 1 until before)
+            for (i in sharing) widths[i] = (unit * weights[i]).roundToInt()
+            var remainder = if (sharing.isEmpty()) 0 else room - widths.sum()
+            for (i in sharing) {
                 val step = remainder.sign
                 remainder -= step
-                widths[i] = maxOf(0, (unit * weights[i]).roundToInt() + step)
+                widths[i] += step
             }
         }
         // The row is as tall as its tallest tab at its width (IntrinsicSize.Min).
@@ -411,6 +411,24 @@ fun RowScope.KozmosTabsTrigger(
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
     icon: (@Composable () -> Unit)? = null
+) = KozmosTabsTrigger(value, title, selectedValue, onValueChange, enabled = true, modifier = modifier, icon = icon)
+
+/**
+ * [KozmosTabsTrigger] that can be turned off (GAP-459): not [enabled], its
+ * title and icon are the disabled tab's grey (decision 301), it cannot be
+ * chosen, and TalkBack says it is disabled. A form of its own, with [enabled]
+ * fifth, so the other form's positional arguments and trailing icon keep
+ * their meaning.
+ */
+@Composable
+fun RowScope.KozmosTabsTrigger(
+    value: String,
+    title: String,
+    selectedValue: String,
+    onValueChange: (String) -> Unit,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    icon: (@Composable () -> Unit)? = null
 ) {
     val trackEvent = com.kozmos.providers.LocalKozmosAnalytics.current
     val isSelected = value == selectedValue
@@ -426,8 +444,11 @@ fun RowScope.KozmosTabsTrigger(
                 selected = isSelected,
                 interactionSource = interactionSource,
                 indication = null,
+                enabled = enabled,
                 role = Role.Tab
             ) {
+                // Compose 1.6 leaves the click in a disabled node's semantics.
+                if (!enabled) return@selectable
                 trackEvent(com.kozmos.providers.KozmosAnalyticsEvent(component = "Tabs", eventName = "tab_switched", properties = mapOf("value" to value.toString())))
                 onValueChange(value)
             }
@@ -450,7 +471,11 @@ fun RowScope.KozmosTabsTrigger(
             ),
         contentAlignment = Alignment.Center
     ) {
-        val ink = if (isSelected) KozmosInk.Default else KozmosThemeTokens.primitivesColorsForeground400
+        val ink = when {
+            !enabled -> KozmosDisabled.QuietInk
+            isSelected -> KozmosInk.Default
+            else -> KozmosThemeTokens.primitivesColorsForeground400
+        }
         if (icon == null) {
             TabTitle(title, ink)
         } else {
@@ -464,7 +489,8 @@ fun RowScope.KozmosTabsTrigger(
                 // image, BoxWithConstraints) is never asked and cannot throw.
                 Box(
                     modifier = Modifier.size(TabsIconSize).clearAndSetSemantics {},
-                    contentAlignment = Alignment.Center
+                    // The slot's size is the icon's, whatever size it asks for, as React's.
+                    propagateMinConstraints = true
                 ) {
                     CompositionLocalProvider(LocalContentColor provides ink) { icon() }
                 }

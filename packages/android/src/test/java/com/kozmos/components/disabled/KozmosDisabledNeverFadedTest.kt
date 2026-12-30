@@ -33,6 +33,7 @@ class KozmosDisabledNeverFadedTest {
         "LayeredGlyph.kt" to "an icon's own layers",
         "LocationPin.kt: .alpha(KozmosDisabled.pictureAlpha(enabled))" to "a logo has no grey of ours",
         "MapControlButton.kt: .alpha(if (isLoading) 0f else 1f)" to "the icon a spinner stands in for",
+        "MenuPopup.kt: alpha = shown" to "a menu on its way in or out",
         "POIResultCard.kt: .alpha(KozmosDisabled.pictureAlpha(available, KozmosDisabled.ResultPicture))" to "a place's photo has no grey of ours",
         "Radio.kt: .alpha(KozmosDisabled.pictureAlpha(enabled))" to "a card's or a tile's media is a picture as often as an icon",
         "SearchBar.kt: .alpha(if (clearTakesPress) 1f else KozmosDisabled.Clear)" to "the bar's own ruling, decision 267",

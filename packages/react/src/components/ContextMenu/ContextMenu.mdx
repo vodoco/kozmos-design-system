@@ -31,7 +31,8 @@ at the item that has focus. Its parts are Menu's, named `ContextMenu…`, and dr
   would answer the same press as the menu does, so leave the long press to the area. Its content keeps its own focus stops: mark
   each element TalkBack stops on with `Modifier.kozmosContextMenuTarget()`, which offers "Show menu" as that
   element's action and opens the menu at it. With nothing marked, the area is one stop named by its `label` ("More
-  options" by default; pass the product's words) that offers the menu.
+  options" by default; pass the product's words) that offers the menu. The menu is Kozmos's own panel, the one
+  KozmosMenu and a SplitButton open, with rows 48 tall (decision 307).
 
 Touch has no right click, so a long press is the context menu everywhere: don't give a long press another meaning in
 the same place.

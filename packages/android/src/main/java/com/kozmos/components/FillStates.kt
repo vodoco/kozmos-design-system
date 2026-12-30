@@ -372,6 +372,8 @@ internal fun KozmosClickableSurface(
     shadow: KozmosShadowRole? = null,
     tonalElevation: Dp = 0.dp,
     border: BorderStroke? = null,
+    /** False in a part whose halves meet: Android's 48 is then reserved round the part, not round each. */
+    reservesTarget: Boolean = true,
     content: @Composable () -> Unit
 ) {
     val absoluteElevation = LocalAbsoluteTonalElevation.current + tonalElevation
@@ -387,7 +389,7 @@ internal fun KozmosClickableSurface(
         Box(
             modifier = modifier
                 .then(if (role != null) Modifier.semantics { this.role = role } else Modifier)
-                .minimumInteractiveComponentSize()
+                .then(if (reservesTarget) Modifier.minimumInteractiveComponentSize() else Modifier)
                 // Round the shape, not the touch target round that.
                 .then(if (shadow != null) Modifier.kozmosShadow(shadow, shape) else Modifier)
                 // After the shadow, so the ring is drawn over it.
@@ -422,6 +424,8 @@ internal fun KozmosFillSurface(
     tonalElevation: Dp = 0.dp,
     /** Not [enabled] only because it is loading: it keeps its idle fill. */
     busy: Boolean = false,
+    /** As [KozmosClickableSurface]'s. */
+    reservesTarget: Boolean = true,
     content: @Composable () -> Unit
 ) {
     val look = fill.lookFor(interactionSource, enabled, busy)
@@ -438,6 +442,7 @@ internal fun KozmosFillSurface(
         role = role,
         shadow = shadow,
         tonalElevation = tonalElevation,
+        reservesTarget = reservesTarget,
         content = content
     )
 }

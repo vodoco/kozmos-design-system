@@ -7,7 +7,7 @@ The small parts look as they do in Figma, and as SwiftUI's and Compose's do. No 
 
 - **ToggleButton is as tall as a Button of its size:** 44 at every size on touch and 32, 40 and 48 in compact density, where it was 32, 36 and 40 in both. A toolbar of them is taller by the difference. A height of your own smaller than that no longer shrinks one, as it does not a Button; a larger one still holds. Its words stand 12, 16 and 24 from its sides by size; they stood 8, 12 and 12.
 - **ToggleButton has a grey fill at rest.** With none it read as plain words on a phone, where nothing hovers it. An `outline` one keeps the page's fill, with the subtle border and no shadow.
-- **Link is underlined at rest**, not only under a mouse: its colour alone did not tell it from the words round it. Under the pointer the line is heavier. The line stops at the last word of an `external` link, before the icon. Where a list of links should have none, `className="no-underline"` takes it off.
+- **Link is underlined at rest**, not only under a mouse: its colour alone did not tell it from the words round it. Under the pointer the line is heavier. The line stops at the last word of an `external` link, before the icon, whatever the font. Where a list of links should have none, `className="no-underline"` takes it off.
 
 And by part:
 

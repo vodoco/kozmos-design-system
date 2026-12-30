@@ -214,9 +214,10 @@ final class KozmosPageHeaderTests: XCTestCase {
     /// PageHeader.mdx's SwiftUI snippet (DocSnippets/SettingsHeader.swift),
     /// as a reader copies it: its title is a heading.
     @MainActor func testTheDocSnippetsTitleIsAHeading() async throws {
+        // Its breadcrumb ends with the page's name too: the title alone is a heading.
         try await inspectAccessibility(SettingsHeader()) { window in
-            let title = try self.accessibilityElement(named: "Settings", in: window)
-            XCTAssertTrue(title.accessibilityTraits.contains(.header), self.describeAccessibility(window))
+            let headings = self.accessibilityElements(window).filter { $0.accessibilityTraits.contains(.header) }
+            XCTAssertEqual(headings.compactMap(\.accessibilityLabel), ["Settings"], self.describeAccessibility(window))
         }
     }
     #endif

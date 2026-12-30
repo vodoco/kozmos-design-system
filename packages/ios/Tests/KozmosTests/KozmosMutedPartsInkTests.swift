@@ -53,8 +53,7 @@ final class KozmosMutedPartsInkTests: XCTestCase {
              390, CGRect(x: 390 - 72, y: 16, width: 56, height: 64)),
             // The first crumb, before its separator and the current page.
             ("Breadcrumb's earlier crumb",
-             AnyView(KozmosBreadcrumb(items: ["Home", "Gate 12"], onSelect: { _ in }).trail
-                .frame(maxWidth: .infinity, alignment: .leading)
+             AnyView(KozmosBreadcrumb(items: ["Home", "Gate 12"], onSelect: { _ in })
                 .environment(\.layoutDirection, .leftToRight)),
              240, CGRect(x: 0, y: 0, width: 30, height: 40)),
         ]

@@ -42,14 +42,13 @@ public struct KozmosBadge: View {
         HStack(spacing: KozmosDimensions.primitivesLayoutSpacing50) {
             Text(text)
                 .kozmosFont(.small, weight: .medium)
-                .underline(variant == .link)
 
             if hasCounter, let counter {
                 KozmosCounter(counter, tone: counterTone, fill: counterFill)
             }
         }
-            .padding(.leading, horizontalPadding)
-            .padding(.trailing, trailingPadding)
+            .padding(.leading, horizontalPadding + edge)
+            .padding(.trailing, trailingPadding + (hasCounter ? 0 : edge))
             .padding(.vertical, 0)
             .frame(minWidth: size == .icon ? minHeight : nil, minHeight: minHeight)
             .background(backgroundColor)
@@ -57,7 +56,7 @@ public struct KozmosBadge: View {
             .cornerRadius(KozmosDimensions.semanticsRadiusControl)
             .overlay(
                 RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                    .strokeBorder(borderColor, lineWidth: variant == .outline ? 1 : 0)
+                    .strokeBorder(borderColor, lineWidth: edge)
             )
     }
 
@@ -78,6 +77,10 @@ public struct KozmosBadge: View {
     private var trailingPadding: CGFloat {
         hasCounter ? (minHeight - KozmosCounter.height(.default)) / 2 : horizontalPadding
     }
+
+    /// The outline's line, drawn inside the Badge: the words start their
+    /// padding in from it, as the web's border puts them.
+    private var edge: CGFloat { variant == .outline ? 1 : 0 }
 
     private var horizontalPadding: CGFloat {
         switch size {
@@ -103,6 +106,9 @@ public struct KozmosBadge: View {
     /// `border border-input bg-background` under the page's words,
     /// foreground/0 on background/0, edged in the input edge (it was theme 700
     /// words and edge on no fill).
+    ///
+    /// Ghost and link are words alone: the page's, and a link's theme 600
+    /// with no line under it, which a Badge is not (it goes nowhere).
     private var backgroundColor: Color {
         switch variant {
         case .default:
@@ -124,12 +130,12 @@ public struct KozmosBadge: View {
         switch variant {
         case .default:
             return KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle
-        case .secondary, .outline:
+        case .secondary, .outline, .ghost:
             return KozmosInk.default
         case .destructive, .success:
             return KozmosColors.primitivesColorsForeground1000
-        case .ghost, .link:
-            return KozmosColors.componentsSecondaryButtonsThemedButtonForegroundContentIdle
+        case .link:
+            return KozmosColors.primitivesColorsTheme600
         }
     }
 
@@ -145,7 +151,9 @@ public struct KozmosBadge: View {
     /// theme foreground with its number in the fill, white in both
     /// appearances — as FloorSelector's count does on its selected level
     /// (Olcay, 2026-10-07). The inverse tone was background/0, a black pill
-    /// on the fill in the dark. Every other variant keeps its tone.
+    /// on the fill in the dark. Every other variant keeps its tone: on a
+    /// secondary Badge the inverse too, the page's ground, as the neutral
+    /// pill is the Badge's own fill in the light and was not seen on it.
     private var counterFill: KozmosInkedFill? {
         guard variant == .default else { return nil }
         return KozmosInkedFill(
@@ -156,9 +164,9 @@ public struct KozmosBadge: View {
 
     private var counterTone: KozmosCounterTone {
         switch variant {
-        case .default, .destructive, .success:
+        case .default, .secondary, .destructive, .success:
             return .inverse
-        case .secondary, .outline, .ghost, .link:
+        case .outline, .ghost, .link:
             return .neutral
         }
     }

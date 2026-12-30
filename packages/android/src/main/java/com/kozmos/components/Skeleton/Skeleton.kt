@@ -34,11 +34,11 @@ import androidx.compose.ui.unit.sp
 import com.kozmos.tokens.KozmosThemeTokens
 
 /**
- * The sheen that passes across a placeholder: a band of white at 40 %, as wide
- * as the placeholder, from beyond its start to beyond its end every 1.5 s —
- * iOS's sheen, so a loading state reads the same on both. Between passes, and
- * held still when the system's animations are off (GAP-50), the band lies off
- * the placeholder, which shows its own grey.
+ * The sheen that passes across a placeholder: a band of surface/300, clear at
+ * both of its ends and as wide as the placeholder, from beyond its left end to
+ * beyond its right every 1.5 s, in either reading direction, as on the web and
+ * on iPhone. Between passes, and held still when the system's animations are
+ * off (GAP-50), the band lies off the placeholder, which shows its own grey.
  *
  * It was a diagonal of `background/300` at 20–60 % laid over the whole
  * placeholder and never off it, so at rest it darkened the grey it sat on:
@@ -51,7 +51,7 @@ fun Modifier.shimmer(): Modifier = composed {
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1500, easing = LinearEasing),
+            animation = tween(durationMillis = SheenMillis, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
         label = "shimmer"
@@ -60,20 +60,24 @@ fun Modifier.shimmer(): Modifier = composed {
     sheen(if (animationsOn) passing.value else 0f)
 }
 
+/** How long the band takes to cross, at one speed. */
+internal const val SheenMillis = 1500
+
 /**
- * The band at [phase]: 0 is just before the placeholder's start and 1 just
- * past its end, so at either it draws nothing on the placeholder.
+ * The band at [phase]: 0 is just before the placeholder's left end and 1 just
+ * past its right, so at either it draws nothing on the placeholder. A token's
+ * colour, so it is as faint on the dark grey as on the light one: white at
+ * 40 % glared in the dark.
  */
-internal fun Modifier.sheen(phase: Float): Modifier = drawWithContent {
-    drawContent()
-    val start = -size.width + size.width * 2 * phase
-    drawRect(
-        brush = Brush.horizontalGradient(
-            colors = listOf(Color.Transparent, Color.White.copy(alpha = 0.4f), Color.Transparent),
-            startX = start,
-            endX = start + size.width
-        )
-    )
+@Composable
+internal fun Modifier.sheen(phase: Float): Modifier {
+    val band = KozmosThemeTokens.semanticsSurface300
+    val clear = band.copy(alpha = 0f)
+    return drawWithContent {
+        drawContent()
+        val left = -size.width + size.width * 2 * phase
+        drawRect(brush = Brush.horizontalGradient(colors = listOf(clear, band, clear), startX = left, endX = left + size.width))
+    }
 }
 
 /**

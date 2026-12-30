@@ -18,6 +18,7 @@ import com.kozmos.components.KeptFrames
 import com.kozmos.components.drawn
 import com.kozmos.components.pixelsPaparazzi
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -55,6 +56,13 @@ class KozmosIconUnknownNameTest {
         assertTrue("a known name takes no room, so this proves nothing", known.width > without.width && knownInk > 0)
         assertEquals("an unknown name takes room", without, unknown)
         assertEquals("an unknown name draws a mark", 0, unknownInk)
+    }
+
+    /** Nothing drawn is easy to miss, so a debuggable app's log names it. */
+    @Test fun anUnknownNameIsSaidInTheLogAndAKnownOneIsNot() {
+        assertNull(kozmosUnknownIconWarning("check"))
+        val warning = checkNotNull(kozmosUnknownIconWarning("no-such-kozmos-name")) { "nothing is logged" }
+        assertTrue(warning, warning.contains("\"no-such-kozmos-name\""))
     }
 
     @Test fun anUnknownNamesVectorDrawsNothing() {

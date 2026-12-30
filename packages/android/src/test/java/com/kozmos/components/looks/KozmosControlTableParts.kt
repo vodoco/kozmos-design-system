@@ -109,7 +109,7 @@ internal class ControlPart(
 )
 
 /** What a part is told to draw itself in one of the table's states. */
-internal class ControlState(name: String) {
+internal class ControlState(val name: String) {
     val enabled = !name.startsWith("disabled")
     val readOnly = name == "read-only"
     val error = name == "error"
@@ -268,7 +268,7 @@ internal val controlTableParts: List<ControlPart> = listOf(
         KozmosColorPicker("#1051E8", {}, enabled = it.enabled, readOnly = it.readOnly, status = it.status)
     },
     ControlPart("FileUpload", words = { text("Tap to upload file") }, mark = { box -> Rect(box.center.x - 13, box.top + 26, box.center.x + 13, box.top + 54) }) {
-        CompositionLocalProvider(LocalActivityResultRegistryOwner provides noPicker) { KozmosFileUpload(status = it.status) {} }
+        CompositionLocalProvider(LocalActivityResultRegistryOwner provides noPicker) { KozmosFileUpload(status = it.status, enabled = it.enabled) {} }
     },
     ControlPart("Checkbox", box = atTheStart(20f), words = { text("One") }, mark = { it.deflate(3f) }) {
         KozmosCheckbox(it.on, {}, label = "One", enabled = it.enabled, error = it.error)
@@ -285,7 +285,9 @@ internal val controlTableParts: List<ControlPart> = listOf(
     },
     ControlPart("SegmentedControl", words = { text("Map") }, ringed = true) { Segments(it) },
     ControlPart("SegmentedControl chosen", box = choice(true), words = { text("List") }, cornerAtTheRight = true) { Segments(it) },
-    ControlPart("ToggleButton", words = { text("Labels") }) { KozmosToggleButton(false, {}, label = "Labels") },
+    ControlPart("ToggleButton", words = { text("Labels") }, mark = { box -> text("Labels")?.let { Rect(box.left + 6, it.top, it.left - 2, it.bottom) } }) {
+        KozmosToggleButton(it.on, {}, label = "Labels", icon = WholeIcon, enabled = it.enabled)
+    },
     ControlPart("Slider track", box = { slider()?.let { all -> drawnIn(Rect(all.left, all.center.y - 6, all.left + 60, all.center.y + 6)) } }) { Slider(it) },
     ControlPart("Slider range", box = { slider()?.let { all -> Rect(all.right - 40, all.center.y - 4, all.right - 12, all.center.y + 4) } }) { Slider(it) },
     ControlPart("Slider thumb", box = { slider()?.let { all -> (all.right - 10 - (all.width - 20) * 0.4f).let { Rect(it - 15, all.top, it + 15, all.bottom) } }?.let(::tallest) }) { Slider(it) },
@@ -296,7 +298,7 @@ internal val controlTableParts: List<ControlPart> = listOf(
         Window(260.dp) { KozmosRating(2, {}, readOnly = it.readOnly) }
     },
     ControlPart("Tabs tab", box = { node { it.role == Role.Tab && it.selected == false } }, words = { text("Map") }) {
-        KozmosTabsList { listOf("List", "Map").forEach { name -> KozmosTabsTrigger(name, name, "List", {}) } }
+        KozmosTabsList { listOf("List", "Map").forEach { name -> KozmosTabsTrigger(name, name, "List", {}, enabled = it.enabled) } }
     },
     ControlPart("NavigationItem", words = { text("Places") }, mark = { box -> text("Places")?.let { Rect(box.left, it.top - 4, it.left - 2, it.bottom + 4) } }) {
         KozmosNavigationItem("Places", content = KozmosNavigationItemContent.IconLabel, enabled = it.enabled, icon = { Pin() })
@@ -308,7 +310,8 @@ internal val controlTableParts: List<ControlPart> = listOf(
         androidx.compose.foundation.layout.Column { KozmosMenuItems(KozmosMenuContent(items = listOf(KozmosMenuItem(text = "Rename"))), {}, {}) }
     },
     ControlPart("Tree row", box = { node { "Gate 1" in it.texts } ?: drawing.extent() }, words = { text("Gate 1") }, mark = { text("3") }) { Places(it) },
-    ControlPart("Tree check", box = { text("Gate 1")?.let { drawnIn(Rect(it.left - 34, it.top - 12, it.left - 4, it.bottom + 12)) } }, mark = { it.deflate(3f) }) { Places(it) },
+    // Before the row's icon, which is 16 with 8 at either side of it.
+    ControlPart("Tree check", box = { text("Gate 1")?.let { drawnIn(Rect(it.left - 58, it.top - 12, it.left - 28, it.bottom + 12)) } }, mark = { it.deflate(3f) }) { Places(it) },
     ControlPart("Calendar month button", box = { monthButton("Next month") }, mark = { it.deflate(6f) }, zoom = 1f) { KozmosCalendar(LocalDate.of(2026, 12, 10), {}, locale = us, disabled = !it.enabled) },
     ControlPart("Calendar month button at its limit", box = { monthButton("Previous month") }, mark = { it.deflate(6f) }, zoom = 1f) {
         KozmosCalendar(LocalDate.of(2026, 12, 10), {}, min = LocalDate.of(2026, 12, 3), locale = us)

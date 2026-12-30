@@ -80,7 +80,7 @@
       "TableBody": "KozmosTable",
       "TableCaption": "KozmosTable",
       "TableFooter": "KozmosTable",
-      "TableHead": "KozmosTable",
+      "TableHead": "KozmosTableHeaderCell",
       "TableHeader": "KozmosTable",
       "TableRowSelect": "KozmosTable",
       "TableSelectAll": "KozmosTable",
@@ -2532,14 +2532,6 @@
       "kind": "gap",
       "row": "GAP-425",
       "why": "Natives take no description between the label and the drop area: only helperText, under it."
-    },
-    {
-      "part": "FileUpload",
-      "prop": "disabled",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-425",
-      "why": "Compose's takes no `enabled`: the drop area and its button cannot be disabled."
     },
     {
       "part": "FileUpload",
@@ -5784,7 +5776,7 @@
       "platform": "android",
       "kind": "gap",
       "row": "GAP-451",
-      "why": "Compose's KozmosSelectItem draws Material's DropdownMenuItem without passing its `enabled`: an option cannot be disabled."
+      "why": "Compose's KozmosSelectItem takes no `enabled`: an option cannot be disabled."
     },
     {
       "part": "SelectItem",
@@ -6279,14 +6271,6 @@
       "why": "A tab is a plain-style Button: under a caller's `.disabled(true)` it takes no taps, as every SwiftUI Button does, and it is drawn whole with its words in a disabled tab's grey, as React's is (decision 301), which the test measures in light and dark."
     },
     {
-      "part": "TabsTrigger",
-      "prop": "disabled",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-459",
-      "why": "Compose's KozmosTabsTrigger takes no `enabled`: a tab cannot be disabled."
-    },
-    {
       "part": "Text",
       "prop": "align",
       "platform": "ios",
@@ -6724,14 +6708,6 @@
     },
     {
       "part": "ToggleButton",
-      "prop": "disabled",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-465",
-      "why": "Compose's KozmosToggleButton takes no `enabled`: it cannot be disabled (its mixed reset is given `enabled = true`)."
-    },
-    {
-      "part": "ToggleButton",
       "prop": "onPressedChange",
       "platform": "ios",
       "kind": "idiom",
@@ -7103,7 +7079,7 @@
       "platform": ["ios", "android"],
       "kind": "gap",
       "row": "GAP-467",
-      "why": "SwiftUI draws a fixed folder or document icon by whether the node has children, and Compose none: neither lets a caller draw a row's icon."
+      "why": "SwiftUI draws a fixed folder or document icon by whether the node has children, and lets no caller draw a row's icon. Compose draws the same two unless a node gives its own `icon`: one for each node, not one function for the tree."
     },
     {
       "part": "Tree",
@@ -7204,10 +7180,10 @@
     {
       "part": "TreeChildItemRow",
       "prop": "icon",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-467",
-      "why": "Each native's tree draws no icon a caller gives a row, as Tree's row records."
+      "why": "SwiftUI's tree draws a folder or a file, and no icon a caller gives a row, as Tree's row records. Compose's KozmosTreeNode takes one."
     },
     {
       "part": "TreeChildItemRow",
@@ -7324,10 +7300,10 @@
     {
       "part": "TreeItemRow",
       "prop": "icon",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-467",
-      "why": "Each native's tree draws no icon a caller gives a row, as Tree's row records."
+      "why": "SwiftUI's tree draws a folder or a file, and no icon a caller gives a row, as Tree's row records. Compose's KozmosTreeNode takes one."
     },
     {
       "part": "TreeItemRow",
@@ -7428,10 +7404,10 @@
     {
       "part": "TreeParentItemRow",
       "prop": "icon",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-467",
-      "why": "Each native's tree draws no icon a caller gives a row, as Tree's row records."
+      "why": "SwiftUI's tree draws a folder or a file, and no icon a caller gives a row, as Tree's row records. Compose's KozmosTreeNode takes one."
     },
     {
       "part": "TreeParentItemRow",
