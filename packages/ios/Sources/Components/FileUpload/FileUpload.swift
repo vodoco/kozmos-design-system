@@ -358,14 +358,14 @@ public struct KozmosFileUpload: View {
 
     /// A picked file's size, read inside its security scope, as the importer
     /// hands it out.
-    static func fileSize(of url: URL) -> Int64? {
+    nonisolated static func fileSize(of url: URL) -> Int64? {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         return (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize).flatMap { $0 }.map(Int64.init)
     }
 
     /// The sizes of `files` that can be read, each read once.
-    static func sizes(of files: [URL]) -> [URL: Int64] {
+    nonisolated static func sizes(of files: [URL]) -> [URL: Int64] {
         Dictionary(files.compactMap { url in fileSize(of: url).map { (url, $0) } }, uniquingKeysWith: { first, _ in first })
     }
 
