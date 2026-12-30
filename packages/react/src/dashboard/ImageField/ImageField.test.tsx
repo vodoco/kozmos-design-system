@@ -253,6 +253,57 @@ describe("ImageField", () => {
     expect(screen.getByRole("textbox", { name: "Image URL" })).toHaveFocus();
   });
 
+  it("moves the focus only once the image has left: not after a removal the product refused, nor over a field the visitor went on to (GAP-591)", async () => {
+    const user = userEvent.setup();
+    let answer: (images: ImageFieldImage[]) => void = () => {};
+    let asked: ImageFieldImage[] = [];
+    function Host() {
+      const [images, setImages] = React.useState(stored);
+      const [, redraw] = React.useState(0);
+      answer = setImages;
+      return (
+        <>
+          <ImageField
+            label="Images"
+            max={7}
+            value={images}
+            // The product decides later, or never.
+            onChange={(next) => {
+              asked = next;
+            }}
+          />
+          <button onClick={() => redraw((n) => n + 1)}>Redraw</button>
+        </>
+      );
+    }
+    render(<Host />);
+    const remove = (n: number) =>
+      screen.getByRole("button", { name: `Remove image ${n}` });
+    // Refused: the image stays, so the focus stays on what was pressed, and
+    // on whatever the visitor presses next, however often the page redraws.
+    await user.click(remove(1));
+    expect(remove(1)).toHaveFocus();
+    const redraw = screen.getByRole("button", { name: "Redraw" });
+    await user.click(redraw);
+    await user.click(redraw);
+    expect(redraw).toHaveFocus();
+    // Taken a moment later, with the visitor on another field by then: it
+    // keeps the focus.
+    await user.click(remove(1));
+    const url = screen.getByLabelText("Image URL");
+    await user.click(url);
+    act(() => answer(asked));
+    expect(screen.queryByRole("button", { name: "Remove image 2" })).toBeNull();
+    expect(url).toHaveFocus();
+    // Taken a moment later, the focus still on the Remove that goes: it moves
+    // on, here to the URL field, the last image gone.
+    await user.click(remove(1));
+    expect(remove(1)).toHaveFocus();
+    act(() => answer(asked));
+    expect(screen.queryByRole("button", { name: "Remove image 1" })).toBeNull();
+    expect(url).toHaveFocus();
+  });
+
   it("revokes the object URL it made when that image is removed", async () => {
     const user = userEvent.setup();
     const { container } = render(<ImageField label="Images" max={7} />);

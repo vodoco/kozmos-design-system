@@ -342,7 +342,8 @@ const ImageField = React.forwardRef<HTMLDivElement, ImageFieldProps>(
     const list = React.useRef<HTMLUListElement>(null);
     const urlInput = React.useRef<HTMLInputElement>(null);
     const returnFocus = React.useRef<HTMLElement | null>(null);
-    const focusAfterRemove = React.useRef<string | null | undefined>(undefined);
+    /** The image Remove was pressed on, and the one beside it. */
+    const removing = React.useRef<{ id: string; beside?: string } | null>(null);
 
     const [inner, setInner] = React.useState<ImageFieldImage[]>(
       defaultValue ?? [],
@@ -438,8 +439,10 @@ const ImageField = React.forwardRef<HTMLDivElement, ImageFieldProps>(
     };
 
     const remove = (index: number) => {
-      const neighbour = images[index + 1] ?? images[index - 1];
-      focusAfterRemove.current = neighbour?.id ?? null;
+      removing.current = {
+        id: images[index].id,
+        beside: (images[index + 1] ?? images[index - 1])?.id,
+      };
       setUploadError(null);
       commit(images.filter((_, i) => i !== index));
     };
@@ -460,14 +463,18 @@ const ImageField = React.forwardRef<HTMLDivElement, ImageFieldProps>(
       );
 
     // Focus does not fall to the page when a Remove goes: it moves to the
-    // next image's Remove, or the one before, or the URL field.
+    // next image's Remove, or the one before, or the URL field. Only once the
+    // image has left, which a product may refuse or take its time over, and
+    // never from what the visitor has gone on to meanwhile (GAP-591).
     React.useEffect(() => {
-      const target = focusAfterRemove.current;
-      if (target === undefined) return;
-      focusAfterRemove.current = undefined;
-      const button = target === null ? null : action(target, "remove");
-      (button ?? urlInput.current)?.focus();
-    });
+      const gone = removing.current;
+      if (!gone || images.some((image) => image.id === gone.id)) return;
+      removing.current = null;
+      const active = document.activeElement;
+      if (active && active !== document.body) return;
+      const button = gone.beside && action(gone.beside, "remove");
+      (button || urlInput.current)?.focus();
+    }, [images]);
 
     const openWith =
       (kind: "preview" | "crop", id: string) =>
