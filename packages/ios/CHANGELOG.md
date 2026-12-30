@@ -67,15 +67,16 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     a press anywhere else closes it, as does Escape; `onOpenChange`, told as it opens and as it closes; and
     `accessibilityLabel`, what VoiceOver reads in place of the bubble's words.
 
-- **Small parts take more of what React's do.** Every option is new, and off until you pass it: a call that compiled
-  before draws and says what it did.
+- **Small parts take more of what React's do.** Every option is new, and off until you pass it. What changes without
+  one is in bold.
   - **`KozmosBadge`** (GAP-407): `icon: { KozmosIcon("check", size: .sm) }`, 16 before the words, in their colour, as far
     from the round end as from the top and bottom. At `size: .icon` it is drawn in the words' place, and they are its name.
   - **`KozmosBreadcrumb`** (GAP-410): `separator: { Text("/") }`, your own mark between the titles in place of the chevron,
     in the muted colour. VoiceOver does not hear it.
   - **`KozmosChipGroup`** (GAP-413): `selectionMode: .single` with `value`, a binding, makes its chips one choice: each
     `KozmosChip` with a `value:` is an option, chosen where it is the group's. A press on another moves the choice; one on
-    the chosen chip keeps it. Such a chip has no remove. Name the group with `.accessibilityLabel(_:)`.
+    the chosen chip keeps it. Such a chip has no remove. Name the group with `.accessibilityLabel(_:)`: **a
+    name given to a group, of either kind, is the group's now, where each chip in it took it for its own.**
   - **`KozmosIconButton`** (GAP-430): `emotion`, as `KozmosButton`'s: the fill of a filled variant, the icon and the edge of
     an outline, the icon of a ghost or a link. Glass takes none.
   - **`KozmosFloatingActionButton`** (GAP-426): `emotion`, which decides the fill over the `variant`; and `isLoading`, the
