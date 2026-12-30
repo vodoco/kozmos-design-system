@@ -1217,6 +1217,8 @@ private struct InteractionFixture: View {
                 }
         case "sidebar-collapsible", "sidebar-still", "sidebar-reduced":
             SidebarMotionFixture(collapsible: scenario != "sidebar-still", reduced: scenario == "sidebar-reduced")
+        case "table-sorting":
+            TableSortingFixture { events.append($0) }
         case "menu-checked", "menu-chosen":
             // A menu of items that are on or off, and one where one of several
             // is chosen: what VoiceOver is told, beside the mark drawn.
@@ -1967,6 +1969,27 @@ private struct SidebarMotionFixture: View {
             .frame(height: 300)
             .environment(\._accessibilityReduceMotion, reduced)
         }
+    }
+}
+
+/// GAP-458 and GAP-601: a table whose first name sorts it, with one row whose
+/// checkbox is disabled, and a button in the first cell beside each checkbox.
+private struct TableSortingFixture: View {
+    struct Floor: Identifiable { let id: String }
+    let event: (String) -> Void
+    @State private var picked: Set<String> = []
+    @State private var direction = KozmosTableSortDirection.none
+
+    var body: some View {
+        KozmosTable([Floor(id: "Roof"), Floor(id: "Hall")], selection: $picked, rowSelectLabel: { "Select \($0.id)" }, rowSelectDisabled: { $0.id == "Roof" }) { floor in
+            KozmosTableRow { Button(floor.id) { event(floor.id) }; KozmosTableCell("88", numeric: true) }
+        } header: {
+            KozmosTableRow {
+                KozmosTableHeaderCell("Floor", sortDirection: direction) { direction = direction == .ascending ? .descending : .ascending; event(direction.rawValue) }
+                KozmosTableHeaderCell("POIs", numeric: true)
+            }
+        }
+        .onChange(of: picked) { event("[" + $0.sorted().joined(separator: "+") + "]") }
     }
 }
 

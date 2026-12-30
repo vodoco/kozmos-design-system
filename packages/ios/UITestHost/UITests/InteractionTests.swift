@@ -3750,6 +3750,38 @@ final class InteractionTests: XCTestCase {
         }
     }
 
+    /// GAP-458: a column's name sorts from 14 above and below its words, and
+    /// from its arrow, and says so; and GAP-601: a checkbox takes a press from
+    /// the row's edge to the first words, which keep their own.
+    func testATableIsSortedByItsNameAndItsBoxesReachToTheWords() {
+        launch("table-sorting")
+        let name = app.buttons["Floor"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertEqual(name.value as? String, "Not sorted")
+        XCTAssertGreaterThanOrEqual(name.frame.height, 44)
+        let middle = name.frame.midY
+        tap(atX: name.frame.minX + 10, y: middle - 20)
+        received("ascending")
+        XCTAssertEqual(name.value as? String, "Sorted ascending")
+        tap(atX: name.frame.maxX - 10, y: middle + 20)
+        received("ascending|descending")
+        XCTAssertEqual(name.value as? String, "Sorted descending")
+
+        func box(_ name: String) -> XCUIElement { app.descendants(matching: .any)[name].firstMatch }
+        let roof = app.buttons["Roof"], hall = app.buttons["Hall"], edge = box("Select Hall").frame.minX
+        XCTAssertEqual(hall.frame.minX - edge, 52, accuracy: 1, "16 to the box, 20 of it, 16 to the words")
+        XCTAssertFalse(box("Select Roof").isEnabled)
+        tap(atX: edge + 26, y: roof.frame.midY)
+        tap(atX: edge + 2, y: hall.frame.midY)
+        received("ascending|descending|[Hall]")
+        tap(atX: hall.frame.minX - 3, y: hall.frame.midY)
+        received("ascending|descending|[Hall]|[]")
+        tap(atX: hall.frame.minX + 3, y: hall.frame.midY)
+        received("ascending|descending|[Hall]|[]|Hall")
+        box("Select all rows").tap()
+        received("ascending|descending|[Hall]|[]|Hall|[Hall+Roof]")
+    }
+
     /// `received` itself: a callback the app reports a second after the touch
     /// is waited for. Read once, it was "none".
     func testACallbackTheAppReportsLateIsWaitedFor() {

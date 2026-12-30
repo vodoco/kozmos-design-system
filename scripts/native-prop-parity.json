@@ -5521,7 +5521,7 @@
     {
       "part": "TableCell",
       "prop": "numeric",
-      "platform": ["ios", "android"],
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-458",
       "why": "Both natives' table cells draw text at the start in proportional figures: neither aligns a number to the end in tabular figures (GAP-037 built it for React only)."
@@ -5529,7 +5529,7 @@
     {
       "part": "TableHead",
       "prop": "numeric",
-      "platform": ["ios", "android"],
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-458",
       "why": "Each native's header cell takes words alone: React's TableHead aligns a number column at its end (`numeric`) and sorts (`onSort`, `sortDirection`, with aria-sort), as GAP-037 asks of every table."
@@ -5537,7 +5537,7 @@
     {
       "part": "TableHead",
       "prop": "onSort",
-      "platform": ["ios", "android"],
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-458",
       "why": "Each native's header cell takes words alone: React's TableHead aligns a number column at its end (`numeric`) and sorts (`onSort`, `sortDirection`, with aria-sort), as GAP-037 asks of every table."
@@ -5545,7 +5545,7 @@
     {
       "part": "TableHead",
       "prop": "sortDirection",
-      "platform": ["ios", "android"],
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-458",
       "why": "Each native's header cell takes words alone: React's TableHead aligns a number column at its end (`numeric`) and sorts (`onSort`, `sortDirection`, with aria-sort), as GAP-037 asks of every table."
@@ -5569,7 +5569,15 @@
     {
       "part": "TableRowSelect",
       "prop": "disabled",
-      "platform": ["ios", "android"],
+      "platform": "ios",
+      "kind": "idiom",
+      "alias": "rowSelectDisabled",
+      "why": "SwiftUI's KozmosTable draws each row's checkbox itself, so the app says which are disabled by their data."
+    },
+    {
+      "part": "TableRowSelect",
+      "prop": "disabled",
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-458",
       "why": "Each native's row checkbox cannot be disabled: every row of a selectable table can be selected."
@@ -5593,7 +5601,15 @@
     {
       "part": "TableSelectAll",
       "prop": "disabled",
-      "platform": ["ios", "android"],
+      "platform": "ios",
+      "kind": "idiom",
+      "alias": "selectAllDisabled",
+      "why": "SwiftUI's KozmosTable draws the checkbox that selects every row itself, so the option is the table's, by a name that says which box."
+    },
+    {
+      "part": "TableSelectAll",
+      "prop": "disabled",
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-458",
       "why": "Each native's select-all cannot be disabled."

@@ -114,6 +114,12 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     too. The contents start where the title ends, and the room round them is still yours.
   - **`KozmosSidebar`** (GAP-453): `collapsible`, with which its width moves as `variant` changes, in 0.15 s, and what
     stands beside it moves with its edge. Where Reduce Motion is on it changes at once, as it does without the option.
+  - **`KozmosTable`** (GAP-458, GAP-601): `numeric` on `KozmosTableCell` and `KozmosTableHeaderCell`, for a number at its
+    column's end in figures of one width, 16 before the next column; `onSort`, `sortDirection` and `sortLabel` on the
+    header cell, whose name becomes a button with an arrow, heard with the column's order; and, where rows can be
+    selected, `rowSelectDisabled` and `selectAllDisabled`. **The first words are 16 after a row's checkbox, where they were
+    40,** as on the web and on Compose, so the columns beside the boxes begin further left and share 24 more; and a box
+    takes its press from the row's edge to those words.
 
 - **Changed look: every text is the size it is on the web (decision 300, GAP-567).** Kozmos drew Apple's text styles, 15
   and 17 where the web and Figma have 14 and 16. A control's label, a field's words and a description are now 14 on a

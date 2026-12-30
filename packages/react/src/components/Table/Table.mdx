@@ -271,7 +271,8 @@ rows" and "Select row" by default.
 
 On SwiftUI, `KozmosTable(data, selection:)` draws each row's checkbox, and the select-all box in its `header`, or in a
 first row of its own, with its words, where the table has none; the count is that box's value and is announced when it
-changes. On Compose, `KozmosTableRow(selected:, onSelectedChange:)`
+changes. `rowSelectDisabled` says which rows' boxes are disabled, and `selectAllDisabled` disables the one that takes them
+all. On Compose, `KozmosTableRow(selected:, onSelectedChange:)`
 draws a row's checkbox and `KozmosTableSelectAllCell` the header's, with the count in a polite live region. Vue's
 `KozmosTable` is native, with React's parts: `v-model:selected-ids` holds the selected rows' `row-id`s, and
 `KozmosTableRowSelect` and `KozmosTableSelectAll` draw the boxes.
@@ -452,8 +453,13 @@ and the caller passes the new direction and the rows in their new order.
 `numeric` on a `TableHead` and its column's `TableCell`s aligns them to the end and draws tabular figures, so counts and
 percentages line up. A numeric header that sorts puts its arrow before its words, at the column's end.
 
-SwiftUI's and Compose's tables have no sortable header or numeric column: GAP-037 is for the web and Vue. Their tabs
-below order the rows themselves.
+SwiftUI's `KozmosTableHeaderCell` takes `onSort` and `sortDirection`, and it and `KozmosTableCell` take `numeric`, drawn as
+the web's. A number ends 16 before the next column, as it does on the web. VoiceOver hears the name as a heading and a
+button, and the order as its value, in the words `sortLabel` gives: "Sorted ascending", "Sorted descending" or "Not
+sorted".
+
+Compose's table has no sortable header or numeric column: GAP-037 is for the web and Vue. Its tab below orders the rows
+itself.
 
 <Canvas>
   <Story of={TableStories.SortableNumeric} />
@@ -560,8 +566,8 @@ const sort = () =>
 import SwiftUI
 import Kozmos
 
-// SwiftUI's table has no sortable header or numeric column (GAP-037 is for
-// the web and Vue): order the rows before you hand them over.
+// A press on the name asks, and the app sorts: pass the new direction, and
+// the rows in their new order.
 struct FloorCounts: View {
     struct Floor: Identifiable {
         let name: String
@@ -569,13 +575,21 @@ struct FloorCounts: View {
         var id: String { name }
     }
 
-    let floors = [Floor(name: "Roof", pois: 3), Floor(name: "Ground", pois: 1204)]
+    let floors = [Floor(name: "Ground", pois: 1204), Floor(name: "Roof", pois: 3)]
+    @State private var direction = KozmosTableSortDirection.descending
 
     var body: some View {
-        KozmosTable(floors.sorted { $0.pois > $1.pois }) { floor in
+        KozmosTable(floors.sorted { direction == .ascending ? $0.pois < $1.pois : $0.pois > $1.pois }) { floor in
             KozmosTableRow {
                 KozmosTableCell(floor.name)
-                KozmosTableCell(floor.pois.formatted())
+                KozmosTableCell(floor.pois.formatted(), numeric: true)
+            }
+        } header: {
+            KozmosTableRow {
+                KozmosTableHeaderCell("Floor")
+                KozmosTableHeaderCell("POIs", numeric: true, sortDirection: direction) {
+                    direction = direction == .ascending ? .descending : .ascending
+                }
             }
         }
     }

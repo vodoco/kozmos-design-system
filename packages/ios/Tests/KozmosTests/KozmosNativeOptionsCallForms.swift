@@ -88,6 +88,23 @@ enum KozmosNativeOptionsCallForms {
         KozmosSidebar(variant: .rail, inset: .flush, header: { Text("Work") }, navigation: { Text("Maps") }, tools: { Text("Help") }, footer: { Text("Account") })
         KozmosSidebar { Text("Work") } navigation: { Text("Maps") } tools: { Text("Help") } footer: { Text("Account") }
     }
+
+    struct Floor: Identifiable { let id: String }
+
+    @ViewBuilder static func tables(floors: [Floor], picked: Binding<Set<String>>) -> some View {
+        let _: KozmosTableCell = KozmosTableCell("Ground")
+        let _: KozmosTableHeaderCell = KozmosTableHeaderCell("Floor")
+        let _: [KozmosTableCell] = ["Ground", "Roof"].map(KozmosTableCell.init)
+        let _: [KozmosTableHeaderCell] = ["Floor", "POIs"].map(KozmosTableHeaderCell.init)
+        KozmosTable(floors, density: .compact) { KozmosTableCell($0.id) }
+        KozmosTable(floors, density: .compact) { KozmosTableCell($0.id) } header: { KozmosTableHeaderCell("Floor") }
+        KozmosTable(floors, selection: picked) { KozmosTableCell($0.id) }
+        KozmosTable(floors, selection: picked) { KozmosTableCell($0.id) } header: { KozmosTableHeaderCell("Floor") }
+        KozmosTable(floors, selection: picked, selectAllLabel: "All", rowSelectLabel: { $0.id }, selectionAnnouncement: { count, total in "\(count) of \(total)" }, density: .compact,
+                    rowContent: { KozmosTableCell($0.id) })
+        KozmosTable(floors, selection: picked, selectAllLabel: "All", rowSelectLabel: { $0.id }, selectionAnnouncement: { count, total in "\(count) of \(total)" }, density: .compact,
+                    rowContent: { KozmosTableCell($0.id) }, header: { KozmosTableHeaderCell("Floor") })
+    }
 }
 
 final class KozmosNativeOptionsCallFormsTests: XCTestCase {
