@@ -1,5 +1,5 @@
 {
-  "about": "What the routes and the assistant look like: the same on the web, iPhone and Android, one row for light and dark, on a phone 402 wide with a touch screen. It is read as controls.json beside it is, and it adds a few keys. A part's name may be followed by the name of a thing in it, which has rows of its own; a state is `rest` where nothing is said of it. `width` is a thing's own, and `room` for all the room it is given; `share` is the share of that room its words fill before they take a second line. `corner` is `round` for a capsule or a circle. `edge` is 0 where there is no line. `strength` is how much of the fill's colour is drawn, over what is behind it, and `tint` a colour laid over the fill at a strength. `shadow` names the token, or is `none`. `mark` is a symbol's colour and `markSize` its side; an app's own mark on a RouteSummary is drawn at that size, whatever it came in. `type` is the words' size, line height and weight, and only RouteSummary's Start has it, as text.json does: every other size is in text.json. `measures` are distances, in CSS pixels, points and dp, and `start` and `end` follow the reading direction. In a card, `start`, `end`, `over` and `under` are the room from the inside of its line, or, for what stands over or under something else in it, from that; `words` is from the inside of the line to the first word, `symbol` the same to the symbol, `between` from a symbol to its words, and `level` how far the middle of a thing is from the middle of what it stands beside: the words of a title, a rail, a card. RouteSummary: `rest` is the estimate, with nothing to press, `end` the same with an End, `start` with a Start, and `navigation` the card while on the way. No circle is behind a direction symbol. DirectionStep: it is as tall with one line as with two. RouteProgressRail: the plain rail, then the one that draws a route. Its ends' `start` and `end` are from the rail's own, and those of the bar 10 and 14. Itinerary: `words` are from the list's start edge, `between` from one step to the next. ManoeuvreCard: `compact` is under 340 wide, `open` has its steps, and `foot` is from the instruction's row to the card's foot, where the grip is. RouteOptionCard: chosen, its line is 2, the second inside the first, so nothing in it moves; unavailable, all of it is the disabled grey, chosen or not. RoutePreviewPanel and RouteSetupPanel: `waiting`, `failed` and `not ready` cannot be continued. RouteLocationField: `level` for a label is with the button in its row. WayfindingCard: a field's `end` is the card's, `between` from one field to the next, and the swap stands over both, `end` in from theirs, a rounded square as every icon button is; `offLine` is how far a mark is from the middle of the line that joins the two. RoutingInputGroup: `after` is from the marks to the fields, or from a field to its remove. FeedbackCard: `rated` has a star, `waiting` is being sent, `sent` is the thanks. DynamicIsland: black in both themes, `start` and `end` from the window's sides. AIMessage: `waiting` has three dots before its first words, `dots` in, `between` one another and `last` before the words; `failed` is an answer that did not come. UserMessage: at the end. AIInputBar: the field, the microphone in each state of a conversation, and Send, 8 from one another. AIMessageList: `news` is a jump to the latest with something new under it, `over` and `end` its dot's room in the button. AISearchButton: disabled, its disc, its ring and its mark are grey and the ring is still. A row leaves out what the platforms do not draw alike yet: how a route's setup, its summary and an arrival stand in a sheet, a part on glass, and where RoutingInputGroup's marks stand beside its fields, which no platform draws level and Figma does not draw at all. A field's washed fill is no token's own colour, so its rows do not name it. React's test draws each part and holds it to its row.",
+  "about": "What the routes and the assistant look like: the same on the web, iPhone and Android, one row for light and dark, on a phone 402 wide with a touch screen. It is read as controls.json beside it is, and it adds a few keys. A part's name may be followed by the name of a thing in it, which has rows of its own; a state is `rest` where nothing is said of it. `width` is a thing's own, and `room` for all the room it is given; `share` is the share of that room its words fill before they take a second line. `corner` is `round` for a capsule or a circle. `edge` is 0 where there is no line. `strength` is how much of the fill's colour is drawn, over what is behind it, and `tint` a colour laid over the fill at a strength. `shadow` names the token, or is `none`. `mark` is a symbol's colour and `markSize` its side; an app's own mark on a RouteSummary is drawn at that size, whatever it came in. `type` is the words' size, line height and weight, and only RouteSummary's Start has it, as text.json does: every other size is in text.json. `measures` are distances, in CSS pixels, points and dp, and `start` and `end` follow the reading direction. In a card, `start`, `end`, `over` and `under` are the room from the inside of its line, or, for what stands over or under something else in it, from that; `words` is from the inside of the line to the first word, `symbol` the same to the symbol, `between` from a symbol to its words, and `level` how far the middle of a thing is from the middle of what it stands beside: the words of a title, a rail, a card. RouteSummary: `rest` is the estimate, with nothing to press, `end` the same with an End, `start` with a Start, and `navigation` the card while on the way. No circle is behind a direction symbol. DirectionStep: it is as tall with one line as with two. RouteProgressRail: the plain rail, then the one that draws a route. Its ends' `start` and `end` are from the rail's own, and those of the bar 10 and 14. Itinerary: `words` are from the list's start edge, `between` from one step to the next. ManoeuvreCard: `compact` is under 340 wide, `open` has its steps, and `foot` is from the instruction's row to the card's foot, where the grip is. RouteOptionCard: chosen, its line is 2, the second inside the first, so nothing in it moves; unavailable, all of it is the disabled grey, chosen or not. RoutePreviewPanel and RouteSetupPanel: `waiting`, `failed` and `not ready` cannot be continued. RouteLocationField: the field is 8 under its label whether Clear search is there or not, and `level` for a label is with that button, whose press is 44 and reaches further up than down, never over the field: each platform's own test holds it. WayfindingCard: a field's `end` is the card's, `between` from one field to the next, and the swap stands over both, `end` in from theirs, a rounded square as every icon button is; `offLine` is how far a mark is from the middle of the line that joins the two. RoutingInputGroup: `after` is from the marks to the fields, or from a field to its remove; `level` for a mark is with its own field, and a line fills what is left between two marks. FeedbackCard: `rated` has a star, `waiting` is being sent, `sent` is the thanks. DynamicIsland: black in both themes, `start` and `end` from the window's sides. AIMessage: `waiting` has three dots before its first words, `dots` in, `between` one another and `last` before the words; `failed` is an answer that did not come. UserMessage: at the end. AIInputBar: the field, the microphone in each state of a conversation, and Send, 8 from one another. AIMessageList: `news` is a jump to the latest with something new under it, `over` and `end` its dot's room in the button. AISearchButton: disabled, its disc, its ring and its mark are grey and the ring is still. A row leaves out what the platforms do not draw alike yet: how a route's setup, its summary and an arrival stand in a sheet, and a part on glass. A field's washed fill is no token's own colour, so its rows do not name it. React's test draws each part and holds it to its row.",
   "parts": {
     "RouteSummary": {
       "rest": {
@@ -850,9 +850,9 @@
         "corner": 16,
         "edge": {
           "width": 1,
-          "role": "components-secondary-buttons-themed-button-foreground-content-idle"
+          "role": "semantics-border-subtle"
         },
-        "mark": "components-secondary-buttons-themed-button-foreground-content-idle",
+        "mark": "primitives-colors-foreground-0",
         "markSize": 20,
         "measures": {
           "start": 16,
@@ -913,12 +913,14 @@
       "query": {
         "words": "primitives-colors-foreground-400",
         "measures": {
+          "under": 8,
           "level": 0
         }
       },
       "failed": {
         "words": "primitives-colors-foreground-400",
         "measures": {
+          "under": 8,
           "level": 0
         }
       },
@@ -944,12 +946,10 @@
     },
     "RouteLocationField Clear search": {
       "query": {
-        "height": 44,
         "corner": 16,
         "words": "components-secondary-buttons-themed-button-foreground-content-idle",
         "measures": {
-          "end": 0,
-          "under": 8
+          "end": 0
         }
       }
     },
@@ -1273,8 +1273,12 @@
         "width": 44,
         "height": 44,
         "corner": 16,
-        "mark": "components-secondary-buttons-themed-button-foreground-content-idle",
-        "markSize": 16,
+        "edge": {
+          "width": 1,
+          "role": "semantics-border-subtle"
+        },
+        "mark": "primitives-colors-foreground-0",
+        "markSize": 20,
         "measures": {
           "over": 8,
           "end": 8,
@@ -1393,7 +1397,8 @@
         "fill": "primitives-colors-theme-600",
         "strength": 0.2,
         "measures": {
-          "offLine": 0
+          "offLine": 0,
+          "level": 0
         }
       }
     },
@@ -1407,16 +1412,23 @@
           "role": "primitives-colors-foreground-400"
         },
         "measures": {
-          "offLine": 0
+          "offLine": 0,
+          "level": 0
         }
       }
     },
     "RoutingInputGroup line": {
       "rest": {
         "width": 2,
-        "height": 36,
         "corner": "round",
         "fill": "semantics-border-subtle",
+        "measures": {
+          "over": 8,
+          "under": 8
+        }
+      },
+      "three points": {
+        "width": 2,
         "measures": {
           "over": 8,
           "under": 8
@@ -1428,7 +1440,15 @@
         "mark": "primitives-colors-theme-600",
         "markSize": 16,
         "measures": {
-          "start": 16
+          "start": 16,
+          "level": 0
+        }
+      },
+      "three points": {
+        "mark": "primitives-colors-theme-600",
+        "markSize": 16,
+        "measures": {
+          "level": 0
         }
       }
     },
@@ -1982,9 +2002,9 @@
         "corner": 16,
         "edge": {
           "width": 1,
-          "role": "components-secondary-buttons-neutral-button-foreground-content-idle"
+          "role": "semantics-border-subtle"
         },
-        "mark": "components-secondary-buttons-neutral-button-foreground-content-idle",
+        "mark": "primitives-colors-foreground-0",
         "markSize": 20,
         "measures": {
           "end": 16,

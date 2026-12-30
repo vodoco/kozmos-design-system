@@ -137,8 +137,9 @@
   /* A place's other buttons are neutral: black words and icons in the subtle
      edge, so Go is the one coloured button (decision 303). The header's three,
      the strip's, a quick card's, a result card's, the gallery's arrows, a
-     route setup's close and a saved place's Remove Location, wherever they
-     are drawn; an app's own neutral Button keeps its grey.
+     route setup's close, a saved place's Remove Location, the assistant's
+     and WayfindingCard's close and a route preview's Back (decision 319),
+     wherever they are drawn; an app's own neutral Button keeps its grey.
      Hovered, only the fill changes. Disabled, the one grey (decision 301). */
   :is(
       .kozmos-poi-header-actions,
