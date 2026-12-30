@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
+import { version as reactVersion } from "react";
 import * as KozmosReact from "@kozmos-ds/react";
 import * as KozmosReactDashboard from "@kozmos-ds/react/dashboard";
 import { h, ref, type VNode } from "vue";
@@ -232,7 +233,14 @@ describe("KozmosPropertyField draws what React's PropertyField draws", () => {
       ]),
     );
     expect(drawn.match(/Multiple values/g)!.length).toBeGreaterThan(6);
-    expect(
+    // React 18 writes a mixed field's undefined value as `value=""`, where
+    // React 19 and Vue write nothing, and the field is empty either way: on
+    // React 18 alone the two are read without it.
+    const alike = (html: string) =>
+      reactVersion.startsWith("18.")
+        ? html.replace(/(<input\b[^>]* data-mixed[^>]*) value(?=[ >])/g, "$1")
+        : html;
+    const vue = alike(
       await mountVue(() =>
         h(KozmosStack, { gap: 3 }, () => [
           vueField("Description", {}, () =>
@@ -256,7 +264,8 @@ describe("KozmosPropertyField draws what React's PropertyField draws", () => {
           ),
         ]),
       ),
-    ).toBe(drawn);
+    );
+    expect(vue).toBe(alike(drawn));
   });
 
   it("is a group named by the property's caption", () =>

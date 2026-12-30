@@ -152,6 +152,11 @@ function drawn(mounted: HTMLElement) {
   // write nothing. A search field's empty default is the same either way.
   for (const field of host.querySelectorAll('input[type=search][value=""]'))
     field.removeAttribute("value");
+  // So is a mixed field's (PropertyField's MultiSelection), which says in its
+  // placeholder that it holds several: read alike on React 18 alone.
+  if (React.version.startsWith("18."))
+    for (const field of host.querySelectorAll('input[data-mixed][value=""]'))
+      field.removeAttribute("value");
   // jsdom moves a margin's or a padding's longhand to the end of the style
   // whenever it is set, set before or not. Vue sets each declaration again
   // at every patch and React only those that changed, so a style patched
