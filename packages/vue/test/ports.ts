@@ -2422,6 +2422,7 @@ export const PORTS: Port[] = [
       Virtualized: "parity/tree.parity.spec.ts",
       VirtualizedInPanel: "parity/tree.parity.spec.ts",
       Checkable: "parity/tree.parity.spec.ts",
+      CheckDisabled: "parity/tree.parity.spec.ts",
     },
     drawnIn: "parity/tree.parity.spec.ts",
     sample: { ariaLabel: "Files", data: [{ id: "1", name: "a.ts" }] },

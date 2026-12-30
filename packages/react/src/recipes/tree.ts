@@ -15,6 +15,7 @@ export interface TreeRecipeItem {
   name?: unknown;
   children?: TreeRecipeItem[];
   disabled?: boolean;
+  checkDisabled?: boolean;
   section?: boolean;
   textValue?: string;
   meta?: unknown;
@@ -54,6 +55,7 @@ export const treeItemRowClasses = ({
   selected,
   focusVisible,
   disabled,
+  inert,
 }: {
   band: boolean;
   compact: boolean;
@@ -61,6 +63,8 @@ export const treeItemRowClasses = ({
   selected: boolean;
   focusVisible: boolean;
   disabled: boolean;
+  /** A row a press does nothing on: a leaf that cannot be checked (GAP-533). */
+  inert: boolean;
 }) => [
   "group/treeitem flex w-full cursor-pointer items-center gap-2 px-2 text-start outline-none transition-colors",
   !band && "rounded-control",
@@ -84,6 +88,7 @@ export const treeItemRowClasses = ({
     (ringInside
       ? "ring-2 ring-inset ring-ring"
       : "ring-2 ring-ring ring-offset-2 ring-offset-background"),
+  inert && "cursor-default",
   disabled && "cursor-not-allowed text-disabled-foreground",
 ];
 
@@ -131,13 +136,19 @@ export const TREE_CHEVRON_CLOSED_CLASS = "kozmos-rtl-mirror h-4 w-4";
 
 /**
  * A checkable row's box (GAP-277): mixed is painted as checked (#566). In a
- * disabled row it is drawn as a disabled Checkbox (decision 301).
+ * disabled row, or one that opens but cannot be checked (GAP-533), it is
+ * drawn as a disabled Checkbox (decision 301).
  */
-export const treeCheckClasses = (checked: boolean | "mixed" | undefined) => [
+export const treeCheckClasses = (
+  checked: boolean | "mixed" | undefined,
+  checkDisabled?: boolean,
+) => [
   "flex h-5 w-5 shrink-0 items-center justify-center rounded-marker border group-data-[disabled]/treeitem:border-border",
   checked
     ? "border-theme-fill bg-theme-fill text-theme-fill-foreground group-data-[disabled]/treeitem:bg-disabled group-data-[disabled]/treeitem:text-disabled-foreground"
     : "border-input",
+  checkDisabled && "border-border",
+  checkDisabled && checked && "bg-disabled text-disabled-foreground",
 ];
 
 export const TREE_ICON_CLASS =
@@ -229,6 +240,10 @@ export const treeSectionLabel = (
 
 export const isEnabledTreeRow = (visible: TreeVisibleItem) =>
   !visible.section && !visible.item.disabled;
+
+/** Whether a checkable tree's reader can check this row. */
+const canCheck = (item: TreeRecipeItem) =>
+  !item.section && !item.disabled && !item.checkDisabled;
 
 /**
  * The rows drawn, in order: every root, the children of each open row, and
@@ -327,12 +342,15 @@ export const treeAncestorIds = (
 
 export const EMPTY_TREE_IDS: Set<string> = new Set();
 
-/** The enabled rows under `item`, open or not, past any section (GAP-279). */
+/**
+ * The rows under `item` that can be checked, open or not, past any section
+ * (GAP-279): not a disabled one, nor one whose check is (GAP-533).
+ */
 export const enabledDescendantIds = (item: TreeRecipeItem): string[] => {
   const out: string[] = [];
   const walk = (children: TreeRecipeItem[] | undefined) => {
     for (const child of children ?? []) {
-      if (!child.section && !child.disabled) out.push(child.id);
+      if (canCheck(child)) out.push(child.id);
       walk(child.children);
     }
   };
@@ -341,7 +359,7 @@ export const enabledDescendantIds = (item: TreeRecipeItem): string[] => {
 };
 
 /**
- * The rows some but not all of whose enabled rows are checked, open or not,
+ * The rows some but not all of whose rows that can be checked are, open or not,
  * past any section (GAP-279, decision 211): a checkable tree's mixed
  * parents under the independent rule.
  */
@@ -350,7 +368,7 @@ export const collectMixedIds = (
   checked: Set<string>,
 ) => {
   const mixed = new Set<string>();
-  // The enabled rows under each item, and how many of them are checked.
+  // The rows under each item that can be checked, and how many of them are.
   const walk = (children: TreeRecipeItem[] | undefined): [number, number] => {
     let total = 0;
     let on = 0;
@@ -360,7 +378,7 @@ export const collectMixedIds = (
         mixed.add(child.id);
       total += below;
       on += belowOn;
-      if (!child.section && !child.disabled) {
+      if (canCheck(child)) {
         total += 1;
         if (checked.has(child.id)) on += 1;
       }
@@ -439,7 +457,10 @@ export const treeToggledSelection = ({
     if (checkable && checkRule === "exclusive") {
       const related = new Set(treeAncestorIds(data, item.id));
       collectDescendantIds(item, related);
-      for (const id of related) next.delete(id);
+      // GAP-533: a check the reader cannot change stays as the app has it.
+      for (const id of related)
+        if (next.has(id) && !findTreeItem(data, id)?.checkDisabled)
+          next.delete(id);
     }
   }
   return next;

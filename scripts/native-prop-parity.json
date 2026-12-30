@@ -7155,6 +7155,14 @@
     },
     {
       "part": "TreeChildItemRow",
+      "prop": "checkDisabled",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-533",
+      "why": "React's `checkDisabled` turns off a checkable row's check alone, on a row that still opens and takes focus (GAP-533). Neither native's row has it: `disabled` closes the whole row."
+    },
+    {
+      "part": "TreeChildItemRow",
       "prop": "checked",
       "platform": "ios",
       "kind": "idiom",
@@ -7248,6 +7256,14 @@
       "kind": "gap",
       "row": "GAP-467",
       "why": "Each native's tree draws no actions, so none to show on hover or always, as Tree's row records."
+    },
+    {
+      "part": "TreeItemRow",
+      "prop": "checkDisabled",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-533",
+      "why": "React's `checkDisabled` turns off a checkable row's check alone, on a row that still opens and takes focus (GAP-533). Neither native's row has it: `disabled` closes the whole row."
     },
     {
       "part": "TreeItemRow",
@@ -7368,6 +7384,14 @@
       "kind": "gap",
       "row": "GAP-467",
       "why": "Each native's tree draws no actions, so none to show on hover or always, as Tree's row records."
+    },
+    {
+      "part": "TreeParentItemRow",
+      "prop": "checkDisabled",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-533",
+      "why": "React's `checkDisabled` turns off a checkable row's check alone, on a row that still opens and takes focus (GAP-533). Neither native's row has it: `disabled` closes the whole row."
     },
     {
       "part": "TreeParentItemRow",

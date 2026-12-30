@@ -3733,6 +3733,62 @@ const INTERACTIONS = {
     );
     return "Tab to the first row; Space checked a site, then its client, clearing the site; a click cleared another";
   },
+  /**
+   * A row that opens but cannot be checked (GAP-533): the arrows reach it,
+   * Space and a click open and close it and never check it, its rows check,
+   * and a checked one keeps its check.
+   */
+  async "tree-check-disabled"(page) {
+    const row = (name) =>
+      controls(page, "[role=treeitem]").filter({ hasText: name }).first();
+    const read = async (name, attribute) => row(name).getAttribute(attribute);
+    // The first checked row is the tab stop; Home is the client that is off.
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Home");
+    await settle(page);
+    assert.equal(
+      await row("Acme Airports").evaluate(
+        (el) => el === document.activeElement,
+      ),
+      true,
+      `Home reaches the row that is off (focus is on ${await focused(page)})`,
+    );
+    assert.equal(await read("Acme Airports", "aria-disabled"), "true");
+    await page.keyboard.press("Space");
+    await settle(page);
+    assert.equal(
+      await read("Acme Airports", "aria-expanded"),
+      "false",
+      "Space closes it",
+    );
+    assert.equal(
+      await read("Acme Airports", "aria-checked"),
+      "false",
+      "and does not check it",
+    );
+    await row("Acme Airports").click();
+    await settle(page);
+    assert.equal(
+      await read("Acme Airports", "aria-expanded"),
+      "true",
+      "a click opens it",
+    );
+    await row("Istanbul Terminal 1").click();
+    await row("Contoso Retail").click();
+    await settle(page);
+    assert.equal(
+      await read("Istanbul Terminal 1", "aria-checked"),
+      "true",
+      "its rows check",
+    );
+    assert.equal(
+      await read("Contoso Retail", "aria-checked"),
+      "true",
+      "a check that is off keeps what it has",
+    );
+    return "Home to the row that is off; Space closed it and a click opened it, unchecked; its site checked; a checked one that is off kept its check";
+  },
 
   /**
    * A ScrollArea: Tab reaches its viewport, which draws the keyboard's

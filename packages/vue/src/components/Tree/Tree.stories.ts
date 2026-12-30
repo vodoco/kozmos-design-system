@@ -550,3 +550,37 @@ export const Checkable: Story = {
     },
   }),
 };
+
+// GAP-533: a client the person already has a role in cannot be checked, but
+// its sites can: the row opens, and only its check is off. Contoso's role is
+// checked and stays so.
+const scopesWithRoles: KozmosTreeItem[] = [
+  {
+    ...accessScopes[0],
+    checkDisabled: true,
+    meta: "Has a role",
+  },
+  accessScopes[1],
+  { ...accessScopes[2], checkDisabled: true, meta: "Has a role" },
+];
+
+export const CheckDisabled: Story = {
+  render: () => ({
+    setup: () => {
+      const checked = ref<string[]>(["acme-saw", "contoso"]);
+      return () =>
+        h("div", { style: { width: "100%", maxWidth: "360px" } }, [
+          h(KozmosTree, {
+            ariaLabel: "Access scope",
+            data: scopesWithRoles,
+            checkable: true,
+            selectedIds: checked.value,
+            "onUpdate:selectedIds": (ids: string[]) => (checked.value = ids),
+            defaultExpandedIds: ["acme"],
+            disclosurePosition: "end",
+            divided: true,
+          }),
+        ]);
+    },
+  }),
+};

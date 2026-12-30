@@ -1122,6 +1122,9 @@ export const VUE_STORIES = {
     interaction: "tree-virtual",
   },
   "vue-core-data-display-tree--checkable": { interaction: "tree-checkable" },
+  "vue-core-data-display-tree--check-disabled": {
+    interaction: "tree-check-disabled",
+  },
   "vue-core-inputs-calendar--default": { interaction: "calendar" },
   "vue-core-inputs-calendar--range": { interaction: "calendar-range" },
   "vue-core-inputs-calendar--two-months": { interaction: "calendar-range" },

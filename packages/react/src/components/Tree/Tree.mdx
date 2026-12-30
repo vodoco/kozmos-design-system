@@ -402,8 +402,9 @@ Pointr Cloud's Add New Access picks several clients, or some of a client's sites
 - **Checking:** a click on a row, Space or Enter checks or clears it; `activationMode` does not apply. The
   disclosure, and the Right and Left arrows, open and close it; the other keys (arrows, Home, End, PageUp, PageDown,
   `*`, type-ahead) move as in every tree. Shift ranges and Ctrl or Cmd+A, which would check a client with its sites,
-  do not apply. A disabled row never checks, and a section is never checked. Closing a parent leaves its rows' checks
-  as they are.
+  do not apply. A disabled row never checks and never opens, one with `checkDisabled` opens but never checks
+  ([below](#a-row-that-opens-but-cannot-be-checked)), and a section is never checked. Closing a parent leaves its rows'
+  checks as they are.
 - **A client or its sites:** `checkRule="exclusive"`, the default, never checks a row together with a row above or
   below it: checking a client clears its sites' checks, and checking a site clears its client's, open or closed. A
   client checked is the whole client, its sites to come among them; some of its sites checked is those sites alone.
@@ -428,6 +429,90 @@ lines up with its parent's, as a leaf's icon does in a tree that is not checkabl
 
 Compose's `KozmosTreeNode` takes an `icon`, an `ImageVector`, last: left out, a parent has a folder and a leaf a file, as
 on the web, and `null` draws none.
+
+## A row that opens but cannot be checked
+
+A client the person already has a role in is listed so that its sites can be chosen, but it cannot be chosen itself
+(GAP-533). `disabled` closes the whole row, so its sites could not be reached; `checkDisabled` on the item turns off the
+check alone.
+
+- **It is a row like any other:** it takes focus, opens by its chevron and the Right and Left arrows, and is found by
+  type-ahead. A press on it, Space and Enter, which check other rows, open and close it instead, so a finger has the
+  whole row and not only the chevron.
+- **Its check is off, and said to be:** the box is drawn as a disabled Checkbox, the row is `aria-disabled` and its
+  `aria-checked` is what `selectedIds` says. Its name keeps its own colour. Say why in the row's `meta`.
+- **Nothing the person does changes it:** checking a site does not clear it under `checkRule="exclusive"`, and under
+  `"independent"` a parent's mixed state does not count it, nor does checking that parent check it.
+- **Composing:** `TreeItemRow`, `TreeParentItemRow` and `TreeChildItemRow` take `checkDisabled` beside `checked`.
+
+SwiftUI's and Compose's trees have no such row yet: `disabled` closes the row there.
+
+<Canvas>
+  <Story of={TreeStories.CheckDisabled} />
+</Canvas>
+
+<PlatformSnippets
+    react={`
+import { Tree } from "@kozmos-ds/react";
+import { useState } from "react";
+
+const clients = [
+  {
+    id: "acme",
+    name: "Acme Airports",
+    meta: "Has a role",
+    checkDisabled: true, // it opens, and cannot be checked
+    children: [
+      { id: "acme-ist", name: "Istanbul Terminal 1" },
+      { id: "acme-saw", name: "Sabiha Gökçen" },
+    ],
+  },
+  { id: "contoso", name: "Contoso Retail" },
+];
+
+export function AccessScope() {
+  const [checked, setChecked] = useState<string[]>([]);
+  return (
+    <Tree
+      ariaLabel="Access scope"
+      data={clients}
+      checkable
+      selectedIds={checked}
+      onSelectedIdsChange={setChecked}
+    />
+  );
+}
+    `}
+    vue={`
+<script setup>
+import { KozmosTree } from "@kozmos-ds/vue"
+import { ref } from "vue"
+const clients = [
+  {
+    id: "acme",
+    name: "Acme Airports",
+    meta: "Has a role",
+    checkDisabled: true, // it opens, and cannot be checked
+    children: [
+      { id: "acme-ist", name: "Istanbul Terminal 1" },
+      { id: "acme-saw", name: "Sabiha Gökçen" },
+    ],
+  },
+  { id: "contoso", name: "Contoso Retail" },
+]
+const checked = ref([])
+</script>
+
+<template>
+  <KozmosTree
+    aria-label="Access scope"
+    :data="clients"
+    checkable
+    v-model:selected-ids="checked"
+  />
+</template>
+    `}
+/>
 
 ## Band rows
 
@@ -499,7 +584,8 @@ TalkBack.
 - **Checking a mixed parent** checks it and every enabled row under it.
 - **Clearing a checked parent** clears it and every enabled row under it.
 - **Checking a parent that is not mixed** checks it alone, as before: every row's check is still its own.
-- **Disabled rows** are left out: they never check, and they do not count towards a parent's mix.
+- **Disabled rows** and rows with `checkDisabled` are left out: they never check, and they do not count towards a
+  parent's mix.
 - **The default `"exclusive"` rule** never checks a parent with its rows, so a mixed parent cannot happen there.
 
 A row's slots are given `mixed` beside `checked` (a mixed row is not `checked`), and a composed `TreeItemRow` takes

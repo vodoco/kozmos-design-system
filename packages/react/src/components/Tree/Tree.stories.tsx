@@ -525,3 +525,38 @@ const AccessScopeTree = () => {
 export const Checkable: Story = {
   render: () => <AccessScopeTree />,
 };
+
+// GAP-533: a client the person already has a role in cannot be checked, but
+// its sites can: the row opens, and only its check is off. Contoso's role is
+// checked and stays so.
+const scopesWithRoles: TreeItem[] = [
+  {
+    ...accessScopes[0],
+    checkDisabled: true,
+    meta: "Has a role",
+  },
+  accessScopes[1],
+  { ...accessScopes[2], checkDisabled: true, meta: "Has a role" },
+];
+
+const CheckDisabledTree = () => {
+  const [checked, setChecked] = useState<string[]>(["acme-saw", "contoso"]);
+  return (
+    <div style={{ width: "100%", maxWidth: 360 }}>
+      <Tree
+        ariaLabel="Access scope"
+        data={scopesWithRoles}
+        checkable
+        selectedIds={checked}
+        onSelectedIdsChange={setChecked}
+        defaultExpandedIds={["acme"]}
+        disclosurePosition="end"
+        divided
+      />
+    </div>
+  );
+};
+
+export const CheckDisabled: Story = {
+  render: () => <CheckDisabledTree />,
+};
