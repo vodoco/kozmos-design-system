@@ -307,14 +307,6 @@
     },
     {
       "part": "Accordion",
-      "prop": "collapsible",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-403",
-      "why": "Natives always collapse: pressing the open trigger sets the selection to nil. React's single accordion keeps its open item open unless collapsible is set (Radix's default is not collapsible), and the natives cannot."
-    },
-    {
-      "part": "Accordion",
       "prop": "disabled",
       "platform": "ios",
       "kind": "idiom",
@@ -351,7 +343,7 @@
       "platform": "android",
       "kind": "idiom",
       "via": "KozmosAccordionTrigger.onValueChange",
-      "why": "Each KozmosAccordionTrigger takes `onValueChange: (String?) -> Unit`, called with its value on opening and null on closing: React's onValueChange, on the triggers."
+      "why": "Each KozmosAccordionTrigger takes `onValueChange: (String?) -> Unit`, called with its value on opening and null on closing: React's onValueChange, on the triggers. With `selectedValues` it is `onValuesChange`, called with the whole new set."
     },
     {
       "part": "Accordion",
@@ -374,9 +366,9 @@
       "part": "Accordion",
       "prop": "type",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-403",
-      "why": "One open item at a time only: each trigger compares its value with one `String?` selection, so React's type=\"multiple\", several items open at once, cannot be drawn."
+      "kind": "idiom",
+      "via": "KozmosAccordionTrigger.selectedValues",
+      "why": "The trigger's kind of selection says it: `selectedValue`, one string or null, is React's single, and `selectedValues`, a set with `onValuesChange`, its multiple. The content takes the same."
     },
     {
       "part": "Accordion",
@@ -392,7 +384,7 @@
       "platform": "android",
       "kind": "idiom",
       "via": "KozmosAccordionTrigger.selectedValue",
-      "why": "The open item's value is carried by each KozmosAccordionTrigger as `selectedValue: String?`, which the caller passes to every trigger: React's single value. Several open items are `type`'s gap."
+      "why": "The open item's value is carried by each KozmosAccordionTrigger as `selectedValue: String?`, which the caller passes to every trigger: React's single value. Several are its `selectedValues: Set<String>`."
     },
     {
       "part": "AccordionItem",
@@ -415,8 +407,8 @@
       "prop": "disabled",
       "platform": "android",
       "kind": "idiom",
-      "source": "LocalAccordionItemDisabled.current",
-      "why": "A Compose trigger is disabled by its item, as Radix's is: KozmosAccordionItem's `disabled`, read here, makes it take no tap and draw inert."
+      "via": "KozmosAccordionItem.disabled",
+      "why": "A Compose trigger is disabled by its item, as Radix's is: KozmosAccordionItem's `disabled` makes it take no tap and draw inert."
     },
     {
       "part": "AccordionTrigger",
@@ -627,16 +619,8 @@
       "platform": "android",
       "kind": "gap",
       "row": "GAP-409",
-      "why": "SwiftUI's is the system sheet (`.sheet`) and Compose's Material's ModalBottomSheet, both over the window: neither draws in place, as React's placement=\"inline\" does.",
-      "uncertain": "KozmosDrawer(side: .bottom, placement: .inline) may be the native inline form (decision 134 built Drawer's inline placement); not checked against React's inline BottomSheet."
-    },
-    {
-      "part": "BottomSheetContent",
-      "prop": "closeLabel",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-409",
-      "why": "Each native's sheet has no close button to name."
+      "why": "Compose's is Material's own sheet, a window over the app. A panel in place is `KozmosDrawer(side = KozmosDrawerSide.Bottom, placement = KozmosDrawerPlacement.Inline)`.",
+      "uncertain": "Left to the web when the natives' options were planned (30 Dec 2026); no decision says so yet."
     },
     {
       "part": "BottomSheetContent",
@@ -698,9 +682,9 @@
       "part": "BottomSheetContent",
       "prop": "showClose",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-409",
-      "why": "Each native's sheet draws no close button: React's BottomSheetContent draws one unless `showClose` is false."
+      "kind": "idiom",
+      "alias": "showCloseButton",
+      "why": "Compose's KozmosBottomSheet draws the web's close from `showCloseButton`, in the words of KozmosDialog and KozmosDrawer; it is false by default, where React's is true, as a sheet on a phone is dragged away."
     },
     {
       "part": "BottomSheetContent",
@@ -716,16 +700,8 @@
       "platform": "android",
       "kind": "gap",
       "row": "GAP-409",
-      "why": "Each native's sheet rises from the bottom only: React's BottomSheetContent can come from another `side`.",
-      "uncertain": "The system's sheet rises from the bottom alone; KozmosDrawer covers the other sides: ruled the platform's, or built."
-    },
-    {
-      "part": "BottomSheetContent",
-      "prop": "title",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-409",
-      "why": "Each native's sheet takes no title of its own, drawn and read as the sheet's name."
+      "why": "Compose's is Material's own sheet, which rises from the bottom alone. A panel from another side is `KozmosDrawer(side = …)`.",
+      "uncertain": "Left to the web when the natives' options were planned (30 Dec 2026); no decision says so yet."
     },
     {
       "part": "Calendar",
@@ -1060,14 +1036,6 @@
     },
     {
       "part": "ContextMenu",
-      "prop": "onOpenChange",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-419",
-      "why": "Each native's context menu tells its caller nothing when it opens or closes."
-    },
-    {
-      "part": "ContextMenu",
       "prop": "open",
       "platform": "ios",
       "kind": "decided",
@@ -1079,9 +1047,9 @@
       "part": "ContextMenu",
       "prop": "open",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-419",
-      "why": "Each native's context menu opens only from the visitor's long press (or secondary click): the caller cannot open it or read that it is open."
+      "kind": "idiom",
+      "alias": "expanded",
+      "why": "Compose's KozmosContextMenuArea takes `expanded`, KozmosMenu's word for it: null, the area holds it, and given, the app does."
     },
     {
       "part": "ContextMenuCheckboxItem",
@@ -1090,14 +1058,6 @@
       "kind": "idiom",
       "alias": "isChecked",
       "why": "SwiftUI's KozmosMenuItem takes `isChecked`."
-    },
-    {
-      "part": "ContextMenuCheckboxItem",
-      "prop": "disabled",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-419",
-      "why": "Each native's KozmosMenuItem has no disabled state: every item can be chosen."
     },
     {
       "part": "ContextMenuCheckboxItem",
@@ -1380,28 +1340,12 @@
     },
     {
       "part": "ContextMenuItem",
-      "prop": "disabled",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-419",
-      "why": "Each native's KozmosMenuItem has no disabled state: every item can be chosen."
-    },
-    {
-      "part": "ContextMenuItem",
       "prop": "inset",
       "platform": "ios",
       "kind": "gap",
       "row": "GAP-419",
       "why": "SwiftUI's rows are the system menu's, which lays them out and leaves a mark's room itself.",
       "uncertain": "The system's own behaviour, as decision 263 has it for the menu it opens; that decision does not name this one yet."
-    },
-    {
-      "part": "ContextMenuItem",
-      "prop": "inset",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-419",
-      "why": "Each native's menu item takes no inset: React's leaves a checkmark's room before an item's words."
     },
     {
       "part": "ContextMenuItem",
@@ -1441,9 +1385,9 @@
       "part": "ContextMenuLabel",
       "prop": "inset",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-419",
-      "why": "Each native's menu takes no inset on a label."
+      "kind": "idiom",
+      "via": "KozmosMenuContent.labelInset",
+      "why": "A menu's label is words in KozmosMenuContent, not a part of its own, so its inset is `labelInset` there."
     },
     {
       "part": "ContextMenuRadioGroup",
@@ -1476,14 +1420,6 @@
       "kind": "idiom",
       "via": "KozmosMenuItem.selected",
       "why": "Compose marks the chosen item `selected` on its KozmosMenuItem: the group's value is the item so marked."
-    },
-    {
-      "part": "ContextMenuRadioItem",
-      "prop": "disabled",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-419",
-      "why": "Each native's KozmosMenuItem has no disabled state: every item can be chosen."
     },
     {
       "part": "ContextMenuRadioItem",
@@ -1541,7 +1477,7 @@
       "platform": "android",
       "kind": "gap",
       "row": "GAP-419",
-      "why": "Each native's submenu tells its caller nothing when it opens."
+      "why": "Compose has no submenu to open: a row with `submenuItems` draws the chevron and is picked as any other, and what it opens is the app's."
     },
     {
       "part": "ContextMenuSub",
@@ -1558,7 +1494,7 @@
       "platform": "android",
       "kind": "gap",
       "row": "GAP-419",
-      "why": "Each native's submenu opens from its row alone: the caller cannot open it or read that it is open."
+      "why": "Compose has no submenu to open: a row with `submenuItems` draws the chevron and is picked as any other, and what it opens is the app's."
     },
     {
       "part": "ContextMenuSubContent",
@@ -1792,14 +1728,6 @@
     },
     {
       "part": "ContextMenuSubTrigger",
-      "prop": "disabled",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-419",
-      "why": "Each native's KozmosMenuItem has no disabled state: every item can be chosen."
-    },
-    {
-      "part": "ContextMenuSubTrigger",
       "prop": "inset",
       "platform": "ios",
       "kind": "gap",
@@ -1809,28 +1737,12 @@
     },
     {
       "part": "ContextMenuSubTrigger",
-      "prop": "inset",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-419",
-      "why": "Each native's submenu row takes no inset."
-    },
-    {
-      "part": "ContextMenuSubTrigger",
       "prop": "textValue",
       "platform": ["ios", "android"],
       "kind": "decided",
       "decision": 263,
       "row": "GAP-477",
       "why": "Decision 263, the owner's ruling of 19 Dec: on the natives this is the platform's own behaviour. `textValue` is the typeahead text a hardware keyboard matches, a hardware-keyboard behaviour."
-    },
-    {
-      "part": "ContextMenuTrigger",
-      "prop": "disabled",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-419",
-      "why": "Each native's context menu cannot be turned off on its area: a long press always opens it."
     },
     {
       "part": "DatePicker",
@@ -2141,9 +2053,9 @@
       "part": "DialogFooter",
       "prop": "layout",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-422",
-      "why": "Each native's dialog lays its actions out one way: React's DialogFooter stacks or rows them by `layout`."
+      "kind": "idiom",
+      "alias": "footerLayout",
+      "why": "Compose's KozmosDialog draws its footer itself, from its two actions, so the footer's `layout` is `footerLayout` there: KozmosDialogFooterLayout, Responsive or Stacked."
     },
     {
       "part": "DialogHeader",
@@ -3074,14 +2986,6 @@
     },
     {
       "part": "MenuCheckboxItem",
-      "prop": "disabled",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-437",
-      "why": "Each native's KozmosMenuItem has no disabled state: every item can be chosen."
-    },
-    {
-      "part": "MenuCheckboxItem",
       "prop": "onCheckedChange",
       "platform": "ios",
       "kind": "idiom",
@@ -3405,28 +3309,12 @@
     },
     {
       "part": "MenuItem",
-      "prop": "disabled",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-437",
-      "why": "Each native's KozmosMenuItem has no disabled state: every item can be chosen."
-    },
-    {
-      "part": "MenuItem",
       "prop": "inset",
       "platform": "ios",
       "kind": "gap",
       "row": "GAP-437",
       "why": "SwiftUI's rows are the system menu's, which lays them out and leaves a mark's room itself.",
       "uncertain": "The system's own behaviour, as decision 263 has it for the menu it opens; that decision does not name this one yet."
-    },
-    {
-      "part": "MenuItem",
-      "prop": "inset",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-437",
-      "why": "Each native's menu item takes no inset: React's leaves a checkmark's room before an item's words."
     },
     {
       "part": "MenuItem",
@@ -3475,9 +3363,9 @@
       "part": "MenuLabel",
       "prop": "inset",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-437",
-      "why": "Each native's menu takes no inset on a label."
+      "kind": "idiom",
+      "via": "KozmosMenuContent.labelInset",
+      "why": "A menu's label is words in KozmosMenuContent, not a part of its own, so its inset is `labelInset` there."
     },
     {
       "part": "MenuRadioGroup",
@@ -3510,14 +3398,6 @@
       "kind": "idiom",
       "via": "KozmosMenuItem.selected",
       "why": "Compose marks the chosen item `selected` on its KozmosMenuItem: the group's value is the item so marked."
-    },
-    {
-      "part": "MenuRadioItem",
-      "prop": "disabled",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-437",
-      "why": "Each native's KozmosMenuItem has no disabled state: every item can be chosen."
     },
     {
       "part": "MenuRadioItem",
@@ -3567,7 +3447,7 @@
       "platform": "android",
       "kind": "gap",
       "row": "GAP-437",
-      "why": "Each native's submenu tells its caller nothing when it opens."
+      "why": "Compose has no submenu to open: a row with `submenuItems` draws the chevron and is picked as any other, and what it opens is the app's."
     },
     {
       "part": "MenuSub",
@@ -3584,7 +3464,7 @@
       "platform": "android",
       "kind": "gap",
       "row": "GAP-437",
-      "why": "Each native's submenu opens from its row alone: the caller cannot open it or read that it is open."
+      "why": "Compose has no submenu to open: a row with `submenuItems` draws the chevron and is picked as any other, and what it opens is the app's."
     },
     {
       "part": "MenuSubContent",
@@ -3818,28 +3698,12 @@
     },
     {
       "part": "MenuSubTrigger",
-      "prop": "disabled",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-437",
-      "why": "Each native's KozmosMenuItem has no disabled state: every item can be chosen."
-    },
-    {
-      "part": "MenuSubTrigger",
       "prop": "inset",
       "platform": "ios",
       "kind": "gap",
       "row": "GAP-437",
       "why": "SwiftUI's submenu row is the system menu's, which lays it out.",
       "uncertain": "The system's own behaviour, as decision 263 has it for the menu it opens; that decision does not name this one yet."
-    },
-    {
-      "part": "MenuSubTrigger",
-      "prop": "inset",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-437",
-      "why": "Each native's submenu row takes no inset."
     },
     {
       "part": "MenuSubTrigger",
@@ -5256,15 +5120,6 @@
       "why": "React's `collapsed` only picks `variant=\"rail\"` (Sidebar.tsx: `variant = collapsed ? \"rail\" : \"expanded\"`); both natives take `variant: .rail` / `KozmosSidebarVariant.Rail`."
     },
     {
-      "part": "Sidebar",
-      "prop": "collapsible",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-453",
-      "why": "Neither native animates its width when the variant changes: the sidebar jumps between 256 and the 96 rail.",
-      "uncertain": "React's `collapsible` adds only `transition-[width]`, so the width animates between expanded and rail. SwiftUI animates the frame change if the caller switches the variant inside `withAnimation`, but the part does nothing itself; Compose does not animate. It may be a decision that motion is the caller's."
-    },
-    {
       "part": "Slider",
       "prop": "inverted",
       "platform": ["ios", "android"],
@@ -5527,38 +5382,6 @@
       "why": "KozmosTableSelectAllCell takes `announcement`, given the count and the rows, \"1 row selected\" by default, which TalkBack is told."
     },
     {
-      "part": "TableCell",
-      "prop": "numeric",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-458",
-      "why": "Both natives' table cells draw text at the start in proportional figures: neither aligns a number to the end in tabular figures (GAP-037 built it for React only)."
-    },
-    {
-      "part": "TableHead",
-      "prop": "numeric",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-458",
-      "why": "Each native's header cell takes words alone: React's TableHead aligns a number column at its end (`numeric`) and sorts (`onSort`, `sortDirection`, with aria-sort), as GAP-037 asks of every table."
-    },
-    {
-      "part": "TableHead",
-      "prop": "onSort",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-458",
-      "why": "Each native's header cell takes words alone: React's TableHead aligns a number column at its end (`numeric`) and sorts (`onSort`, `sortDirection`, with aria-sort), as GAP-037 asks of every table."
-    },
-    {
-      "part": "TableHead",
-      "prop": "sortDirection",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-458",
-      "why": "Each native's header cell takes words alone: React's TableHead aligns a number column at its end (`numeric`) and sorts (`onSort`, `sortDirection`, with aria-sort), as GAP-037 asks of every table."
-    },
-    {
       "part": "TableRow",
       "prop": "rowId",
       "platform": "ios",
@@ -5586,9 +5409,9 @@
       "part": "TableRowSelect",
       "prop": "disabled",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-458",
-      "why": "Each native's row checkbox cannot be disabled: every row of a selectable table can be selected."
+      "kind": "idiom",
+      "alias": "selectEnabled",
+      "why": "Compose's KozmosTableRow disables its own checkbox with `selectEnabled = false`."
     },
     {
       "part": "TableRowSelect",
@@ -5613,14 +5436,6 @@
       "kind": "idiom",
       "alias": "selectAllDisabled",
       "why": "SwiftUI's KozmosTable draws the checkbox that selects every row itself, so the option is the table's, by a name that says which box."
-    },
-    {
-      "part": "TableSelectAll",
-      "prop": "disabled",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-458",
-      "why": "Each native's select-all cannot be disabled."
     },
     {
       "part": "TableSelectAll",
@@ -5900,15 +5715,6 @@
     },
     {
       "part": "Toast",
-      "prop": "duration",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-464",
-      "why": "Compose's KozmosToast takes no time of its own.",
-      "uncertain": "The time exists elsewhere: `toast(duration = …)` and KozmosToaster's `duration` (Toaster.kt), and Material's SnackbarDuration given to `showSnackbar`. The KozmosToast a caller draws in place has no timer."
-    },
-    {
-      "part": "Toast",
       "prop": "onEscapeKeyDown",
       "platform": ["ios", "android"],
       "kind": "decided",
@@ -5947,8 +5753,8 @@
       "platform": "android",
       "kind": "gap",
       "row": "GAP-464",
-      "why": "Neither native KozmosToast tells its caller when its time stops.",
-      "uncertain": "Compose's KozmosToaster pauses its toasts while they are pressed, hovered or focused, but says nothing of it, and the KozmosToast a caller draws has no timer to pause; SwiftUI's timer never pauses (`DispatchQueue.main.asyncAfter`)."
+      "why": "A toast's time stops while it is pressed, hovered or focused, which is the toast's own to do, and nothing an app draws depends on hearing it.",
+      "uncertain": "Left to the web when the natives' options were planned (30 Dec 2026); no decision says so yet."
     },
     {
       "part": "Toast",
@@ -5965,7 +5771,8 @@
       "platform": "android",
       "kind": "gap",
       "row": "GAP-464",
-      "why": "Neither native KozmosToast tells its caller when its time runs again."
+      "why": "A toast's time runs again by itself, as it stops: the toast's own to do.",
+      "uncertain": "Left to the web when the natives' options were planned (30 Dec 2026); no decision says so yet."
     },
     {
       "part": "Toast",
@@ -5982,8 +5789,8 @@
       "platform": "android",
       "kind": "gap",
       "row": "GAP-464",
-      "why": "Neither native KozmosToast reports a swipe let go short of closing it.",
-      "uncertain": "As onSwipeStart."
+      "why": "Radix's events drive the web's swipe's own drawing: a swipe let go short of closing the toast. KozmosToaster draws its swipe itself.",
+      "uncertain": "Left to the web when the natives' options were planned (30 Dec 2026); no decision says so yet."
     },
     {
       "part": "Toast",
@@ -6000,8 +5807,8 @@
       "platform": "android",
       "kind": "gap",
       "row": "GAP-464",
-      "why": "Neither native KozmosToast reports a swipe that closes it.",
-      "uncertain": "As onSwipeStart."
+      "why": "Radix's events drive the web's swipe's own drawing: a swipe that closes the toast, which `onDismiss` tells. KozmosToaster draws its swipe itself.",
+      "uncertain": "Left to the web when the natives' options were planned (30 Dec 2026); no decision says so yet."
     },
     {
       "part": "Toast",
@@ -6018,8 +5825,8 @@
       "platform": "android",
       "kind": "gap",
       "row": "GAP-464",
-      "why": "Neither native KozmosToast reports a swipe's movement.",
-      "uncertain": "As onSwipeStart."
+      "why": "Radix's events drive the web's swipe's own drawing: a swipe's movement. KozmosToaster draws its swipe itself.",
+      "uncertain": "Left to the web when the natives' options were planned (30 Dec 2026); no decision says so yet."
     },
     {
       "part": "Toast",
@@ -6036,8 +5843,8 @@
       "platform": "android",
       "kind": "gap",
       "row": "GAP-464",
-      "why": "Neither native KozmosToast reports a swipe's start.",
-      "uncertain": "SwiftUI's toast has no swipe at all; Compose's KozmosToaster closes a toast swiped toward the inline end, and the KozmosToast a caller draws has no swipe. Radix's four swipe events exist mostly to drive the web's swipe animation, so they may be a decision (the gesture is the part's own) rather than four builds."
+      "why": "Radix's events drive the web's swipe's own drawing: a swipe's start. KozmosToaster draws its swipe itself.",
+      "uncertain": "Left to the web when the natives' options were planned (30 Dec 2026); no decision says so yet."
     },
     {
       "part": "Toast",
@@ -6067,10 +5874,9 @@
       "part": "Toast",
       "prop": "type",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-464",
-      "why": "Compose's KozmosToast is always announced assertively, React's foreground; it cannot be the polite background toast.",
-      "uncertain": "`toast(live = …)` sets polite or assertive for the Toaster's toasts; the KozmosToast a caller draws is always an assertive live region (Toast.kt)."
+      "kind": "idiom",
+      "alias": "live",
+      "why": "Compose's KozmosToast takes `live`, as its `toast()` does: Assertive, the default, is React's `foreground` and Polite its `background`."
     },
     {
       "part": "ToastAction",
@@ -6082,27 +5888,11 @@
     },
     {
       "part": "ToastAction",
-      "prop": "altText",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-464",
-      "why": "Each native's toast action is read by its own words: React's ToastAction needs `altText`, the words a screen reader says for the action where the toast's own button cannot be reached."
-    },
-    {
-      "part": "ToastAction",
       "prop": "disabled",
       "platform": "ios",
       "kind": "idiom",
       "alias": "actionDisabled",
       "why": "SwiftUI's KozmosToast draws its own action, so the option says which of its two buttons it is."
-    },
-    {
-      "part": "ToastAction",
-      "prop": "disabled",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-464",
-      "why": "Each native's toast action cannot be disabled."
     },
     {
       "part": "ToastClose",
@@ -6124,9 +5914,9 @@
       "part": "ToastClose",
       "prop": "disabled",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-464",
-      "why": "Each native's toast close cannot be disabled."
+      "kind": "idiom",
+      "alias": "closeEnabled",
+      "why": "Compose's KozmosToast draws its close itself, and takes `closeEnabled` for it."
     },
     {
       "part": "ToastClose",
@@ -6185,14 +5975,6 @@
       "decision": 263,
       "row": "GAP-477",
       "why": "Decision 263, the owner's ruling of 19 Dec: on the natives this is the platform's own behaviour. The keys that move focus to the toasts, F8 on the web; Compose's Toaster has none."
-    },
-    {
-      "part": "Toaster",
-      "prop": "toastLabel",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-464",
-      "why": "Compose announces a toast's words alone: TalkBack hears no \"Notification\" before them, and a product cannot set one."
     },
     {
       "part": "ToggleButton",
@@ -6483,22 +6265,6 @@
     },
     {
       "part": "Tree",
-      "prop": "expandedIds",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-467",
-      "why": "Both natives keep their open rows to themselves (SwiftUI's `@State expanded`, Compose's `rememberSaveable`; Compose's `expandedIds` overload is internal, for tests): a caller cannot open a row or keep rows open."
-    },
-    {
-      "part": "Tree",
-      "prop": "indent",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-467",
-      "why": "Both natives indent each level by a fixed amount (SwiftUI's `kozmosTreeIndent`, 20); a caller cannot set it, as React's `indent` does."
-    },
-    {
-      "part": "Tree",
       "prop": "locale",
       "platform": "ios",
       "kind": "idiom",
@@ -6520,14 +6286,6 @@
       "kind": "idiom",
       "binding": "expandedIds",
       "why": "SwiftUI's `expandedIds` is a binding: what a press asks for is written to it."
-    },
-    {
-      "part": "Tree",
-      "prop": "onExpandedChange",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-467",
-      "why": "Neither native tells its caller when a row opens or closes."
     },
     {
       "part": "Tree",
@@ -6563,14 +6321,6 @@
     },
     {
       "part": "Tree",
-      "prop": "renderActions",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-467",
-      "why": "Neither native draws actions at a row's end."
-    },
-    {
-      "part": "Tree",
       "prop": "renderIcon",
       "platform": "ios",
       "kind": "idiom",
@@ -6581,17 +6331,9 @@
       "part": "Tree",
       "prop": "renderIcon",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-467",
-      "why": "SwiftUI draws a fixed folder or document icon by whether the node has children, and lets no caller draw a row's icon. Compose draws the same two unless a node gives its own `icon`: one for each node, not one function for the tree."
-    },
-    {
-      "part": "Tree",
-      "prop": "renderMeta",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-467",
-      "why": "Both natives take a row's meta as words (`Node.meta`, `TreeNode.meta`); neither lets a caller draw it, as React's `renderMeta` does."
+      "kind": "idiom",
+      "via": "KozmosTreeNode.icon",
+      "why": "Each KozmosTreeNode takes its own `icon`, an ImageVector, a folder or a file where it is left out and none where it is null: React's `icon` on an item, which wins over its `renderIcon`."
     },
     {
       "part": "Tree",
@@ -6645,17 +6387,9 @@
       "part": "TreeChildItemRow",
       "prop": "actions",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-467",
-      "why": "Each native's tree draws no actions at a row's end, as Tree's row records."
-    },
-    {
-      "part": "TreeChildItemRow",
-      "prop": "actionsVisibility",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-467",
-      "why": "Each native's tree draws no actions, so none to show on hover or always, as Tree's row records."
+      "kind": "idiom",
+      "alias": "renderActions",
+      "why": "Compose's KozmosTreeItem draws a row and the rows under it, so it takes KozmosTree's `renderActions`, a row's actions from its node, where React's row takes its own."
     },
     {
       "part": "TreeChildItemRow",
@@ -6704,15 +6438,8 @@
       "platform": "android",
       "kind": "gap",
       "row": "GAP-467",
-      "why": "Each native's tree draws no keyboard focus ring a caller can ask for, as Tree's row records."
-    },
-    {
-      "part": "TreeChildItemRow",
-      "prop": "indent",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-467",
-      "why": "Each native's tree indents each level by a fixed amount: React's row takes the step as `indent`, as Tree's row records."
+      "why": "React's row draws its keyboard ring for a row that has no focus, to show the state in a drawing. A Compose row draws its focus when it has it.",
+      "uncertain": "Left to the web when the natives' options were planned (30 Dec 2026); no decision says so yet."
     },
     {
       "part": "TreeChildItemRow",
@@ -6734,9 +6461,9 @@
       "part": "TreeChildItemRow",
       "prop": "onDisclosureClick",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-467",
-      "why": "Each native's tree opens and closes a row itself, telling its caller nothing, as Tree's row records."
+      "kind": "idiom",
+      "alias": "onExpandedChange",
+      "why": "Compose's KozmosTreeItem tells `onExpandedChange` the ids of the rows open in it once a row is opened or closed, from its chevron too."
     },
     {
       "part": "TreeChildItemRow",
@@ -6766,17 +6493,9 @@
       "part": "TreeItemRow",
       "prop": "actions",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-467",
-      "why": "Each native's tree draws no actions at a row's end, as Tree's row records."
-    },
-    {
-      "part": "TreeItemRow",
-      "prop": "actionsVisibility",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-467",
-      "why": "Each native's tree draws no actions, so none to show on hover or always, as Tree's row records."
+      "kind": "idiom",
+      "alias": "renderActions",
+      "why": "Compose's KozmosTreeItem draws a row and the rows under it, so it takes KozmosTree's `renderActions`, a row's actions from its node, where React's row takes its own."
     },
     {
       "part": "TreeItemRow",
@@ -6822,9 +6541,9 @@
       "part": "TreeItemRow",
       "prop": "expanded",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-467",
-      "why": "Each native's tree keeps its open rows to itself: a row's open state is not the caller's, as Tree's `expandedIds` records."
+      "kind": "idiom",
+      "alias": "expandedIds",
+      "why": "Compose's KozmosTreeItem draws a row and the rows under it, so it takes the ids of those that are open, as KozmosTree does, where React's row takes its own `expanded`."
     },
     {
       "part": "TreeItemRow",
@@ -6841,7 +6560,8 @@
       "platform": "android",
       "kind": "gap",
       "row": "GAP-467",
-      "why": "Each native's tree draws no keyboard focus ring a caller can ask for, as Tree's row records."
+      "why": "React's row draws its keyboard ring for a row that has no focus, to show the state in a drawing. A Compose row draws its focus when it has it.",
+      "uncertain": "Left to the web when the natives' options were planned (30 Dec 2026); no decision says so yet."
     },
     {
       "part": "TreeItemRow",
@@ -6861,14 +6581,6 @@
     },
     {
       "part": "TreeItemRow",
-      "prop": "indent",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-467",
-      "why": "Each native's tree indents each level by a fixed amount: React's row takes the step as `indent`, as Tree's row records."
-    },
-    {
-      "part": "TreeItemRow",
       "prop": "name",
       "platform": "ios",
       "kind": "idiom",
@@ -6887,9 +6599,9 @@
       "part": "TreeItemRow",
       "prop": "onDisclosureClick",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-467",
-      "why": "Each native's tree opens and closes a row itself, telling its caller nothing, as Tree's row records."
+      "kind": "idiom",
+      "alias": "onExpandedChange",
+      "why": "Compose's KozmosTreeItem tells `onExpandedChange` the ids of the rows open in it once a row is opened or closed, from its chevron too."
     },
     {
       "part": "TreeItemRow",
@@ -6919,17 +6631,9 @@
       "part": "TreeParentItemRow",
       "prop": "actions",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-467",
-      "why": "Each native's tree draws no actions at a row's end, as Tree's row records."
-    },
-    {
-      "part": "TreeParentItemRow",
-      "prop": "actionsVisibility",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-467",
-      "why": "Each native's tree draws no actions, so none to show on hover or always, as Tree's row records."
+      "kind": "idiom",
+      "alias": "renderActions",
+      "why": "Compose's KozmosTreeItem draws a row and the rows under it, so it takes KozmosTree's `renderActions`, a row's actions from its node, where React's row takes its own."
     },
     {
       "part": "TreeParentItemRow",
@@ -6975,9 +6679,9 @@
       "part": "TreeParentItemRow",
       "prop": "expanded",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-467",
-      "why": "Each native's tree keeps its open rows to itself: a row's open state is not the caller's, as Tree's `expandedIds` records."
+      "kind": "idiom",
+      "alias": "expandedIds",
+      "why": "Compose's KozmosTreeItem draws a row and the rows under it, so it takes the ids of those that are open, as KozmosTree does, where React's row takes its own `expanded`."
     },
     {
       "part": "TreeParentItemRow",
@@ -6994,15 +6698,8 @@
       "platform": "android",
       "kind": "gap",
       "row": "GAP-467",
-      "why": "Each native's tree draws no keyboard focus ring a caller can ask for, as Tree's row records."
-    },
-    {
-      "part": "TreeParentItemRow",
-      "prop": "indent",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-467",
-      "why": "Each native's tree indents each level by a fixed amount: React's row takes the step as `indent`, as Tree's row records."
+      "why": "React's row draws its keyboard ring for a row that has no focus, to show the state in a drawing. A Compose row draws its focus when it has it.",
+      "uncertain": "Left to the web when the natives' options were planned (30 Dec 2026); no decision says so yet."
     },
     {
       "part": "TreeParentItemRow",
@@ -7024,9 +6721,9 @@
       "part": "TreeParentItemRow",
       "prop": "onDisclosureClick",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-467",
-      "why": "Each native's tree opens and closes a row itself, telling its caller nothing, as Tree's row records."
+      "kind": "idiom",
+      "alias": "onExpandedChange",
+      "why": "Compose's KozmosTreeItem tells `onExpandedChange` the ids of the rows open in it once a row is opened or closed, from its chevron too."
     },
     {
       "part": "TreeParentItemRow",
@@ -7051,14 +6748,6 @@
       "kind": "idiom",
       "alias": "children",
       "why": "SwiftUI's KozmosTree draws each row at its Node's nesting in `children`, which is React's depth."
-    },
-    {
-      "part": "TreeSectionRow",
-      "prop": "indent",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-467",
-      "why": "Each native's tree indents each level by a fixed amount: React's row takes the step as `indent`, as Tree's row records."
     },
     {
       "part": "TreeSectionRow",

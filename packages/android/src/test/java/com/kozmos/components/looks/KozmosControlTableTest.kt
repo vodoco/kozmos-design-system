@@ -35,9 +35,6 @@ class KozmosControlTableTest {
 
     /** The rows Compose has no such state to draw for, each with why. */
     private val notDrawnHere = mapOf(
-        "Menu item: disabled" to "a menu's item takes no `enabled`; a split button's does: aSplitButtonsDisabledItemIsTheTables",
-        "Menu shortcut: disabled" to "a menu on a phone draws no shortcut",
-        "Toast action: disabled" to "a toast's action is there to be pressed: Compose's takes no `enabled`",
         "DateRangePicker month button at its limit: disabled" to "the range opens the calendar drawn here, in a window of its own"
     )
 

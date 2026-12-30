@@ -230,7 +230,7 @@ class KozmosListLooksTest {
     /** A tree's icons, its chevron's room and its levels' step, as Figma, the web and the iPhone have them. */
     @Test fun aTreesRowsHaveIconsAndAStepOfTwenty() {
         for (dark in listOf(false, true)) for (density in KozmosTreeDensity.values()) eachWay(dark = dark, content = {
-            Box(Modifier.height(200.dp)) { KozmosTree(floors, density = density, expandedIds = setOf("g")) }
+            Box(Modifier.height(200.dp)) { KozmosTree(floors, density = density, initiallyExpandedIds = setOf("g")) }
         }) { drawn ->
             val way = "$drawn, dark $dark, $density"
             fun edges(box: Rect) = if (rtl) start(box.right) to start(box.left) else start(box.left) to start(box.right)
@@ -263,7 +263,7 @@ class KozmosListLooksTest {
     /** With no icon of its own an item has a folder or a file, as the web's and the iPhone's do, and null is none. */
     @Test fun aTreesItemHasAnIconUnlessItSaysNone() = eachWay(content = {
         Box(Modifier.height(180.dp)) {
-            KozmosTree(listOf(KozmosTreeNode("g", "Ground", listOf(KozmosTreeNode("a", "Gate"))), KozmosTreeNode("p", "Plain", icon = null)), expandedIds = setOf("g"))
+            KozmosTree(listOf(KozmosTreeNode("g", "Ground", listOf(KozmosTreeNode("a", "Gate"))), KozmosTreeNode("p", "Plain", icon = null)), initiallyExpandedIds = setOf("g"))
         }
     }) { way ->
         fun start(name: String) = words(name).let { start(if (rtl) it.right else it.left) }

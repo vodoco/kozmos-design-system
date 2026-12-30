@@ -277,6 +277,9 @@ draws a row's checkbox and `KozmosTableSelectAllCell` the header's, with the cou
 `KozmosTable` is native, with React's parts: `v-model:selected-ids` holds the selected rows' `row-id`s, and
 `KozmosTableRowSelect` and `KozmosTableSelectAll` draw the boxes.
 
+A row's box is disabled alone with `disabled` on `TableRowSelect`, and the header's with it on `TableSelectAll`; Compose's
+are `KozmosTableRow(selectEnabled = false)` and `KozmosTableSelectAllCell(enabled = false)`.
+
 <Canvas>
   <Story of={TableStories.Selectable} />
 </Canvas>
@@ -453,13 +456,11 @@ and the caller passes the new direction and the rows in their new order.
 `numeric` on a `TableHead` and its column's `TableCell`s aligns them to the end and draws tabular figures, so counts and
 percentages line up. A numeric header that sorts puts its arrow before its words, at the column's end.
 
-SwiftUI's `KozmosTableHeaderCell` takes `onSort` and `sortDirection`, and it and `KozmosTableCell` take `numeric`, drawn as
-the web's. A number ends 16 before the next column's words. VoiceOver hears the name as a heading and a button, and the
-order as its value, in the words `sortLabel` gives: "Sorted ascending", "Sorted descending" or "Not
-sorted".
-
-Compose's table has no sortable header or numeric column: GAP-037 is for the web and Vue. Its tab below orders the rows
-itself.
+On both phones `KozmosTableHeaderCell` takes `onSort` and `sortDirection`, and it and `KozmosTableCell` take `numeric`,
+drawn as the web's. A number ends 16 before the next column's words, and the last column's ends the row. The order is said
+in the words `sortLabel` gives: "Sorted ascending", "Sorted descending" or "Not sorted". VoiceOver hears the name as a
+heading and a button and the order as its value; TalkBack hears the order as the button's state. The app orders the
+rows, on every platform.
 
 <Canvas>
   <Story of={TableStories.SortableNumeric} />
@@ -597,28 +598,42 @@ struct FloorCounts: View {
 `}
     kotlin={`
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import com.kozmos.components.table.KozmosTable
 import com.kozmos.components.table.KozmosTableCell
 import com.kozmos.components.table.KozmosTableHeaderCell
 import com.kozmos.components.table.KozmosTableRow
+import com.kozmos.components.table.KozmosTableSortDirection
+import java.text.NumberFormat
 
-// Compose's table has no sortable header or numeric column (GAP-037 is for
-// the web and Vue): order the rows before you draw them.
 @Composable
 fun FloorCounts() {
-    val floors = listOf("Roof" to 3, "Ground" to 1204)
+    val floors = listOf("Ground" to 1204, "Roof" to 3)
+    var direction by remember { mutableStateOf(KozmosTableSortDirection.Descending) }
+    val ascending = direction == KozmosTableSortDirection.Ascending
     KozmosTable(
         header = {
             KozmosTableRow {
                 KozmosTableHeaderCell(text = "Floor")
-                KozmosTableHeaderCell(text = "POIs")
+                KozmosTableHeaderCell(
+                    text = "POIs",
+                    numeric = true,
+                    sortDirection = direction,
+                    onSort = {
+                        direction = if (ascending) KozmosTableSortDirection.Descending else KozmosTableSortDirection.Ascending
+                    }
+                )
             }
         }
     ) {
-        floors.sortedByDescending { it.second }.forEach { (name, pois) ->
+        val rows = if (ascending) floors.sortedBy { it.second } else floors.sortedByDescending { it.second }
+        rows.forEach { (name, pois) ->
             KozmosTableRow {
                 KozmosTableCell(text = name)
-                KozmosTableCell(text = pois.toString())
+                KozmosTableCell(text = NumberFormat.getIntegerInstance().format(pois), numeric = true)
             }
         }
     }

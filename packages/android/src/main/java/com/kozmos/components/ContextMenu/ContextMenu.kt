@@ -9,7 +9,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
@@ -47,6 +50,7 @@ import com.kozmos.components.menu.KozmosMenuItem
 import com.kozmos.components.menu.KozmosMenuItems
 import com.kozmos.components.menu.KozmosMenuPanel
 import com.kozmos.components.menu.KozmosPanelPopup
+import kotlinx.coroutines.flow.first
 
 /**
  * A context menu on [content] (GAP-155): the same items `KozmosMenu` draws,
@@ -79,6 +83,16 @@ import com.kozmos.components.menu.KozmosPanelPopup
  * @param menuLabel The menu's own name, which TalkBack says as it opens, and
  *   again when it changes: with a [header], name it for the one chosen,
  *   "Actions for Gate A12".
+ * @param enabled Whether the area has its menu (GAP-419). Off, no press, click
+ *   or key opens it and TalkBack is offered none; what is in the area is not
+ *   disabled, and draws and is pressed as ever. An area round this one opens
+ *   its own menu here.
+ * @param expanded Whether it is open, held by the app. Null, the default, the
+ *   area holds it. Held, a press, a click or a key asks in [onOpenChange], and
+ *   the menu opens where it was asked for once this is true; opened with
+ *   nothing asked, it stands where a key opens it.
+ * @param onOpenChange Told true as the menu opens and false as it closes, or
+ *   asked to, where [expanded] holds it.
  *
  * It closes when dismissed and after an item is picked, which calls
  * [onItemClick].
@@ -92,11 +106,27 @@ fun KozmosContextMenuArea(
     label: String = "More options",
     header: (@Composable () -> Unit)? = null,
     menuLabel: String? = null,
+    enabled: Boolean = true,
+    expanded: Boolean? = null,
+    onOpenChange: ((Boolean) -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
     val state = remember { KozmosContextMenuState() }
-    KozmosContextMenuArea(menu, onItemClick, modifier, showMenuLabel, state, label, header, menuLabel, content)
+    KozmosContextMenuArea(menu, onItemClick, modifier, showMenuLabel, state, label, header, menuLabel, enabled, expanded, onOpenChange, content)
 }
+
+/** The signature before `enabled`, `expanded` and `onOpenChange` (GAP-419), kept for a call that passes everything by position. */
+@Composable
+fun KozmosContextMenuArea(
+    menu: KozmosMenuContent,
+    onItemClick: (KozmosMenuItem) -> Unit,
+    modifier: Modifier,
+    showMenuLabel: String,
+    label: String,
+    header: (@Composable () -> Unit)?,
+    menuLabel: String?,
+    content: @Composable () -> Unit
+) = KozmosContextMenuArea(menu, onItemClick, modifier, showMenuLabel, label, header, menuLabel, enabled = true, content = content)
 
 /** The signature before `header` and `menuLabel` (GAP-499), kept for a call that passes everything by position. */
 @Composable
@@ -111,7 +141,21 @@ fun KozmosContextMenuArea(
 
 /** Where the menu is open, in the area's pixels from its top left; null while closed. */
 internal class KozmosContextMenuState {
-    var openAt by mutableStateOf<IntOffset?>(null)
+    private var at by mutableStateOf<IntOffset?>(null)
+
+    var openAt: IntOffset?
+        get() = at
+        set(value) {
+            at = value
+            if (value != null) place = value
+        }
+
+    /** Where it was last opened: it fades away there. */
+    var place by mutableStateOf(IntOffset.Zero)
+        private set
+
+    /** Where the visitor last asked for it, while the app has not answered. */
+    var askedAt: IntOffset? = null
 }
 
 @Composable
@@ -124,20 +168,50 @@ internal fun KozmosContextMenuArea(
     label: String = "More options",
     header: (@Composable () -> Unit)? = null,
     menuLabel: String? = null,
+    enabled: Boolean = true,
+    expanded: Boolean? = null,
+    onOpenChange: ((Boolean) -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
     var size by remember { mutableStateOf(IntSize.Zero) }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val target = remember { KozmosContextMenuTargets() }
     target.label = showMenuLabel
-    target.open = { at -> state.openAt = at }
+    val held by rememberUpdatedState(expanded)
+    val tell by rememberUpdatedState(onOpenChange)
+    val open = remember(state) {
+        { at: IntOffset ->
+            val shown = state.openAt != null
+            if (held == null) state.openAt = at else state.askedAt = at
+            if (!shown) tell?.invoke(true)
+        }
+    }
+    val close: () -> Unit = {
+        if (held == null) state.openAt = null
+        tell?.invoke(false)
+    }
+    target.open = open
     // The focused target's start, or the area's: its left, or right to left its right.
-    val openAtStart = { state.openAt = target.focused?.invoke() ?: IntOffset(if (rtl) size.width else 0, 0) }
+    val start = { target.focused?.invoke() ?: IntOffset(if (rtl) size.width else 0, 0) }
+    val openAtStart = { open(start()) }
+    if (expanded != null) {
+        LaunchedEffect(expanded) {
+            if (expanded) {
+                // Open from the first, it waits until the area has its place.
+                if (state.askedAt == null) snapshotFlow { size }.first { it != IntSize.Zero }
+                state.openAt = state.askedAt ?: start()
+            } else {
+                state.openAt = null
+            }
+            state.askedAt = null
+        }
+    }
     Box(
         modifier = modifier
             .onSizeChanged { size = it }
             .onGloballyPositioned { target.area = it }
-            .pointerInput(Unit) {
+            .pointerInput(enabled) {
+                if (!enabled) return@pointerInput
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                     val opened = if (currentEvent.buttons.isSecondaryPressed) {
@@ -164,7 +238,7 @@ internal fun KozmosContextMenuArea(
                         } == null
                     }
                     if (opened) {
-                        state.openAt = IntOffset(down.position.x.toInt(), down.position.y.toInt())
+                        open(IntOffset(down.position.x.toInt(), down.position.y.toInt()))
                         // The rest of the press is the menu's: what is under it
                         // takes no click from the release.
                         do {
@@ -175,7 +249,7 @@ internal fun KozmosContextMenuArea(
                 }
             }
             .onKeyEvent { event ->
-                val asks = event.type == KeyEventType.KeyDown &&
+                val asks = enabled && event.type == KeyEventType.KeyDown &&
                     (event.key == Key.Menu || (event.key == Key.F10 && event.isShiftPressed))
                 if (asks) openAtStart()
                 asks
@@ -184,7 +258,7 @@ internal fun KozmosContextMenuArea(
             // While one is marked, the action is theirs; with none, the area
             // is a stop of its own, named, that offers the menu.
             .then(
-                if (target.marked == 0) {
+                if (enabled && target.marked == 0) {
                     Modifier.semantics {
                         contentDescription = label
                         onLongClick(label = showMenuLabel) {
@@ -197,17 +271,19 @@ internal fun KozmosContextMenuArea(
                 }
             )
     ) {
-        CompositionLocalProvider(LocalKozmosContextMenuTargets provides target) { content() }
+        // Off, what is marked inside is the area's round this one, or nobody's.
+        val around = LocalKozmosContextMenuTargets.current
+        CompositionLocalProvider(LocalKozmosContextMenuTargets provides if (enabled) target else around) { content() }
         // The menu's anchor: an empty box where it was asked for, which is
         // counted from the area's left in both directions.
-        Box(Modifier.align(AbsoluteAlignment.TopLeft).absoluteOffset { state.openAt ?: IntOffset.Zero }.size(0.dp)) {
+        Box(Modifier.align(AbsoluteAlignment.TopLeft).absoluteOffset { state.place }.size(0.dp)) {
             KozmosPanelPopup(
                 expanded = state.openAt != null,
-                onDismissRequest = { state.openAt = null },
+                onDismissRequest = close,
                 // At the press, not under it.
                 gap = 0.dp
             ) { surface ->
-                KozmosContextMenuPanel(menu, onItemClick, { state.openAt = null }, header, menuLabel, surface)
+                KozmosContextMenuPanel(menu, onItemClick, close, header, menuLabel, surface)
             }
         }
     }

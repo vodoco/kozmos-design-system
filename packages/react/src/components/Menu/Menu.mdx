@@ -29,6 +29,12 @@ says it is dimmed, and it cannot be chosen. One with a submenu is then drawn wit
 system has no disabled submenu. What is in a submenu is words alone, and cannot be disabled one by one.
 `KozmosMenu(disabled: true)` draws its title in the disabled grey and opens nothing.
 
+## On Compose
+
+`KozmosMenuItem(enabled = false)` lists an item, or a submenu's row, that cannot be picked, in grey with its mark, its
+shortcut and its icon; TalkBack says that it is disabled, and a press on it leaves the menu open. `inset = true` starts
+an item's words 32 in, where a ticked item's do, and `KozmosMenuContent(labelInset = true)` the label's.
+
 ## A disabled item
 
 A disabled `MenuItem` takes no pointer and the arrow keys pass over it, so no tooltip can say why it is unavailable (decision 123). Either:

@@ -5,6 +5,10 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.kozmos.components.accordion.KozmosAccordion
+import com.kozmos.components.accordion.KozmosAccordionContent
+import com.kozmos.components.accordion.KozmosAccordionTrigger
+import com.kozmos.components.accordion.KozmosAccordionVariant
 import com.kozmos.components.select.KozmosSelectItem
 import com.kozmos.components.radio.KozmosRadioGroup
 import com.kozmos.components.listbox.KozmosListboxOption
@@ -36,7 +40,10 @@ import com.kozmos.components.poidetailpanel.KozmosPOIDetailPanelPresentation
 import com.kozmos.components.popover.KozmosPopover
 import com.kozmos.components.contextmenu.KozmosContextMenuArea
 import com.kozmos.components.dialog.KozmosDialogContent
+import com.kozmos.components.dialog.KozmosDialogFooterLayout
 import com.kozmos.components.dialog.KozmosDialogTone
+import com.kozmos.components.menu.KozmosMenuContentType
+import com.kozmos.components.menu.KozmosMenuItem
 import com.kozmos.components.menu.KozmosMenuContent
 import com.kozmos.components.navigationitem.KozmosNavigationItem
 import com.kozmos.components.navigationitem.KozmosNavigationItemBadgeVariant
@@ -50,8 +57,16 @@ import com.kozmos.components.rating.KozmosRatingVariant
 import com.kozmos.components.table.KozmosTable
 import com.kozmos.components.table.KozmosTableCell
 import com.kozmos.components.table.KozmosTableDensity
+import com.kozmos.components.table.KozmosTableHeaderCell
 import com.kozmos.components.table.KozmosTableRow
+import com.kozmos.components.table.KozmosTableSelectAllCell
+import com.kozmos.components.table.KozmosTableSortDirection
 import com.kozmos.components.timepicker.KozmosTimePicker
+import com.kozmos.components.toast.KozmosToast
+import com.kozmos.components.toast.KozmosToastAction
+import com.kozmos.components.toast.KozmosToastContent
+import com.kozmos.components.toast.KozmosToastLive
+import com.kozmos.components.toast.KozmosToastTone
 import com.kozmos.components.toast.KozmosToaster
 import com.kozmos.contracts.KozmosPOIDetailsPresentation
 import com.kozmos.contracts.KozmosPOIPresentation
@@ -73,6 +88,14 @@ import com.kozmos.components.fileupload.kozmosFileUploadMaxSize
 import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.surface.KozmosSurfaceStyle
 import com.kozmos.components.tree.KozmosTree
+import com.kozmos.components.tree.KozmosTreeActionsVisibility
+import com.kozmos.components.tree.KozmosTreeCheckRule
+import com.kozmos.components.tree.KozmosTreeDisclosurePosition
+import com.kozmos.components.tree.KozmosTreeMetaPlacement
+import com.kozmos.components.tree.KozmosTreeRowFill
+import com.kozmos.components.tree.KozmosTreeSectionRow
+import com.kozmos.components.tree.KozmosTreeSelectionMode
+import androidx.compose.foundation.lazy.rememberLazyListState
 import com.kozmos.components.tree.KozmosTreeDensity
 import com.kozmos.components.tree.KozmosTreeItem
 import com.kozmos.components.tree.KozmosTreeNode
@@ -125,6 +148,7 @@ import com.kozmos.components.button.KozmosButtonSize
 import com.kozmos.components.stepper.KozmosStepper
 import com.kozmos.components.stepper.KozmosStepperVariant
 import org.junit.Test
+import kotlin.time.Duration
 
 /**
  * Every call Drawer, Tree, Input and AdaptiveMapShell took before decision
@@ -497,5 +521,88 @@ class KozmosNativePropsCallFormsTest {
         KozmosSplitButton("Save", {}, emptyList(), variant = KozmosButtonVariant.Outline, size = KozmosButtonSize.Lg)
         KozmosStepper(listOf("One", "Two"), 0, Modifier)
         KozmosStepper(listOf("One", "Two"), 0, variant = KozmosStepperVariant.Dots, positionLabel = { step, count -> "$step/$count" })
+    }
+
+    /** The lists and menus before O4's options, by position and with a trailing lambda, and with them. */
+    @Composable
+    private fun ListAndMenuForms() {
+        KozmosTable(header = {
+            KozmosTableRow {
+                KozmosTableSelectAllCell(1, 2, {}, Modifier, "All", { count, total -> "$count/$total" })
+                KozmosTableSelectAllCell(1, 2, {}, Modifier, "All") { count, total -> "$count/$total" }
+                KozmosTableSelectAllCell(1, 2, {}) { count, total -> "$count/$total" }
+                KozmosTableSelectAllCell(1, 2, {}, Modifier, "All", false) { count, total -> "$count/$total" }
+                KozmosTableHeaderCell("Floor", Modifier, 1f)
+                KozmosTableHeaderCell("POIs", numeric = true, sortDirection = KozmosTableSortDirection.Descending) { }
+            }
+        }) {
+            KozmosTableRow(Modifier, null, true, {}, "Select Ada", { KozmosTableCell("Ada", Modifier, 1f) })
+            KozmosTableRow(Modifier, null, true, {}, "Select Ada") { KozmosTableCell("Ada", Modifier, 1f) }
+            KozmosTableRow(Modifier, null, true, {}) { KozmosTableCell("Ada") }
+            KozmosTableRow(Modifier, null) { KozmosTableCell("Ada") }
+            KozmosTableRow(Modifier, null, true, {}, "Select Ada", false) { KozmosTableCell("3", numeric = true) }
+        }
+        val node = KozmosTreeNode("a", "A")
+        KozmosTree(
+            listOf(node), Modifier, KozmosTreeDensity.Default, false, Dp(0f), KozmosTreeSelectionMode.Single, emptySet(), null, KozmosTreeMetaPlacement.Inline,
+            null, { _, _ -> }, rememberLazyListState(), false, KozmosTreeCheckRule.Exclusive, KozmosTreeDisclosurePosition.Start, KozmosTreeRowFill.Inset, "Tree"
+        )
+        KozmosTree(listOf(node), label = "Map content")
+        KozmosTree(listOf(node), expandedIds = setOf("a"), onExpandedChange = { }, indent = Dp(12f), actionsVisibility = KozmosTreeActionsVisibility.Auto, renderActions = { Text(it.name) })
+        KozmosTreeItem(
+            node, 0, KozmosTreeDensity.Default, false, Dp(0f), KozmosTreeMetaPlacement.Inline, null, null, KozmosTreeDisclosurePosition.Start, false, KozmosTreeRowFill.Inset
+        )
+        KozmosTreeItem(node, 0, renderMeta = { Text(it.name) })
+        KozmosTreeSectionRow("POI", Modifier, 3, 0, KozmosTreeDensity.Default)
+        KozmosTreeSectionRow("POI", indent = Dp(12f))
+        KozmosToast("Saved", Modifier, "In your places.", "Undo", true, { }, { }, "Close", KozmosToastTone.Success)
+        KozmosToast("Saved", duration = Duration.INFINITE, live = KozmosToastLive.Polite, actionAltText = "Save it again", actionEnabled = false, closeEnabled = false)
+        val saved = KozmosToastContent("Saved", null, "Undo", true, "Close", KozmosToastTone.Neutral)
+        KozmosToast(saved)
+        KozmosToast(saved, Modifier, { }, { })
+        KozmosToast(saved, Modifier, null, null)
+        KozmosToast(saved, Modifier, { }) { }
+        KozmosToast(saved) { }
+        KozmosToast(saved, onDismiss = { })
+        KozmosToast(saved, onDismiss = { }, duration = Duration.INFINITE)
+        KozmosToaster(Modifier, "", Duration.INFINITE, 3, "Close", "Notifications")
+        KozmosToastAction("Undo") { }
+        KozmosToastAction("Undo", { })
+        KozmosToastAction(label = "Undo", onClick = { })
+        KozmosToastAction("Undo")
+        KozmosToastAction("Undo", { }, "Save it again", false)
+        KozmosAccordion { }
+        KozmosAccordion(Modifier) { }
+        KozmosAccordion(Modifier, KozmosAccordionVariant.Boxed) { }
+        KozmosAccordion(Modifier, KozmosAccordionVariant.Boxed, { })
+        KozmosAccordion(collapsible = false) { }
+        KozmosAccordionTrigger("a", null, { }, "A", Modifier, "Step 1/2", { }, false, "Loading")
+        KozmosAccordionTrigger("a", "a", { }, "A", expandedLabel = "Open")
+        KozmosAccordionTrigger("a", setOf("a"), { }, "A")
+        KozmosAccordionContent("a", null) { }
+        KozmosAccordionContent("a", null, Modifier, { })
+        KozmosAccordionContent("a", setOf("a")) { }
+        val rename = KozmosMenuItem("Rename", "Ctrl R", false, false, emptyList(), false, "open in your browser")
+        KozmosMenuItem("Rename", enabled = false, inset = true)
+        KozmosMenuContent("Place", listOf(rename), KozmosMenuContentType.Basic)
+        KozmosMenuContent("Place", listOf(rename), labelInset = true)
+        val placeMenu = KozmosMenuContent(items = listOf(rename))
+        KozmosContextMenuArea(placeMenu, { }) { }
+        KozmosContextMenuArea(placeMenu, { }, Modifier, "Show menu", "More options") { }
+        KozmosContextMenuArea(placeMenu, { }, Modifier, "Show menu", "More options", { }, "Actions") { }
+        KozmosContextMenuArea(placeMenu, { }, enabled = false, expanded = null, onOpenChange = { }) { }
+        KozmosDialog({}, "Title", footerLayout = KozmosDialogFooterLayout.Stacked)
+        KozmosDialog(
+            {}, "Title", Modifier, null, null, "Delete", "Keep", true, {}, {}, KozmosDialogSize.Default, null, "Close", true,
+            KozmosDialogTone.Critical, "Critical", KozmosButtonVariant.Destructive
+        )
+        KozmosDialogContent("Title", null, null, "Delete", "Keep", true, "Close", true, KozmosDialogTone.Critical, null, KozmosButtonVariant.Destructive)
+        KozmosDialogContent("Title", footerLayout = KozmosDialogFooterLayout.Stacked)
+        KozmosBottomSheet({}, Modifier, { Text("Levels") })
+        KozmosBottomSheet({}, Modifier, false, { Text("Levels") })
+        KozmosBottomSheet({}, Modifier, true) { Text("Levels") }
+        KozmosBottomSheet({}) { Text("Levels") }
+        KozmosBottomSheet({}, dismissible = false) { Text("Levels") }
+        KozmosBottomSheet({}, title = "Directions", label = "Directions to Gate 4", showCloseButton = true, closeLabel = "Done") { Text("Levels") }
     }
 }

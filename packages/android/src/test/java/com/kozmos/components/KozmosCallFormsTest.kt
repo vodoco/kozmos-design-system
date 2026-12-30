@@ -38,6 +38,8 @@ class KozmosCallFormsTest {
         KozmosSidebar(Modifier, KozmosSidebarInset.Flush) { Text("Navigation") }
         KozmosSidebar(variant = KozmosSidebarVariant.Rail, inset = KozmosSidebarInset.Flush, navigation = { Text("N") })
         KozmosSidebar(Modifier, KozmosSidebarVariant.Rail, KozmosSidebarInset.Flush, { Text("H") }, { Text("N") }) { Text("F") }
+        KozmosSidebar(variant = KozmosSidebarVariant.Rail, collapsible = true, navigation = { Text("N") })
+        KozmosSidebar(Modifier, KozmosSidebarVariant.Rail, KozmosSidebarInset.Flush, true, { Text("H") }, { Text("N") }) { Text("F") }
     }
 
     @Composable

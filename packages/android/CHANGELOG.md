@@ -119,6 +119,50 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **A required field's mark stays by a long label.** A label that filled its line or broke over two left the "\*" no
     room and lost it, on every field that draws a label; it follows the last word now, as on the web. And
     `KozmosFieldWrapper`'s label keeps 12 from the words at its line's end, which it could touch.
+- **Lists and menus take more of what React's do.** Every option is new, off until you pass it, and comes last or just before a
+  part's content or callback: a call that compiled before draws and says what it did.
+  - **`KozmosTableCell` and `KozmosTableHeaderCell`** (GAP-458): `numeric`, at the column's end in figures of one width. A number
+    stops 16 before the next column, and the last column's ends the row.
+  - **`KozmosTableHeaderCell`** (GAP-458): `onSort` makes the column's name a button that asks for its order, 44 to touch in
+    a header no taller, with an arrow for `sortDirection`: `KozmosTableSortDirection.Ascending`, `Descending` or `None`.
+    TalkBack hears `sortLabel` of it, "Sorted ascending", "Sorted descending" and "Not sorted" by default.
+  - **`KozmosTableRow` and `KozmosTableSelectAllCell`** (GAP-458): `selectEnabled` and `enabled`, false for a checkbox that cannot
+    be pressed. The row's words keep their ink.
+  - **`KozmosTree` and `KozmosTreeItem`** (GAP-467): `expandedIds`, the rows that are open, held by the app, which a press, a key or
+    TalkBack then only asks to change in `onExpandedChange`. Without it the tree holds them, as it did, and
+    `onExpandedChange` says what it did.
+  - **`KozmosTree` and `KozmosTreeItem`** (GAP-467): `renderActions`, a row's own buttons at its end, 44 apart in a row no taller.
+    They always show; `actionsVisibility = KozmosTreeActionsVisibility.Auto` keeps them for the row that is chosen, has the
+    keyboard's focus or is under a pointer. `renderMeta` draws a node's meta where it has no words for it, a Tag say.
+  - **`KozmosTree`, `KozmosTreeItem` and `KozmosTreeSectionRow`** (GAP-467): `indent`, a level's step in from the one over it, 20.
+  - **`KozmosToast`** (GAP-464): `duration`, how long it shows before `onDismiss` runs, which stops while it is pressed, hovered or
+    focused and is as long as Android asks for TalkBack's users. With none, the default, it stays, as it did. `live` lets
+    TalkBack finish what it is saying first, as `toast()`'s does.
+  - **`KozmosToast` and `KozmosToastAction`** (GAP-464): `actionAltText`, on the action `altText`, what TalkBack says of the action as it
+    announces the toast; `actionEnabled` and `closeEnabled`, on the action `enabled`, grey while they cannot be pressed.
+  - **`KozmosToaster`** (GAP-464): `toastLabel`, said before each toast's words, "Notification" say. None by default.
+  - **`KozmosAccordionTrigger` and `KozmosAccordionContent`** (GAP-403): a form with `selectedValues`, a set, and `onValuesChange`, for
+    several sections open at once.
+  - **`KozmosAccordion`** (GAP-403): `collapsible = false` keeps the open section open until another is opened. Its header looks and
+    keeps its focus as before; TalkBack says that it is open, in the trigger's `expandedLabel`, and disabled.
+  - **`KozmosMenuItem`** (GAP-437, GAP-419): `enabled = false` lists an item that cannot be picked, in grey with its mark, its shortcut
+    and its icon, and a press on it leaves the menu open. `inset = true` starts its words where a ticked item's do, 32 in. Both
+    are for Menu's items and a context menu's, a submenu's row too.
+  - **`KozmosMenuContent`** (GAP-437): `labelInset`, the same for the label over the items.
+  - **A checkbox or a radio menu's item** says to TalkBack whether it is ticked, or the one chosen. The mark was drawn and nothing was
+    said, in a menu and in a context menu.
+  - **A context menu** fades away where it stood. It went to its area's corner for the length of the fade.
+  - **`KozmosContextMenuArea`** (GAP-419): `enabled = false` turns the menu off on its area, to a press, a click, a key and TalkBack, and
+    leaves what is in it as it was. `expanded` lets the app hold whether it is open, and `onOpenChange` tells it as the menu
+    opens and closes, or asks it to.
+  - **`KozmosDialog` and `KozmosDialogContent`** (GAP-422): `footerLayout = KozmosDialogFooterLayout.Stacked` draws the buttons one under
+    the other at every width, each as wide as the contents, the main one first, and TalkBack reads them in that order.
+  - **`KozmosBottomSheet`**: reads right to left in an app that sets that direction itself. Its window followed the phone's alone.
+  - **`KozmosBottomSheet`** (GAP-409): `title` is drawn at the sheet's top and is its name to TalkBack; `label` is the name alone, for a
+    sheet whose own words show it. `showCloseButton` draws the web's close in the corner beside the grip, named by `closeLabel`; it closes
+    a sheet that is not `dismissible` too. A sheet given none of them is what it was.
+  - **`KozmosSidebar`** (GAP-453): `collapsible = true` moves its width between 256 and the rail's 96 as `variant` changes, in 150 ms as
+    the web's does, and changes at once where the phone's animations are off.
 - **Routes and the assistant look as React's do.** Sizes are at the default font size; what was is in brackets.
   - **`KozmosRouteLocationField`'s buttons are drawn on the label's line, over the field, which does not move when they
     appear (decision 321).** Clear, once something is typed, was a button as wide as the field under it, and Cancel was under
