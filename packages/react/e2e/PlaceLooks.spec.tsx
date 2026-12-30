@@ -144,6 +144,7 @@ const WHERE: Record<string, (state: string) => Where> = {
   MetaStrip: () => ({ box: ".kozmos-meta-strip", words: ".kozmos-meta-value" }),
   POICard: () => ({ box: ".kozmos-card", words: ".kozmos-card h3" }),
   "POICard subtitle": () => ({ words: ".kozmos-card h3 + p" }),
+  "POICard description": () => ({ words: ".kozmos-card .leading-relaxed" }),
   "POICard action": same(`.kozmos-poi-card-actions ${outlined}`),
   POIDetailPanel: () => ({ box: "article", words: ".kozmos-poi-title" }),
   "POIDetailPanel quick action": (state) => ({
