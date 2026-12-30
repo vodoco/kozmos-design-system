@@ -49,7 +49,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -354,7 +353,7 @@ internal fun hexFieldText(value: String, draft: HexDraft?): String = when {
 private fun HexHint(text: String, color: Color) {
     Text(
         text = text.uppercase(LocalConfiguration.current.locales[0]),
-        modifier = Modifier.clearAndSetSemantics { this.text = AnnotatedString(text) },
+        modifier = Modifier.semantics { this.text = AnnotatedString(text) },
         style = MaterialTheme.typography.bodyMedium,
         color = color
     )
