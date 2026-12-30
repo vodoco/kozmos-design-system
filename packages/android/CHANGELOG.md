@@ -44,7 +44,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **`KozmosLink`** (GAP-433): `variant = KozmosLinkVariant.Subtle`, muted and underlined, and in full ink under a pointer.
   - **`KozmosMetaStripItem`** (GAP-438): `icon`, drawn 4 before the value in its colour. TalkBack hears the label and the value.
   - **`KozmosSegmentedControl`** (GAP-450): a second function takes `items`, each a `KozmosSegmentedControlItem(value, label,
-disabled)`, with `value` and `onValueChange` for the chosen item's value, so its words may change and one option may be
+  - **`KozmosSplitButton`** (GAP-455): `variant` and `size`, Button's own, for both halves: an outline has one edge round the
+    pair. The size is the room beside the words, and every size is 44 tall; `Icon` is drawn as the default.
+    disabled)`, with `value`and`onValueChange` for the chosen item's value, so its words may change and one option may be
     disabled alone. The one that takes a list of words is as it was.
 - **Fields take more of what React's do.** Every option is new, comes after those that were there and before a part's
   content, and is off until you pass it: a call that compiled before draws and says what it did.

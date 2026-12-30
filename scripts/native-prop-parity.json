@@ -5758,18 +5758,18 @@
     {
       "part": "SplitButton",
       "prop": "size",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-455",
-      "why": "Both natives draw the pair at the default size alone: neither takes Button's sm or lg."
+      "why": "SwiftUI draws the pair at the default size alone: it takes neither of Button's sm and lg."
     },
     {
       "part": "SplitButton",
       "prop": "variant",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-455",
-      "why": "Both natives draw the pair in the themed fill alone: neither takes Button's other variants (outline, secondary, ghost, destructive…) as React's does."
+      "why": "SwiftUI draws the pair in the themed fill alone: it takes none of Button's other variants (outline, secondary, ghost, destructive…) as React's does."
     },
     {
       "part": "Stack",

@@ -103,6 +103,9 @@ import com.kozmos.components.metastrip.KozmosMetaStripItem
 import com.kozmos.components.segmentedcontrol.KozmosSegmentedControl
 import com.kozmos.components.segmentedcontrol.KozmosSegmentedControlItem
 import com.kozmos.components.segmentedcontrol.KozmosSegmentedControlSize
+import com.kozmos.components.splitbutton.KozmosSplitButton
+import com.kozmos.components.button.KozmosButtonSize
+import com.kozmos.components.button.KozmosButtonVariant
 import org.junit.Test
 
 /**
@@ -422,5 +425,9 @@ class KozmosNativePropsCallFormsTest {
         KozmosSegmentedControl(listOf("A", "B"), 0, { })
         KozmosSegmentedControl(listOf("A", "B"), 0, { }, Modifier, KozmosSegmentedControlSize.Sm, true, false, "Label")
         KozmosSegmentedControl(listOf(KozmosSegmentedControlItem("a", "A"), KozmosSegmentedControlItem("b", "B", disabled = true)), "a", { })
+        KozmosSplitButton("Save", {}, emptyList(), Modifier, null, null, "More", true) { close -> close() }
+        KozmosSplitButton("Save", {}, emptyList(), Modifier, null, null, "More", true, { close -> close() })
+        KozmosSplitButton("Save", {}, emptyList()) { close -> close() }
+        KozmosSplitButton("Save", {}, emptyList(), variant = KozmosButtonVariant.Outline, size = KozmosButtonSize.Lg)
     }
 }
