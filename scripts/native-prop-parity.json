@@ -1020,7 +1020,16 @@
     {
       "part": "ContextMenu",
       "prop": "onOpenChange",
-      "platform": ["ios", "android"],
+      "platform": "ios",
+      "kind": "decided",
+      "decision": 263,
+      "row": "GAP-419",
+      "why": "Decision 263, the owner's ruling of 19 Dec: on the natives this is the platform's own behaviour. SwiftUI's is the system's context menu, which says nothing as it opens or closes."
+    },
+    {
+      "part": "ContextMenu",
+      "prop": "onOpenChange",
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-419",
       "why": "Each native's context menu tells its caller nothing when it opens or closes."
@@ -1028,7 +1037,16 @@
     {
       "part": "ContextMenu",
       "prop": "open",
-      "platform": ["ios", "android"],
+      "platform": "ios",
+      "kind": "decided",
+      "decision": 263,
+      "row": "GAP-419",
+      "why": "Decision 263, the owner's ruling of 19 Dec: on the natives this is the platform's own behaviour. SwiftUI's is the system's context menu, which opens only from the visitor's press."
+    },
+    {
+      "part": "ContextMenu",
+      "prop": "open",
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-419",
       "why": "Each native's context menu opens only from the visitor's long press (or secondary click): the caller cannot open it or read that it is open."
@@ -1339,7 +1357,16 @@
     {
       "part": "ContextMenuItem",
       "prop": "inset",
-      "platform": ["ios", "android"],
+      "platform": "ios",
+      "kind": "gap",
+      "row": "GAP-419",
+      "why": "SwiftUI's rows are the system menu's, which lays them out and leaves a mark's room itself.",
+      "uncertain": "The system's own behaviour, as decision 263 has it for the menu it opens; that decision does not name this one yet."
+    },
+    {
+      "part": "ContextMenuItem",
+      "prop": "inset",
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-419",
       "why": "Each native's menu item takes no inset: React's leaves a checkmark's room before an item's words."
@@ -1372,7 +1399,16 @@
     {
       "part": "ContextMenuLabel",
       "prop": "inset",
-      "platform": ["ios", "android"],
+      "platform": "ios",
+      "kind": "gap",
+      "row": "GAP-419",
+      "why": "SwiftUI's label is a section's title in the system menu, which lays it out.",
+      "uncertain": "The system's own behaviour, as decision 263 has it for the menu it opens; that decision does not name this one yet."
+    },
+    {
+      "part": "ContextMenuLabel",
+      "prop": "inset",
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-419",
       "why": "Each native's menu takes no inset on a label."
@@ -1461,7 +1497,16 @@
     {
       "part": "ContextMenuSub",
       "prop": "onOpenChange",
-      "platform": ["ios", "android"],
+      "platform": "ios",
+      "kind": "gap",
+      "row": "GAP-419",
+      "why": "SwiftUI's submenu is the system menu's, which says nothing as it opens or closes.",
+      "uncertain": "The system's own behaviour, as decision 263 has it for the menu it opens; that decision does not name this one yet."
+    },
+    {
+      "part": "ContextMenuSub",
+      "prop": "onOpenChange",
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-419",
       "why": "Each native's submenu tells its caller nothing when it opens."
@@ -1469,7 +1514,16 @@
     {
       "part": "ContextMenuSub",
       "prop": "open",
-      "platform": ["ios", "android"],
+      "platform": "ios",
+      "kind": "decided",
+      "decision": 263,
+      "row": "GAP-419",
+      "why": "Decision 263, the owner's ruling of 19 Dec: on the natives this is the platform's own behaviour. SwiftUI's submenu is the system menu's, which opens only from its row."
+    },
+    {
+      "part": "ContextMenuSub",
+      "prop": "open",
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-419",
       "why": "Each native's submenu opens from its row alone: the caller cannot open it or read that it is open."
@@ -1715,7 +1769,16 @@
     {
       "part": "ContextMenuSubTrigger",
       "prop": "inset",
-      "platform": ["ios", "android"],
+      "platform": "ios",
+      "kind": "gap",
+      "row": "GAP-419",
+      "why": "SwiftUI's submenu row is the system menu's, which lays it out.",
+      "uncertain": "The system's own behaviour, as decision 263 has it for the menu it opens; that decision does not name this one yet."
+    },
+    {
+      "part": "ContextMenuSubTrigger",
+      "prop": "inset",
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-419",
       "why": "Each native's submenu row takes no inset."
@@ -1732,7 +1795,7 @@
     {
       "part": "ContextMenuTrigger",
       "prop": "disabled",
-      "platform": ["ios", "android"],
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-419",
       "why": "Each native's context menu cannot be turned off on its area: a long press always opens it."

@@ -3692,6 +3692,28 @@ final class InteractionTests: XCTestCase {
         }
     }
 
+    /// A disabled menu opens nothing; nor does a context menu that is off,
+    /// whose view still takes its own press, and which opens once it is on.
+    func testAMenuThatIsOffDoesNotOpen() {
+        launch("menus-off")
+        let options = app.buttons["Options"], gate = app.buttons["Gate A12"], copy = app.buttons["Copy gate"]
+        XCTAssertFalse(options.isEnabled)
+        options.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertFalse(copy.waitForExistence(timeout: 1), "a disabled menu opened")
+        XCTAssertTrue(gate.isEnabled)
+        gate.press(forDuration: 1.2)
+        XCTAssertFalse(copy.waitForExistence(timeout: 1), "a context menu that is off opened")
+        // A press let go after a second is still the button's own.
+        let held = app.staticTexts["received-events"].label
+        gate.tap()
+        received(held == "none" ? "gate" : held + "|gate")
+        app.buttons["Turn on"].tap()
+        gate.press(forDuration: 1.2)
+        XCTAssertTrue(copy.waitForExistence(timeout: 5), "turned on, it does not open")
+        copy.tap()
+        XCTAssertTrue(within(3) { self.app.staticTexts["received-events"].label.hasSuffix("Copy gate") })
+    }
+
     /// `received` itself: a callback the app reports a second after the touch
     /// is waited for. Read once, it was "none".
     func testACallbackTheAppReportsLateIsWaitedFor() {

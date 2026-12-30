@@ -1200,6 +1200,14 @@ private struct InteractionFixture: View {
             } else {
                 Text("Gate A12").padding(24).kozmosContextMenu(content) { events.append($0.text) }
             }
+        case "menus-off":
+            // A menu that cannot be opened, and a view whose context menu is
+            // off until the app turns it on; the button in it still works.
+            let content = KozmosMenuContent(items: [KozmosMenuItem(text: "Copy gate")])
+            KozmosMenu(title: "Options", content: content, disabled: true) { events.append($0.text) }
+            Button("Gate A12") { events.append("gate") }.padding(24)
+                .kozmosContextMenu(content, disabled: !replaced) { events.append($0.text) }
+            Button("Turn on") { replaced = true }
         case "menu-checked", "menu-chosen":
             // A menu of items that are on or off, and one where one of several
             // is chosen: what VoiceOver is told, beside the mark drawn.

@@ -104,6 +104,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     and cannot be chosen, in a menu and in a context menu; one with a submenu is drawn without its chevron and does not
     open, as the system has no disabled submenu. And `disabled` on the menu: its title is in the disabled grey and opens
     nothing.
+  - **`.kozmosContextMenu`** (GAP-419): `disabled`, a menu that is off on its view: a long press and a secondary click open
+    nothing, and the view keeps its own presses, its look and its state.
 
 - **Changed look: every text is the size it is on the web (decision 300, GAP-567).** Kozmos drew Apple's text styles, 15
   and 17 where the web and Figma have 14 and 16. A control's label, a field's words and a description are now 14 on a
