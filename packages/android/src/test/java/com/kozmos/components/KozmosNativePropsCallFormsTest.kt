@@ -31,6 +31,7 @@ import com.kozmos.components.mapview.KozmosMapViewVariant
 import com.kozmos.components.navbar.KozmosNavbar
 import com.kozmos.components.navbar.KozmosNavbarNavigationAlign
 import com.kozmos.components.pagination.KozmosPagination
+import com.kozmos.components.categoryfield.KozmosCategoryField
 import com.kozmos.components.poicard.KozmosPOICard
 import com.kozmos.components.poidetailpanel.KozmosPOIDetailPanel
 import com.kozmos.components.poidetailpanel.KozmosPOIDetailPanelPresentation
@@ -508,6 +509,10 @@ class KozmosNativePropsCallFormsTest {
     private fun PlaceForms() {
         KozmosPOICard("Cafe", Modifier, "Level 1", { Text("Bread") }, { Text("Picture") }, { Text("Go") }, {}, "Fermer")
         KozmosPOICard("Cafe", badges = { Text("Open") }, onClick = {}, selectionLabel = "Choose Cafe")
+        KozmosCategoryField("Cafes", {}, Modifier, 3, null, "Effacer", { "$it" }, { Text("Icon") })
+        KozmosCategoryField("Cafes", {}, Modifier, 3, null, "Effacer", { "$it" }) { Text("Icon") }
+        KozmosCategoryField("Cafes", {}) { Text("Icon") }
+        KozmosCategoryField("Cafes", {}, trailing = { Text("Ask") }) { Text("Icon") }
         val results = emptyList<KozmosPOIResultListItem>()
         KozmosPOIResultList(results, "None", {}) { _, _ -> }
         KozmosPOIResultList(emptyList(), "None", {}, emptyState = { Text("None") })

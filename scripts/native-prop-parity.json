@@ -754,10 +754,10 @@
     {
       "part": "CategoryField",
       "prop": "trailing",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-412",
-      "why": "Natives take no trailing slot: the assistant's button that ends the search row in the SDK's sheet has nowhere to go while a category is chosen and the field takes the search bar's place."
+      "why": "SwiftUI's takes no trailing slot: the assistant's button that ends the search row in the SDK's sheet has nowhere to go while a category is chosen and the field takes the search bar's place."
     },
     {
       "part": "CategoryTile",

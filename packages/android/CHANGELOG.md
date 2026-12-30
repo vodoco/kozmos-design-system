@@ -131,6 +131,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     `onGroupExpandedChange`, which is told the group's `id`. And `scrollSelectedIntoView`, which brings the selected result
     into view in what scrolls the list, once for each selection. It is off by default, where React's is on: an app that
     scrolls its list itself would find it moving. It waits for a finger to leave the list, and a finger ends it.
+  - **`KozmosCategoryField`** (GAP-412): `trailing`, what sits at the end of the search row, the assistant's button say, as
+    `KozmosSearchBar`'s does: 8 from the field, which takes what is left. It comes before `icon`, which is still the trailing
+    lambda.
 - **Routes and the assistant look as React's do.** Sizes are at the default font size; what was is in brackets.
   - **`KozmosRouteLocationField`'s buttons are drawn on the label's line, over the field, which does not move when they
     appear (decision 321).** Clear, once something is typed, was a button as wide as the field under it, and Cancel was under
