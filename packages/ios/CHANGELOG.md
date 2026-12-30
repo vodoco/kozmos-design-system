@@ -47,6 +47,12 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     typed in; `KozmosTextarea`'s from iOS 26. From iOS 26 too an Arabic value in an app that reads left to right stands at
     the left, for the same reason.
 
+- **More of React's words and names.** Every option is new, and off until you pass it. What changes without one is in bold.
+  - **Headings have levels** (GAP-403, GAP-411, GAP-428). An accordion's triggers are headings to VoiceOver now, level 3
+    unless `KozmosAccordion(headingLevel:)` or a trigger's own `headingLevel:` says otherwise: **its headings rotor stops on
+    each of them, where it passed them by.** `KozmosCardTitle` takes `level:`, and is heard at level 3 where it had none.
+    `KozmosHeading` takes `rank:`, the level VoiceOver hears where it is not the one the heading is drawn at.
+
 - **Changed look: every text is the size it is on the web (decision 300, GAP-567).** Kozmos drew Apple's text styles, 15
   and 17 where the web and Figma have 14 and 16. A control's label, a field's words and a description are now 14 on a
   line of 20, running text is 16 on 24, a caption 12 on 16 and a panel's title 20 on 28; the headings are 36, 30, 24, 20,

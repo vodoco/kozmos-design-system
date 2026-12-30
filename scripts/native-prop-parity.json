@@ -330,14 +330,6 @@
     {
       "part": "Accordion",
       "prop": "headingLevel",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-403",
-      "why": "SwiftUI's triggers are not headings at all, so there is no level to set: React's are h3 by default, 2 to 6 by headingLevel (GAP-248), so a screen reader's heading list follows the page."
-    },
-    {
-      "part": "Accordion",
-      "prop": "headingLevel",
       "platform": "android",
       "kind": "decided",
       "decision": 270,
@@ -415,14 +407,6 @@
       "kind": "idiom",
       "source": "LocalAccordionItemDisabled.current",
       "why": "A Compose trigger is disabled by its item, as Radix's is: KozmosAccordionItem's `disabled`, read here, makes it take no tap and draw inert."
-    },
-    {
-      "part": "AccordionTrigger",
-      "prop": "headingLevel",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-403",
-      "why": "SwiftUI's trigger is not a heading, so a trigger's own level has nothing to set: React's trigger is an h3, or 2 to 6 by its headingLevel over the Accordion's (GAP-248)."
     },
     {
       "part": "AccordionTrigger",
@@ -801,9 +785,9 @@
       "part": "CardTitle",
       "prop": "as",
       "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-411",
-      "why": "SwiftUI's title is a heading (isHeader) with no level: React's is an h3, or h2 to h6 by `as`, to follow the page's outline (GAP-205). SwiftUI can say a level with accessibilityHeading."
+      "kind": "idiom",
+      "alias": "level",
+      "why": "SwiftUI names it `level: KozmosHeadingLevel`, `.h3` by default as React's h3: `as` is a tag, and no phone has one. What VoiceOver hears, never the size."
     },
     {
       "part": "CardTitle",
@@ -2627,9 +2611,9 @@
       "part": "Heading",
       "prop": "as",
       "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-428",
-      "why": "SwiftUI's `level` sets the size and VoiceOver's heading rank together; React's `as` gives a rank apart from the level's size, which SwiftUI cannot (only `size: .display` changes the size and keeps the rank)."
+      "kind": "idiom",
+      "alias": "rank",
+      "why": "SwiftUI names it `rank: KozmosHeadingLevel?`, the level VoiceOver hears where it is not the one drawn: `level` is the size there, and both where `rank` is not given."
     },
     {
       "part": "Heading",

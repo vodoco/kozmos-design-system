@@ -37,6 +37,19 @@ public enum KozmosHeadingLevel: Int, CaseIterable, Sendable {
     }
 }
 
+extension View {
+    /// A heading at `level` to VoiceOver, on its headings rotor and heard with
+    /// its level; none is no heading at all.
+    @ViewBuilder func kozmosHeading(_ level: KozmosHeadingLevel?) -> some View {
+        if let level {
+            accessibilityAddTraits(.isHeader)
+                .accessibilityHeading(level.accessibilityHeadingLevel)
+        } else {
+            self
+        }
+    }
+}
+
 /// A size a heading takes apart from its rank, as React's `Heading size`.
 public enum KozmosHeadingSize: String, CaseIterable, Sendable {
     /// The one display size, 48pt bold (decision 203), for a
@@ -55,6 +68,7 @@ public struct KozmosHeading: View {
     private let level: KozmosHeadingLevel
     private let size: KozmosHeadingSize?
     private let tone: KozmosTextTone
+    private let rank: KozmosHeadingLevel?
 
     /// - Parameter size: `.display` draws the heading at the display size,
     ///   keeping `level` as its rank. Left out, the level's own size.
@@ -63,22 +77,26 @@ public struct KozmosHeading: View {
     ///   `.brand` its primary, `.danger` its destructive and `.onEmphasis`
     ///   its white. Left out, the default ink, foreground/0, as React's
     ///   (decision 284).
+    /// - Parameter rank: the level VoiceOver hears where it is not the one the
+    ///   heading is drawn at, React's `as`: a page's one `.h1` drawn at
+    ///   `level: .h3`. Left out, `level` is both.
     public init(
         _ text: String,
         level: KozmosHeadingLevel = .h1,
         size: KozmosHeadingSize? = nil,
-        tone: KozmosTextTone = .default
+        tone: KozmosTextTone = .default,
+        rank: KozmosHeadingLevel? = nil
     ) {
         self.text = text
         self.level = level
         self.size = size
         self.tone = tone
+        self.rank = rank
     }
 
     public var body: some View {
         toned(Text(text).kozmosFont(size == .display ? .display : level.step, weight: .bold))
-            .accessibilityAddTraits(.isHeader)
-            .accessibilityHeading(level.accessibilityHeadingLevel)
+            .kozmosHeading(rank ?? level)
     }
 
     /// The words in the heading's tone: muted reads the surface it sits on,

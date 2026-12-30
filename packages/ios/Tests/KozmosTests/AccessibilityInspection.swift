@@ -69,6 +69,22 @@ extension XCTestCase {
         return try XCTUnwrap(found.first, "no element named \(label)")
     }
 
+    /// The headings under `node`, in VoiceOver's order: each one's name and
+    /// the level it is heard at, "Hours h2", or "h?" for one with none.
+    @MainActor func accessibilityHeadings(_ node: NSObject) -> [String] {
+        accessibilityElements(node).filter { $0.accessibilityTraits.contains(.header) }.map { heading in
+            // An element of UIKit's says its level in its name. SwiftUI gives
+            // VoiceOver it here, and in no public property.
+            if let name = heading.accessibilityAttributedLabel, name.length > 0,
+               let level = name.attribute(.accessibilityTextHeadingLevel, at: 0, effectiveRange: nil) as? Int {
+                return "\(heading.accessibilityLabel ?? "") h\(level)"
+            }
+            let get = NSSelectorFromString("_accessibilityHeadingLevel")
+            let level = heading.responds(to: get) ? heading.perform(get)?.takeUnretainedValue() as? Int : nil
+            return "\(heading.accessibilityLabel ?? "") h\(level.map(String.init) ?? "?")"
+        }
+    }
+
     /// The tree, for a failure's message: each node's class, traits and name.
     @MainActor func describeAccessibility(_ node: NSObject, depth: Int = 0) -> String {
         let line = String(repeating: "  ", count: depth)
