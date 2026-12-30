@@ -5,6 +5,18 @@ import { MapControlButton } from "../MapControlButton";
 import { DensityScope } from "../../theme/DensityScope";
 import { createThemePortal } from "../../theme/ThemePortal";
 import { cn } from "../../utils";
+import {
+  MAP_INFO_BACKDROP_CLASS,
+  MAP_INFO_DIALOG_CLASS,
+  MAP_INFO_HOST_CLASS,
+  MAP_INFO_MAP_CLASS,
+  MAP_INFO_TRIGGER_CLASS,
+  MAP_INFO_TRIGGER_LABEL,
+  mapInfoEscapeIsTheMaps,
+  mapInfoFocusIsElsewhere,
+  mapInfoPresentation,
+  watchMapInfoWidth,
+} from "../../recipes/map-info-panel";
 import { MapInfoPanel, type MapInfoPanelProps } from "./MapInfoPanel";
 import { MapInfoDialogTitle } from "./map-info-title";
 
@@ -38,7 +50,7 @@ export const MapInfo = React.forwardRef<HTMLDivElement, MapInfoProps>(
       open,
       onOpenChange,
       children,
-      triggerLabel = "Information",
+      triggerLabel = MAP_INFO_TRIGGER_LABEL,
       available = true,
       className,
       style,
@@ -54,27 +66,7 @@ export const MapInfo = React.forwardRef<HTMLDivElement, MapInfoProps>(
     const [faq, setFAQ] = React.useState("");
     const shown = open && available;
     React.useImperativeHandle(ref, () => root.current!, []);
-    useLayoutEffect(() => {
-      const node = root.current!;
-      // Keep the nested shell above its 720px side-panel threshold. The info
-      // pane scales with text, so enlarged text must also get more room.
-      const measure = () => {
-        const paneWidth =
-          24 * parseFloat(getComputedStyle(document.documentElement).fontSize);
-        setWide(
-          Math.min(node.clientWidth, window.innerWidth) >= 720 + paneWidth,
-        );
-      };
-      measure();
-      const observer = new ResizeObserver(measure);
-      observer.observe(node);
-      if (node.firstElementChild) observer.observe(node.firstElementChild);
-      window.addEventListener("resize", measure);
-      return () => {
-        observer.disconnect();
-        window.removeEventListener("resize", measure);
-      };
-    }, []);
+    useLayoutEffect(() => watchMapInfoWidth(root.current!, setWide), []);
     return (
       <Dialog.Root open={shown} onOpenChange={onOpenChange} modal={!wide}>
         {/* The SDK's touch geometry under any density, the map shell in
@@ -83,14 +75,14 @@ export const MapInfo = React.forwardRef<HTMLDivElement, MapInfoProps>(
           <div
             ref={root}
             tabIndex={-1}
-            className={cn("kozmos-map-info-host", className)}
+            className={cn(MAP_INFO_HOST_CLASS, className)}
             style={style}
             data-info-open={shown}
-            data-info-presentation={wide ? "side" : "full-screen"}
+            data-info-presentation={mapInfoPresentation(wide)}
           >
-            <div className="kozmos-map-info-map">{children}</div>
+            <div className={MAP_INFO_MAP_CLASS}>{children}</div>
             {available && (
-              <div className="kozmos-map-info-trigger" hidden={shown}>
+              <div className={MAP_INFO_TRIGGER_CLASS} hidden={shown}>
                 <Dialog.Trigger asChild>
                   <MapControlButton
                     ref={trigger}
@@ -101,11 +93,11 @@ export const MapInfo = React.forwardRef<HTMLDivElement, MapInfoProps>(
               </div>
             )}
             <Portal container={wide ? root.current : undefined}>
-              {!wide && <Dialog.Overlay className="kozmos-map-info-backdrop" />}
+              {!wide && <Dialog.Overlay className={MAP_INFO_BACKDROP_CLASS} />}
               <Dialog.Content
                 ref={pane}
-                className="kozmos-map-info-dialog"
-                data-presentation={wide ? "side" : "full-screen"}
+                className={MAP_INFO_DIALOG_CLASS}
+                data-presentation={mapInfoPresentation(wide)}
                 aria-modal={wide ? undefined : true}
                 aria-describedby={undefined}
                 onOpenAutoFocus={(event) => {
@@ -114,22 +106,11 @@ export const MapInfo = React.forwardRef<HTMLDivElement, MapInfoProps>(
                 }}
                 onCloseAutoFocus={(event) => {
                   event.preventDefault();
-                  // Focus that was in the closed pane is now on the page body.
-                  // Focus anywhere else is the visitor's: leave it there.
-                  const active = document.activeElement;
-                  if (active && active !== document.body) return;
+                  if (mapInfoFocusIsElsewhere()) return;
                   (trigger.current ?? root.current)?.focus();
                 }}
                 onEscapeKeyDown={(event) => {
-                  // Beside the map the pane is not modal: an Escape typed in the
-                  // map's search or controls is theirs, not a request to close.
-                  const active = document.activeElement;
-                  if (
-                    wide &&
-                    active &&
-                    active !== document.body &&
-                    !pane.current?.contains(active)
-                  )
+                  if (mapInfoEscapeIsTheMaps(wide, pane.current))
                     event.preventDefault();
                 }}
                 onInteractOutside={(event) => {
