@@ -39,7 +39,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **`KozmosTimeline` draws one blue dot for each event (decision 309),** level with its first line, and a line from dot to
     dot. **`KozmosStepper`'s** line has round ends, clear of the steps.
   - **`KozmosDialog`'s actions are 8 apart (12),** and where they do not fit in a row they stack at the end, the main one on
-    top; each broke over lines of its own. A dialog you fill yourself is as wide as the others, the window less 16 each side
+    top; each broke over lines of its own. The main action is the ordinary button, 16 at its words' sides (32), so it is 32
+    narrower. A dialog you fill yourself is as wide as the others, the window less 16 each side
     and 512 at most: it was as narrow as what it held.
   - **A side `KozmosDrawer` is 384 wide, or a narrower phone's whole width (88 % of it),** and a top or bottom one grows to 80 %
     of the window (360). A fixed one's line is on the edge that faces the page alone, and it keeps 16 between what it holds

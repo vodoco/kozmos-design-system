@@ -1,6 +1,7 @@
 package com.kozmos.components.looks
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
@@ -20,10 +21,13 @@ import app.cash.paparazzi.Paparazzi
 import com.kozmos.components.DrawnPixels
 import com.kozmos.components.KeptFrames
 import com.kozmos.components.breadcrumb.KozmosBreadcrumb
+import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.descriptionlist.KozmosDescriptionList
 import com.kozmos.components.descriptionlist.KozmosDescriptionListItem
 import com.kozmos.components.descriptionlist.KozmosDescriptionListLayout
 import com.kozmos.components.dialog.KozmosDialog
+import com.kozmos.components.dialog.KozmosDialogContent
+import com.kozmos.components.dialog.KozmosDialogPanel
 import com.kozmos.components.dialogWindows
 import com.kozmos.components.drawPart
 import com.kozmos.components.drawer.KozmosDrawerContent
@@ -144,6 +148,23 @@ class KozmosListLooksTest {
             box = readSemanticsOf(dialogWindows(view.rootView).single()).unmerged.first { it.tag == "dialog" }.frame
         }
         assertEquals("the window's 360 less 16 each side", 328f, box.width / density, 1f)
+    }
+
+    /** The main action was the large Button, 32 at its words' sides where the other's, and React's, are 16. */
+    @Test fun aDialogsMainActionIsTheOrdinaryButton() {
+        for ((keep, delete, rows) in listOf(Triple("Keep it", "Delete", 1), Triple("Keep it and go back to the list", "Delete it and every pin on it", 2))) eachWay(content = {
+            Column {
+                KozmosDialogPanel({}, KozmosDialogContent("Delete this map?", primaryActionText = delete, secondaryActionText = keep), Modifier, {}, {})
+                KozmosButton({}, Modifier.testTag("main")) { Text(delete) }
+                KozmosButton({}, Modifier.testTag("other")) { Text(keep) }
+            }
+        }) { way ->
+            val (other, main) = button(keep) to button(delete)
+            assertEquals("$way: rows of actions", rows, if (other.center.y == main.center.y) 1 else 2)
+            assertEquals("$way, $rows: the main action's width", tagged("main")!!.width, main.width, 0.6f)
+            assertEquals("$way, $rows: the other's", tagged("other")!!.width, other.width, 0.6f)
+            assertEquals("$way, $rows: as tall as each other", other.height, main.height, 0.6f)
+        }
     }
 
     /** A list is a frame round its rows: rows 48 from line to line, and no line of the last one's over the frame's. */
