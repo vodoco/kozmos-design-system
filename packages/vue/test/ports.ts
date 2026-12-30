@@ -2,14 +2,21 @@ import path from "node:path";
 import type { StoryArgs } from "./parity/story-args";
 
 /**
+ * The entry of each package a part ships from: `main` is `@kozmos-ds/vue`
+ * and `@kozmos-ds/react`, `dashboard` their `./dashboard` (Pointr Cloud's
+ * Dashboard modules, decision 183). `entries.ts` has what each exports.
+ */
+export type Entry = "main" | "dashboard";
+
+/**
  * Every part `@kozmos-ds/vue` ports natively (Vue 3 Phase 0, P0.4), with the
  * React export it answers to. The API contract (`contract/`) holds each Vue
  * part's props, events and slots to its React part's; the DOM parity check
  * (`parity/stories.parity.spec.ts`) draws each React story's args in both,
  * and draws each part with attributes added to see they land as React's.
- * `coverage.spec.ts` fails when the main entry exports a part that is not
- * here, or when this file leaves a story, an event or a part undrawn, so a
- * new port cannot skip any of it.
+ * `coverage.spec.ts` fails when an entry exports a part that is not here
+ * under that entry, or when this file leaves a story, an event or a part
+ * undrawn, so a new port cannot skip any of it.
  *
  * Specs named here are relative to `test/`; each must import the Vue part
  * and use it (`coverage.spec.ts`).
@@ -19,6 +26,8 @@ export interface Port {
   vue: string;
   /** The React export it answers to (`Button`). */
   react: string;
+  /** The entry both ship from. `main` when it is not said. */
+  entry?: Entry;
   /**
    * React's stories file for the part, relative to `packages/react/src`, or
    * null when React has none of its own. Every story drawn from its args is
@@ -3422,7 +3431,171 @@ export const PORTS: Port[] = [
       done: "parity/arrival-panel.parity.spec.ts",
     },
   },
+
+  // `@kozmos-ds/vue/dashboard`: Pointr Cloud's Dashboard modules.
+  {
+    vue: "KozmosBrandLoader",
+    react: "BrandLoader",
+    entry: "dashboard",
+    stories: "dashboard/BrandLoader/BrandLoader.stories.tsx",
+    elsewhere: {
+      // In a design config whose motion is reduced; over a page of the app's.
+      Still: "parity/brand-loader.parity.spec.ts",
+      Overlay: "parity/brand-loader.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosPropertyField",
+    react: "PropertyField",
+    entry: "dashboard",
+    stories: "dashboard/PropertyField/PropertyField.stories.tsx",
+    elsewhere: {
+      // Each its own render: a field in each frame.
+      Default: "parity/property-field.parity.spec.ts",
+      MultiSelection: "parity/property-field.parity.spec.ts",
+    },
+    drawnIn: "parity/property-field.parity.spec.ts",
+    sample: { name: "Capacity", info: "How many people the space holds." },
+    events: { remove: "parity/property-field.parity.spec.ts" },
+  },
+  {
+    vue: "KozmosRatingEditor",
+    react: "RatingEditor",
+    entry: "dashboard",
+    stories: "dashboard/RatingEditor/RatingEditor.stories.tsx",
+    // Its meta draws each in a PropertyField.
+    elsewhere: {
+      Default: "parity/rating-editor.parity.spec.ts",
+      OutOf100: "parity/rating-editor.parity.spec.ts",
+      Errors: "parity/rating-editor.parity.spec.ts",
+      Mixed: "parity/rating-editor.parity.spec.ts",
+    },
+    drawnIn: "parity/rating-editor.parity.spec.ts",
+    sample: { defaultValue: { rating: 4.3, max: 5, count: 120 } },
+    events: { "update:modelValue": "parity/rating-editor.parity.spec.ts" },
+  },
+  {
+    vue: "KozmosKeyValueList",
+    react: "KeyValueList",
+    entry: "dashboard",
+    stories: "dashboard/KeyValueList/KeyValueList.stories.tsx",
+    // Its meta draws each in a PropertyField.
+    elsewhere: {
+      Default: "parity/key-value-list.parity.spec.ts",
+      Empty: "parity/key-value-list.parity.spec.ts",
+      Mixed: "parity/key-value-list.parity.spec.ts",
+    },
+    drawnIn: "parity/key-value-list.parity.spec.ts",
+    sample: {
+      defaultValue: [
+        { id: "a", name: "vendor", type: "text", value: "Acme" },
+        { id: "b", name: "floors", type: "number", value: 3 },
+      ],
+    },
+    events: { "update:modelValue": "parity/key-value-list.parity.spec.ts" },
+  },
+  {
+    vue: "KozmosOpeningHoursEditor",
+    react: "OpeningHoursEditor",
+    entry: "dashboard",
+    stories: "dashboard/OpeningHoursEditor/OpeningHoursEditor.stories.tsx",
+    // Its meta draws each in a PropertyField.
+    elsewhere: {
+      Default: "parity/opening-hours-editor.parity.spec.ts",
+      Overnight: "parity/opening-hours-editor.parity.spec.ts",
+      Localised: "parity/opening-hours-editor.parity.spec.ts",
+      Mixed: "parity/opening-hours-editor.parity.spec.ts",
+    },
+    drawnIn: "parity/opening-hours-editor.parity.spec.ts",
+    sample: { locale: "en-GB" },
+    events: {
+      "update:modelValue": "parity/opening-hours-editor.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosMapEditToolbar",
+    react: "MapEditToolbar",
+    entry: "dashboard",
+    stories: "dashboard/MapEditToolbar/MapEditToolbar.stories.tsx",
+    elsewhere: {
+      NarrowMap: "parity/map-edit-toolbar.parity.spec.ts",
+      RightToLeft: "parity/map-edit-toolbar.parity.spec.ts",
+      Create: "parity/map-edit-toolbar.parity.spec.ts",
+      DrawPolygon: "parity/map-edit-toolbar.parity.spec.ts",
+      DrawCircle: "parity/map-edit-toolbar.parity.spec.ts",
+      DrawPoint: "parity/map-edit-toolbar.parity.spec.ts",
+      GeometrySet: "parity/map-edit-toolbar.parity.spec.ts",
+      Json: "parity/map-edit-toolbar.parity.spec.ts",
+      EditExisting: "parity/map-edit-toolbar.parity.spec.ts",
+    },
+    drawnIn: "parity/map-edit-toolbar.parity.spec.ts",
+    sample: {
+      label: "Geometry tools",
+      items: [
+        // An element's name, which both draw: an icon is each framework's.
+        { type: "tool", id: "adjust", label: "Adjust", icon: "svg" },
+        { type: "divider" },
+        { type: "action", id: "undo", label: "Undo", icon: "svg" },
+      ],
+    },
+    events: {
+      "update:modelValue": "parity/map-edit-toolbar.parity.spec.ts",
+      action: "parity/map-edit-toolbar.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosPropertyPicker",
+    react: "PropertyPicker",
+    entry: "dashboard",
+    stories: "dashboard/PropertyPicker/PropertyPicker.stories.tsx",
+    elsewhere: {
+      InAForm: "parity/property-picker.parity.spec.ts",
+      Default: "parity/property-picker.parity.spec.ts",
+      Suggested: "parity/property-picker.parity.spec.ts",
+      Open: "parity/property-picker.parity.spec.ts",
+    },
+    drawnIn: "parity/property-picker.parity.spec.ts",
+    sample: {
+      properties: [
+        { id: "phone", name: "Phone Number", type: "Text" },
+        { id: "wifi", name: "Has Wifi", type: "Boolean" },
+      ],
+    },
+    events: {
+      "update:open": "parity/property-picker.parity.spec.ts",
+      select: "parity/property-picker.parity.spec.ts",
+      customField: "parity/property-picker.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosImageField",
+    react: "ImageField",
+    entry: "dashboard",
+    stories: "dashboard/ImageField/ImageField.stories.tsx",
+    elsewhere: {
+      Default: "parity/image-field.parity.spec.ts",
+      Logo: "parity/image-field.parity.spec.ts",
+      Full: "parity/image-field.parity.spec.ts",
+      NoRatio: "parity/image-field.parity.spec.ts",
+      Disabled: "parity/image-field.parity.spec.ts",
+      RightToLeft: "parity/image-field.parity.spec.ts",
+    },
+    drawnIn: "parity/image-field.parity.spec.ts",
+    sample: {
+      label: "Images",
+      max: 7,
+      defaultValue: [
+        { id: "a", src: "https://cdn.example/a.jpg", alt: "Main entrance" },
+      ],
+    },
+    events: {
+      "update:modelValue": "parity/image-field.parity.spec.ts",
+    },
+  },
 ];
+
+/** The entry a port, a function or a constant ships from. */
+export const entryOf = (item: { entry?: Entry }): Entry => item.entry ?? "main";
 
 /**
  * Native parts the bridge still exports, by their Vue name, with why: one
@@ -3444,8 +3617,8 @@ const NOT_EXPORTED_OVERLAY =
   "not exported from Vue, by decision (27 Nov): React's content part always draws its own portal and overlay (DialogContent, DrawerContent), and Vue's native one draws Reka's, with portalContainer for the target, as React's does. The separate part is useful only beside a content built from Radix itself, which no story, example or app in this repository does";
 
 /**
- * React parts a Vue app can reach neither from the main entry nor from the
- * bridge, by their React export, each with why and the wave that brings it
+ * React parts a Vue app can reach neither from an entry of its own nor from
+ * the bridge, by their React export, each with why and the wave that brings it
  * (`Wave`). `coverage.spec.ts` fails on a React part that is neither
  * reachable nor here, and on a name here that is not a React part or that
  * Vue now reaches, so the list only shrinks as the waves land.
@@ -3473,12 +3646,17 @@ export const COMPOSABLES: { vue: string; react: string }[] = [
 ];
 
 /**
- * Functions the main entry exports beside its parts and composables, with
- * the React export each answers to, and the spec that calls both: Vue's
+ * Functions an entry exports beside its parts and composables, with the
+ * React export each answers to, and the spec that calls both: Vue's
  * toast() is a queue of its own, which KozmosToaster draws, as React's is
  * React's Toaster's.
  */
-export const FUNCTIONS: { vue: string; react: string; drawnIn: string }[] = [
+export const FUNCTIONS: {
+  vue: string;
+  react: string;
+  drawnIn: string;
+  entry?: Entry;
+}[] = [
   { vue: "toast", react: "toast", drawnIn: "parity/toast.parity.spec.ts" },
   // The map shell's detent rules, one function each in the shared recipe.
   ...[
@@ -3494,18 +3672,30 @@ export const FUNCTIONS: { vue: string; react: string; drawnIn: string }[] = [
     react: name,
     drawnIn: "parity/adaptive-map-shell.parity.spec.ts",
   })),
+  // RatingEditor's rules, which a product runs to disable its Save.
+  ...["ratingStars", "validateRating"].map((name) => ({
+    vue: name,
+    react: name,
+    entry: "dashboard" as const,
+    drawnIn: "parity/rating-editor.parity.spec.ts",
+  })),
 ];
 
 /**
- * Constants the main entry exports, each named as React's and equal to it
- * (`coverage.spec.ts`): the map shell's detents, their measures, and the
- * attribute that marks a sheet's peek anchor.
+ * Constants an entry exports, each named as React's and equal to it
+ * (`coverage.spec.ts`): the map shell's detents, their measures, the
+ * attribute that marks a sheet's peek anchor, and OpeningHoursEditor's days
+ * and default week.
  */
-export const CONSTANTS = [
-  "DEFAULT_PANEL_DETENTS",
-  "PANEL_DETENT_RULES",
-  "PANEL_DRAG_SLOP",
-  "panelPeekAnchorProps",
+export const CONSTANTS: { name: string; entry?: Entry }[] = [
+  { name: "DEFAULT_PANEL_DETENTS" },
+  { name: "PANEL_DETENT_RULES" },
+  { name: "PANEL_DRAG_SLOP" },
+  { name: "panelPeekAnchorProps" },
+  // The week's days, as OpeningHoursEditor's value names them, and a new
+  // field's week.
+  { name: "DEFAULT_OPENING_HOURS", entry: "dashboard" },
+  { name: "WEEKDAYS", entry: "dashboard" },
 ];
 
 export const REPOSITORY = path.resolve(__dirname, "../../..");

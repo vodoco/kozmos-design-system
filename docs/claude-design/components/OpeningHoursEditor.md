@@ -158,5 +158,5 @@ type OpeningHoursDay =
 
 ## Also exported
 
-- `WEEKDAYS`: `readonly ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]`. The days of the week, Monday first, as the value names them.
 - `DEFAULT_OPENING_HOURS`: `OpeningHours`. A new Opening Hours property's week, Pointr Cloud's: Monday to Friday 08:00 to 22:00, Saturday and Sunday closed.
+- `WEEKDAYS`: `readonly ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]`. The days of the week, Monday first, as the value names them.

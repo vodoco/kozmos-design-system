@@ -17,7 +17,8 @@
 These are the public packages. All but `@kozmos-ds/vue` publish on npm's
 `latest` tag. `@kozmos-ds/vue`, Kozmos for Vue 3 on Reka UI, publishes only
 as a prerelease on `next` (`npm install @kozmos-ds/vue@next`): its parts are
-Vue's own, and its `./react-bridge` mounts a React part of an app's own.
+Vue's own, Pointr Cloud's Dashboard modules from its `./dashboard`, and its
+`./react-bridge` mounts a React part of an app's own.
 SwiftUI (`packages/ios`) and Compose (`packages/android`) are used from a
 checkout and are not published.
 There is no React Native package.

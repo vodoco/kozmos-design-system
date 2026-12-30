@@ -26,9 +26,12 @@ const external = (id: string) =>
 // With preserveModules, a module outside src/ is named for its path from the
 // folder src/ and it share: the recipes and cn, built in from React's source,
 // would sit under dist/esm/react/src/. They go under dist/esm/recipes/ instead
-// (cn as recipes/utils), so no path in the main entry's build names React.
+// (cn as recipes/utils), and the Dashboard's under dist/esm/recipes/dashboard/,
+// so no path in the build of either entry names React.
 const moduleName = (name: string) =>
-  name.replace(/^react\/src\/(recipes\/)?/, "recipes/");
+  name
+    .replace(/^react\/src\/dashboard\/recipes\//, "recipes/dashboard/")
+    .replace(/^react\/src\/(recipes\/)?/, "recipes/");
 
 export default defineConfig({
   plugins: [
@@ -40,6 +43,7 @@ export default defineConfig({
         [
           path.resolve(__dirname, "src") + path.sep,
           path.resolve(__dirname, "../react/src/recipes") + path.sep,
+          path.resolve(__dirname, "../react/src/dashboard/recipes") + path.sep,
           path.resolve(__dirname, "../react/src/utils.ts"),
         ].some((root) => id.startsWith(root)),
     }),
@@ -52,6 +56,12 @@ export default defineConfig({
       "#kozmos-recipes": path.resolve(
         __dirname,
         "../react/src/recipes/index.ts",
+      ),
+      // The Dashboard modules' own, beside React's modules, which the
+      // ./dashboard entry alone builds in.
+      "#kozmos-dashboard-recipes": path.resolve(
+        __dirname,
+        "../react/src/dashboard/recipes/index.ts",
       ),
     },
   },
@@ -66,6 +76,10 @@ export default defineConfig({
     lib: {
       entry: {
         "kozmos-vue": path.resolve(__dirname, "src/index.ts"),
+        // Pointr Cloud's Dashboard modules, an entry of their own (decision
+        // 183): the main entry reaches none of them, and they import the
+        // main entry's modules, not copies.
+        dashboard: path.resolve(__dirname, "src/dashboard/index.ts"),
         "react-bridge": path.resolve(__dirname, "src/react-bridge/index.ts"),
       },
     },

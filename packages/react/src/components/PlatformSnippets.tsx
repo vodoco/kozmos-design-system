@@ -23,7 +23,7 @@ const platforms = [
     value: "vue",
     label: "Vue 3 · next",
     language: "html",
-    note: "Prerelease: @kozmos-ds/vue is published only on npm's next tag (npm install @kozmos-ds/vue@next vue). Its main entry is native Vue on Reka UI, imports no React and renders on the server. @kozmos-ds/vue/react-bridge mounts a React part of your own in Vue: that needs React and React DOM and does not render on the server. This reference snippet is not independently compiled.",
+    note: "Prerelease: @kozmos-ds/vue is published only on npm's next tag (npm install @kozmos-ds/vue@next vue). Its main entry is native Vue on Reka UI, imports no React and renders on the server. @kozmos-ds/vue/dashboard holds Pointr Cloud's eight Dashboard modules, native too. @kozmos-ds/vue/react-bridge mounts a React part of your own in Vue: that needs React and React DOM and does not render on the server. This reference snippet is not independently compiled.",
   },
   {
     value: "swift",

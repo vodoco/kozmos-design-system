@@ -25,7 +25,7 @@ The rating takes one decimal at most and is 0 or more; the max is 1 or more, 5 u
 
 ## The preview
 
-Always five stars, filled to the rating's share of its max and rounded to the nearest half (decision 181): 4.3 of 5 and 86 of 100 are both four and a half. The words under them carry the exact value, "4.3 of 5 · 120 ratings", and are what a screen reader hears; the stars are hidden from it. Until Rating draws half stars, a half is drawn as the whole star below it; the words are exact.
+Always five stars, filled to the rating's share of its max and rounded to the nearest half (decision 181): 4.3 of 5 and 86 of 100 are both four and a half. The words under them carry the exact value, "4.3 of 5 · 120 ratings", and are what a screen reader hears; the stars are hidden from it.
 
 <Canvas>
   <Story of={RatingEditorStories.OutOf100} />
@@ -40,6 +40,8 @@ A field in `mixed` differs across the selection (GAP-153): it shows "Multiple va
 </Canvas>
 
 ## Implementation
+
+In Vue it is `KozmosRatingEditor`, from `@kozmos-ds/vue/dashboard`, with `@kozmos-ds/styles/dashboard.css` loaded after that package's `style.css`. The rating is its `v-model`, and `:on-reset-mixed` takes React's `onResetMixed`: a function per field, not an event. `validateRating` and `ratingStars` are the same functions.
 
 <div className="subheading">Code</div>
 
@@ -68,5 +70,22 @@ export function Example() {
     </PropertyField>
   );
 }
+    `}
+    vue={`
+<script setup>
+import { KozmosText } from "@kozmos-ds/vue"
+import { KozmosPropertyField, KozmosRatingEditor, validateRating } from "@kozmos-ds/vue/dashboard"
+import { computed, ref } from "vue"
+
+const rating = ref({ rating: 4.3, max: 5, count: 120 })
+const valid = computed(() => Object.keys(validateRating(rating.value)).length === 0)
+</script>
+
+<template>
+  <KozmosPropertyField name="Rating">
+    <KozmosRatingEditor v-model="rating" />
+    <KozmosText v-if="!valid" size="sm">Fix the rating to save.</KozmosText>
+  </KozmosPropertyField>
+</template>
     `}
 />

@@ -115,6 +115,25 @@ test("the shards' step gives the suites the shard's own", () => {
   }
 });
 
+test("Vue's Dashboard is read under its sheet once in each browser", () => {
+  const step = job.steps.find(({ run }) =>
+    run?.includes("test:vue-dashboard-css"),
+  );
+  assert.match(
+    step.run,
+    /^ADAPTIVE_BROWSER=\$\{\{ matrix\.shard\.browser \}\} /,
+  );
+  // With the owned CSS suite, which each browser has on one shard.
+  assert.match(step.if, /contains\(matrix\.shard\.suites, 'owned-css'\)/);
+  assert.deepEqual(
+    shards
+      .filter((shard) => suitesOf(shard).includes("owned-css"))
+      .map(({ browser }) => browser)
+      .sort(),
+    ["chromium", "firefox", "webkit"],
+  );
+});
+
 test("the parts of a count share the stories out, each once and evenly", () => {
   for (const count of [1, 2, 3, 4, 7]) {
     const parts = Array.from({ length: count }, (_, index) =>

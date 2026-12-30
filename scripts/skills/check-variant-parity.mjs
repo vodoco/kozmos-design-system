@@ -33,7 +33,8 @@ const ANDROID_DIR = path.join(
 );
 // Vue's two entries (Vue 3 Phase 0): the Vue parts, and the bridge, where a
 // React part with no Vue port yet is wrapped (none is). A part in either is
-// in Vue.
+// in Vue. Its third, ./dashboard, is not read: this report compares Core and
+// SDK parts, and React's Dashboard modules are not among them either.
 const VUE_INDEX = path.join(ROOT, "packages/vue/src/index.ts");
 const VUE_BRIDGE = path.join(ROOT, "packages/vue/src/react-bridge/index.ts");
 const PLUGIN = path.join(ROOT, "figma/foundations-importer/code.js");

@@ -5,8 +5,38 @@ import { pathToFileURL } from "node:url";
 import { chromium, firefox, webkit } from "playwright";
 
 /** Bundle built public package entry points, never a React source alias. */
-export async function buildReactFixture(entry) {
-  const packageDir = path.join(process.cwd(), "packages/react");
+export const buildReactFixture = (entry) =>
+  buildFixture({
+    package: "packages/react",
+    entry: `tests/integration/${entry}`,
+    css: "packages/react/dist/style.css",
+    // Cross-workspace examples must share the fixture host's React instance.
+    dedupe: ["react", "react-dom"],
+  });
+
+/** The same of Vue's built package, whose stylesheet is @kozmos-ds/styles'. */
+export const buildVueFixture = (entry) =>
+  buildFixture({
+    package: "packages/vue",
+    entry: `test/integration/${entry}`,
+    css: "packages/styles/dist/style.css",
+    dedupe: ["vue"],
+    // Vue's esm-bundler build reads its feature flags from the app's bundler.
+    define: {
+      __VUE_OPTIONS_API__: "true",
+      __VUE_PROD_DEVTOOLS__: "false",
+      __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: "false",
+    },
+  });
+
+async function buildFixture({
+  package: directory,
+  entry,
+  css,
+  dedupe,
+  define = {},
+}) {
+  const packageDir = path.join(process.cwd(), directory);
   const require = createRequire(path.join(packageDir, "package.json"));
   const { build } = await import(
     pathToFileURL(
@@ -16,11 +46,13 @@ export async function buildReactFixture(entry) {
   const result = await build({
     configFile: false,
     root: packageDir,
-    // Cross-workspace examples must share the fixture host's React instance.
-    resolve: { dedupe: ["react", "react-dom"] },
+    resolve: { dedupe },
     logLevel: "error",
     esbuild: { jsx: "automatic" },
-    define: { "process.env.NODE_ENV": JSON.stringify("production") },
+    define: {
+      "process.env.NODE_ENV": JSON.stringify("production"),
+      ...define,
+    },
     build: {
       write: false,
       minify: false,
@@ -30,7 +62,7 @@ export async function buildReactFixture(entry) {
         },
       },
       lib: {
-        entry: path.join(packageDir, "tests/integration", entry),
+        entry: path.join(packageDir, entry),
         formats: ["iife"],
         name: "KozmosFixture",
       },
@@ -40,7 +72,7 @@ export async function buildReactFixture(entry) {
     code: (Array.isArray(result) ? result[0] : result).output.find(
       (output) => output.type === "chunk",
     ).code,
-    css: fs.readFileSync(path.join(packageDir, "dist/style.css"), "utf8"),
+    css: fs.readFileSync(path.join(process.cwd(), css), "utf8"),
   };
 }
 

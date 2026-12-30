@@ -5,6 +5,8 @@
  * check-owned-css.mjs runs, the second time with every @scope rule removed
  * from style.css: a module's promises live in owned rules, so they hold in a
  * browser that drops the utility layer. ADAPTIVE_BROWSER picks the engine.
+ * DASHBOARD_FRAMEWORK=vue reads the same over what @kozmos-ds/vue/dashboard
+ * draws, with @kozmos-ds/styles' two sheets.
  *
  * BrandLoader (CLOUD-UI-008): a 120 box; two rings in theme 500 (decision
  * 176), 6 and 4 thick, rippling; a 32 pin; the label heard, never seen. Under
@@ -21,6 +23,8 @@
  * minutes, carrying into the hour, not the browser's one part by one; 640
  * wide a day's choice is beside its name, in a 296 column (a 320 window's
  * story) under it, and nothing runs past the column, in English or German.
+ * PropertyField (CLOUD-UI-004): its remove button is as wide as it is tall
+ * in a narrow panel too, 44 on touch, and stays inside it.
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -28,13 +32,29 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import {
   buildReactFixture,
+  buildVueFixture,
   launchFixtureBrowser,
   settleLayout,
 } from "./lib/built-react-fixture.mjs";
 
-const { code, css } = await buildReactFixture("dashboard-host.tsx");
+// React's drawing, or Vue's: the sheet is one, and each framework's modules
+// are held to it from their own built package.
+const FRAMEWORKS = {
+  react: {
+    build: () => buildReactFixture("dashboard-host.tsx"),
+    sheet: "packages/react/dist/dashboard.css",
+  },
+  vue: {
+    build: () => buildVueFixture("dashboard-host.ts"),
+    sheet: "packages/styles/dist/dashboard.css",
+  },
+};
+const framework = process.env.DASHBOARD_FRAMEWORK ?? "react";
+if (!Object.hasOwn(FRAMEWORKS, framework))
+  throw new Error(`Unsupported DASHBOARD_FRAMEWORK: ${framework}`);
+const { code, css } = await FRAMEWORKS[framework].build();
 const dashboardCss = fs.readFileSync(
-  path.join(process.cwd(), "packages/react/dist/dashboard.css"),
+  path.join(process.cwd(), FRAMEWORKS[framework].sheet),
   "utf8",
 );
 const require = createRequire(`${process.cwd()}/packages/react/package.json`);
@@ -630,6 +650,32 @@ try {
         `${mode} ${id}: each day's choice ${id === "hours" ? "beside" : "under"} its name`,
       );
     }
+    // The remove button gave its width to a wide editor: 24 of its 44, in a
+    // panel of 280. Its size is Button's own, so only the full sheet has it.
+    if (mode === "full")
+      for (const width of [480, 280]) {
+        const { button, past } = await page
+          .getByTestId(`property-${width}`)
+          .evaluate((root) => {
+            const drawn = root.querySelector(
+              ".kozmos-property-field > .kozmos-button",
+            );
+            const { width, height, right } = drawn.getBoundingClientRect();
+            return {
+              button: [width, height],
+              past: right - root.getBoundingClientRect().right,
+            };
+          });
+        assert.deepEqual(
+          button,
+          [button[1], button[1]],
+          `property-${width}: the remove button is as wide as it is tall`,
+        );
+        assert.ok(
+          button[1] >= 40 && past <= 0.5,
+          `property-${width}: the remove button is whole and inside the panel (${button}, ${past} past it)`,
+        );
+      }
     assert.deepEqual(errors, [], `${mode} modules: page errors`);
     passed.push(`${mode} modules`);
     await page.close();
@@ -638,5 +684,5 @@ try {
   await browser.close();
 }
 console.log(
-  `PASS dashboard.css in ${process.env.ADAPTIVE_BROWSER ?? "chromium"}: BrandLoader's box, rings, pin, label, stillness and overlay; MapEditToolbar inside its card at 640, 700 and 760, its chosen tool in the theme fill; PropertyPicker's status region rendered before its words; KeyValueList's rows inside a form as outside; OpeningHoursEditor's arrows, and its day rows 640 wide and in a 296 column, English and German (${passed.join("; ")})`,
+  `PASS dashboard.css under ${framework === "vue" ? "Vue's" : "React's"} modules in ${process.env.ADAPTIVE_BROWSER ?? "chromium"}: BrandLoader's box, rings, pin, label, stillness and overlay; MapEditToolbar inside its card at 640, 700 and 760, its chosen tool in the theme fill; PropertyPicker's status region rendered before its words; KeyValueList's rows inside a form as outside; OpeningHoursEditor's arrows, and its day rows 640 wide and in a 296 column, English and German; PropertyField's remove button whole in a panel of 280 (${passed.join("; ")})`,
 );

@@ -208,8 +208,9 @@ lines.push(
   "as a prerelease on `next` (`npm install @kozmos-ds/vue@next`): its parts are",
 );
 lines.push(
-  "Vue's own, and its `./react-bridge` mounts a React part of an app's own.",
+  "Vue's own, Pointr Cloud's Dashboard modules from its `./dashboard`, and its",
 );
+lines.push("`./react-bridge` mounts a React part of an app's own.");
 lines.push(
   "SwiftUI (`packages/ios`) and Compose (`packages/android`) are used from a",
 );

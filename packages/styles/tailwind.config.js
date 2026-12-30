@@ -53,6 +53,8 @@ module.exports = {
       "!../react/src/dashboard/**",
       "../vue/src/**/*.{vue,js,ts}",
       "!../vue/src/**/*.{spec,test,stories}.{js,ts}",
+      // Vue's Dashboard modules, which draw from dashboard.css as React's do.
+      "!../vue/src/dashboard/**",
       // Generated data (the React bridge's `on…` props), never classes.
       "!../vue/src/react-bridge/part-takes.ts",
     ],

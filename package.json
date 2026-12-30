@@ -62,6 +62,7 @@
     "test:vue-stories": "node scripts/vue/run-suites.mjs",
     "test:vue-themes": "node scripts/check-vue-themes.mjs",
     "test:vue-owned-css": "node scripts/check-vue-owned-css.mjs",
+    "test:vue-dashboard-css": "DASHBOARD_FRAMEWORK=vue node scripts/check-dashboard-css.mjs",
     "test:vue-token-references": "node scripts/check-vue-token-references.mjs",
     "test:vue-interactions": "node scripts/check-vue-interactions.mjs",
     "test:storybook-audit": "node scripts/audit-storybook.mjs",

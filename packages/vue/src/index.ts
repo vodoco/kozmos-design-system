@@ -4,8 +4,9 @@
  * recipes, and nothing here imports React. Import the stylesheet once:
  * `import "@kozmos-ds/styles/style.css"`.
  *
- * Parts without a Vue port yet are in `@kozmos-ds/vue/react-bridge`, which
- * mounts the React components and needs React.
+ * Pointr Cloud's Dashboard modules are in `@kozmos-ds/vue/dashboard`.
+ * `@kozmos-ds/vue/react-bridge` mounts a React part of an app's own, and
+ * needs React.
  */
 export { KozmosThemeProvider } from "./components/ThemeProvider/ThemeProvider";
 export { KozmosDensityScope } from "./components/DensityScope/DensityScope";

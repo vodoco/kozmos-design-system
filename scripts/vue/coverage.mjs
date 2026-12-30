@@ -2269,6 +2269,80 @@ export const VUE_STORIES = {
   "vue-examples-navigation-guidance--phone-german-itinerary": {
     interaction: "guidance-phone",
   },
+  // Pointr Cloud's Dashboard modules (`@kozmos-ds/vue/dashboard`, D1).
+  "vue-dashboard-brandloader--default": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "A status and its picture, with nothing to focus or press, as React's story: no interaction; axe scans it",
+    },
+  },
+  "vue-dashboard-brandloader--still": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "A status and its picture held still, with nothing to focus or press, as React's story: no interaction; axe scans it",
+    },
+  },
+  "vue-dashboard-brandloader--overlay": { interaction: "brand-loader-overlay" },
+  "vue-dashboard-propertyfield--default": { interaction: "property-field" },
+  "vue-dashboard-propertyfield--multi-selection": {
+    interaction: "property-fields-mixed",
+  },
+  "vue-dashboard-ratingeditor--default": { interaction: "rating-editor" },
+  "vue-dashboard-ratingeditor--out-of-100": { interaction: "rating-editor" },
+  "vue-dashboard-ratingeditor--errors": { interaction: "rating-editor-errors" },
+  "vue-dashboard-ratingeditor--mixed": {
+    interaction: "property-fields-mixed",
+  },
+  "vue-dashboard-keyvaluelist--default": { interaction: "key-value-list" },
+  "vue-dashboard-keyvaluelist--empty": { interaction: "key-value-list" },
+  "vue-dashboard-keyvaluelist--mixed": { interaction: "key-value-list-mixed" },
+  "vue-dashboard-openinghourseditor--default": { interaction: "opening-hours" },
+  "vue-dashboard-openinghourseditor--overnight": {
+    interaction: "opening-hours",
+  },
+  "vue-dashboard-openinghourseditor--localised": {
+    interaction: "opening-hours",
+  },
+  "vue-dashboard-openinghourseditor--mixed": {
+    interaction: "opening-hours-mixed",
+  },
+  "vue-dashboard-mapedittoolbar--narrow-map": {
+    interaction: "map-edit-toolbar-narrow",
+  },
+  "vue-dashboard-mapedittoolbar--right-to-left": {
+    interaction: "map-edit-toolbar",
+  },
+  "vue-dashboard-mapedittoolbar--create": { interaction: "map-edit-toolbar" },
+  "vue-dashboard-mapedittoolbar--draw-polygon": {
+    interaction: "map-edit-toolbar",
+  },
+  "vue-dashboard-mapedittoolbar--draw-circle": {
+    interaction: "map-edit-toolbar",
+  },
+  "vue-dashboard-mapedittoolbar--draw-point": {
+    interaction: "map-edit-toolbar",
+  },
+  "vue-dashboard-mapedittoolbar--geometry-set": {
+    interaction: "map-edit-toolbar",
+  },
+  "vue-dashboard-mapedittoolbar--json": { interaction: "map-edit-toolbar" },
+  "vue-dashboard-mapedittoolbar--edit-existing": {
+    interaction: "map-edit-toolbar-narrow",
+  },
+  "vue-dashboard-propertypicker--in-a-form": {
+    interaction: "property-picker-form",
+  },
+  "vue-dashboard-propertypicker--default": { interaction: "property-picker" },
+  "vue-dashboard-propertypicker--suggested": { interaction: "property-picker" },
+  "vue-dashboard-propertypicker--open": { interaction: "property-picker" },
+  "vue-dashboard-imagefield--default": { interaction: "image-field" },
+  "vue-dashboard-imagefield--logo": { interaction: "image-field" },
+  "vue-dashboard-imagefield--full": { interaction: "image-field" },
+  "vue-dashboard-imagefield--no-ratio": { interaction: "image-field" },
+  "vue-dashboard-imagefield--disabled": { interaction: "image-field" },
+  "vue-dashboard-imagefield--right-to-left": { interaction: "image-field" },
 };
 
 /** What every Vue story's id starts with, and no React story's. */

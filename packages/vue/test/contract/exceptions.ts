@@ -425,4 +425,25 @@ export const EXCEPTIONS: Record<string, string> = {
   // the contract reads RouteSummary's alone.
   "KozmosRouteSummary.endLabel:default":
     "React's default is \"End\" too, in RouteSummaryNavigation's parameter list, which RouteSummary draws and the contract does not read; route-summary.parity.spec.ts draws End without a label in both",
+  // Vue Dashboard D1. The editors' first values are objects, and four of their
+  // labels are functions: none is a literal the contract can compare.
+  "KozmosRatingEditor.defaultValue:default":
+    "each default is an empty rating out of 5, an object the contract cannot read as a literal; rating-editor.parity.spec.ts edits an editor given none in both and compares what each reports",
+  "KozmosKeyValueList.createId:default":
+    "React's and Vue's default are the same function, the recipe's newId; key-value-list.parity.spec.ts adds two rows with no createId in both and reads an id of its own on each",
+  "KozmosKeyValueList.rowLabel:default":
+    "each default is a function of its own, `Field 1`; key-value-list.parity.spec.ts reads every row's name in both",
+  "KozmosKeyValueList.removeLabel:default":
+    "each default is a function of its own, `Remove Field 1`; key-value-list.parity.spec.ts reads every delete button's name in both",
+  "KozmosOpeningHoursEditor.defaultValue:default":
+    "React's and Vue's default are the same week, the recipe's DEFAULT_OPENING_HOURS, exported from both entries; opening-hours-editor.parity.spec.ts draws an editor given none in both",
+  "KozmosOpeningHoursEditor.timeLabel:default":
+    "each default is a function of its own, `Monday opening time`; opening-hours-editor.parity.spec.ts reads both edges' names in both",
+  "KozmosOpeningHoursEditor.chooseTimeLabel:default":
+    "each default is a function of its own, `Choose Monday opening time`; opening-hours-editor.parity.spec.ts opens a list by that name in both",
+  // Vue Dashboard D2. The toolbar's items hold their icons, as a place's do.
+  "KozmosMapEditToolbar.items:type":
+    "an item's icon is one of @kozmos-ds/icons/vue's Vue components, where React's is the React entry's; types.check.ts holds the rest of an item to the shared recipe, and map-edit-toolbar.parity.spec.ts draws the same <svg> in both, in the row and in More",
+  "KozmosImageField.accept:default":
+    "React's default is a constant of its own, `image/jpeg,image/png`; image-field.parity.spec.ts reads the picker's accept in both, and has a PDF refused by it",
 };

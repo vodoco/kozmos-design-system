@@ -30,10 +30,6 @@
     align-items: center;
     gap: calc(var(--primitives-layout-spacing-100) * 1px);
   }
-  .kozmos-key-value-mixed {
-    color: var(--primitives-colors-foreground-400);
-    font-size: calc(var(--primitives-typography-font-size-200) * 1px);
-  }
   .kozmos-key-value-add {
     align-self: start;
   }

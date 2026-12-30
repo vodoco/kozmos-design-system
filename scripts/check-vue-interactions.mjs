@@ -9564,6 +9564,1179 @@ const INTERACTIONS = {
     assert.equal(await list.count(), 0, "widened again, its list is closed");
     return "Tab to it, its list opened by a press inside the map, Arabic chosen, the corner turned right to left with focus kept; narrowed to a phone's layout with the list open, both go and the map has focus";
   },
+
+  /**
+   * BrandLoader over a page that loads (Vue Dashboard D1): its words are
+   * said by its status region; the page under it is inert and busy, so Tab
+   * reaches none of it; and the scrim takes a press meant for its button.
+   */
+  async "brand-loader-overlay"(page) {
+    const status = page.locator("[role=status].kozmos-brand-loader");
+    await page.waitForFunction(
+      () =>
+        document.querySelector(".kozmos-brand-loader")?.textContent.trim() ===
+        "Loading Pointr Cloud",
+    );
+    assert.equal(await status.count(), 1, "one loader says the wait");
+    // By its box: an inert button has no role to find it by.
+    const open = controls(page, "button").first();
+    assert.equal(
+      await open.evaluate(
+        (el) =>
+          !!el.closest("[inert]") &&
+          el.closest("[inert]").getAttribute("aria-busy") === "true",
+      ),
+      true,
+      "the page under it is inert and busy",
+    );
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await settle(page);
+    assert.equal(
+      await open.evaluate((el) => el === document.activeElement),
+      false,
+      "Tab does not reach the page's button",
+    );
+    const box = await open.boundingBox();
+    const before = await clicks(page);
+    await pressAt(page, box.x + box.width / 2, box.y + box.height / 2);
+    await settle(page);
+    const landed = await page.evaluate(
+      (from) => window.__kozmosVue.clicks.slice(from),
+      before,
+    );
+    assert(
+      !landed.some((at) => at.includes("button.")),
+      `a press on the page's button does not reach it (${landed.join("; ")})`,
+    );
+    return "its words said once, the page under it inert and busy, out of Tab's way, and a press on its button taken by the scrim";
+  },
+
+  /**
+   * Properties in their frames (PropertyField's Default, Vue Dashboard D1):
+   * each is a group named by its caption; the info button opens what the
+   * property is by Enter and Escape closes it back to the button; each
+   * remove button, named for its property, takes Enter, Space and a press;
+   * and the options show their labels, never their raw keys.
+   */
+  async "property-field"(page) {
+    const groups = controls(page, ".kozmos-property-field-box[role=group]");
+    const names = await groups.evaluateAll((all) =>
+      all.map(
+        (el) =>
+          document.getElementById(el.getAttribute("aria-labelledby"))
+            ?.textContent,
+      ),
+    );
+    assert.deepEqual(
+      names,
+      ["Capacity", "Occupancy Status", "Access Restrictions"],
+      "each frame is a group named by its caption",
+    );
+    const info = page.getByRole("button", { name: "About Capacity" });
+    const panel = page.locator("[role=dialog]");
+    await info.focus();
+    await page.keyboard.press("Enter");
+    await settle(page);
+    assert.equal(
+      (await panel.textContent()).trim(),
+      "How many people the space holds at once.",
+      "Enter opens what the property is",
+    );
+    await page.keyboard.press("Escape");
+    await settle(page);
+    assert.equal(await panel.count(), 0, "Escape closes it");
+    assert.equal(
+      await info.evaluate((el) => el === document.activeElement),
+      true,
+      `Escape hands focus back to the button (focus is on ${await focused(page)})`,
+    );
+    await press(info);
+    await settle(page);
+    assert.equal(await panel.count(), 1, "a press opens it too");
+    await page.keyboard.press("Escape");
+    await settle(page);
+    for (const name of names) {
+      const remove = page.getByRole("button", {
+        name: `Remove ${name}`,
+        exact: true,
+      });
+      // Reached by Tab from the stop before it, so its focus is a keyboard's.
+      await remove.focus();
+      await page.keyboard.press("Shift+Tab");
+      await page.keyboard.press("Tab");
+      await pressButton(page, remove, { tabbed: true });
+    }
+    const words = await page
+      .locator(".kozmos-story-surface")
+      .evaluate((el) => el.innerText);
+    assert(
+      words.includes("Under construction") &&
+        !/underConstruction|invite-only/.test(words),
+      "the options show their labels, never their raw keys",
+    );
+    return `${names.length} groups named by their captions, the info opened by Enter and a press and closed to its button, each remove button pressed`;
+  },
+
+  /**
+   * Properties whose values differ across a selection (PropertyField's
+   * MultiSelection and RatingEditor's Mixed): each mixed field shows
+   * "Multiple values" and holds none. The story holds them mixed, as an app
+   * does until it takes the edit, so a field typed into is still its app's;
+   * a field beside them that is not mixed holds its number.
+   */
+  async "property-fields-mixed"(page) {
+    const mixed = controls(page, "input[data-mixed]");
+    const count = await mixed.count();
+    assert(count > 1, "the story draws mixed fields");
+    for (const field of await mixed.all()) {
+      assert.equal(
+        await field.getAttribute("placeholder"),
+        "Multiple values",
+        "a mixed field shows Multiple values",
+      );
+      assert.equal(await field.inputValue(), "", "and holds none");
+    }
+    const others = [
+      ...(await controls(page, "[role=combobox][data-mixed]").all()),
+      ...(await controls(
+        page,
+        ".kozmos-opening-hours-day:nth-child(n+6)",
+      ).all()),
+    ];
+    for (const other of others)
+      assert.match(
+        await other.textContent(),
+        /Multiple values/,
+        "a mixed choice says Multiple values",
+      );
+    assert.equal(
+      await page
+        .getByRole("spinbutton", { name: "Max rating", exact: true })
+        .inputValue(),
+      "5",
+      "a field that is not mixed holds its number",
+    );
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await settle(page);
+    const first = page.locator(".kozmos-story-surface :focus");
+    assert.equal(await first.count(), 1, "Tab reaches the story's first stop");
+    return `${count} mixed field(s) and ${others.length} mixed choice(s) say Multiple values and hold none; the max beside them holds 5`;
+  },
+
+  /**
+   * A property's rating (RatingEditor's Default and OutOf100, Vue Dashboard
+   * D1): Tab reaches the rating, its max and its count in turn; typing a
+   * rating redraws the preview, whose words say it exactly; one above its
+   * max marks both fields and takes the preview away, until it fits again.
+   */
+  async "rating-editor"(page) {
+    const field = (name) => page.getByRole("spinbutton", { name, exact: true });
+    const preview = page.locator(".kozmos-rating-editor-preview");
+    const max = await field("Max rating").inputValue();
+    assert.match(
+      (await preview.textContent()).trim(),
+      new RegExp(`^[\\d.]+ of ${max} · 120 ratings$`),
+      "the preview says the numbers as they are",
+    );
+    await field("Rating").focus();
+    await field("Rating").selectText();
+    await page.keyboard.type("3");
+    await settle(page);
+    assert.equal(
+      (await preview.textContent()).trim(),
+      `3 of ${max} · 120 ratings`,
+      "the preview follows what is typed",
+    );
+    await field("Rating").selectText();
+    await page.keyboard.type(String(Number(max) + 1));
+    await settle(page);
+    const invalid = (name) => field(name).getAttribute("aria-invalid");
+    assert.deepEqual(
+      [await invalid("Rating"), await invalid("Max rating")],
+      ["true", "true"],
+      "a rating above its max marks both fields",
+    );
+    assert.equal(await preview.count(), 0, "and draws no preview");
+    const words = await field("Rating").evaluate((el) =>
+      el
+        .getAttribute("aria-describedby")
+        .split(" ")
+        .map((id) => document.getElementById(id)?.textContent)
+        .join(" "),
+    );
+    assert.match(words, /can't be more than the max/, "the field says why");
+    await field("Rating").selectText();
+    await page.keyboard.type(max);
+    await settle(page);
+    assert.equal(await invalid("Rating"), null, "it fits again");
+    assert.equal(await preview.count(), 1, "and the preview is back");
+    return `3 typed and previewed, a rating above ${max} marked on both fields with its reason, then ${max} of ${max}`;
+  },
+
+  /**
+   * A rating that cannot be (RatingEditor's Errors): its three fields are
+   * marked, each described by its message, and there is no preview until
+   * the numbers fit.
+   */
+  async "rating-editor-errors"(page) {
+    const field = (name) => page.getByRole("spinbutton", { name, exact: true });
+    const names = ["Rating", "Max rating", "Number of ratings"];
+    const preview = page.locator(".kozmos-rating-editor-preview");
+    for (const name of names)
+      assert.equal(
+        await field(name).getAttribute("aria-invalid"),
+        "true",
+        `${name} is marked`,
+      );
+    assert.equal(await preview.count(), 0, "no preview is drawn");
+    for (const [name, value] of [
+      ["Rating", "4"],
+      ["Number of ratings", "3"],
+    ]) {
+      await field(name).focus();
+      await field(name).selectText();
+      await page.keyboard.type(value);
+      await settle(page);
+    }
+    for (const name of names)
+      assert.equal(
+        await field(name).getAttribute("aria-invalid"),
+        null,
+        `${name} fits`,
+      );
+    assert.equal(
+      (await preview.textContent()).trim(),
+      "4 of 5 · 3 ratings",
+      "the preview is drawn",
+    );
+    return "three fields marked with no preview, then 4 and 3 typed: none marked, and previewed";
+  },
+
+  /**
+   * A property's key–value rows (KeyValueList's Default and Empty, Vue
+   * Dashboard D1): "Add field" by Enter draws a row with focus in its name;
+   * its type, chosen in its list by keyboard, turns its value into a number
+   * field with what was typed carried over; the row's delete button takes
+   * it away with focus on "Add field", and a press adds another.
+   */
+  async "key-value-list"(page) {
+    const rows = page.locator(".kozmos-key-value-row");
+    const start = await rows.count();
+    const add = page.getByRole("button", { name: "Add field" });
+    const name = `Field ${start + 1}`;
+    const part = (what) => page.getByLabel(`${name} ${what}`, { exact: true });
+    const isFocused = (locator) =>
+      locator.evaluate((el) => el === document.activeElement);
+    await add.focus();
+    await page.keyboard.press("Enter");
+    await settle(page);
+    assert.equal(
+      await rows.count(),
+      start + 1,
+      "Enter on Add field adds a row",
+    );
+    assert.equal(
+      await isFocused(part("name")),
+      true,
+      `focus is in the new row's name (focus is on ${await focused(page)})`,
+    );
+    await page.keyboard.type("floors");
+    await part("value").focus();
+    await page.keyboard.type("12");
+    await part("type").focus();
+    await page.keyboard.press("Enter");
+    await settle(page);
+    assert.equal(
+      await page.locator("[role=option]").count(),
+      4,
+      "Enter opens the four types",
+    );
+    for (const key of ["ArrowDown", "ArrowDown", "Enter"]) {
+      await page.keyboard.press(key);
+      await settle(page);
+    }
+    assert.equal(
+      await part("type").evaluate((el) => el.textContent.trim()),
+      "Number",
+      "the row is a Number",
+    );
+    assert.deepEqual(
+      [
+        await part("value").getAttribute("type"),
+        await part("value").inputValue(),
+      ],
+      ["number", "12"],
+      "its value is a number field that holds what was typed",
+    );
+    const remove = page.getByRole("button", { name: `Remove ${name}` });
+    await remove.focus();
+    await page.keyboard.press("Enter");
+    await settle(page);
+    assert.equal(
+      await rows.count(),
+      start,
+      "Enter on its delete takes it away",
+    );
+    assert.equal(
+      await isFocused(add),
+      true,
+      `after the last row, focus is on Add field (focus is on ${await focused(page)})`,
+    );
+    await press(add);
+    await settle(page);
+    assert.equal(await rows.count(), start + 1, "a press adds a row");
+    await press(remove);
+    await settle(page);
+    assert.equal(
+      await rows.count(),
+      start,
+      "and a press on its delete takes it",
+    );
+    return `a row added after ${start} by Enter with focus in its name, made a Number that kept 12, deleted with focus on Add field; then the same by press`;
+  },
+
+  /**
+   * Rows whose values differ across a selection (KeyValueList's Mixed): a
+   * field shows "Multiple values" and holds none until it is typed into; a
+   * switch says so beside its track until it is pressed.
+   */
+  async "key-value-list-mixed"(page) {
+    const part = (row, what) =>
+      page.getByLabel(`Field ${row} ${what}`, { exact: true });
+    for (const row of [1, 2]) {
+      assert.equal(
+        await part(row, "value").getAttribute("placeholder"),
+        "Multiple values",
+        `Field ${row} says its values differ`,
+      );
+      assert.equal(await part(row, "value").inputValue(), "", "and holds none");
+    }
+    const toggle = page.getByRole("switch", { name: "Field 3 value" });
+    const words = page
+      .locator(".kozmos-key-value-value-boolean")
+      .getByText("Multiple values");
+    assert.equal(await words.count(), 1, "the switch says so beside its track");
+    await part(1, "value").focus();
+    await page.keyboard.type("Acme");
+    await settle(page);
+    assert.equal(
+      await part(1, "value").getAttribute("data-mixed"),
+      null,
+      "a value typed is every row's",
+    );
+    await press(toggle);
+    await settle(page);
+    assert.equal(
+      await toggle.getAttribute("aria-checked"),
+      "true",
+      "a press turns the switch on",
+    );
+    assert.equal(await words.count(), 0, "and its words go");
+    return "two fields and a switch said to differ; Acme typed and the switch pressed, neither mixed after";
+  },
+
+  /**
+   * A property's opening hours (OpeningHoursEditor, Vue Dashboard D1): the
+   * first day's choice, reached by Tab, closes the day by keyboard, which
+   * takes its times away, and gives them back with its hours; Arrow Up and
+   * Down step a time by five minutes round the hour; the list steps so too;
+   * a close before its open says it is the next day's.
+   */
+  async "opening-hours"(page) {
+    // An overnight day when the story draws one, else its first open day.
+    const openDays = controls(page, ".kozmos-opening-hours-day").filter({
+      has: page.locator("input[type=time]"),
+    });
+    const late = openDays.filter({
+      has: page.getByText("+1 day", { exact: true }),
+    });
+    const day = ((await late.count()) ? late : openDays).first();
+    const at = await day.evaluate((el) =>
+      [...el.parentElement.children].indexOf(el),
+    );
+    const own = controls(page, ".kozmos-opening-hours-day").nth(at);
+    const choices = own.locator("[role=radio]");
+    const times = own.locator("input[type=time]");
+    const open = await times.first().inputValue();
+    if (at === 0) {
+      await focusStart(page);
+      await page.keyboard.press("Tab");
+      await settle(page);
+    } else await choices.first().focus();
+    assert.equal(
+      await choices.first().evaluate((el) => el === document.activeElement),
+      true,
+      `focus is on the day's Hours (focus is on ${await focused(page)})`,
+    );
+    const chooseNext = async (key) => {
+      await page.keyboard.press(key);
+      await settle(page);
+      await page.keyboard.press("Enter");
+      await settle(page);
+    };
+    await chooseNext("ArrowRight");
+    assert.equal(await times.count(), 0, "a closed day has no times");
+    await chooseNext("ArrowLeft");
+    assert.equal(await times.count(), 2, "its hours give the times back");
+    assert.equal(await times.first().inputValue(), open, "the times it had");
+    // Up and Down Arrow in a time field: the step is the editor's, not the
+    // browser's one minute, and a step past the hour carries.
+    const step = (from, by) => {
+      const [hours, minutes] = from.split(":").map(Number);
+      const total = (((hours * 60 + minutes + by) % 1440) + 1440) % 1440;
+      return [Math.floor(total / 60), total % 60]
+        .map((part) => String(part).padStart(2, "0"))
+        .join(":");
+    };
+    await times.first().focus();
+    await page.keyboard.press("ArrowDown");
+    await settle(page);
+    assert.equal(
+      await times.first().inputValue(),
+      step(open, -5),
+      "Arrow Down steps the opening back five minutes",
+    );
+    await page.keyboard.press("ArrowUp");
+    await settle(page);
+    assert.equal(
+      await times.first().inputValue(),
+      open,
+      "Arrow Up steps it on",
+    );
+    // The list of times. Firefox's fields keep its own button too.
+    const trigger = own.locator(".kozmos-date-picker-trigger").first();
+    const list = page.locator("[role=listbox]");
+    await press(trigger);
+    await settle(page);
+    assert.equal(await list.count(), 1, "its button opens the list of times");
+    await chooseNext("ArrowDown");
+    assert.equal(
+      await times.first().inputValue(),
+      step(open, 5),
+      "the list steps by five minutes too",
+    );
+    // A close before its open.
+    const next = own.getByText("+1 day", { exact: true });
+    const overnight = await next.count();
+    await times.nth(1).fill(overnight ? "23:00" : "01:00");
+    await settle(page);
+    assert.equal(
+      await next.count(),
+      overnight ? 0 : 1,
+      overnight
+        ? "a close after its open is the same day's"
+        : "a close before its open says it is the next day's",
+    );
+    return `closed and opened by keyboard with ${open} given back, stepped by five minutes in the field and in its list, ${overnight ? "made a same-day close" : "made an overnight one, said so"}`;
+  },
+
+  /**
+   * Days whose hours differ across a selection (OpeningHoursEditor's
+   * Mixed): the weekend chooses nothing and says "Multiple values", until a
+   * choice is made for it.
+   */
+  async "opening-hours-mixed"(page) {
+    const weekend = controls(page, ".kozmos-opening-hours-day").nth(5);
+    const words = weekend.getByText("Multiple values");
+    const chosen = weekend.locator("[role=radio][aria-checked=true]");
+    assert.equal(await chosen.count(), 0, "a mixed day chooses nothing");
+    assert.equal(await words.count(), 1, "and says so");
+    // The story holds the day mixed, as an app does until it takes the edit:
+    // a choice asks for it, and the day stays as it is held.
+    await press(weekend.locator("[role=radio]").nth(2));
+    await settle(page);
+    assert.equal(await chosen.count(), 0, "a held mixed day stays mixed");
+    assert.equal(await words.count(), 1, "and still says so");
+    const weekday = controls(page, ".kozmos-opening-hours-day").first();
+    assert.equal(
+      await weekday.locator("[role=radio][aria-checked=true]").count(),
+      1,
+      "a day that is not mixed has its choice",
+    );
+    return "Saturday, mixed, chose nothing and said so, a press on Always open asking the app that holds it; Monday has its choice";
+  },
+
+  /**
+   * Pointr Cloud's map toolbar (MapEditToolbar, Vue Dashboard D2): one tab
+   * stop, the chosen tool or the first item that can be used, a field in the
+   * card a stop of its own before it; the arrow keys move along the row the
+   * way the page reads, round its ends and past what cannot be used, Home
+   * and End to its ends; a tool pressed is the one chosen, and pressed again
+   * none is; the four states each look their own; an item's words are read
+   * with it and shown while it has the keyboard's focus.
+   */
+  async "map-edit-toolbar"(page) {
+    const toolbar = controls(page, "[role=toolbar]");
+    const item = (id) => toolbar.locator(`[data-item="${id}"]`);
+    const items = await toolbar
+      .locator(".kozmos-map-edit-toolbar-item")
+      .evaluateAll((elements) =>
+        elements.map((element) => ({
+          id: element.dataset.item,
+          off: element.disabled,
+          tool: element.hasAttribute("aria-pressed"),
+          pressed: element.getAttribute("aria-pressed") === "true",
+          at: element.getBoundingClientRect().left,
+          // The words it draws for a screen reader, unseen.
+          hint: element.querySelector("[id][hidden]")?.textContent,
+          described: document.getElementById(
+            element.getAttribute("aria-describedby"),
+          )?.textContent,
+        })),
+      );
+    for (const { id, hint, described } of items)
+      assert.equal(described, hint, `${id} is described by its own hint`);
+    const rtl = await toolbar.evaluate(
+      (element) => getComputedStyle(element).direction === "rtl",
+    );
+    const placed = items.map(({ at }) => (rtl ? -at : at));
+    assert.deepEqual(
+      placed,
+      [...placed].sort((a, b) => a - b),
+      `the items stand in order from the ${rtl ? "right" : "left"}`,
+    );
+    const stops = items.filter(({ off }) => !off).map(({ id }) => id);
+    const chosen = items.find(({ pressed }) => pressed);
+    const on = () =>
+      page.evaluate(() => document.activeElement?.getAttribute("data-item"));
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await settle(page);
+    const field = toolbar.locator(".kozmos-map-edit-toolbar-field input");
+    if (await field.count()) {
+      assert.equal(
+        await field.evaluate((element) => element === document.activeElement),
+        true,
+        `Tab reaches the field first (focus is on ${await focused(page)})`,
+      );
+      await page.keyboard.press("Tab");
+      await settle(page);
+    }
+    const first = chosen?.id ?? stops[0];
+    assert.equal(await on(), first, "Tab reaches one item of the row");
+    assert.equal(
+      await toolbar
+        .locator('.kozmos-map-edit-toolbar-item[tabindex="0"]')
+        .count(),
+      1,
+      "which is the row's one tab stop",
+    );
+    const [next, previous] = rtl
+      ? ["ArrowLeft", "ArrowRight"]
+      : ["ArrowRight", "ArrowLeft"];
+    const walked = async (keys) => {
+      const been = [];
+      for (const key of keys) {
+        await page.keyboard.press(key);
+        await settle(page);
+        been.push(await on());
+      }
+      return been;
+    };
+    assert.deepEqual(
+      await walked(["Home", ...stops.map(() => next)]),
+      [...stops, stops[0]],
+      `${next} goes along what can be used, and round to the first`,
+    );
+    assert.deepEqual(
+      await walked([previous, previous, "End", "Home"]),
+      [stops.at(-1), stops.at(-2), stops.at(-1), stops[0]],
+      `${previous} goes back round to the last; End and Home to the ends`,
+    );
+    const did = [
+      `${stops.length} of ${items.length} items walked by the arrows ${rtl ? "right to left" : "left to right"}`,
+    ];
+    const hinted = items.find(({ hint }) => hint);
+    if (hinted) {
+      while ((await on()) !== hinted.id) await walked([next]);
+      const tip = page.locator("[role=tooltip]");
+      await tip.first().waitFor({ state: "attached" });
+      assert(
+        (await tip.first().textContent()).includes(hinted.hint),
+        `${hinted.id} shows "${hinted.hint}" while it has the focus`,
+      );
+      await page.keyboard.press("Escape");
+      await settle(page);
+      did.push(`"${hinted.hint}" read with ${hinted.id} and shown on focus`);
+    }
+    // Its four states (decision 226), each drawn its own: check-dashboard-css
+    // reads the colours. The focus is taken away, so it draws no ring.
+    await page.evaluate(() => document.activeElement?.blur());
+    const looks = {};
+    const lookNow = async (state, id) => {
+      await settle(page);
+      looks[state] = await item(id)
+        .locator(".kozmos-map-edit-toolbar-label")
+        .evaluate((label) => {
+          const { backgroundColor } = getComputedStyle(label.parentElement);
+          return `${getComputedStyle(label).color} on ${backgroundColor}`;
+        });
+    };
+    const off = items.find((each) => each.off);
+    const plain = items.find((each) => !each.off && !each.pressed);
+    if (plain) await lookNow("enabled", plain.id);
+    if (off) await lookNow("disabled", off.id);
+    if (chosen) await lookNow("chosen", chosen.id);
+    if (plain && !PHONE) {
+      await item(plain.id).hover();
+      await lookNow("hovered", plain.id);
+      await away(page);
+    } else if (plain) skip("an item's hover look", NO_HOVER);
+    assert.equal(
+      new Set(Object.values(looks)).size,
+      Object.keys(looks).length,
+      `each state looks its own: ${JSON.stringify(looks)}`,
+    );
+    did.push(`${Object.keys(looks).join(", ")} each drawn its own`);
+    const pressedNow = () =>
+      toolbar
+        .locator('[aria-pressed="true"]')
+        .evaluateAll((elements) => elements.map(({ dataset }) => dataset.item));
+    const tool = items.find((each) => each.tool && !each.off && !each.pressed);
+    if (tool) {
+      await press(item(tool.id));
+      await settle(page);
+      assert.deepEqual(
+        await pressedNow(),
+        [tool.id],
+        `a press on ${tool.id} chooses it, and it alone`,
+      );
+    }
+    const now = tool ?? chosen;
+    if (now) {
+      await item(now.id).focus();
+      await page.keyboard.press("Space");
+      await settle(page);
+      assert.deepEqual(
+        await pressedNow(),
+        [],
+        `Space on ${now.id}, chosen, leaves none chosen`,
+      );
+      did.push(`${now.id} chosen and let go`);
+    }
+    return did.join("; ");
+  },
+
+  /**
+   * The toolbar on a map too narrow for it (MapEditToolbar's Narrow Map, and
+   * Edit Existing on maps 640, 700 and 760 wide): what does not fit goes,
+   * from the end, behind More, and nothing is drawn past the card or lost.
+   * More is the arrows' last stop; Enter opens its menu, where a tool is
+   * chosen as in the row, and Escape gives the focus back to More.
+   */
+  async "map-edit-toolbar-narrow"(page) {
+    const toolbar = controls(page, "[role=toolbar]");
+    const more = toolbar.locator('[data-item="more"]');
+    const rows = page.locator("[role=menuitem], [role=menuitemcheckbox]");
+    const everything = [
+      "Adjust",
+      "Cut-out",
+      "Split",
+      "Straighten",
+      "Undo",
+      "Redo",
+      "Clear",
+      "Reset",
+    ];
+    /** Reads the row, and its menu, on the map as wide as it is now. */
+    const read = async (map) => {
+      await settle(page);
+      const row = await toolbar.evaluate((card) => {
+        const inner = card.getBoundingClientRect();
+        const items = [
+          ...card.querySelectorAll(".kozmos-map-edit-toolbar-item"),
+        ];
+        return {
+          labels: items
+            .filter(({ dataset }) => dataset.item !== "more")
+            .map(
+              (element) =>
+                element.querySelector(".kozmos-map-edit-toolbar-label")
+                  .textContent,
+            ),
+          past: items.filter((element) => {
+            const box = element.getBoundingClientRect();
+            return box.left < inner.left - 0.5 || box.right > inner.right + 0.5;
+          }).length,
+          scrolls: card.scrollWidth > card.clientWidth,
+          width: inner.width,
+          room: card.parentElement.getBoundingClientRect().width,
+        };
+      });
+      assert.equal(row.past, 0, `${map}: no item runs past the card`);
+      assert.equal(row.scrolls, false, `${map}: the card holds its row`);
+      assert(
+        row.width <= row.room + 0.5,
+        `${map}: the card, ${row.width} wide, fits the map's ${row.room}`,
+      );
+      let hidden = [];
+      if (await more.count()) {
+        await more.focus();
+        await page.keyboard.press("Enter");
+        await settle(page);
+        hidden = (await rows.allTextContents()).map((words) => words.trim());
+        await page.keyboard.press("Escape");
+        await settle(page);
+        assert.equal(await rows.count(), 0, `${map}: Escape closes the menu`);
+        assert.equal(
+          await more.evaluate((el) => el === document.activeElement),
+          true,
+          `${map}: the focus is back on More (it is on ${await focused(page)})`,
+        );
+      }
+      assert.deepEqual(
+        [...row.labels, ...hidden],
+        everything,
+        `${map}: every item is in the row or, from the end, behind More`,
+      );
+      return `${row.labels.length} of ${everything.length} in the row ${map}`;
+    };
+    const did = [await read("as the story draws it")];
+    if (await more.count()) {
+      // The arrows' last stop, and a tool chosen in its menu.
+      await toolbar.locator('[data-item="adjust"]').focus();
+      await page.keyboard.press("End");
+      await settle(page);
+      assert.equal(
+        await more.evaluate((el) => el === document.activeElement),
+        true,
+        "End goes to More",
+      );
+      const tool = page.locator("[role=menuitemcheckbox]").first();
+      await press(more);
+      await settle(page);
+      if (await tool.count()) {
+        const name = (await tool.textContent()).trim();
+        await press(tool);
+        await settle(page);
+        assert.equal(
+          await toolbar.locator('[aria-pressed="true"]').count(),
+          0,
+          `${name}, chosen in the menu, is chosen in place of the row's`,
+        );
+        await more.focus();
+        await page.keyboard.press("Enter");
+        await settle(page);
+        assert.equal(
+          await tool.getAttribute("aria-checked"),
+          "true",
+          `${name} is checked in the menu`,
+        );
+        did.push(`${name} chosen in the menu`);
+      }
+      await page.keyboard.press("Escape");
+      await settle(page);
+    }
+    // The map made narrower and wider, as a side panel opening does.
+    if (PHONE) {
+      skip("maps 640, 700 and 760 wide", "the phone's window is narrower");
+      return did.join("; ");
+    }
+    const surface = controls(page, ".kozmos-map-edit-toolbar-frame").locator(
+      "..",
+    );
+    const own = await surface.getAttribute("style");
+    const on = async (width, menu) => {
+      await surface.evaluate((element, px) => {
+        // The map's own room: a surface's padding is outside it.
+        element.style.boxSizing = "content-box";
+        element.style.inlineSize = `${px}px`;
+        element.style.maxInlineSize = "none";
+      }, width);
+      did.push(await read(`on a map ${width} wide`));
+      assert.equal(
+        await more.count(),
+        menu ? 1 : 0,
+        `More is ${menu ? "" : "not "}drawn at ${width}`,
+      );
+    };
+    await on(1000, false);
+    // The row's own width, whole: More is drawn on a map narrower than it,
+    // and on no other. (The sheet's check has a longer row, which 640, 700
+    // and 760 cut: test:vue-dashboard-css.)
+    const whole = Math.ceil(
+      await toolbar.evaluate((card) => card.getBoundingClientRect().width),
+    );
+    for (const width of [whole - 2, whole, 320, 640, 700, 760])
+      await on(width, width < whole);
+    await surface.evaluate(
+      (element, style) =>
+        style === null
+          ? element.removeAttribute("style")
+          : element.setAttribute("style", style),
+      own,
+    );
+    await settle(page);
+    return did.join("; ");
+  },
+
+  /**
+   * Cloud's "+ Add additional field" (PropertyPicker, Vue Dashboard D2):
+   * Enter on its button opens it with the search focused, its status region
+   * there before it has words; what is typed finds properties by name, and
+   * nothing found is said in that region; ArrowDown goes into the list,
+   * ArrowUp from its first back, a letter back to the search too; Enter
+   * chooses, closes and gives the focus back to the button, and the next
+   * opening starts afresh. With suggestions, Suggested and Others are tabs.
+   */
+  async "property-picker"(page) {
+    const trigger = controls(page, ".kozmos-property-picker-trigger");
+    const popup = page.locator("[role=dialog]");
+    const search = popup.locator("input[type=search]");
+    const list = popup.locator("[role=listbox]");
+    const options = popup.locator("[role=option]");
+    const status = popup.locator("[role=status]");
+    const isFocused = (locator) =>
+      locator.evaluate((el) => el === document.activeElement);
+    // The Open story draws it open: Escape closes it to its button first.
+    if (await popup.count()) {
+      await search.focus();
+      await page.keyboard.press("Escape");
+      await settle(page);
+      assert.equal(await popup.count(), 0, "Escape closes what is drawn open");
+    }
+    await trigger.focus();
+    await page.keyboard.press("Enter");
+    await settle(page);
+    assert.equal(await popup.count(), 1, "Enter on the button opens it");
+    assert.equal(
+      await isFocused(search),
+      true,
+      `the search has the focus (it is on ${await focused(page)})`,
+    );
+    assert.equal(await status.count(), 1, "its status region is there");
+    assert.equal(await status.textContent(), "", "before it has words");
+    assert.notEqual(
+      await status.evaluate((el) => getComputedStyle(el).display),
+      "none",
+      "and is read: it is not taken out of the page",
+    );
+    // Told apart from a region drawn anew with its words.
+    await status.evaluate((el) => (el.dataset.before = ""));
+    const tabs = popup.locator("[role=tab]");
+    const suggested = await tabs.count();
+    const total = await options.count();
+    if (suggested) {
+      assert.deepEqual(
+        await tabs.allTextContents(),
+        ["Suggested", "Others"],
+        "the suggested are a tab of their own",
+      );
+      await press(tabs.nth(1));
+      await settle(page);
+      assert.equal(
+        (await options.count()) + total,
+        58,
+        "Suggested and Others hold the 58 properties between them",
+      );
+    } else assert.equal(total, 58, "one list of the 58 properties");
+    await search.focus();
+    await page.keyboard.type("zzz");
+    await settle(page);
+    assert.match(
+      await popup.locator("[role=status][data-before]").textContent(),
+      /No properties match/,
+      "nothing found is said in the region that was there",
+    );
+    assert.equal(await list.count(), 0, "and no list is drawn");
+    await page.keyboard.press("Escape");
+    await settle(page);
+    assert.equal(await search.inputValue(), "", "Escape empties the search");
+    assert.equal(await popup.count(), 1, "and leaves the picker open");
+    await page.keyboard.type("has");
+    await settle(page);
+    const found = await options.count();
+    assert(found > 1 && found < 58, `"has" finds ${found}`);
+    assert.equal(await tabs.count(), 0, "a search looks through both tabs");
+    await page.keyboard.press("ArrowDown");
+    await settle(page);
+    assert.equal(await isFocused(list), true, "ArrowDown goes into the list");
+    await page.keyboard.press("ArrowUp");
+    await settle(page);
+    assert.equal(
+      await isFocused(search),
+      true,
+      "ArrowUp from its first goes back to the search",
+    );
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Space");
+    await settle(page);
+    assert.equal(await popup.count(), 0, "Space chooses its first, and closes");
+    assert.equal(
+      await isFocused(trigger),
+      true,
+      `the focus is back on the button (it is on ${await focused(page)})`,
+    );
+    await press(trigger);
+    await settle(page);
+    assert.equal(await search.inputValue(), "", "it opens afresh");
+    if (suggested && (await tabs.count()))
+      assert.equal(
+        await tabs.first().getAttribute("aria-selected"),
+        "true",
+        "on the Suggested tab",
+      );
+    await search.focus();
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.type("wifi");
+    await settle(page);
+    assert.equal(
+      await search.inputValue(),
+      "wifi",
+      "letters typed in the list go to the search",
+    );
+    const left = await options.count();
+    if (left) {
+      await press(options.first());
+      await settle(page);
+      assert.equal(await popup.count(), 0, "a press on a property chooses it");
+      assert.equal(await isFocused(trigger), true, "focus back on the button");
+      await press(trigger);
+      await settle(page);
+    }
+    await press(popup.getByRole("button", { name: "Custom field" }));
+    await settle(page);
+    assert.equal(await popup.count(), 0, "Custom field closes it");
+    assert.equal(await isFocused(trigger), true, "focus back on the button");
+    return `opened to its search with ${suggested ? `${total} suggested of 58` : "58 listed"}; nothing found said in the region that was there; ${found} found by "has", one chosen by keyboard and ${left ? "one by a press" : "none left to press"}, the focus on the button each time; Custom field closed it`;
+  },
+
+  /**
+   * In a form (PropertyPicker's In A Form): a property chosen is drawn above
+   * the button and leaves the list, and the button keeps the focus for the
+   * next one.
+   */
+  async "property-picker-form"(page) {
+    const did = await INTERACTIONS["property-picker"](page);
+    const trigger = controls(page, ".kozmos-property-picker-trigger");
+    const popup = page.locator("[role=dialog]");
+    // What the form holds above the picker.
+    const added = () =>
+      controls(page, ".kozmos-property-picker").evaluate(
+        (picker) => picker.parentElement.children.length - 1,
+      );
+    const before = await added();
+    await trigger.focus();
+    await page.keyboard.press("Enter");
+    await settle(page);
+    const name = await popup
+      .locator("[role=option] .kozmos-option-label")
+      .first()
+      .textContent();
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+    await settle(page);
+    assert.equal(await added(), before + 1, `${name} is on the form`);
+    assert.equal(
+      await trigger.evaluate((el) => el === document.activeElement),
+      true,
+      `the button keeps the focus (it is on ${await focused(page)})`,
+    );
+    await page.keyboard.press("Enter");
+    await settle(page);
+    await page.keyboard.type(name);
+    await settle(page);
+    assert.equal(
+      await popup.locator("[role=option]").count(),
+      0,
+      `${name} has left the list`,
+    );
+    for (let i = 0; i < 2; i++) {
+      await page.keyboard.press("Escape");
+      await settle(page);
+    }
+    assert.equal(await popup.count(), 0, "Escape empties, then closes");
+    return `${did}; then ${name} added to the form and gone from the list`;
+  },
+
+  /**
+   * Pointr Cloud's images (ImageField, Vue Dashboard D2): each previewed
+   * and framed in a dialog the focus comes back from; a file of the wrong
+   * type and a wrong address refused in words; one picked opens the cropper,
+   * moved and zoomed by keyboard and applied; one added by address; each
+   * removed with the focus on the next, and every address made for a picked
+   * file given back.
+   */
+  async "image-field"(page) {
+    const rows = controls(page, ".kozmos-image-field-item");
+    const action = (at, job) => rows.nth(at).locator(`[data-action=${job}]`);
+    const dialog = page.locator("[role=dialog]");
+    const url = controls(page, "input[type=url]");
+    const isFocused = (locator) =>
+      locator.evaluate((el) => el === document.activeElement);
+    // Its own: isDisabled() is true of anything in an aria-disabled group.
+    const isOff = (locator) => locator.evaluate((el) => el.disabled);
+    const did = [];
+    // What the field makes and gives back.
+    await page.evaluate(() => {
+      const { createObjectURL, revokeObjectURL } = URL;
+      window.__kozmosMade = new Set();
+      URL.createObjectURL = (file) => {
+        const made = createObjectURL.call(URL, file);
+        window.__kozmosMade.add(made);
+        return made;
+      };
+      URL.revokeObjectURL = (made) => {
+        window.__kozmosMade.delete(made);
+        revokeObjectURL.call(URL, made);
+      };
+    });
+    const kept = () => page.evaluate(() => window.__kozmosMade.size);
+    const start = await rows.count();
+    // Images and no Frame button: the story gives no ratio.
+    const crops = start === 0 || (await action(0, "crop").count()) > 0;
+    if (start) {
+      await action(0, "preview").focus();
+      await page.keyboard.press("Enter");
+      await settle(page);
+      assert.equal(await dialog.count(), 1, "Enter on Preview opens it");
+      const alt = await rows.first().locator("input").inputValue();
+      assert.equal(
+        await dialog.locator("img").getAttribute("alt"),
+        alt,
+        "with the image's own alt text",
+      );
+      await page.keyboard.press("Escape");
+      await settle(page);
+      assert.equal(await dialog.count(), 0, "Escape closes it");
+      assert.equal(
+        await isFocused(action(0, "preview")),
+        true,
+        `the focus is back on Preview (it is on ${await focused(page)})`,
+      );
+      did.push("previewed and closed to its button");
+    }
+    const dropzone = controls(
+      page,
+      ".kozmos-image-field > :not(.kozmos-image-field-list) button",
+    ).first();
+    if (await controls(page, "[role=group][aria-disabled=true]").count()) {
+      assert.equal(await isOff(dropzone), true, "the drop zone is off");
+      for (const job of ["crop", "remove"])
+        assert.equal(await isOff(action(0, job)), true, `${job} is off`);
+      assert.equal(await isOff(url), true, "the address field is off");
+      return `${did.join("; ")}; disabled, it changes nothing`;
+    }
+    // Full: one is removed for room.
+    if (await isOff(url)) {
+      assert.equal(await isOff(dropzone), true, "no file fits either");
+      await press(action(0, "remove"));
+      await settle(page);
+      assert.equal(await rows.count(), start - 1, "Remove makes room");
+      assert.equal(await isOff(url), false, "and the field takes one");
+      did.push("full until one was removed");
+    }
+    const pick = async (file) => {
+      const [chooser] = await Promise.all([
+        page.waitForEvent("filechooser"),
+        press(dropzone),
+      ]);
+      await chooser.setFiles(file);
+      await settle(page);
+    };
+    const held = await rows.count();
+    await pick({
+      name: "plan.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.from("%PDF"),
+    });
+    assert.equal(await rows.count(), held, "a PDF is refused");
+    assert.equal(
+      await controls(page, "[role=alert]").getByText("plan.pdf").count(),
+      1,
+      "and the field says why, by its name",
+    );
+    // A one-pixel PNG, as wide as it is tall.
+    const png = {
+      name: "lobby.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+        "base64",
+      ),
+    };
+    await pick(png);
+    assert.equal(await rows.count(), held + 1, "a PNG is taken");
+    assert.equal(
+      await controls(page, "[role=alert]").getByText("plan.pdf").count(),
+      0,
+      "and the refusal goes",
+    );
+    assert.equal(await kept(), 1, "an address is made to draw it");
+    assert.equal(
+      await dialog.count(),
+      crops ? 1 : 0,
+      crops ? "the cropper opens for it" : "no cropper opens without a ratio",
+    );
+    if (crops) {
+      const frame = dialog.locator("[role=application]");
+      await page.waitForFunction(
+        (el) => el.complete && el.naturalWidth > 0 && el.style.width !== "",
+        await frame.locator("img").elementHandle(),
+      );
+      await settle(page);
+      await frame.focus();
+      await page.keyboard.press("+");
+      await page.keyboard.press("ArrowRight");
+      await settle(page);
+      assert.match(
+        await dialog.locator("[role=status]").textContent(),
+        /125/,
+        "plus zooms, and is said",
+      );
+      await press(dialog.locator(".kozmos-button-default"));
+      await settle(page);
+      assert.equal(await dialog.count(), 0, "Apply closes the cropper");
+      assert.equal(
+        await isFocused(action(held, "crop")),
+        true,
+        `the focus is on the new image's Frame (it is on ${await focused(page)})`,
+      );
+      assert.equal(
+        await rows.nth(held).locator("img").getAttribute("data-framed"),
+        "",
+        "its thumbnail is drawn in the frame",
+      );
+      did.push("picked, framed by keyboard and applied");
+    } else {
+      did.push("picked, and drawn whole");
+    }
+    // By its address, while there is room.
+    if (!(await isOff(url))) {
+      await url.focus();
+      await page.keyboard.type("lobby");
+      await page.keyboard.press("Enter");
+      await settle(page);
+      assert.equal(
+        await url.getAttribute("aria-invalid"),
+        "true",
+        "what is no address is refused",
+      );
+      await url.fill(`data:${png.mimeType};base64,`);
+      await page.keyboard.press("Enter");
+      await settle(page);
+      assert.equal(await rows.count(), held + 1, "nor is a data: address");
+      did.push("two wrong addresses refused");
+      await url.fill("");
+    }
+    // Removed one by one, the focus on the next each time.
+    for (let left = await rows.count(); left > 0; left--) {
+      await action(0, "remove").focus();
+      await page.keyboard.press("Enter");
+      await settle(page);
+      assert.equal(await rows.count(), left - 1, "Enter on Remove takes it");
+      assert.equal(
+        await isFocused(left > 1 ? action(0, "remove") : url),
+        true,
+        `the focus goes to the ${left > 1 ? "next Remove" : "address field"} (it is on ${await focused(page)})`,
+      );
+    }
+    assert.equal(await kept(), 0, "the address made is given back");
+    did.push("all removed, the address made for the pick given back");
+    return did.join("; ");
+  },
 };
 
 const { base, ids, covered } = await storiesFor(SUITE);

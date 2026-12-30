@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { build, type Rollup } from "vite";
+import { ENTRIES } from "./entries";
 
 // esbuild as Vite ships it, which is what a Vite app's build runs.
 const esbuild = createRequire(
@@ -62,6 +63,9 @@ const MARKS = {
   // A single-choice KozmosChipGroup's radios (shared/rovingFocus.ts).
   rovingFocus: ['"KozmosRovingFocus"'],
   bridge: ['"KozmosBridgeHost"'],
+  // `./dashboard`: a class only one of its modules draws.
+  KozmosBrandLoader: ['"KozmosBrandLoader"', "kozmos-brand-loader-pin"],
+  KozmosBackdrop: ['"KozmosBackdrop"'],
 } as const;
 
 let work: string;
@@ -86,14 +90,34 @@ afterAll(() => {
   if (work) fs.rmSync(work, { recursive: true, force: true });
 });
 
-function consumer(imports: string[]) {
+function consumer(imports: string[], entry = "@kozmos-ds/vue") {
   const file = path.join(work, `${imports.join("_")}.mjs`);
   fs.writeFileSync(
     file,
-    `import { ${imports.join(", ")} } from "@kozmos-ds/vue";\nconsole.log(${imports.join(", ")});\n`,
+    `import { ${imports.join(", ")} } from "${entry}";\nconsole.log(${imports.join(", ")});\n`,
   );
   return file;
 }
+
+/** An app that keeps everything an entry exports. */
+function everythingOf(entry: string, name: string) {
+  const file = path.join(work, `${name}.mjs`);
+  fs.writeFileSync(
+    file,
+    `import * as all from "${entry}";\nconsole.log(Object.values(all));\n`,
+  );
+  return file;
+}
+
+/**
+ * What the Dashboard entry's modules draw and the main entry's never do:
+ * their names, as their definitions write them.
+ */
+const DASHBOARD_PARTS = Object.keys(ENTRIES.dashboard.vue).filter((name) =>
+  name.startsWith("Kozmos"),
+);
+const dashboardPartsIn = (code: string) =>
+  DASHBOARD_PARTS.filter((name) => code.includes(`"${name}"`)).sort();
 
 const bundlers: Record<string, (input: string) => Promise<string>> = {
   // A Vite app's production build.
@@ -198,6 +222,52 @@ describe.each(Object.entries(bundlers))(
         "KozmosChipGroup",
         "rovingFocus",
       ]);
+    }, 60_000);
+
+    // Pointr Cloud's Dashboard modules ship from an entry of their own
+    // (decision 183): an app of the main entry's carries none of them,
+    // whatever it imports, and one that imports a module carries it and
+    // the parts it draws, the main entry's own.
+    it("everything of the main entry keeps no Dashboard module", async () => {
+      const code = await bundle(everythingOf("@kozmos-ds/vue", "everything"));
+      expect(kept(code)).toContain("KozmosBackdrop");
+      expect(dashboardPartsIn(code)).toEqual([]);
+      expect(code).not.toContain("kozmos-brand-loader");
+    }, 60_000);
+
+    it("import { KozmosBrandLoader } from ./dashboard keeps it and the Backdrop it draws", async () => {
+      const code = await bundle(
+        consumer(["KozmosBrandLoader"], "@kozmos-ds/vue/dashboard"),
+      );
+      expect(kept(code)).toEqual(["KozmosBackdrop", "KozmosBrandLoader"]);
+      expect(dashboardPartsIn(code)).toEqual(["KozmosBrandLoader"]);
+    }, 60_000);
+
+    it("import { KozmosRatingEditor } from ./dashboard keeps no other module", async () => {
+      const code = await bundle(
+        consumer(["KozmosRatingEditor"], "@kozmos-ds/vue/dashboard"),
+      );
+      expect(dashboardPartsIn(code)).toEqual(["KozmosRatingEditor"]);
+      expect(kept(code)).toContain("KozmosText");
+      expect(kept(code)).not.toContain("KozmosBackdrop");
+      // What the modules share by name is not carried with one of them.
+      for (const other of [
+        "kozmos-opening-hours",
+        "kozmos-key-value",
+        "kozmos-map-edit-toolbar",
+        "kozmos-property-picker",
+        "kozmos-image-field",
+      ])
+        expect(code).not.toContain(other);
+    }, 60_000);
+
+    // The control: every module's name is found when the entry is there.
+    it("everything of ./dashboard keeps every module of it", async () => {
+      const code = await bundle(
+        everythingOf("@kozmos-ds/vue/dashboard", "dashboard"),
+      );
+      expect(DASHBOARD_PARTS.length).toBeGreaterThan(0);
+      expect(dashboardPartsIn(code)).toEqual([...DASHBOARD_PARTS].sort());
     }, 60_000);
   },
 );

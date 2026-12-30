@@ -83,8 +83,9 @@ Kozmos is a multi-platform design system for **Pointr's indoor navigation SDK**.
 
 - **3 platforms:** React, SwiftUI (iOS) and Jetpack Compose (Android). Kozmos for Vue 3, on Reka UI, is
   being built: `@kozmos-ds/vue` is published as prereleases only, on npm's `next` tag
-  (`npm install @kozmos-ds/vue@next vue`), every part of it native Vue; `@kozmos-ds/vue/react-bridge`
-  mounts a React part of an app's own in Vue. There is no React Native package.
+  (`npm install @kozmos-ds/vue@next vue`), every part of it native Vue, with Pointr Cloud's eight
+  Dashboard modules in `@kozmos-ds/vue/dashboard`; `@kozmos-ds/vue/react-bridge` mounts a React part of
+  an app's own in Vue. There is no React Native package.
 - **Components** from primitives (Button, Input) to SDK-specific ones (MapView, WayfindingCard, the
   AI Companion): [component-inventory.md](./component-inventory.md) lists every one.
 - **Design tokens** in the DTCG format, built with Style Dictionary 5 into CSS, JavaScript, Swift

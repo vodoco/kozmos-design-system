@@ -84,6 +84,9 @@ const MARKERS = {
     "ArrivalPanel's mark on its panel, drawn by utilities; check-navigation-examples.mjs and the arrival-panel interaction find it by it",
   "kozmos-itinerary":
     "Itinerary's mark on its section, drawn by .kozmos-guidance-text and its rows' .kozmos-itinerary-endpoint; check-routing-targets.mjs finds its steps by it",
+  // React's ImageField writes it on its Add button, and nothing reads it.
+  "kozmos-image-field-url-add":
+    "React's ImageField's mark on its Add button, a Button drawn by .kozmos-button's rules",
 };
 
 /**

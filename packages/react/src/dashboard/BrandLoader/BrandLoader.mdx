@@ -35,6 +35,8 @@ With `overlay`, it covers the window with the theme's scrim (Backdrop's), the lo
 
 ## Implementation
 
+In Vue it is `KozmosBrandLoader`, from `@kozmos-ds/vue/dashboard`, with `@kozmos-ds/styles/dashboard.css` loaded after that package's `style.css`.
+
 <div className="subheading">Code</div>
 
 <PlatformSnippets
@@ -44,5 +46,16 @@ import { BrandLoader } from "@kozmos-ds/react/dashboard";
 export function Example({ loading }: { loading: boolean }) {
   return loading ? <BrandLoader label="Loading Pointr Cloud" overlay /> : null;
 }
+    `}
+    vue={`
+<script setup>
+import { KozmosBrandLoader } from "@kozmos-ds/vue/dashboard"
+
+defineProps({ loading: Boolean })
+</script>
+
+<template>
+  <KozmosBrandLoader v-if="loading" label="Loading Pointr Cloud" overlay />
+</template>
     `}
 />

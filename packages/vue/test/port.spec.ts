@@ -24,8 +24,8 @@ afterEach(() => {
 });
 
 /**
- * A scratch package holding copies of the files the scaffold edits,
- * src/index.ts, test/ports.ts and the repository's Vue story register, and
+ * A scratch package holding copies of the files the scaffold edits, each
+ * entry's index, test/ports.ts and the repository's Vue story register, and
  * of the bridge's index, which it reads.
  */
 function scratch() {
@@ -34,6 +34,7 @@ function scratch() {
   const root = path.join(repository, "packages/vue");
   for (const file of [
     "src/index.ts",
+    "src/dashboard/index.ts",
     "src/react-bridge/index.ts",
     "test/ports.ts",
     "../../scripts/vue/coverage.mjs",
@@ -45,12 +46,12 @@ function scratch() {
 }
 
 /**
- * The scratch package as it was before `vue`'s port: its export out of
- * src/index.ts, and its entry in test/ports.ts and its stories in the
+ * The scratch package as it was before `vue`'s port: its export out of its
+ * entry's index, and its entry in test/ports.ts and its stories in the
  * register out of reach, so the scaffold plans it again.
  */
-function before(root: string, vue: string) {
-  const index = path.join(root, "src/index.ts");
+function before(root: string, vue: string, entry = "src/index.ts") {
+  const index = path.join(root, entry);
   fs.writeFileSync(
     index,
     fs
@@ -321,6 +322,54 @@ describe("port <Name>", { timeout: 30_000 }, () => {
     expect(
       file(plan, "test/parity/map-controls-group.parity.spec.ts"),
     ).toContain('throw new Error("TODO(port): update:stepFree fires');
+  });
+
+  // A module still to port would leave this case with nothing to plan the day
+  // it lands, so PropertyField is planned from before its port.
+  it("puts a Dashboard module in the Dashboard's entry", async () => {
+    const root = scratch();
+    expect(() => planPort("PropertyField", root)).toThrow(
+      /already native: src\/dashboard\/index\.ts exports it/,
+    );
+    const main = fs.readFileSync(path.join(root, "src/index.ts"), "utf8");
+    before(root, "KozmosPropertyField", "src/dashboard/index.ts");
+    const plan = planPort("PropertyField", root);
+    await writePort(plan, root);
+    const read = (name: string) =>
+      fs.readFileSync(path.join(root, name), "utf8");
+    // Its files, in the folder React's is in, and nothing in the main entry.
+    expect(read("src/dashboard/index.ts")).toContain(
+      'export { KozmosPropertyField } from "./PropertyField/PropertyField";',
+    );
+    expect(read("src/index.ts")).toBe(main);
+    expect(fs.existsSync(path.join(root, "src/components"))).toBe(false);
+    // Its API is read from React's Dashboard declarations.
+    const part = read("src/dashboard/PropertyField/PropertyField.ts");
+    expect(part).toMatch(/\n {4}name: \{ type: String, required: true \}/);
+    expect(part).toMatch(/\n {4}remove: \(\) => true/);
+    expect(part).toContain("info?: () => VNode[];");
+    const stories = read(
+      "src/dashboard/PropertyField/PropertyField.stories.ts",
+    );
+    expect(stories).toContain('title: "Vue/Dashboard/PropertyField"');
+    expect(stories).toContain(
+      'import { KozmosPropertyField } from "../index";',
+    );
+    const ports = read("test/ports.ts");
+    const entry = ports.slice(
+      ports.lastIndexOf('vue: "KozmosPropertyField"'),
+      ports.indexOf("\n];", ports.lastIndexOf('vue: "KozmosPropertyField"')),
+    );
+    expect(entry).toContain('entry: "dashboard"');
+    expect(entry).toContain(
+      'stories: "dashboard/PropertyField/PropertyField.stories.tsx"',
+    );
+    expect(read("test/parity/property-field.parity.spec.ts")).toContain(
+      "react: KozmosReactDashboard.PropertyField",
+    );
+    expect(plan.next.join("\n")).toContain(
+      'packages/react/src/dashboard/PropertyField/PropertyField.mdx at "@kozmos-ds/vue/dashboard"',
+    );
   });
 
   it("gives the stories React's layout", () => {

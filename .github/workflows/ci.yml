@@ -1283,6 +1283,12 @@ jobs:
       - name: Vue Browser Suites
         run: ADAPTIVE_BROWSER=${{ matrix.shard.browser }} node --test scripts/vue/in-page.test.mjs scripts/lib/portal-densities.test.mjs && ADAPTIVE_BROWSER=${{ matrix.shard.browser }} VUE_SUITES=${{ matrix.shard.suites }} VUE_PART=${{ matrix.shard.part }} pnpm test:vue-stories
 
+      # The Dashboard's sheet under what Vue's modules draw, as test:owned-css
+      # reads it under React's: seconds, once in each browser.
+      - name: Vue's Dashboard Under Its Sheet
+        if: ${{ !cancelled() && contains(matrix.shard.suites, 'owned-css') }}
+        run: ADAPTIVE_BROWSER=${{ matrix.shard.browser }} pnpm test:vue-dashboard-css
+
   # The Vue suites on a phone (ADAPTIVE_DEVICE=phone, scripts/vue/
   # stories.mjs): an iPhone in WebKit and a Pixel in Chromium, each with the
   # device's viewport, pixel ratio, mobile user agent and touch, because the
