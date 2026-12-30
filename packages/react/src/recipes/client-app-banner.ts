@@ -26,7 +26,7 @@ export const CLIENT_APP_BANNER_ACTION_CLASS = "kozmos-client-app-banner-action";
 export const CLIENT_APP_BANNER_ICON_CLASS =
   "kozmos-client-app-banner-icon h-[48px] w-[48px] rounded-control border border-border";
 export const CLIENT_APP_BANNER_INITIAL_CLASS =
-  "kozmos-client-app-banner-initial rounded-control kozmos-text-lg kozmos-text-semibold";
+  "kozmos-client-app-banner-initial rounded-control bg-muted text-foreground kozmos-text-lg kozmos-text-semibold";
 /** The 44 target at every text size, as on SwiftUI. */
 export const CLIENT_APP_BANNER_DISMISS_CLASS =
   "kozmos-client-app-banner-dismiss h-[44px] w-[44px]";
