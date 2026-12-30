@@ -694,14 +694,6 @@
       "why": "Each native's sheet takes no title of its own, drawn and read as the sheet's name."
     },
     {
-      "part": "Breadcrumb",
-      "prop": "separator",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-410",
-      "why": "SwiftUI draws its own chevron between crumbs, chevron.forward: a product cannot give another, as React's separator takes."
-    },
-    {
       "part": "Calendar",
       "prop": "max",
       "platform": "ios",

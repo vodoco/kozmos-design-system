@@ -6,6 +6,7 @@ import SwiftUI
 public struct KozmosBreadcrumb: View {
     let items: [String]
     let onSelect: (Int) -> Void
+    let separator: AnyView?
     /// A row's height, at the reader's text size: a chevron stands on the
     /// middle of the words beside it.
     @ScaledMetric(wrappedValue: KozmosTextStep.small.line, relativeTo: KozmosTextStep.small.curve) private var line: CGFloat
@@ -13,8 +14,19 @@ public struct KozmosBreadcrumb: View {
     public init(items: [String], onSelect: @escaping (Int) -> Void) {
         self.items = items
         self.onSelect = onSelect
+        self.separator = nil
     }
-    
+
+    /// The same, with a `separator` of your own between the titles in place
+    /// of the chevron (GAP-410): a slash, or a `KozmosIcon`. It is decoration,
+    /// in the muted colour, foreground/400. A mark that points is yours to
+    /// turn right to left.
+    public init<Separator: View>(items: [String], onSelect: @escaping (Int) -> Void, @ViewBuilder separator: () -> Separator) {
+        self.items = items
+        self.onSelect = onSelect
+        self.separator = AnyView(separator())
+    }
+
     public var body: some View {
         FlowLayout(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
             ForEach(0..<items.count, id: \.self) { index in
@@ -34,9 +46,18 @@ public struct KozmosBreadcrumb: View {
                 
                 if index < items.count - 1 {
                     // Decoration, as React's aria-hidden separator.
-                    KozmosPartMark("chevron-right", size: 14, growsWith: .caption, mirrored: true)
-                        .foregroundColor(KozmosColors.primitivesColorsForeground400)
-                        .frame(height: line)
+                    Group {
+                        if let separator {
+                            separator
+                                .kozmosFont(.small)
+                                .environment(\.kozmosIconHostInk, KozmosColors.primitivesColorsForeground400)
+                                .accessibilityHidden(true)
+                        } else {
+                            KozmosPartMark("chevron-right", size: 14, growsWith: .caption, mirrored: true)
+                        }
+                    }
+                    .foregroundColor(KozmosColors.primitivesColorsForeground400)
+                    .frame(height: line)
                 }
             }
         }
