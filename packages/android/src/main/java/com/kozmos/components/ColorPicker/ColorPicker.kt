@@ -48,6 +48,9 @@ import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.OffsetMapping
@@ -201,11 +204,7 @@ fun KozmosColorPicker(
             FieldSwatch(color)
             Spacer(modifier = Modifier.width(fieldValueInset - fieldSwatchInset - KozmosDimensions.primitivesLayoutSizing300))
             val hint = placeholder.takeIf { value.isBlank() }
-            Text(
-                text = hint ?: normalizedValue,
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (hint == null) look.words else look.hint
-            )
+            if (hint == null) Text(text = normalizedValue, style = MaterialTheme.typography.bodyMedium, color = look.words) else HexHint(hint, look.hint)
             Spacer(modifier = Modifier.weight(1f))
             androidx.compose.material3.Icon(
                 imageVector = KozmosPointrIcons.ChevronDown,
@@ -329,7 +328,7 @@ private fun HexField(
                 Spacer(modifier = Modifier.width(fieldValueInset - fieldSwatchInset - KozmosDimensions.primitivesLayoutSizing300))
                 Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                     if (shown.isEmpty() && !placeholder.isNullOrBlank()) {
-                        Text(text = placeholder, style = MaterialTheme.typography.bodyMedium, color = look.hint)
+                        HexHint(placeholder, look.hint)
                     }
                     innerTextField()
                 }
@@ -348,6 +347,17 @@ internal fun hexFieldText(value: String, draft: HexDraft?): String = when {
         if (isHexColor(value) && normalizeHexColor(draft.text) == normalizeHexColor(value)) draft.text else value
     draft.over == value -> draft.text
     else -> value
+}
+
+/** The hint in capitals, as the hex it stands for and as the web draws it, and said as it was given. */
+@Composable
+private fun HexHint(text: String, color: Color) {
+    Text(
+        text = text.uppercase(LocalConfiguration.current.locales[0]),
+        modifier = Modifier.clearAndSetSemantics { this.text = AnnotatedString(text) },
+        style = MaterialTheme.typography.bodyMedium,
+        color = color
+    )
 }
 
 /** A hex is read in capitals however it is typed, as the web's `uppercase`: one letter for one, so the caret stays where it is. */

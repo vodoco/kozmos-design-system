@@ -93,6 +93,12 @@ class KozmosColorPickerOptionsTest {
             val words = drawn.words("Pick a colour")
             assertEquals("where a value starts, panel $panel", 48f, words.left, 0.5f)
             assertTrue("dark $dark, panel $panel", drawn.count(grey, words, tolerance = 3) > 20)
+            val capitals = paparazzi.readSemantics { KozmosMaterialTheme { KozmosColorPicker("", {}, placeholder = "PICK A COLOUR", showPickerPanel = panel) } }
+            assertEquals(
+                "in capitals, as the web's, and said as it was given",
+                capitals.unmerged.first { it.texts == listOf("PICK A COLOUR") }.bounds.width,
+                drawn.tree.unmerged.first { it.texts == listOf("Pick a colour") }.bounds.width, 1f
+            )
         }
         val value = paparazzi.readSemantics { KozmosMaterialTheme { KozmosColorPicker("#0B357F", {}, placeholder = "Pick a colour") } }
         assertTrue("not over a value", value.unmerged.none { "Pick a colour" in it.texts })
