@@ -25,10 +25,10 @@ import com.kozmos.tokens.KozmosThemeTokens
 
 /** An Avatar's size, as React's `size` (decision 221). */
 enum class KozmosAvatarSize(val dimension: androidx.compose.ui.unit.Dp) {
-    /** 40, the Avatar as it always was. */
+    /** 40, its initials 14 medium. */
     Default(KozmosDimensions.primitivesLayoutSizing500),
 
-    /** 24, its initials small: for a row that keeps its own height, such as an option's media (decision 215). */
+    /** 24, its initials 12: for a row that keeps its own height, such as an option's media (decision 215). */
     Sm(KozmosDimensions.primitivesLayoutSizing300)
 }
 
@@ -82,7 +82,7 @@ internal fun KozmosAvatarFace(
         if (!loaded) {
             Text(
                 text = fallbackText,
-                style = if (size == KozmosAvatarSize.Sm) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyLarge,
+                style = if (size == KozmosAvatarSize.Sm) MaterialTheme.typography.bodySmall else MaterialTheme.typography.labelLarge,
                 color = KozmosInk.Default
             )
         }

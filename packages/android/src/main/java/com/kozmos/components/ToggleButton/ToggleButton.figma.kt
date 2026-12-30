@@ -43,7 +43,8 @@ class KozmosToggleButtonConnect {
             label = label,
             variant = variant,
             size = size,
-            mixed = state == "mixed"
+            mixed = state == "mixed",
+            enabled = state != "disabled"
         )
     }
 }

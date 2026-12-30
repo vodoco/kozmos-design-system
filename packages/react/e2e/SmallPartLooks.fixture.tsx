@@ -4,6 +4,7 @@ import { Avatar, AvatarFallback } from "../src/components/Avatar";
 import { Badge } from "../src/components/Badge";
 import { Button } from "../src/components/Button";
 import { Chip, ChipGroup } from "../src/components/Chip";
+import { ClientAppBanner } from "../src/components/ClientAppBanner";
 import { Counter } from "../src/components/Counter";
 import { FloatingActionButton } from "../src/components/FloatingActionButton";
 import { IconButton } from "../src/components/IconButton";
@@ -329,7 +330,6 @@ export function FilledParts({ theme }: { theme: Theme }) {
   );
 }
 
-/** Links at two sizes, and one that opens a new tab, in words round them. */
 /** Links under the pointer, and a map credit's, whose box clips what hangs under its words. */
 export function LinkHovers() {
   return (
@@ -359,6 +359,7 @@ export function LinkHovers() {
   );
 }
 
+/** Links at two sizes, and one that opens a new tab, in words round them. */
 export function LinkLines({
   theme,
   dir = "ltr",
@@ -415,6 +416,19 @@ export function SkeletonBand({
       <div style={{ width: 200 }}>
         {inside ? <ThemeProvider theme={theme}>{line}</ThemeProvider> : line}
       </div>
+    </ThemeProvider>
+  );
+}
+
+/** An app banner whose app has no icon: its initial stands in for it. */
+export function BannerInitial({ theme }: { theme: Theme }) {
+  return (
+    <ThemeProvider theme={theme}>
+      <ClientAppBanner
+        appName="Northfield"
+        actionLabel="Get the app"
+        onAction={() => {}}
+      />
     </ThemeProvider>
   );
 }

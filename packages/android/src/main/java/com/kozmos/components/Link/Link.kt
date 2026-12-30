@@ -12,16 +12,19 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.em
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.tokens.KozmosThemeTokens
 
 /**
- * Underlined text in the theme colour; a press calls [onClick].
+ * Medium, underlined text in the theme colour, at the size of the text round
+ * it; a press calls [onClick].
  *
  * @param external The link leaves the app (GAP-202, decision 122): Pointr's
  *   new-tab icon, `link-external-01`, after its last word, in its colour and
@@ -56,9 +59,10 @@ fun KozmosLink(
     Text(
         // A no-break space joins the icon to the last word, so the icon never
         // starts a line alone, and is the gap before it. The icon stands in
-        // for a word joiner, which TalkBack does not read.
+        // for a word joiner, which TalkBack does not read. The line is under
+        // the words alone, not on through the gap to the icon.
         text = buildAnnotatedString {
-            append(text)
+            withStyle(SpanStyle(textDecoration = TextDecoration.Underline)) { append(text) }
             append('\u00A0')
             appendInlineContent(EXTERNAL_ICON, alternateText = "\u2060")
         },
@@ -79,7 +83,6 @@ fun KozmosLink(
         ),
         color = color,
         fontWeight = FontWeight.Medium,
-        textDecoration = TextDecoration.Underline,
         modifier = modifier.clickable(onClickLabel = externalLabel.ifEmpty { null }) { onClick() }
     )
 }

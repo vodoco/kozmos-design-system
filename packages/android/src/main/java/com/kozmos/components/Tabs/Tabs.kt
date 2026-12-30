@@ -62,6 +62,7 @@ import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.motion.rememberKozmosAnimationsOn
+import com.kozmos.components.surface.KozmosDisabled
 import com.kozmos.components.surface.KozmosInk
 import kotlin.math.ceil
 import kotlin.math.roundToInt
@@ -411,6 +412,24 @@ fun RowScope.KozmosTabsTrigger(
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
     icon: (@Composable () -> Unit)? = null
+) = KozmosTabsTrigger(value, title, selectedValue, onValueChange, enabled = true, modifier = modifier, icon = icon)
+
+/**
+ * [KozmosTabsTrigger] that can be turned off (GAP-459): not [enabled], its
+ * title and icon are the disabled tab's grey (decision 301), it cannot be
+ * chosen, and TalkBack says it is disabled. A form of its own, with [enabled]
+ * fifth, so the other form's positional arguments and trailing icon keep
+ * their meaning.
+ */
+@Composable
+fun RowScope.KozmosTabsTrigger(
+    value: String,
+    title: String,
+    selectedValue: String,
+    onValueChange: (String) -> Unit,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    icon: (@Composable () -> Unit)? = null
 ) {
     val trackEvent = com.kozmos.providers.LocalKozmosAnalytics.current
     val isSelected = value == selectedValue
@@ -426,8 +445,11 @@ fun RowScope.KozmosTabsTrigger(
                 selected = isSelected,
                 interactionSource = interactionSource,
                 indication = null,
+                enabled = enabled,
                 role = Role.Tab
             ) {
+                // Compose 1.6 leaves the click in a disabled node's semantics.
+                if (!enabled) return@selectable
                 trackEvent(com.kozmos.providers.KozmosAnalyticsEvent(component = "Tabs", eventName = "tab_switched", properties = mapOf("value" to value.toString())))
                 onValueChange(value)
             }
@@ -450,7 +472,11 @@ fun RowScope.KozmosTabsTrigger(
             ),
         contentAlignment = Alignment.Center
     ) {
-        val ink = if (isSelected) KozmosInk.Default else KozmosThemeTokens.primitivesColorsForeground400
+        val ink = when {
+            !enabled -> KozmosDisabled.QuietInk
+            isSelected -> KozmosInk.Default
+            else -> KozmosThemeTokens.primitivesColorsForeground400
+        }
         if (icon == null) {
             TabTitle(title, ink)
         } else {
