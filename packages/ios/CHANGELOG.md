@@ -61,6 +61,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **`KozmosFeedbackCard`** (GAP-423): `variant`, `.thumbs` for a yes or a no; `count`, the comment's characters under
     it, as `KozmosTextarea`'s; and the card's own words, `submitLabel`, `submittingLabel` and `commentPlaceholder`. **Its
     title is a heading to VoiceOver now, and so are the thanks,** level 3 unless `titleLevel:` says otherwise.
+  - **`KozmosProgress`** (GAP-445): `getValueLabel`, given the value and the total, says how far it has got in your words,
+    "11 of 15", in place of the percentage.
 
 - **Changed look: every text is the size it is on the web (decision 300, GAP-567).** Kozmos drew Apple's text styles, 15
   and 17 where the web and Figma have 14 and 16. A control's label, a field's words and a description are now 14 on a

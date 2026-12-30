@@ -4443,14 +4443,6 @@
     },
     {
       "part": "Progress",
-      "prop": "getValueLabel",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-445",
-      "why": "SwiftUI says the value as a whole percentage, its accessibility value, with no words of the product's."
-    },
-    {
-      "part": "Progress",
       "prop": "max",
       "platform": "ios",
       "kind": "idiom",
