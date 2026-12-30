@@ -54,7 +54,7 @@ public struct KozmosMetaStripItem: Identifiable {
 /// Measured from the SDK's POI detail card (`HbFSXhCPxKUy2fWa5x9TKO`, node
 /// `241:4772`, 2026-09-14): a 64-tall strip of bordered tiles. It scrolls
 /// rather than wrapping, because a fact tile on a second row reads as a
-/// different kind of thing.
+/// different kind of thing. Facts that fit share its width between them.
 ///
 /// Domain-neutral: it knows about facts, not about places.
 public struct KozmosMetaStrip: View {
@@ -67,20 +67,9 @@ public struct KozmosMetaStrip: View {
     }
 
     public var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 0) {
-                ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                    if index > 0 {
-                        Rectangle()
-                            .fill(KozmosColors.semanticsBorderSubtle)
-                            .frame(width: 1)
-                    }
-                    tile(item)
-                }
-            }
-            // As tall as the tallest tile, so that the rules between them
-            // reach from edge to edge when large text makes the strip taller.
-            .fixedSize(horizontal: false, vertical: true)
+        ViewThatFits(in: .horizontal) {
+            facts
+            ScrollView(.horizontal, showsIndicators: false) { facts }
         }
         .fixedSize(horizontal: false, vertical: true)
         .background(KozmosColors.primitivesColorsBackground0)
@@ -88,6 +77,13 @@ public struct KozmosMetaStrip: View {
         .overlay(alignment: .bottom) { divider }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(accessibilityLabel)
+    }
+
+    private var facts: some View {
+        KozmosMetaStripLayout {
+            ForEach(items) { tile($0) }
+            ForEach(items.dropFirst()) { _ in Rectangle().fill(KozmosColors.semanticsBorderSubtle) }
+        }
     }
 
     private var divider: some View {
@@ -121,7 +117,7 @@ public struct KozmosMetaStrip: View {
             }
         }
         .padding(.horizontal, 16)
-        .frame(minWidth: Self.minTileWidth, minHeight: Self.height, maxHeight: .infinity)
+        .frame(minWidth: Self.minTileWidth, maxWidth: .infinity, minHeight: Self.height, maxHeight: .infinity)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(item.label)
         .accessibilityValue(item.value)
@@ -129,4 +125,47 @@ public struct KozmosMetaStrip: View {
 
     private static let height: CGFloat = 64
     private static let minTileWidth: CGFloat = 128
+}
+
+/// The facts side by side with a line between them, each as tall as the
+/// tallest: large text makes the strip taller, and the lines still reach from
+/// edge to edge. They share a strip with room to spare, as the web's do; with
+/// none each keeps its own width. The lines come after the facts.
+private struct KozmosMetaStripLayout: Layout {
+    private static let line: CGFloat = 1
+
+    /// Equal shares of `room`, but for a fact that needs more than its share,
+    /// which keeps its own width. With no room to spare, each its own.
+    private func widths(_ facts: Subviews.SubSequence, _ width: CGFloat?) -> [CGFloat] {
+        let own = facts.map { $0.sizeThatFits(.unspecified).width }
+        let room = (width.flatMap { $0.isFinite ? $0 : nil } ?? 0) - Self.line * CGFloat(max(0, own.count - 1))
+        guard !own.isEmpty, own.reduce(0, +) < room else { return own }
+        var sharing = Array(own.indices), left = room
+        while true {
+            let share = left / CGFloat(sharing.count), wide = sharing.filter { own[$0] > share }
+            if wide.isEmpty { return own.indices.map { sharing.contains($0) ? share : own[$0] } }
+            left -= wide.reduce(0) { $0 + own[$1] }
+            sharing.removeAll(where: wide.contains)
+        }
+    }
+
+    private func facts(_ subviews: Subviews) -> Subviews.SubSequence { subviews.prefix((subviews.count + 1) / 2) }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let facts = facts(subviews), widths = widths(facts, proposal.width)
+        let height = zip(facts, widths).map { $0.sizeThatFits(ProposedViewSize(width: $1, height: nil)).height }.max() ?? 0
+        return CGSize(width: widths.reduce(0, +) + Self.line * CGFloat(max(0, widths.count - 1)), height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let facts = facts(subviews), lines = Array(subviews.dropFirst(facts.count))
+        var x = bounds.minX
+        for (index, width) in widths(facts, bounds.width).enumerated() {
+            facts[facts.startIndex + index].place(at: CGPoint(x: x, y: bounds.minY), proposal: ProposedViewSize(width: width, height: bounds.height))
+            x += width
+            guard index < lines.count else { continue }
+            lines[index].place(at: CGPoint(x: x, y: bounds.minY), proposal: ProposedViewSize(width: Self.line, height: bounds.height))
+            x += Self.line
+        }
+    }
 }

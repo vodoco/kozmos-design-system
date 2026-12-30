@@ -87,7 +87,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     spinner in the icon's place, with no press. It keeps its size, its own colours and its name.
   - **`KozmosLink`** (GAP-433): `variant: .subtle`, muted, and in full ink under a pointer. It is underlined as every link.
   - **`KozmosMetaStripItem`** (GAP-438): `icon: { KozmosIcon("clock", size: .sm) }`, before the value and in its colour.
-    `systemImage` stays, for a symbol of the system's.
+    `systemImage` stays, for a symbol of the system's. And **`KozmosMetaStrip`**'s facts share a strip with room to spare, as
+    the web's do: two were 128 each at its start.
   - **`KozmosSegmentedControl`** (GAP-450): `items` may be `KozmosSegmentedControlItem(value:label:disabled:)`, with `value`,
     a binding to the chosen one's, nil for none, in place of `selection`: the words can change with the language, two can be
     the same, and one alone can be disabled.
