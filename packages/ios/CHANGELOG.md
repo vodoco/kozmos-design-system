@@ -88,7 +88,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     a binding to the chosen one's, nil for none, in place of `selection`: the words can change with the language, two can be
     the same, and one alone can be disabled.
   - **`KozmosSplitButton`** (GAP-455): `variant` and `size`, `KozmosButton`'s own, for both halves. A size is the room
-    beside the words, 12, 16 or 32; every one is 44 tall.
+    beside the words, 12, 16 or 32; every one is 44 tall. `ghost` and `link` have a thin pale edge round the pair, so the
+    halves read as one button.
   - **`KozmosStepper`** (GAP-457): `variant: .dots`, one dot a step and the current one long, for a tour; and
     `positionLabel`, what VoiceOver calls them, "Step 2 of 5" unless you say otherwise.
 

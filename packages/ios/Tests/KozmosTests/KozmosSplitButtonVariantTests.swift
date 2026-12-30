@@ -43,10 +43,19 @@ final class KozmosSplitButtonVariantTests: XCTestCase {
                         abs(Int(r) - Int(ink.r)) <= 4 && abs(Int(g) - Int(ink.g)) <= 4 && abs(Int(b) - Int(ink.b)) <= 4
                     }
                     XCTAssertGreaterThan(words, 40, "\(name): the words")
-                    // One line round the pair, or none at all.
-                    let top = drawn.color(at: CGPoint(x: line - 20, y: 0.4)), edge = try DrawnPixels.resolved(look.edge(disabled: disabled), in: scheme)
-                    let want = variant == .outline ? edge : laid
-                    XCTAssertLessThanOrEqual(abs(Int(top.r) - Int(want.r)) + abs(Int(top.g) - Int(want.g)) + abs(Int(top.b) - Int(want.b)), 6, "\(name): the edge")
+                    // One line round the pair, or none at all: an outline's own; and
+                    // round a ghost and a link, which have no fill, a thin pale one
+                    // (decision 327). A disabled ghost has the disabled fill.
+                    let edge = try DrawnPixels.resolved(look.edge(disabled: disabled), in: scheme)
+                    let pale = try DrawnPixels.resolved(KozmosColors.semanticsBorderSubtle, in: scheme)
+                    let isPale = variant == .link || (variant == .ghost && !disabled)
+                    let want = variant == .outline ? edge : isPale ? pale : laid
+                    for (place, x, y) in [("over the action", line - 20, CGFloat(0.4)), ("under the action", line - 20, box.height - 0.4),
+                                           ("over the menu", line + 22, 0.4), ("under the menu", line + 22, box.height - 0.4),
+                                           ("the near end", 0.5, 22), ("the far end", box.width - 0.5, 22)] {
+                        let c = drawn.color(at: CGPoint(x: x, y: y))
+                        XCTAssertLessThanOrEqual(abs(Int(c.r) - Int(want.r)) + abs(Int(c.g) - Int(want.g)) + abs(Int(c.b) - Int(want.b)), 6, "\(name): the edge \(place) is \(c), not \(want)")
+                    }
                     XCTAssertEqual(page.a, 255)
                 }
             }

@@ -26,7 +26,8 @@ public struct KozmosSplitButton: View {
     /// `variant` and `size` are KozmosButton's (GAP-455), and dress both
     /// halves: the size is the room beside the words, 16, 12 or 32, and every
     /// size is 44 tall. `.icon` is drawn as the default, since the pair has
-    /// words.
+    /// words. Ghost and link have no fill, so a thin pale edge goes round the
+    /// pair (decision 327); glass is for over a map or a picture.
     public init(label: String, mainAction: @escaping () -> Void, menuItems: [(String, () -> Void)] = [], menuLabel: String = "More options",
                 variant: KozmosButtonVariant = .default, size: KozmosButtonSize = .default) {
         self.label = label
@@ -125,6 +126,11 @@ public struct KozmosSplitButton: View {
         switch variant {
         case .outline: halves.overlay(pair.strokeBorder(look.edge(disabled: !isEnabled), lineWidth: 1))
         case .glass: halves.kozmosSurface(pair, style: .glass)
+        // Neither has a fill, so the line between the halves stood alone. A
+        // disabled ghost has the disabled fill, and no edge (decision 327).
+        case .ghost, .link:
+            let bare = variant == .link || isEnabled
+            halves.overlay(pair.strokeBorder(bare ? KozmosColors.semanticsBorderSubtle : .clear, lineWidth: 1))
         default: halves
         }
     }
