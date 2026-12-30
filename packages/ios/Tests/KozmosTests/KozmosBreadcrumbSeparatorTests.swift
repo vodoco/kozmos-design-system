@@ -26,6 +26,18 @@ final class KozmosBreadcrumbSeparatorTests: XCTestCase {
         }
     }
 
+    /// Whatever size it was asked for, as the web's CSS holds it: the chevron
+    /// given by name is the chevron.
+    @MainActor func testAKozmosIconTakesTheChevronsSize() throws {
+        for text in [DynamicTypeSize.large, .accessibility3] {
+            let given = KozmosBreadcrumb(items: page, onSelect: { _ in }) { KozmosIcon("chevron-right", size: .lg) }
+            let drawn = try DrawnPixels.draw(given.environment(\.dynamicTypeSize, text))
+            let plain = try DrawnPixels.draw(KozmosBreadcrumb(items: page, onSelect: { _ in }).environment(\.dynamicTypeSize, text))
+            XCTAssertEqual(drawn.size, plain.size, "\(text)")
+            XCTAssertEqual(drawn.largestDifference(from: plain), 0, "\(text)")
+        }
+    }
+
     @MainActor func testWordsAreDrawnMutedAndNoneIsHeard() async throws {
         let crumbs = KozmosBreadcrumb(items: page, onSelect: { _ in }) { Text("/") }
         let texts = DrawnTexts.read(crumbs, width: 390, height: 60).map(\.words)
