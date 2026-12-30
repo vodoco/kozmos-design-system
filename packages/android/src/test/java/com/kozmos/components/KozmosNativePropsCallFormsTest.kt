@@ -20,6 +20,8 @@ import com.kozmos.components.pagination.KozmosPagination
 import com.kozmos.components.poidetailpanel.KozmosPOIDetailPanel
 import com.kozmos.components.poidetailpanel.KozmosPOIDetailPanelPresentation
 import com.kozmos.components.popover.KozmosPopover
+import com.kozmos.components.dialog.KozmosDialogContent
+import com.kozmos.components.dialog.KozmosDialogTone
 import com.kozmos.components.toast.KozmosToaster
 import com.kozmos.contracts.KozmosPOIDetailsPresentation
 import com.kozmos.contracts.KozmosPOIPresentation
@@ -108,6 +110,16 @@ class KozmosNativePropsCallFormsTest {
         KozmosDrawer(true, {}, dismissible = false, drawerContent = { Text("D") }) { Text("Page") }
         KozmosDrawer(true, {}, "Title", dismissible = false) { Text("Page") }
         KozmosDrawer(true, {}, KozmosDrawerContent("Title", dismissible = false))
+    }
+
+    /** Before what product teams asked for, wave R, beside the new ones. */
+    @Composable
+    private fun RequestedForms() {
+        KozmosDialog({}, "Title", Modifier, null, null, null, null, true, null, null, KozmosDialogSize.Default, null, "Close", true)
+        KozmosDialogContent("Title", null, null, null, null, true, "Close", true)
+        // The new ones.
+        KozmosDialog({}, "Title", tone = KozmosDialogTone.Warning, toneLabel = "Attention")
+        KozmosDialog({}, KozmosDialogContent("Title", tone = KozmosDialogTone.Info))
     }
 
     /**

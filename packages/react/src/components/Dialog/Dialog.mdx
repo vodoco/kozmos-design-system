@@ -31,7 +31,9 @@ See **Examples / Navigation journey** for five controlled failure states and act
 
 `tone` on `DialogHeader` says what the dialog is about (GAP-531): `warning` for what may be lost, such as changes that are not saved; `critical` for what cannot be undone; `success` and `info`. `default` is the plain header. A tint of the status's colour fades out behind the title, and goes no further down than the title's area; the rest of the dialog, and where everything stands, is the plain dialog's. The status's mark stands before the title. The colour never says it alone: a screen reader hears "Warning", "Critical", "Success" or "Information" before the title, as part of the dialog's name, and `toneLabel` localizes the word. In forced colours the tint goes and the mark stays.
 
-Make the header the dialog's first child and the `DialogTitle` the header's own child, so the tint starts at the dialog's top edge. Put the `DialogDescription` in the header too: it then stands 8 under the title, where the tint ends, not a section's 24. Under `media` there is no tint: the picture is at the top, and the mark and the word say it. `tone` draws the header and nothing else, so name what each button does and let the safe one come first. SwiftUI and Compose have no tone yet.
+Make the header the dialog's first child and the `DialogTitle` the header's own child, so the tint starts at the dialog's top edge. Put the `DialogDescription` in the header too: it then stands 8 under the title, where the tint ends, not a section's 24. Under `media` there is no tint: the picture is at the top, and the mark and the word say it. `tone` draws the header and nothing else, so name what each button does and let the safe one come first.
+
+Compose's `KozmosDialog` takes `tone`, a `KozmosDialogTone`, and `toneLabel` beside its `title`, and draws and says the same: TalkBack hears "Warning, Leave without saving?". A dialog whose content is all your own has no title to stand it by, so that form takes neither. SwiftUI has no tone yet.
 
 <Canvas>
   <Story of={DialogStories.Warning} />
@@ -116,6 +118,26 @@ const emit = defineEmits(["discard"])
     </KozmosDialogContent>
   </KozmosDialog>
 </template>
+    `}
+    kotlin={`
+import androidx.compose.runtime.Composable
+import com.kozmos.components.dialog.KozmosDialog
+import com.kozmos.components.dialog.KozmosDialogTone
+
+// Changes that are not saved: the title says it is a warning.
+@Composable
+fun UnsavedChanges(onDiscard: () -> Unit, onKeepEditing: () -> Unit) {
+    KozmosDialog(
+        onDismissRequest = onKeepEditing,
+        title = "Leave without saving?",
+        description = "Your changes to this building will be lost.",
+        primaryActionText = "Discard changes",
+        secondaryActionText = "Keep editing",
+        onPrimaryAction = onDiscard,
+        onSecondaryAction = onKeepEditing,
+        tone = KozmosDialogTone.Warning
+    )
+}
     `}
 />
 
