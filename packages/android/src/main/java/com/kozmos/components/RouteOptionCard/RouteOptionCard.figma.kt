@@ -13,6 +13,12 @@ class KozmosRouteOptionCardConnect {
     @FigmaProperty(FigmaType.Text, "Option Label Text")
     val label: String = "Step-free route"
 
+    @FigmaProperty(FigmaType.Text, "Option Duration Text")
+    val durationLabel: String = "6 min"
+
+    @FigmaProperty(FigmaType.Text, "Option Meta Text")
+    val distanceLabel: String = "320 m"
+
     @FigmaProperty(FigmaType.Enum, "State")
     val selected: Boolean = Figma.mapping(
         "Default" to false, "Selected" to true, "Warning" to false, "Unavailable" to false
@@ -28,7 +34,7 @@ class KozmosRouteOptionCardConnect {
         KozmosRouteOptionCard(
             option = KozmosRouteOptionPresentation(
                 id = "step-free", label = label, durationSeconds = 360.0,
-                durationLabel = "6 min", distanceMetres = 320.0, distanceLabel = "320 m",
+                durationLabel = durationLabel, distanceMetres = 320.0, distanceLabel = distanceLabel,
                 preference = KozmosRoutePreference.StepFree, selected = selected
             ),
             onSelect = {},

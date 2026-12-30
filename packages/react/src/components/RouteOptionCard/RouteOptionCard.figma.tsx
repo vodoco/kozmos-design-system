@@ -13,6 +13,8 @@ declare const selectRoute: RouteOptionCardProps["onSelect"];
 figma.connect(RouteOptionCard, routeOptionCardUrl, {
   props: {
     label: figma.string("Option Label Text"),
+    durationLabel: figma.string("Option Duration Text"),
+    distanceLabel: figma.string("Option Meta Text"),
     warning: figma.enum("State", {
       Default: undefined,
       Selected: undefined,
@@ -22,9 +24,9 @@ figma.connect(RouteOptionCard, routeOptionCardUrl, {
   },
   // option is a RouteOptionPresentation; selected, available and warning are
   // its fields, which is why State has no matching prop.
-  example: ({ label, warning }) => (
+  example: ({ label, durationLabel, distanceLabel, warning }) => (
     <RouteOptionCard
-      option={{ ...option, label, warning }}
+      option={{ ...option, label, durationLabel, distanceLabel, warning }}
       icon={transportModeIcon}
       onSelect={(routeId) => selectRoute(routeId)}
     />
