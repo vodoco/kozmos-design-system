@@ -113,6 +113,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     that must show on a short map can hold a `ViewThatFits`.
   - **A menu in the shell's bottom corner opens clear of a side panel above it.** The panel was taken for 0 tall, so the menu
     could run up behind it.
+  - **`KozmosMapOverlay`** (GAP-436): `collisionInsets`, room for what stands at the map's edges, the map engine's compass or
+    its credits, added to the 16 at each physical edge.
 
 - **Changed look: every text is the size it is on the web (decision 300, GAP-567).** Kozmos drew Apple's text styles, 15
   and 17 where the web and Figma have 14 and 16. A control's label, a field's words and a description are now 14 on a

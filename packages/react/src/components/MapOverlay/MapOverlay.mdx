@@ -164,10 +164,11 @@ and `top-end`. SwiftUI uses `.bottomStart` / `.bottomEnd`; Compose uses
 
 Explicit left/right positions stay on those physical sides regardless of direction.
 This corrects the native left/right behavior in RTL; consumers wanting the old mirroring
-should migrate to start/end. Web `collisionInsets.left/right` remain physical clearances.
+should migrate to start/end. `collisionInsets.left/right` remain physical clearances, on the web and
+in SwiftUI, whose `KozmosMapOverlay(position:collisionInsets:)` adds each edge to its 16 as here.
 
 Logical anchors do not register independent controls with AdaptiveMapShell's camera-occlusion
-measurement. Native overlay collision-inset/containment parity and full-shell integration
+measurement. Compose's overlay collision insets, and full-shell integration on both natives,
 remain separate work; do not add arbitrary margins to pretend they are solved.
 
 ## Accessibility
