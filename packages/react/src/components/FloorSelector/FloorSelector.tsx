@@ -77,9 +77,15 @@ export interface FloorSelectorProps extends React.HTMLAttributes<HTMLDivElement>
    * Japanese device heard English whatever else the product had translated.
    * Only the stepper draws them; the two list variants name each floor by its
    * own label.
+   *
+   * @deprecated With the stepper: use `variant="collapsible"` (decision 304).
    */
   previousFloorLabel?: string;
-  /** The down chevron's name, "Floor down" unless the product passes its own. */
+  /**
+   * The down chevron's name, "Floor down" unless the product passes its own.
+   *
+   * @deprecated With the stepper: use `variant="collapsible"` (decision 304).
+   */
   nextFloorLabel?: string;
   /**
    * Opt in to per-floor result badges and their accessible descriptions.
@@ -116,7 +122,8 @@ export interface FloorSelectorProps extends React.HTMLAttributes<HTMLDivElement>
    * How the levels are laid out.
    *
    * `vertical-list` and `horizontal-list` show every level; `compact-stepper`
-   * shows the current one between a Floor up and a Floor down button.
+   * shows the current one between a Floor up and a Floor down button, and is
+   * deprecated: use `collapsible` (decision 304).
    *
    * `collapsible` is the SDK's level switcher, for a control parked in a
    * corner of a map (row 79): at rest one map-control tile showing the
@@ -414,7 +421,9 @@ const CollapsibleFloorSelector = React.forwardRef<
           <div
             ref={ref}
             aria-label={label}
-            className={cn("w-fit", className)}
+            // A flex box: on a line of text the tile stood on its words'
+            // baseline, 2 lower at the top level, which has no cue above.
+            className={cn("flex w-fit", className)}
             role="group"
             {...props}
           >

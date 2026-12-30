@@ -16,11 +16,11 @@ export const LOCATION_PIN_CLASS = "kozmos-location-pin";
 
 /**
  * The words beside the marker, 4 from it; at its side, centred on its shape
- * (the pill, the tile, the circle), as on iOS and Compose. Owned CSS places
- * it by `data-placement`.
+ * (the pill, the tile, the circle), as on iOS and Compose. Words with a thin
+ * outline and no pill, as the map writes its own names (decision 305). Owned
+ * CSS draws it, and places it by `data-placement`.
  */
-export const LOCATION_PIN_LABEL_CLASS =
-  "kozmos-location-pin-label max-w-48 whitespace-nowrap rounded-control bg-background px-2 py-1 text-xs font-semibold text-foreground shadow-floating ring-1 ring-border";
+export const LOCATION_PIN_LABEL_CLASS = "kozmos-location-pin-label";
 
 /**
  * The place pin's teardrop: a circle of 40 whose bottom comes to a point,

@@ -30,6 +30,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kozmos.components.surface.kozmosDrawnHeight
+import com.kozmos.components.surface.kozmosHalfAtMost
 import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.button.KozmosButtonSize
 import com.kozmos.components.button.KozmosButtonVariant
@@ -152,11 +154,9 @@ private fun Endpoint(label: String, name: String, emphasised: Boolean, onEdit: (
             onClick = onEdit,
             modifier = Modifier
                 .alignByBaseline()
-                .layout { measurable, constraints ->
-                    val half = if (constraints.hasBoundedWidth) ((constraints.maxWidth - gap.roundToPx()) / 2).coerceAtLeast(0) else constraints.maxWidth
-                    val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = half))
-                    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
-                }
+                // The row is as tall as the button is drawn: 44, not its 48 target.
+                .kozmosDrawnHeight()
+                .kozmosHalfAtMost(gap)
                 .semantics { contentDescription = editLabel },
             variant = KozmosButtonVariant.Ghost,
             size = KozmosButtonSize.Sm
@@ -233,7 +233,12 @@ private fun StepRow(step: KozmosItineraryStep, isCurrent: Boolean) {
                 color = colour
             )
             if (metrics.isNotEmpty()) {
-                Text(text = metrics.joinToString(" • "), style = MaterialTheme.typography.bodyMedium, color = kozmosMutedForeground())
+                Text(
+                    text = metrics.joinToString(" • "),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = kozmosMutedForeground(),
+                    modifier = Modifier.padding(top = KozmosDimensions.primitivesLayoutSpacing25)
+                )
             }
         }
     }

@@ -520,7 +520,11 @@ export function observeMapShell(
         : 0,
       panelHeight: panel?.offsetHeight ?? 0,
       headerBottom: measureHeaderBottom(panelHeader),
-      handleHeight: handle?.offsetHeight ?? 0,
+      // The room it takes: none where it is drawn over the content (owned CSS,
+      // decision 316).
+      handleHeight: handle
+        ? handle.offsetHeight + px(getComputedStyle(handle).marginBottom)
+        : 0,
       peekBottom: measurePeekBottom(panelContent, panelHeader),
       safe: {
         top: px(safeStyle.paddingTop),
@@ -1322,7 +1326,7 @@ export function resolveMapShell(input: MapShellInput) {
         // Its own display would outrank the hidden attribute and keep a
         // panel with no room drawn and in the accessibility tree.
         panelHidden ? undefined : "flex",
-        isSheet ? "kozmos-map-sheet rounded-t-container" : "rounded-container",
+        isSheet ? "kozmos-map-sheet rounded-t-panel" : "rounded-panel",
       ),
       // What names the panel to a check that reads axe's snippet of it (the
       // website's GAP-17 exclusion): a value of 20 characters or fewer,

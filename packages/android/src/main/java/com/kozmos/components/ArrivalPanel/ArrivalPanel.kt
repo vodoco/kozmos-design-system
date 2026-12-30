@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import com.kozmos.components.surface.kozmosDrawnHeight
 import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.KozmosSurfaceStyle
@@ -61,7 +62,10 @@ fun KozmosArrivalPanel(
                     if (!actualDistanceText.isNullOrEmpty()) ArrivalMetric(distanceLabel, actualDistanceText)
                 }
             }
-            KozmosButton(onClick = onDone, enabled = !pending, modifier = Modifier.fillMaxWidth()) { Text(doneLabel) }
+            // On its own, 16 to what is drawn, over it and under it, as KozmosRouteSetupPanel's Continue.
+            val alone = presentation == KozmosRoutePresentation.Standalone
+            KozmosButton(onClick = onDone, enabled = !pending,
+                modifier = Modifier.fillMaxWidth().then(if (alone) Modifier.kozmosDrawnHeight() else Modifier)) { Text(doneLabel) }
         }
     }
 }

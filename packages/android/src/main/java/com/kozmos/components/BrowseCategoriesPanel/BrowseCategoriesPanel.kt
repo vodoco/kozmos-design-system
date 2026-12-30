@@ -30,6 +30,7 @@ import com.kozmos.components.adaptivemapshell.kozmosPanelScrollEndPadding
 import com.kozmos.components.categorytile.KozmosCategoryTile
 import com.kozmos.components.categorytile.KozmosCategoryTint
 import com.kozmos.components.surface.kozmosDashedEdge
+import com.kozmos.components.surface.kozmosDrawnHeight
 import com.kozmos.contracts.KozmosCategoryPresentation
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
@@ -99,10 +100,13 @@ fun KozmosBrowseCategoriesPanel(
                 horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)
             ) {
                 if (search != null) {
-                    Box(modifier = Modifier.weight(1f)) { search() }
+                    Box(modifier = Modifier.weight(1f).kozmosDrawnHeight()) { search() }
                 }
                 if (actions != null) {
                     Row(
+                        // 16 over and under them as they are drawn: a target
+                        // reaches past its button into that.
+                        modifier = Modifier.kozmosDrawnHeight(),
                         horizontalArrangement = Arrangement.spacedBy(
                             KozmosDimensions.primitivesLayoutSpacing100
                         )

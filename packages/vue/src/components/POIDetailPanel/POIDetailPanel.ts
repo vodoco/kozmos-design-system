@@ -32,7 +32,7 @@ import {
   POI_DETAIL_AVAILABILITY_CLASS,
   POI_DETAIL_BODY_CLASS,
   POI_DETAIL_BREAKDOWN_CLASS,
-  POI_DETAIL_CLASS,
+  poiDetailClass,
   POI_DETAIL_ESTIMATE_CLASS,
   POI_DETAIL_GO_ICON_SIZE,
   POI_DETAIL_HEADER_CLASS,
@@ -52,7 +52,7 @@ import {
   poiDetailActionWords,
   poiDetailBreakdown,
   poiDetailHasBody,
-  poiDetailHeaderActionsClass,
+  POI_DETAIL_HEADER_ACTIONS_CLASS,
   poiDetailLocation,
   poiDetailMessages,
   poiDetailRestriction,
@@ -395,7 +395,10 @@ export const KozmosPOIDetailPanel = defineComponent({
           {
             ref: root,
             "aria-labelledby": titleId,
-            class: cn(POI_DETAIL_CLASS, normalizeClass(className)),
+            class: cn(
+              poiDetailClass(props.presentation),
+              normalizeClass(className),
+            ),
             "data-presentation": props.presentation,
             ...rest,
           },
@@ -415,29 +418,25 @@ export const KozmosPOIDetailPanel = defineComponent({
                   () => poi.name,
                 ),
               ]),
-              h(
-                "div",
-                { class: poiDetailHeaderActionsClass(props.presentation) },
-                [
-                  poi.actions.filter(isPOIDetailToggle).map(toggle),
-                  listensForClose()
-                    ? h(
-                        KozmosIconButton,
-                        {
-                          ...poiDetailToggleLook(),
-                          "aria-label": props.closeLabel,
-                          onClick: () => emit("close"),
-                          type: "button",
-                        },
-                        () =>
-                          h(XClose, {
-                            "aria-hidden": "true",
-                            size: POI_DETAIL_HEADER_ICON_SIZE,
-                          }),
-                      )
-                    : null,
-                ],
-              ),
+              h("div", { class: POI_DETAIL_HEADER_ACTIONS_CLASS }, [
+                poi.actions.filter(isPOIDetailToggle).map(toggle),
+                listensForClose()
+                  ? h(
+                      KozmosIconButton,
+                      {
+                        ...poiDetailToggleLook(),
+                        "aria-label": props.closeLabel,
+                        onClick: () => emit("close"),
+                        type: "button",
+                      },
+                      () =>
+                        h(XClose, {
+                          "aria-hidden": "true",
+                          size: POI_DETAIL_HEADER_ICON_SIZE,
+                        }),
+                    )
+                  : null,
+              ]),
             ]),
             h("div", { class: POI_DETAIL_LOCATION_CLASS }, [
               locationLabel ? h("p", null, locationLabel) : null,

@@ -20,6 +20,7 @@ import com.kozmos.components.fieldwrapper.kozmosFieldMessageColor
 import com.kozmos.components.fieldwrapper.KozmosFieldState
 import com.kozmos.components.fieldwrapper.kozmosFieldState
 import com.kozmos.components.fieldwrapper.KozmosFieldLabel
+import com.kozmos.components.fieldwrapper.LocalKozmosFieldLabelDrawn
 import com.kozmos.components.fieldwrapper.rememberKozmosHeldText
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -324,7 +325,7 @@ fun KozmosCombobox(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing75)
     ) {
-        if (label != null) {
+        if (label != null && LocalKozmosFieldLabelDrawn.current) {
             KozmosFieldLabel(
                 text = label,
                 required = required,

@@ -38,6 +38,10 @@ import com.kozmos.tokens.KozmosThemeTokens
  * had no name until row 67, so TalkBack passed over the visitor's own
  * position; React's was "User location" in English whatever the device's
  * language.
+ *
+ * [offFloor] is for a visitor on another level than the one the map shows: the
+ * dot turns inside out, the surface's colour in a ring of the marker's blue,
+ * with no halo, pulse or heading, and it is called [offFloorLabel] instead.
  */
 @Composable
 fun KozmosUserLocationMarker(
@@ -45,15 +49,17 @@ fun KozmosUserLocationMarker(
     showHeading: Boolean = true,
     modifier: Modifier = Modifier,
     label: String = "User location",
-    compact: Boolean = false
+    compact: Boolean = false,
+    offFloor: Boolean = false,
+    offFloorLabel: String = "User location, on another level"
 ) {
     // The marker's blue, fixed in both themes (Semantics.Map marker.dot).
     val markerBlue = KozmosThemeTokens.semanticsMapMarkerDot
     Box(modifier = modifier.size(if (compact) 18.dp else 64.dp).clearAndSetSemantics {
-        contentDescription = label
+        contentDescription = if (offFloor) offFloorLabel else label
         role = Role.Image
     }, contentAlignment = Alignment.Center) {
-    if (!compact) {
+    if (!compact && !offFloor) {
     // With system animations off the pulse holds still at 48 and 30 %, as
     // React's does and as Figma draws it. Read in the layer, so a frame of
     // the pulse redraws it without recomposing the marker.
@@ -108,7 +114,7 @@ fun KozmosUserLocationMarker(
 
         // Heading Cone
         }
-        if (showHeading && !compact) {
+        if (showHeading && !compact && !offFloor) {
             Box(
                 modifier = Modifier
                     .size(64.dp)
@@ -146,9 +152,10 @@ fun KozmosUserLocationMarker(
             modifier = Modifier
                 // The dot: 18, with a 3 ring: the map marker's white, the same in
                 // both themes, or for the compact dot the surface it sits on.
+                // Off the map's level the two change places.
                 .size(18.dp)
-                .background(KozmosThemeTokens.semanticsMapMarkerDot, CircleShape)
-                .border(3.dp, if (compact) KozmosThemeTokens.primitivesColorsBackground0 else KozmosThemeTokens.semanticsMapMarkerRing, CircleShape)
+                .background(if (offFloor) KozmosThemeTokens.primitivesColorsBackground0 else markerBlue, CircleShape)
+                .border(3.dp, if (offFloor) markerBlue else if (compact) KozmosThemeTokens.primitivesColorsBackground0 else KozmosThemeTokens.semanticsMapMarkerRing, CircleShape)
         )
     }
 }

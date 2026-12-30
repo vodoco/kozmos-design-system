@@ -1,6 +1,12 @@
 import SwiftUI
 
 /// Hosted route setup. The host owns point validation, requests, cancellation, focus and dismissal.
+///
+/// `hosted` at the top of `KozmosAdaptiveMapShell`'s panel, with the host's 16
+/// at either side, its close stands in the panel's corner, beside a sheet's
+/// grip: 8 from the top and the side (decision 316). In a scroll view there,
+/// use `KozmosPanelScrollView`. Under a row of the host's own, set
+/// `kozmosPanelInsetTop` to 0 for it, and the close keeps to the contents' 16.
 public struct KozmosRouteSetupPanel<Content: View>: View {
     private let ready: Bool
     private let pending: Bool
@@ -26,12 +32,19 @@ public struct KozmosRouteSetupPanel<Content: View>: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing200) {
-            HStack(alignment: .top, spacing: KozmosDimensions.primitivesLayoutSpacing150) {
+            // On its own the panel is the card, and its close is in the corner,
+            // level with the title (decision 313). At the top of the map
+            // shell's panel it is in that one's, beside the grip (decision 316).
+            KozmosCornerRow(isCard: presentation == .standalone, beside: .title) {
                 Text(title).kozmosFont(.title, weight: .semibold).accessibilityAddTraits(.isHeader)
                     .fixedSize(horizontal: false, vertical: true)
-                    .kozmosCornerTitle(.title, level: presentation == .standalone)
+                    .kozmosCornerRowTitle()
                     .frame(maxWidth: .infinity, alignment: .leading)
-                close
+            } buttons: {
+                // Pointr's x-close at 20, as the web's (decision 253).
+                KozmosIconButton(closeMarkSize: 20, variant: .outline, action: onClose)
+                    .forPlace()
+                    .accessibilityLabel(closeLabel)
             }
             if let description, !description.isEmpty { Text(description).kozmosFont(.small).kozmosMutedText() }
             content
@@ -41,14 +54,6 @@ public struct KozmosRouteSetupPanel<Content: View>: View {
         }
         .foregroundColor(KozmosInk.default)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .modifier(KozmosRoutePanelSurface(presentation: presentation, surface: surface, cornerButton: true))
-    }
-
-    /// Pointr's x-close at 24, as the web's (decision 253). On its own the
-    /// panel is the card, and its close is in the corner, level with the title
-    /// (decision 313); hosted, the corner is the host's.
-    @ViewBuilder private var close: some View {
-        let button = KozmosIconButton(closeMarkSize: 24, variant: .outline, action: onClose).accessibilityLabel(closeLabel)
-        if presentation == .standalone { button.kozmosCornerButton(beside: .title) } else { button }
+        .modifier(KozmosRoutePanelSurface(presentation: presentation, surface: surface))
     }
 }

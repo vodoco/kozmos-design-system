@@ -64,8 +64,8 @@ enum class KozmosIconButtonSize {
 
 /**
  * The size a [KozmosIconButton] draws its icon at inside a part whose web twin
- * draws its own: MapInfoPanel's and RouteSetupPanel's close, Pointr's x-close
- * at 24, as the web's (decision 253). Null, the button's size's.
+ * draws its own: MapInfoPanel's close, Pointr's x-close at 24, as the web's
+ * (decision 253). Null, the button's size's.
  */
 internal val LocalKozmosIconButtonGlyphSize = compositionLocalOf<Dp?> { null }
 

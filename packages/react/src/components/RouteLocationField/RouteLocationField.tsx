@@ -106,12 +106,14 @@ export const RouteLocationField = React.forwardRef<
           : status === "empty"
             ? emptyText
             : undefined);
+    // On the label's line, which stays as tall as the label, so the field does
+    // not move when they appear (decision 321). Wrapped, they are 44 apart.
     const actions = (
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-6">
         {!location && query && (
           <Button
             type="button"
-            className="h-auto min-h-11 max-w-full whitespace-normal [overflow-wrap:anywhere]"
+            className="kozmos-label-action max-w-full whitespace-normal [overflow-wrap:anywhere]"
             variant="ghost"
             disabled={disabled}
             onClick={onClear}
@@ -124,7 +126,7 @@ export const RouteLocationField = React.forwardRef<
           <Button
             type="button"
             variant="ghost"
-            className="h-auto min-h-11 max-w-full whitespace-normal [overflow-wrap:anywhere]"
+            className="kozmos-label-action max-w-full whitespace-normal [overflow-wrap:anywhere]"
             disabled={disabled}
             onClick={onCancelEdit}
             onMouseDown={(event) => event.preventDefault()}

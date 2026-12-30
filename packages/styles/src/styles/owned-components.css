@@ -406,8 +406,10 @@
     overflow-wrap: break-word;
   }
   .kozmos-map-attribution {
-    font-size: calc(var(--primitives-typography-font-size-50) * 1rem / 16);
-    line-height: 1.2;
+    font-size: calc(
+      var(--primitives-typography-font-size-paragraph-xsmall) * 1rem / 16
+    );
+    line-height: calc(var(--primitives-typography-line-height-50) * 1rem / 16);
   }
   /* One line, which scrolls sideways only. Firefox lays it out a pixel taller
      than its box, and overflow-x alone makes overflow-y auto too: a scroller
@@ -1034,8 +1036,9 @@
      map, is the credits, whose links come first, and the controls and the
      status, which are over both (decision 296). The sheet lets
      what it holds past its edge for it: its content is a scroller with an
-     edge of its own, square, that starts 16 down corners of radius 20, so
-     what can show past their curve is under half a pixel wide. */
+     edge of its own, square, that starts 16 down corners of radius 24, so
+     what can show past their curve is a pixel and a half wide at most. One
+     that starts at the top is rounded as they are (owned-corner.css). */
   @media (pointer: coarse) {
     .kozmos-map-sheet[data-detent]:has(> .kozmos-map-sheet-handle) {
       overflow: visible;
@@ -1649,6 +1652,7 @@
   .kozmos-floor-list-scroller {
     display: flex;
     flex-direction: row;
+    gap: 0.25rem;
     min-width: 0;
     overflow-x: auto;
     border-radius: calc(var(--semantics-radius-container) * 1px - 1px);
@@ -1997,8 +2001,9 @@
     outline-offset: -2px;
     pointer-events: none;
   }
-  /* The chevron turns with the group's height, on the standard motion. */
-  .kozmos-poi-result-group-chevron {
+  /* The chevron turns with the group's height, on the standard motion, and a
+     place's hours' as they open. */
+  :is(.kozmos-poi-result-group-chevron, .kozmos-poi-hours-chevron) {
     transition: transform
       calc(
         var(--semantics-motion-duration-standard) *
@@ -2007,11 +2012,12 @@
       var(--semantics-motion-easing-standard);
   }
   @media (prefers-reduced-motion: reduce) {
-    .kozmos-poi-result-group-chevron {
+    :is(.kozmos-poi-result-group-chevron, .kozmos-poi-hours-chevron) {
       transition: none;
     }
   }
-  [data-kozmos-motion="reduced"] .kozmos-poi-result-group-chevron {
+  [data-kozmos-motion="reduced"]
+    :is(.kozmos-poi-result-group-chevron, .kozmos-poi-hours-chevron) {
     transition: none;
   }
   .kozmos-poi-result-card[data-presentation-style="sdk"][data-selected],
@@ -2371,6 +2377,12 @@
       #0000 100%
     );
   }
+  /* Disabled, the whole button is one grey (decision 301): a ring still in
+     colour, and still turning, said it could be pressed. */
+  .kozmos-ai-search:disabled > .kozmos-ai-search-ring {
+    background: var(--semantics-border-subtle);
+    animation: none;
+  }
   /* The build prefixes keyframe names with kozmos-: this becomes kozmos-ai-search-spin. */
   @keyframes ai-search-spin {
     to {
@@ -2413,6 +2425,25 @@
   }
   .kozmos-ai-message-dot + .kozmos-ai-message-dot + .kozmos-ai-message-dot {
     animation-delay: 300ms;
+  }
+  /* Forced colours repaint every fill in the page's own, and these parts,
+     what stands on a plain rail and a coming answer's dots are drawn by a
+     fill alone: each takes a line in its words' colour. */
+  @media (forced-colors: active) {
+    .kozmos-route-rail > span,
+    .kozmos-manoeuvre-card,
+    .kozmos-wayfinding-input,
+    .kozmos-dynamic-island,
+    .kozmos-user-bubble,
+    .kozmos-ai-message-dot,
+    .kozmos-ai-search {
+      outline: 1px solid;
+      outline-offset: -1px;
+    }
+    /* In the page's own colour it would stand over that line. */
+    .kozmos-ai-search-ring {
+      display: none;
+    }
   }
   .kozmos-button {
     @apply inline-flex items-center justify-center gap-2 rounded-control bg-transparent text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none active:scale-[0.98];
@@ -3343,6 +3374,23 @@
     top: auto;
     bottom: calc(-1 * min(0.5rem, var(--kozmos-tap-target, 2.75rem)));
   }
+  /* A field's own action beside its label, RouteLocationField's Clear search
+     and Cancel (decision 321): drawn 28 round words of 20 and no taller in
+     its row than they are, so the field stays where it was. Its target is 44:
+     it ends at the field's edge, 8 under the words, never over it, and
+     reaches 16 over them. */
+  .kozmos-button.kozmos-label-action {
+    position: relative;
+    height: auto;
+    min-height: 1.75rem;
+    margin-block: -0.25rem;
+    padding-block: 0.25rem;
+  }
+  .kozmos-label-action::after {
+    content: "";
+    position: absolute;
+    inset: -0.75rem 0 -0.25rem;
+  }
   /* Where controls stand closer than 44 apart, no invisible target fits
      between them, and touch spaces them instead (GAP-313): a menu's rows and
      a Tree's rows are 44, and a ChipGroup's wrapped rows and a Tree row's
@@ -3614,8 +3662,38 @@
   .kozmos-location-pin[data-kind="place"] {
     --kozmos-location-pin-centre: 20px;
   }
+  /* The words, as the map writes its own names (decision 305): 12, medium,
+     black, with an outline 1 wide of the ground at 80%, white by day and near
+     black at night. The outline is offset shadows, as the credits' is: a
+     stroke behind the letters (paint-order) needs Chrome 123. */
   .kozmos-location-pin-label {
+    --kozmos-pin-halo: color-mix(
+      in srgb,
+      var(--primitives-colors-background-0) 80%,
+      transparent
+    );
     position: absolute;
+    max-width: 12rem;
+    white-space: nowrap;
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1rem;
+    color: var(--primitives-colors-foreground-0);
+    text-shadow:
+      1px 0 var(--kozmos-pin-halo),
+      -1px 0 var(--kozmos-pin-halo),
+      0 1px var(--kozmos-pin-halo),
+      0 -1px var(--kozmos-pin-halo),
+      1px 1px var(--kozmos-pin-halo),
+      1px -1px var(--kozmos-pin-halo),
+      -1px 1px var(--kozmos-pin-halo),
+      -1px -1px var(--kozmos-pin-halo);
+  }
+  /* High contrast draws no shadow, so the words stand on the page's colour. */
+  @media (forced-colors: active) {
+    .kozmos-location-pin-label {
+      background-color: Canvas;
+    }
   }
   .kozmos-location-pin-label[data-placement="top"] {
     bottom: 100%;
@@ -3819,6 +3897,9 @@
       forced-color-adjust: none;
       border-color: GrayText;
       background-color: Canvas;
+      color: GrayText;
+    }
+    .kozmos-location-pin[data-disabled] > .kozmos-location-pin-label {
       color: GrayText;
     }
   }
