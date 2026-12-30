@@ -1,26 +1,38 @@
 package com.kozmos.components.routelocationfield
 
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.button.KozmosButtonVariant
 import com.kozmos.components.combobox.KozmosCombobox
@@ -30,6 +42,7 @@ import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.listbox.KozmosListboxOption
 import com.kozmos.components.listbox.KozmosPickerAction
+import com.kozmos.components.surface.KozmosCorner
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.kozmosDrawnHeight
 import com.kozmos.components.surface.kozmosHalfAtMost
@@ -45,12 +58,13 @@ enum class KozmosRouteLocationFilterMode { Local, Host }
  * Resolved identity is separate from query text. The host owns search,
  * cancellation and focus.
  *
- * Its buttons stand in the label's row, over the field, as React's: Clear once
- * something is typed, and Cancel where [onCancelEdit] is given. A chosen
- * location is a box with Clear in its label's row or, given [onEdit], Change
- * beside its label and its name.
+ * Its buttons are drawn on the label's line, over the field, as React's: Clear
+ * once something is typed, named by [clearSearchLabel], and Cancel where
+ * [onCancelEdit] is given. That line stays as tall as the label, so the field
+ * does not move when they appear (decision 321). A chosen location is a box
+ * with Clear, named by [clearLabel], in its label's row or, given [onEdit],
+ * Change beside its label and its name.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun KozmosRouteLocationField(
     label: String, location: KozmosListboxOption?, query: String, options: List<KozmosListboxOption>,
@@ -63,7 +77,8 @@ fun KozmosRouteLocationField(
     filterMode: KozmosRouteLocationFilterMode = KozmosRouteLocationFilterMode.Local,
     onEdit: (() -> Unit)? = null, changeLabel: String = "Change",
     onCancelEdit: (() -> Unit)? = null, cancelEditLabel: String = "Cancel",
-    currentPosition: KozmosListboxOption? = null, currentPositionLabel: String = "Current position"
+    currentPosition: KozmosListboxOption? = null, currentPositionLabel: String = "Current position",
+    clearSearchLabel: String = "Clear search"
 ) {
     val counts = options.groupingBy { it.value }.eachCount()
     val allowed = status == KozmosRouteLocationStatus.Idle || status == KozmosRouteLocationStatus.Ready
@@ -110,17 +125,12 @@ fun KozmosRouteLocationField(
         LabelRow {
             // The field carries this name; heard here too, it is said twice.
             caption(Modifier.clearAndSetSemantics { })
-            if (query.isNotEmpty() || onCancelEdit != null) FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100),
-                verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)
-            ) {
-                if (query.isNotEmpty()) action(clearLabel, onClear, Modifier)
-                if (onCancelEdit != null) action(cancelEditLabel, onCancelEdit, Modifier)
-            }
+            if (query.isNotEmpty()) LabelAction(clearSearchLabel, enabled, onClear)
+            if (onCancelEdit != null) LabelAction(cancelEditLabel, enabled, onCancelEdit)
         }
         CompositionLocalProvider(LocalKozmosFieldLabelDrawn provides false) {
             KozmosCombobox("", { _, option -> if (enabled && allowed && option != null && !option.disabled) onSelect(option) }, query, onQueryChange, suggestions,
-                controlLabels = KozmosComboboxLabels(clearLabel, openLabel, closeLabel),
+                controlLabels = KozmosComboboxLabels(clearSearchLabel, openLabel, closeLabel),
                 filterLocally = filterMode == KozmosRouteLocationFilterMode.Local,
                 popupActions = buildList {
                     if (currentPosition != null && currentPosition.value.isNotBlank() && !currentPosition.disabled)
@@ -134,30 +144,84 @@ fun KozmosRouteLocationField(
 }
 
 /**
- * A label and, after it, its buttons at the end of the same line; where the
- * two have no room there, the buttons are under it, from its start, as
- * React's row wraps.
+ * A label and, after it, its [LabelAction]s at the end of the same line; where
+ * they have no room there, they are under it, from its start, as React's row
+ * wraps, and one under the other where they have none beside one another.
  */
 @Composable
 private fun LabelRow(content: @Composable () -> Unit) = Layout(content, Modifier.fillMaxWidth()) { measurables, constraints ->
     val gap = KozmosDimensions.primitivesLayoutSpacing100.roundToPx()
     val loose = constraints.copy(minWidth = 0, minHeight = 0)
     val label = measurables.first().measure(loose)
-    val buttons = measurables.getOrNull(1)?.measure(loose)
-    val together = label.width + if (buttons == null) 0 else gap + buttons.width
+    val actions = measurables.drop(1).map { it.measure(loose) }
+    val beside = actions.sumOf { it.width } + gap * (actions.size - 1).coerceAtLeast(0)
+    val together = label.width + if (actions.isEmpty()) 0 else gap + beside
     val width = if (constraints.hasBoundedWidth) constraints.maxWidth else together
-    when {
-        buttons == null -> layout(width, label.height) { label.placeRelative(0, 0) }
-        together <= width -> {
-            val height = maxOf(label.height, buttons.height)
-            layout(width, height) {
-                label.placeRelative(0, (height - label.height) / 2)
-                buttons.placeRelative(width - buttons.width, (height - buttons.height) / 2)
+    // Each action's own place: from the start of the row, and from its top.
+    val places = mutableListOf<Pair<Int, Int>>()
+    var height = label.height
+    if (together <= width) {
+        height = maxOf(height, actions.maxOfOrNull { it.height } ?: 0)
+        actions.fold(width - beside) { x, action ->
+            places += x to (height - action.height) / 2
+            x + action.width + gap
+        }
+    } else if (beside <= width) {
+        val top = label.height + gap
+        height = top + actions.maxOf { it.height }
+        actions.fold(0) { x, action ->
+            places += x to top + (height - top - action.height) / 2
+            x + action.width + gap
+        }
+    } else {
+        // As far apart as one's press reaches under it and the next one's over it.
+        val apart = (PressOver + PressUnder).roundToPx()
+        height = actions.fold(label.height + gap) { top, action ->
+            places += 0 to top
+            top + action.height + apart
+        } - apart
+    }
+    layout(width, height) {
+        label.placeRelative(0, if (together <= width) (height - label.height) / 2 else 0)
+        actions.forEachIndexed { index, action -> places[index].let { (x, y) -> action.placeRelative(x, y) } }
+    }
+}
+
+/** How far a [LabelAction]'s press reaches over its words and under them: with a line of 20, Android's 48. */
+private val PressOver = 20.dp
+private val PressUnder = 8.dp
+
+/**
+ * A text button on a label's line, as tall in it as its words. It is drawn 28
+ * round words of 20, and pressed in 48: to the field, 8 under it, and the rest
+ * over it, so its press never lies on the field.
+ */
+@Composable
+private fun LabelAction(words: String, enabled: Boolean, onClick: () -> Unit) {
+    val source = remember { MutableInteractionSource() }
+    val margin = KozmosDimensions.primitivesLayoutSpacing50
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .layout { measurable, constraints ->
+                val (over, under) = PressOver.roundToPx() to PressUnder.roundToPx()
+                val target = measurable.measure(constraints.offset(vertical = over + under))
+                layout(target.width, (target.height - over - under).coerceAtLeast(0)) { target.place(0, -over) }
             }
-        }
-        else -> layout(width, label.height + gap + buttons.height) {
-            label.placeRelative(0, 0)
-            buttons.placeRelative(0, label.height + gap)
-        }
+            .clickable(source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(top = PressOver - margin, bottom = PressUnder - margin)
+            .widthIn(min = KozmosCorner.Target)
+            .clip(RoundedCornerShape(KozmosDimensions.semanticsRadiusControl))
+            // As a ghost button's: nothing, or the one grey when it cannot be used.
+            .background(if (enabled) Color.Transparent else KozmosThemeTokens.semanticsDisabledFill)
+            .indication(source, LocalIndication.current)
+            .padding(horizontal = KozmosDimensions.primitivesLayoutSpacing200, vertical = margin)
+    ) {
+        Text(
+            words,
+            style = MaterialTheme.typography.labelLarge,
+            textAlign = TextAlign.Center,
+            color = if (enabled) KozmosThemeTokens.componentsSecondaryButtonsThemedButtonForegroundContentIdle else KozmosThemeTokens.semanticsDisabledForeground
+        )
     }
 }
