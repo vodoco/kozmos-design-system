@@ -246,10 +246,9 @@ struct KozmosTimeList: View {
                 KozmosTimeRows(options: options, selected: selected, active: active,
                                ringed: keyboardMoved ?? ringOnOpen, spoken: $spoken, choose: choose)
                     .background(GeometryReader { geometry in
-                        Color.clear.preference(key: KozmosTimeListHeightKey.self, value: geometry.size.height + 2 * KozmosOptionPanel.inset)
+                        Color.clear.preference(key: KozmosTimeListHeightKey.self, value: geometry.size.height)
                     })
             }
-            .kozmosOptionRoom()
             .frame(maxWidth: .infinity)
             // As tall as its rows up to 16 rem, and no taller than its room,
             // as React's `min(16rem, available height)`: a fixed height was
@@ -262,13 +261,13 @@ struct KozmosTimeList: View {
                 active = start
                 if let selected, options.contains(where: { $0.minutes == selected }) {
                     DispatchQueue.main.async {
-                        proxy.scrollTo(selected)
+                        proxy.scrollTo(KozmosTimeRowRoom(minutes: selected))
                         spoken = selected
                     }
                 }
             }
             .onChange(of: active) { index in
-                if let index, options.indices.contains(index) { proxy.scrollTo(options[index].minutes) }
+                if let index, options.indices.contains(index) { proxy.scrollTo(KozmosTimeRowRoom(minutes: options[index].minutes)) }
             }
         }
         .kozmosOptionPanel(casts: false)
@@ -304,12 +303,15 @@ struct KozmosTimeRows: View {
         VStack(alignment: .leading, spacing: KozmosOptionPanel.apart) {
             ForEach(Array(options.enumerated()), id: \.element.id) { index, option in
                 row(option, active: index == active)
-                    .id(option.minutes)
+                    // What a scroll to the row brings into view: the row and
+                    // the panel's room over and under it, so it stops that far
+                    // from the edge (GAP-599). The rows' own room, not the
+                    // scroll view's, which is not there yet as the list opens.
+                    .background(Color.clear.id(KozmosTimeRowRoom(minutes: option.minutes)).padding(.vertical, -KozmosOptionPanel.inset))
                     .modifier(KozmosTimeRowSpoken(focus: spoken, minutes: option.minutes))
             }
         }
-        // The room over and under them is the scroll view's (kozmosOptionRoom).
-        .padding(.horizontal, KozmosOptionPanel.inset)
+        .padding(KozmosOptionPanel.inset)
     }
 
     private func row(_ option: KozmosTimeOption, active: Bool) -> some View {
@@ -350,6 +352,12 @@ struct KozmosTimeRows: View {
         .accessibilityLabel(Text(verbatim: option.label))
         .accessibilityAddTraits(chosen ? .isSelected : [])
     }
+}
+
+/// A row and the room over and under it, by its own name: a row's `minutes`
+/// name the row alone, and a scroll to them put it on the panel's edge.
+private struct KozmosTimeRowRoom: Hashable {
+    let minutes: Int
 }
 
 /// VoiceOver's focus on the chosen row as the list opens.
