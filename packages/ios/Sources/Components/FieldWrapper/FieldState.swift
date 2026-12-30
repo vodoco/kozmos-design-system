@@ -104,8 +104,10 @@ struct KozmosReadOnlyValue: View {
 /// its words when required (decision 265, GAP-469): React's
 /// `data-slot="required-mark"`, a `*` in the danger text role, 2 after the
 /// words, in the label's own type. The mark is hidden from VoiceOver, as
-/// React's is `aria-hidden`: the control says "Required" itself. Not
-/// required, it is the label's words alone, as each control drew them.
+/// React's is `aria-hidden`: the control says "Required" itself. Words that
+/// break over lines keep it after the last of them, as the web's do, never at
+/// the first line's end. Not required, it is the label's words alone, as each
+/// control drew them.
 struct KozmosFieldLabel: View {
     let text: String
     let required: Bool
@@ -117,9 +119,16 @@ struct KozmosFieldLabel: View {
 
     var body: some View {
         if required {
-            HStack(alignment: .firstTextBaseline, spacing: Self.markSpacing) {
-                words
-                Self.mark(weight: weight)
+            if text.contains(where: \.isNewline) {
+                brokenWords
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: Self.markSpacing) {
+                        words
+                        Self.mark(weight: weight)
+                    }
+                    brokenWords
+                }
             }
         } else {
             words
@@ -132,6 +141,17 @@ struct KozmosFieldLabel: View {
             .kozmosFont(.small, weight: weight)
             .foregroundColor(KozmosColors.semanticsEmotionDangerText)
             .accessibilityHidden(true)
+    }
+
+    /// The words and the mark as one text, so the mark ends the last line. A
+    /// no-break space of 13 between them is 2 wide and keeps them together.
+    private var brokenWords: some View {
+        (Text(text).foregroundColor(color)
+            + Text(verbatim: "\u{202F}").font(.system(size: 13))
+            + Text(verbatim: "*").foregroundColor(KozmosColors.semanticsEmotionDangerText))
+            .kozmosFont(.small, weight: weight)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityLabel(Text(text))
     }
 
     private var words: some View {

@@ -94,6 +94,50 @@ final class KozmosFieldWrapperOptionsTests: XCTestCase {
         }
     }
 
+    /// A label that breaks over lines has the mark after its last word, as the
+    /// web's; on one line it is what it was.
+    @MainActor func testTheRequiredMarkIsAfterTheLastWord() async throws {
+        let danger = try DrawnPixels.draw(Rectangle().fill(KozmosColors.semanticsEmotionDangerText).frame(width: 4, height: 4)).pixel(at: CGPoint(x: 2, y: 2))
+        func drawn(_ label: some View, _ width: CGFloat) async throws -> RenderedPixels {
+            try await RenderedPixels.render(label.frame(width: width, alignment: .leading).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .background(KozmosColors.primitivesColorsBackground0), size: CGSize(width: 240, height: 70))
+        }
+        func ends(_ text: String, _ width: CGFloat) async throws -> (mark: CGRect, words: CGRect) {
+            let label = try await drawn(KozmosFieldLabel(text: text, required: true, color: KozmosInk.default), width)
+            let mark = try XCTUnwrap(label.boundingBox(in: CGRect(x: 0, y: 0, width: 240, height: 70)) { r, g, b in
+                abs(Int(r) - Int(danger.r)) <= 40 && abs(Int(g) - Int(danger.g)) <= 40 && abs(Int(b) - Int(danger.b)) <= 40
+            }, text)
+            let line = CGRect(x: 0, y: mark.minY > 20 ? 20 : 0, width: mark.minX - 0.5, height: 20)
+            return (mark, try XCTUnwrap(label.boundingBox(in: line) { r, _, _ in r < 120 }, text))
+        }
+        let one = try await ends("Level", 200)
+        for text in ["The floor the room is on", "Building\nLevel"] {
+            let broken = try await ends(text, 130)
+            XCTAssertGreaterThan(broken.mark.minY, 20, "on the second line: \(text)")
+            XCTAssertEqual(broken.mark.minX - broken.words.maxX, one.mark.minX - one.words.maxX, accuracy: 1, text)
+        }
+        let row = HStack(alignment: .firstTextBaseline, spacing: 2) {
+            Text("Level").kozmosFont(.small, weight: .semibold).foregroundColor(KozmosInk.default)
+            KozmosFieldLabel.mark()
+        }
+        let before = try await drawn(row, 200), now = try await drawn(KozmosFieldLabel(text: "Level", required: true, color: KozmosInk.default), 200)
+        XCTAssertEqual(now.differingPixels(from: before, tolerance: 0), 0, "one line is as it was")
+    }
+
+    /// Two lines of label, and its action on the first one's baseline still.
+    @MainActor func testABrokenRequiredLabelKeepsItsActionOnItsFirstLine() async throws {
+        func top(_ required: Bool) async throws -> CGFloat {
+            let field = KozmosFieldWrapper(label: "The floor the room you are booking is on", required: required) { Color.clear.frame(height: 10) }
+                .labelAction { Text("Why?") }
+            let drawn = try await RenderedPixels.render(field.frame(maxHeight: .infinity, alignment: .top).background(KozmosColors.primitivesColorsBackground0),
+                                                        size: CGSize(width: 200, height: 100))
+            return try XCTUnwrap(drawn.boundingBox(in: CGRect(x: 165, y: 0, width: 35, height: 60)) { r, _, _ in r < 200 }).minY
+        }
+        let plain = try await top(false), marked = try await top(true)
+        XCTAssertEqual(marked, plain, accuracy: 0.5)
+        XCTAssertLessThan(plain, 20)
+    }
+
     @MainActor func testAGroupIsNamedOnceByItsLabel() async throws {
         @ViewBuilder func days() -> some View {
             KozmosCheckbox(checked: .constant(false), label: "Monday")
