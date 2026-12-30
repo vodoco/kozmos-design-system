@@ -347,6 +347,8 @@ fun KozmosNotice(
                 }
                 .background(hue.copy(alpha = KozmosNoticeFillAlpha), shape)
                 .border(NoticeEdgeWidth, hue.copy(alpha = kozmosNoticeEdgeAlpha(tone)), shape)
+                // Inside its edge, as React's border takes its own room.
+                .padding(NoticeEdgeWidth)
                 .padding(
                     horizontal = KozmosDimensions.primitivesLayoutSpacing150,
                     vertical = KozmosDimensions.primitivesLayoutSpacing100

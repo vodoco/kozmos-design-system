@@ -490,7 +490,8 @@ fun RowScope.KozmosTabsTrigger(
                 // image, BoxWithConstraints) is never asked and cannot throw.
                 Box(
                     modifier = Modifier.size(TabsIconSize).clearAndSetSemantics {},
-                    contentAlignment = Alignment.Center
+                    // The slot's size is the icon's, whatever size it asks for, as React's.
+                    propagateMinConstraints = true
                 ) {
                     CompositionLocalProvider(LocalContentColor provides ink) { icon() }
                 }

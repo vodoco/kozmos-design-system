@@ -47,6 +47,14 @@ class KozmosListTableTest {
         held(dark = false, rtl = false)
     }
 
+    /** Every row of the table is drawn here: a part added to it is not passed over. */
+    @Test fun everyRowOfTheTableIsHeld() {
+        val drawn = listTableParts.map { it.name }
+        assertEquals("rows no part here draws", emptyList<String>(), table.keys.filter { it.substringBeforeLast(": ") !in drawn })
+        assertEquals("parts the table does not have", emptyList<String>(), drawn.filter { name -> table.keys.none { it.substringBeforeLast(": ") == name } })
+        assertEquals("parts drawn twice", drawn.toSet().size, drawn.size)
+    }
+
     private fun held(dark: Boolean, rtl: Boolean) {
         val roles = paparazzi.rolesDrawn(frames, dark)
         val wrong = mutableListOf<String>()

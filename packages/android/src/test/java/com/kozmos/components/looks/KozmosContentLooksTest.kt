@@ -150,12 +150,12 @@ class KozmosContentLooksTest {
         assertEquals("the line's middle", 16f, line.center.y, 0.6f)
     }
 
-    /** A row is 44, for a finger; compact, as it was. */
+    /** A row is 44, for a finger, at either density. */
     @Test fun aTreesRowsAreFortyFour() {
         fun apart(density: KozmosTreeDensity) = paparazzi.drawPart(frames, zoom = 1f) {
             Box(Modifier.height(200.dp).width(200.dp)) { KozmosTree(listOf(KozmosTreeNode("a", "Atrium"), KozmosTreeNode("b", "Baggage")), density = density) }
         }.let { it.words("Baggage").top - it.words("Atrium").top }
         assertEquals("by default", 44f, apart(KozmosTreeDensity.Default), 0.6f)
-        assertEquals("compact", 28f, apart(KozmosTreeDensity.Compact), 0.6f)
+        assertEquals("compact", 44f, apart(KozmosTreeDensity.Compact), 0.6f)
     }
 }

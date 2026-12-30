@@ -2,6 +2,7 @@ package com.kozmos.components.tree
 
 import com.kozmos.components.checkbox.KozmosCheckboxBox
 import com.kozmos.components.icon.KozmosPartMarks
+import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.surface.KozmosDisabled
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -42,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
@@ -50,6 +53,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
@@ -127,6 +131,10 @@ import com.kozmos.components.kozmosNamedRegion
  * @param disabled The row takes no press and no selection, and focus,
  *   ranges, Ctrl+A and type-ahead pass over it; TalkBack reads it as
  *   disabled.
+ * @param icon What kind of thing the item is, drawn 16 before its name, in
+ *   grey; left out, a folder for an item with [children] and a file for one
+ *   without, as React's, and null for none. Decoration to TalkBack, which
+ *   reads the name. A section draws none.
  */
 data class KozmosTreeNode(
     val id: String,
@@ -135,9 +143,14 @@ data class KozmosTreeNode(
     val meta: String? = null,
     val count: Int? = null,
     val section: Boolean = false,
-    val disabled: Boolean = false
+    val disabled: Boolean = false,
+    val icon: ImageVector? = if (children.isEmpty()) KozmosPointrIcons.File01 else KozmosPointrIcons.Folder
 )
 
+/**
+ * How close a tree's section headings are. Its rows are 44 at either density,
+ * a finger's target (GAP-313): React's are 32 and 40 under a mouse alone.
+ */
 enum class KozmosTreeDensity {
     Default,
     Compact
@@ -301,7 +314,7 @@ internal fun KozmosTree(
     tree.data = data
     tree.rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     tree.menuState = if (contextMenu != null) menuState else null
-    tree.rowHeightPx = with(LocalDensity.current) { kozmosTreeRowHeight(density, divided).toPx() }
+    tree.rowHeightPx = with(LocalDensity.current) { kozmosTreeRowHeight(divided).toPx() }
     val rows = remember(data, tree.expanded) { flattenTree(data, tree.expanded) }
     tree.rows = rows
     val itemRows = remember(rows) { rows.count { !it.section } }
@@ -396,18 +409,19 @@ internal fun KozmosTree(
 }
 
 /**
- * A row's height for [density], and the 1dp stroke under it when [divided]. A page of PageUp and
- * PageDown is the rows of this height that fit the list, less one.
+ * A row's height, and the 1dp stroke under it when [divided]. A page of PageUp and PageDown is the
+ * rows of this height that fit the list, less one.
  */
-internal fun kozmosTreeRowHeight(density: KozmosTreeDensity, divided: Boolean): Dp =
-    treeRowMinHeight(density) + if (divided) 1.dp else 0.dp
+internal fun kozmosTreeRowHeight(divided: Boolean): Dp = TreeRowMinHeight + if (divided) 1.dp else 0.dp
 
-/** 44 for a finger, as React's row at touch and SwiftUI's (GAP-313); compact, the chevron's 24 and 2 above and below. */
-private fun treeRowMinHeight(density: KozmosTreeDensity): Dp = if (density == KozmosTreeDensity.Compact) {
-    KozmosDimensions.primitivesLayoutSizing300 + KozmosDimensions.primitivesLayoutSpacing25 * 2
-} else {
-    44.dp
-}
+/** 44 for a finger at either density, as React's row at touch and SwiftUI's (GAP-313). */
+private val TreeRowMinHeight = 44.dp
+
+/** A level's step in from the one over it, React's, SwiftUI's and Figma's. */
+private val TreeIndent = 20.dp
+
+/** The room of a row's chevron and of its icon. */
+private val TreeMarkSize = KozmosDimensions.primitivesLayoutSizing200
 
 /** What TalkBack says of a checkable row's check, as it says a checkbox's. */
 private fun checkedWords(state: ToggleableState): String = when (state) {
@@ -973,7 +987,7 @@ fun KozmosTreeSectionRow(
             }
             .padding(horizontal = KozmosDimensions.primitivesLayoutSpacing100)
     ) {
-        Spacer(modifier = Modifier.width((depth * 16).dp))
+        Spacer(modifier = Modifier.width(TreeIndent * depth))
         Text(
             text = name,
             style = kozmosTextStyle(11.sp),
@@ -982,7 +996,7 @@ fun KozmosTreeSectionRow(
             modifier = Modifier.weight(1f, fill = false)
         )
         if (count != null) {
-            TreeCount(count, Modifier.padding(start = KozmosDimensions.primitivesLayoutSpacing100))
+            TreeCount(count, Modifier.padding(start = KozmosDimensions.primitivesLayoutSpacing75))
         }
     }
 }
@@ -1015,7 +1029,7 @@ internal fun TreeCount(count: Int, modifier: Modifier = Modifier, enabled: Boole
             text = format.format(count),
             style = kozmosTextStyle(12.sp),
             fontWeight = FontWeight.Medium,
-            color = if (enabled) KozmosThemeTokens.primitivesColorsForeground500 else KozmosDisabled.Ink,
+            color = if (enabled) KozmosInk.Default else KozmosDisabled.Ink,
             maxLines = 1
         )
     }
@@ -1055,9 +1069,9 @@ private fun TreeRow(
         label = "rotation"
     )
     val verticalPadding = if (density == KozmosTreeDensity.Compact) {
-        KozmosDimensions.primitivesLayoutSpacing25
-    } else {
         KozmosDimensions.primitivesLayoutSpacing50
+    } else {
+        KozmosDimensions.primitivesLayoutSpacing75
     }
     val press = remember { TreePress() }
     val focus = remember { FocusRequester() }
@@ -1141,34 +1155,34 @@ private fun TreeRow(
                     onToggle()
                 }
             }
-            .heightIn(min = treeRowMinHeight(density))
+            .heightIn(min = TreeRowMinHeight)
             .padding(vertical = verticalPadding, horizontal = KozmosDimensions.primitivesLayoutSpacing100)
     ) {
         // A disabled row's name and marks are grey; what it sits on is not.
         val ink = if (node.disabled) KozmosDisabled.Ink else KozmosInk.Default
-        Spacer(modifier = Modifier.width((depth * 16).dp))
-        // A checkable parent's chevron takes its own press, over the row's,
-        // which checks it (GAP-277).
+        val muted = if (node.disabled) KozmosDisabled.Ink else KozmosThemeTokens.primitivesColorsForeground400
+        Spacer(modifier = Modifier.width(TreeIndent * depth))
         val disclosure = @Composable {
-            if (hasChildren) {
-                Icon(
-                    imageVector = KozmosPartMarks.ChevronForward,
-                    // The row says Expanded or Collapsed: the chevron is drawing.
-                    contentDescription = null,
-                    tint = ink,
-                    modifier = Modifier
-                        .size(KozmosDimensions.primitivesLayoutSizing300)
-                        .then(
-                            if (checked != null && !node.disabled) Modifier.clickable {
-                                tree?.toggleExpanded(node.id) ?: onToggle()
-                            } else Modifier
-                        )
-                        // The web's 16, in the 24 a press may land on.
-                        .padding(4.dp)
-                        .rotate(rotation)
-                )
-            } else {
-                Spacer(modifier = Modifier.size(KozmosDimensions.primitivesLayoutSizing300))
+            Box(Modifier.size(TreeMarkSize), contentAlignment = Alignment.Center) {
+                if (hasChildren) {
+                    val opens = checked != null && !node.disabled
+                    // A checkable parent's chevron takes its own press, over
+                    // the row's, which checks it (GAP-277): the row's height,
+                    // and to the row's edge and what is beside it each way.
+                    if (opens) Box(
+                        Modifier
+                            .requiredSize(width = TreeMarkSize + KozmosDimensions.primitivesLayoutSpacing100 * 2, height = TreeRowMinHeight)
+                            .clip(RoundedCornerShape(KozmosDimensions.semanticsRadiusMarker))
+                            .clickable { tree?.toggleExpanded(node.id) ?: onToggle() }
+                    )
+                    Icon(
+                        imageVector = KozmosPartMarks.ChevronForward,
+                        // The row says Expanded or Collapsed: the chevron is drawing.
+                        contentDescription = null,
+                        tint = muted,
+                        modifier = Modifier.size(TreeMarkSize).rotate(rotation)
+                    )
+                }
             }
         }
         if (disclosurePosition == KozmosTreeDisclosurePosition.Start) disclosure()
@@ -1183,28 +1197,38 @@ private fun TreeRow(
                 enabled = !node.disabled
             )
         }
-        val meta = node.meta
-        if (meta != null && metaPlacement == KozmosTreeMetaPlacement.Below) {
-            // Under the name, so the name is never cut for it (GAP-107).
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = KozmosDimensions.primitivesLayoutSpacing100)
-            ) {
-                Text(text = node.name, style = MaterialTheme.typography.bodyMedium, color = ink)
-                TreeMeta(meta, Modifier, enabled = !node.disabled)
-            }
-        } else {
-            Text(
-                text = node.name,
-                style = MaterialTheme.typography.bodyMedium,
-                color = ink,
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = KozmosDimensions.primitivesLayoutSpacing100)
+        // What is first in the row starts at its padding.
+        val gap = KozmosDimensions.primitivesLayoutSpacing100
+        val first = disclosurePosition == KozmosTreeDisclosurePosition.End && checked == null
+        node.icon?.let { icon ->
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = muted,
+                modifier = Modifier.padding(start = if (first) 0.dp else gap).size(TreeMarkSize)
             )
         }
-        node.count?.let { TreeCount(it, Modifier.padding(start = KozmosDimensions.primitivesLayoutSpacing100), enabled = !node.disabled) }
+        val meta = node.meta
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = if (first && node.icon == null) 0.dp else gap)
+        ) {
+            // The count is beside the name, which gives way to it.
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = node.name,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = ink,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                node.count?.let {
+                    TreeCount(it, Modifier.padding(start = KozmosDimensions.primitivesLayoutSpacing75), enabled = !node.disabled)
+                }
+            }
+            // Under the name, so the name is never cut for it (GAP-107).
+            if (meta != null && metaPlacement == KozmosTreeMetaPlacement.Below) TreeMeta(meta, Modifier, enabled = !node.disabled)
+        }
         if (meta != null && metaPlacement == KozmosTreeMetaPlacement.Inline) {
             TreeMeta(meta, Modifier.padding(start = KozmosDimensions.primitivesLayoutSpacing100), enabled = !node.disabled)
         }

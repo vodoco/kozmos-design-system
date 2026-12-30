@@ -3,6 +3,8 @@ package com.kozmos.components.looks
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -18,6 +20,9 @@ import app.cash.paparazzi.Paparazzi
 import com.kozmos.components.DrawnPixels
 import com.kozmos.components.KeptFrames
 import com.kozmos.components.breadcrumb.KozmosBreadcrumb
+import com.kozmos.components.descriptionlist.KozmosDescriptionList
+import com.kozmos.components.descriptionlist.KozmosDescriptionListItem
+import com.kozmos.components.descriptionlist.KozmosDescriptionListLayout
 import com.kozmos.components.dialog.KozmosDialog
 import com.kozmos.components.dialogWindows
 import com.kozmos.components.drawPart
@@ -25,9 +30,19 @@ import com.kozmos.components.drawer.KozmosDrawerContent
 import com.kozmos.components.drawer.KozmosDrawerSide
 import com.kozmos.components.drawer.KozmosDrawerWords
 import com.kozmos.components.drawer.KozmosFixedDrawerLayer
+import com.kozmos.components.list.KozmosList
+import com.kozmos.components.list.KozmosListItem
 import com.kozmos.components.live
+import com.kozmos.components.notice.KozmosNotice
 import com.kozmos.components.readSemanticsOf
+import com.kozmos.components.tabs.KozmosTabs
+import com.kozmos.components.tabs.KozmosTabsList
+import com.kozmos.components.tabs.KozmosTabsTrigger
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
+import com.kozmos.components.tree.KozmosTree
+import com.kozmos.components.tree.KozmosTreeDensity
+import com.kozmos.components.tree.KozmosTreeDisclosurePosition
+import com.kozmos.components.tree.KozmosTreeNode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -130,4 +145,133 @@ class KozmosListLooksTest {
         }
         assertEquals("the window's 360 less 16 each side", 328f, box.width / density, 1f)
     }
+
+    /** A list is a frame round its rows: rows 48 from line to line, and no line of the last one's over the frame's. */
+    @Test fun aListIsFramedAndItsLastRowHasNoLine() {
+        for (dark in listOf(false, true)) for (last in listOf(true, false)) eachWay(dark = dark, content = {
+            KozmosList(Modifier.testTag("list")) {
+                KozmosListItem("Reception")
+                KozmosListItem("Atrium", selected = true)
+                KozmosListItem("Gate A12", showDivider = last)
+            }
+        }) { drawn ->
+            val way = "$drawn, dark $dark, the last row's line $last"
+            val list = tagged("list")!!
+            val subtle = "semantics-border-subtle"
+            assertEquals("$way: its width", room.width, list.width, 0.6f)
+            assertEquals("$way: its corner", 16f, drawing.radius(list, atTheRight = false)!!, 2.4f)
+            isRole("$way: its edge", drawing.ink(Rect(list.left, list.center.y - 6f, list.left + 1f, list.center.y + 6f), role(subtle)), subtle)
+            isRole("$way: its fill", drawing.at(list.center.x, list.top + 5f), "primitives-colors-background-0")
+            isRole("$way: the chosen row's", drawing.at(list.left + 4f, list.center.y), "primitives-colors-theme-0")
+            val rows = listOf("Reception", "Atrium", "Gate A12").map(::words)
+            assertEquals("$way: from row to row", listOf(48f, 48f), rows.zipWithNext { a, b -> (b.center.y - a.center.y).roundToInt().toFloat() })
+            assertEquals("$way: its height", 1f + 48f * 3 + 1f, list.height, 1.1f)
+            assertEquals("$way: words 16 in", 17f, start(if (rtl) rows[0].right else rows[0].left), 0.6f)
+            // Down the end of the rows, past their words: the frame's line, one under each of two rows, and the frame's.
+            val x = if (rtl) list.left + 30f else list.right - 30f
+            val lines = generateSequence(list.top - 1f) { it + TableStep }.takeWhile { it < list.bottom + 1f }
+                .map { DrawnPixels.matches(drawing.at(x, it), role(subtle), 6) }.toList()
+            assertEquals("$way: lines", 4, lines.zipWithNext().count { (before, here) -> here && !before })
+        }
+    }
+
+    /** What is under a row's words stands as far from them as the web's does: 2, then 4. */
+    @Test fun aRowsLastLineIsFourUnderTheOneOverIt() = eachWay(content = { KozmosListItem("Draw a room", description = "Step by step", meta = "5 min") }) { way ->
+        val (title, words, meta) = listOf("Draw a room", "Step by step", "5 min").map(::words)
+        assertEquals("$way: under the title", 2f, words.top - title.bottom, 0.6f)
+        assertEquals("$way: under the description", 4f, meta.top - words.bottom, 0.6f)
+    }
+
+    /** In a row the action stood right after a short value, wherever that ended. */
+    @Test fun aRecordsActionIsAtItsItemsEnd() = eachWay(content = {
+        KozmosDescriptionList(layout = KozmosDescriptionListLayout.Row) {
+            KozmosDescriptionListItem("Id", "f-1042", Modifier.testTag("item"), action = { Box(Modifier.size(20.dp).testTag("copy")) })
+        }
+    }) { way ->
+        val (item, copy) = listOf("item", "copy").map { tagged(it)!! }
+        assertEquals("$way: the item's width", 160f, item.width, 0.6f)
+        assertEquals("$way: from the action to the item's end", 0f, if (rtl) copy.left - item.left else item.right - copy.right, 0.6f)
+        assertEquals("$way: level with the value", words("f-1042").center.y, copy.center.y, 0.6f)
+    }
+
+    /** Its edge was drawn over its padding, so it stood 2 shorter than the web's and its words 1 further out. */
+    @Test fun aNoticesContentsAreInsideItsEdge() = eachWay(content = { KozmosNotice("Step-free routes only", Modifier.testTag("notice")) }) { way ->
+        assertEquals("$way: its height", 37.25f, tagged("notice")!!.height, 0.6f)
+        val words = words("Step-free routes only")
+        assertEquals("$way: its words", 1f + 12f + 16f + 8f, start(if (rtl) words.right else words.left), 0.6f)
+    }
+
+    private val floors = listOf(
+        KozmosTreeNode("g", "Ground", listOf(KozmosTreeNode("a", "Gate", icon = WholeIcon), KozmosTreeNode("b", "Store", disabled = true, icon = WholeIcon)), count = 12, icon = WholeIcon),
+        KozmosTreeNode("l", "Level", meta = "Draft", icon = WholeIcon)
+    )
+
+    /** A tree's icons, its chevron's room and its levels' step, as Figma, the web and the iPhone have them. */
+    @Test fun aTreesRowsHaveIconsAndAStepOfTwenty() {
+        for (dark in listOf(false, true)) for (density in KozmosTreeDensity.values()) eachWay(dark = dark, content = {
+            Box(Modifier.height(200.dp)) { KozmosTree(floors, density = density, expandedIds = setOf("g")) }
+        }) { drawn ->
+            val way = "$drawn, dark $dark, $density"
+            fun edges(box: Rect) = if (rtl) start(box.right) to start(box.left) else start(box.left) to start(box.right)
+            /** What is drawn in [from] to [to] of the row [words] is in, from its start. */
+            fun drawnAt(words: String, from: Float, to: Float): Rect? = words(words).let { row ->
+                drawnIn(if (rtl) Rect(room.right - to, row.top, room.right - from, row.bottom) else Rect(room.left + from, row.top, room.left + to, row.bottom))
+            }
+            // 8, the chevron's 16, 8, the icon's 16, 8: then the name.
+            assertEquals("$way: the names' starts", listOf(56f, 76f, 76f, 56f), listOf("Ground", "Gate", "Store", "Level").map { edges(words(it)).first.roundToInt().toFloat() })
+            for ((name, at) in listOf("Ground" to 32f, "Gate" to 52f, "Store" to 52f, "Level" to 32f)) {
+                val icon = checkNotNull(drawnAt(name, at - 2f, at + 18f)) { "$way: $name has no icon" }
+                assertEquals("$way: ${name}'s icon starts", at, edges(icon).first, 0.6f)
+                assertEquals("$way: ${name}'s icon", 16f, icon.width, 0.6f)
+                isRole("$way: ${name}'s icon", drawing.at(icon.center.x, icon.center.y), if (name == "Store") "semantics-disabled-foreground" else "primitives-colors-foreground-400")
+            }
+            val chevron = checkNotNull(drawnAt("Ground", 6f, 26f)) { "$way: no chevron" }
+            assertEquals("$way: the chevron's middle", 16f, start(chevron.center.x), 1f)
+            isRole("$way: the chevron", drawing.ink(chevron, role("primitives-colors-foreground-400")), "primitives-colors-foreground-400")
+            assertTrue("$way: the chevron is darker than its grey", apart(drawing.farthest(chevron, drawing.page), drawing.page) <= apart(role("primitives-colors-foreground-400"), drawing.page) + 12)
+            // The count is beside its name, and a note at the row's end.
+            val (name, count) = words("Ground") to words("12")
+            assertTrue("$way: from the name to its count's pill", between(name, count) in 6f..20f)
+            assertEquals("$way: level with it", name.center.y, count.center.y, 0.6f)
+            assertEquals("$way: the count's weight", 500, wordsOf("12")!!.second.textLayout!!.layoutInput.style.fontWeight?.weight)
+            isRole("$way: the count", drawing.farthest(count, drawing.commonest(count)), "primitives-colors-foreground-0")
+            assertEquals("$way: a note ends 8 before the row's end", 8f, room.width - edges(words("Draft")).second, 0.6f)
+        }
+    }
+
+    /** With no icon of its own an item has a folder or a file, as the web's and the iPhone's do, and null is none. */
+    @Test fun aTreesItemHasAnIconUnlessItSaysNone() = eachWay(content = {
+        Box(Modifier.height(180.dp)) {
+            KozmosTree(listOf(KozmosTreeNode("g", "Ground", listOf(KozmosTreeNode("a", "Gate"))), KozmosTreeNode("p", "Plain", icon = null)), expandedIds = setOf("g"))
+        }
+    }) { way ->
+        fun start(name: String) = words(name).let { start(if (rtl) it.right else it.left) }
+        assertEquals("$way: a parent's name", 56f, start("Ground"), 0.6f)
+        assertEquals("$way: a leaf's name", 76f, start("Gate"), 0.6f)
+        assertEquals("$way: a name with no icon", 32f, start("Plain"), 0.6f)
+        for (name in listOf("Ground", "Gate")) {
+            val row = words(name)
+            val end = start(name) - 8f
+            val icon = checkNotNull(drawnIn(if (rtl) Rect(room.right - end, row.top - 2f, room.right - end + 16f, row.bottom + 2f) else Rect(room.left + end - 16f, row.top - 2f, room.left + end, row.bottom + 2f))) { "$way: $name has no icon" }
+            assertTrue("$way: ${name}'s icon is ${icon.height} tall", icon.height in 11f..16f)
+        }
+    }
+
+    /** A tree whose chevrons are at the end starts at its rows' padding, as the web's: its names stood 8 further in. */
+    @Test fun aTreeWithItsChevronsAtTheEndStartsAtItsPadding() = eachWay(content = {
+        Box(Modifier.height(120.dp)) { KozmosTree(listOf(KozmosTreeNode("g", "Ground", listOf(KozmosTreeNode("a", "Gate")), icon = null)), disclosurePosition = KozmosTreeDisclosurePosition.End) }
+    }) { way -> assertEquals("$way: the name's start", 8f, words("Ground").let { start(if (rtl) it.right else it.left) }, 0.6f) }
+
+    /** Figma's and the web's icon over a tab's words is 20 whatever the icon asks for. */
+    @Test fun aTabsIconIsTwenty() = eachWay(content = {
+        KozmosTabs { KozmosTabsList { KozmosTabsTrigger("a", "Map", "a", {}, icon = { Icon(WholeIcon, contentDescription = null, Modifier.size(16.dp)) }) } }
+    }) { way ->
+        val words = words("Map")
+        val icon = checkNotNull(drawnIn(Rect(words.center.x - 14f, words.top - 26f, words.center.x + 14f, words.top - 2f), drawing.at(words.left - 6f, words.center.y))) { "$way: no icon" }
+        assertEquals("$way: the icon", listOf(20f, 20f), listOf(icon.width, icon.height).map { it.roundToInt().toFloat() })
+        assertEquals("$way: over the words", 4f, words.top - icon.bottom, 0.8f)
+    }
+
+    private fun ListDrawing.isRole(what: String, got: Int, role: String) =
+        assertTrue("$what is ${DrawnPixels.hex(got)}, not ${DrawnPixels.hex(role(role))}, $role", DrawnPixels.matches(got, role(role), 5))
 }

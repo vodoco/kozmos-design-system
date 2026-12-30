@@ -107,10 +107,16 @@ class KozmosTreeCheckableTest {
         paparazzi.live(content = tree(expanded = emptySet(), position = KozmosTreeDisclosurePosition.End)) {
             frames(2)
             val acme = row("Acme")
-            // The chevron is the row's last 24 before its end padding.
-            val chevron = Offset(acme.bounds.right - with(view.resources.displayMetrics) { 20 * density }, acme.bounds.center.y)
-            click(chevron)
-            assertNotNull("the chevron did not open the client", row("Acme").collapse)
+            // The chevron is the row's last 16 before its end padding, and
+            // takes a press 8 past itself each way, over all the row's height.
+            fun beside(end: Int, down: Int) = with(view.resources.displayMetrics) { Offset(acme.bounds.right - end * density, acme.bounds.center.y + down * density) }
+            for ((end, down) in listOf(16 to 0, 2 to -20, 30 to 20)) {
+                click(beside(end, down))
+                assertNotNull("a press $end from the end and $down from the middle did not open the client", row("Acme").collapse)
+                click(beside(end, down))
+                assertNotNull("a press $end from the end and $down from the middle did not close it", row("Acme").expand)
+            }
+            click(beside(16, 0))
             assertEquals("the chevron checked the client", emptySet<String>(), checked)
             assertTrue("the open client's sites are not drawn", read().merged.any { "Acme HQ" in it.texts })
         }

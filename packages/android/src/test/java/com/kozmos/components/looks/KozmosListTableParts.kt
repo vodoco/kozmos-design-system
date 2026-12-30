@@ -33,6 +33,9 @@ import com.kozmos.components.pagination.KozmosPaginationEllipsis
 import com.kozmos.components.pagination.KozmosPaginationLink
 import com.kozmos.components.pagination.KozmosPaginationPrevious
 import com.kozmos.components.stepper.KozmosStepper
+import com.kozmos.components.tabs.KozmosTabs
+import com.kozmos.components.tabs.KozmosTabsList
+import com.kozmos.components.tabs.KozmosTabsTrigger
 import com.kozmos.components.timeline.KozmosTimeline
 import com.kozmos.components.timeline.KozmosTimelineDensity
 import com.kozmos.components.timeline.KozmosTimelineDescription
@@ -42,6 +45,9 @@ import com.kozmos.components.timeline.KozmosTimelineTitle
 import com.kozmos.components.toast.KozmosToastStore
 import com.kozmos.components.toast.KozmosToaster
 import com.kozmos.components.toast.toast
+import com.kozmos.components.tree.KozmosTree
+import com.kozmos.components.tree.KozmosTreeDensity
+import com.kozmos.components.tree.KozmosTreeNode
 import kotlin.math.abs
 import kotlin.time.Duration
 
@@ -293,4 +299,18 @@ private val overlays = listOf(
     }) { Toasts("Link copied") }
 )
 
-internal val listTableParts: List<ListPart> = notices + ways + overlays
+private val floors = listOf(KozmosTreeNode("a", "Ground"), KozmosTreeNode("b", "First"))
+
+/** What a reader moves through. */
+private val places = listOf(
+    ListPart("Tabs", box = { tagged(Panel) }, measures = {
+        nodes { it.role == Role.Tab }.map { it.width }.let { mapOf("widestLessNarrowest" to it.max() - it.min()) }
+    }) {
+        KozmosTabs { KozmosTabsList(Modifier.testTag(Panel)) { listOf("Map", "Directions", "Saved").forEach { KozmosTabsTrigger(it, it, "Map", {}) } } }
+    },
+    ListPart("Tree row", box = { node { "Ground" in it.texts && it.click != null } }) {
+        Box(Modifier.height(120.dp)) { KozmosTree(floors, density = if (it == "compact") KozmosTreeDensity.Compact else KozmosTreeDensity.Default) }
+    }
+)
+
+internal val listTableParts: List<ListPart> = notices + ways + places + overlays
