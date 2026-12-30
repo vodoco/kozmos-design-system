@@ -8,12 +8,13 @@ export type LinkVariant = "default" | "subtle";
 /**
  * The anchor's classes, before a caller's, by variant. Underlined at rest:
  * colour alone does not tell a link from the words round it (WCAG 1.4.1),
- * and a touch screen has no pointer to find it with.
+ * and a touch screen has no pointer to find it with. Under the pointer the
+ * default's line is heavier, and a subtle one's words darken.
  */
 export function linkClasses(variant: LinkVariant | undefined) {
   return [
     "kozmos-tap-target font-medium underline underline-offset-4 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:ring-offset-background rounded-marker",
-    variant === "default" && "text-primary",
+    variant === "default" && "text-primary hover:decoration-2",
     variant === "subtle" && "text-muted-foreground hover:text-foreground",
   ];
 }
