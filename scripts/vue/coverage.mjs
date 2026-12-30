@@ -1820,6 +1820,41 @@ export const VUE_STORIES = {
   "vue-dashboard-openinghourseditor--mixed": {
     interaction: "opening-hours-mixed",
   },
+  "vue-dashboard-mapedittoolbar--narrow-map": {
+    interaction: "map-edit-toolbar-narrow",
+  },
+  "vue-dashboard-mapedittoolbar--right-to-left": {
+    interaction: "map-edit-toolbar",
+  },
+  "vue-dashboard-mapedittoolbar--create": { interaction: "map-edit-toolbar" },
+  "vue-dashboard-mapedittoolbar--draw-polygon": {
+    interaction: "map-edit-toolbar",
+  },
+  "vue-dashboard-mapedittoolbar--draw-circle": {
+    interaction: "map-edit-toolbar",
+  },
+  "vue-dashboard-mapedittoolbar--draw-point": {
+    interaction: "map-edit-toolbar",
+  },
+  "vue-dashboard-mapedittoolbar--geometry-set": {
+    interaction: "map-edit-toolbar",
+  },
+  "vue-dashboard-mapedittoolbar--json": { interaction: "map-edit-toolbar" },
+  "vue-dashboard-mapedittoolbar--edit-existing": {
+    interaction: "map-edit-toolbar-narrow",
+  },
+  "vue-dashboard-propertypicker--in-a-form": {
+    interaction: "property-picker-form",
+  },
+  "vue-dashboard-propertypicker--default": { interaction: "property-picker" },
+  "vue-dashboard-propertypicker--suggested": { interaction: "property-picker" },
+  "vue-dashboard-propertypicker--open": { interaction: "property-picker" },
+  "vue-dashboard-imagefield--default": { interaction: "image-field" },
+  "vue-dashboard-imagefield--logo": { interaction: "image-field" },
+  "vue-dashboard-imagefield--full": { interaction: "image-field" },
+  "vue-dashboard-imagefield--no-ratio": { interaction: "image-field" },
+  "vue-dashboard-imagefield--disabled": { interaction: "image-field" },
+  "vue-dashboard-imagefield--right-to-left": { interaction: "image-field" },
 };
 
 /** What every Vue story's id starts with, and no React story's. */
