@@ -60,7 +60,6 @@ export type FloorSelectorOption = FloorPresentation | string;
 export type FloorSelectorVariant =
   | "vertical-list"
   | "horizontal-list"
-  /** @deprecated Use `collapsible` (decision 304). */
   | "compact-stepper"
   | "collapsible";
 
@@ -123,7 +122,8 @@ export interface FloorSelectorProps extends React.HTMLAttributes<HTMLDivElement>
    * How the levels are laid out.
    *
    * `vertical-list` and `horizontal-list` show every level; `compact-stepper`
-   * shows the current one between a Floor up and a Floor down button.
+   * shows the current one between a Floor up and a Floor down button, and is
+   * deprecated: use `collapsible` (decision 304).
    *
    * `collapsible` is the SDK's level switcher, for a control parked in a
    * corner of a map (row 79): at rest one map-control tile showing the

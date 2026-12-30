@@ -627,6 +627,8 @@ export const KozmosFloorSelector = defineComponent({
     userFloor: { type: String, default: undefined },
     /** How the visitor's level is said, after its label. */
     userFloorLabel: { type: String, default: "your level" },
+    /** How the levels are laid out; `compact-stepper` is deprecated for
+     *  `collapsible`. */
     variant: {
       type: String as PropType<KozmosFloorSelectorVariant>,
       default: "vertical-list",

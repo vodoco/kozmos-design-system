@@ -145,7 +145,7 @@
     > .kozmos-map-sheet-handle {
     position: relative;
     z-index: 1;
-    margin-bottom: calc(-1px * var(--primitives-layout-spacing-200));
+    margin-bottom: calc(var(--primitives-layout-spacing-200) * 1px * -1);
     pointer-events: none;
   }
   .kozmos-map-sheet:has(

@@ -13,11 +13,13 @@ import { cn } from "../utils";
 /** A level: its presentation, or an id that is also its label. */
 export type FloorOptionValue = FloorPresentation | string;
 
-/** How the levels are laid out: React's `FloorSelectorVariant`. */
+/**
+ * How the levels are laid out: React's `FloorSelectorVariant`.
+ * `compact-stepper` is deprecated for `collapsible` (decision 304).
+ */
 export type FloorSelectorVariantName =
   | "vertical-list"
   | "horizontal-list"
-  /** @deprecated Use `collapsible` (decision 304). */
   | "compact-stepper"
   | "collapsible";
 
