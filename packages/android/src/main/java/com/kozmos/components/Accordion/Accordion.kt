@@ -52,6 +52,7 @@ import com.kozmos.components.motion.KozmosTransitions
 import com.kozmos.components.motion.rememberKozmosAnimationsOn
 import com.kozmos.components.spinner.KozmosSpinner
 import com.kozmos.components.spinner.KozmosSpinnerSize
+import com.kozmos.components.surface.KozmosDisabled
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosDimensions
@@ -198,7 +199,7 @@ fun KozmosAccordionTrigger(
     }
 
     // A disabled row's ink, as Listbox's and NavigationItem's.
-    val ink = if (LocalAccordionItemDisabled.current) KozmosThemeTokens.primitivesColorsForeground500 else KozmosInk.Default
+    val ink = if (LocalAccordionItemDisabled.current) KozmosDisabled.Ink else KozmosInk.Default
     Column(modifier = modifier) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -254,17 +255,17 @@ private fun KozmosAccordionBoxedRow(
     val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
     // Foreground 1000 on theme 900 turns over with the theme, so it reads in both.
     val ink = when {
-        inert -> KozmosThemeTokens.primitivesColorsForeground400
+        inert -> KozmosDisabled.Ink
         filled -> KozmosThemeTokens.primitivesColorsForeground1000
         else -> KozmosInk.Default
     }
-    val labelInk = if (filled) {
-        KozmosThemeTokens.primitivesColorsTheme300
-    } else {
-        KozmosThemeTokens.primitivesColorsForeground400
+    val labelInk = when {
+        inert -> KozmosDisabled.Ink
+        filled -> KozmosThemeTokens.primitivesColorsTheme300
+        else -> KozmosThemeTokens.primitivesColorsForeground400
     }
     val fill = when {
-        inert -> KozmosThemeTokens.primitivesColorsBackground100
+        inert -> KozmosDisabled.Fill
         filled -> KozmosThemeTokens.primitivesColorsTheme900
         else -> KozmosThemeTokens.primitivesColorsBackground0
     }

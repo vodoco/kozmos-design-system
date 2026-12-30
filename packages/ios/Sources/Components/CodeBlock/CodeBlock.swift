@@ -125,11 +125,11 @@ public struct KozmosCodeBlock: View {
     private var copyButton: some View {
         Button(action: copy) {
             KozmosCopyMark(copied: copiedCount > 0)
+                .kozmosInk(KozmosColors.primitivesColorsForeground400)
                 .frame(width: Self.copySize, height: Self.copySize)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .foregroundColor(KozmosColors.primitivesColorsForeground400)
+        .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: Rectangle()))
         .accessibilityLabel(copyLabel)
     }
 

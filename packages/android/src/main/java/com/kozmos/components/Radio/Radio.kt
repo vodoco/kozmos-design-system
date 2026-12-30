@@ -19,7 +19,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import com.kozmos.components.KozmosControlText
-import com.kozmos.components.KozmosInertAlpha
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.heightIn
@@ -54,6 +53,7 @@ import com.kozmos.components.fieldwrapper.KozmosMixedValue
 import com.kozmos.components.fieldwrapper.KozmosFieldState
 import com.kozmos.components.fieldwrapper.KozmosUnseenWords
 import com.kozmos.components.icon.KozmosPointrIcons
+import com.kozmos.components.surface.KozmosDisabled
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
@@ -203,12 +203,11 @@ fun KozmosRadioGroupItem(
     val unselectedColor = if (error) {
         KozmosThemeTokens.primitivesColorsEmotionalDanger600
     } else {
-        KozmosThemeTokens.primitivesColorsForeground500
+        KozmosThemeTokens.semanticsBorderInput
     }
-    val disabledColor = KozmosThemeTokens.primitivesColorsForeground500
     val labelColor = when {
+        !takesChoice -> KozmosDisabled.Ink
         error -> KozmosThemeTokens.semanticsEmotionDangerText
-        !takesChoice -> disabledColor
         // Full ink from the theme's tokens, as a card's title is, not
         // Material's onSurface.
         else -> KozmosInk.Default
@@ -219,11 +218,12 @@ fun KozmosRadioGroupItem(
         onOptionSelected(value)
     }
     val ring = when {
-        !takesChoice -> disabledColor
+        !takesChoice -> KozmosDisabled.Edge
         selected -> selectedColor
         else -> unselectedColor
     }
-    val dot = if (takesChoice) dotColor else disabledColor
+    // Off, the dot is a step darker than the words, so the one chosen still shows.
+    val dot = if (takesChoice) dotColor else KozmosDisabled.QuietInk
 
     if (variant != KozmosRadioGroupItemVariant.Default) {
         KozmosLogUntitledOption(variant, label)
@@ -235,9 +235,8 @@ fun KozmosRadioGroupItem(
             label = label,
             description = description,
             media = media,
-            // Disabled, a card keeps its colours and is drawn at half.
-            ring = if (selected) selectedColor else unselectedColor,
-            dot = dotColor,
+            ring = ring,
+            dot = dot,
             onClick = onClick,
             modifier = itemModifier,
             says = requiredWords
@@ -259,13 +258,14 @@ fun KozmosRadioGroupItem(
         // row is one node, its label read first, the description after it.
         verticalAlignment = if (description != null) Alignment.Top else Alignment.CenterVertically
     ) {
-        KozmosRadioMark(selected = selected, ring = ring, dot = dot)
+        KozmosRadioMark(selected = selected, ring = ring, dot = dot, enabled = takesChoice)
         if (label != null || description != null) {
             Spacer(modifier = Modifier.width(KozmosDimensions.primitivesLayoutSpacing100))
             KozmosControlText(
                 label = label,
                 labelColor = labelColor,
-                description = description
+                description = description,
+                enabled = takesChoice
             )
         }
         // Required, said after its name; nothing is drawn (GAP-469).
@@ -308,21 +308,22 @@ private fun KozmosRadioBox(
 ) {
     val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusContainer)
     val edge = when {
+        !enabled -> KozmosDisabled.Edge
         error -> KozmosThemeTokens.primitivesColorsEmotionalDanger600
         selected -> KozmosThemeTokens.primitivesColorsTheme600
         else -> KozmosThemeTokens.semanticsBorderSubtle
     }
-    val edgeWidth = if (selected) 2.dp else 1.dp
-    val titleColor = KozmosInk.Default
-    val mutedColor = KozmosThemeTokens.primitivesColorsForeground400
+    val edgeWidth = if (selected && enabled) 2.dp else 1.dp
+    val titleColor = if (enabled) KozmosInk.Default else KozmosDisabled.Ink
+    val mutedColor = if (enabled) KozmosThemeTokens.primitivesColorsForeground400 else KozmosDisabled.Ink
     Box(
         modifier = modifier
-            .alpha(if (enabled) 1f else KozmosInertAlpha)
             // A card and a tile both fill the width they are given, a grid
             // cell or a weighted slot, as React's w-full and SwiftUI's do.
             .fillMaxWidth()
             .heightIn(min = if (variant == KozmosRadioGroupItemVariant.Tile) 96.dp else 44.dp)
             .clip(shape)
+            .background(if (selected && !enabled) KozmosDisabled.Fill else Color.Transparent)
             .border(edgeWidth, edge, shape)
             .selectable(
                 selected = selected,
@@ -341,17 +342,20 @@ private fun KozmosRadioBox(
                             // Concentric with the card: its radius less its
                             // 12dp inset (docs/nested-radius.md).
                             .clip(RoundedCornerShape(KozmosDimensions.semanticsRadiusContainer - KozmosDimensions.primitivesLayoutSpacing150))
+                            // Media is a picture as often as an icon, and a
+                            // picture has no grey of ours: it is dimmed.
+                            .alpha(KozmosDisabled.pictureAlpha(enabled))
                             .clearAndSetSemantics {}
                     ) {
                         // An icon given no tint of its own takes the theme's
                         // full ink, foreground/0, as React's text-foreground
                         // does: Material's content colour was black on the
                         // dark surface, and the icon vanished.
-                        CompositionLocalProvider(LocalContentColor provides titleColor) { media() }
+                        CompositionLocalProvider(LocalContentColor provides KozmosInk.Default) { media() }
                     }
                 }
                 Row(verticalAlignment = Alignment.Top) {
-                    KozmosRadioMark(selected = selected, ring = ring, dot = dot)
+                    KozmosRadioMark(selected = selected, ring = ring, dot = dot, enabled = enabled)
                     Spacer(Modifier.width(KozmosDimensions.primitivesLayoutSpacing100))
                     Column(
                         modifier = Modifier.padding(top = KozmosDimensions.primitivesLayoutSpacing25),
@@ -373,10 +377,10 @@ private fun KozmosRadioBox(
                 verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing50)
             ) {
                 if (media != null) {
-                    Box(Modifier.clearAndSetSemantics {}) {
+                    Box(Modifier.alpha(KozmosDisabled.pictureAlpha(enabled)).clearAndSetSemantics {}) {
                         // A tile's icon: full ink, theme 600 when chosen, as
                         // SwiftUI's and React's are.
-                        val ink = if (selected && enabled) KozmosThemeTokens.primitivesColorsTheme600 else titleColor
+                        val ink = if (selected && enabled) KozmosThemeTokens.primitivesColorsTheme600 else KozmosInk.Default
                         CompositionLocalProvider(LocalContentColor provides ink) { media() }
                     }
                 }
@@ -396,14 +400,22 @@ private fun KozmosRadioBox(
                         .align(Alignment.TopEnd)
                         .offset(x = KozmosDimensions.primitivesLayoutSpacing50, y = -KozmosDimensions.primitivesLayoutSpacing50)
                         .size(20.dp)
-                        .background(if (error) KozmosThemeTokens.primitivesColorsEmotionalDanger600 else KozmosThemeTokens.componentsPrimaryButtonsThemedButtonBackgroundIdle, CircleShape)
+                        .background(
+                            when {
+                                // On the tile's disabled fill, so a step darker.
+                                !enabled -> KozmosDisabled.FillOnFill
+                                error -> KozmosThemeTokens.primitivesColorsEmotionalDanger600
+                                else -> KozmosThemeTokens.componentsPrimaryButtonsThemedButtonBackgroundIdle
+                            },
+                            CircleShape
+                        )
                         .clearAndSetSemantics {},
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = KozmosPointrIcons.Check,
                         contentDescription = null,
-                        tint = KozmosThemeTokens.componentsPrimaryButtonsThemedButtonForegroundContentIdle,
+                        tint = if (enabled) KozmosThemeTokens.componentsPrimaryButtonsThemedButtonForegroundContentIdle else KozmosDisabled.Ink,
                         modifier = Modifier.size(14.dp)
                     )
                 }
@@ -416,21 +428,23 @@ private fun KozmosRadioBox(
 }
 
 /**
- * The radio itself, drawn to Material's RadioButton measure — a 20dp ring of
- * 2dp with 2dp above and below it, its 12dp dot growing in over 100ms — because Material's
+ * The radio itself, drawn to Material's RadioButton measure — a 20dp ring
+ * with 2dp above and below it, its line 1 as every control's, its 10dp dot growing in over 100ms — because Material's
  * draws its ring and its dot in one colour, and decision 59 tells them apart:
  * the ring is a border, the dot a fill. Like Material's with no `onClick`, it
  * has no semantics of its own: the row it sits in is the selectable.
  */
 @Composable
-private fun KozmosRadioMark(selected: Boolean, ring: Color, dot: Color) {
-    val dotRadius by animateDpAsState(if (selected) 6.dp else 0.dp, tween(100), label = "kozmos-radio-dot")
+private fun KozmosRadioMark(selected: Boolean, ring: Color, dot: Color, enabled: Boolean) {
+    val fill = if (selected && !enabled) KozmosDisabled.Fill else Color.Transparent
+    val dotRadius by animateDpAsState(if (selected) 5.dp else 0.dp, tween(100), label = "kozmos-radio-dot")
     val ringColor by animateColorAsState(ring, tween(100), label = "kozmos-radio-ring")
     val dotColor by animateColorAsState(dot, tween(100), label = "kozmos-radio-dot-colour")
     Canvas(Modifier.wrapContentSize(Alignment.Center).padding(vertical = 2.dp).requiredSize(20.dp)) {
-        val stroke = 2.dp.toPx()
+        val stroke = 1.dp.toPx()
+        drawCircle(fill, radius = 10.dp.toPx() - stroke / 2)
         drawCircle(ringColor, radius = 10.dp.toPx() - stroke / 2, style = Stroke(stroke))
-        if (dotRadius > 0.dp) drawCircle(dotColor, radius = dotRadius.toPx() - stroke / 2)
+        if (dotRadius > 0.dp) drawCircle(dotColor, radius = dotRadius.toPx())
     }
 }
 

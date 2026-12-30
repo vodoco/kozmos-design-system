@@ -176,13 +176,10 @@ public struct KozmosToast: View {
         return Button(action: action) {
             Text(title)
                 .kozmosFont(.small, weight: .medium)
-                .foregroundColor(KozmosInk.default)
+                .foregroundColor(KozmosFieldLook.words(disabled: !isEnabled))
                 .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing150)
                 .padding(.vertical, 6)
                 .overlay(shape.strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1))
-                // Disabled, at half, as the web's: the borderless style
-                // leaves a coloured label as it is.
-                .opacity(isEnabled ? 1 : 0.5)
                 .frame(minWidth: 44)
                 .padding(.vertical, 6)
                 .contentShape(Rectangle())

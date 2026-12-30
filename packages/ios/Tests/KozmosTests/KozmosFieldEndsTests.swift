@@ -155,7 +155,7 @@ final class KozmosFieldEndsTests: XCTestCase {
 
     /// The readout is foreground 400; disabled, it is dimmed with the slider,
     /// to foreground 500, as NumberInput's unit is. Read from the ink.
-    @MainActor func testADisabledSlidersReadoutIsDimmed() async throws {
+    @MainActor func testADisabledSlidersReadoutIsTheDisabledGrey() async throws {
         func readoutInk(_ enabled: Bool) async throws -> (r: UInt8, g: UInt8, b: UInt8) {
             let size = CGSize(width: 320, height: 44)
             let view = KozmosSlider(value: .constant(50), range: 0...100, showValue: true)
@@ -178,9 +178,9 @@ final class KozmosFieldEndsTests: XCTestCase {
         }
         let enabled = try await readoutInk(true)
         let disabled = try await readoutInk(false)
-        // #5D626F and #747B8B.
+        // Both #5D626F: the muted foreground and the disabled one are one value.
         XCTAssertEqual(Double(enabled.r), 0x5D, accuracy: 8, "the readout is not foreground 400: \(enabled)")
-        XCTAssertEqual(Double(disabled.r), 0x74, accuracy: 8, "a disabled readout is not foreground 500: \(disabled)")
+        XCTAssertEqual(Double(disabled.r), 0x5D, accuracy: 8, "a disabled readout is not the disabled foreground, whole: \(disabled)")
     }
 
     @MainActor func testTheReadoutIsTheNumberOrTheProductsFormat() {

@@ -1,12 +1,9 @@
 package com.kozmos.components.chipinput
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -39,14 +36,14 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import com.kozmos.components.chip.KozmosChipSize
-import com.kozmos.components.chip.KozmosChip
-import com.kozmos.components.chip.KozmosChipGroup
+import com.kozmos.components.chip.KozmosFieldChip
 import com.kozmos.components.combobox.selectionFieldColors
 import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.fieldwrapper.KozmosFieldLabel
 import com.kozmos.components.fieldwrapper.KozmosFieldState
 import com.kozmos.components.fieldwrapper.kozmosFieldState
+import com.kozmos.components.multiselect.KozmosChipField
+import com.kozmos.components.multiselect.TypingHeight
 import com.kozmos.providers.KozmosAnalyticsEvent
 import com.kozmos.providers.LocalKozmosAnalytics
 import com.kozmos.tokens.KozmosDimensions
@@ -208,44 +205,28 @@ fun KozmosChipInput(
         return true
     }
 
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing75)
-    ) {
-        if (label != null) {
-            // Said with the field, which it names, not on its own.
-            KozmosFieldLabel(
-                text = label,
-                required = required,
-                color = colors.label,
-                modifier = Modifier.clearAndSetSemantics { }
-            )
-        }
+    Box(modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing75)) {
+            if (label != null) {
+                // Said with the field, which it names, not on its own.
+                KozmosFieldLabel(
+                    text = label,
+                    required = required,
+                    color = colors.label,
+                    modifier = Modifier.clearAndSetSemantics { }
+                )
+            }
 
-        // MultiSelect's field, with no clear and no chevron.
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 44.dp)
-                .background(colors.background, fieldShape)
-                .border(1.dp, colors.border, fieldShape)
-                .padding(
-                    horizontal = KozmosDimensions.primitivesLayoutSpacing100,
-                    vertical = KozmosDimensions.primitivesLayoutSpacing75
-                ),
-            verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing75)
-        ) {
-            if (values.isNotEmpty()) {
-                KozmosChipGroup(
-                    horizontalSpacing = KozmosDimensions.primitivesLayoutSpacing75,
-                    verticalSpacing = KozmosDimensions.primitivesLayoutSpacing75
-                ) {
+            // MultiSelect's field, with no clear and no chevron.
+            KozmosChipField(
+                colors = colors,
+                takesTyping = !locked,
+                chips = {
                     values.forEach { entry ->
-                        KozmosChip(
+                        KozmosFieldChip(
                             text = entry,
-                            size = KozmosChipSize.Sm,
-                            selected = true,
-                            enabled = !locked,
+                            enabled = enabled,
+                            readOnly = readOnly,
                             removeLabel = removeLabel(entry),
                             onRemove = {
                                 remove(entry)
@@ -254,65 +235,70 @@ fun KozmosChipInput(
                             }
                         )
                     }
-                }
-            }
-
-            BasicTextField(
-                value = text,
-                onValueChange = { next ->
-                    if (locked) return@BasicTextField
-                    val result = KozmosChipInputEdit.typed(next, values)
-                    if (result != null) apply(result) else text = next
                 },
-                enabled = enabled,
-                readOnly = readOnly,
-                singleLine = true,
-                textStyle = MaterialTheme.typography.bodyMedium.copy(color = colors.text),
-                cursorBrush = SolidColor(KozmosThemeTokens.primitivesColorsTheme600),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { if (!submit()) defaultKeyboardAction(ImeAction.Done) }),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(36.dp)
-                    .focusRequester(fieldFocus)
-                    .onPreviewKeyEvent { event ->
-                        if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                        when (event.key) {
-                            Key.Backspace -> removeLast()
-                            Key.Enter, Key.NumPadEnter -> submit()
-                            else -> false
+                typing = {
+                    BasicTextField(
+                        value = text,
+                        onValueChange = { next ->
+                            if (locked) return@BasicTextField
+                            val result = KozmosChipInputEdit.typed(next, values)
+                            if (result != null) apply(result) else text = next
+                        },
+                        enabled = enabled,
+                        readOnly = readOnly,
+                        singleLine = true,
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(color = colors.text),
+                        cursorBrush = SolidColor(KozmosThemeTokens.primitivesColorsTheme600),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { if (!submit()) defaultKeyboardAction(ImeAction.Done) }),
+                        modifier = Modifier
+                            .heightIn(min = TypingHeight)
+                            .focusRequester(fieldFocus)
+                            .onPreviewKeyEvent { event ->
+                                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                                when (event.key) {
+                                    Key.Backspace -> removeLast()
+                                    Key.Enter, Key.NumPadEnter -> submit()
+                                    else -> false
+                                }
+                            }
+                            // Named by its label; required, said on the field (GAP-469).
+                            .semantics {
+                                if (label != null) contentDescription = label
+                                kozmosFieldState(
+                                    readOnly = false,
+                                    readOnlyLabel = "",
+                                    inError = false,
+                                    errorMessage = null,
+                                    required = required,
+                                    requiredLabel = requiredLabel
+                                )
+                            },
+                        decorationBox = { innerTextField ->
+                            Box(
+                                // The hint 12 in, as every field's.
+                                modifier = Modifier.fillMaxWidth().padding(start = KozmosDimensions.primitivesLayoutSpacing50),
+                                contentAlignment = Alignment.CenterStart
+                            ) {
+                                if (text.isEmpty() && values.isEmpty()) {
+                                    Text(text = placeholder, style = MaterialTheme.typography.bodyMedium, color = colors.placeholder)
+                                }
+                                innerTextField()
+                            }
                         }
-                    }
-                    // Named by its label; required, said on the field (GAP-469).
-                    .semantics {
-                        if (label != null) contentDescription = label
-                        kozmosFieldState(
-                            readOnly = false,
-                            readOnlyLabel = "",
-                            inError = false,
-                            errorMessage = null,
-                            required = required,
-                            requiredLabel = requiredLabel
-                        )
-                    },
-                decorationBox = { innerTextField ->
-                    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
-                        if (text.isEmpty() && values.isEmpty()) {
-                            Text(text = placeholder, style = MaterialTheme.typography.bodyMedium, color = colors.placeholder)
-                        }
-                        innerTextField()
-                    }
+                    )
                 }
             )
-        }
 
-        if (!supportingText.isNullOrBlank()) {
-            Text(text = supportingText, style = MaterialTheme.typography.bodyMedium, color = colors.helper)
+            if (!supportingText.isNullOrBlank()) {
+                Text(text = supportingText, style = MaterialTheme.typography.bodyMedium, color = colors.helper)
+            }
         }
 
         // What was added or removed, in a polite live region there from the
-        // start, so each change is read, as the web's status is.
-        Box(Modifier.size(1.dp).clearAndSetSemantics {
+        // start, so each change is read, as the web's status is. Beside the column,
+        // where it takes no gap under the field.
+        Box(Modifier.align(Alignment.BottomStart).size(1.dp).clearAndSetSemantics {
             liveRegion = LiveRegionMode.Polite
             if (said.isNotEmpty()) contentDescription = said
         })

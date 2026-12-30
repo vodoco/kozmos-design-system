@@ -157,11 +157,11 @@ class KozmosDisabledMutedTextTest {
 
     /**
      * The date range's preview is one text, the range joined by a dash, in
-     * the dates' colour: foreground/0, and disabled foreground/500, as its
-     * disabled dates are. The muted "to" that stood between the dates is
+     * the dates' colour: foreground/0, and disabled the disabled foreground, as
+     * its disabled dates are. The muted "to" that stood between the dates is
      * gone, so no word in it is muted. Its colour is the pixel furthest from
      * the page inside the box TalkBack is told it is in, held to the token
-     * within 10 a channel; foreground/400 is 23 to 28 a channel from 500.
+     * within 10 a channel; foreground/500 is 23 to 28 a channel from it.
      */
     @Test
     fun aDateRangesSummaryIsTheDatesColourEnabledAndDisabled() {
@@ -173,7 +173,7 @@ class KozmosDisabledMutedTextTest {
                     token = if (enabled) {
                         KozmosThemeTokens.primitivesColorsForeground0.toArgb()
                     } else {
-                        KozmosThemeTokens.primitivesColorsForeground500.toArgb()
+                        KozmosThemeTokens.semanticsDisabledForeground.toArgb()
                     }
                     KozmosDateRangePicker(
                         value = KozmosDateRangeValue(LocalDate.of(2026, 1, 25), LocalDate.of(2026, 1, 29)),
@@ -183,7 +183,7 @@ class KozmosDisabledMutedTextTest {
                     )
                 }
                 val name = "DateRangePicker${if (enabled) "" else " disabled"}'s summary, ${if (dark) "dark" else "light"}"
-                val step = if (enabled) "foreground/0" else "foreground/500"
+                val step = if (enabled) "foreground/0" else "the disabled foreground"
                 val box = texts.firstOrNull { it.first.contains(" \u2013 ") }?.second
                 if (box == null) {
                     wrong += "$name: not laid out (${texts.map { it.first }})"

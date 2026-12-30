@@ -85,6 +85,8 @@ public struct KozmosListbox: View {
     /// a search field driving the list with a hardware keyboard does: drawn
     /// with the hover fill, as React's active row. Nil, none.
     public let activeValue: String?
+    /// Internal: a field opened it, set by `openedByField()`.
+    private var inField = false
 
     /// - Parameter activeValue: The option the product has made active
     ///   (GAP-260), drawn with the hover fill; a chosen row keeps its own.
@@ -124,12 +126,30 @@ public struct KozmosListbox: View {
     var edgeWidth: CGFloat { embedded ? 0 : 1 }
     /// The panel's corners: the control radius, or none embedded.
     var cornerRadius: CGFloat { embedded ? 0 : KozmosDimensions.semanticsRadiusControl }
-    /// The room round the rows: 4, or none embedded.
-    var contentPadding: CGFloat { embedded ? 0 : KozmosDimensions.primitivesLayoutSpacing50 }
+    /// The room round the rows: 12, or none embedded.
+    var contentPadding: CGFloat { embedded ? 0 : KozmosOptionPanel.inset }
+    /// Between two rows: 4, and 2 in the list a field opens.
+    var rowsApart: CGFloat { inField ? KozmosOptionPanel.apart : KozmosOptionPanel.apartAlone }
+
+    /// The list Combobox and MultiSelect open: its rows are 2 apart, as the
+    /// web's are, where a list of its own keeps 4.
+    func openedByField() -> Self {
+        var list = self
+        list.inField = true
+        return list
+    }
+
+    private func words(_ option: KozmosListboxOption) -> Color {
+        KozmosFieldLook.words(disabled: drawsDisabled || option.disabled)
+    }
+
+    private func muted(_ option: KozmosListboxOption) -> Color {
+        KozmosFieldLook.muted(disabled: drawsDisabled || option.disabled)
+    }
 
     public var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing50) {
+            LazyVStack(alignment: .leading, spacing: rowsApart) {
                 if options.isEmpty, let emptyText {
                     Text(emptyText).kozmosFont(.small)
                         .foregroundColor(KozmosColors.primitivesColorsForeground400)
@@ -148,7 +168,7 @@ public struct KozmosListbox: View {
                             VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing25) {
                                 Text(option.label)
                                     .kozmosFont(.small)
-                                    .foregroundColor(option.disabled ? KozmosColors.primitivesColorsForeground500 : KozmosInk.default)
+                                    .foregroundColor(words(option))
                                     .kozmosLines()
 
                                 if let description = option.description, !description.isEmpty {
@@ -156,7 +176,7 @@ public struct KozmosListbox: View {
                                     // label's colour, never darker than it.
                                     Text(description)
                                         .kozmosFont(.caption)
-                                        .foregroundColor(option.disabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsForeground400)
+                                        .foregroundColor(muted(option))
                                         .kozmosLines()
                                 }
                             }
@@ -165,7 +185,7 @@ public struct KozmosListbox: View {
                             if let trailing = option.trailing, !trailing.isEmpty {
                                 Text(trailing)
                                     .kozmosFont(.caption)
-                                    .foregroundColor(option.disabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsForeground400)
+                                    .foregroundColor(muted(option))
                                     .lineLimit(1)
                                     .fixedSize()
                             }
@@ -174,7 +194,7 @@ public struct KozmosListbox: View {
                                 // An icon on the row: theme 600 (decision 59);
                                 // on a disabled option, its label's colour.
                                 KozmosPartMark("check", size: 16, growsWith: .subheadline)
-                                    .foregroundColor(option.disabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsTheme600)
+                                    .foregroundColor(drawsDisabled || option.disabled ? KozmosDisabledLook.ink : KozmosColors.primitivesColorsTheme600)
                                     .frame(minWidth: 20, minHeight: 20)
                             }
                         }
@@ -185,13 +205,13 @@ public struct KozmosListbox: View {
                         // unselected row took one only on its words.
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                         .background(rowBackground(for: option))
-                        .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
-                        .contentShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
+                        .clipShape(KozmosOptionPanel.row)
+                        .contentShape(KozmosOptionPanel.row)
                     }
-                    // A disabled option is drawn in the disabled colours, and
-                    // a disabled list at 0.6 below: the plain style drew
-                    // either at half again.
-                    .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)))
+                    // A disabled option, or any in a disabled list, is drawn
+                    // in the disabled colours: the plain style drew them at
+                    // half again.
+                    .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: KozmosOptionPanel.row))
                     .disabled(disabled || option.disabled)
                     .accessibilityLabel(Self.accessibilityLabel(for: option))
                     .accessibilityAddTraits(selectedValues.contains(option.value) ? .isSelected : [])
@@ -220,10 +240,7 @@ public struct KozmosListbox: View {
             RoundedRectangle(cornerRadius: cornerRadius)
                 .strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: edgeWidth)
         )
-        // Whole, then at 0.6, as CSS's opacity is: a row's words are not
-        // dimmed towards its own fill.
-        .compositingGroup()
-        .opacity(drawsDisabled ? 0.6 : 1)
+        .kozmosElevation(embedded ? KozmosShadowToken(color: .clear, radius: 0, x: 0, y: 0) : KozmosShadows.semanticsElevationOverlay)
     }
 
     private func commit(_ option: KozmosListboxOption) {
@@ -267,7 +284,8 @@ public struct KozmosListbox: View {
 
     private func rowBackground(for option: KozmosListboxOption) -> Color {
         switch rowFill(for: option) {
-        case .chosen: return KozmosColors.primitivesColorsBackground100
+        case .chosen:
+            return drawsDisabled || option.disabled ? KozmosDisabledLook.fill : KozmosColors.primitivesColorsBackground100
         case .active: return KozmosColors.semanticsHoverFill
         case .none: return Color.clear
         }

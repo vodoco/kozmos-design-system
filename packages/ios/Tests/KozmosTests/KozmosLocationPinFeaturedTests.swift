@@ -5,7 +5,7 @@ import XCTest
 /// Decisions 79 and 81 (Olcay, 15 Oct 2026): a featured place is a tile
 /// holding its logo, `markerContent`, with no accent colour. The logo is
 /// scaled to fit inside the 3 rim, never cropped, and clipped to the inner
-/// radius, 13. A disabled marker is drawn at half, once, as a whole. VoiceOver
+/// radius, 13. A disabled marker is grey, and only its logo is dimmed. VoiceOver
 /// hears one element per marker, named by `label` and, on a tile,
 /// `featuredLabel`, and never the logo on its own; a place, by its label alone.
 ///
@@ -97,24 +97,29 @@ final class KozmosLocationPinFeaturedTests: XCTestCase {
         }
     }
 
-    /// A disabled marker is drawn at half, once, as a whole: no pixel is more
-    /// opaque than half, as a number over its fill or a rim over a tile would
-    /// be when each were dimmed on its own.
-    @MainActor func testADisabledMarkerIsDrawnAtHalfOnce() throws {
-        let markers: [(String, KozmosLocationPin)] = [
-            ("selected result", KozmosLocationPin(number: 8, selected: true, isDisabled: true)),
-            ("featured with a logo", KozmosLocationPin(featured: true, isDisabled: true, markerContent: AnyView(Self.logoColor))),
-            ("place", KozmosLocationPin(place: true, isDisabled: true)),
+    /// A disabled marker is grey, and whole (decision 301): its fill, its rim
+    /// or its pin are opaque. A logo is a picture, with no grey of Kozmos's, so
+    /// it alone is dimmed, over the tile.
+    @MainActor func testADisabledMarkerIsGreyAndOnlyItsLogoIsDimmed() throws {
+        let markers: [(name: String, grey: Color, pin: KozmosLocationPin)] = [
+            ("selected result", KozmosDisabledLook.fill, KozmosLocationPin(number: 8, selected: true, isDisabled: true)),
+            ("featured with a logo", KozmosDisabledLook.edge,
+             KozmosLocationPin(featured: true, isDisabled: true, markerContent: AnyView(Self.logoColor))),
+            ("place", KozmosDisabledLook.edge, KozmosLocationPin(place: true, isDisabled: true)),
         ]
         for scheme in [ColorScheme.light, .dark] {
-            for (name, pin) in markers {
+            for (name, grey, pin) in markers {
                 let pixels = try draw(pin, in: scheme)
                 let whole = CGRect(origin: .zero, size: pixels.size)
-                let half = pixels.count(in: whole, where: { _, _, _, a in a >= 120 && a <= 136 })
-                let over = pixels.count(in: whole, where: { _, _, _, a in a > 136 })
-                print("Decision 79 iOS, \(scheme), disabled \(name): \(half) pixels at half, \(over) over it")
-                XCTAssertGreaterThan(half, 200, "\(scheme), \(name): the disabled marker is not drawn at half")
-                XCTAssertEqual(over, 0, "\(scheme), \(name): parts of the disabled marker are dimmed on their own")
+                let drawn = try pixels.count(in: whole, where: DrawnPixels.matches(DrawnPixels.resolved(grey, in: scheme), tolerance: 3))
+                XCTAssertGreaterThan(drawn, 1500, "\(scheme), \(name): \(drawn) pixels in its grey")
+                let lively = pixels.count(in: whole, where: { r, g, b, a in a > 200 && Int(b) - Int(r) > 60 })
+                XCTAssertEqual(lively, 0, "\(scheme), \(name): blue in a disabled marker")
+                guard name == "featured with a logo" else { continue }
+                let tile = try DrawnPixels.resolved(KozmosColors.primitivesColorsBackground0, in: scheme)
+                let half: Pixel = (tile.r / 2, UInt8((255 + Int(tile.g)) / 2), tile.b / 2, 255)
+                XCTAssertGreaterThan(pixels.count(in: whole, where: DrawnPixels.matches(half, tolerance: 4)), 8000, "\(scheme): the logo is not at half")
+                XCTAssertEqual(pixels.count(in: whole, where: Self.isLogo), 0, "\(scheme): the logo is still whole")
             }
         }
     }

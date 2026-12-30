@@ -8,14 +8,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.DrawnPixels
 import com.kozmos.components.KeptFrames
-import com.kozmos.components.KozmosInertAlpha
 import com.kozmos.components.drawn
 import com.kozmos.components.pixelsPaparazzi
 import com.kozmos.components.switch.KozmosSwitch
@@ -29,8 +27,8 @@ import org.junit.Test
 /**
  * An unchecked switch's track is the muted colour, foreground/400, as React's
  * is (`border-muted-foreground bg-muted-foreground`, Switch.tsx); it was
- * foreground/500. Disabled, it is as it was: foreground/500, the whole switch
- * at half (owner, 24 Oct).
+ * foreground/500 (owner, 24 Oct). Disabled, it is the disabled fill (decision
+ * 301).
  *
  * Each switch is drawn alone on the page at twice the density, light and dark.
  * The track and its edge are one colour and the thumb is the page's, so the
@@ -68,23 +66,23 @@ class KozmosSwitchTrackTest {
         return counts.maxByOrNull { it.value }?.key
     }
 
-    /** A swatch of [colour] at [alpha], as the switch's track would draw it. */
-    private fun swatch(dark: Boolean, alpha: Float, colour: @Composable () -> Color): Int? = commonest(dark) {
-        Box(Modifier.size(44.dp, 24.dp).alpha(alpha).background(colour()))
+    /** A swatch of [colour], as the switch's track would draw it. */
+    private fun swatch(dark: Boolean, colour: @Composable () -> Color): Int? = commonest(dark) {
+        Box(Modifier.size(44.dp, 24.dp).background(colour()))
     }
 
     private class Case(val name: String, val content: @Composable () -> Unit, val want: Int?)
 
     @Test
-    fun anUncheckedSwitchsTrackIsTheMutedColourAndADisabledOneIsAsItWas() {
+    fun anUncheckedSwitchsTrackIsTheMutedColourAndADisabledOneTheDisabledFill() {
         val wrong = mutableListOf<String>()
         for (dark in listOf(false, true)) {
             val theme = if (dark) "dark" else "light"
             val cases = listOf(
                 Case("enabled, foreground/400", { KozmosSwitch(checked = false, onCheckedChange = {}) },
-                    swatch(dark, 1f) { KozmosThemeTokens.primitivesColorsForeground400 }),
-                Case("disabled, foreground/500 at half", { KozmosSwitch(checked = false, onCheckedChange = {}, enabled = false) },
-                    swatch(dark, KozmosInertAlpha) { KozmosThemeTokens.primitivesColorsForeground500 })
+                    swatch(dark) { KozmosThemeTokens.primitivesColorsForeground400 }),
+                Case("disabled, the disabled fill", { KozmosSwitch(checked = false, onCheckedChange = {}, enabled = false) },
+                    swatch(dark) { KozmosThemeTokens.semanticsDisabledFill })
             )
             for (case in cases) {
                 val (name, want) = case.name to case.want

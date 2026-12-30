@@ -4,7 +4,6 @@ import android.graphics.Paint
 import android.os.Build
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
@@ -71,15 +70,6 @@ private fun KozmosShadowLayer.paint(dark: Boolean, density: Density): Paint = wi
 
 /** How far past its shape the role is drawn, to where its widest layer ends. */
 internal val KozmosShadowRole.reach: Dp get() = layers.maxOf { it.y + it.blur * 1.5f }
-
-/**
- * Drawn at [alpha] with the shadow [role] casts. A fade draws into a layer the
- * node's size, which would cut the shadow at the edge; here the layer has room
- * for it all round, and the node keeps its size. The fill and the shadow are
- * drawn together, then faded, so the shadow never shows through the fill.
- */
-internal fun Modifier.fadedWithShadow(alpha: Float, role: KozmosShadowRole): Modifier =
-    if (alpha >= 1f) this else shadowRoom(role).alpha(alpha).insideShadowRoom(role)
 
 /**
  * Room for [role]'s shadow all round what follows, which takes no more of the

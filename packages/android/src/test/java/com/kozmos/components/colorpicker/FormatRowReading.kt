@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -64,6 +65,9 @@ internal data class FormatRowPart(
     val lines: Int,
     /** The text is drawn past its own box, so its layout cut it. */
     val overflows: Boolean,
+    val monospaced: Boolean,
+    /** The font features the text is set with. */
+    val features: String?,
     /** Whether the part takes a press, as the format menu does. */
     val clickable: Boolean
 ) {
@@ -229,6 +233,8 @@ private fun readFormatRow(
             linesHeight = layout.multiParagraph.height / px,
             lines = layout.lineCount,
             overflows = layout.hasVisualOverflow,
+            monospaced = layout.layoutInput.style.fontFamily == FontFamily.Monospace,
+            features = layout.layoutInput.style.fontFeatureSettings,
             clickable = node.config.contains(SemanticsActions.OnClick)
         )
     }

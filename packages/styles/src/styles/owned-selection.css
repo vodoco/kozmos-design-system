@@ -190,11 +190,21 @@
       color: CanvasText;
     }
   }
+  /* A field that holds chips is a chip, 28, and the same room on every side
+     of it: 8 in the field's 44, 6 in compact's 40, its 1px edge included. */
+  .kozmos-multiselect-field,
+  .kozmos-chip-input {
+    --kozmos-chip-field-pad: calc(
+      (var(--density-field-height-md, 2.75rem) - 1.75rem) / 2 - 1px
+    );
+  }
   .kozmos-multiselect-input {
-    @apply min-w-0 flex-1 bg-transparent px-1 text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:text-disabled-foreground disabled:opacity-100;
-    /* The field less its padding and border, so the field keeps its density's
-       height: 32 in touch (44), 28 in compact (40). */
-    height: calc(var(--density-field-height-md, 2.75rem) - 0.75rem);
+    @apply min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:text-disabled-foreground disabled:opacity-100;
+    /* As tall as the chips it follows, so a row is 28 with it or without.
+       With no chip before them its words start where every field's do, 13
+       from the field's edge. */
+    height: 1.75rem;
+    padding-inline: calc(12px - var(--kozmos-chip-field-pad));
     width: 6rem;
     max-width: 100%;
   }

@@ -4,13 +4,12 @@ import XCTest
 
 /// Disabled, a part keeps its status, as React's does: React's FieldWrapper
 /// draws the label and the message from the status alone and never reads
-/// `disabled` (`fieldLabelClass`, `fieldMessageClass`), and disabled dims the
-/// field itself, each part as React dims it.
+/// `disabled` (`fieldLabelClass`, `fieldMessageClass`), and disabled greys the
+/// field itself (decision 301).
 ///
 /// - Search is filled background 100, `disabled:bg-muted`, its edge the
 ///   input border at rest and danger 600 in error.
-/// - FileUpload's drop area is filled background 100 and drawn at four
-///   fifths, its edge the status's, as React's `bg-muted opacity-80`; its
+/// - FileUpload's drop area is the disabled fill, its edge the status's; its
 ///   button is the disabled outline Button, the status's edge giving way to
 ///   the Button's own, as React's disabled outline wins over
 ///   `border-destructive`.
@@ -18,7 +17,7 @@ import XCTest
 /// Input and the fields drawn with its colours (PasswordInput, NumberInput,
 /// OTPInput, Combobox, MultiSelect, ChipInput, ColorPicker and the date,
 /// time and date range pickers) are held to the same: none of React's reads
-/// `disabled` for its label or its message (`peer-disabled` dims only a
+/// `disabled` for its label or its message (`peer-disabled` greys only a
 /// checkbox's, a radio's and a switch's words, `.kozmos-label`).
 ///
 /// SwiftUI drew a disabled part's label and message in foreground 500, so a
@@ -146,14 +145,6 @@ final class KozmosFieldDisabledStatusTests: XCTestCase {
         drawn.count(in: CGRect(origin: .zero, size: drawn.size), where: DrawnPixels.matches(ink, tolerance: tolerance))
     }
 
-    /// `ink` drawn at `opacity` over `ground`, as a part drawn at that opacity
-    /// over the page puts it.
-    private func blend(_ ink: (r: UInt8, g: UInt8, b: UInt8, a: UInt8), _ opacity: Double,
-                       over ground: (r: UInt8, g: UInt8, b: UInt8, a: UInt8)) -> (r: UInt8, g: UInt8, b: UInt8, a: UInt8) {
-        func mix(_ a: UInt8, _ b: UInt8) -> UInt8 { UInt8((Double(a) * opacity + Double(b) * (1 - opacity)).rounded()) }
-        return (mix(ink.r, ground.r), mix(ink.g, ground.g), mix(ink.b, ground.b), 255)
-    }
-
     /// The label alone, then the message alone, each in the status's text
     /// role while disabled; at rest the label is the field's words,
     /// the default ink, foreground/0, as React's `text-foreground` label is,
@@ -215,23 +206,20 @@ final class KozmosFieldDisabledStatusTests: XCTestCase {
         XCTAssertEqual(wrong, [], "a disabled Search that is not React's")
     }
 
-    /// Disabled, the drop area is filled background 100 and drawn at four
-    /// fifths, its edge the status's at four fifths; the button form is the
+    /// Disabled, the drop area is the disabled fill, whole, and its edge the
+    /// status's, whole; the button form is the
     /// disabled outline Button, with none of the status's edge.
     @MainActor func testADisabledFileUploadIsReactsInEachStatus() throws {
         var wrong: [String] = []
         for scheme in [ColorScheme.light, .dark] {
             let theme = scheme == .dark ? "dark" : "light"
-            let ground = try DrawnPixels.resolved(KozmosColors.primitivesColorsBackground0, in: scheme)
-            let muted = blend(try DrawnPixels.resolved(KozmosColors.primitivesColorsBackground100, in: scheme), 0.8, over: ground)
             for status in statuses {
                 let area = try draw(KozmosFileUpload(status: status.status).disabled(true), in: scheme)
-                let fill = count(area, muted, tolerance: 3)
+                let fill = try count(area, KozmosColors.semanticsDisabledFill, in: scheme, tolerance: 3)
                 // A 320 by 144 drop area is some 46000 points, 184000 pixels at 2x.
-                if fill < 60000 { wrong.append("drop area, \(status.name), \(theme): \(fill) pixels of background 100 at four fifths") }
-                let edgeInk = try DrawnPixels.resolved(status.edge, in: scheme)
-                let edge = count(area, blend(edgeInk, 0.8, over: ground), tolerance: 10)
-                if edge <= 40 { wrong.append("drop area, \(status.name), \(theme): \(edge) pixels of its status's edge at four fifths") }
+                if fill < 60000 { wrong.append("drop area, \(status.name), \(theme): \(fill) pixels of the disabled fill") }
+                let edge = try count(area, status.edge, in: scheme, tolerance: 10)
+                if edge <= 40 { wrong.append("drop area, \(status.name), \(theme): \(edge) pixels of its status's edge") }
 
                 let button = try draw(KozmosFileUpload(variant: .button, status: status.status).disabled(true), in: scheme)
                 let statusEdge = try count(button, status.edge, in: scheme, tolerance: 8)

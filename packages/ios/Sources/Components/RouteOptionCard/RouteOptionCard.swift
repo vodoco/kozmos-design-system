@@ -26,6 +26,18 @@ public struct KozmosRouteOptionCard<Icon: View>: View {
     }
 
     private var disabled: Bool { !option.available || isDisabled }
+    @Environment(\.isEnabled) private var isEnabled
+
+    /// Drawn disabled: its option not available, its own argument, or from
+    /// outside.
+    private var drawsDisabled: Bool { disabled || !isEnabled }
+
+    /// `enabled`, or the disabled grey: every word and mark is in it.
+    private func ink(_ enabled: Color) -> Color { drawsDisabled ? KozmosDisabledLook.ink : enabled }
+
+    private var surface: Color {
+        drawsDisabled && option.selected ? KozmosDisabledLook.fill : KozmosColors.primitivesColorsBackground0
+    }
 
     private var accessibilityDescription: String {
         [option.label, option.durationLabel, option.distanceLabel, option.warning]
@@ -43,13 +55,13 @@ public struct KozmosRouteOptionCard<Icon: View>: View {
                               spacing: KozmosDimensions.primitivesLayoutSpacing150) {
                 HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
                     if let mark {
-                        mark.foregroundColor(KozmosColors.primitivesColorsTheme600)
+                        mark.foregroundColor(ink(KozmosColors.primitivesColorsTheme600))
                     } else if let icon {
                         // Theme 600 on a surface (decision 59), a KozmosIcon
                         // as well: it kept its own foreground/100.
                         icon
-                            .foregroundColor(KozmosColors.primitivesColorsTheme600)
-                            .environment(\.kozmosIconHostInk, KozmosColors.primitivesColorsTheme600)
+                            .foregroundColor(ink(KozmosColors.primitivesColorsTheme600))
+                            .environment(\.kozmosIconHostInk, ink(KozmosColors.primitivesColorsTheme600))
                             .accessibilityHidden(true)
                     }
 
@@ -68,19 +80,19 @@ public struct KozmosRouteOptionCard<Icon: View>: View {
 
                         Text(option.distanceLabel)
                             .kozmosFont(.caption)
-                            .foregroundColor(KozmosColors.primitivesColorsForeground400)
+                            .foregroundColor(ink(KozmosColors.primitivesColorsForeground400))
                     }
 
                     if let warning = option.warning {
                         Text(warning)
                             .kozmosFont(.caption)
                             // The alert text role, as React's is (decision 250).
-                            .foregroundColor(KozmosColors.semanticsEmotionAlertText)
+                            .foregroundColor(ink(KozmosColors.semanticsEmotionAlertText))
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
             }
-            .foregroundColor(KozmosInk.default)
+            .foregroundColor(ink(KozmosInk.default))
             // 96 with its padding, as the web's; inside it, the card was 120.
             .padding(KozmosDimensions.primitivesLayoutSpacing150)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -89,24 +101,23 @@ public struct KozmosRouteOptionCard<Icon: View>: View {
             // glass sheet the map showed through the chosen option while the
             // others stood opaque.
             .background(
-                KozmosColors.primitivesColorsBackground0
-                    .overlay(option.selected ? KozmosColors.primitivesColorsTheme600.opacity(0.05) : Color.clear)
+                surface
+                    .overlay(option.selected && !drawsDisabled ? KozmosColors.primitivesColorsTheme600.opacity(0.05) : Color.clear)
             )
-            .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusPanel, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusContainer, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusPanel, style: .continuous)
+                RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusContainer, style: .continuous)
                     .strokeBorder(
-                        option.selected
+                        option.selected && !drawsDisabled
                             ? KozmosColors.primitivesColorsTheme600
                             : KozmosColors.semanticsBorderSubtle,
-                        lineWidth: option.selected ? 2 : 1
+                        lineWidth: option.selected && !drawsDisabled ? 2 : 1
                     )
             )
         }
-        // The plain style draws a disabled option at half, as React's
-        // `disabled:opacity-50`; a second opacity here dimmed it twice, to a
-        // quarter.
-        .buttonStyle(.plain)
+        // Disabled, it draws itself in the disabled colours: the plain style
+        // drew it at half.
+        .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusContainer, style: .continuous)))
         .disabled(disabled)
         .accessibilityLabel(accessibilityDescription)
         .accessibilityAddTraits(option.selected ? [.isButton, .isSelected] : .isButton)
