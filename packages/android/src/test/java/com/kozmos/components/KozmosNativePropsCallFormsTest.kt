@@ -34,6 +34,10 @@ import com.kozmos.components.pagination.KozmosPagination
 import com.kozmos.components.poicard.KozmosPOICard
 import com.kozmos.components.poidetailpanel.KozmosPOIDetailPanel
 import com.kozmos.components.poidetailpanel.KozmosPOIDetailPanelPresentation
+import com.kozmos.components.poiresultcard.KozmosPOIResultPresentationStyle
+import com.kozmos.components.poiresultlist.KozmosPOIResultList
+import com.kozmos.components.poiresultlist.KozmosPOIResultListGroup
+import com.kozmos.components.poiresultlist.KozmosPOIResultListItem
 import com.kozmos.components.popover.KozmosPopover
 import com.kozmos.components.contextmenu.KozmosContextMenuArea
 import com.kozmos.components.dialog.KozmosDialogContent
@@ -504,5 +508,16 @@ class KozmosNativePropsCallFormsTest {
     private fun PlaceForms() {
         KozmosPOICard("Cafe", Modifier, "Level 1", { Text("Bread") }, { Text("Picture") }, { Text("Go") }, {}, "Fermer")
         KozmosPOICard("Cafe", badges = { Text("Open") }, onClick = {}, selectionLabel = "Choose Cafe")
+        val results = emptyList<KozmosPOIResultListItem>()
+        KozmosPOIResultList(results, "None", {}) { _, _ -> }
+        KozmosPOIResultList(emptyList(), "None", {}, emptyState = { Text("None") })
+        KozmosPOIResultList(results, "None", {}, Modifier, "Places", null, "Featured", null, null, emptyMap(), false, "Actions") { _, _ -> }
+        KozmosPOIResultList(results, "None", {}, Modifier, "Places", null, "Featured", null, null, emptyMap(), false, "Actions", "Not listed") { _, _ -> }
+        KozmosPOIResultList(results, "None", {}, Modifier, "Places", null, "Featured", null, null, emptyMap(), false, "Actions", "Not listed", KozmosPOIResultPresentationStyle.Sdk) { _, _ -> }
+        KozmosPOIResultList(results, "None", {}, Modifier, "Places", null, "Featured", null, null, emptyMap(), false, "Actions", "Not listed", KozmosPOIResultPresentationStyle.Sdk, {}, "Open") { _, _ -> }
+        KozmosPOIResultList(results, "None", {}, Modifier, "Places", null, "Featured", null, null, emptyMap(), false, "Actions", "Not listed", KozmosPOIResultPresentationStyle.Sdk, {}, "Open", { _, _ -> }) { _, _ -> }
+        KozmosPOIResultList(results, "None", {}, presentationStyle = KozmosPOIResultPresentationStyle.Sdk, onOpen = {}, onHostAction = { _, _ -> })
+        KozmosPOIResultList(results, "None", {}, header = { Text("Notice") }, scrollSelectedIntoView = true) { _, _ -> }
+        KozmosPOIResultList(listOf(KozmosPOIResultListGroup("a", results)), "None", {}, showMoreLabel = { "$it" }, hideLabel = "Less", onGroupExpandedChange = { _, _ -> })
     }
 }

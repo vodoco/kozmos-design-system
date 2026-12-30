@@ -46,7 +46,9 @@ import com.kozmos.components.adaptivemapshell.LocalKozmosPanelScrollEnd
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.motion.rememberKozmosAnimationsOn
 import com.kozmos.components.poiresultcard.*
+import com.kozmos.components.poiresultlist.KozmosPOIResultGroupPlace
 import com.kozmos.components.poiresultlist.KozmosPOIResultListItem
+import com.kozmos.components.poiresultlist.LocalKozmosPOIResultListScroll
 import com.kozmos.components.surface.KozmosCorner
 import com.kozmos.components.surface.kozmosDrawnHeight
 import com.kozmos.contracts.KozmosPOIResultAction
@@ -120,8 +122,14 @@ fun KozmosPOIResultGroup(
     LaunchedEffect(folds) { scroll.follow(folds, count, animated) }
     KozmosPanelGroupEffect(scroll, folds || scroll.unfolded)
     val seen = remember { arrayOf(selectedPoiId) }
+    // In a list that brings its selected result into view, that does it.
+    val inList = LocalKozmosPOIResultListScroll.current
+    if (inList != null) SideEffect {
+        val index = items.indexOfFirst { it.poi.id == selectedPoiId }
+        if (index >= 0) inList.member = KozmosPOIResultGroupPlace(items[index].poi.id, index, count, scroll)
+    }
     LaunchedEffect(selectedPoiId) {
-        if (seen[0] == selectedPoiId) return@LaunchedEffect
+        if (seen[0] == selectedPoiId || inList != null) return@LaunchedEffect
         seen[0] = selectedPoiId
         val index = items.indexOfFirst { it.poi.id == selectedPoiId }
         if (index >= 0) scroll.reveal(index, count, animated)
@@ -129,7 +137,8 @@ fun KozmosPOIResultGroup(
 
     @Composable
     fun Member(index: Int, item: KozmosPOIResultListItem) {
-        Column(Modifier.onSizeChanged { scroll.measured(index, it.height) }) {
+        val chosen = if (inList != null && item.poi.id == selectedPoiId) inList.chosen else Modifier
+        Column(chosen.onSizeChanged { scroll.measured(index, it.height) }) {
             if (index > 0) Divider(color = KozmosThemeTokens.semanticsBorderSubtle)
             KozmosPOIResultCard(poi = item.poi, result = item.result.selecting(selectedPoiId),
                 onSelect = onSelect, onAction = onAction, numbered = numbered,

@@ -125,6 +125,12 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     `onClick`, which makes everything but the close and the actions one press that chooses the place, told to analytics as
     `poi_selected`; and `selectionLabel`, what TalkBack calls that press in place of the words in it. Under a pointer the
     picture grows a little, and a keyboard's focus is a ring inside the press.
+  - **`KozmosPOIResultList`** (GAP-442): `header`, your own notice or sort, first in the list, 12 over its first result or its
+    empty state, and scrolled with them. `items` may hold groups among the results, each a new
+    `KozmosPOIResultListGroup(id, items)` drawn as `KozmosPOIResultGroup` is, with `showMoreLabel`, `hideLabel` and
+    `onGroupExpandedChange`, which is told the group's `id`. And `scrollSelectedIntoView`, which brings the selected result
+    into view in what scrolls the list, once for each selection. It is off by default, where React's is on: an app that
+    scrolls its list itself would find it moving. It waits for a finger to leave the list, and a finger ends it.
 - **Routes and the assistant look as React's do.** Sizes are at the default font size; what was is in brackets.
   - **`KozmosRouteLocationField`'s buttons are drawn on the label's line, over the field, which does not move when they
     appear (decision 321).** Clear, once something is typed, was a button as wide as the field under it, and Cancel was under
