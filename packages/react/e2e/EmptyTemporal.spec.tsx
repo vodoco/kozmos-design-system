@@ -136,6 +136,16 @@ for (const theme of ["light", "dark"] as const) {
       await page.keyboard.press("ArrowUp");
       await expect(time).toHaveValue("");
       await expect(time).toHaveCSS("color", full);
+      // Away from it, which marks the part in focus in its own colours.
+      await field("Words").focus();
+      const [hint, words] = [
+        await ink(field("Hint")),
+        await ink(field("Words")),
+      ];
+      expect(apart(await ink(time), words)).toBeLessThan(
+        apart(hint, words) / 4,
+      );
+      await time.focus();
       for (let i = 0; i < 2; i++) {
         await page.keyboard.press("ArrowRight");
         await page.keyboard.press("ArrowUp");
