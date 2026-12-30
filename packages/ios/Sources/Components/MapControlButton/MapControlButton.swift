@@ -243,7 +243,7 @@ public struct KozmosMapControlButton<Icon: View>: View {
     var drawsDisabled: Bool { isDisabled || !isEnabled }
 
     private func color(_ tone: KozmosMapControlButtonAppearance.Tone) -> Color {
-        if drawsDisabled { return KozmosColors.semanticsDisabledForeground }
+        if drawsDisabled { return KozmosDisabledLook.ink }
         switch tone {
         case .ink:
             return KozmosInk.default
@@ -262,7 +262,7 @@ public struct KozmosMapControlButton<Icon: View>: View {
     /// fill when filled, pressed and focused from the themed button's tokens.
     /// It was 90% of the surface.
     private func surfaceColor(isPressed: Bool, isFocused: Bool) -> Color {
-        if drawsDisabled { return KozmosColors.semanticsDisabledFill }
+        if drawsDisabled { return KozmosDisabledLook.fill }
         return appearance.surface == .filled
             ? KozmosFillStates.background(.themed, isPressed: isPressed, isFocused: isFocused)
             : KozmosColors.primitivesColorsBackground0

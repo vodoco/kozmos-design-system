@@ -20,7 +20,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
@@ -55,8 +54,8 @@ import com.kozmos.components.fieldwrapper.kozmosFieldModifier
 import com.kozmos.components.fieldwrapper.kozmosFieldState
 import com.kozmos.components.fieldwrapper.kozmosInError
 import com.kozmos.components.input.KozmosInputStatus
+import com.kozmos.components.surface.KozmosDisabled
 import com.kozmos.components.surface.KozmosInk
-import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.kozmosTextStyle
 import kotlin.math.max
@@ -95,8 +94,9 @@ enum class KozmosSegmentedControlSize {
  * React's border and ring are, and the chosen option's words are the danger
  * text role, as React's are; its label and its message, drawn under the
  * track, are the danger text role (decision 255). TalkBack hears the message
- * on each option, as its error. Disabled, the track is drawn at half, edge
- * and all, as React's group is; its label and its message keep the status.
+ * on each option, as its error. Disabled, the track and its words are grey,
+ * the chosen option on a darker grey (decision 301); its edge, its label and
+ * its message keep the status.
  *
  * The caller's [modifier] sizes the outermost layout, as Input's does: with
  * no label, no line under the track and no message it sizes the track as it
@@ -187,7 +187,7 @@ private fun KozmosSegmentedTrack(
     val metrics = segmentedControlMetrics(size)
     val containerShape = RoundedCornerShape(16.dp)
     val danger = KozmosThemeTokens.primitivesColorsEmotionalDanger600
-    val edge = if (inError) danger else KozmosThemeTokens.primitivesColorsBackground200
+    val edge = if (inError) danger else KozmosThemeTokens.semanticsBorderSubtle
     // Where focus goes back to after a reset: the option chosen before it,
     // or the first that can be chosen.
     val focusIndex = if (selectedIndex in options.indices) selectedIndex else 0
@@ -198,13 +198,11 @@ private fun KozmosSegmentedTrack(
         modifier = modifier
             .then(if (fullWidth) Modifier.fillMaxWidth() else Modifier)
             .heightIn(min = metrics.containerHeight)
-            // In error, React's ring: 1dp outside the track's edge, drawn
-            // before the dimming, which clips, and dimmed as the track is.
+            // In error, React's ring: 1dp outside the track's edge.
             .then(if (inError) Modifier.drawBehind {
                 val width = 1.dp.toPx()
                 drawRoundRect(
                     color = danger,
-                    alpha = if (enabled) 1f else 0.5f,
                     topLeft = Offset(-width / 2, -width / 2),
                     // `this.size`: the track's own `size` is its option size.
                     size = Size(this.size.width + width, this.size.height + width),
@@ -212,10 +210,9 @@ private fun KozmosSegmentedTrack(
                     style = Stroke(width)
                 )
             } else Modifier)
-            .alpha(if (enabled) 1f else 0.5f)
             .border(1.dp, edge, containerShape),
         shape = containerShape,
-        color = KozmosThemeTokens.primitivesColorsBackground100,
+        color = if (enabled) KozmosThemeTokens.primitivesColorsBackground100 else KozmosDisabled.Fill,
         contentColor = KozmosThemeTokens.primitivesColorsForeground400
     ) {
         Layout(
@@ -244,10 +241,10 @@ private fun KozmosSegmentedTrack(
                             .heightIn(min = metrics.itemHeight)
                             .clip(RoundedCornerShape(12.dp))
                             .background(
-                                if (selected) {
-                                    KozmosThemeTokens.primitivesColorsBackground0
-                                } else {
-                                    Color.Transparent
+                                when {
+                                    !selected -> Color.Transparent
+                                    enabled -> KozmosThemeTokens.primitivesColorsBackground0
+                                    else -> KozmosDisabled.FillOnFill
                                 }
                             )
                             .selectable(
@@ -267,7 +264,9 @@ private fun KozmosSegmentedTrack(
                             modifier = Modifier.padding(horizontal = metrics.horizontalPadding),
                             // The chosen option's words: the danger text role
                             // in error, as React's.
-                            color = if (selected && inError) {
+                            color = if (!enabled) {
+                                KozmosDisabled.Ink
+                            } else if (selected && inError) {
                                 KozmosThemeTokens.semanticsEmotionDangerText
                             } else if (selected) {
                                 KozmosInk.Default

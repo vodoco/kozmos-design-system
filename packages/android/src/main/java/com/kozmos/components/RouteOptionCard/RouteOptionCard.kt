@@ -1,7 +1,6 @@
 package com.kozmos.components.routeoptioncard
 
 import androidx.compose.ui.unit.sp
-import com.kozmos.components.KozmosInertAlpha
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -29,7 +28,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.icon.KozmosPointrIcons
+import com.kozmos.components.surface.KozmosDisabled
 import com.kozmos.components.surface.KozmosInk
+import com.kozmos.components.surface.LocalKozmosPictureAlpha
 import com.kozmos.contracts.KozmosRouteOptionPresentation
 import com.kozmos.contracts.KozmosRoutePreference
 import com.kozmos.tokens.KozmosDimensions
@@ -62,9 +63,6 @@ fun KozmosRouteOptionCard(
     Surface(
         onClick = { onSelect(option.id) },
         modifier = modifier
-            // An option that cannot be chosen is drawn at half, as React's: a
-            // Surface's `enabled` changes nothing it draws.
-            .alpha(if (isEnabled) 1f else KozmosInertAlpha)
             .fillMaxWidth()
             .defaultMinSize(minHeight = 96.dp)
             .semantics {
@@ -72,27 +70,33 @@ fun KozmosRouteOptionCard(
                 selected = option.selected
             },
         enabled = isEnabled,
-        shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusPanel),
+        shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusContainer),
         // A card of its own: the background colour, and the chosen one the
         // theme's 5% tint on it. The tint lay over nothing, so on a glass
         // sheet the map showed through the chosen option while the others
         // stood opaque. The tint, the chosen edge and the icon are theme/600,
         // as React's are (decision 59); they were theme/500.
-        color = if (option.selected) {
+        color = if (option.selected && !isEnabled) {
+            KozmosDisabled.Fill
+        } else if (option.selected) {
             KozmosThemeTokens.primitivesColorsTheme600.copy(alpha = 0.05f)
                 .compositeOver(KozmosThemeTokens.primitivesColorsBackground0)
         } else {
             KozmosThemeTokens.primitivesColorsBackground0
         },
         border = BorderStroke(
-            width = if (option.selected) 2.dp else 1.dp,
-            color = if (option.selected) {
+            width = if (option.selected && isEnabled) 2.dp else 1.dp,
+            color = if (option.selected && isEnabled) {
                 KozmosThemeTokens.primitivesColorsTheme600
             } else {
                 KozmosThemeTokens.semanticsBorderSubtle
             }
         )
     ) {
+        // An option that cannot be chosen is grey, every word of it (decision
+        // 301): a Surface's `enabled` changes nothing it draws.
+        val accent = if (isEnabled) KozmosThemeTokens.primitivesColorsTheme600 else KozmosDisabled.Ink
+        val ink = if (isEnabled) KozmosInk.Default else KozmosDisabled.Ink
         Column(
             modifier = Modifier.padding(KozmosDimensions.primitivesLayoutSpacing150),
             // The name at the top and the time at the foot, as React's
@@ -108,7 +112,7 @@ fun KozmosRouteOptionCard(
                     // The caller's icon in theme/600, as the card's own and
                     // React's text-primary are: a KozmosIcon or an Icon at its
                     // default colour takes it. It took the card's text colour.
-                    CompositionLocalProvider(LocalContentColor provides KozmosThemeTokens.primitivesColorsTheme600) {
+                    CompositionLocalProvider(LocalContentColor provides accent, LocalKozmosPictureAlpha provides KozmosDisabled.pictureAlpha(isEnabled)) {
                         icon()
                     }
                 } else {
@@ -119,7 +123,7 @@ fun KozmosRouteOptionCard(
                             KozmosRoutePreference.Custom -> KozmosPointrIcons.Sliders01
                         },
                         contentDescription = null,
-                        tint = KozmosThemeTokens.primitivesColorsTheme600,
+                        tint = accent,
                         modifier = Modifier.size(16.dp)
                     )
                 }
@@ -128,7 +132,7 @@ fun KozmosRouteOptionCard(
                     text = option.label,
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = KozmosInk.Default,
+                    color = ink,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -145,13 +149,13 @@ fun KozmosRouteOptionCard(
                         // As tall as it is large, React's `leading-none`.
                         style = kozmosTextStyle(20.sp, line = 20.sp, weight = FontWeight.SemiBold),
                         modifier = Modifier.kozmosTightLine(20.sp),
-                        color = KozmosInk.Default
+                        color = ink
                     )
 
                     Text(
                         text = option.distanceLabel,
                         style = MaterialTheme.typography.bodySmall,
-                        color = KozmosThemeTokens.primitivesColorsForeground400
+                        color = if (isEnabled) KozmosThemeTokens.primitivesColorsForeground400 else KozmosDisabled.Ink
                     )
                 }
 
@@ -160,7 +164,7 @@ fun KozmosRouteOptionCard(
                         text = warning,
                         style = MaterialTheme.typography.bodySmall,
                         // The alert text role, as React's is (decision 250).
-                        color = KozmosThemeTokens.semanticsEmotionAlertText,
+                        color = if (isEnabled) KozmosThemeTokens.semanticsEmotionAlertText else KozmosDisabled.Ink,
                         modifier = Modifier.padding(top = KozmosDimensions.primitivesLayoutSpacing100)
                     )
                 }

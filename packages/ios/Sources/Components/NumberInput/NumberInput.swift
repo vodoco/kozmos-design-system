@@ -311,7 +311,7 @@ public struct KozmosNumberInput: View {
     #endif
 
     private var unitColor: Color {
-        drawsDisabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsForeground400
+        KozmosFieldLook.muted(disabled: drawsDisabled)
     }
 
     private var effectiveStatus: KozmosInputStatus {
@@ -323,7 +323,7 @@ public struct KozmosNumberInput: View {
     }
 
     private var fieldBackgroundColor: Color {
-        (drawsDisabled || readOnly) ? KozmosColors.primitivesColorsBackground100 : KozmosColors.primitivesColorsBackground0
+        KozmosFieldLook.fill(disabled: drawsDisabled, readOnly: readOnly)
     }
 
     private var fieldBorderColor: Color {
@@ -335,13 +335,13 @@ public struct KozmosNumberInput: View {
         case .success:
             return KozmosColors.primitivesColorsEmotionalSuccess800
         case .default:
-            return KozmosColors.primitivesColorsForeground500
+            return KozmosColors.semanticsBorderInput
         }
     }
 
     private var labelColor: Color {
         // The status's, or at rest the words' or the muted colour,
-        // disabled or not, as React's FieldWrapper: only the field dims.
+        // disabled or not, as React's FieldWrapper: only the field goes grey.
         switch effectiveStatus {
         case .error:
             return KozmosColors.semanticsEmotionDangerText
@@ -356,7 +356,7 @@ public struct KozmosNumberInput: View {
 
     private var supportingTextColor: Color {
         // The status's, or at rest the words' or the muted colour,
-        // disabled or not, as React's FieldWrapper: only the field dims.
+        // disabled or not, as React's FieldWrapper: only the field goes grey.
         switch effectiveStatus {
         case .error:
             return KozmosColors.semanticsEmotionDangerText
@@ -370,14 +370,13 @@ public struct KozmosNumberInput: View {
     }
 
     private var textColor: Color {
-        if drawsDisabled { return KozmosColors.primitivesColorsForeground500 }
-        return KozmosInk.default
+        KozmosFieldLook.words(disabled: drawsDisabled)
     }
 
     /// The steppers' glyphs: as at rest in every status, an action, not words
     /// (decision 255). Their edges are the field's.
     private var stepperColor: Color {
-        steppersDisabled ? KozmosColors.primitivesColorsForeground500 : KozmosInk.default
+        KozmosFieldLook.words(disabled: steppersDisabled)
     }
 }
 

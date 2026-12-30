@@ -242,7 +242,7 @@ const PROMISES = [
   { part: "password-input", field: 0, paddingEnd: [48, 44] },
   // An SDK part: touch under any density (decision 89).
   { part: "route-location-field", field: 0, paddingEnd: 48, height: 44 },
-  { part: "multi-select", field: 0, height: [32, 28] },
+  { part: "multi-select", field: 0, height: [28, 28] },
   // The assistant's field is bare inside its pill: no border, no fill.
   {
     part: "ai-input-bar",

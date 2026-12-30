@@ -6,7 +6,7 @@ import SwiftUI
 /// 284), the message 14 in
 /// foreground 400, each the status's text role in a status, disabled or
 /// not, six above and below the part: React's FieldWrapper draws them from
-/// the status alone and never reads `disabled`, which dims the field
+/// the status alone and never reads `disabled`, which greys the field
 /// itself (`fieldLabelClass`, `fieldMessageClass`). Textarea, Slider, Search
 /// and FileUpload draw theirs with it; SegmentedControl draws its own
 /// stack in the same colours, its label and message round a mixed line or

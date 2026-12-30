@@ -68,11 +68,11 @@ public struct KozmosSaveLocationCard: View {
                     // grows with the glyph at the largest text sizes.
                     Button(action: onEditNote) {
                         KozmosPartMark(part: "Edit03", size: 16, growsWith: .body)
-                            .foregroundColor(KozmosColors.primitivesColorsForeground400)
+                            .kozmosInk(KozmosColors.primitivesColorsForeground400)
                             .frame(minWidth: 44, minHeight: 44)
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: Rectangle()))
                     .accessibilityLabel("Edit location note")
                     .kozmosCornerButton(beside: .body)
                     // 12 before it, as every card's words keep.

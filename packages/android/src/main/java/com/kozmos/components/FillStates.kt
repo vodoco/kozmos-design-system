@@ -480,11 +480,3 @@ internal fun KozmosFillButton(
         }
     }
 }
-
-/**
- * What React draws a disabled Checkbox, Switch or Radio at,
- * `disabled:opacity-50`: the whole control, with its own colours, at half.
- * The Button family is not drawn at half: it takes the disabled pair
- * (decision 197).
- */
-internal const val KozmosInertAlpha = 0.5f

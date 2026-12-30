@@ -42,6 +42,11 @@ public struct KozmosCombobox: View {
 
     @State private var internalOpen: Bool
     @FocusState private var inputFocused: Bool
+    @Environment(\.isEnabled) private var isEnabled
+
+    /// Drawn disabled: by its own argument, or from outside it.
+    private var drawsDisabled: Bool { disabled || !isEnabled }
+
     @AccessibilityFocusState private var inputAccessibilityFocused: Bool
     /// Whether the field had keyboard focus while the popup was open: only
     /// then does a command hand it back.
@@ -125,7 +130,7 @@ public struct KozmosCombobox: View {
             HStack(spacing: 0) {
                 // Read only (decision 222): drawn read only, not disabled:
                 // its value at full strength, selectable, said read only.
-                if readOnly && !disabled {
+                if readOnly && !drawsDisabled {
                     KozmosReadOnlyValue(
                         text: inputValue,
                         placeholder: mixed ? mixedLabel : placeholder,
@@ -142,7 +147,7 @@ public struct KozmosCombobox: View {
                 } else {
                     // At most `maxLength` characters (GAP-471).
                     KozmosLimitedText(text: editableInput, limit: maxLength) { (typed: Binding<String>) in
-                        TextField("", text: typed, prompt: .kozmosHint(mixed ? mixedLabel : placeholder, disabled: disabled))
+                        TextField("", text: typed, prompt: .kozmosHint(mixed ? mixedLabel : placeholder, disabled: drawsDisabled))
                     }
                         .focused($inputFocused)
                         .accessibilityFocused($inputAccessibilityFocused)
@@ -167,8 +172,8 @@ public struct KozmosCombobox: View {
                             .frame(width: 44, height: 44)
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
-                    .foregroundColor(KozmosColors.primitivesColorsForeground400)
+                    .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: Rectangle()))
+                    .foregroundColor(KozmosFieldLook.muted(disabled: drawsDisabled))
                     .accessibilityLabel(clearLabel)
                 }
 
@@ -178,9 +183,9 @@ public struct KozmosCombobox: View {
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: Rectangle()))
                 .disabled(disabled || readOnly)
-                .foregroundColor(KozmosColors.primitivesColorsForeground400)
+                .foregroundColor(KozmosFieldLook.muted(disabled: drawsDisabled || readOnly))
                 .accessibilityLabel(isOpen ? closeLabel : openLabel)
             }
             // 44 tall, and taller where the reader's text is.
@@ -198,14 +203,10 @@ public struct KozmosCombobox: View {
                         Text(emptyText)
                             .kozmosFont(.small)
                             .foregroundColor(KozmosColors.primitivesColorsForeground400)
-                            .padding(KozmosDimensions.primitivesLayoutSpacing150)
+                            // Its words start where an option's would.
+                            .padding(KozmosOptionPanel.inset + KozmosDimensions.primitivesLayoutSpacing150)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(KozmosColors.primitivesColorsBackground0)
-                            .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                                    .strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1)
-                            )
+                            .kozmosOptionPanel()
                     }
                 } else {
                     KozmosListbox(
@@ -231,6 +232,7 @@ public struct KozmosCombobox: View {
                         inputValue = option.label
                         setOpen(false)
                     }
+                    .openedByField()
                 }
             }
 
@@ -341,7 +343,7 @@ public struct KozmosCombobox: View {
     }
 
     private var fieldBackgroundColor: Color {
-        (disabled || readOnly) ? KozmosColors.primitivesColorsBackground100 : KozmosColors.primitivesColorsBackground0
+        KozmosFieldLook.fill(disabled: drawsDisabled, readOnly: readOnly)
     }
 
     private var fieldBorderColor: Color {
@@ -353,13 +355,13 @@ public struct KozmosCombobox: View {
         case .success:
             return KozmosColors.primitivesColorsEmotionalSuccess800
         case .default:
-            return KozmosColors.primitivesColorsForeground500
+            return KozmosColors.semanticsBorderInput
         }
     }
 
     private var labelColor: Color {
         // The status's, or at rest the words' or the muted colour,
-        // disabled or not, as React's FieldWrapper: only the field dims.
+        // disabled or not, as React's FieldWrapper: only the field goes grey.
         switch effectiveStatus {
         case .error:
             return KozmosColors.semanticsEmotionDangerText
@@ -374,7 +376,7 @@ public struct KozmosCombobox: View {
 
     private var supportingTextColor: Color {
         // The status's, or at rest the words' or the muted colour,
-        // disabled or not, as React's FieldWrapper: only the field dims.
+        // disabled or not, as React's FieldWrapper: only the field goes grey.
         switch effectiveStatus {
         case .error:
             return KozmosColors.semanticsEmotionDangerText
@@ -390,6 +392,6 @@ public struct KozmosCombobox: View {
     /// The typed value: plain, as at rest, in every status (decision 255);
     /// the label and the message carry the status.
     var textColor: Color {
-        disabled ? KozmosColors.primitivesColorsForeground500 : KozmosInk.default
+        KozmosFieldLook.words(disabled: drawsDisabled)
     }
 }

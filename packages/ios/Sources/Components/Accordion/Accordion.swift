@@ -194,13 +194,13 @@ public struct KozmosAccordionTrigger: View {
         HStack {
             Text(title)
                 .kozmosFont(titleStep, weight: .medium)
-                .foregroundColor(KozmosInk.default)
+                .foregroundColor(KozmosFieldLook.words(disabled: isInert))
             Spacer()
             if loading {
                 KozmosSpinner(size: .sm, color: KozmosColors.primitivesColorsForeground500)
                     .accessibilityHidden(true)
             } else {
-                chevron.foregroundColor(KozmosColors.primitivesColorsForeground500)
+                chevron.foregroundColor(isInert ? KozmosDisabledLook.ink : KozmosColors.primitivesColorsForeground500)
             }
         }
         .padding(.vertical, KozmosDimensions.primitivesLayoutSpacing200)
@@ -214,16 +214,16 @@ public struct KozmosAccordionTrigger: View {
     /// The header's words and marks: foreground 1000 on theme 900 turns over
     /// with the theme, so it reads in both.
     private var ink: Color {
-        if isInert { return KozmosColors.primitivesColorsForeground400 }
+        if isInert { return KozmosDisabledLook.ink }
         return isFilled ? KozmosColors.primitivesColorsForeground1000 : KozmosInk.default
     }
 
     private var labelInk: Color {
-        isFilled ? KozmosColors.primitivesColorsTheme300 : KozmosColors.primitivesColorsForeground400
+        isFilled ? KozmosColors.primitivesColorsTheme300 : KozmosFieldLook.muted(disabled: isInert)
     }
 
     private var fill: Color {
-        if isInert { return KozmosColors.primitivesColorsBackground100 }
+        if isInert { return KozmosDisabledLook.fill }
         return isFilled ? KozmosColors.primitivesColorsTheme900 : KozmosColors.primitivesColorsBackground0
     }
 
@@ -276,8 +276,8 @@ public struct KozmosAccordionTrigger: View {
         return "\(label), \(title)"
     }
 
-    /// A disabled button dims its label at half under `PlainButtonStyle`: the
-    /// boxed form draws its own greyed state, so it asks for no such thing.
+    /// The boxed form fills its row, so a press shows nothing more; SwiftUI's
+    /// plain style also draws a disabled label at half, over its own greys.
     private struct BoxedButtonStyle: ButtonStyle {
         func makeBody(configuration: Configuration) -> some View { configuration.label }
     }
@@ -289,7 +289,7 @@ public struct KozmosAccordionTrigger: View {
                 .disabled(isInert)
         } else {
             Button(action: toggle) { defaultRow }
-                .buttonStyle(PlainButtonStyle())
+                .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: Rectangle()))
                 .disabled(isInert)
         }
     }

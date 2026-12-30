@@ -271,7 +271,7 @@ private val forms = listOf(
     TextPart("TimePicker", "time" to "12:30 AM") {
         KozmosTimeList(kozmosTimeOptions(Duration.ofMinutes(30), null, null, kozmosTimeFormatter(US, false)), 0, "Opens at", Modifier) {}
     },
-    TextPart("DateRangePicker", "label" to "Travel window", "date label" to "Start date", "value" to "5/21/26", "message" to "Choose two dates.") {
+    TextPart("DateRangePicker", "label" to "Travel window", "date label" to "Start date", "value" to "May 21, 2026", "message" to "Choose two dates.") {
         // A range's dates are written as the app's language writes them, which is this machine's here.
         CompositionLocalProvider(LocalConfiguration provides Configuration(LocalConfiguration.current).apply { setLocale(US) }) {
             KozmosDateRangePicker(KozmosDateRangeValue(may(21), may(25)), {}, label = "Travel window", helperText = "Choose two dates.", locale = US)

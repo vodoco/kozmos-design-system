@@ -22,7 +22,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -59,6 +58,10 @@ import com.kozmos.components.fieldwrapper.KozmosMixedValue
 import com.kozmos.components.fieldwrapper.KozmosFieldState
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.input.KozmosInputStatus
+import com.kozmos.components.listbox.KozmosOptionPanelInset
+import com.kozmos.components.listbox.KozmosOptionRowShape
+import com.kozmos.components.listbox.KozmosOptionRowsApart
+import com.kozmos.components.listbox.kozmosOptionPanel
 import com.kozmos.components.listbox.listboxRowFill
 import com.kozmos.components.pickerInitialValue
 import com.kozmos.components.popover.KozmosPickerPopover
@@ -179,7 +182,9 @@ fun KozmosTimePicker(
     chooseTimeLabel: String = "Choose time",
     /** Said "Required" in the field's state, the mark after the label (decision 265, GAP-469). */
     required: Boolean = false,
-    requiredLabel: String = KozmosFieldState.REQUIRED_LABEL
+    requiredLabel: String = KozmosFieldState.REQUIRED_LABEL,
+    /** The hint an empty field shows, in the hint's colour; [chooseTimeLabel]'s words by default. Last, so a call by position still compiles. */
+    placeholder: String = chooseTimeLabel
 ) {
     val context = LocalContext.current
     val words = locale ?: LocalConfiguration.current.locales[0]
@@ -219,7 +224,8 @@ fun KozmosTimePicker(
         fieldFocus = fieldFocus,
         open = isOpen,
         required = required,
-        requiredLabel = requiredLabel
+        requiredLabel = requiredLabel,
+        hint = placeholder
     ) {
         KozmosPickerPopover(
             expanded = isOpen && enabled && !readOnly,
@@ -245,8 +251,8 @@ fun KozmosTimePicker(
 
 /**
  * React's TimePicker list, Combobox's Listbox: its own surface with a 1
- * edge, 4 inside, 2 between the rows, no taller than 16 rem; each row 44
- * high, its time medium; the chosen one on background/100 with a theme/600
+ * edge, 12 inside, 2 between the rows, no taller than 16 rem; each row 44
+ * high with a corner of 4; the chosen one on background/100 with a theme/600
  * check, the keyboard's or the pointer's on the hover fill, and the
  * keyboard's inside Listbox's 2 of theme/600 while the keyboard is in use,
  * as React's keyboard modality draws it. As it opens, it takes the
@@ -260,7 +266,6 @@ internal fun KozmosTimeList(
     modifier: Modifier = Modifier,
     choose: (Int) -> Unit
 ) {
-    val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
     val chosenIndex = options.indexOfFirst { it.minutes == selected }
     // The chosen row, else the first, as React's Listbox starts.
     var active by remember { mutableStateOf(if (chosenIndex >= 0) chosenIndex else if (options.isEmpty()) null else 0) }
@@ -279,9 +284,7 @@ internal fun KozmosTimeList(
         state = state,
         modifier = modifier
             .heightIn(max = rem * 16)
-            .clip(shape)
-            .background(KozmosThemeTokens.primitivesColorsBackground0)
-            .border(1.dp, KozmosThemeTokens.semanticsBorderSubtle, shape)
+            .kozmosOptionPanel()
             .focusRequester(focus)
             .onKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
@@ -303,8 +306,8 @@ internal fun KozmosTimeList(
             .focusable()
             .selectableGroup()
             .semantics { contentDescription = name },
-        contentPadding = PaddingValues(KozmosDimensions.primitivesLayoutSpacing50),
-        verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing25)
+        contentPadding = PaddingValues(KozmosOptionPanelInset),
+        verticalArrangement = Arrangement.spacedBy(KozmosOptionRowsApart)
     ) {
         itemsIndexed(options, key = { _, option -> option.minutes }) { index, option ->
             KozmosTimeRow(option, chosen = option.minutes == selected, active = index == active, ringed = keyboard, choose = choose)
@@ -331,7 +334,7 @@ internal suspend fun LazyListState.showNearest(index: Int) {
 private fun KozmosTimeRow(option: KozmosTimeOption, chosen: Boolean, active: Boolean, ringed: Boolean, choose: (Int) -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
-    val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
+    val shape = KozmosOptionRowShape
     Row(
         modifier = Modifier
             .fillMaxWidth()

@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.kozmos.components.KozmosLiveStatusText
 import com.kozmos.components.icon.KozmosPartMarks
+import com.kozmos.components.surface.KozmosDisabled
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.KozmosSurfaceStyle
 import com.kozmos.components.surface.LocalKozmosGuidanceForeground
@@ -230,16 +231,15 @@ fun KozmosPOIResultCard(
         null
     }
     val sdk = presentationStyle == KozmosPOIResultPresentationStyle.Sdk
-    val secondaryText = KozmosThemeTokens.primitivesColorsForeground400
+    // A result that cannot be chosen is grey, every word of it (decision
+    // 301); the reason under it keeps its colour, being there to be read.
+    val secondaryText = if (available) KozmosThemeTokens.primitivesColorsForeground400 else KozmosDisabled.Ink
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     val tab = kozmosPOIResultTab(result, numbered, featuredLabel, presentationStyle)
     val numberText = if (sdk && numbered) result.resultIndex.toString() else (tab as? KozmosPOIResultTab.Number)?.number
     // The tab and the name's clearance grow with the reader's font size.
     val tabHeight = with(LocalDensity.current) { 16.sp.toDp() }
-    // A result that cannot be chosen is drawn at 60 %, as React's and
-    // SwiftUI's are; the reason under it stays at full strength.
-    val strength = if (available) 1f else 0.6f
 
     // Shown only on the selected result: an action row on every card would be a
     // wall of buttons, and the tap that selects is the tap that asks.
@@ -377,12 +377,11 @@ fun KozmosPOIResultCard(
             Box {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     if (sdk && tab != null) {
-                        KozmosPOIResultTabView(tab, result.selected, modifier = Modifier.alpha(strength), sdk = true, number = numberText)
+                        KozmosPOIResultTabView(tab, result.selected, available = available, sdk = true, number = numberText)
                     }
                     // 80 tall: the prototype's row.
                     Row(
                         modifier = Modifier
-                            .alpha(strength)
                             .fillMaxWidth()
                             .defaultMinSize(minHeight = KozmosDimensions.primitivesLayoutSizing1000)
                             .padding(
@@ -409,7 +408,7 @@ fun KozmosPOIResultCard(
                                 // 18 on React's `leading-tight`.
                                 style = kozmosTextStyle(18.sp, line = 22.5.sp, weight = FontWeight.Normal).copy(textDirection = ownDirection),
                                 textAlign = cardStart,
-                                color = KozmosInk.Default,
+                                color = if (available) KozmosInk.Default else KozmosDisabled.Ink,
                                 maxLines = if (sdk) Int.MAX_VALUE else 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -438,7 +437,7 @@ fun KozmosPOIResultCard(
                                         modifier = Modifier
                                             .size(KozmosDimensions.primitivesLayoutSpacing75)
                                             .clip(CircleShape)
-                                            .background(KozmosThemeTokens.primitivesColorsTheme600)
+                                            .background(if (available) KozmosThemeTokens.primitivesColorsTheme600 else KozmosDisabled.Ink)
                                     )
                                 }
                                 Text(
@@ -465,7 +464,7 @@ fun KozmosPOIResultCard(
                                 )
                             }
 
-                            if (attributes.isNotEmpty()) POIResultAttributes(attributes)
+                            if (attributes.isNotEmpty()) POIResultAttributes(attributes, available)
 
                             poi.availabilityLabel?.let { availabilityLabel ->
                                 Text(
@@ -478,7 +477,7 @@ fun KozmosPOIResultCard(
                                     // emotions' text roles in every presentation, as
                                     // React's are: the legacy one drew the success and
                                     // alert Buttons' fills, words at 3.95:1 and 3.59:1.
-                                    color = when (poi.availability) {
+                                    color = if (!available) KozmosDisabled.Ink else when (poi.availability) {
                                         KozmosPOIAvailability.Open -> KozmosThemeTokens.semanticsEmotionSuccessText
                                         KozmosPOIAvailability.OpeningSoon,
                                         KozmosPOIAvailability.ClosingSoon -> KozmosThemeTokens.semanticsEmotionAlertText
@@ -492,6 +491,7 @@ fun KozmosPOIResultCard(
                             liveStatus?.let { status ->
                                 KozmosLiveStatusText(
                                     status = status,
+                                    color = KozmosDisabled.Ink.takeIf { !available },
                                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold)
                                 )
                             }
@@ -503,7 +503,7 @@ fun KozmosPOIResultCard(
                                 KozmosDimensions.primitivesLayoutSpacing100
                             )
                         ) {
-                            POILogo(poi = poi)
+                            POILogo(poi = poi, available = available)
 
                             travelTimeText?.let { text ->
                                 Box(saidByTheRow) {
@@ -515,7 +515,7 @@ fun KozmosPOIResultCard(
                                         // themes; every other band, and the exact minutes,
                                         // in the card's text colour. The word is Nearby,
                                         // so the colour is never the only signal.
-                                        color = when (result.travelEstimate?.band?.tone) {
+                                        color = if (!available) KozmosDisabled.Ink else when (result.travelEstimate?.band?.tone) {
                                             KozmosTravelTimeTone.Success -> KozmosThemeTokens.semanticsEmotionSuccessText
                                             KozmosTravelTimeTone.Neutral, null -> KozmosInk.Default
                                         }
@@ -635,12 +635,12 @@ fun KozmosPOIResultCard(
                                 vertical = KozmosDimensions.primitivesLayoutSpacing100
                             )
                         ) {
-                            Text(text = result.unavailableReason, style = MaterialTheme.typography.bodySmall, color = secondaryText)
+                            Text(text = result.unavailableReason, style = MaterialTheme.typography.bodySmall, color = KozmosThemeTokens.primitivesColorsForeground400)
                         }
                     }
                 }
                 if (tab != null && !sdk) {
-                    KozmosPOIResultTabView(tab = tab, selected = result.selected, modifier = Modifier.align(Alignment.TopStart))
+                    KozmosPOIResultTabView(tab = tab, selected = result.selected, available = available, modifier = Modifier.align(Alignment.TopStart))
                 }
             }
         }
@@ -740,8 +740,19 @@ internal fun kozmosPOIResultTabPaint(tab: KozmosPOIResultTab, selected: Boolean)
  * reads, because it leads the result's own description.
  */
 @Composable
-private fun KozmosPOIResultTabView(tab: KozmosPOIResultTab, selected: Boolean, modifier: Modifier = Modifier, sdk: Boolean = false, number: String? = null) {
-    val paint = kozmosPOIResultTabPaint(tab, selected)
+private fun KozmosPOIResultTabView(
+    tab: KozmosPOIResultTab,
+    selected: Boolean,
+    available: Boolean,
+    modifier: Modifier = Modifier,
+    sdk: Boolean = false,
+    number: String? = null
+) {
+    val paint = if (available) {
+        kozmosPOIResultTabPaint(tab, selected)
+    } else {
+        KozmosPOIResultTabPaint(KozmosDisabled.Fill, KozmosDisabled.Ink, KozmosDisabled.Edge)
+    }
     val innerRadius = if (sdk) KozmosDimensions.semanticsRadiusControl else KozmosDimensions.primitivesLayoutSpacing100 - 1.dp
     val shape = RoundedCornerShape(bottomEnd = innerRadius)
     val tabHeight = with(LocalDensity.current) { (if (sdk) 20.sp else 16.sp).toDp() }
@@ -967,7 +978,7 @@ private fun KozmosPOIResultHostActionButton(
 }
 
 @Composable
-private fun POILogo(poi: KozmosPOIPresentation) {
+private fun POILogo(poi: KozmosPOIPresentation, available: Boolean) {
     // The logo when there is one, 48 at radius Control; nothing otherwise.
     val logo = poi.logo ?: return
     AsyncImage(
@@ -977,6 +988,7 @@ private fun POILogo(poi: KozmosPOIPresentation) {
         modifier = Modifier
             .size(KozmosDimensions.primitivesLayoutSizing600)
             .clip(RoundedCornerShape(KozmosDimensions.semanticsRadiusControl))
+            .alpha(KozmosDisabled.pictureAlpha(available, KozmosDisabled.ResultPicture))
     )
 }
 
@@ -998,7 +1010,7 @@ internal fun kozmosPOIResultAttributes(poi: KozmosPOIPresentation): List<KozmosP
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun POIResultAttributes(attributes: List<KozmosPOIServicePresentation>) {
+private fun POIResultAttributes(attributes: List<KozmosPOIServicePresentation>, available: Boolean) {
     FlowRow(
         // 6 under the line above it: the column's 2 and these 4.
         modifier = Modifier.padding(top = KozmosDimensions.primitivesLayoutSpacing50),
@@ -1006,12 +1018,23 @@ private fun POIResultAttributes(attributes: List<KozmosPOIServicePresentation>) 
         verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing50)
     ) {
         attributes.forEach { attribute ->
-            val restricts = attribute.kind == KozmosPOIAttributeKind.Restriction
+            val restricts = available && attribute.kind == KozmosPOIAttributeKind.Restriction
             val warning = KozmosThemeTokens.primitivesColorsEmotionalAlert800
-            val ink = if (restricts) KozmosThemeTokens.semanticsEmotionAlertText else KozmosThemeTokens.primitivesColorsForeground400
+            val ink = when {
+                !available -> KozmosDisabled.Ink
+                restricts -> KozmosThemeTokens.semanticsEmotionAlertText
+                else -> KozmosThemeTokens.primitivesColorsForeground400
+            }
             Row(
                 modifier = Modifier
-                    .background(if (restricts) warning.copy(alpha = 0.1f) else KozmosThemeTokens.primitivesColorsBackground100, CircleShape)
+                    .background(
+                        when {
+                            !available -> KozmosDisabled.Fill
+                            restricts -> warning.copy(alpha = 0.1f)
+                            else -> KozmosThemeTokens.primitivesColorsBackground100
+                        },
+                        CircleShape
+                    )
                     .border(1.dp, if (restricts) warning.copy(alpha = 0.5f) else KozmosThemeTokens.semanticsBorderSubtle, CircleShape)
                     .padding(
                         // The web's 8 and 2, inside its 1 edge.

@@ -43,12 +43,12 @@ public struct KozmosAISearchButton: View {
             ZStack {
                 KozmosAISearchRing(angle: ringAngle)
                 Circle()
-                    .fill(isEnabled ? KozmosColors.primitivesColorsBackground0 : KozmosColors.semanticsDisabledFill)
+                    .fill(isEnabled ? KozmosColors.primitivesColorsBackground0 : KozmosDisabledLook.fill)
                     .frame(width: Self.disc, height: Self.disc)
                 // A theme-coloured icon on the white disc: theme 600, as
                 // React's (decision 59).
                 KozmosPartMark("stars-01", size: 16)
-                    .foregroundColor(isEnabled ? KozmosColors.primitivesColorsTheme600 : KozmosColors.semanticsDisabledForeground)
+                    .foregroundColor(isEnabled ? KozmosColors.primitivesColorsTheme600 : KozmosDisabledLook.ink)
             }
             .frame(width: Self.footprint, height: Self.footprint)
             .contentShape(Circle())

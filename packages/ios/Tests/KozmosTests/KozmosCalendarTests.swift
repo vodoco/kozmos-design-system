@@ -310,7 +310,7 @@ final class KozmosCalendarTests: XCTestCase {
         XCTAssertEqual(Fill.of(selected: false, inRange: false, today: true, hovered: false, closed: false, disabled: false), .today)
         XCTAssertEqual(Fill.of(selected: false, inRange: false, today: false, hovered: false, closed: false, disabled: false), .none)
         XCTAssertEqual(KozmosCalendarDayInk.of(selected: true, closed: false), .onChosen)
-        XCTAssertEqual(KozmosCalendarDayInk.of(selected: true, closed: true), .muted, "the closed rule after the chosen one")
+        XCTAssertEqual(KozmosCalendarDayInk.of(selected: true, closed: true), .disabled, "the closed rule after the chosen one")
         XCTAssertEqual(KozmosCalendarDayInk.of(selected: false, closed: false), .text)
     }
 
@@ -359,11 +359,11 @@ final class KozmosCalendarTests: XCTestCase {
         // buttons' gap before it. A system chevron is not drawn on its box's
         // centre line, so each button's centre is its chevron's less where
         // that chevron sits in a 32 square drawn alone.
-        let ink400 = KozmosColors.primitivesColorsForeground400
-        let ink = DrawnPixels.matches(try DrawnPixels.resolved(ink400, in: .light))
+        let working = KozmosInk.default
+        let ink = DrawnPixels.matches(try DrawnPixels.resolved(working, in: .light))
         func offset(_ icon: String) async throws -> CGFloat {
             let alone = try await drawnAsAnAppDraws(
-                KozmosIcon(icon, size: .sm).environment(\.kozmosIconHostSize, 16).environment(\.kozmosIconHostInk, ink400)
+                KozmosIcon(icon, size: .sm).environment(\.kozmosIconHostSize, 16).environment(\.kozmosIconHostInk, working)
                     .frame(width: 32, height: 32)
             )
             return try XCTUnwrap(alone.boundingBox(where: ink), "no \(icon) drawn").midX - 16

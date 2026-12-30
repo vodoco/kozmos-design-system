@@ -152,7 +152,7 @@ public struct KozmosRoutingInputGroup: View {
     private func iconAction(_ mark: String = "x-close", label: String, filled: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             KozmosPartMark(mark, size: 16)
-                .foregroundColor(filled ? KozmosInk.default : KozmosColors.primitivesColorsForeground400)
+                .kozmosInk(filled ? KozmosInk.default : KozmosColors.primitivesColorsForeground400)
                 .frame(width: 44, height: 44)
                 .background(
                     RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl, style: .continuous)
@@ -160,7 +160,7 @@ public struct KozmosRoutingInputGroup: View {
                 )
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl, style: .continuous)))
         .accessibilityLabel(label)
     }
 

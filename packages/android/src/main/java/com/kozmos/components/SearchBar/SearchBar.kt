@@ -1,5 +1,7 @@
 package com.kozmos.components.searchbar
 
+import androidx.compose.material3.IconButtonDefaults
+import com.kozmos.components.surface.KozmosDisabled
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.kozmosShadow
 import com.kozmos.tokens.KozmosDimensions
@@ -38,7 +40,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import com.kozmos.components.search.searchingByDefault
 import androidx.compose.ui.text.input.ImeAction
 import com.kozmos.components.icon.KozmosPointrIcons
-import com.kozmos.components.KozmosInertAlpha
 import com.kozmos.components.fieldwrapper.KozmosFieldState
 import com.kozmos.components.fieldwrapper.kozmosFieldState
 import com.kozmos.components.fieldwrapper.rememberKozmosHeldText
@@ -51,8 +52,8 @@ import androidx.compose.ui.draw.alpha
  * [onClear], as React's does (GAP-521): a caller who needs nothing more
  * passes no [onClear].
  *
- * Not [enabled], the query takes no typing and is drawn in foreground/400,
- * and its clear is drawn at half and takes no press, as React's disabled
+ * Not [enabled], the query takes no typing and is drawn in the disabled
+ * foreground, and its clear is drawn at half and takes no press, as React's disabled
  * clear (GAP-449). [readOnly] keeps the query as it is drawn, takes no
  * typing, says [readOnlyLabel] in its state, and draws its clear at half and
  * inert, as React's. [clearLabel] names the clear in the product's language.
@@ -177,9 +178,10 @@ fun KozmosSearchBar(
                 enabled = enabled,
                 readOnly = readOnly,
                 singleLine = true,
-                // Disabled, the query is foreground/400, as Search's.
+                // Disabled, the query is grey, on a bar that stays white
+                // (decisions 267 and 301).
                 textStyle = MaterialTheme.typography.bodyMedium.copy(
-                    color = if (enabled) KozmosInk.Default else KozmosThemeTokens.primitivesColorsForeground400
+                    color = if (enabled) KozmosInk.Default else KozmosDisabled.Ink
                 ),
                 cursorBrush = SolidColor(KozmosThemeTokens.primitivesColorsTheme600),
                 // A caller's keyboard that names no key keeps the search's.
@@ -202,7 +204,11 @@ fun KozmosSearchBar(
                 decorationBox = { inner ->
                     Box(contentAlignment = Alignment.CenterStart) {
                         if (value.isEmpty()) {
-                            Text(placeholder, style = MaterialTheme.typography.bodyMedium, color = KozmosThemeTokens.primitivesColorsForeground400)
+                            Text(
+                                placeholder,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = if (enabled) KozmosThemeTokens.primitivesColorsForeground400 else KozmosDisabled.Ink
+                            )
                         }
                         inner()
                     }
@@ -219,8 +225,12 @@ fun KozmosSearchBar(
                         onClear?.invoke()
                     },
                     enabled = clearTakesPress,
-                    // Inert, drawn at half, as React's disabled IconButton.
-                    modifier = Modifier.size(44.dp).alpha(if (clearTakesPress) 1f else KozmosInertAlpha)
+                    colors = IconButtonDefaults.iconButtonColors(
+                        contentColor = KozmosThemeTokens.primitivesColorsForeground400,
+                        disabledContentColor = KozmosThemeTokens.primitivesColorsForeground400
+                    ),
+                    // Inert, drawn at half: the bar's own ruling (decision 267).
+                    modifier = Modifier.size(44.dp).alpha(if (clearTakesPress) 1f else KozmosDisabled.Clear)
                 ) {
                     Box(
                         modifier = Modifier
@@ -234,7 +244,6 @@ fun KozmosSearchBar(
                         Icon(
                             imageVector = KozmosPointrIcons.XClose,
                             contentDescription = clearLabel,
-                            tint = KozmosThemeTokens.primitivesColorsForeground400,
                             modifier = Modifier.size(14.dp)
                         )
                     }

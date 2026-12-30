@@ -44,13 +44,13 @@ public enum KozmosFieldState {
 
 extension Text {
     /// An empty field's hint, its placeholder: foreground 400, as every
-    /// field's is on the web, and `disabled`, foreground 500, as the field's
-    /// disabled words. Given to a text field as its `prompt`: a title alone is
+    /// field's is on the web, and `disabled`, the disabled grey, as the
+    /// field's disabled words. Given to a text field as its `prompt`: a title alone is
     /// drawn in the system's own grey, 1.7:1 on white (GAP-549). VoiceOver is
     /// given the same words from either.
     static func kozmosHint(_ words: String, disabled: Bool = false) -> Text {
         Text(verbatim: words)
-            .foregroundColor(disabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsForeground400)
+            .foregroundColor(KozmosFieldLook.muted(disabled: disabled))
     }
 }
 

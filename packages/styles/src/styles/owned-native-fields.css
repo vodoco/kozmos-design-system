@@ -268,7 +268,7 @@
   /* The panel's hue and opacity sliders, and its format, value and palette
      controls. */
   .kozmos-color-picker-range {
-    @apply block h-5 w-full min-w-0 cursor-pointer disabled:cursor-not-allowed;
+    @apply mt-1.5 block h-5 w-full min-w-0 cursor-pointer disabled:cursor-not-allowed;
   }
   .kozmos-color-picker-control {
     @apply h-9 min-w-0 rounded-control border border-input bg-background px-2 text-sm;
@@ -277,15 +277,23 @@
   .kozmos-color-picker-target > .kozmos-color-picker-control {
     flex: 1 1 0%;
   }
+  /* Each number in the middle of its box. A browser's own steppers take room
+     at the box's end, seen or not, which moved that middle: they go, as
+     NumberInput's do, and the arrow keys still step. */
+  input.kozmos-color-picker-control {
+    appearance: textfield;
+    text-align: center;
+  }
+  input.kozmos-color-picker-control::-webkit-inner-spin-button,
+  input.kozmos-color-picker-control::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+  }
   .kozmos-color-picker-presets {
     @apply grid gap-2;
+    justify-content: space-between;
   }
-  /* What the preflight gave the panel's controls before they were reset: the
-     number controls' spinners, Firefox's own focus ring, a disabled cursor. */
-  .kozmos-color-picker-control::-webkit-inner-spin-button,
-  .kozmos-color-picker-control::-webkit-outer-spin-button {
-    height: auto;
-  }
+  /* What the preflight gave the panel's controls before they were reset:
+     Firefox's own focus ring, a disabled cursor. */
   .kozmos-color-picker-range:-moz-focusring,
   .kozmos-color-picker-control:-moz-focusring {
     outline: auto;
@@ -304,13 +312,11 @@
      its drawn size, a 44 hit area centred on it. An <input> or a <select>
      draws no ::after, so the label that holds it draws the target, and a
      press there is a press on it: the swatch's (24), each format, value and
-     palette control's (36) and each slider's, whose words and range are 44
-     tall in Chromium and 40 in WebKit, which gives a range no margin. The
-     open button (36) and the presets (32 tall, 32 or more wide) draw their
-     own. In the field the swatch's and the button's targets lie in the
+     palette control's (36) and each slider's, whose words and range are 46
+     tall. The open button (36) and the presets (32) draw their own. In the field the swatch's and the button's targets lie in the
      text's 48 of room at each end; in the panel a value's lies in its row's
      gap (8 apart), and a slider's and the palette's in the panel's (12);
-     the presets stand 12 apart, so their targets meet and do not cross.
+     the presets stand 12 or more apart, so their targets meet and do not cross.
      A press on a label only focuses a <select> or a range: its list does
      not open and its value does not move. So each <select> and range stands
      over its label's target, and a press on its own box opens it or moves
