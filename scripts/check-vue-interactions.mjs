@@ -367,8 +367,8 @@ async function settle(page) {
 /**
  * Reads the last `selector` in every frame from the first it is drawn in, and
  * gives a check to call once it is open: these stories are drawn under
- * reduced motion, so a popped list is opaque, its full size and in its place
- * from the first (GAP-589).
+ * reduced motion, so what opens over the page is opaque, its full size and in
+ * its place from the first (GAP-589, GAP-590).
  */
 async function arriving(page, selector) {
   await page.evaluate((selector) => {
@@ -383,9 +383,9 @@ async function arriving(page, selector) {
         // Above the window, the popper has not placed it yet.
         if (y + height > 0)
           frames.push(
-            [x, y, width, height, getComputedStyle(list).opacity]
-              .map((value) => Math.round(value * 100) / 100)
-              .join(" "),
+            [x, y, width, height, getComputedStyle(list).opacity].map(
+              (value) => Math.round(value * 100) / 100,
+            ),
           );
       }
       requestAnimationFrame(read);
@@ -394,17 +394,50 @@ async function arriving(page, selector) {
   }, selector);
   return async (what) => {
     await settle(page);
-    const frames = await page.evaluate(() => {
+    const [frames, pixel] = await page.evaluate(() => {
       const read = window.__kozmosVueFrames;
       window.__kozmosVueFrames = null;
-      return read;
+      return [read, 1 / devicePixelRatio];
     });
     assert(frames.length > 0, `${what} was read as it was drawn`);
+    // Its popper places it again as the control under a press springs back,
+    // which can round to the next pixel of the screen: one is no motion.
+    const rest = frames.at(-1);
     assert.deepEqual(
-      [...new Set(frames)],
-      [frames.at(-1)],
+      frames.filter(
+        (frame) =>
+          frame[4] !== rest[4] ||
+          frame.some((value, i) => Math.abs(value - rest[i]) > pixel + 0.01),
+      ),
+      [],
       `${what} moves as it opens (x, y, width, height and opacity, frame by frame)`,
     );
+  };
+}
+
+/**
+ * Counts the frames `selector` is still drawn in once it is told to close,
+ * and gives a check to call after: none, under reduced motion (GAP-590).
+ */
+async function leaving(page, selector) {
+  await page.evaluate((selector) => {
+    const leaving = (window.__kozmosVueLeaving = { frames: 0 });
+    const read = () => {
+      if (window.__kozmosVueLeaving !== leaving) return;
+      if (document.querySelector(`:is(${selector})[data-state="closed"]`))
+        leaving.frames += 1;
+      requestAnimationFrame(read);
+    };
+    requestAnimationFrame(read);
+  }, selector);
+  return async (what) => {
+    await settle(page);
+    const frames = await page.evaluate(() => {
+      const read = window.__kozmosVueLeaving.frames;
+      window.__kozmosVueLeaving = null;
+      return read;
+    });
+    assert.equal(frames, 0, `${what} is gone as it closes, not frames later`);
   };
 }
 
@@ -767,9 +800,11 @@ async function modal(page, closeName) {
     true,
     `Tab reaches the trigger (focus is on ${await focused(page)})`,
   );
+  const whole = await arriving(page, "[role=dialog]");
   await page.keyboard.press("Enter");
   await settle(page);
   assert.equal(await overlay.count(), 1, "Enter opens it");
+  await whole("the overlay");
   assert.equal(
     await inside(),
     true,
@@ -782,9 +817,11 @@ async function modal(page, closeName) {
     true,
     `Tab stays inside (focus is on ${await focused(page)})`,
   );
+  const gone = await leaving(page, "[role=dialog], .kozmos-modal-overlay");
   await page.keyboard.press("Escape");
   await settle(page);
   assert.equal(await overlay.count(), 0, "Escape closes it");
+  await gone("the overlay, or its scrim,");
   assert.equal(
     await trigger.evaluate((el) => el === document.activeElement),
     true,
@@ -5503,12 +5540,16 @@ const INTERACTIONS = {
   async popover(page) {
     const trigger = controls(page, "button").first();
     const panel = page.locator("[role=dialog]");
+    const whole = await arriving(page, "[role=dialog]");
     await press(trigger);
     await settle(page);
     assert.equal(await panel.count(), 1, "a click opens it");
+    await whole("the panel");
+    const gone = await leaving(page, "[role=dialog]");
     await page.keyboard.press("Escape");
     await settle(page);
     assert.equal(await panel.count(), 0, "Escape closes it");
+    await gone("the panel");
     assert.equal(
       await trigger.evaluate((el) => el === document.activeElement),
       true,
@@ -5538,17 +5579,21 @@ const INTERACTIONS = {
       true,
       `focus is inside it (focus is on ${await focused(page)})`,
     );
+    const gone = await leaving(page, "[role=dialog]");
     await page.keyboard.press("Escape");
     await settle(page);
     assert.equal(await panel.count(), 0, "Escape closes it");
+    await gone("the panel");
     assert.equal(
       await trigger.evaluate((el) => el === document.activeElement),
       true,
       `Escape hands focus back to the trigger (focus is on ${await focused(page)})`,
     );
+    const whole = await arriving(page, "[role=dialog]");
     await press(trigger);
     await settle(page);
     assert.equal(await panel.count(), 1, "a click opens it again");
+    await whole("the panel");
     await pressAt(page, 2, 2);
     await settle(page);
     assert.equal(await panel.count(), 0, "a click outside closes it");
@@ -5824,9 +5869,12 @@ const INTERACTIONS = {
       await away(page);
     }
     await focusStart(page);
+    const drawn = "[data-side]:has([role=tooltip])";
+    const whole = await arriving(page, drawn);
     await page.keyboard.press("Tab");
     await settle(page);
     assert.equal(await tip.count(), 1, "Tab onto the trigger opens it");
+    await whole("the tooltip");
     const describedBy = await trigger.getAttribute("aria-describedby");
     assert.equal(
       await page.evaluate(
@@ -5836,8 +5884,10 @@ const INTERACTIONS = {
       "tooltip",
       "the trigger is described by the tooltip",
     );
+    const gone = await leaving(page, drawn);
     await page.keyboard.press("Escape");
     await settle(page);
+    await gone("the tooltip");
     return PHONE
       ? "Tab opened it, describing the trigger"
       : "the pointer resting opened it, Escape closed it; Tab opened it, describing the trigger";

@@ -26,10 +26,12 @@
  * provider inside it whose config is fluid is reduced too, since reduced
  * motion carries downward.
  *
- * A popped list (Select's, Menu's, a submenu's, ContextMenu's) is read in
- * every frame too, under the config's reduced motion and under the system's:
- * from the first it is drawn in, it is opaque, its full size and in its place
- * (GAP-589). Under no-preference it still zooms, so the reading can fail.
+ * What moves as it opens, a popped list (Select's, Menu's, a submenu's,
+ * ContextMenu's; GAP-589), Popover, Tooltip, Dialog, Drawer and BottomSheet
+ * with their scrim (GAP-590), is read in every frame too, under the config's
+ * reduced motion and under the system's: from the first it is drawn in, it is
+ * opaque, its full size and in its place, and it is gone as Escape closes it.
+ * Under no-preference it still moves, both ways, so the reading can fail.
  *
  *   pnpm --filter "@kozmos-ds/react..." build
  *   ADAPTIVE_BROWSER=chromium|firefox|webkit node scripts/check-portal-motion.mjs
@@ -213,20 +215,30 @@ await scenario(
   },
 );
 
-/** Opens a part and gives its content's box and opacity, frame by frame. */
+/**
+ * Opens a part and closes it, and gives its content's box and opacity, and
+ * its scrim's opacity, in every frame each way.
+ */
 async function frames(page, part, config) {
   await page.evaluate(() => {
-    window.frames589 = [];
+    const drawn = (window.drawnFrames = { open: [], closed: [] });
     const read = () => {
       const content = document.querySelector('[data-probe="content"]');
-      if (content) {
-        const { x, y, width, height } = content.getBoundingClientRect();
+      const scrim = document.querySelector(".kozmos-modal-overlay");
+      const either = content ?? scrim;
+      if (either) {
+        const { x, y, width, height } = either.getBoundingClientRect();
         // Above the window, the popper has not placed it yet.
         if (y + height > 0)
-          window.frames589.push(
-            [x, y, width, height, getComputedStyle(content).opacity].map(
-              (value) => Math.round(value * 100) / 100,
-            ),
+          drawn[either.dataset.state === "closed" ? "closed" : "open"].push(
+            [
+              x,
+              y,
+              width,
+              height,
+              getComputedStyle(either).opacity,
+              scrim ? getComputedStyle(scrim).opacity : 1,
+            ].map((value) => Math.round(value * 100) / 100),
           );
       }
       requestAnimationFrame(read);
@@ -249,11 +261,24 @@ async function frames(page, part, config) {
     // The portal reads right to left.
     await page.keyboard.press("ArrowLeft");
   }
-  await page.locator('[data-probe="content"]').waitFor();
+  const content = page.locator('[data-probe="content"]');
+  await content.waitFor();
   await page.waitForTimeout(400);
-  return page.evaluate(() => window.frames589);
+  await page.keyboard.press("Escape");
+  await content.waitFor({ state: "detached" });
+  return page.evaluate(() => window.drawnFrames);
 }
-for (const part of ["select", "menu", "submenu", "contextmenu"])
+for (const part of [
+  "select",
+  "menu",
+  "submenu",
+  "contextmenu",
+  "popover",
+  "tooltip",
+  "dialog",
+  "drawer",
+  "bottomsheet",
+])
   for (const [how, config, system] of [
     ["the system's reduced motion", FLUID, "reduce"],
     ["the config's reduced motion", REDUCED, "no-preference"],
@@ -261,20 +286,23 @@ for (const part of ["select", "menu", "submenu", "contextmenu"])
   ])
     await scenario(`${part}, frame by frame: ${how}`, async (page) => {
       await page.emulateMedia({ reducedMotion: system });
-      const drawn = await frames(page, part, config);
-      const rest = drawn.at(-1);
-      const moving = drawn.filter((frame) => String(frame) !== String(rest));
+      const { open, closed } = await frames(page, part, config);
+      const rest = open.at(-1);
+      const moving = open.filter((frame) => String(frame) !== String(rest));
       console.log(
-        `  read ${part}: ${drawn.length} frames, ${moving.length} before rest, first ${JSON.stringify(drawn[0])}, at rest ${JSON.stringify(rest)}`,
+        `  read ${part}: ${open.length} frames, ${moving.length} before rest, first ${JSON.stringify(open[0])}, at rest ${JSON.stringify(rest)}, ${closed.length} as it closes`,
       );
-      if (config === FLUID && system === "no-preference")
-        assert.ok(moving.length > 0, "it fades and zooms in");
-      else
+      if (config === FLUID && system === "no-preference") {
+        assert.ok(moving.length > 0, "it moves as it opens");
+        assert.ok(closed.length > 0, "and as it closes");
+      } else {
         assert.deepEqual(
           moving,
           [],
           "whole and in its place from its first frame",
         );
+        assert.deepEqual(closed, [], "and gone as it closes");
+      }
     });
 
 await browser.close();

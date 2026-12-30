@@ -3194,16 +3194,34 @@
     animation: none;
     transition: none;
   }
-  /* A list that pops up over the page (Select's, Menu's and its submenus',
-     ContextMenu's; recipes/popped-list.ts) is there whole, under either
-     signal, and gone as it closes (GAP-589). The type selector and the two
-     attributes outweigh its utilities, as a toast's do. */
+  /* What opens over the page is there whole, under either signal, and gone as
+     it closes: a popped list (Select's, Menu's and its submenus',
+     ContextMenu's; GAP-589), Popover, Tooltip, Dialog, Drawer and so
+     BottomSheet, and the scrim under the last three (GAP-590). `data-state`,
+     which each always carries, is written three times to outweigh their
+     utilities (:scope, a class and an attribute), whatever element `asChild`
+     makes of them. */
   @media (prefers-reduced-motion: reduce) {
-    div.kozmos-popped-list[data-state][role] {
+    :is(
+        .kozmos-popped-list,
+        .kozmos-popover,
+        .kozmos-tooltip,
+        .kozmos-dialog-content,
+        .kozmos-drawer-content,
+        .kozmos-modal-overlay
+      )[data-state][data-state][data-state] {
       animation: none;
     }
   }
-  [data-kozmos-motion="reduced"] div.kozmos-popped-list[data-state][role] {
+  [data-kozmos-motion="reduced"]
+    :is(
+      .kozmos-popped-list,
+      .kozmos-popover,
+      .kozmos-tooltip,
+      .kozmos-dialog-content,
+      .kozmos-drawer-content,
+      .kozmos-modal-overlay
+    )[data-state][data-state][data-state] {
     animation: none;
   }
   /* Last in the owned block on purpose: these rules and the animations
