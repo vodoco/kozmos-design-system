@@ -449,6 +449,7 @@ export const PORTS: Port[] = [
     stories: "components/Breadcrumb/Breadcrumb.stories.tsx",
     elsewhere: {
       Default: "parity/breadcrumb.parity.spec.ts",
+      Separator: "parity/breadcrumb.parity.spec.ts",
     },
     drawnIn: "parity/breadcrumb.parity.spec.ts",
     sample: { children: "Trail" },
@@ -703,6 +704,7 @@ export const PORTS: Port[] = [
       Variants: "parity/icon-button.parity.spec.ts",
       Sizes: "parity/icon-button.parity.spec.ts",
       Counter: "parity/icon-button.parity.spec.ts",
+      Loading: "parity/icon-button.parity.spec.ts",
     },
     drawnIn: "parity/icon-button.parity.spec.ts",
     sample: { "aria-label": "Search", children: "Go", counter: 3 },
@@ -1865,6 +1867,7 @@ export const PORTS: Port[] = [
     // split-button.parity.spec.ts draws the story in both, closed and open.
     elsewhere: {
       Default: "parity/split-button.parity.spec.ts",
+      Variants: "parity/split-button.parity.spec.ts",
     },
     drawnIn: "parity/split-button.parity.spec.ts",
     sample: { children: "Save", menuLabel: "More options" },
@@ -2264,6 +2267,9 @@ export const PORTS: Port[] = [
     vue: "KozmosFloatingActionButton",
     react: "FloatingActionButton",
     stories: "components/FloatingActionButton/FloatingActionButton.stories.tsx",
+    elsewhere: {
+      Loading: "parity/content.parity.spec.ts",
+    },
   },
   {
     vue: "KozmosFeedbackCard",

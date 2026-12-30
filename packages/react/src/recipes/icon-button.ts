@@ -8,13 +8,23 @@
 import type { ButtonSize } from "./button";
 
 // `min-h-0`: a labelled Button's height is its least, so its label can wrap,
-// and in compact an IconButton's square is smaller than that.
+// and in compact an IconButton's square is smaller than that. The large size
+// draws its icon at 20; its spinner is 16, as in every control.
 export function iconButtonSizeClass(size: ButtonSize | null | undefined) {
   if (size === "sm") return "h-icon-control-sm w-icon-control-sm px-0 min-h-0";
   if (size === "lg")
-    return "h-icon-control-lg w-icon-control-lg px-0 min-h-0 [&>svg]:h-5 [&>svg]:w-5";
+    return "h-icon-control-lg w-icon-control-lg px-0 min-h-0 [&>svg:not(.kozmos-button-loader)]:h-5 [&>svg:not(.kozmos-button-loader)]:w-5";
   return "h-icon-control w-icon-control px-0 min-h-0";
 }
+
+/**
+ * What an IconButton or a FloatingActionButton holds while it loads: the
+ * spinner Button draws takes its place, in the middle (GAP-594), and a name
+ * read from it is still read. Of the parts, not of Button's `icon` size: both
+ * are for one mark at every size they pass to Button, and a Button's words
+ * stay beside its spinner.
+ */
+export const LOADING_MARK_CLASS = "kozmos-loading-mark";
 
 /**
  * The count an IconButton draws at its top-end corner (GAP-197): Counter's

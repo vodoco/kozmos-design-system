@@ -39,6 +39,17 @@
   .kozmos-time-input[data-picker="kozmos"]::-webkit-calendar-picker-indicator {
     display: none;
   }
+  /* Empty (markWhileEmpty), its "dd/mm/yyyy" is a hint, in the grey of every
+     other field's placeholder (GAP-580), and disabled in that one's. WebKit
+     draws an empty part fainter than `color`, too faint to read in a grey:
+     the text's fill is drawn as it is. */
+  .kozmos-temporal-input[data-empty]:enabled {
+    color: var(--primitives-colors-foreground-400);
+    -webkit-text-fill-color: var(--primitives-colors-foreground-400);
+  }
+  .kozmos-temporal-input[data-empty]:disabled {
+    -webkit-text-fill-color: var(--semantics-disabled-foreground);
+  }
   /* A mixed field (GAP-255): a date or time input draws no placeholder, so
      its empty segments give way to the mixed label, drawn over them in the
      placeholder's colour where a text field draws its placeholder, and
@@ -46,6 +57,7 @@
      Focused, the segments come back to be typed in, and the words go. */
   .kozmos-temporal-input[data-mixed]:not(:focus) {
     color: transparent;
+    -webkit-text-fill-color: transparent;
   }
   .kozmos-temporal-mixed {
     @apply pointer-events-none absolute start-0 top-1/2 block -translate-y-1/2 truncate text-sm leading-5;

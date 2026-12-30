@@ -173,6 +173,7 @@ export const KozmosFileUpload = defineComponent({
     const { trackEvent } = useKozmosAnalytics();
     const defaultInputId = useId();
     const descriptionId = useId();
+    const hintId = useId();
     const errorId = useId();
     const helperId = useId();
     const input = ref<HTMLInputElement | null>(null);
@@ -370,16 +371,16 @@ export const KozmosFileUpload = defineComponent({
       );
       const resolvedError = internalError.value || props.error;
       const status: KozmosFieldStatus = resolvedError ? "error" : props.status;
-      const describedBy = [
-        description ? descriptionId : null,
+      const statusId =
         resolvedError && typeof resolvedError === "string"
           ? errorId
           : props.helperText
             ? helperId
-            : null,
-      ]
-        .filter(Boolean)
-        .join(" ");
+            : undefined;
+      const describedBy = mergeAriaIds(
+        description ? descriptionId : undefined,
+        statusId,
+      );
       const canSelectMultiple =
         !imagePreview && (props.multiple ?? maxFiles() > 1);
       const invalid = status === "error" || undefined;
@@ -472,7 +473,14 @@ export const KozmosFileUpload = defineComponent({
               ariaLabel ??
               (props.label ? `${browseLabel}: ${props.label}` : browseLabel),
             "aria-labelledby": ariaLabelledBy,
-            "aria-describedby": describedByControl,
+            // Its hint is inside it, where its name hides it: said as its
+            // description, in the order the lines are drawn (GAP-579).
+            "aria-describedby": mergeAriaIds(
+              callerDescribedBy as string | undefined,
+              description ? descriptionId : undefined,
+              hint ? hintId : undefined,
+              statusId,
+            ),
             "aria-invalid": invalid,
             class: fileUploadDropzoneClass(
               dragActive.value,
@@ -498,7 +506,11 @@ export const KozmosFileUpload = defineComponent({
             ]),
             // Drawn only when it has words, as React's (GAP-306).
             hint
-              ? h("span", { class: FILE_UPLOAD_DROPZONE_HINT_CLASS }, hint)
+              ? h(
+                  "span",
+                  { id: hintId, class: FILE_UPLOAD_DROPZONE_HINT_CLASS },
+                  hint,
+                )
               : null,
           ],
         );
@@ -535,7 +547,7 @@ export const KozmosFileUpload = defineComponent({
                     props.accept ?? (imagePreview ? "image/*" : undefined),
                   multiple: canSelectMultiple,
                   disabled: props.disabled,
-                  "aria-describedby": describedBy || undefined,
+                  "aria-describedby": describedBy,
                   "aria-invalid": invalid,
                   onChange: (event: Event) => {
                     handleFiles((event.target as HTMLInputElement).files);

@@ -526,27 +526,35 @@ describe("KozmosPOIDetailPanel draws what React's POIDetailPanel draws", () => {
     expect(vue).toBe(react);
   });
 
-  // React's panel counts a `false` child (React.Children.count) and draws an
-  // empty body for it; Vue's `v-if` leaves a comment, which is no content.
-  it("draws no body for a slot that draws nothing, as React's with no content", async () => {
-    const bare = { ...poi, services: [], description: undefined };
-    const { react, vue } = await serverBoth(
-      e(KozmosReact.POIDetailPanel, {
-        poi: bare,
-        actionLabels,
-        onAction: noop,
-      }),
-      () =>
-        h(
-          KozmosPOIDetailPanel,
-          { poi: bare, actionLabels, onAction: noop },
-          // What `v-if` leaves in a slot while it is false.
-          { default: () => [createCommentVNode("v-if")] },
-        ),
-    );
-    expect(react).not.toContain("kozmos-poi-body");
-    expect(vue).toBe(react);
-  });
+  // What `v-if` leaves in a slot while it is false, and what a render
+  // function's `condition && h(…)` leaves (GAP-572).
+  it.each([
+    ["a comment", false, createCommentVNode("v-if")],
+    ["false", false, false],
+    ["null", null, null],
+    ["an empty string", "", ""],
+  ])(
+    "draws no body for %s, as React's with no content",
+    async (_name, child, node) => {
+      const bare = { ...poi, services: [], description: undefined };
+      const { react, vue } = await serverBoth(
+        e(KozmosReact.POIDetailPanel, {
+          poi: bare,
+          actionLabels,
+          onAction: noop,
+          children: child,
+        }),
+        () =>
+          h(
+            KozmosPOIDetailPanel,
+            { poi: bare, actionLabels, onAction: noop },
+            { default: () => [node as VNode] },
+          ),
+      );
+      expect(react).not.toContain("kozmos-poi-body");
+      expect(vue).toBe(react);
+    },
+  );
 });
 
 /** The panel with an owner's props through `steps`, everything heard. */

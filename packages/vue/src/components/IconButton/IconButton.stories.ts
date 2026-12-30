@@ -91,3 +91,13 @@ export const Counter: Story = {
     template: `<div class="flex items-center gap-4"><KozmosIconButton v-for="size in sizes" :key="size" aria-label="Help" :counter="3" :counter-label="toursLeft" :size="size" variant="outline"><HelpCircle aria-hidden="true" class="h-5 w-5" /></KozmosIconButton><KozmosIconButton aria-label="Notices" :counter="12" variant="ghost"><Bell01 aria-hidden="true" class="h-5 w-5" /></KozmosIconButton></div>`,
   }),
 };
+
+// GAP-594: while it loads, the spinner stands where the icon was, at every
+// size, and the count stays.
+export const Loading: Story = {
+  render: () => ({
+    components: { Bell01, KozmosIcon, KozmosIconButton },
+    setup: () => ({ sizes: ["sm", "icon", "lg"] }),
+    template: `<div class="flex flex-wrap items-center gap-4"><KozmosIconButton v-for="size in sizes" :key="size" aria-label="Refresh" is-loading :size="size" variant="outline"><KozmosIcon name="search-md" size="sm" /></KozmosIconButton><KozmosIconButton aria-label="Notices" :counter="12" is-loading variant="ghost"><Bell01 aria-hidden="true" class="h-5 w-5" /></KozmosIconButton></div>`,
+  }),
+};

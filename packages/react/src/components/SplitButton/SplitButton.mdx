@@ -21,11 +21,18 @@ on iOS too.
 On the web a line 1 wide parts the halves, on the fill, in the words' own colour at 32%, so it shows on every variant.
 The menu half is 44 wide on touch, and 32 under `ThemeProvider density="compact"`.
 
+On the web `ghost` and `link`, which have no fill, have one thin pale edge round the pair, so the halves read as one
+button (decision 327). `glass` is for over a map or a picture.
+
 SwiftUI and Compose draw the same line and the same halves, 44 tall and the menu's 44 wide. With a larger text size both
 halves stay one height, and in Compose the caret and its half grow as the words do.
 
 <Canvas>
   <Story of={SplitButtonStories.Default} />
+</Canvas>
+
+<Canvas>
+  <Story of={SplitButtonStories.Variants} />
 </Canvas>
 
 <Controls />

@@ -26,6 +26,15 @@
  * provider inside it whose config is fluid is reduced too, since reduced
  * motion carries downward.
  *
+ * What moves as it opens, a popped list (Select's, Menu's, a submenu's,
+ * ContextMenu's; GAP-589), Popover, Tooltip, Dialog, Drawer and BottomSheet
+ * with their scrim (GAP-590), is read in every frame too, under the config's
+ * reduced motion and under the system's: from the first it is drawn in, it is
+ * opaque, its full size and in its place, and it is gone as Escape closes it.
+ * FeedbackCard's thanks, drawn in place of its question, are read as they
+ * arrive the same way.
+ * Under no-preference it still moves, both ways, so the reading can fail.
+ *
  *   pnpm --filter "@kozmos-ds/react..." build
  *   ADAPTIVE_BROWSER=chromium|firefox|webkit node scripts/check-portal-motion.mjs
  */
@@ -93,6 +102,14 @@ const read = (page) =>
     };
   });
 
+/** The page a scenario mounts its part in. */
+async function layPage(page) {
+  await page.setContent(
+    `<!doctype html><html lang="en"><head><title>Portal motion</title><style>body{margin:0}</style><style>${css}</style></head><body><div id="fixture"></div></body></html>`,
+  );
+  await page.addScriptTag({ content: code });
+}
+
 async function scenario(name, run) {
   const page = await browser.newPage({
     viewport: { width: 1000, height: 700 },
@@ -101,10 +118,7 @@ async function scenario(name, run) {
   page.on("pageerror", (error) => errors.push(error.message));
   try {
     await page.emulateMedia({ reducedMotion: "no-preference" });
-    await page.setContent(
-      `<!doctype html><html lang="en"><head><title>Portal motion</title><style>body{margin:0}</style><style>${css}</style></head><body><div id="fixture"></div></body></html>`,
-    );
-    await page.addScriptTag({ content: code });
+    await layPage(page);
     await run(page);
     assert.deepEqual(errors, [], "no page errors");
     passed += 1;
@@ -207,6 +221,128 @@ await scenario(
     assert.equal(r.arc, "none", "its Spinner holds still");
   },
 );
+
+/** FeedbackCard's thanks, the box round the heading that takes the focus. */
+const THANKS = ':has(> [tabindex="-1"]:is(h2, h3, h4))';
+
+/**
+ * Opens a part and closes it, and gives its content's box and opacity, and
+ * its scrim's opacity, in every frame each way.
+ */
+async function frames(page, part, config) {
+  const probe = part === "feedbackcard" ? THANKS : '[data-probe="content"]';
+  await page.evaluate((probe) => {
+    const drawn = (window.drawnFrames = { open: [], closed: [] });
+    const read = () => {
+      const content = document.querySelector(probe);
+      const scrim = document.querySelector(".kozmos-modal-overlay");
+      const either = content ?? scrim;
+      if (either) {
+        const { x, y, width, height } = either.getBoundingClientRect();
+        // Above the window, the popper has not placed it yet.
+        if (y + height > 0)
+          drawn[either.dataset.state === "closed" ? "closed" : "open"].push(
+            [
+              x,
+              y,
+              width,
+              height,
+              getComputedStyle(either).opacity,
+              scrim ? getComputedStyle(scrim).opacity : 1,
+            ].map((value) => Math.round(value * 100) / 100),
+          );
+      }
+      requestAnimationFrame(read);
+    };
+    requestAnimationFrame(read);
+  }, probe);
+  await page.evaluate(
+    ({ part, config }) => window.portalMotion.mount({ part, config }),
+    { part, config },
+  );
+  if (part === "feedbackcard") {
+    await page.getByRole("radio").first().click();
+    await page.getByRole("button", { name: "Submit Feedback" }).click();
+  }
+  if (part === "contextmenu")
+    await page.getByRole("button", { name: "Floor plan" }).click({
+      button: "right",
+    });
+  if (part === "submenu") {
+    // Opened from the menu once that is in its place, as a visitor opens it.
+    await page.getByRole("menuitem", { name: "Export" }).waitFor();
+    await page.waitForTimeout(400);
+    await page.keyboard.press("ArrowDown");
+    // The portal reads right to left.
+    await page.keyboard.press("ArrowLeft");
+  }
+  const content = page.locator(probe);
+  await content.waitFor();
+  await page.waitForTimeout(400);
+  if (part === "feedbackcard") return page.evaluate(() => window.drawnFrames);
+  await page.keyboard.press("Escape");
+  await content.waitFor({ state: "detached" });
+  return page.evaluate(() => window.drawnFrames);
+}
+/**
+ * Linux's WebKit draws the first part that moves in a page in as few as one
+ * frame of the 400 ms it is open, which shows neither that it moves nor that
+ * it does not: 20 or more are drawn otherwise. Such a reading is no reading,
+ * and is taken again, in the same page, where it draws more each turn.
+ */
+const ENOUGH_FRAMES = 6;
+async function enoughFrames(page, part, config) {
+  let drawn;
+  for (let turn = 1; turn <= 5; turn++) {
+    drawn = await frames(page, part, config);
+    if (drawn.open.length >= ENOUGH_FRAMES) return drawn;
+    console.log(
+      `  read ${part}: ${drawn.open.length} frames in turn ${turn}, too few to judge`,
+    );
+    await page.goto("about:blank");
+    await layPage(page);
+  }
+  return drawn;
+}
+
+for (const part of [
+  "select",
+  "menu",
+  "submenu",
+  "contextmenu",
+  "popover",
+  "tooltip",
+  "dialog",
+  "drawer",
+  "bottomsheet",
+  "feedbackcard",
+])
+  for (const [how, config, system] of [
+    ["the system's reduced motion", FLUID, "reduce"],
+    ["the config's reduced motion", REDUCED, "no-preference"],
+    ["no reduced motion, moving (control)", FLUID, "no-preference"],
+  ])
+    await scenario(`${part}, frame by frame: ${how}`, async (page) => {
+      await page.emulateMedia({ reducedMotion: system });
+      const { open, closed } = await enoughFrames(page, part, config);
+      const rest = open.at(-1);
+      const moving = open.filter((frame) => String(frame) !== String(rest));
+      console.log(
+        `  read ${part}: ${open.length} frames, ${moving.length} before rest, first ${JSON.stringify(open[0])}, at rest ${JSON.stringify(rest)}, ${closed.length} as it closes`,
+      );
+      if (config === FLUID && system === "no-preference") {
+        assert.ok(moving.length > 0, "it moves as it opens");
+        if (part !== "feedbackcard")
+          assert.ok(closed.length > 0, "and as it closes");
+      } else {
+        assert.deepEqual(
+          moving,
+          [],
+          "whole and in its place from its first frame",
+        );
+        assert.deepEqual(closed, [], "and gone as it closes");
+      }
+    });
 
 await browser.close();
 if (failures.length) {

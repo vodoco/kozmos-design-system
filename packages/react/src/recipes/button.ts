@@ -110,6 +110,8 @@ export function buttonEmotionTokens(
   return emotion && tokens ? tokens : null;
 }
 
+// A small Button is 44 tall on touch, but its words or its one icon can leave
+// it narrower: its tap target is 44 both ways (GAP-536).
 export const buttonVariants = cva("kozmos-reset kozmos-button", {
   variants: {
     variant: {
@@ -124,7 +126,7 @@ export const buttonVariants = cva("kozmos-reset kozmos-button", {
     },
     size: {
       default: "kozmos-button-size-default",
-      sm: "kozmos-button-size-sm",
+      sm: "kozmos-button-size-sm kozmos-tap-target",
       lg: "kozmos-button-size-lg",
       icon: "kozmos-button-size-icon",
     },

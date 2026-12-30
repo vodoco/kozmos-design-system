@@ -92,6 +92,57 @@ export function mixedTemporalValue(
     : { defaultValue: undefined, "data-mixed": "" };
 }
 
+const watched = new WeakSet<Node>();
+
+/** The form is about to put back what each of its fields began with. */
+function onReset(event: Event) {
+  if (event.defaultPrevented) return;
+  for (const field of (event.target as HTMLFormElement).elements)
+    if (watched.has(field))
+      field.toggleAttribute(
+        "data-empty",
+        !(field as HTMLInputElement).defaultValue,
+      );
+}
+
+/**
+ * Keeps `data-empty` on a date or time field while it holds nothing, so its
+ * "dd/mm/yyyy" is in the hint's grey (GAP-580): no selector tells an empty
+ * one, whose words the browser draws in the field's colour. A date typed in
+ * part is not empty. It follows what is typed, a form's reset, and a value
+ * set by code, which fires no event: the field's `value` is read through as
+ * it is set, as React's own tracker does. Called again, it changes nothing.
+ */
+export function markWhileEmpty(input: HTMLInputElement | null) {
+  if (!input || watched.has(input)) return;
+  watched.add(input);
+  const mark = () =>
+    input.toggleAttribute(
+      "data-empty",
+      !input.value && !input.validity.badInput,
+    );
+  const value =
+    Object.getOwnPropertyDescriptor(input, "value") ??
+    Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), "value");
+  if (value?.set)
+    Object.defineProperty(input, "value", {
+      ...value,
+      set(next) {
+        value.set!.call(input, next);
+        mark();
+      },
+    });
+  // A part typed or taken out says nothing but its key.
+  for (const event of ["input", "change", "keyup"])
+    input.addEventListener(event, mark);
+  const root = input.getRootNode();
+  if (!watched.has(root)) {
+    watched.add(root);
+    root.addEventListener("reset", onReset);
+  }
+  mark();
+}
+
 /** Sets a field's value as typing would, so React's onChange and a form's change listeners hear it. */
 export function typeInto(input: HTMLInputElement, value: string) {
   Object.getOwnPropertyDescriptor(

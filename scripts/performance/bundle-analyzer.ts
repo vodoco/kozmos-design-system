@@ -165,7 +165,10 @@ const MAX_BUTTON_GZIP_KB = 2;
 // Eight additions the product teams asked for (GAP-499, 503 to 505, 507, 530, 531 and 533:
 // ResizeHandle, a menu's header, a dialog's status and five smaller ones, #745) measured
 // 138.52 KB in CI's bundle job, 2.98 over main's 135.54, so 139.02.
-const MAX_TOTAL_GZIP_KB = 139.02;
+// Twenty small faults on the web and a thin edge for a split button without a fill
+// (decision 327, #746) measured 139.41 KB in CI's bundle job, 0.89 over main's 138.52,
+// so 139.91.
+const MAX_TOTAL_GZIP_KB = 139.91;
 // Olcay approved 30.5 KB on 2026-10-02 for the SDK result presentation.
 // The candidate measured 30.12 KB CSS gzip; a lossless selector simplification
 // saved only 14 bytes. JavaScript total/per-export/Button limits stay unchanged.
@@ -260,7 +263,9 @@ const MIN_ESM_MODULES = 50;
 // measured 156.47 KB in CI's job, against main's 150.82, so 156.97.
 // The eight additions the product teams asked for (the same recipes as React's, #745)
 // measured 159.80 KB in CI's job, against main's 156.84, so 160.30.
-const MAX_VUE_GZIP_KB = 160.3;
+// The twenty small faults and the split button's edge (the same recipes as React's, #746)
+// measured 160.85 KB in CI's job, against main's 159.80, so 161.35.
+const MAX_VUE_GZIP_KB = 161.35;
 // KozmosButton alone, the canary for Vue's per-module output, as Button is
 // React's (MAX_BUTTON_GZIP_KB). While Vue's ES build was one file, with no
 // sideEffects declared and its top-level calls unmarked, every export alone

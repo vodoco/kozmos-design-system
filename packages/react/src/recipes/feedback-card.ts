@@ -12,9 +12,13 @@ export function feedbackCardClass(surface: SurfaceVariant) {
   return `${surfaceClass(surface)} shadow-overlay rounded-panel p-6 flex flex-col gap-4 transition-all duration-300`;
 }
 
-/** The thanks, once sent, and its mark's disc and glyph. */
+/**
+ * The thanks, once sent, and its mark's disc and glyph. They fade and grow in
+ * by `kozmos-feedback-thanks` (owned-components.css), and are there whole
+ * under reduced motion (GAP-589).
+ */
 export const FEEDBACK_CARD_SUCCESS_CLASS =
-  "flex flex-col items-center justify-center py-6 gap-2 text-center animate-in fade-in zoom-in duration-300";
+  "kozmos-feedback-thanks flex flex-col items-center justify-center py-6 gap-2 text-center";
 /**
  * The success tokens, not Tailwind's palette: a fixed green would ignore a
  * product that re-themed Kozmos.

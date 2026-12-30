@@ -17,12 +17,25 @@ import {
   BREADCRUMB_SEPARATOR_ICON_CLASS,
 } from "../../recipes/breadcrumb";
 
+// The mark the trail is given, for each of its separators to draw.
+const TrailSeparator = React.createContext<React.ReactNode>(undefined);
+
 const Breadcrumb = React.forwardRef<
   HTMLElement,
   React.ComponentPropsWithoutRef<"nav"> & {
+    /**
+     * The mark between the names, "/" for one, in every
+     * `BreadcrumbSeparator` that has no children of its own: a chevron by
+     * default. It is decoration, hidden from readers. One that points is
+     * yours to turn right to left; an icon is drawn at 14.
+     */
     separator?: React.ReactNode;
   }
->(({ ...props }, ref) => <nav ref={ref} aria-label="breadcrumb" {...props} />);
+>(({ separator, ...props }, ref) => (
+  <TrailSeparator.Provider value={separator}>
+    <nav ref={ref} aria-label="breadcrumb" {...props} />
+  </TrailSeparator.Provider>
+));
 Breadcrumb.displayName = "Breadcrumb";
 
 const BreadcrumbList = React.forwardRef<
@@ -77,16 +90,21 @@ const BreadcrumbSeparator = ({
   children,
   className,
   ...props
-}: React.ComponentProps<"li">) => (
-  <li
-    role="presentation"
-    aria-hidden="true"
-    className={cn(BREADCRUMB_SEPARATOR_CLASS, className)}
-    {...props}
-  >
-    {children ?? <ChevronRight className={BREADCRUMB_SEPARATOR_ICON_CLASS} />}
-  </li>
-);
+}: React.ComponentProps<"li">) => {
+  const given = React.useContext(TrailSeparator);
+  return (
+    <li
+      role="presentation"
+      aria-hidden="true"
+      className={cn(BREADCRUMB_SEPARATOR_CLASS, className)}
+      {...props}
+    >
+      {children ?? given ?? (
+        <ChevronRight className={BREADCRUMB_SEPARATOR_ICON_CLASS} />
+      )}
+    </li>
+  );
+};
 BreadcrumbSeparator.displayName = "BreadcrumbSeparator";
 
 const BreadcrumbEllipsis = ({
