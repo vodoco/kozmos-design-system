@@ -1300,17 +1300,16 @@ export function installVueProbes() {
   }
 
   /**
-   * The tap targets of the drawn controls `names` describes, each scrolled
-   * to the middle of the viewport first: a link the story draws at the foot
+   * The tap targets of the first drawn control of each of `names`, as the
+   * suite reads them, scrolled to the middle of the viewport first: a link the story draws at the foot
    * of the screen has half its target below it (MapInfoPanel's, on an
    * iPhone), and one below it has none to hit.
    */
   function tapTargetsInView(names, selectors = []) {
-    return drawn()
-      .filter(
-        (element) =>
-          element.matches(INTERACTIVE) && names.includes(describe(element)),
-      )
+    const controls = drawn().filter((element) => element.matches(INTERACTIVE));
+    return [...new Set(names)]
+      .map((name) => controls.find((element) => describe(element) === name))
+      .filter(Boolean)
       .map((element) => {
         element.scrollIntoView({
           block: "center",
