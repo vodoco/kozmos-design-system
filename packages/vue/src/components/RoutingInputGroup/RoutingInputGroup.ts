@@ -20,13 +20,14 @@ import {
   ROUTING_FIELDS_CLASS,
   ROUTING_ICON_CLASS,
   ROUTING_INPUT_CLASS,
-  ROUTING_LINE_CLASS,
-  ROUTING_MARKS_CLASS,
+  ROUTING_LINE_UNDER_CLASS,
+  ROUTING_MARK_CLASS,
   ROUTING_PIN_CLASS,
   ROUTING_REMOVE_CLASS,
   ROUTING_SWAP_CLASS,
   routingAddClass,
   routingInputGroupClass,
+  routingLineOverClass,
   routingPointIsStop,
   routingPointLabel,
   routingPointPlaceholder,
@@ -151,27 +152,22 @@ export const KozmosRoutingInputGroup = defineComponent({
           [
             h(
               "div",
-              { class: ROUTING_MARKS_CLASS },
-              points.flatMap(({ id }, index) =>
-                index === count - 1
-                  ? [h(MapPin, { key: `pin-${id}`, class: ROUTING_PIN_CLASS })]
-                  : [
-                      h("span", {
-                        key: `ring-${id}`,
-                        class: routingRingClass(index === 0),
-                      }),
-                      h("div", {
-                        key: `line-${id}`,
-                        class: ROUTING_LINE_CLASS,
-                      }),
-                    ],
-              ),
-            ),
-            h(
-              "div",
               { class: ROUTING_FIELDS_CLASS },
               points.map((point, index) =>
                 h("div", { key: point.id, class: ROUTING_FIELD_ROW_CLASS }, [
+                  h("span", { class: ROUTING_MARK_CLASS }, [
+                    index > 0
+                      ? h("span", {
+                          class: routingLineOverClass(index === count - 1),
+                        })
+                      : null,
+                    ...(index === count - 1
+                      ? [h(MapPin, { class: ROUTING_PIN_CLASS })]
+                      : [
+                          h("span", { class: routingRingClass(index === 0) }),
+                          h("span", { class: ROUTING_LINE_UNDER_CLASS }),
+                        ]),
+                  ]),
                   h("label", { class: ROUTING_FIELD_CLASS }, [
                     h(KozmosInput, {
                       "aria-label": routingPointLabel(point, index, count),

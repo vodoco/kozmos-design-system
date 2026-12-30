@@ -2,6 +2,7 @@ import React from "react";
 import { cn } from "../../utils";
 import { Card, CardContent, CardHeader, CardTitle } from "../Card/Card";
 import { Button } from "../Button/Button";
+import { IconButton } from "../IconButton";
 import {
   XClose,
   MarkerPin01 as MapPin,
@@ -16,7 +17,9 @@ import {
   WAYFINDING_CARD_CLASS,
   WAYFINDING_CARD_CLOSE_BOX_CLASS,
   WAYFINDING_CARD_CLOSE_CLASS,
-  WAYFINDING_CARD_CLOSE_ICON_CLASS,
+  WAYFINDING_CARD_CLOSE_EMOTION,
+  WAYFINDING_CARD_CLOSE_ICON_SIZE,
+  WAYFINDING_CARD_CLOSE_VARIANT,
   WAYFINDING_ROW_CLASS,
   WAYFINDING_ROW_FIELD_CLASS,
   WAYFINDING_ROW_FIELDS_CLASS,
@@ -76,16 +79,19 @@ const WayfindingCard = React.forwardRef<HTMLDivElement, WayfindingCardProps>(
             {closes && (
               <div className={WAYFINDING_CARD_CLOSE_BOX_CLASS}>
                 <WithoutGenericClick>
-                  <Button
-                    variant="ghost"
-                    size="icon"
+                  <IconButton
+                    variant={WAYFINDING_CARD_CLOSE_VARIANT}
+                    emotion={WAYFINDING_CARD_CLOSE_EMOTION}
                     onClick={handleClose}
                     type="button"
                     aria-label={closeLabel}
                     className={WAYFINDING_CARD_CLOSE_CLASS}
                   >
-                    <XClose className={WAYFINDING_CARD_CLOSE_ICON_CLASS} />
-                  </Button>
+                    <XClose
+                      aria-hidden="true"
+                      size={WAYFINDING_CARD_CLOSE_ICON_SIZE}
+                    />
+                  </IconButton>
                 </WithoutGenericClick>
               </div>
             )}

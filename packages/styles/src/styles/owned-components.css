@@ -3374,6 +3374,23 @@
     top: auto;
     bottom: calc(-1 * min(0.5rem, var(--kozmos-tap-target, 2.75rem)));
   }
+  /* A field's own action beside its label, RouteLocationField's Clear search
+     and Cancel (decision 321): drawn 28 round words of 20 and no taller in
+     its row than they are, so the field stays where it was. Its target is 44:
+     it ends at the field's edge, 8 under the words, never over it, and
+     reaches 16 over them. */
+  .kozmos-button.kozmos-label-action {
+    position: relative;
+    height: auto;
+    min-height: 1.75rem;
+    margin-block: -0.25rem;
+    padding-block: 0.25rem;
+  }
+  .kozmos-label-action::after {
+    content: "";
+    position: absolute;
+    inset: -0.75rem 0 -0.25rem;
+  }
   /* Where controls stand closer than 44 apart, no invisible target fits
      between them, and touch spaces them instead (GAP-313): a menu's rows and
      a Tree's rows are 44, and a ChipGroup's wrapped rows and a Tree row's

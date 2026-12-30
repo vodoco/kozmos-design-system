@@ -16,7 +16,9 @@ import {
   WAYFINDING_CARD_CLASS,
   WAYFINDING_CARD_CLOSE_BOX_CLASS,
   WAYFINDING_CARD_CLOSE_CLASS,
-  WAYFINDING_CARD_CLOSE_ICON_CLASS,
+  WAYFINDING_CARD_CLOSE_EMOTION,
+  WAYFINDING_CARD_CLOSE_ICON_SIZE,
+  WAYFINDING_CARD_CLOSE_VARIANT,
   WAYFINDING_ROW_CLASS,
   WAYFINDING_ROW_FIELD_CLASS,
   WAYFINDING_ROW_FIELDS_CLASS,
@@ -41,6 +43,7 @@ import {
 } from "../Card/Card";
 import { KozmosDensityScope } from "../DensityScope/DensityScope";
 import { useListens, useWritten, without } from "../FieldWrapper/fieldModel";
+import { KozmosIconButton } from "../IconButton/IconButton";
 import { KozmosInput } from "../Input/Input";
 import { KozmosWithoutGenericClick } from "../shared/layers";
 
@@ -100,10 +103,10 @@ export const KozmosWayfindingCard = defineComponent({
                   ? h("div", { class: WAYFINDING_CARD_CLOSE_BOX_CLASS }, [
                       h(KozmosWithoutGenericClick, null, () => [
                         h(
-                          KozmosButton,
+                          KozmosIconButton,
                           {
-                            variant: "ghost",
-                            size: "icon",
+                            variant: WAYFINDING_CARD_CLOSE_VARIANT,
+                            emotion: WAYFINDING_CARD_CLOSE_EMOTION,
                             onClick: close,
                             type: "button",
                             "aria-label": props.closeLabel,
@@ -111,7 +114,8 @@ export const KozmosWayfindingCard = defineComponent({
                           },
                           () => [
                             h(XClose, {
-                              class: WAYFINDING_CARD_CLOSE_ICON_CLASS,
+                              "aria-hidden": "true",
+                              size: WAYFINDING_CARD_CLOSE_ICON_SIZE,
                             }),
                           ],
                         ),

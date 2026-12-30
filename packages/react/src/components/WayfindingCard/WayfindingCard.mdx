@@ -21,7 +21,7 @@ surrounding form.
 
 ## Implementation
 
-Close and swap use actual 44px/44pt targets on web/iOS and 48dp on Android. Close is in the card's corner, 8 from the top and the side, level with the title (decision 313). The input text reserves space beside the enlarged swap control. SwiftUI and Compose take `closeLabel` too, "Close navigation" by default on all three.
+Close and swap are 44 on every platform, which is their target on web and iOS; on Android they take a press in the 48dp round it. Close is in the card's corner, 8 from the top and the side, level with the title (decision 313). The input text reserves space beside the enlarged swap control. SwiftUI and Compose take `closeLabel` too, "Close navigation" by default on all three.
 
 <div className="subheading">Code</div>
 

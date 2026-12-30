@@ -27,12 +27,15 @@ export const wayfindingCardTitleClass = (closes: boolean): string =>
   );
 /**
  * The box round Close: the header spaces its children by their top margin, so
- * the corner's own margin is on the Button inside this box.
+ * the corner's own margin is on the button inside this box. Close is black in
+ * the pale edge, as a place's (decision 319).
  */
-export const WAYFINDING_CARD_CLOSE_BOX_CLASS = "flex shrink-0";
-export const WAYFINDING_CARD_CLOSE_CLASS =
-  "kozmos-corner-end h-11 w-11 shrink-0";
-export const WAYFINDING_CARD_CLOSE_ICON_CLASS = "h-4 w-4";
+export const WAYFINDING_CARD_CLOSE_BOX_CLASS =
+  "kozmos-place-actions flex shrink-0";
+export const WAYFINDING_CARD_CLOSE_CLASS = "kozmos-corner-end shrink-0";
+export const WAYFINDING_CARD_CLOSE_VARIANT = "outline";
+export const WAYFINDING_CARD_CLOSE_EMOTION = "neutral";
+export const WAYFINDING_CARD_CLOSE_ICON_SIZE = 20;
 /** The content's class; with no close, the card pads it as any card's. */
 export const wayfindingCardContentClass = (
   closes: boolean,

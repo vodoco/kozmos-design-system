@@ -14,6 +14,7 @@ import { DensityScope } from "../../theme/DensityScope";
 import { PANEL_STATUS_BOX_CLASS } from "../../recipes/panel-status-box";
 import {
   ROUTE_PREVIEW_ALERT_CLASS,
+  ROUTE_PREVIEW_BACK_EMOTION,
   ROUTE_PREVIEW_BACK_ICON_CLASS,
   ROUTE_PREVIEW_BACK_VARIANT,
   ROUTE_PREVIEW_BODY_CLASS,
@@ -165,6 +166,7 @@ const RoutePreviewPanel = React.forwardRef<HTMLElement, RoutePreviewPanelProps>(
               onClick={onBack}
               type="button"
               variant={ROUTE_PREVIEW_BACK_VARIANT}
+              emotion={ROUTE_PREVIEW_BACK_EMOTION}
             >
               <ArrowLeft
                 aria-hidden="true"

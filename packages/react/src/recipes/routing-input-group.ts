@@ -1,6 +1,6 @@
 /**
- * RoutingInputGroup's recipe: a route's points as fields, their marks beside
- * them and what adds, removes and swaps them, for every framework that draws
+ * RoutingInputGroup's recipe: a route's points as fields, each with its mark
+ * beside it, and what adds, removes and swaps them, for every framework that draws
  * one. React's `RoutingInputGroup` and Vue's `KozmosRoutingInputGroup` draw
  * it, each under a touch DensityScope (decision 89), on the surface role.
  * Framework-free (`recipes.framework-free.test.ts`).
@@ -12,24 +12,38 @@ import { surfaceClass, type SurfaceVariant } from "./surface";
 export const routingInputGroupClass = (surface?: SurfaceVariant): string =>
   `flex items-start gap-3 w-full ${surfaceClass(surface)} p-4 rounded-panel shadow-overlay transition-all duration-300`;
 
-/** The marks: a ring for each point, a line under it, a pin for the last. */
-export const ROUTING_MARKS_CLASS =
-  "flex flex-col items-center justify-start mt-3 gap-2 shrink-0";
-export const ROUTING_PIN_CLASS = "w-4 h-4 text-primary shrink-0";
-/** A point's ring: the start's in the theme's colour, a stop's muted. */
-export const routingRingClass = (isFirst: boolean): string =>
-  cn(
-    "w-3.5 h-3.5 shrink-0 border-2 rounded-pill",
-    isFirst ? "border-primary bg-primary/20" : "border-muted-foreground",
-  );
-export const ROUTING_LINE_CLASS = "w-[2px] h-9 bg-border rounded-pill";
-
+/** The points: each a row of its mark, its field and its remove. */
 export const ROUTING_FIELDS_CLASS = "min-w-0 flex flex-col gap-3 grow";
 export const ROUTING_FIELD_ROW_CLASS = "flex items-center gap-2";
 /**
+ * A point's mark, in the middle of its own row. The line to the next is drawn
+ * in halves that meet between the two rows, 8 clear of each mark, so both
+ * follow a row of any height (decision 320).
+ */
+export const ROUTING_MARK_CLASS =
+  "relative me-1 flex w-4 shrink-0 items-center justify-center self-stretch";
+/** The last point's pin; every other point has a ring. */
+export const ROUTING_PIN_CLASS = "h-4 w-4 shrink-0 text-primary";
+/** A point's ring: the start's in the theme's colour, a stop's muted. */
+export const routingRingClass = (isFirst: boolean): string =>
+  cn(
+    "h-3.5 w-3.5 shrink-0 rounded-pill border-2",
+    isFirst ? "border-primary bg-primary/20" : "border-muted-foreground",
+  );
+/** The half of a line that comes down to a mark: a pin, or a ring. */
+export const routingLineOverClass = (isLast: boolean): string =>
+  cn(
+    "absolute inset-x-[7px] -top-1.5 rounded-b-pill bg-border",
+    isLast ? "bottom-[calc(50%+1rem)]" : "bottom-[calc(50%+15px)]",
+  );
+/** The half of a line that leaves a ring for the next point. */
+export const ROUTING_LINE_UNDER_CLASS =
+  "absolute inset-x-[7px] -bottom-1.5 top-[calc(50%+15px)] rounded-t-pill bg-border";
+/**
  * A field's label, which names nothing (the field's aria-label does): a tap 2
  * over or under the 40-tall field reaches it, so its target is 44 (GAP-585),
- * as WayfindingInputRow's. It takes the row but for the remove button.
+ * as WayfindingInputRow's. It takes the row but for the mark and the remove
+ * button.
  */
 export const ROUTING_FIELD_CLASS = "kozmos-routing-field";
 /**

@@ -8,13 +8,14 @@ import {
   ROUTING_FIELDS_CLASS,
   ROUTING_ICON_CLASS,
   ROUTING_INPUT_CLASS,
-  ROUTING_LINE_CLASS,
-  ROUTING_MARKS_CLASS,
+  ROUTING_LINE_UNDER_CLASS,
+  ROUTING_MARK_CLASS,
   ROUTING_PIN_CLASS,
   ROUTING_REMOVE_CLASS,
   ROUTING_SWAP_CLASS,
   routingAddClass,
   routingInputGroupClass,
+  routingLineOverClass,
   routingPointIsStop,
   routingPointLabel,
   routingPointPlaceholder,
@@ -99,29 +100,26 @@ const RoutingInputGroup = React.forwardRef<
           className={cn(routingInputGroupClass(surface), className)}
           {...props}
         >
-          {/* Timeline UI */}
-          <div className={ROUTING_MARKS_CLASS}>
-            {points.map((point, index) => {
-              const isLast = index === points.length - 1;
-
-              return (
-                <React.Fragment key={`timeline-${point.id}`}>
-                  {isLast ? (
-                    <MapPin className={ROUTING_PIN_CLASS} />
-                  ) : (
-                    <span className={routingRingClass(index === 0)} />
-                  )}
-
-                  {!isLast && <div className={ROUTING_LINE_CLASS} />}
-                </React.Fragment>
-              );
-            })}
-          </div>
-
-          {/* Inputs List */}
           <div className={ROUTING_FIELDS_CLASS}>
             {points.map((point, index) => (
               <div key={point.id} className={ROUTING_FIELD_ROW_CLASS}>
+                <span className={ROUTING_MARK_CLASS}>
+                  {index > 0 && (
+                    <span
+                      className={routingLineOverClass(
+                        index === points.length - 1,
+                      )}
+                    />
+                  )}
+                  {index === points.length - 1 ? (
+                    <MapPin className={ROUTING_PIN_CLASS} />
+                  ) : (
+                    <>
+                      <span className={routingRingClass(index === 0)} />
+                      <span className={ROUTING_LINE_UNDER_CLASS} />
+                    </>
+                  )}
+                </span>
                 <label className={ROUTING_FIELD_CLASS}>
                   <Input
                     aria-label={routingPointLabel(point, index, points.length)}

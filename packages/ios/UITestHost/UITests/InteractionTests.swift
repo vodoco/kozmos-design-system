@@ -8,7 +8,13 @@ final class InteractionTests: XCTestCase {
     private var app: XCUIApplication!
 
     override func setUpWithError() throws { continueAfterFailure = false }
-    override func tearDownWithError() throws { app?.terminate() }
+    override func tearDownWithError() throws {
+        app?.terminate()
+        if hasPasted { UIPasteboard.general.items = [] }
+    }
+
+    /// Whether the test left words on the pasteboard, for its end to clear.
+    private var hasPasted = false
 
     func testSavedLocationActionsKeepSeparateCallbacksAndTelemetry() {
         launch("save-location-unsaved")
@@ -3128,10 +3134,13 @@ final class InteractionTests: XCTestCase {
         for _ in 0..<count { app.typeText(XCUIKeyboardKey.delete.rawValue) }
     }
 
-    /// Pastes `text` from the edit menu of the focused OTP field.
+    /// Pastes `text` from the edit menu of the focused OTP field. It stays on
+    /// the pasteboard until the test ends: the app loads it after the menu has
+    /// closed, most of a second later on CI's runners, and a pasteboard cleared
+    /// under it pastes nothing.
     private func pasteOTP(_ text: String) {
         UIPasteboard.general.string = text
-        defer { UIPasteboard.general.items = [] }
+        hasPasted = true
         app.textFields.firstMatch.press(forDuration: 1.2)
         let paste = app.descendants(matching: .any).matching(identifier: "Paste").firstMatch
         if !paste.waitForExistence(timeout: 3) { print("OTP paste: no Paste in\n\(app.debugDescription)") }

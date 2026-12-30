@@ -74,9 +74,9 @@ class KozmosRoutePreviewFooterTest {
         val camera = pixels.width / root.width
         val px = { dp: Float -> (dp * density * camera).toInt() }
         val left = (panel.left * camera).toInt()
-        // The footer: its 16dp of padding round a 48dp row, at the panel's foot, short of the divider over it.
+        // The footer: its 16dp of padding round a 44dp row, at the panel's foot, short of the divider over it.
         val bottom = (panel.bottom * camera).toInt() - 1
-        val footer = (bottom - px(78f))..bottom
+        val footer = (bottom - px(74f))..bottom
 
         /** The rows of [columns] in the footer where [drawn] holds, top and bottom. */
         fun extent(columns: IntRange, drawn: (Int) -> Boolean): IntRange? {
@@ -129,10 +129,10 @@ class KozmosRoutePreviewFooterTest {
         val camera = pixels.width / root.width
         val px = { dp: Float -> (dp * density * camera).toInt() }
         // The middle 28 of Back, 44dp square and 16 in from the panel's start
-        // edge, in a 48dp row 16 over its foot: inside its ring, which is the
+        // edge, in a 44dp row 16 over its foot: inside its ring, which is the
         // arrow's ink too.
         val across = if (direction == LayoutDirection.Ltr) (panel.left * camera).toInt() + px(38f) else (panel.right * camera).toInt() - px(38f)
-        val middle = (panel.bottom * camera).toInt() - px(40f)
+        val middle = (panel.bottom * camera).toInt() - px(38f)
         val columnsInside = (across - px(14f))..(across + px(14f))
         val rows = (middle - px(14f))..(middle + px(14f))
         fun extent(columns: IntRange): IntRange? {

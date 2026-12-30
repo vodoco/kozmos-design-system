@@ -42,10 +42,14 @@ export const ROUTE_LOCATION_SEARCH_ROW_CLASS =
   "flex min-w-0 flex-wrap items-center justify-between gap-2";
 export const ROUTE_LOCATION_SEARCH_LABEL_CLASS =
   "kozmos-muted-text text-sm [overflow-wrap:anywhere]";
+/**
+ * On the label's line, which stays as tall as the label, so the field does
+ * not move when they appear (decision 321). Wrapped, they are 44 apart.
+ */
 export const ROUTE_LOCATION_SEARCH_ACTIONS_CLASS =
-  "flex min-w-0 flex-wrap items-center gap-2";
+  "flex min-w-0 flex-wrap items-center gap-x-2 gap-y-6";
 export const ROUTE_LOCATION_SEARCH_ACTION_CLASS =
-  "h-auto min-h-11 max-w-full whitespace-normal [overflow-wrap:anywhere]";
+  "kozmos-label-action max-w-full whitespace-normal [overflow-wrap:anywhere]";
 /** The map action's glyph. */
 export const ROUTE_LOCATION_MAP_ICON_CLASS = "h-4 w-4";
 

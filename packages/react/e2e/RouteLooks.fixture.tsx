@@ -185,12 +185,15 @@ const place = { value: "gate", label: "Gate 12", description: "Level 1" };
 
 const locationField = (state: string) => {
   const chosen = state.startsWith("chosen");
-  const query = ["query", "failed", "open"].includes(state) ? "ga" : "";
+  const query = ["query", "query, cancel", "failed", "open"].includes(state)
+    ? "ga"
+    : "";
   return (
     <RouteLocationField
       label="From"
       location={chosen ? place : null}
       onEdit={state === "chosen, change" ? nothing : undefined}
+      onCancelEdit={state === "query, cancel" ? nothing : undefined}
       disabled={state.endsWith("disabled")}
       query={query}
       options={[place]}

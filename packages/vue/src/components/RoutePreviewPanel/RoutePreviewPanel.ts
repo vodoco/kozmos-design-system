@@ -20,6 +20,7 @@ import {
   keepRouteOptionsInSight,
   PANEL_STATUS_BOX_CLASS,
   ROUTE_PREVIEW_ALERT_CLASS,
+  ROUTE_PREVIEW_BACK_EMOTION,
   ROUTE_PREVIEW_BACK_ICON_CLASS,
   ROUTE_PREVIEW_BACK_VARIANT,
   ROUTE_PREVIEW_BODY_CLASS,
@@ -239,6 +240,7 @@ export const KozmosRoutePreviewPanel = defineComponent({
                   onClick: () => emit("back"),
                   type: "button",
                   variant: ROUTE_PREVIEW_BACK_VARIANT,
+                  emotion: ROUTE_PREVIEW_BACK_EMOTION,
                 },
                 () => [
                   h(ArrowLeft, {
