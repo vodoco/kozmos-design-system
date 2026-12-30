@@ -3159,10 +3159,10 @@
     {
       "part": "Link",
       "prop": "variant",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-433",
-      "why": "Both natives draw a link in the one link colour: React's `subtle`, muted until hovered, has no counterpart."
+      "why": "SwiftUI draws a link in the one link colour: React's `subtle`, muted until hovered, has no counterpart."
     },
     {
       "part": "List",
