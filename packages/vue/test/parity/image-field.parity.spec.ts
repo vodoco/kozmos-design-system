@@ -344,6 +344,44 @@ describe("KozmosImageField draws what React's ImageField draws", () => {
       expect(document.activeElement).toBe(one("button", "Remove image 1"));
     }));
 
+  it("moves the focus only once the image has left: not after a removal the product refused, nor over a field the visitor went on to (GAP-591)", () =>
+    inEach(async (page) => {
+      let asked: Image[] = [];
+      // The product decides later, or never.
+      const props = (value: Image[], max = 7) => ({
+        label: "Images",
+        max,
+        value,
+        onChange: (next: Image[]) => void (asked = next),
+      });
+      const remove = (n: number) => one("button", `Remove image ${n}`);
+      await page.mount(props(STORED));
+      // Refused: the image stays, so the focus stays on what was pressed, and
+      // on whatever the visitor presses next, however often the page redraws.
+      await page.step(() => press(remove(1)));
+      expect(asked).toEqual([STORED[1]]);
+      await page.set(props(STORED, 6));
+      expect(document.activeElement).toBe(remove(1));
+      await page.step(() => press(one("button", "Preview image 2")));
+      await page.step(() => keyboard("Escape"));
+      await page.set(props(STORED, 5));
+      expect(document.activeElement).toBe(one("button", "Preview image 2"));
+      // Taken a moment later, with the visitor on another field by then: it
+      // keeps the focus.
+      await page.step(() => press(remove(1)));
+      await page.step(() => input("Image URL").focus());
+      await page.set(props(asked));
+      expect(all("listitem")).toHaveLength(1);
+      expect(document.activeElement).toBe(input("Image URL"));
+      // Taken a moment later, the focus still on the Remove that goes: it
+      // moves on, here to the URL field, the last image gone.
+      await page.step(() => press(remove(1)));
+      expect(document.activeElement).toBe(remove(1));
+      await page.set(props(asked));
+      expect(all("listitem")).toEqual([]);
+      expect(document.activeElement).toBe(input("Image URL"));
+    }));
+
   it("takes a refusal away with the image that is removed for room", () =>
     inEach(async (page) => {
       await page.mount({ ...IMAGES, max: 3, defaultValue: STORED });
@@ -363,6 +401,32 @@ describe("KozmosImageField draws what React's ImageField draws", () => {
       await page.step(() => click("Remove image 1"));
       expect(revoked).toEqual([]);
       await page.step(() => click("Remove image 2"));
+      expect(revoked).toEqual(["blob:image-1"]);
+    }));
+
+  it("keeps a picked image's object URL while the product keeps the image, and gives it back once when it goes (GAP-577)", () =>
+    inEach(async (page) => {
+      let next: Image[] = [];
+      const props = (value: Image[]) => ({
+        label: "Images",
+        max: 3,
+        value,
+        onChange: (images: Image[]) => void (next = images),
+      });
+      await page.mount(props([]));
+      await page.step(() => pick(jpeg()));
+      await page.set(props(next));
+      await page.step(() => click("Remove image 1"));
+      // Refused: the image is still drawn, from a URL that still works.
+      expect(next).toEqual([]);
+      expect(thumb().getAttribute("src")).toBe("blob:image-1");
+      expect(revoked).toEqual([]);
+      // Taken: drawn no more, and given back, once.
+      await page.step(() => click("Remove image 1"));
+      await page.set(props(next));
+      expect(all("listitem")).toEqual([]);
+      expect(revoked).toEqual(["blob:image-1"]);
+      page.unmount();
       expect(revoked).toEqual(["blob:image-1"]);
     }));
 

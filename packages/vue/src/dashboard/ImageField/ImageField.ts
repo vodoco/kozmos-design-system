@@ -126,23 +126,30 @@ export const KozmosImageField = defineComponent({
     const urlInput = shallowRef<{ $el?: unknown } | null>(null);
     let made = 0;
     let returnFocus: HTMLElement | null = null;
-    // The image whose Remove takes the focus once one is removed; null, the
-    // URL field.
-    let focusAfterRemove: string | null | undefined;
+    /** The image Remove was pressed on, and the one beside it. */
+    let removing: { id: string; beside?: string } | null = null;
 
     // An object URL the field made is revoked once it has been drawn and
-    // left the images, and every one when the field goes.
+    // left the images, and every one when the field goes. Not as Remove is
+    // pressed: a product may refuse the removal, and keep the image drawn
+    // (GAP-577).
     const urls = imageFieldUrls();
     const drew = () => {
-      urls.drew(imagesNow());
-      // Focus does not fall to the page when a Remove goes.
-      if (focusAfterRemove === undefined) return;
-      const target = focusAfterRemove;
-      focusAfterRemove = undefined;
+      const images = imagesNow();
+      urls.drew(images);
+      // Focus does not fall to the page when a Remove goes: it moves to the
+      // next image's Remove, or the one before, or the URL field. Only once
+      // the image has left, which a product may refuse or take its time over,
+      // and never from what the visitor has gone on to meanwhile (GAP-591).
+      const gone = removing;
+      if (!gone || images.some((image) => image.id === gone.id)) return;
+      removing = null;
+      const active = document.activeElement;
+      if (active && active !== document.body) return;
       const button =
-        target === null ? null : imageFieldAction(list.value, target, "remove");
+        gone.beside && imageFieldAction(list.value, gone.beside, "remove");
       (
-        button ??
+        button ||
         (urlInput.value?.$el as Element | undefined)?.querySelector("input")
       )?.focus();
     };
@@ -207,8 +214,10 @@ export const KozmosImageField = defineComponent({
     };
     const remove = (index: number) => {
       const images = imagesNow();
-      focusAfterRemove = (images[index + 1] ?? images[index - 1])?.id ?? null;
-      urls.revoke(images[index].src);
+      removing = {
+        id: images[index].id,
+        beside: (images[index + 1] ?? images[index - 1])?.id,
+      };
       uploadError.value = null;
       commit(images.filter((_, at) => at !== index));
     };

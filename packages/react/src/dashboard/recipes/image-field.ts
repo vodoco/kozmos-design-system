@@ -201,7 +201,6 @@ export function imageFieldUrls() {
         if (now.has(src)) drawn.add(src);
         else if (drawn.has(src)) revoke(src);
     },
-    revoke,
     revokeAll() {
       for (const src of [...made]) revoke(src);
     },
