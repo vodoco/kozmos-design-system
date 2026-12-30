@@ -16,6 +16,7 @@ import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { launchFixtureBrowser } from "../lib/built-react-fixture.mjs";
 import { installVueProbes } from "./in-page.mjs";
+import { outsideImage } from "./stories.mjs";
 
 let browser;
 let page;
@@ -119,4 +120,25 @@ test("sr-only text (clip: rect(0 0 0 0)) is not drawn", async () => {
 test("text inside a clip-path: inset(50%) box is not drawn", async () => {
   const ids = await drawnIds();
   assert.ok(!ids.includes("clip-path") && !ids.includes("inside"));
+});
+
+// Firefox refuses a picture whose pixels are damaged, once a mask has it paint
+// one. The suites' own was damaged until 30 Dec 2026, and a place card's
+// one-colour icons fell back in Firefox, a different few on each load.
+test("the picture the suites give for an outside one can be painted, a mask included", async () => {
+  const src = `data:image/png;base64,${outsideImage.toString("base64")}`;
+  const read = await page.evaluate(async (src) => {
+    const image = new Image();
+    image.src = src;
+    const decoded = await image.decode().then(
+      () => "decoded",
+      (error) => error.message,
+    );
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 1;
+    const context = canvas.getContext("2d");
+    if (decoded === "decoded") context.drawImage(image, 0, 0);
+    return { decoded, pixel: [...context.getImageData(0, 0, 1, 1).data] };
+  }, src);
+  assert.deepEqual(read, { decoded: "decoded", pixel: [128, 128, 128, 255] });
 });
