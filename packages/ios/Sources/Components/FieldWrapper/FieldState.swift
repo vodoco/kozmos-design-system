@@ -143,11 +143,12 @@ struct KozmosFieldLabel: View {
             .accessibilityHidden(true)
     }
 
-    /// The words and the mark as one text, so the mark ends the last line. A
-    /// no-break space of 13 between them is 2 wide and keeps them together.
+    /// The words and the mark as one text, so the mark ends the last line. The
+    /// narrow no-break space between them, 1.7 wide and 0.3 more, is the 2
+    /// between them on one line, and keeps them together.
     private var brokenWords: some View {
         (Text(text).foregroundColor(color)
-            + Text(verbatim: "\u{202F}").font(.system(size: 13))
+            + Text(verbatim: "\u{202F}").kerning(0.3)
             + Text(verbatim: "*").foregroundColor(KozmosColors.semanticsEmotionDangerText))
             .kozmosFont(.small, weight: weight)
             .fixedSize(horizontal: false, vertical: true)
