@@ -191,6 +191,8 @@ public struct KozmosPOIResultGroup: View {
                     ? KozmosSpokenAction(name: hideLabel, perform: toggle) : nil)
             if hiddenCount > 0 { foot }
         }
+        // Inside its line.
+        .padding(1)
         .background(KozmosColors.primitivesColorsBackground0)
         .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl, style: .continuous)

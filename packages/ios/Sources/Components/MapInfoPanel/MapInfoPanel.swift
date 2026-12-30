@@ -58,26 +58,28 @@ public struct KozmosMapInfoPanel: View {
     }
     public var body: some View {
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing200) {
-            HStack(alignment: .top) {
+            HStack(alignment: .top, spacing: 0) {
                 VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing200) {
                     if let brand { brand.frame(maxWidth: 160, maxHeight: 48, alignment: .leading) }
                     Text(verbatim: content.title).kozmosFont(.title, weight: .semibold).accessibilityAddTraits(.isHeader)
                 }
-                Spacer(minLength: 8)
+                Spacer(minLength: KozmosDimensions.primitivesLayoutSpacing50)
                 // Pointr's x-close at 24, as the web's (decision 253).
                 KozmosIconButton(closeMarkSize: 24, action: onClose)
                     .accessibilityLabel(Text(verbatim: closeLabel))
                     .accessibilityFocused($closeFocused)
                     .keyboardShortcut(.cancelAction)
-                    // On the title's line, as the web's; beside a brand it
-                    // starts with it.
-                    .kozmosOnFirstLine(of: brand == nil ? .title : nil)
+                    // 16 from the panel's top and its side, where the words
+                    // are 24, as the web's; it takes no more of the row than
+                    // the title does.
+                    .padding([.vertical, .trailing], KozmosDimensions.primitivesLayoutSpacing200 - KozmosDimensions.primitivesLayoutSpacing300)
             }
             if let introduction = content.introduction, !introduction.isEmpty {
                 Text(verbatim: introduction).kozmosFont(.small).foregroundColor(KozmosColors.primitivesColorsForeground400)
             }
             if !content.faqs.isEmpty {
-                Text(verbatim: faqLabel).kozmosFont(.small, weight: .semibold).accessibilityAddTraits(.isHeader)
+                Text(verbatim: faqLabel).kozmosFont(.small, weight: .semibold).foregroundColor(KozmosColors.primitivesColorsForeground400)
+                    .accessibilityAddTraits(.isHeader)
                 KozmosAccordion {
                     ForEach(content.faqs) { faq in
                         KozmosAccordionItem {
@@ -95,7 +97,8 @@ public struct KozmosMapInfoPanel: View {
                 Spacer(minLength: KozmosDimensions.primitivesLayoutSpacing400)
                 VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing100) {
                     if !content.credits.isEmpty {
-                        Text(verbatim: copyrightLabel).kozmosFont(.small, weight: .semibold).accessibilityAddTraits(.isHeader)
+                        Text(verbatim: copyrightLabel).kozmosFont(.small, weight: .semibold).foregroundColor(KozmosColors.primitivesColorsForeground400)
+                            .accessibilityAddTraits(.isHeader)
                         ForEach(content.credits) { entry in entryView(entry) }
                     }
                     if !content.links.isEmpty {
