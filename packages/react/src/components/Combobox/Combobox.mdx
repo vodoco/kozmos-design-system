@@ -48,7 +48,9 @@ RouteLocationField's `filterMode` so identity and readiness guards remain in pla
 
 Opened on a choice, the list on React and Vue has every option, the chosen one marked,
 active and in view: the text is then the choice's name, not a search, and `filterOption`
-is given an empty text. The first change to the text starts a search.
+is given an empty text. The first change to the text starts a search. The click that
+brings the focus selects that name, as Tab does, so the first letter typed replaces it; a
+second click puts the caret, and text the visitor typed is never selected for them.
 
 `defaultInputValue` is an initial search draft, not a selected entity. A later selection
 change updates uncontrolled display text. Controlled `inputValue` remains host-owned.

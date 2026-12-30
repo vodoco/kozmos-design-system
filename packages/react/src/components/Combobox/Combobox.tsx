@@ -44,6 +44,7 @@ import {
   FIELD_CHEVRON_OPEN_CLASS,
   firstAutomaticKey,
   popupEntryKey as entryKey,
+  selectName,
   validPopupActions,
   type PopupEntryOf,
 } from "../../recipes/combobox";
@@ -173,9 +174,11 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(
       inputValue,
       label,
       onBlur,
+      onClick,
       onFocus,
       onInputValueChange,
       onKeyDown,
+      onMouseDown,
       onValueChange,
       options,
       popupActions = NO_ACTIONS,
@@ -288,6 +291,12 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(
       textByVisitor,
       typed,
     });
+    // The field took the focus since a button last went down on it, and what
+    // the visitor typed last, in text the product holds too: a name is
+    // selected for them, never their own words (GAP-593).
+    const focusedSincePress = React.useRef(false);
+    const typedText = React.useRef<string | null>(null);
+    const holdsName = startsAt !== undefined && !textByVisitor && !readOnly;
     // In the order they are drawn: under their groups (GAP-192).
     const filteredOptions = React.useMemo(
       () =>
@@ -419,6 +428,7 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(
       if (value === undefined) {
         setUncontrolledValue(option.value);
       }
+      typedText.current = null;
       setInputValue(option.label);
       setTextByVisitor(false);
       setOpen(false);
@@ -598,11 +608,30 @@ export const Combobox = React.forwardRef<HTMLInputElement, ComboboxProps>(
                   required={required}
                   value={visibleInputValue}
                   onBlur={onBlur}
+                  onMouseDown={(event) => {
+                    focusedSincePress.current = false;
+                    onMouseDown?.(event);
+                  }}
                   onFocus={(event) => {
+                    focusedSincePress.current = true;
                     if (!readOnly && !disabled) setOpen(true);
                     onFocus?.(event);
                   }}
+                  onClick={(event) => {
+                    onClick?.(event);
+                    if (
+                      holdsName &&
+                      typedText.current !== visibleInputValue &&
+                      !event.defaultPrevented
+                    )
+                      selectName(
+                        event.currentTarget,
+                        focusedSincePress.current,
+                      );
+                    focusedSincePress.current = false;
+                  }}
                   onChange={(event) => {
+                    typedText.current = event.target.value;
                     setInputValue(event.target.value);
                     if (inputValue === undefined) setTextByVisitor(true);
                     setTyped(true);

@@ -189,6 +189,21 @@ export function comboboxQuery({
 }
 
 /**
+ * Selects the chosen option's name on the click that brings the focus to its
+ * field, as Tab does, so the first letter typed replaces it (GAP-593). Called
+ * on the click, not on the focus: the button's release puts the caret where
+ * it was pressed, and comes between the two. What a drag selected is kept.
+ * `focused` says the field took the focus since the button went down; a click
+ * on its label reaches the field before the focus does in Safari, which then
+ * shows what is selected here.
+ */
+export function selectName(input: HTMLInputElement, focused: boolean) {
+  if (!focused && input.matches(":focus")) return;
+  if (input.selectionStart === input.selectionEnd)
+    input.setSelectionRange(0, input.value.length);
+}
+
+/**
  * The entry made active for the visitor, as the popup opens or the query
  * changes: the first option that can be chosen, never a command. A command
  * runs only when the visitor moves to it, or Enter on text that matches

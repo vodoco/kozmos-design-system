@@ -806,6 +806,55 @@ describe("KozmosCombobox, mounted, as React's", () => {
     expect(lists).toMatchObject([list, list]);
   });
 
+  it("the click that brings the focus selects the chosen name, never typed words, a drag's selection or a second click's caret (GAP-593)", async () => {
+    const seen: string[] = [];
+    const see = () => {
+      const { value, selectionStart, selectionEnd } = input();
+      seen.push(value.slice(selectionStart!, selectionEnd!));
+    };
+    // A press as a browser makes it: the focus and the caret after the
+    // button goes down, what it was dragged over as it comes up.
+    const press = (from: number, to = from) => {
+      const mouse = (name: string) =>
+        input().dispatchEvent(
+          new MouseEvent(name, { bubbles: true, cancelable: true }),
+        );
+      mouse("mousedown");
+      input().focus();
+      mouse("mouseup");
+      input().setSelectionRange(from, to);
+      mouse("click");
+    };
+    const leave = () => input().blur();
+    await inBoth(
+      { label: "Fruit", options: fruit },
+      [
+        () => press(2),
+        see,
+        () => press(2),
+        see,
+        leave,
+        () => press(0, 3),
+        see,
+        leave,
+        // The name typed in full is still the visitor's own words.
+        () => type("App"),
+        () => type("Apple"),
+        leave,
+        () => press(5),
+        see,
+        () => type("Che"),
+        () => key("Enter"),
+        leave,
+        () => press(1),
+        see,
+      ],
+      { start: "apple" },
+    );
+    const each = ["Apple", "", "App", "", "Cherry"];
+    expect(seen).toEqual([...each, ...each]);
+  });
+
   it("a choice with include-value-in-analytics false reports no value", async () => {
     const { heard } = await inBoth(
       { label: "Fruit", options: fruit, includeValueInAnalytics: false },

@@ -383,6 +383,103 @@ try {
         await page.close();
       }
     }
+
+  // GAP-593: the press that brings the focus to a field with a place chosen
+  // selects the place's name, however long the button is held (Safari puts
+  // the caret as it comes up) and by the label or a finger too, so the first
+  // letter typed replaces it. The next press puts the caret, a drag selects
+  // what it crossed, and the visitor's own words are never selected.
+  for (const how of ["click", "slow press", "label", "tap", "drag", "typed"]) {
+    const page = await browser.newPage({
+      viewport: { width: 320, height: 800 },
+      hasTouch: how === "tap",
+    });
+    try {
+      await page.setContent(
+        `<div id="root" data-host="clip" data-layout="overlay" data-chosen="place-9"></div>`,
+      );
+      await page.addStyleTag({ content: css });
+      await page.addScriptTag({ content: code });
+      const field = page.getByRole("combobox", { name: "Origin" });
+      await expect(field, how).toHaveValue("Place 9");
+      // Its words' first letter, halfway along them, and past their end.
+      const box = await field.boundingBox();
+      const [start, middle, end] = await field.evaluate((input) => {
+        const style = getComputedStyle(input);
+        const pen = document.createElement("canvas").getContext("2d");
+        pen.font = `${style.fontSize} ${style.fontFamily}`;
+        const from = parseFloat(style.paddingLeft) + 2;
+        const width = pen.measureText(input.value).width;
+        return [from, from + width / 2, from + width + 12];
+      });
+      const y = box.y + box.height / 2;
+      const press = async (from, to = from, held = 0) => {
+        await page.mouse.move(box.x + from, y);
+        await page.mouse.down();
+        if (held) await page.waitForTimeout(held);
+        if (to !== from) await page.mouse.move(box.x + to, y, { steps: 6 });
+        await page.mouse.up();
+      };
+      const selected = () =>
+        field.evaluate((input) => [
+          input.value.slice(input.selectionStart, input.selectionEnd),
+          input.selectionStart,
+        ]);
+      if (how === "drag") {
+        await press(start, middle);
+        const [words] = await selected();
+        assert.ok(
+          words && "Place 9".startsWith(words) && words !== "Place 9",
+          `a drag selects what it crossed (it selected "${words}")`,
+        );
+      } else if (how === "typed") {
+        await field.focus();
+        await field.selectText();
+        for (const words of ["pla", "Place 9"]) {
+          await field.selectText();
+          await page.keyboard.type(words);
+          await field.evaluate((input) => input.blur());
+          await press(end);
+          assert.deepEqual(
+            await selected(),
+            ["", words.length],
+            `a press after "${words}" was typed puts the caret`,
+          );
+          await expect(field).toHaveValue(words);
+        }
+      } else {
+        if (how === "label") await page.getByText("Origin").click();
+        else if (how === "tap") await field.tap();
+        else await press(middle, middle, how === "slow press" ? 300 : 0);
+        assert.deepEqual(
+          await selected(),
+          ["Place 9", 0],
+          `the ${how} that brings the focus selects the name`,
+        );
+        // Past a double click's time, so it is a second click.
+        await page.waitForTimeout(600);
+        await press(end);
+        assert.deepEqual(
+          await selected(),
+          ["", 7],
+          "a second press puts the caret where it is",
+        );
+        await page.waitForTimeout(600);
+        await press(start);
+        assert.deepEqual(await selected(), ["", 0], "and so does a third");
+        await field.evaluate((input) => input.blur());
+        if (how === "label") await page.getByText("Origin").click();
+        else if (how === "tap") await field.tap();
+        else await press(middle);
+        await page.keyboard.type("p");
+        await expect(field, "the letter replaces the name").toHaveValue("p");
+      }
+      console.log(`PASS GAP-593 ${how}: the name is selected, the rest kept`);
+      count++;
+    } finally {
+      await page.close();
+    }
+  }
 } finally {
   await browser.close();
 }

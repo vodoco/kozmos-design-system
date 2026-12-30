@@ -50,6 +50,7 @@ import {
   popupEntryKey,
   scrollbarFor,
   scrollOptionIntoView,
+  selectName,
   validPopupActions,
 } from "#kozmos-recipes";
 import { useKozmosAnalytics } from "../AnalyticsProvider/AnalyticsProvider";
@@ -297,6 +298,16 @@ export const KozmosCombobox = defineComponent({
       }),
     );
     const query = computed(() => searched.value.query);
+    // The field took the focus since a button last went down on it, and what
+    // the visitor typed last, in text the app holds too: a name is selected
+    // for them, never their own words (GAP-593).
+    let focusedSincePress = false;
+    let typedText: string | null = null;
+    const holdsName = () =>
+      searched.value.startsAt !== undefined &&
+      !textByVisitor.value &&
+      typedText !== visibleInputValue.value &&
+      !locked();
 
     // In the order they are drawn: under their groups (GAP-192).
     const filteredOptions = computed(() =>
@@ -405,6 +416,7 @@ export const KozmosCombobox = defineComponent({
       if (!option || option.disabled || disabled() || readOnly()) return;
       if (!valueBound() && props.modelValue === undefined)
         ownValue.value = option.value;
+      typedText = null;
       setInputValue(option.label);
       textByVisitor.value = false;
       open.value = false;
@@ -457,9 +469,11 @@ export const KozmosCombobox = defineComponent({
         "aria-describedby": callerDescribedBy,
         "aria-invalid": callerInvalid,
         onBlur,
+        onClick,
         onFocus,
         onKeydown,
         onInput,
+        onMousedown,
         ...others
       } = attrs as Record<string, unknown>;
       const rest = without(
@@ -669,11 +683,26 @@ export const KozmosCombobox = defineComponent({
         required: isRequired,
         value: text,
         onBlur: (event: FocusEvent) => callAll(onBlur, event),
+        onMousedown: (event: MouseEvent) => {
+          focusedSincePress = false;
+          callAll(onMousedown, event);
+        },
         onFocus: (event: FocusEvent) => {
+          focusedSincePress = true;
           if (!isReadOnly && !isDisabled) open.value = true;
           callAll(onFocus, event);
         },
+        onClick: (event: MouseEvent) => {
+          callAll(onClick, event);
+          if (holdsName() && !event.defaultPrevented)
+            selectName(
+              event.currentTarget as HTMLInputElement,
+              focusedSincePress,
+            );
+          focusedSincePress = false;
+        },
         onInput: (event: Event) => {
+          typedText = (event.target as HTMLInputElement).value;
           setInputValue((event.target as HTMLInputElement).value);
           if (!inputHeld()) textByVisitor.value = true;
           typed.value = true;

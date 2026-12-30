@@ -1955,8 +1955,10 @@ const INTERACTIONS = {
    * list and makes the first match active; ArrowDown moves the active row
    * (aria-activedescendant); Enter chooses it, closing the list, and the
    * field shows its label; opened again, the list holds every option, the
-   * chosen one marked, active and in view (GAP-588); Escape closes it. A
-   * field that ignores a key or a press fails.
+   * chosen one marked, active and in view (GAP-588); Escape closes it. The
+   * press that brings the focus back selects the chosen name, so a letter
+   * replaces it, and a second one puts the caret (GAP-593). A field that
+   * ignores a key or a press fails.
    */
   async combobox(page) {
     const field = controls(page, "input[role=combobox]").first();
@@ -2077,7 +2079,32 @@ const INTERACTIONS = {
       true,
       "focus stays in the field",
     );
-    return `Tab to the field and its list, "${query}" typed and filtered, ArrowDown and Enter to choose ${chosen}, ArrowDown and Escape`;
+    const name = await field.inputValue();
+    const selected = () =>
+      field.evaluate((el) =>
+        el.value.slice(el.selectionStart, el.selectionEnd),
+      );
+    await field.evaluate((el) => el.blur());
+    await settle(page);
+    await press(field);
+    await settle(page);
+    assert.equal(await selected(), name, "a press into the field selects it");
+    // Each past a double click's time, which would select a word. A finger's
+    // first tap on selected words keeps them in Chromium, in any field, and
+    // draws their handles; the next puts the caret.
+    for (let taps = PHONE && CHROMIUM ? 2 : 1; taps; taps--) {
+      await page.waitForTimeout(600);
+      await press(field);
+    }
+    await settle(page);
+    assert.equal(await selected(), "", "the next press puts the caret");
+    await field.evaluate((el) => el.blur());
+    await settle(page);
+    await press(field);
+    await page.keyboard.type(query[0]);
+    await settle(page);
+    assert.equal(await field.inputValue(), query[0], "a letter replaces it");
+    return `Tab to the field and its list, "${query}" typed and filtered, ArrowDown and Enter to choose ${chosen}, ArrowDown and Escape; a press selected ${name}, the next put the caret, a letter replaced it`;
   },
 
   /**
