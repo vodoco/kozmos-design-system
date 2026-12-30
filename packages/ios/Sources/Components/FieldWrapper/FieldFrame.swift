@@ -25,6 +25,8 @@ struct KozmosFieldFrame<Content: View>: View {
     let message: String?
     let status: KozmosInputStatus
     let required: Bool
+    /// False where the label names the part, and is heard with it: drawn alone.
+    let labelSaid: Bool
     let content: Content
 
     init(
@@ -33,6 +35,7 @@ struct KozmosFieldFrame<Content: View>: View {
         message: String?,
         status: KozmosInputStatus,
         required: Bool = false,
+        labelSaid: Bool = true,
         @ViewBuilder content: () -> Content
     ) {
         self.label = label
@@ -40,6 +43,7 @@ struct KozmosFieldFrame<Content: View>: View {
         self.message = message
         self.status = status
         self.required = required
+        self.labelSaid = labelSaid
         self.content = content()
     }
 
@@ -52,7 +56,8 @@ struct KozmosFieldFrame<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing75) {
             if let shownLabel {
-                KozmosFieldLabel(text: shownLabel, required: required, color: Self.labelColor(status: status))
+                let drawn = KozmosFieldLabel(text: shownLabel, required: required, color: Self.labelColor(status: status))
+                if labelSaid { drawn } else { drawn.accessibilityHidden(true) }
             }
             KozmosFieldDescription(description)
             content

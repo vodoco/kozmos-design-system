@@ -32,6 +32,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **`KozmosMultiSelect`** (GAP-439): `maxSelected`, at which every option not chosen is disabled, and
     `maxSelectedLabel`, what VoiceOver hears then, "Limit of 3 reached"; and `filterOption`, your own rule for which
     options are listed for what is typed.
+  - **`KozmosRadioGroup`** (GAP-446): `label`, drawn over the options and the group's name to VoiceOver, with the
+    required mark; and `error` or `errorMessage`, which draws the label in the danger text and its words under the group.
 
 - **Changed look: every text is the size it is on the web (decision 300, GAP-567).** Kozmos drew Apple's text styles, 15
   and 17 where the web and Figma have 14 and 16. A control's label, a field's words and a description are now 14 on a

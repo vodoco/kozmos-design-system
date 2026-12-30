@@ -4615,22 +4615,6 @@
     },
     {
       "part": "RadioGroup",
-      "prop": "error",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-446",
-      "why": "Neither native group takes an error or its message: each item takes `error: Bool` for its ring, and no message is drawn or read."
-    },
-    {
-      "part": "RadioGroup",
-      "prop": "label",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-446",
-      "why": "Neither native group has a label: the caller draws one above it, and VoiceOver and TalkBack hear no group name."
-    },
-    {
-      "part": "RadioGroup",
       "prop": "loop",
       "platform": ["ios", "android"],
       "kind": "decided",

@@ -252,6 +252,9 @@ extension KozmosTextTableTests {
         all.append(draw("ColorPicker", ["value": "#135BEC", "channel label": "Hue", "channel value": "220"]) { KozmosColorPicker(label: "Brand color", defaultOpen: true) })
         all.append(draw("DatePicker", ["value": "May 25, 2026"]) { KozmosDatePicker(selection: .constant(day(25)), label: "Visit date", locale: us) })
         // FieldWrapper's words, drawn by the parts that take them.
+        all.append(draw("FieldWrapper", ["message": "Choose\nthe floor."]) {
+            KozmosRadioGroup(errorMessage: "Choose\nthe floor.") { KozmosRadioGroupItem(value: "a", label: "Ground", selection: .constant("a")) }
+        })
         all.append(draw("FieldWrapper", ["description": "One for\neach floor"]) { KozmosFileUpload(description: "One for\neach floor") })
         all.append(draw("FileUpload", ["limits": "PDF or PNG,\nup to 2 MB"]) { KozmosFileUpload(emptyDescription: "PDF or PNG,\nup to 2 MB") })
         all.append(draw("FileUpload", ["limits": "Max 2.0 MB"]) { KozmosFileUpload(maxSizeLabel: KozmosFileUpload.defaultMaxSizeLabel, maxSize: 2_097_152) })
