@@ -146,10 +146,10 @@ private val SelectListHeight = 384.dp
  * `SelectContent`. The list is the panel Combobox opens: 12 round its rows on
  * the control's corner with a subtle line and the overlay's shadow, 4 from the
  * trigger. It is at least as wide as the trigger, and 128, as wide as its
- * longest row, and never wider than the window, where words take another line;
- * and 384 tall at most, past which it scrolls, and starts with the row that is
- * `selected` in view. It opens under the trigger, and over it where there is
- * no room under it.
+ * longest row, and never nearer the window's sides than 16, where words take
+ * another line; and 384 tall at most, past which it scrolls, and starts with
+ * the row that is `selected` in view. It opens under the trigger, and over it
+ * where there is no room under it.
  *
  * It is a window of its own, which Back and a press outside close: each asks
  * [onExpandedChange] for it once, and presses nothing under it, the trigger

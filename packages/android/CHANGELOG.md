@@ -25,6 +25,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **An open list starts with its chosen row in view,** `KozmosSelect`'s, `KozmosLanguageSwitcher`'s, `KozmosCombobox`'s and
     `KozmosMultiSelect`'s (its first), as `KozmosTimePicker`'s did: each opened at its first row. It is there from the start,
     with no movement, and a row that is seen already moves nothing.
+  - **A menu, a context menu, a split button's menu and a select's list keep 16 clear of the window's sides:** long words
+    touched both. They take another line there, and a panel opened nearer a side than that comes in from it, so under a
+    field that reaches the window's edge the list is narrower than the field.
   - **`KozmosContextMenuArea`'s menu opens where it was asked for right to left too,** where it opened as far again to the
     right as the press was from the area's left.
   - **`KozmosBottomSheet` is the page's own fill,** with top corners of 24 (28), a line along its top and a grip of 48 by 5

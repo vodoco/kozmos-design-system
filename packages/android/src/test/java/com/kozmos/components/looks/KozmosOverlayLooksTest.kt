@@ -2,7 +2,10 @@ package com.kozmos.components.looks
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -24,6 +27,7 @@ import com.kozmos.components.bottomnavigation.KozmosBottomNavigation
 import com.kozmos.components.bottomnavigation.KozmosBottomNavigationItem
 import com.kozmos.components.bottomsheet.KozmosBottomSheet
 import com.kozmos.components.combobox.KozmosCombobox
+import com.kozmos.components.contextmenu.KozmosContextMenuArea
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.languageswitcher.KozmosLanguageOption
 import com.kozmos.components.languageswitcher.KozmosLanguageSwitcher
@@ -44,6 +48,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import kotlin.math.abs
 
 /**
  * Decision 307: Android's menu, a select's list, its sheet and its bottom bar
@@ -60,8 +65,8 @@ class KozmosOverlayLooksTest {
     private val ink = "primitives-colors-foreground-0"
     private val background = "primitives-colors-background-0"
 
-    private fun each(content: @Composable () -> Unit, open: LiveSemantics.() -> Unit = {}, read: ListDrawing.(String) -> Unit) {
-        for (dark in listOf(false, true)) for (rtl in listOf(false, true)) {
+    private fun each(content: @Composable () -> Unit, open: LiveSemantics.() -> Unit = {}, themes: List<Boolean> = listOf(false, true), read: ListDrawing.(String) -> Unit) {
+        for (dark in themes) for (rtl in listOf(false, true)) {
             val roles = paparazzi.rolesDrawn(frames, dark)
             paparazzi.drawOverlay(frames, dark, rtl, roles = roles, open = open, content = content)
                 .read((if (dark) "dark" else "light") + if (rtl) ", right to left" else "")
@@ -209,7 +214,7 @@ class KozmosOverlayLooksTest {
                     names.forEach { KozmosSelectItem(it, it, {}, {}) }
                 }
             }
-        }) { way -> options(*names).let { (rows, panel) -> isAnOptionsPanel(way, rows.filter { it.height < 50f }, panel, tagged("trigger")!!, whole = panel.width > 359f); read(way, rows.last(), panel) } }
+        }) { way -> options(*names).let { (rows, panel) -> isAnOptionsPanel(way, rows.filter { it.height < 50f }, panel, tagged("trigger")!!, whole = panel.width > 327f); read(way, rows.last(), panel) } }
 
         list("L1", "L2") { way, _, panel ->
             assertTrue("$way: the trigger is narrow", tagged("trigger")!!.width < 100f)
@@ -223,10 +228,48 @@ class KozmosOverlayLooksTest {
         }
         val long = "The covered walkway between the two terminals and the car park"
         list("L1", long) { way, _, panel ->
-            assertEquals("$way: the window's own edges", -16f to 344f, panel.left.round() to panel.right.round())
+            assertEquals("$way: 16 clear of the window's sides", 0f to 328f, panel.left.round() to panel.right.round())
             assertEquals("$way: its words' lines", 2, wordsOf(long)!!.second.textLayout!!.lineCount)
             assertTrue("$way: its words are cut", !wordsOf(long)!!.second.textLayout!!.hasVisualOverflow)
         }
+    }
+
+    /**
+     * 16 clear of the window's sides, whatever opens it: long words take another
+     * line there, and one that opens nearer an edge comes in from it, on the side
+     * it was opened. The page is the window less 16 each side, so its edges are the panel's.
+     */
+    @OptIn(ExperimentalMaterial3Api::class)
+    @Test fun aPanelIsSixteenClearOfTheWindowsSides() {
+        val wrong = mutableListOf<String>()
+        fun sides(what: String, start: Float?, end: Float?, open: LiveSemantics.() -> Unit = {}, content: @Composable () -> Unit, panel: ListDrawing.() -> Rect) = each(content, open, listOf(false)) { way ->
+            val (from, to) = along(panel())
+            if (start != null && abs(from - start) > 0.6f) wrong += "$what, $way: starts at $from, not $start"
+            if (end != null && abs(to - end) > 0.6f) wrong += "$what, $way: ends at $to, not $end"
+        }
+        // Rows are 1 and 12 inside a menu's panel.
+        fun ListDrawing.round(vararg words: String) = words.map { word -> node { word in it.texts && it.click != null }!! }.let { rows -> Rect(rows.minOf { it.left }, rows.first().top, rows.maxOf { it.right }, rows.last().bottom).inflate(13f) }
+        val long = "The covered walkway between the two terminals and the car park"
+        val short = KozmosMenuContent(null, listOf(KozmosMenuItem("Rename"), KozmosMenuItem("Share")))
+
+        sides("a menu of long words", 0f, 328f, content = { Opened(KozmosMenuContent(null, listOf(KozmosMenuItem("Rename"), KozmosMenuItem(long)))) }) {
+            wordsOf(long)!!.second.textLayout!!.let { if (it.lineCount != 2 || it.hasVisualOverflow) wrong += "its words are on ${it.lineCount} lines" }
+            tagged("menu")!!
+        }
+        sides("a menu at the start's edge", 0f, null, content = { Box(Modifier.offset((-12).dp).size(44.dp)) { KozmosMenu(true, {}, short, Modifier.testTag("menu")) } }) { tagged("menu")!! }
+        sides("a menu at the end's edge", null, 328f, content = {
+            Box(Modifier.fillMaxWidth(), Alignment.TopEnd) { Box(Modifier.offset(12.dp).size(44.dp)) { KozmosMenu(true, {}, short, Modifier.testTag("menu")) } }
+        }) { tagged("menu")!! }
+        sides("a context menu at the start's edge", 0f, null, { read().merged.first { it.longClick != null }.longClick!!() }, {
+            Box(Modifier.offset((-12).dp)) { KozmosContextMenuArea(menu = short, onItemClick = {}) { Box(Modifier.size(200.dp, 120.dp)) } }
+        }) { round("Rename", "Share") }
+        sides("a split button's menu at the end's edge", null, 328f, { read().named("More options").click!!() }, {
+            Box(Modifier.fillMaxWidth(), Alignment.TopEnd) { Box(Modifier.offset(12.dp)) { KozmosSplitButton("Publish", {}, listOf(KozmosSplitContextMenuItem("Save a draft") {})) } }
+        }) { round("Save a draft") }
+        sides("a select from edge to edge", 0f, 328f, content = {
+            Box(Modifier.requiredWidth(352.dp)) { KozmosSelect(true, {}, { KozmosSelectTrigger("L1", "Level") }) { KozmosSelectItem("L1", "L1", {}, {}) } }
+        }) { options("L1").second }
+        assertEquals("", wrong.joinToString("\n"))
     }
 
     /** Opened by a press, at its fifteenth row: the row, its fill and its check are drawn, not only laid out. */
