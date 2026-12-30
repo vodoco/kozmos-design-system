@@ -8,6 +8,8 @@ import androidx.compose.ui.Modifier
 import com.kozmos.components.adaptivemapshell.KozmosAdaptiveMapShell
 import com.kozmos.components.bottomsheet.KozmosBottomSheet
 import com.kozmos.components.datepicker.KozmosDatePicker
+import com.kozmos.components.daterangepicker.KozmosDateRangePicker
+import com.kozmos.components.daterangepicker.KozmosDateRangeValue
 import com.kozmos.components.dialog.KozmosDialog
 import com.kozmos.components.dialog.KozmosDialogSize
 import com.kozmos.contracts.KozmosDirectionKind
@@ -131,6 +133,9 @@ class KozmosNativePropsCallFormsTest {
         KozmosDatePicker(null, {}, description = "Ask first.")
         KozmosTimePicker(null, {}, Modifier, "Hour", KozmosInputStatus.Default, null, true, false, false, "Several", null, "Back", null, null, null, null, null, null, null, "Choose", false, "Required", "Choose")
         KozmosTimePicker(null, {}, description = "Ask first.")
+        // Before `description` and `hideFieldLabels` (GAP-421), by position, and with them.
+        KozmosDateRangePicker(KozmosDateRangeValue(), {}, Modifier, "Stay", "From", "To", null, true, false, KozmosInputStatus.Default, false, false, "Several", null, "Back", null, null, null, null, null, null, null, null, "Choose", "Back", "On", false, "Required")
+        KozmosDateRangePicker(KozmosDateRangeValue(), {}, description = "Ask first.", hideFieldLabels = true)
     }
 
     /**

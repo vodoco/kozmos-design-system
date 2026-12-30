@@ -1971,7 +1971,7 @@
     {
       "part": "DateRangePicker",
       "prop": "description",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-421",
       "why": "Natives take no description between the label and the fields: only helperText, under them."
@@ -2004,7 +2004,7 @@
     {
       "part": "DateRangePicker",
       "prop": "hideFieldLabels",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-421",
       "why": "Natives always show the start's and the end's labels over their fields: a one-line filter bar, where the range's one label names both (GAP-051), cannot be drawn."
