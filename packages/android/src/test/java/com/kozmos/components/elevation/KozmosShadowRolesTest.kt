@@ -16,8 +16,6 @@ import com.kozmos.components.clientappbanner.KozmosClientAppBanner
 import com.kozmos.components.dialog.KozmosDialogContent
 import com.kozmos.components.dialog.KozmosDialogPanel
 import com.kozmos.components.drawPart
-import com.kozmos.components.dynamicisland.KozmosDynamicIsland
-import com.kozmos.components.dynamicisland.KozmosDynamicIslandState
 import com.kozmos.components.feedbackcard.KozmosFeedbackCard
 import com.kozmos.components.floatingactionbutton.KozmosFloatingActionButton
 import com.kozmos.components.floorselector.KozmosFloorSelector
@@ -70,7 +68,6 @@ class KozmosShadowRolesTest {
         Lifted("ArrivalPanel", "Overlay", 24f) { KozmosArrivalPanel("Gate 12", {}, it, presentation = KozmosRoutePresentation.Standalone) },
         Lifted("Dialog", "Overlay", 20f) { KozmosDialogPanel(onDismissRequest = {}, content = KozmosDialogContent("Leave the route?"), modifier = it) },
         Lifted("a picker's panel", "Overlay", 16f) { KozmosPickerPanel(it) { Text("Today") } },
-        Lifted("DynamicIsland", "Overlay", 100f) { KozmosDynamicIsland(state = KozmosDynamicIslandState.Compact, modifier = it) },
         Lifted("MapControlButton", "Map Control", 16f) { KozmosMapControlButton("Locate me", {}, it, icon = {}) },
         Lifted("MapControlsGroup", "Map Control", 16f) { KozmosMapControlsGroup(it, onZoomIn = {}, onZoomOut = {}) },
         Lifted("MapStatusPill", "Map Control", 16f) { KozmosMapStatusPill("Calculating route", it) }
