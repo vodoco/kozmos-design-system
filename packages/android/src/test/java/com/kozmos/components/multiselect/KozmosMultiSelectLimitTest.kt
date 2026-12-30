@@ -25,15 +25,19 @@ class KozmosMultiSelectLimitTest {
     @get:Rule val paparazzi = pixelsPaparazzi(frames)
 
     private val options = listOf("Lift", "Ramp", "Shower", "Desk").map { KozmosListboxOption(it.lowercase(), it) }
-    private var chosen by mutableStateOf(emptyList<String>())
+    private var held = mutableStateOf(emptyList<String>())
+    private var chosen: List<String>
+        get() = held.value
+        set(value) { held.value = value }
     private var limit by mutableStateOf<Int?>(2)
-    private var filter by mutableStateOf<((KozmosListboxOption, String) -> Boolean)?>(null)
 
-    private fun field(script: suspend LiveSemantics.() -> Unit) = paparazzi.live(content = {
-        KozmosMaterialTheme {
-            KozmosMultiSelect(chosen, { chosen = it }, "", {}, options, expanded = true, maxSelected = limit, filterOption = filter)
-        }
-    }, script = script)
+    private fun field(starts: List<String> = emptyList(), script: suspend LiveSemantics.() -> Unit) {
+        // Made, not written: a write before the host, where no frame sends it on, stalls every later test (`live`).
+        held = mutableStateOf(starts)
+        paparazzi.live(content = {
+            KozmosMaterialTheme { KozmosMultiSelect(chosen, { chosen = it }, "", {}, options, expanded = true, maxSelected = limit) }
+        }, script = script)
+    }
 
     /** The rows, and whether each can be chosen. */
     private fun LiveSemantics.rows() = read().merged.filter { it.selected != null }.associate { it.texts.single() to it.enabled }
@@ -57,8 +61,7 @@ class KozmosMultiSelectLimitTest {
     }
 
     @Test fun reachingTheLimitIsSaidOnceAndNotAsTheFieldAppears() {
-        chosen = listOf("lift", "ramp")
-        field {
+        field(listOf("lift", "ramp")) {
             frames(3)
             assertEquals("full from the start, nothing has happened", null, said())
             chosen = listOf("lift")
@@ -85,7 +88,7 @@ class KozmosMultiSelectLimitTest {
     /** What is typed is given as it stands. */
     @Test fun theAppsOwnFilterDecidesTheList() {
         val asked = mutableListOf<String>()
-        filter = { option, typed -> asked += typed; option.value.length == 4 }
+        var filter by mutableStateOf<((KozmosListboxOption, String) -> Boolean)?>({ option, typed -> asked += typed; option.value.length == 4 })
         paparazzi.live(content = {
             KozmosMaterialTheme { KozmosMultiSelect(emptyList(), {}, " R", {}, options, expanded = true, filterOption = filter) }
         }) {

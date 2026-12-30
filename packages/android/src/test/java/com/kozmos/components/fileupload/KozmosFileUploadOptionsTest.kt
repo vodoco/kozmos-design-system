@@ -56,6 +56,9 @@ class KozmosFileUploadOptionsTest {
 
     private fun file(name: String) = Uri.parse("file:///storage/emulated/0/Documents/$name")
 
+    /** A file with its name and size: its provider is asked nothing, so no answer comes after its test. */
+    private fun known(name: String) = KozmosFileUploadFile(file(name), name, 1024)
+
     @Composable private fun Part(picker: ActivityResultRegistryOwner = Picker(), content: @Composable () -> Unit) =
         CompositionLocalProvider(LocalActivityResultRegistryOwner provides picker) { KozmosMaterialTheme(content = content) }
 
@@ -101,13 +104,16 @@ class KozmosFileUploadOptionsTest {
     }
 
     @Test fun theFilesItStartsWithAreShownAsTheAppKnowsThem() {
-        val part = drawn {
-            KozmosFileUpload(multiple = true, defaultFiles = listOf(KozmosFileUploadFile(file("1742"), "Ground.pdf", 2048), KozmosFileUploadFile(file("First.pdf")))) {}
+        paparazzi.live(content = {
+            Part { KozmosFileUpload(multiple = true, defaultFiles = listOf(KozmosFileUploadFile(file("1742"), "Ground.pdf", 2048), KozmosFileUploadFile(file("First.pdf")))) {} }
+        }) {
+            // Real time too: the second file's provider is asked on another thread.
+            repeat(10) { Thread.sleep(10); frames(1) }
+            assertEquals("a name and a size the app knows; else the address's own", listOf("Tap to upload file", "Ground.pdf", "2.0 KB", "First.pdf"), read().unmerged.flatMap { it.texts })
         }
-        assertEquals("a name and a size the app knows; else the address's own", listOf("Tap to upload file", "Ground.pdf", "2.0 KB", "First.pdf"), part.tree.unmerged.flatMap { it.texts })
         val told = mutableListOf<List<Uri>>()
         paparazzi.live(content = {
-            Part { KozmosFileUpload(multiple = true, defaultFiles = listOf(KozmosFileUploadFile(file("a.pdf")), KozmosFileUploadFile(file("b.pdf"))), onFilesChange = { told += it }) {} }
+            Part { KozmosFileUpload(multiple = true, defaultFiles = listOf(known("a.pdf"), known("b.pdf")), onFilesChange = { told += it }) {} }
         }) {
             remove("a.pdf")
             frames(3)
@@ -118,15 +124,15 @@ class KozmosFileUploadOptionsTest {
 
     /** What the app holds is shown, and nothing else: a pick and a removal are told, as React's `value`. */
     @Test fun theAppsFilesAreShownAndChangesAreItsToMake() {
-        var files by mutableStateOf(listOf(KozmosFileUploadFile(file("old.pdf"))))
+        var files by mutableStateOf(listOf(known("old.pdf")))
         val told = mutableListOf<List<Uri>>()
-        paparazzi.live(content = { Part(Picker(file("new.pdf"))) { KozmosFileUpload(value = files, defaultFiles = listOf(KozmosFileUploadFile(file("not.pdf"))), onFilesChange = { told += it }) {} } }) {
+        paparazzi.live(content = { Part(Picker(file("new.pdf"))) { KozmosFileUpload(value = files, defaultFiles = listOf(known("not.pdf")), onFilesChange = { told += it }) {} } }) {
             assertEquals("not the ones to start with", listOf("old.pdf"), names())
             read().merged.single { it.description == "Tap to upload file" }.click!!()
             frames(3)
             assertEquals(listOf(listOf(file("new.pdf"))), told)
             assertEquals("until the app takes it", listOf("old.pdf"), names())
-            files = told.last().map { KozmosFileUploadFile(it) }
+            files = told.last().map { known(checkNotNull(it.lastPathSegment)) }
             frames(3)
             assertEquals(listOf("new.pdf"), names())
             remove("new.pdf")
@@ -140,6 +146,8 @@ class KozmosFileUploadOptionsTest {
     }
 
     @Test fun thePickerOffersTheTypesNamed() {
+        lateinit var context: Context
+        paparazzi.readSemantics { context = LocalContext.current }
         fun asked(preview: KozmosFileUploadPreview, accept: List<String>?): Any? {
             val picker = Picker(file("a.pdf"))
             paparazzi.live(content = { Part(picker) { KozmosFileUpload(preview = preview, accept = accept) {} } }) {
@@ -152,9 +160,6 @@ class KozmosFileUploadOptionsTest {
         assertEquals("as it was", listOf<Any?>("*/*", "image/*"), listOf(asked(files, null), asked(image, null)))
         assertEquals(listOf<Any?>("application/pdf", "image/png"), listOf(asked(files, listOf("application/pdf")), asked(image, listOf("image/png"))))
         assertEquals("several go beside it", "*/*", asked(files, listOf("application/pdf", "image/png")))
-
-        lateinit var context: Context
-        paparazzi.readSemantics { context = LocalContext.current }
         fun types(types: List<String>) = listOf(PickOne(types), PickSeveral(types)).map {
             it.createIntent(context, "*/*").getStringArrayExtra(Intent.EXTRA_MIME_TYPES)
         }
@@ -164,7 +169,7 @@ class KozmosFileUploadOptionsTest {
 
     @Test fun theListTakesAName() {
         fun named(label: String?) = paparazzi.readSemantics {
-            Part { KozmosFileUpload(defaultFiles = listOf(KozmosFileUploadFile(file("a.pdf"))), listLabel = label) {} }
+            Part { KozmosFileUpload(defaultFiles = listOf(known("a.pdf")), listLabel = label) {} }
         }.unmerged.filter { it.description == "Selected files" }
         assertEquals(1, named("Selected files").size)
         assertEquals("no name of Kozmos's own, as it was", 0, named(null).size)

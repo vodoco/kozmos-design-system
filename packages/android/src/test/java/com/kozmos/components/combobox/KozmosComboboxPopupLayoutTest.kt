@@ -51,9 +51,23 @@ class KozmosComboboxPopupLayoutTest {
     /** 360 by 640. */
     @get:Rule val paparazzi = semanticsPaparazzi()
 
-    private var open by mutableStateOf(false)
-    private var chosen by mutableStateOf("")
-    private var typed by mutableStateOf("")
+    /** New for each page: one written between two hosts, where no frame sends it on, stalls every later test (`live`). */
+    private class Held(open: Boolean) {
+        var open by mutableStateOf(open)
+        var chosen by mutableStateOf("")
+        var typed by mutableStateOf("")
+    }
+
+    private var held = Held(false)
+    private var open: Boolean
+        get() = held.open
+        set(value) { held.open = value }
+    private var chosen: String
+        get() = held.chosen
+        set(value) { held.chosen = value }
+    private var typed: String
+        get() = held.typed
+        set(value) { held.typed = value }
     private val asked = mutableListOf<Boolean>()
     private var under = 0
 
@@ -66,8 +80,16 @@ class KozmosComboboxPopupLayoutTest {
         direction: LayoutDirection = LayoutDirection.Ltr,
         exploring: Boolean = false,
         emptyText: String = "No results found",
-        zoom: Float = 1f
-    ): @Composable () -> Unit = {
+        zoom: Float = 1f,
+        starts: Boolean = false
+    ): @Composable () -> Unit {
+        held = Held(starts)
+        return { Page(layout, count, at, tall, direction, exploring, emptyText, zoom) }
+    }
+
+    @Composable private fun Page(
+        layout: KozmosComboboxPopupLayout, count: Int, at: Alignment, tall: Dp, direction: LayoutDirection, exploring: Boolean, emptyText: String, zoom: Float
+    ) {
         val density = LocalDensity.current
         CompositionLocalProvider(
             LocalLayoutDirection provides direction,
@@ -180,7 +202,6 @@ class KozmosComboboxPopupLayoutTest {
             frames(10)
             assertEquals(256f, panel().height, 0.5f)
         }
-        open = false
         paparazzi.live(content = page(count = 20, at = Alignment.BottomStart, tall = 300.dp)) {
             open = true
             frames(10)
@@ -188,7 +209,6 @@ class KozmosComboboxPopupLayoutTest {
             assertEquals("under, where there is more room", field().bottom + 6f, panel().top, 0.5f)
         }
         // Half as large again, as the page is: neither side has room for all of it.
-        open = false
         paparazzi.live(content = page(count = 20, at = Alignment.CenterStart, zoom = 1.5f)) {
             open = true
             frames(10)
@@ -286,7 +306,6 @@ class KozmosComboboxPopupLayoutTest {
     /** TalkBack goes into a window that takes the focus; one that does not it is not told of. Typing keeps its keyboard. */
     @Test fun talkBackGoesInFromTheFieldsButtonAlone() {
         for (exploring in listOf(true, false)) {
-            open = false
             paparazzi.live(content = page(exploring = exploring)) {
                 button("Open options").click!!()
                 frames(10)
@@ -297,7 +316,6 @@ class KozmosComboboxPopupLayoutTest {
                 frames(10)
                 assertEquals("typing", false, takesFocus())
             }
-            typed = ""
         }
     }
 
@@ -305,8 +323,7 @@ class KozmosComboboxPopupLayoutTest {
     @Test fun wordsTheFieldSaysAlreadyOpenNothing() {
         fun shown(emptyText: String): List<String>? {
             var words: List<String>? = null
-            open = true
-            paparazzi.live(content = page(count = 0, emptyText = emptyText)) {
+            paparazzi.live(content = page(count = 0, emptyText = emptyText, starts = true)) {
                 frames(10)
                 words = window()?.let { readSemanticsOf(it).unmerged.flatMap { node -> node.texts } }
             }

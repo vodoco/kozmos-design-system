@@ -46,7 +46,10 @@ class KozmosFieldWrapperOptionsTest {
 
     @get:Rule val paparazzi = pixelsPaparazzi(frames)
 
-    /** What TalkBack is given to say, in its order: a name, and a state where there is one. */
+    /**
+     * What TalkBack is given to say, in its order: a name, and a state where there is one.
+     * Last in a test: a [drawPart] after it starts its work at this one's end, where no later test's frames reach.
+     */
     private fun heard(content: @Composable () -> Unit): List<String> =
         paparazzi.heardNodes({ KozmosMaterialTheme { content() } }).mapNotNull { node ->
             node.said?.takeIf { it.isNotEmpty() }?.let { listOfNotNull(it, node.info.stateDescription?.toString()).joinToString(", ") }
@@ -122,10 +125,10 @@ class KozmosFieldWrapperOptionsTest {
         assertTrue("walked together", group.traversalGroup)
         assertEquals("round both fields", 328f, drawn.boxOf(group).width, 0.5f)
         assertTrue("its label is still drawn", checkNotNull(drawn.extent(Rect(0f, 0f, 200f, 20f))).width > 30f)
+        assertEquals("not asked, no group", emptyList<Any>(), paparazzi.drawPart(frames) { KozmosFieldWrapper(label = "Hours", content = days) }.tree.merged.filter { it.description == "Hours" })
         for (hidden in listOf(false, true)) {
             assertEquals("hidden $hidden", 1, heard { KozmosFieldWrapper(label = "Hours", group = true, hideLabel = hidden, content = days) }.count { "Hours" in it })
         }
-        assertEquals("not asked, no group", emptyList<Any>(), paparazzi.drawPart(frames) { KozmosFieldWrapper(label = "Hours", content = days) }.tree.merged.filter { it.description == "Hours" })
     }
 
     @Test fun aCountIsAheadOfTheMessageOnItsLineOrAlone() {
@@ -138,17 +141,16 @@ class KozmosFieldWrapperOptionsTest {
 
     @Test fun aMixedFieldSaysSoOnceAfterItsControlAndDrawsNothing() {
         val control: @Composable () -> Unit = { KozmosInput("", {}, label = "Name") }
+        fun drawn(mixed: Boolean) = paparazzi.drawPart(frames, zoom = 1f) { KozmosFieldWrapper(label = "Season", helperText = "Ask first.", mixed = mixed, content = control) }
+        val (plain, mixed) = drawn(false) to drawn(true)
+        assertEquals("the message is where it was", plain.words("Ask first."), mixed.words("Ask first."))
+        assertEquals("nothing more is drawn", plain.extent(), mixed.extent())
         assertEquals(
             listOf("Season", "Name", "Multiple values", "Ask first."),
             heard { KozmosFieldWrapper(label = "Season", helperText = "Ask first.", mixed = true, content = control) }
         )
         assertEquals("a group says it as its state", listOf("Season, Several"), heard { KozmosFieldWrapper(label = "Season", group = true, mixed = true, mixedLabel = "Several") { Spacer(Modifier.height(44.dp)) } })
         assertTrue("with no words it says none", heard { KozmosFieldWrapper(label = "Season", mixed = true, mixedLabel = "", content = control) }.none { "Multiple" in it })
-
-        fun drawn(mixed: Boolean) = paparazzi.drawPart(frames, zoom = 1f) { KozmosFieldWrapper(label = "Season", helperText = "Ask first.", mixed = mixed, content = control) }
-        val (plain, mixed) = drawn(false) to drawn(true)
-        assertEquals("the message is where it was", plain.words("Ask first."), mixed.words("Ask first."))
-        assertEquals("nothing more is drawn", plain.extent(), mixed.extent())
     }
 
     /** The control keeps the text typed in it, and the focus is on it, not on the label's action before it. */
@@ -204,10 +206,10 @@ class KozmosFieldWrapperOptionsTest {
             listOf(now.words("Hours"), now.words("As the door says."), tagged("one"), tagged("two"), now.words("Ask first.")).map { Math.round(it.top).toFloat() }
         )
         assertEquals(328f, now.words("Optional").right, 0.5f)
+        val empty = paparazzi.drawPart(frames, zoom = 1f) { KozmosFieldWrapper(label = "Hours", helperText = "Ask first.") {} }
+        assertEquals("a wrapper round nothing leaves no gap for it", 26f, empty.words("Ask first.").top, 0.5f)
         assertEquals("nothing is said twice or anew", listOf("Hours", "Optional", "As the door says.", "Ask first."), heard {
             KozmosFieldWrapper(label = "Hours", description = "As the door says.", optionalText = "Optional", helperText = "Ask first.") {}
         })
-        val empty = paparazzi.drawPart(frames, zoom = 1f) { KozmosFieldWrapper(label = "Hours", helperText = "Ask first.") {} }
-        assertEquals("a wrapper round nothing leaves no gap for it", 26f, empty.words("Ask first.").top, 0.5f)
     }
 }
