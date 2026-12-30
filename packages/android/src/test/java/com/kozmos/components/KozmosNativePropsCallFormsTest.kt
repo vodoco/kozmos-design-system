@@ -40,6 +40,7 @@ import com.kozmos.components.poidetailpanel.KozmosPOIDetailPanelPresentation
 import com.kozmos.components.popover.KozmosPopover
 import com.kozmos.components.contextmenu.KozmosContextMenuArea
 import com.kozmos.components.dialog.KozmosDialogContent
+import com.kozmos.components.dialog.KozmosDialogFooterLayout
 import com.kozmos.components.dialog.KozmosDialogTone
 import com.kozmos.components.menu.KozmosMenuContentType
 import com.kozmos.components.menu.KozmosMenuItem
@@ -590,5 +591,12 @@ class KozmosNativePropsCallFormsTest {
         KozmosContextMenuArea(placeMenu, { }, Modifier, "Show menu", "More options") { }
         KozmosContextMenuArea(placeMenu, { }, Modifier, "Show menu", "More options", { }, "Actions") { }
         KozmosContextMenuArea(placeMenu, { }, enabled = false, expanded = null, onOpenChange = { }) { }
+        KozmosDialog({}, "Title", footerLayout = KozmosDialogFooterLayout.Stacked)
+        KozmosDialog(
+            {}, "Title", Modifier, null, null, "Delete", "Keep", true, {}, {}, KozmosDialogSize.Default, null, "Close", true,
+            KozmosDialogTone.Critical, "Critical", KozmosButtonVariant.Destructive
+        )
+        KozmosDialogContent("Title", null, null, "Delete", "Keep", true, "Close", true, KozmosDialogTone.Critical, null, KozmosButtonVariant.Destructive)
+        KozmosDialogContent("Title", footerLayout = KozmosDialogFooterLayout.Stacked)
     }
 }

@@ -155,6 +155,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **`KozmosContextMenuArea`** (GAP-419): `enabled = false` turns the menu off on its area, to a press, a click, a key and TalkBack, and
     leaves what is in it as it was. `expanded` lets the app hold whether it is open, and `onOpenChange` tells it as the menu
     opens and closes, or asks it to.
+  - **`KozmosDialog` and `KozmosDialogContent`** (GAP-422): `footerLayout = KozmosDialogFooterLayout.Stacked` draws the buttons one under
+    the other at every width, each as wide as the contents, the main one first, and TalkBack reads them in that order.
 - **Routes and the assistant look as React's do.** Sizes are at the default font size; what was is in brackets.
   - **`KozmosRouteLocationField`'s buttons are drawn on the label's line, over the field, which does not move when they
     appear (decision 321).** Clear, once something is typed, was a button as wide as the field under it, and Cancel was under
