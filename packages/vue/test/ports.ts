@@ -1143,6 +1143,7 @@ export const PORTS: Port[] = [
     elsewhere: {
       Default: "parity/dialog.parity.spec.ts",
       WithoutClose: "parity/dialog.parity.spec.ts",
+      Warning: "parity/dialog.parity.spec.ts",
     },
     drawnIn: "parity/dialog.parity.spec.ts",
     // Open, so its content is drawn in the document, in the theme's portal,

@@ -2277,6 +2277,22 @@
       "why": "Compose's KozmosDialogMedia takes `label`, the media's name for TalkBack, given to KozmosDialog's `media`."
     },
     {
+      "part": "DialogHeader",
+      "prop": "tone",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-531",
+      "why": "React's `tone=\"warning\"` stands the dialog's header on a tinted band with Alert's mark before the title (GAP-531). Neither native's dialog has a tone: its header is always the plain one."
+    },
+    {
+      "part": "DialogHeader",
+      "prop": "toneLabel",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-531",
+      "why": "React's `toneLabel` localizes the warning read before the title (GAP-531). Neither native's dialog has a tone, so nothing to say."
+    },
+    {
       "part": "Drawer",
       "prop": "modal",
       "platform": ["ios", "android"],

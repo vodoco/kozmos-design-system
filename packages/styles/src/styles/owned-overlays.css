@@ -47,13 +47,34 @@
     min-inline-size: 0;
     margin-block-end: calc(var(--primitives-layout-spacing-200) * 1px);
   }
-  .kozmos-dialog-content .kozmos-dialog-media[data-bleed] {
+  .kozmos-dialog-content .kozmos-dialog-media[data-bleed],
+  .kozmos-dialog-content .kozmos-dialog-band {
     margin-inline: -1rem;
     margin-block-start: -1rem;
-    overflow: hidden;
     /* Inside the dialog's 1 edge. */
     border-start-start-radius: calc(var(--semantics-radius-panel) * 1px - 1px);
     border-start-end-radius: calc(var(--semantics-radius-panel) * 1px - 1px);
+  }
+  .kozmos-dialog-content .kozmos-dialog-media[data-bleed] {
+    overflow: hidden;
+  }
+  /* A warning's header (GAP-531): the band, on Alert's warning edge, holds
+     the dialog's own 16, so the close and the title stay where they were.
+     Alert's mark, 20, is centred on the title's first line, 8 before it. */
+  .kozmos-dialog-content .kozmos-dialog-band {
+    @apply border-0 border-b border-solid border-warning/50 bg-warning/10 p-4;
+  }
+  .kozmos-dialog-band .kozmos-corner-title {
+    position: relative;
+    padding-inline-start: 1.75rem;
+  }
+  /* What follows the title in the band starts where its words do. */
+  .kozmos-dialog-band .kozmos-corner-title ~ * {
+    margin-inline-start: 1.75rem;
+  }
+  .kozmos-dialog-mark {
+    @apply absolute start-0 h-5 w-5 text-warning-text;
+    inset-block-start: calc(var(--kozmos-corner-lead) + 0.125rem);
   }
   .kozmos-dialog-content:has(.kozmos-dialog-media) .kozmos-dialog-close {
     @apply bg-background;

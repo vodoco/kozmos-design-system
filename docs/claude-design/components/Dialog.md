@@ -198,6 +198,19 @@ Its props are `DialogHeaderProps`, which extends `React.HTMLAttributes<HTMLDivEl
   the dialog's surface so it reads over a picture. Defaults to false:
   inside the padding.
 
+- `tone`: `DialogHeaderTone`, optional, default `"default"`.
+
+  `warning` for what may be lost or cannot be undone, such as changes that
+  are not saved (GAP-531): the header stands on a tinted band, with
+  Alert's warning mark before the title. The header is then the dialog's
+  first child; put the DialogDescription after it to keep the band behind
+  the title alone. `default`, the plain header, without it.
+
+- `toneLabel`: `string`, optional, default `"Warning"`.
+
+  The warning in words, "Warning" by default, read before the title as
+  part of the dialog's name. Localize it here.
+
 - `children`: `ReactNode`, optional.
 
 It also takes the attributes React's DOM types give it (`className`, `style`, `id`, `aria-*`, the event handlers among them).
@@ -241,4 +254,13 @@ From `@kozmos-ds/react`.
 ```ts
 /** How large a dialog is. */
 type DialogContentSize = "default" | "full";
+```
+
+### DialogHeaderTone
+
+From `@kozmos-ds/react`.
+
+```ts
+/** What a dialog's header says of it: nothing, or that it is a warning. */
+type DialogHeaderTone = "default" | "warning";
 ```

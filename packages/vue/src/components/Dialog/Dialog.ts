@@ -23,19 +23,22 @@ import {
   injectDialogRootContext,
 } from "reka-ui";
 import { useDeferredOutsidePress } from "../shared/deferredPress";
-import { XClose } from "@kozmos-ds/icons/vue";
+import { AlertTriangle, XClose } from "@kozmos-ds/icons/vue";
 import {
   cn,
   DIALOG_CLOSE_CLASS,
   DIALOG_CONTENT_CLASS,
   DIALOG_DESCRIPTION_CLASS,
   DIALOG_FOOTER_CLASS,
-  DIALOG_HEADER_CLASS,
   DIALOG_MEDIA_CLASS,
   DIALOG_OVERLAY_CLASS,
+  DIALOG_TITLE_MARK_CLASS,
+  DIALOG_TITLE_TONE_CLASS,
   dialogContentSizeClass,
   dialogFooterLayoutClass,
+  dialogHeaderClass,
   dialogTitleClass,
+  dialogToneWords,
   MODAL_CLOSE_ICON_CLASS,
   MODAL_CLOSE_NAME_CLASS,
 } from "#kozmos-recipes";
@@ -46,7 +49,7 @@ import {
   useOverlayPortal,
   useTouchClicks,
 } from "../shared/layers";
-import type { KozmosDialogContentSize } from "./types";
+import type { KozmosDialogContentSize, KozmosDialogHeaderTone } from "./types";
 
 /** The events Radix's (and Reka's) modal content reports, React's names. */
 export const CONTENT_EVENTS = {
@@ -333,9 +336,18 @@ export const KozmosDialogContent = defineComponent({
 });
 
 /**
+ * A warning's tone in words, for the title in its header: the title is the
+ * dialog's name, so a screen reader hears it as the dialog opens (GAP-531).
+ */
+const DIALOG_WARNING: InjectionKey<() => string | undefined> = Symbol(
+  "KozmosDialogWarning",
+);
+
+/**
  * The dialog's title and description, and media above them (`#media`, an
  * illustration or photo, decision 195): decorative unless `media-label`
- * names it, and reaching the dialog's edges with `media-bleed`.
+ * names it, and reaching the dialog's edges with `media-bleed`. A `warning`
+ * `tone` stands them on a tinted band, Alert's mark before the title.
  */
 export const KozmosDialogHeader = defineComponent({
   name: "KozmosDialogHeader",
@@ -345,6 +357,22 @@ export const KozmosDialogHeader = defineComponent({
     mediaLabel: { type: String, default: undefined },
     /** The media reaches the dialog's edges and top corners, past its padding. */
     mediaBleed: { type: Boolean, default: false },
+    /**
+     * `warning` for what may be lost or cannot be undone, such as changes
+     * that are not saved (GAP-531): the header stands on a tinted band, with
+     * Alert's warning mark before the title. The header is then the dialog's
+     * first child; put the KozmosDialogDescription after it to keep the band
+     * behind the title alone. `default`, the plain header, without it.
+     */
+    tone: {
+      type: String as PropType<KozmosDialogHeaderTone>,
+      default: "default",
+    },
+    /**
+     * The warning in words, "Warning" by default, read before the title as
+     * part of the dialog's name. Localize it here.
+     */
+    toneLabel: { type: String, default: "Warning" },
   },
   slots: Object as SlotsType<{
     /** An illustration or a photo above the title. */
@@ -352,11 +380,17 @@ export const KozmosDialogHeader = defineComponent({
     default?: () => VNode[];
   }>,
   setup(props, { attrs, slots }) {
+    provide(DIALOG_WARNING, () =>
+      props.tone === "warning" ? props.toneLabel : undefined,
+    );
     return () => {
       const { class: className, ...rest } = attrs;
       return h(
         "div",
-        { class: cn(DIALOG_HEADER_CLASS, normalizeClass(className)), ...rest },
+        {
+          class: cn(dialogHeaderClass(props.tone), normalizeClass(className)),
+          ...rest,
+        },
         [
           slots.media
             ? h(
@@ -410,6 +444,28 @@ export const KozmosDialogFooter = defineComponent({
   },
 });
 
+/**
+ * An `as-child` title's own element, holding the warning before its words:
+ * Reka's Slot puts the title on the first element it is given, which must be
+ * the app's.
+ */
+function markedChild(child: VNode, marks: VNode[]): VNode {
+  const words = child.children;
+  return h(
+    child.type as string,
+    child.props,
+    (typeof child.type === "string"
+      ? [...marks, words]
+      : {
+          ...(words as Record<string, unknown> | null),
+          default: () => [
+            ...marks,
+            (words as { default?: () => VNode[] } | null)?.default?.(),
+          ],
+        }) as never,
+  );
+}
+
 /** The dialog's name: an `<h2>` its content is labelled by. */
 export const KozmosDialogTitle = defineComponent({
   name: "KozmosDialogTitle",
@@ -421,6 +477,22 @@ export const KozmosDialogTitle = defineComponent({
   setup(props, { attrs, slots }) {
     // Room for the close at its end only while the close is drawn.
     const closeShown = inject(DIALOG_CLOSE_SHOWN, () => true);
+    const warning = inject(DIALOG_WARNING, () => undefined);
+    const words = () => {
+      const label = warning();
+      const own = slots.default?.();
+      if (label === undefined) return own;
+      const marks = [
+        h(AlertTriangle, {
+          "aria-hidden": "true",
+          class: DIALOG_TITLE_MARK_CLASS,
+        }),
+        h("span", { class: DIALOG_TITLE_TONE_CLASS }, dialogToneWords(label)),
+      ];
+      return props.asChild && own?.[0]
+        ? [markedChild(own[0], marks)]
+        : [...marks, ...(own ?? [])];
+    };
     return () => {
       const { class: className, ...rest } = attrs;
       return h(
@@ -430,7 +502,7 @@ export const KozmosDialogTitle = defineComponent({
           class: cn(dialogTitleClass(closeShown()), normalizeClass(className)),
           ...rest,
         },
-        () => slots.default?.(),
+        words,
       );
     };
   },

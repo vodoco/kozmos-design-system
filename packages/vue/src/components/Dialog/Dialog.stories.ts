@@ -105,3 +105,41 @@ export const WithoutClose: Story = {
       ]),
   }),
 };
+
+/**
+ * React's Warning (GAP-531): what may be lost, with `tone="warning"` on the
+ * header. The band and Alert's mark show it, and a screen reader hears
+ * "Warning" before the title.
+ */
+export const Warning: Story = {
+  render: () => ({
+    setup: () => () =>
+      h(KozmosDialog, null, () => [
+        h(KozmosDialogTrigger, { asChild: true }, () =>
+          h(KozmosButton, { variant: "outline" }, () => "Close the editor"),
+        ),
+        h(KozmosDialogContent, null, () => [
+          h(KozmosDialogHeader, { tone: "warning" }, () =>
+            h(KozmosDialogTitle, null, () => "Leave without saving?"),
+          ),
+          h(
+            KozmosDialogDescription,
+            null,
+            () => "Your changes to this building will be lost.",
+          ),
+          h(KozmosDialogFooter, null, () => [
+            h(KozmosDialogClose, { asChild: true }, () =>
+              h(KozmosButton, { variant: "outline" }, () => "Keep editing"),
+            ),
+            h(KozmosDialogClose, { asChild: true }, () =>
+              h(
+                KozmosButton,
+                { variant: "destructive" },
+                () => "Discard changes",
+              ),
+            ),
+          ]),
+        ]),
+      ]),
+  }),
+};

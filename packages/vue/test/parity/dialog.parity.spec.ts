@@ -14,6 +14,7 @@ import {
   KozmosDialogHeader,
   KozmosDialogTitle,
   KozmosDialogTrigger,
+  KozmosHeading,
   KozmosInput,
   type KozmosAnalyticsEvent,
 } from "../../src/index";
@@ -52,6 +53,8 @@ interface Spec {
   /** A close of its own in the footer. */
   footerClose?: boolean;
   title?: string;
+  /** The title on an element of the app's own, with asChild. */
+  titleAs?: string;
   description?: string;
   /** Fields in the body, as the story's. */
   fields?: boolean;
@@ -86,7 +89,13 @@ function reactTree(
             ? {}
             : { media: e("div", { className: "h-24" }, spec.media) }),
         },
-        e(KozmosReact.DialogTitle, null, spec.title ?? "Edit profile"),
+        spec.titleAs
+          ? e(
+              KozmosReact.DialogTitle,
+              { asChild: true },
+              e(spec.titleAs, null, spec.title ?? "Edit profile"),
+            )
+          : e(KozmosReact.DialogTitle, null, spec.title ?? "Edit profile"),
         e(
           KozmosReact.DialogDescription,
           null,
@@ -148,7 +157,11 @@ function vueTree(
       () => [
         h(KozmosDialogHeader, asVue(spec.header), {
           default: () => [
-            h(KozmosDialogTitle, null, () => spec.title ?? "Edit profile"),
+            spec.titleAs
+              ? h(KozmosDialogTitle, { asChild: true }, () =>
+                  h(spec.titleAs!, null, spec.title ?? "Edit profile"),
+                )
+              : h(KozmosDialogTitle, null, () => spec.title ?? "Edit profile"),
             h(
               KozmosDialogDescription,
               null,
@@ -220,6 +233,14 @@ describe("KozmosDialog draws what React's Dialog draws", () => {
       { media: "Picture", header: { mediaLabel: "A desk", mediaBleed: true } },
     ],
     [
+      "Warning (GAP-531)",
+      { header: { tone: "warning" }, title: "Leave without saving?" },
+    ],
+    [
+      "a localized warning on a title of the app's own (GAP-531)",
+      { header: { tone: "warning", toneLabel: "Achtung" }, titleAs: "h3" },
+    ],
+    [
       "an app's class and attributes",
       {
         content: { className: "kozmos-parity", "data-parity": "content" },
@@ -234,6 +255,26 @@ describe("KozmosDialog draws what React's Dialog draws", () => {
     expect(react).toContain("data-kozmos-portal");
     const vue = await mountVue(() => vueTree(open));
     expect(vue).toBe(react);
+  });
+
+  it("says a warning in the dialog's name, on a title that is a part too (GAP-531)", async () => {
+    await mountVue(() =>
+      h(KozmosDialog, { defaultOpen: true }, () =>
+        h(KozmosDialogContent, null, () => [
+          h(KozmosDialogHeader, { tone: "warning" }, () =>
+            h(KozmosDialogTitle, { asChild: true }, () =>
+              h(KozmosHeading, { as: "h3" }, () => "Leave without saving?"),
+            ),
+          ),
+        ]),
+      ),
+    );
+    const title = document.querySelector("[role=dialog] h3")!;
+    expect(title.textContent).toBe("Warning, Leave without saving?");
+    expect(title.querySelector("svg.kozmos-dialog-mark")).toBeTruthy();
+    expect(
+      document.querySelector("[role=dialog]")!.getAttribute("aria-labelledby"),
+    ).toBe(title.id);
   });
 });
 

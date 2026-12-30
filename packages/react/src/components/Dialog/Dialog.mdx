@@ -27,6 +27,92 @@ See **Examples / Navigation journey** for five controlled failure states and act
 
 <Controls />
 
+## A warning
+
+`tone="warning"` on `DialogHeader` is for what may be lost or cannot be undone: changes that are not saved, a floor about to be replaced (GAP-531). The header stands on a tinted band to the dialog's edges, over Alert's warning edge, with Alert's mark before the title. The colour never says it alone: a screen reader hears "Warning" before the title, as part of the dialog's name, and `toneLabel` localizes the word. Make the header the dialog's first child, and put the `DialogDescription` after it to keep the band behind the title alone; inside the header the description stands on the band too, in line with the title's words. `tone` takes `default` and `warning`. It draws the header and nothing else, so name what each button does and let the safe one come first. SwiftUI and Compose have no tone yet.
+
+<Canvas>
+  <Story of={DialogStories.Warning} />
+</Canvas>
+
+<PlatformSnippets
+    react={`
+import {
+  Button,
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@kozmos-ds/react";
+
+// Changes that are not saved: the header says it is a warning.
+export function UnsavedChanges({ onDiscard }: { onDiscard: () => void }) {
+  return (
+    <Dialog defaultOpen>
+      <DialogContent>
+        <DialogHeader tone="warning">
+          <DialogTitle>Leave without saving?</DialogTitle>
+        </DialogHeader>
+        <DialogDescription>
+          Your changes to this building will be lost.
+        </DialogDescription>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button variant="outline">Keep editing</Button>
+          </DialogClose>
+          <DialogClose asChild>
+            <Button variant="destructive" onClick={onDiscard}>
+              Discard changes
+            </Button>
+          </DialogClose>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+    `}
+    vue={`
+<script setup>
+import {
+  KozmosButton,
+  KozmosDialog,
+  KozmosDialogClose,
+  KozmosDialogContent,
+  KozmosDialogDescription,
+  KozmosDialogFooter,
+  KozmosDialogHeader,
+  KozmosDialogTitle,
+} from "@kozmos-ds/vue"
+// Changes that are not saved: the header says it is a warning.
+const emit = defineEmits(["discard"])
+</script>
+
+<template>
+  <KozmosDialog default-open>
+    <KozmosDialogContent>
+      <KozmosDialogHeader tone="warning">
+        <KozmosDialogTitle>Leave without saving?</KozmosDialogTitle>
+      </KozmosDialogHeader>
+      <KozmosDialogDescription>
+        Your changes to this building will be lost.
+      </KozmosDialogDescription>
+      <KozmosDialogFooter>
+        <KozmosDialogClose as-child>
+          <KozmosButton variant="outline">Keep editing</KozmosButton>
+        </KozmosDialogClose>
+        <KozmosDialogClose as-child>
+          <KozmosButton variant="destructive" @click="emit('discard')">Discard changes</KozmosButton>
+        </KozmosDialogClose>
+      </KozmosDialogFooter>
+    </KozmosDialogContent>
+  </KozmosDialog>
+</template>
+    `}
+/>
+
 ## Without a close
 
 `showClose` on `DialogContent` draws the close, and is true by default, as `DrawerContent`'s is (decision 245, GAP-360). A dialog its own buttons close, such as a confirmation's Keep it and Delete, takes `showClose={false}`: no close is drawn, and Escape and a `DialogClose` in the footer still close it, giving focus back to what opened it. Give such a dialog at least one footer button that closes it. SwiftUI's `KozmosDialog(showsCloseButton: false)` and Compose's `KozmosDialog(showCloseButton = false)` are the same, and drew none before; there a tap on the scrim still closes it, and on Android the back gesture too. With no close the title keeps no room for one and takes the dialog's full width, on every platform. SwiftUI's dialog is a modal, and VoiceOver's escape gesture closes it, so a dialog with no close still has a way out besides the scrim.

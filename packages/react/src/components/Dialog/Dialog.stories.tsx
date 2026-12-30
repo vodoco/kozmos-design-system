@@ -78,3 +78,35 @@ export const WithoutClose: Story = {
     </Dialog>
   ),
 };
+
+/**
+ * GAP-531: what may be lost, with `tone="warning"` on the header. The band
+ * and Alert's mark show it, and a screen reader hears "Warning" before the
+ * title. The description stands after the header, so the band is behind the
+ * title alone.
+ */
+export const Warning: Story = {
+  render: () => (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button variant="outline">Close the editor</Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader tone="warning">
+          <DialogTitle>Leave without saving?</DialogTitle>
+        </DialogHeader>
+        <DialogDescription>
+          Your changes to this building will be lost.
+        </DialogDescription>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button variant="outline">Keep editing</Button>
+          </DialogClose>
+          <DialogClose asChild>
+            <Button variant="destructive">Discard changes</Button>
+          </DialogClose>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  ),
+};

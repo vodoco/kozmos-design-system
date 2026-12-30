@@ -345,7 +345,10 @@ export {
   KozmosDialogDescription,
   KozmosDialogClose,
 } from "./components/Dialog/Dialog";
-export type { KozmosDialogContentSize } from "./components/Dialog/types";
+export type {
+  KozmosDialogContentSize,
+  KozmosDialogHeaderTone,
+} from "./components/Dialog/types";
 export {
   KozmosTooltip,
   KozmosTooltipProvider,

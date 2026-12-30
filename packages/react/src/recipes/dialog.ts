@@ -43,6 +43,28 @@ export const DIALOG_HEADER_CLASS = "flex min-w-0 flex-col gap-2 text-start";
 /** The header's illustration or photo above the title (decision 195). */
 export const DIALOG_MEDIA_CLASS = "kozmos-dialog-media";
 
+/** What a dialog's header says of it: nothing, or that it is a warning. */
+export type DialogHeaderTone = "default" | "warning";
+
+/**
+ * A warning's header (GAP-531): a tinted band to the dialog's edges and top
+ * corners, over Alert's warning edge. Its title holds Alert's mark, in its
+ * warning ink, and the tone in words for a screen reader, so the dialog's
+ * name says it. Owned, as the media that bleeds is.
+ */
+export const DIALOG_BAND_CLASS = "kozmos-dialog-band";
+export const DIALOG_TITLE_MARK_CLASS = "kozmos-dialog-mark";
+export const DIALOG_TITLE_TONE_CLASS = "sr-only";
+
+/** The tone in words, before the title's own. */
+export const dialogToneWords = (label: string) => `${label}, `;
+
+/** The header's classes: `warning` on its band, the plain one otherwise. */
+export const dialogHeaderClass = (tone: string | undefined) =>
+  tone === "warning"
+    ? `${DIALOG_HEADER_CLASS} ${DIALOG_BAND_CLASS}`
+    : DIALOG_HEADER_CLASS;
+
 export const DIALOG_FOOTER_CLASS =
   "kozmos-dialog-footer flex min-w-0 gap-2 [overflow-wrap:anywhere]";
 

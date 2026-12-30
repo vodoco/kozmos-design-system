@@ -1,7 +1,8 @@
 import { createThemePortal } from "../../theme/ThemePortal";
 import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { XClose } from "@kozmos-ds/icons";
+import { Slottable } from "@radix-ui/react-slot";
+import { AlertTriangle, XClose } from "@kozmos-ds/icons";
 
 import { cn } from "../../utils";
 import {
@@ -14,12 +15,16 @@ import {
   DIALOG_CONTENT_CLASS,
   DIALOG_DESCRIPTION_CLASS,
   DIALOG_FOOTER_CLASS,
-  DIALOG_HEADER_CLASS,
   DIALOG_MEDIA_CLASS,
   DIALOG_OVERLAY_CLASS,
+  DIALOG_TITLE_MARK_CLASS,
+  DIALOG_TITLE_TONE_CLASS,
   dialogContentSizeClass,
   dialogFooterLayoutClass,
+  dialogHeaderClass,
   dialogTitleClass,
+  dialogToneWords,
+  type DialogHeaderTone,
 } from "../../recipes/dialog";
 import {
   MODAL_CLOSE_ICON_CLASS,
@@ -151,6 +156,14 @@ const DialogContent = React.forwardRef<
 );
 DialogContent.displayName = DialogPrimitive.Content.displayName;
 
+/**
+ * A warning's tone in words, for the title in its header: the title is the
+ * dialog's name, so a screen reader hears it as the dialog opens (GAP-531).
+ */
+const DialogWarningContext = React.createContext<string | undefined>(undefined);
+
+export type { DialogHeaderTone };
+
 export interface DialogHeaderProps extends React.HTMLAttributes<HTMLDivElement> {
   /**
    * An illustration or a photo above the title (decision 195, GAP-214), 16
@@ -168,6 +181,19 @@ export interface DialogHeaderProps extends React.HTMLAttributes<HTMLDivElement> 
    * inside the padding.
    */
   mediaBleed?: boolean;
+  /**
+   * `warning` for what may be lost or cannot be undone, such as changes that
+   * are not saved (GAP-531): the header stands on a tinted band, with
+   * Alert's warning mark before the title. The header is then the dialog's
+   * first child; put the DialogDescription after it to keep the band behind
+   * the title alone. `default`, the plain header, without it.
+   */
+  tone?: DialogHeaderTone;
+  /**
+   * The warning in words, "Warning" by default, read before the title as
+   * part of the dialog's name. Localize it here.
+   */
+  toneLabel?: string;
 }
 
 const DialogHeader = ({
@@ -175,10 +201,12 @@ const DialogHeader = ({
   media,
   mediaLabel,
   mediaBleed = false,
+  tone = "default",
+  toneLabel = "Warning",
   children,
   ...props
 }: DialogHeaderProps) => (
-  <div className={cn(DIALOG_HEADER_CLASS, className)} {...props}>
+  <div className={cn(dialogHeaderClass(tone), className)} {...props}>
     {media !== undefined && media !== null && media !== false ? (
       <div
         className={DIALOG_MEDIA_CLASS}
@@ -190,7 +218,11 @@ const DialogHeader = ({
         {media}
       </div>
     ) : null}
-    {children}
+    <DialogWarningContext.Provider
+      value={tone === "warning" ? toneLabel : undefined}
+    >
+      {children}
+    </DialogWarningContext.Provider>
   </div>
 );
 DialogHeader.displayName = "DialogHeader";
@@ -218,15 +250,26 @@ DialogFooter.displayName = "DialogFooter";
 const DialogTitle = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Title>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Title>
->(({ className, ...props }, ref) => {
+>(({ className, children, ...props }, ref) => {
   // Room for the close at its end only while the close is drawn.
   const closeShown = React.useContext(DialogCloseShownContext);
+  const warning = React.useContext(DialogWarningContext);
   return (
     <DialogPrimitive.Title
       ref={ref}
       className={cn(dialogTitleClass(closeShown), className)}
       {...props}
-    />
+    >
+      {warning === undefined ? null : (
+        <AlertTriangle aria-hidden="true" className={DIALOG_TITLE_MARK_CLASS} />
+      )}
+      {warning === undefined ? null : (
+        <span className={DIALOG_TITLE_TONE_CLASS}>
+          {dialogToneWords(warning)}
+        </span>
+      )}
+      <Slottable>{children}</Slottable>
+    </DialogPrimitive.Title>
   );
 });
 DialogTitle.displayName = DialogPrimitive.Title.displayName;

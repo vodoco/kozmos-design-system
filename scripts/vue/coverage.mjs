@@ -903,6 +903,7 @@ export const VUE_STORIES = {
   "vue-core-overlays-dialog--without-close": {
     interaction: "dialog-without-close",
   },
+  "vue-core-overlays-dialog--warning": { interaction: "dialog-warning" },
   "vue-core-overlays-drawer--default": { interaction: "drawer" },
   "vue-core-overlays-drawer--inline": { interaction: "drawer-inline" },
   "vue-core-overlays-bottomsheet--default": { interaction: "bottom-sheet" },

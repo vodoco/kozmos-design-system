@@ -4492,6 +4492,27 @@ const INTERACTIONS = {
     assert.equal(await overlay.count(), 0, "Escape closes it");
     return `${done}; no close is drawn`;
   },
+  /**
+   * A warning's header (GAP-531): the same modal, whose name says the tone
+   * before the title, the band reaching the dialog's edges.
+   */
+  async "dialog-warning"(page) {
+    const done = await modal(page, "Close dialog");
+    await press(controls(page, "button").first());
+    await settle(page);
+    const overlay = page.getByRole("dialog", {
+      name: "Warning, Leave without saving?",
+    });
+    assert.equal(await overlay.count(), 1, "its name says the warning");
+    const inset = await overlay.evaluate((dialog) => {
+      const band = dialog.querySelector(".kozmos-dialog-band");
+      return band ? dialog.clientWidth - band.offsetWidth : null;
+    });
+    assert.equal(inset, 0, "the band reaches both edges");
+    await page.keyboard.press("Escape");
+    await settle(page);
+    return `${done}; named "Warning, Leave without saving?"`;
+  },
   async drawer(page) {
     return modal(page, "Close drawer");
   },
