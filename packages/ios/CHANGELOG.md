@@ -115,6 +115,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     could run up behind it.
   - **`KozmosMapOverlay`** (GAP-436): `collisionInsets`, room for what stands at the map's edges, the map engine's compass or
     its credits, added to the 16 at each physical edge.
+  - **`KozmosCategoryField`** (GAP-412): `trailing: { }`, before `icon`, what ends the search row while a category is chosen, the
+    assistant's button, in `KozmosSearchBar`'s own row: the field takes what is left, 8 before it.
 
 - **Changed look: every text is the size it is on the web (decision 300, GAP-567).** Kozmos drew Apple's text styles, 15
   and 17 where the web and Figma have 14 and 16. A control's label, a field's words and a description are now 14 on a

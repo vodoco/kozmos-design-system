@@ -80,6 +80,32 @@ enum KozmosNativeOptionsCallForms {
         KozmosMapOverlay(position: .topEnd) { Text("Level 2") }
         KozmosMapOverlay { Text("Level 2") }
     }
+
+    @ViewBuilder static func places(items: [KozmosPOIResultListItem], chosen: Binding<[String]>, press: @escaping () -> Void) -> some View {
+        KozmosCategoryField(label: "Cafes", count: 3, countLabel: { "\($0)" }, tint: .init(accent: .red, fill: .init(fill: .red, ink: .white)),
+                            clearLabel: "Clear", onClear: press, icon: { KozmosIcon("coffee") })
+        KozmosCategoryField(label: "Cafes", onClear: press) { KozmosIcon("coffee") }
+        KozmosPOICard(title: "Atrium", category: "Cafe", imageContent: { Color.red }, descriptionContent: { Text("Coffee") },
+                      actionsContent: { KozmosButton("Go", action: press) }, closeLabel: "Close", onClose: press)
+        KozmosPOICard(title: "Atrium")
+        KozmosPOICard(title: "Atrium", category: "Cafe", onClose: press)
+        KozmosPOICard(title: "Atrium", descriptionContent: { Text("Coffee") })
+        KozmosPOICard(title: "Atrium", actionsContent: { Text("Go") }) { press() }
+        KozmosPOIResultList(items: items, resultCountLabel: "3 results", label: "Places", selectedPoiId: "a", featuredLabel: "Featured",
+                            currentFloorId: "1", actionsLabel: "Actions", travelTimeBandLabels: [:], numbered: true, onSelect: { _ in },
+                            onAction: { _, _ in }, languageNotListedLabel: "Not listed", presentationStyle: .sdk, onOpen: { _ in },
+                            openLabel: "Open", onHostAction: { _, _ in }, emptyState: { Text("None") })
+        KozmosPOIResultList(items: items, resultCountLabel: "3 results", onSelect: { _ in }) { Text("None") }
+        KozmosPOIResultList(items: items, resultCountLabel: "3 results", onSelect: { _ in }, onHostAction: { _, _ in })
+        KozmosPOIResultList(items: [], resultCountLabel: "No results", onSelect: { _ in })
+        let _: KozmosUserLocationMarker = KozmosUserLocationMarker(heading: 45, showHeading: true, label: "You", compact: true)
+        let _: KozmosUserLocationMarker = KozmosUserLocationMarker()
+        let _: KozmosListbox = KozmosListbox(
+            options: [.init(value: "a", label: "A")], selectedValues: chosen, multiple: true, disabled: false, maxHeight: 200,
+            actions: [.init(id: "new", label: "New", action: press)], emptyText: "None", embedded: true, activeValue: "a",
+            onValueChange: { _, _ in })
+        let _: KozmosListbox = KozmosListbox(options: [.init(value: "a", label: "A")], selectedValues: chosen) { values, option in _ = "\(values) \(option)" }
+    }
 }
 
 final class KozmosNativeOptionsCallFormsTests: XCTestCase {
