@@ -2950,10 +2950,10 @@
     {
       "part": "IconButton",
       "prop": "emotion",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-430",
-      "why": "KozmosButton takes `emotion` on both natives; KozmosIconButton does not: its fill is its variant's alone, default the theme, destructive the danger and secondary the neutral."
+      "why": "KozmosButton takes `emotion` on SwiftUI; KozmosIconButton does not: its fill is its variant's alone, default the theme, destructive the danger and secondary the neutral."
     },
     {
       "part": "ImageCropper",

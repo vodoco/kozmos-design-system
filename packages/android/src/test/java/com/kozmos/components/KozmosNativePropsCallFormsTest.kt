@@ -94,6 +94,9 @@ import com.kozmos.components.floatingactionbutton.KozmosFloatingActionButton
 import com.kozmos.components.floatingactionbutton.KozmosFloatingActionButtonSize
 import com.kozmos.components.floatingactionbutton.KozmosFloatingActionButtonVariant
 import com.kozmos.components.button.KozmosButtonEmotion
+import com.kozmos.components.iconbutton.KozmosIconButton
+import com.kozmos.components.iconbutton.KozmosIconButtonSize
+import com.kozmos.components.iconbutton.KozmosIconButtonVariant
 import org.junit.Test
 
 /**
@@ -404,5 +407,7 @@ class KozmosNativePropsCallFormsTest {
         }
         KozmosFloatingActionButton({}, Modifier, Icons.Default.Star, null, true, "Add", KozmosFloatingActionButtonVariant.Default, KozmosFloatingActionButtonSize.Sm)
         KozmosFloatingActionButton({}, emotion = KozmosButtonEmotion.Success, isLoading = true, loadingLabel = "Chargement")
+        KozmosIconButton(Icons.Default.Star, {}, "Save", Modifier, KozmosIconButtonVariant.Ghost, KozmosIconButtonSize.Default, true, false, null, 3, { "$it" }, ", ", "Loading")
+        KozmosIconButton(Icons.Default.Star, {}, "Save", emotion = KozmosButtonEmotion.Danger)
     }
 }
