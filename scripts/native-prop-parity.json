@@ -4867,10 +4867,10 @@
     {
       "part": "Progress",
       "prop": "getValueLabel",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-445",
-      "why": "Both natives say the value as a whole percentage, with no words of the product's: SwiftUI's accessibility value and Compose's range info."
+      "why": "SwiftUI says the value as a whole percentage, its accessibility value, with no words of the product's."
     },
     {
       "part": "Progress",

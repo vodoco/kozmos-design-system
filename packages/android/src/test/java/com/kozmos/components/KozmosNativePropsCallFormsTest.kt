@@ -70,6 +70,12 @@ import com.kozmos.components.clientappbanner.KozmosClientAppBanner
 import com.kozmos.components.feedbackcard.KozmosFeedbackCard
 import com.kozmos.components.fieldwrapper.KozmosCharacterCount
 import com.kozmos.components.rating.KozmosRatingVariant
+import com.kozmos.components.progress.KozmosProgress
+import com.kozmos.components.progress.KozmosProgressLabelPlacement
+import com.kozmos.components.progress.KozmosProgressPlacement
+import com.kozmos.components.progress.KozmosProgressShape
+import com.kozmos.components.progress.KozmosProgressSize
+import com.kozmos.components.emotion.KozmosEmotion
 import org.junit.Test
 
 /**
@@ -340,5 +346,15 @@ class KozmosNativePropsCallFormsTest {
             variant = KozmosRatingVariant.Thumbs, count = KozmosCharacterCount(limit = 200),
             submitLabel = "Envoyer", submittingLabel = "Envoi", commentPlaceholder = "Dites-nous tout"
         ) { _, _ -> }
+        KozmosProgress(
+            0.5f, Modifier, KozmosProgressShape.Linear, KozmosProgressSize.Md, KozmosEmotion.Themed,
+            KozmosProgressLabelPlacement.Center, KozmosProgressPlacement.Inline, "Progress"
+        ) { Text("50%") }
+        KozmosProgress(
+            0.5f, Modifier, KozmosProgressShape.Linear, KozmosProgressSize.Md, KozmosEmotion.Themed,
+            KozmosProgressLabelPlacement.Center, KozmosProgressPlacement.Inline, "Progress", { Text("50%") }
+        )
+        KozmosProgress(0.5f, shape = KozmosProgressShape.Circular) { Text("50%") }
+        KozmosProgress(0.5f, getValueLabel = { "$it" })
     }
 }

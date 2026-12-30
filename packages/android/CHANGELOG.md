@@ -18,6 +18,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **`KozmosFeedbackCard`** (GAP-423): `submitLabel`, `submittingLabel` and `commentPlaceholder`, its words in your language;
     `variant`, Rating's `KozmosRatingVariant.Thumbs` for a yes or a no, 1 down and 2 up; and `count`, a
     `KozmosCharacterCount` drawn under the comment. Past its limit the comment is in error, and Submit still works.
+  - **`KozmosProgress`** (GAP-445): `getValueLabel`, given the fraction, writes how far it has got in your words, "11 of 15",
+    which TalkBack says in place of the percentage, for the bar, the bar on top and the ring.
 - **Fields take more of what React's do.** Every option is new, comes after those that were there and before a part's
   content, and is off until you pass it: a call that compiled before draws and says what it did.
   - **`KozmosFieldWrapper` and `KozmosFormField`** (GAP-424): `labelAction`, a link or a button at the end of the label's
