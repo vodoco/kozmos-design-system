@@ -19,7 +19,7 @@ const RUN_NAMESPACE = "kozmos_ds_importer";
  * Derived from a hash of this file by `pnpm figma:stamp`, and held current by
  * `pnpm figma:stamp --check`. Never edit it by hand.
  */
-const PLUGIN_BUILD = "53d0754455e6";
+const PLUGIN_BUILD = "8e8442844a5d";
 const EXAMPLE_CHILD_SIZING_DATA_KEY = "exampleChildSizing";
 // Inter, because Figma takes one real family and the System role is a stack.
 // `ui-sans-serif, system-ui, -apple-system, ... Roboto ...` resolves to SF Pro
@@ -1220,7 +1220,7 @@ const CATEGORY_FIELD_ICON_SIZE = 28;
 const CATEGORY_FIELD_PILL_HEIGHT = 22;
 const CATEGORY_FIELD_CLEAR_SIZE = 32;
 const CATEGORY_FIELD_LABEL_FONT_SIZE = 15;
-const CATEGORY_FIELD_LABEL_LINE_HEIGHT = 20;
+const CATEGORY_FIELD_LABEL_LINE_HEIGHT = 22.5;
 // The field's text and its clear's cross: the foreground, not the category.
 const CATEGORY_FIELD_INK = { name: "Colors/foreground/0", fallback: "#000000" };
 const CATEGORY_FIELD_WASH_OPACITY = 0.12;
@@ -2973,7 +2973,7 @@ const COMPONENT_DOCS = [
     ],
     api: [
       "Content covers the plain list, a selected row, and the empty state.",
-      "Result Count Text maps to POIResultList.resultCountLabel.",
+      "Result Count Text maps to POIResultList.resultCountLabel. A screen reader says it and nothing draws it, so its layer is hidden.",
       "Result Slots map to items rendered through POIResultCard.",
       "selectedPoiId is a single canonical POI ID.",
     ],
@@ -8178,6 +8178,8 @@ const COMPONENT_FLOAT_TOKENS = [
     value: 16,
     scopes: ["LINE_HEIGHT"],
   },
+  { name: "MapControlButton/size", value: 48, scopes: ["WIDTH_HEIGHT"] },
+  { name: "MapControlButton/padding/x", value: 12, scopes: ["GAP"] },
   { name: "FloorSelector/width/vertical", value: 64, scopes: ["WIDTH_HEIGHT"] },
   {
     name: "FloorSelector/width/horizontal",
@@ -13822,6 +13824,8 @@ const SETS_THAT_OVERRIDE_INSIDE = {
     "AIInputBar",
     "AICompanionPanel",
   ],
+  // A map control is a Button on the map's ground, 48 with a 24 icon.
+  Button: ["MapControlButton"],
   // GAP-206: RouteLocationField hides its search's own label.
   Combobox: ["RouteLocationField"],
   CategoryTile: ["BrowseCategoriesPanel"],
@@ -28067,7 +28071,7 @@ function addComponentTextStyleSpecs(specs, fonts) {
     semibold,
     CATEGORY_FIELD_LABEL_FONT_SIZE,
     CATEGORY_FIELD_LABEL_LINE_HEIGHT,
-    "Typography contract for the chosen category's name in the search row: 15/20 semibold.",
+    "Typography contract for the chosen category's name in the search row: 15/22.5 semibold.",
   );
   addTextStyleSpec(
     specs,
@@ -28361,6 +28365,63 @@ function addComponentTextStyleSpecs(specs, fonts) {
     "LocationPin / Label",
     fonts.medium,
     12,
+    16,
+  );
+  addTextStyleSpec(
+    specs,
+    "locationPinNumber",
+    "LocationPin / Number",
+    semibold,
+    14,
+    14,
+  );
+  addTextStyleSpec(
+    specs,
+    "mapAttributionCredit",
+    "MapAttribution / Credit",
+    fonts.regular,
+    11,
+    14,
+  );
+  addTextStyleSpec(
+    specs,
+    "mapAttributionLink",
+    "MapAttribution / Linked Credit",
+    fonts.medium,
+    11,
+    14,
+  );
+  addTextStyleSpec(
+    specs,
+    "mapControlLabel",
+    "MapControlButton / Label",
+    fonts.bold,
+    16,
+    16,
+  );
+  addTextStyleSpec(
+    specs,
+    "poiCardDescription",
+    "POICard / Description",
+    fonts.regular,
+    14,
+    22.75,
+  );
+  // A result's name, and the words of the tab a featured one has in its corner.
+  addTextStyleSpec(
+    specs,
+    "poiResultName",
+    "POIResultCard / Name",
+    fonts.regular,
+    18,
+    22.5,
+  );
+  addTextStyleSpec(
+    specs,
+    "poiResultTab",
+    "POIResultCard / Tab",
+    fonts.regular,
+    11,
     16,
   );
   // A result's live status (decision 241): code draws it 12/16 semibold,
@@ -43566,7 +43627,7 @@ async function updateMetaStripVariant(
   component.setSharedPluginData(RUN_NAMESPACE, "component", "MetaStrip");
 
   component.fills = [
-    paintFromVariable("Surface/0", "#FFFFFF", variableByName, stats),
+    paintFromVariable("Colors/background/0", "#FFFFFF", variableByName, stats),
   ];
   // The edge and the dividers are the same role, which is what makes the strip
   // read as one object rather than a row of cards.
@@ -51351,10 +51412,16 @@ function productSdkVariantValues(name, axisName, allowedValues) {
   return { value: values[axisName] };
 }
 
-function productSdkSurface(component, radiusToken, variableByName, stats) {
-  component.fills = [
-    paintFromVariable("Surface/0", "#FFFFFF", variableByName, stats),
-  ];
+/** The ground a place's card is, and each of its buttons. */
+const PLACE_GROUND = { name: "Colors/background/0", fallback: "#FFFFFF" };
+function productSdkSurface(
+  component,
+  radiusToken,
+  variableByName,
+  stats,
+  ground = { name: "Surface/0", fallback: "#FFFFFF" },
+) {
+  component.fills = [tokenPaint(ground, variableByName, stats)];
   component.strokes = [
     paintFromVariable("Border/Subtle", "#C7CAD1", variableByName, stats),
   ];
@@ -51788,6 +51855,7 @@ async function updateFloorSelectorVariant(
     FLOOR_SELECTOR_TRAY_RADIUS,
     variableByName,
     stats,
+    PLACE_GROUND,
   );
   component.setSharedPluginData(RUN_NAMESPACE, "kind", "component-variant");
   component.setSharedPluginData(RUN_NAMESPACE, "component", "FloorSelector");
@@ -52173,7 +52241,8 @@ async function updateLocationPinVariant(
   component.counterAxisSizingMode = "AUTO";
   component.primaryAxisAlignItems = "MIN";
   component.counterAxisAlignItems = "CENTER";
-  component.itemSpacing = 0;
+  // The name, once shown, is 4 under the marker.
+  component.itemSpacing = LOCATION_PIN_NAME_GAP;
   component.paddingLeft = 0;
   component.paddingRight = 0;
   component.paddingTop = 0;
@@ -52208,11 +52277,11 @@ async function updateLocationPinVariant(
   const number = await productSdkText({
     name: "Number Text",
     characters: "12",
-    styleKey: "badgeLabel",
+    styleKey: "locationPinNumber",
     fonts,
-    bold: true,
+    weight: "Semibold",
     fontSize: 14,
-    lineHeight: 16,
+    lineHeight: 14,
     colorToken: selected
       ? LOCATION_PIN_ON_THEME.name
       : LOCATION_PIN_THEME_600.name,
@@ -52236,9 +52305,9 @@ async function updateLocationPinVariant(
     pill.counterAxisSizingMode = "FIXED";
     pill.primaryAxisAlignItems = "CENTER";
     pill.counterAxisAlignItems = "CENTER";
-    // 8 from the number to the pill's outer edge; the border is drawn inside.
-    pill.paddingLeft = 8;
-    pill.paddingRight = 8;
+    // 6 from the number to the pill's outer edge; the border is drawn inside.
+    pill.paddingLeft = 6;
+    pill.paddingRight = 6;
     pill.paddingTop = 0;
     pill.paddingBottom = 0;
     pill.itemSpacing = 0;
@@ -52375,6 +52444,7 @@ async function updateLocationPinVariant(
 
 // The pin's name is words with a thin outline and no pill, as the map style
 // draws its own names (decision 305): 1 of the ground at 80 % round each letter.
+const LOCATION_PIN_NAME_GAP = 4;
 const LOCATION_PIN_OUTLINE_WIDTH = 1;
 const LOCATION_PIN_OUTLINE_OPACITY = 0.8;
 
@@ -52723,7 +52793,13 @@ async function updatePOICardVariant(
   component.paddingBottom = 0;
   component.resizeWithoutConstraints(320, 200);
   component.clipsContent = true;
-  productSdkSurface(component, KOZMOS_RADIUS.container, variableByName, stats);
+  productSdkSurface(
+    component,
+    KOZMOS_RADIUS.container,
+    variableByName,
+    stats,
+    PLACE_GROUND,
+  );
   component.setSharedPluginData(RUN_NAMESPACE, "kind", "component-variant");
   component.setSharedPluginData(RUN_NAMESPACE, "component", "POICard");
 
@@ -52838,11 +52914,11 @@ async function updatePOICardVariant(
   const description = await productSdkText({
     name: "Description Text",
     characters: "Open until 9pm. Prescription collection available.",
-    styleKey: "cardBody",
+    styleKey: "poiCardDescription",
     fonts,
     bold: false,
     fontSize: 14,
-    lineHeight: 20,
+    lineHeight: 22.75,
     colorToken: "Colors/foreground/400",
     colorFallback: "#5D626F",
     variableByName,
@@ -54950,6 +55026,10 @@ async function productSdkControlButton({
   label,
   filled,
   disabled,
+  place,
+  prominent,
+  mapControl,
+  iconSize = mapControl ? 24 : 16,
   fonts,
   variableByName,
   stats,
@@ -54958,16 +55038,24 @@ async function productSdkControlButton({
   // A disabled filled control is a disabled default Button: decision 197's
   // pair, Disabled/fill under Disabled/foreground, nothing dimmed. A disabled
   // one off the fill is a disabled outline Button: the surface, its edge and
-  // marks Disabled/foreground (a caller that draws a ghost lays the fill).
+  // marks Disabled/foreground (a caller that draws a ghost lays the fill). A
+  // place's button keeps its pale edge and stands on the fill (decision 303).
   const offFill = Boolean(filled && disabled);
   const fillToken = offFill ? DISABLED_FILL : THEME_FILL;
   const onFillToken = offFill ? DISABLED_FOREGROUND : THEME_FILL_FOREGROUND;
   const surfaceInk = disabled
     ? DISABLED_FOREGROUND
     : { name: "Colors/foreground/0", fallback: "#000000" };
-  const surfaceEdge = disabled
-    ? DISABLED_FOREGROUND
-    : { name: "Border/Subtle", fallback: "#C7CAD1" };
+  const surfaceEdge =
+    disabled && !place
+      ? DISABLED_FOREGROUND
+      : { name: "Border/Subtle", fallback: "#C7CAD1" };
+  const surfaceFill =
+    disabled && place
+      ? DISABLED_FILL
+      : place || mapControl
+        ? PLACE_GROUND
+        : { name: "Surface/0", fallback: "#FFFFFF" };
   const button = productSdkFrame(name, {
     direction: "horizontal",
     primarySizing: labelled ? "AUTO" : "FIXED",
@@ -54975,10 +55063,10 @@ async function productSdkControlButton({
     primaryAlign: "CENTER",
     counterAlign: "CENTER",
     spacing: labelled ? 8 : 0,
-    paddingLeft: labelled ? 12 : 0,
-    paddingRight: labelled ? 12 : 0,
-    width: 44,
-    height: 44,
+    paddingLeft: labelled ? (prominent ? 16 : 12) : 0,
+    paddingRight: labelled ? (prominent ? 16 : 12) : 0,
+    width: mapControl ? 48 : 44,
+    height: mapControl ? 48 : 44,
   });
   markControlSurface(button);
   if (labelled) button.cornerRadius = KOZMOS_RADIUS.control;
@@ -54996,7 +55084,12 @@ async function productSdkControlButton({
     button.strokeWeight = 0;
   } else {
     button.fills = [
-      paintFromVariable("Surface/0", "#FFFFFF", variableByName, stats),
+      paintFromVariable(
+        surfaceFill.name,
+        surfaceFill.fallback,
+        variableByName,
+        stats,
+      ),
     ];
     button.strokes = [
       paintFromVariable(
@@ -55008,6 +55101,12 @@ async function productSdkControlButton({
     ];
     button.strokeWeight = 1;
   }
+  if (mapControl) {
+    // Over a map a control is told by its shadow, not by an edge.
+    button.strokes = [];
+    button.strokeWeight = 0;
+    button.effects = [elevationEffect("floating")];
+  }
 
   // A real symbol from the Pointr Icon Library when the caller names one and
   // the file has it — the typed glyph otherwise, so a file without the
@@ -55018,7 +55117,7 @@ async function productSdkControlButton({
     ? await productSdkIconInstance({
         iconName,
         token: symbolToken,
-        size: 16,
+        size: iconSize,
         sizeToken: null,
         variableByName,
         stats,
@@ -55049,14 +55148,34 @@ async function productSdkControlButton({
   }
 
   if (labelled) {
+    const type = prominent
+      ? {
+          styleKey: textStyleKeyForText("Base", "Semibold"),
+          weight: "Semibold",
+          fontSize: 16,
+          lineHeight: 24,
+        }
+      : mapControl
+        ? {
+            styleKey: "mapControlLabel",
+            weight: "Bold",
+            fontSize: 16,
+            lineHeight: 16,
+          }
+        : {
+            styleKey: "controlLabel",
+            weight: "Medium",
+            fontSize: 14,
+            lineHeight: 20,
+          };
     const labelText = await productSdkText({
       name: name + " Label",
       characters: label,
-      styleKey: "controlLabel",
+      styleKey: type.styleKey,
       fonts,
-      bold: false,
-      fontSize: 14,
-      lineHeight: 20,
+      weight: type.weight,
+      fontSize: type.fontSize,
+      lineHeight: type.lineHeight,
       colorToken: filled ? onFillToken.name : surfaceInk.name,
       colorFallback: filled ? onFillToken.fallback : surfaceInk.fallback,
       variableByName,
@@ -55081,6 +55200,7 @@ async function productSdkPanelHeader({
   titleNodeName,
   closeGlyph,
   corner,
+  place,
   width,
   fonts,
   variableByName,
@@ -55093,7 +55213,7 @@ async function productSdkPanelHeader({
     primaryAlign: "SPACE_BETWEEN",
     counterAlign: corner ? "MIN" : "CENTER",
     spacing: 12,
-    paddingTop: corner ? cardCornerLead(24) : 0,
+    paddingTop: corner ? cardCornerLead(place ? 28 : 24) : 0,
     paddingRight: corner ? CARD_CORNER.room : 0,
     width,
     height: 32,
@@ -55102,11 +55222,12 @@ async function productSdkPanelHeader({
   const titleText = await productSdkText({
     name: titleNodeName,
     characters: title,
-    styleKey: "cardTitle",
+    // A place's name is 20/28.
+    styleKey: place ? textStyleKeyForText("XLarge", "Semibold") : "cardTitle",
     fonts,
     weight: "Semibold",
-    fontSize: 16,
-    lineHeight: 24,
+    fontSize: place ? 20 : 16,
+    lineHeight: place ? 28 : 24,
     colorToken: "Colors/foreground/0",
     colorFallback: "#000000",
     variableByName,
@@ -55123,6 +55244,8 @@ async function productSdkPanelHeader({
       name: "Close Slot",
       glyph: closeGlyph,
       iconName: "x-close",
+      iconSize: place ? 20 : 16,
+      place,
       fonts,
       variableByName,
       stats,
@@ -55160,8 +55283,8 @@ async function updateAdaptiveMapShellVariant(
     "AdaptiveMapShell",
     "PanelPlacement=" + value,
     {
-      spacing: 12,
-      padding: 12,
+      spacing: 16,
+      padding: 16,
       width: 760,
       height: 440,
     },
@@ -55171,7 +55294,7 @@ async function updateAdaptiveMapShellVariant(
   const topBar = await productSdkSlot({
     name: "Top Bar Slot",
     label: "Top bar slot",
-    width: 736,
+    width: 728,
     height: 48,
     fonts,
     variableByName,
@@ -55184,8 +55307,8 @@ async function updateAdaptiveMapShellVariant(
     direction: "horizontal",
     primarySizing: "FIXED",
     counterSizing: "FIXED",
-    spacing: 12,
-    width: 736,
+    spacing: 16,
+    width: 728,
     height: 344,
   });
 
@@ -55328,6 +55451,8 @@ async function updateAdaptiveMapShellVariant(
     stats,
     muted: true,
   });
+  // A side panel is a card of its own over the map, 16 in from its edges.
+  panel.cornerRadius = KOZMOS_RADIUS.panel;
 
   // Start places the panel at the inline start, End at the inline end. Both
   // are laid out in flow, so the shell mirrors correctly in RTL.
@@ -55444,6 +55569,127 @@ function parseMapControlButtonVariantName(name) {
  * Button inside it: the surface, the radius, the border, the label, and an
  * icon swapped from the Pointr Icon Library.
  */
+/** A control over the map: a square this wide, its icon 24. */
+const MAP_CONTROL_SIZE = 48;
+const MAP_CONTROL_ICON_SIZE = 24;
+
+/**
+ * A map control is a Button on the map's ground, 48 square with a 24 icon, and
+ * no size of Button has either. The numbers are set on the instance itself,
+ * which may have its own; a layer inside it may not, so the icon is made 24 by
+ * scaling the whole instance, and the frame's numbers are given back after it.
+ * Where the scale does not reach the icon it stays 16, in the middle of the
+ * 48, and the run says so.
+ */
+async function dressMapControl(
+  button,
+  { state, labelled, variableByName, fonts, stats },
+) {
+  const icon = button.findOne((node) => node.name === "Icon");
+  if (icon && icon.width !== MAP_CONTROL_ICON_SIZE) {
+    try {
+      button.rescale(MAP_CONTROL_ICON_SIZE / icon.width);
+    } catch (_error) {
+      // Read back below, whatever the runtime made of it.
+    }
+    if (Math.abs(icon.width - MAP_CONTROL_ICON_SIZE) > 0.1)
+      pushUniqueWarning(
+        stats,
+        "map-control-icon",
+        `MapControlButton: the icon is ${icon.width}, not ${MAP_CONTROL_ICON_SIZE}. Figma did not scale it inside the Button.`,
+      );
+  }
+
+  const label = button.findOne((node) => node.name === "Label Text");
+  if (label) {
+    for (const field of ["fontSize", "lineHeight"])
+      clearBoundVariable(label, field, stats);
+    label.fontName = textFontForWeight("Bold", fonts);
+    label.fontSize = 16;
+    label.lineHeight = { unit: "PIXELS", value: 16 };
+    await applyTextStyleToNodeAsync(label, "mapControlLabel", stats);
+  }
+
+  const side = labelled ? 12 : 0;
+  button.paddingLeft = side;
+  button.paddingRight = side;
+  button.paddingTop = 0;
+  button.paddingBottom = 0;
+  button.itemSpacing = labelled ? 8 : 0;
+  for (const [field, token] of [
+    ["paddingLeft", labelled ? "MapControlButton/padding/x" : null],
+    ["paddingRight", labelled ? "MapControlButton/padding/x" : null],
+    ["paddingTop", "Button/padding/y"],
+    ["paddingBottom", "Button/padding/y"],
+    ["itemSpacing", labelled ? "Button/gap/default" : "Button/gap/icon"],
+    ["cornerRadius", "Button/radius"],
+  ])
+    bindFloatVariable(
+      button,
+      field,
+      token || "Button/padding/x/icon",
+      variableByName,
+      stats,
+    );
+  button.cornerRadius = KOZMOS_RADIUS.control;
+  button.resize(MAP_CONTROL_SIZE, MAP_CONTROL_SIZE);
+  bindFloatVariable(
+    button,
+    "height",
+    "MapControlButton/size",
+    variableByName,
+    stats,
+  );
+  if (labelled) {
+    clearBoundVariable(button, "width", stats);
+    setLayoutSizingHorizontal(button, "HUG");
+  } else {
+    bindFloatVariable(
+      button,
+      "width",
+      "MapControlButton/size",
+      variableByName,
+      stats,
+    );
+  }
+  markControlSurface(button);
+
+  // Disabled, the Button nested is already the pair's fill and words. An icon
+  // swapped in has its own colour until it is given the words'.
+  if (state === "Disabled") {
+    if (icon)
+      applyIconColorOverrides(
+        icon,
+        DISABLED_FOREGROUND.name,
+        DISABLED_FOREGROUND.fallback,
+        variableByName,
+        stats,
+      );
+    return;
+  }
+  button.fills = [
+    paintFromVariable("Colors/background/0", "#FFFFFF", variableByName, stats),
+  ];
+  const on = state === "Pressed";
+  if (label)
+    label.fills = [
+      paintFromVariable(
+        on ? "Colors/theme/1000" : "Colors/foreground/0",
+        on ? "#051C4F" : "#000000",
+        variableByName,
+        stats,
+      ),
+    ];
+  if (icon)
+    applyIconColorOverrides(
+      icon,
+      on ? "Colors/theme/600" : "Colors/foreground/0",
+      on ? "#1051E8" : "#000000",
+      variableByName,
+      stats,
+    );
+}
+
 async function updateMapControlButtonVariant(
   component,
   { props, variableByName, fonts, stats },
@@ -55465,12 +55711,12 @@ async function updateMapControlButtonVariant(
       counterAlign: "CENTER",
       spacing: 0,
       padding: 0,
-      width: labelled ? 112 : 44,
-      height: 44,
+      width: labelled ? 128 : MAP_CONTROL_SIZE,
+      height: MAP_CONTROL_SIZE,
     },
   );
-  // Fill, stroke and radius belong to the Button. A root that painted its own
-  // would draw a second border around the first.
+  // The fill and the corner belong to the Button. A root that painted its own
+  // would draw a second surface under the first.
   component.fills = [];
   component.strokes = [];
   component.strokeWeight = 0;
@@ -55530,6 +55776,14 @@ async function updateMapControlButtonVariant(
     );
   }
 
+  await dressMapControl(button, {
+    state,
+    labelled,
+    variableByName,
+    fonts,
+    stats,
+  });
+
   // A component's own property cannot drive a node inside a nested instance,
   // so the Button's own panel is the API: exposing it puts Label Text and the
   // Icon swap in the designer's reach on the parent.
@@ -55543,9 +55797,9 @@ async function updateMapControlButtonVariant(
 /**
  * Which Button a map control is, in each state.
  *
- * React writes this as `variant = pressed ? "default" : "ghost"` over a white
- * background with a ring, which is Outline in the library's vocabulary. Size
- * follows the presentation: Icon is the 44px square, Default hugs its label.
+ * React's is the ghost tier on the map's ground, on or off (the tinted look),
+ * and dressMapControl gives it that ground, its size and its ink. Size follows
+ * the presentation: Icon is the square, Default hugs its label.
  * Disabled (decision 197), a map control's surface is its fill, so it takes
  * the disabled pair's fill under its foreground, on or off, with no edge
  * (.kozmos-map-control:disabled): a filled Button's Disabled, which every
@@ -55553,8 +55807,7 @@ async function updateMapControlButtonVariant(
  */
 function mapControlButtonNestedVariant(presentation, state) {
   return {
-    Variant:
-      state === "Pressed" || state === "Disabled" ? "Default" : "Outline",
+    Variant: state === "Disabled" ? "Default" : "Ghost",
     Size: presentation === "Labelled" ? "Default" : "Icon",
     State: state === "Disabled" ? "Disabled" : "Default",
   };
@@ -55629,12 +55882,12 @@ const MAP_CONTROL_BUTTON_DESCRIPTION = [
   "Kozmos MapControlButton generated from the React MapControlButton API.",
   "Composed of a nested Button instance, the way React composes Button. The icon is a real Pointr Icon Library symbol swapped through the Button's own Icon property.",
   "The nested Button is exposed, so its Label Text and Icon are edited on this instance rather than duplicated here.",
-  "Presentation maps to MapControlButton.presentation (icon-only, labelled), and picks the Button size: Icon or Default.",
+  "Presentation maps to MapControlButton.presentation (icon-only, labelled), and picks the Button size: Icon or Default. Either is 48 tall with a 24 icon on the map's ground, told by its shadow, with no edge.",
   "State maps to MapControlButton.pressed and .disabled: Pressed is aria-pressed, Disabled is the native attribute. Disabled is drawn from the disabled pair (decision 197): the Disabled/fill surface under Disabled/foreground words and mark, on or off, nothing dimmed.",
-  "Pressed is for a mode that stays on - location tracking, wheelchair routing, 2D/3D - not the moment of a click.",
+  "Pressed is for a mode that stays on - location tracking, wheelchair routing, 2D/3D - not the moment of a click. It is the tinted look, emphasis unasked: the ground stays and the icon is the theme's.",
   "Label Text maps to MapControlButton.label, which is the accessible name in both presentations.",
   "stateLabel is appended to the accessible name and has no visual counterpart.",
-  "Both presentations keep a 44px target so the touch-target contract holds.",
+  "Both presentations are 48 tall, so the touch-target contract holds.",
 ];
 
 async function buildMapControlButtonComponent() {
@@ -55684,7 +55937,7 @@ async function updateMapControlsGroupVariant(
   { value, variableByName, fonts, stats },
 ) {
   const labelled = value === "Labelled";
-  const width = labelled ? 188 : 44;
+  const width = labelled ? 188 : MAP_CONTROL_SIZE;
   productSdkVariantRoot(
     component,
     "MapControlsGroup",
@@ -55695,7 +55948,7 @@ async function updateMapControlsGroupVariant(
       counterAlign: "MAX",
       spacing: 8,
       width,
-      height: 188,
+      height: 4 * MAP_CONTROL_SIZE + 3 * 8,
     },
   );
   component.fills = [];
@@ -55706,6 +55959,7 @@ async function updateMapControlsGroupVariant(
       name: spec.name,
       glyph: spec.glyph,
       iconName: spec.iconName,
+      mapControl: true,
       fonts,
       variableByName,
       stats,
@@ -55719,6 +55973,7 @@ async function updateMapControlsGroupVariant(
     name: "My Location Button",
     glyph: "◎",
     iconName: "navigation-pointer-01",
+    mapControl: true,
     label: labelled ? "My location" : null,
     fonts,
     variableByName,
@@ -56061,15 +56316,20 @@ async function updatePOIDetailPanelVariant(
       height: 420,
     },
   );
-  productSdkSurface(component, KOZMOS_RADIUS.panel, variableByName, stats);
+  productSdkSurface(
+    component,
+    KOZMOS_RADIUS.panel,
+    variableByName,
+    stats,
+    PLACE_GROUND,
+  );
   // The card's edge takes no room, in every variant: Figma lays a new frame's
   // stroke out and leaves an old one's out, and an Update adds six GoState
   // variants beside the three kept (8 Dec, Badge's and Chip's added ones).
   setNodePropertyIfSupported(component, "strokesIncludedInLayout", false);
 
-  // Sheet is anchored to the bottom edge, so only its top corners round and it
-  // carries a grabber. Inline sits in the document flow with no elevation
-  // affordance at all. Panel is the free-standing docked card.
+  // Sheet is anchored to the bottom edge, so only its top corners round. Inline
+  // and Panel are the card of their own, Inline without a close.
   // In a sheet the panel paints no surface, border or shadow of its own: it
   // sits on the sheet's grey, which draws the handle (2026-09-21,
   // `components.poiDetailPanel.content.sheetSurface`). Only its top corners
@@ -56081,16 +56341,16 @@ async function updatePOIDetailPanelVariant(
     component.cornerRadius = KOZMOS_RADIUS.none;
     component.topLeftRadius = KOZMOS_RADIUS.control;
     component.topRightRadius = KOZMOS_RADIUS.control;
-  } else if (value === "Inline") {
-    component.strokes = [];
-    component.cornerRadius = KOZMOS_RADIUS.none;
   }
 
   const header = await productSdkPanelHeader({
     title: "Kozmos Cafe",
     titleNodeName: "Title Text",
     closeGlyph: value === "Inline" ? null : "×",
-    corner: value === "Panel",
+    // In a sheet too, 8 from its top and its side, beside the small bar
+    // (decision 316).
+    corner: value !== "Inline",
+    place: true,
     width: contentWidth,
     fonts,
     variableByName,
@@ -56137,7 +56397,7 @@ async function updatePOIDetailPanelVariant(
     name: "Description Text",
     characters:
       "Speciality coffee and pastries beside the north atrium escalators.",
-    styleKey: "cardBody",
+    styleKey: "cardDescription",
     fonts,
     bold: false,
     fontSize: 14,
@@ -56183,6 +56443,9 @@ async function updatePOIDetailPanelVariant(
       label: POI_DETAIL_PANEL_ACTION_LABELS[actionLabel],
       // Navigate is React's default Button; Save and Share are outline ones.
       filled: actionLabel === "Navigate",
+      prominent: actionLabel === "Navigate",
+      iconSize: actionLabel === "Navigate" ? 24 : 16,
+      place: true,
       fonts,
       variableByName,
       stats,
@@ -56219,6 +56482,7 @@ async function updatePOIDetailPanelVariant(
     iconName: "map-01",
     label: "Open in app",
     filled: false,
+    place: true,
     fonts,
     variableByName,
     stats,
@@ -59104,8 +59368,9 @@ async function updateCategoryTileVariant(
   component.fills = [];
   component.strokes = [];
   component.cornerRadius = KOZMOS_RADIUS.control;
-  // The whole tile fades when disabled, as `disabled:opacity-50` does.
-  component.opacity = disabled ? 0.5 : 1;
+  // Disabled, the icon, the caption and the count are the one grey (decision
+  // 301). Nothing fades.
+  component.opacity = 1;
 
   // The icon's square: 64 at the control radius with the container edge,
   // neutral whatever the tint. The selection shows on it — the accent as the
@@ -59158,7 +59423,7 @@ async function updateCategoryTileVariant(
   const icon = await productSdkIconInstance({
     iconName: CATEGORY_TILE_DEFAULT_ICON,
     fallbackToDefault: true,
-    token: tint.accent,
+    token: disabled ? DISABLED_FOREGROUND : tint.accent,
     size: CATEGORY_TILE_ICON_SIZE,
     sizeToken: "CategoryTile/icon/size",
     variableByName,
@@ -59207,11 +59472,18 @@ async function updateCategoryTileVariant(
       stats,
     );
     markNestedComponentInstance(counter, "Counter", "category-tile-count");
-    if (tint.fill) {
-      counter.fills = [tokenPaint(tint.fill, variableByName, stats)];
+    const pill = disabled ? DISABLED_FILL : tint.fill;
+    if (pill) {
+      counter.fills = [tokenPaint(pill, variableByName, stats)];
       const digits = counter.findOne((node) => node.type === "TEXT");
       if (digits) {
-        digits.fills = [tokenPaint(tint.onFill, variableByName, stats)];
+        digits.fills = [
+          tokenPaint(
+            disabled ? DISABLED_FOREGROUND : tint.onFill,
+            variableByName,
+            stats,
+          ),
+        ];
       }
     }
   } else {
@@ -59239,8 +59511,8 @@ async function updateCategoryTileVariant(
     bold: false,
     fontSize: CATEGORY_TILE_LABEL_FONT_SIZE,
     lineHeight: CATEGORY_TILE_LABEL_LINE_HEIGHT,
-    colorToken: "Colors/foreground/0",
-    colorFallback: "#000000",
+    colorToken: disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/0",
+    colorFallback: disabled ? DISABLED_FOREGROUND.fallback : "#000000",
     variableByName,
     stats,
     width: CATEGORY_TILE_WIDTH - CATEGORY_TILE_PADDING * 2,
@@ -59411,6 +59683,65 @@ async function updatePOIMediaGalleryVariant(
     return;
   }
 
+  // Where the photo is among the others, then the two arrows, 8 apart at the
+  // end, over it. Single media has nothing to page between, so it drops the
+  // whole row rather than showing disabled arrows.
+  if (value !== "Single") {
+    const controls = productSdkFrame("Gallery Controls", {
+      direction: "horizontal",
+      primarySizing: "FIXED",
+      counterSizing: "FIXED",
+      counterAlign: "CENTER",
+      spacing: 8,
+      width: contentWidth,
+      height: 44,
+    });
+
+    const position = await productSdkText({
+      name: "Position Text",
+      characters: "1 of 4",
+      styleKey: "fieldMeta",
+      fonts,
+      bold: false,
+      fontSize: 12,
+      lineHeight: 16,
+      colorToken: "Colors/foreground/400",
+      colorFallback: "#5D626F",
+      variableByName,
+      stats,
+      width: 120,
+    });
+    appendWithSizing(controls, position, "FILL", null);
+
+    const previous = await productSdkControlButton({
+      name: "Previous Button",
+      glyph: "‹",
+      iconName: "chevron-left",
+      iconSize: 20,
+      // The first of the photos: there is none before it.
+      disabled: true,
+      place: true,
+      fonts,
+      variableByName,
+      stats,
+    });
+    appendWithSizing(controls, previous, "FIXED", "FIXED");
+
+    const next = await productSdkControlButton({
+      name: "Next Button",
+      glyph: "›",
+      iconName: "chevron-right",
+      iconSize: 20,
+      place: true,
+      fonts,
+      variableByName,
+      stats,
+    });
+    appendWithSizing(controls, next, "FIXED", "FIXED");
+
+    appendWithSizing(component, controls, "FILL", "FIXED");
+  }
+
   const media = await productSdkSlot({
     name: "Media Slot",
     label: "Venue image",
@@ -59421,60 +59752,6 @@ async function updatePOIMediaGalleryVariant(
     stats,
   });
   appendWithSizing(component, media, "FILL", "FIXED");
-
-  // Single media has nothing to page between, so it drops the whole control
-  // row rather than showing disabled arrows.
-  if (value === "Single") return;
-
-  const controls = productSdkFrame("Gallery Controls", {
-    direction: "horizontal",
-    primarySizing: "FIXED",
-    counterSizing: "FIXED",
-    primaryAlign: "SPACE_BETWEEN",
-    counterAlign: "CENTER",
-    spacing: 8,
-    width: contentWidth,
-    height: 44,
-  });
-
-  const previous = await productSdkControlButton({
-    name: "Previous Button",
-    glyph: "‹",
-    iconName: "chevron-left",
-    fonts,
-    variableByName,
-    stats,
-  });
-  appendWithSizing(controls, previous, "FIXED", "FIXED");
-
-  const position = await productSdkText({
-    name: "Position Text",
-    characters: "1 of 4",
-    styleKey: "fieldMeta",
-    fonts,
-    bold: false,
-    fontSize: 12,
-    lineHeight: 16,
-    colorToken: "Colors/foreground/400",
-    colorFallback: "#5D626F",
-    variableByName,
-    stats,
-    width: 120,
-  });
-  position.textAlignHorizontal = "CENTER";
-  appendWithSizing(controls, position, "FILL", null);
-
-  const next = await productSdkControlButton({
-    name: "Next Button",
-    glyph: "›",
-    iconName: "chevron-right",
-    fonts,
-    variableByName,
-    stats,
-  });
-  appendWithSizing(controls, next, "FIXED", "FIXED");
-
-  appendWithSizing(component, controls, "FILL", "FIXED");
 }
 
 function configurePOIMediaGalleryProperties(componentSet, stats) {
@@ -59599,46 +59876,96 @@ async function updatePOIResultCardVariant(
     },
   );
   // A row sits in a list that already draws the edges.
-  component.cornerRadius = isRow ? KOZMOS_RADIUS.none : KOZMOS_RADIUS.container;
+  component.cornerRadius = isRow ? KOZMOS_RADIUS.none : KOZMOS_RADIUS.control;
   component.fills = [
     paintFromVariable(
-      selected ? "Colors/theme/100" : "Surface/0",
-      selected ? "#CAD9FC" : "#FFFFFF",
+      selected ? "Result/selected surface" : "Colors/background/0",
+      selected ? "#F9FAFB" : "#FFFFFF",
       variableByName,
       stats,
     ),
   ];
-  // A featured card's edge is the accent, as its Featured badge is (decision
-  // 68), as the code draws it.
+  // Chosen, a result changes its fill alone. A featured card's edge is the
+  // accent, as its Featured tab is (decision 68).
   component.strokes = isRow
     ? []
     : [
         paintFromVariable(
-          selected
-            ? "Colors/theme/600"
-            : featured
-              ? "Accent/fill"
-              : "Border/Subtle",
-          selected ? "#1051E8" : featured ? "#FAB735" : "#C7CAD1",
+          featured ? "Accent/fill" : "Border/Subtle",
+          featured ? "#FAB735" : "#C7CAD1",
           variableByName,
           stats,
         ),
       ];
-  component.strokeWeight = isRow ? 0 : selected ? 2 : 1;
-  component.opacity = unavailable ? 0.55 : 1;
+  component.strokeWeight = isRow ? 0 : 1;
+  // The edge takes its room, as the code's does.
+  setNodePropertyIfSupported(component, "strokesIncludedInLayout", true);
+  // A result that cannot be opened is greyed, never faded (decision 301).
+  component.opacity = 1;
+  const ink = unavailable
+    ? DISABLED_FOREGROUND
+    : { name: "Colors/foreground/0", fallback: "#000000" };
+  const mutedInk = unavailable
+    ? DISABLED_FOREGROUND
+    : { name: "Colors/foreground/400", fallback: "#5D626F" };
+
+  // Featured is carried by an explicit tab rather than a colour swap: a
+  // sponsored result must stay identifiable without relying on hue. It lies in
+  // the card's top corner, over the words, and its inner corner is the card's.
+  if (featured) {
+    const badge = productSdkFrame("Featured Badge", {
+      direction: "horizontal",
+      primarySizing: "AUTO",
+      counterSizing: "FIXED",
+      primaryAlign: "CENTER",
+      counterAlign: "CENTER",
+      paddingLeft: 10,
+      paddingRight: 10,
+      width: 72,
+      height: 20,
+    });
+    badge.topLeftRadius = KOZMOS_RADIUS.control;
+    badge.topRightRadius = KOZMOS_RADIUS.none;
+    badge.bottomRightRadius = KOZMOS_RADIUS.control;
+    badge.bottomLeftRadius = KOZMOS_RADIUS.none;
+    badge.fills = [
+      paintFromVariable("Accent/fill", "#FAB735", variableByName, stats),
+    ];
+    const badgeText = await productSdkText({
+      name: "Featured Text",
+      characters: "Featured",
+      styleKey: "poiResultTab",
+      fonts,
+      weight: "Normal",
+      fontSize: 11,
+      lineHeight: 16,
+      colorToken: "Accent/onFill",
+      colorFallback: "#000000",
+      variableByName,
+      stats,
+      width: 56,
+    });
+    badgeText.textAutoResize = "WIDTH_AND_HEIGHT";
+    badge.appendChild(badgeText);
+    appendWithSizing(component, badge, "HUG", "FIXED");
+  }
 
   // Everything the card drew before now lives in this row.
   const resultRow = productSdkFrame("Result Row", {
     direction: "horizontal",
     primarySizing: "FIXED",
     counterSizing: "AUTO",
-    counterAlign: "CENTER",
+    counterAlign: "MIN",
     spacing: 12,
-    padding: 12,
+    paddingLeft: 16,
+    paddingRight: 16,
+    paddingTop: 12,
+    paddingBottom: 12,
     width,
     height: 92,
   });
 
+  // The place's logo is at the end of the row, level with its name.
   const logo = await productSdkSlot({
     name: "Logo Slot",
     label: "Logo",
@@ -59648,8 +59975,9 @@ async function updatePOIResultCardVariant(
     variableByName,
     stats,
     muted: true,
+    parentRadius: KOZMOS_RADIUS.control,
+    inset: 0,
   });
-  appendWithSizing(resultRow, logo, "FIXED", "FIXED");
 
   const copy = productSdkFrame("Result Copy", {
     primarySizing: "AUTO",
@@ -59672,70 +60000,48 @@ async function updatePOIResultCardVariant(
   const title = await productSdkText({
     name: "Title Text",
     characters: "Kozmos Cafe",
-    styleKey: "listItem",
+    styleKey: "poiResultName",
     fonts,
-    bold: true,
-    fontSize: 14,
-    lineHeight: 20,
-    colorToken: "Colors/foreground/0",
-    colorFallback: "#000000",
+    weight: "Normal",
+    fontSize: 18,
+    lineHeight: 22.5,
+    colorToken: ink.name,
+    colorFallback: ink.fallback,
     variableByName,
     stats,
-    width: featured ? 156 : 240,
+    width: 240,
   });
   appendWithSizing(titleRow, title, "FILL", null);
 
-  // Featured is carried by an explicit badge rather than a colour swap: a
-  // sponsored result must stay identifiable without relying on hue.
-  if (featured) {
-    const badge = productSdkFrame("Featured Badge", {
-      direction: "horizontal",
-      primarySizing: "AUTO",
-      counterSizing: "FIXED",
-      primaryAlign: "CENTER",
-      counterAlign: "CENTER",
-      paddingLeft: 8,
-      paddingRight: 8,
-      width: 72,
-      height: 20,
-    });
-    badge.cornerRadius = 10;
-    // The Featured tag is the accent under its ink (decision 68), as the code
-    // draws the card's Featured tab. It was background/100 under alert 900.
-    badge.fills = [
-      paintFromVariable("Accent/fill", "#FAB735", variableByName, stats),
-    ];
-    const badgeText = await productSdkText({
-      name: "Featured Text",
-      characters: "Featured",
-      styleKey: "badgeLabel",
-      fonts,
-      bold: true,
-      fontSize: 11,
-      lineHeight: 16,
-      colorToken: "Accent/onFill",
-      colorFallback: "#000000",
-      variableByName,
-      stats,
-      width: 56,
-    });
-    badgeText.textAutoResize = "WIDTH_AND_HEIGHT";
-    badge.appendChild(badgeText);
-    appendWithSizing(titleRow, badge, "HUG", "FIXED");
-  }
-
   appendWithSizing(copy, titleRow, "FILL", "HUG");
+
+  // What the place is, then where: its unit, its level and its building.
+  const category = await productSdkText({
+    name: "Category Text",
+    characters: "Cafe",
+    styleKey: "cardDescription",
+    fonts,
+    bold: false,
+    fontSize: 14,
+    lineHeight: 20,
+    colorToken: mutedInk.name,
+    colorFallback: mutedInk.fallback,
+    variableByName,
+    stats,
+    width: 240,
+  });
+  appendWithSizing(copy, category, "FILL", null);
 
   const meta = await productSdkText({
     name: "Meta Text",
-    characters: unavailable ? "Closed · Level 2" : "Level 2 · 3 min · 180 m",
-    styleKey: "fieldMeta",
+    characters: POI_RESULT_CARD_PLACE,
+    styleKey: "cardDescription",
     fonts,
     bold: false,
-    fontSize: 12,
-    lineHeight: 16,
-    colorToken: "Colors/foreground/300",
-    colorFallback: "#464A53",
+    fontSize: 14,
+    lineHeight: 20,
+    colorToken: mutedInk.name,
+    colorFallback: mutedInk.fallback,
     variableByName,
     stats,
     width: 240,
@@ -59754,8 +60060,10 @@ async function updatePOIResultCardVariant(
       primarySizing: "FIXED",
       counterSizing: "AUTO",
       spacing: 4,
+      // 4 under the place, 2 of them the words' own.
+      paddingTop: 2,
       width: 240,
-      height: 16,
+      height: 18,
     });
     setNodePropertyIfSupported(line, "layoutWrap", "WRAP");
     for (const part of status.words) {
@@ -59781,6 +60089,7 @@ async function updatePOIResultCardVariant(
   }
 
   appendWithSizing(resultRow, copy, "FILL", "HUG");
+  appendWithSizing(resultRow, logo, "FIXED", "FIXED");
   appendWithSizing(component, resultRow, "FILL", "HUG");
 
   // The action row is drawn on every variant and hidden, because the Actions
@@ -59793,13 +60102,23 @@ async function updatePOIResultCardVariant(
     counterSizing: "AUTO",
     counterAlign: "CENTER",
     spacing: 8,
-    paddingLeft: 12,
-    paddingRight: 12,
-    paddingTop: 0,
+    paddingLeft: 16,
+    paddingRight: 16,
+    paddingTop: 12,
     paddingBottom: 12,
     width,
-    height: 56,
+    height: 69,
   });
+  // A line over the row, taking its room, as the code's does.
+  actionsRow.strokes = [
+    paintFromVariable("Border/Subtle", "#C7CAD1", variableByName, stats),
+  ];
+  actionsRow.strokeWeight = 1;
+  actionsRow.strokeTopWeight = 1;
+  actionsRow.strokeRightWeight = 0;
+  actionsRow.strokeBottomWeight = 0;
+  actionsRow.strokeLeftWeight = 0;
+  setNodePropertyIfSupported(actionsRow, "strokesIncludedInLayout", true);
 
   for (const action of [
     { name: "Primary Action", label: "Go", primary: true },
@@ -59830,7 +60149,7 @@ async function updatePOIResultCardVariant(
     button.cornerRadius = KOZMOS_RADIUS.control;
     button.fills = [
       paintFromVariable(
-        action.primary ? THEME_FILL.name : "Surface/0",
+        action.primary ? THEME_FILL.name : "Colors/background/0",
         action.primary ? THEME_FILL.fallback : "#FFFFFF",
         variableByName,
         stats,
@@ -59883,7 +60202,7 @@ async function updatePOIResultCardVariant(
     if (action.hidden) button.visible = false;
   }
 
-  appendWithSizing(component, actionsRow, "FILL", "FIXED");
+  appendWithSizing(component, actionsRow, "FILL", "HUG");
   actionsRow.visible = false;
 }
 
@@ -59924,9 +60243,16 @@ function configurePOIResultCardProperties(componentSet, stats) {
   );
   configureNamedTextProperty(
     componentSet,
+    "Category Text",
+    "Category Text",
+    "Cafe",
+    stats,
+  );
+  configureNamedTextProperty(
+    componentSet,
     "Meta Text",
     "Meta Text",
-    "Level 2 · 3 min · 180 m",
+    POI_RESULT_CARD_PLACE,
     stats,
   );
   // A live status's words (decision 241), one property each, so each
@@ -59944,11 +60270,13 @@ function configurePOIResultCardProperties(componentSet, stats) {
   }
 }
 
+/** Where a result is, in the three parts the code joins. */
+const POI_RESULT_CARD_PLACE = "Unit 12 · Level 2 · Main building";
 const POI_RESULT_CARD_DESCRIPTION = [
   "Kozmos POIResultCard generated from the React POIResultCard API.",
   "State maps to result.selected, result.featured, and result.available.",
-  "Title Text maps to poi.name; Meta Text to floorLabel and travelEstimate.",
-  "Featured uses a labelled badge, so a sponsored result is not identified by colour alone.",
+  "Title Text maps to poi.name; Category Text to poi.categoryLabel; Meta Text to result.unitLabel, poi.floorLabel and poi.buildingLabel.",
+  "Featured has a labelled tab in its corner, so a sponsored result is not identified by colour alone.",
   "Selection must stay in step with the matching LocationPin on the map.",
   "Host Action, in the action row, is a product's own action, result.hostActions (GAP-028): its words are Host Action Text, its icon the product's.",
   "LiveStatus maps to result.liveStatus, or poi.liveStatus (decision 241, GAP-348): Available, Busy and Status unknown in their emotion's text colour, Stale grey with its time. None draws nothing. Drawn on the Default card and the Default row.",
@@ -60022,16 +60350,19 @@ async function updatePOIResultListVariant(
   { value, variableByName, fonts, stats },
 ) {
   const width = 380;
-  const contentWidth = width - 24;
+  // The list has no card of its own: the results are cards, 12 apart, and stand
+  // on what the list stands on.
+  const contentWidth = width;
   productSdkVariantRoot(component, "POIResultList", "Content=" + value, {
     primarySizing: "AUTO",
     counterSizing: "FIXED",
-    spacing: 8,
-    padding: 12,
+    spacing: 12,
     width,
     height: 360,
   });
-  productSdkSurface(component, KOZMOS_RADIUS.container, variableByName, stats);
+  component.fills = [];
+  component.strokes = [];
+  component.cornerRadius = KOZMOS_RADIUS.none;
 
   const count = await productSdkText({
     name: "Result Count Text",
@@ -60048,17 +60379,20 @@ async function updatePOIResultListVariant(
     width: contentWidth,
   });
   appendWithSizing(component, count, "FILL", null);
+  // The count is read out and never drawn.
+  count.visible = false;
 
   if (value === "Empty") {
     const empty = await productSdkSlot({
       name: "Empty State Slot",
       label: "EmptyState slot",
       width: contentWidth,
-      height: 200,
+      height: 80,
       fonts,
       variableByName,
       stats,
       muted: true,
+      inset: 0,
     });
     appendWithSizing(component, empty, "FILL", "FIXED");
     return;
@@ -60076,13 +60410,19 @@ async function updatePOIResultListVariant(
       fonts,
       variableByName,
       stats,
-      muted: !isSelected,
+      muted: true,
+      parentRadius: KOZMOS_RADIUS.control,
+      inset: 0,
     });
     if (isSelected) {
-      row.strokes = [
-        paintFromVariable("Colors/theme/600", "#1051E8", variableByName, stats),
+      row.fills = [
+        paintFromVariable(
+          "Result/selected surface",
+          "#F9FAFB",
+          variableByName,
+          stats,
+        ),
       ];
-      row.strokeWeight = 2;
     }
     appendWithSizing(component, row, "FILL", "FIXED");
   }
@@ -60101,7 +60441,7 @@ function configurePOIResultListProperties(componentSet, stats) {
 const POI_RESULT_LIST_DESCRIPTION = [
   "Kozmos POIResultList generated from the React POIResultList API.",
   "Content covers the plain list, a list with a selected row, and the empty state.",
-  "Result Count Text maps to POIResultList.resultCountLabel.",
+  "Result Count Text maps to POIResultList.resultCountLabel. A screen reader says it and nothing draws it, so its layer is hidden.",
   "Result Slots map to items rendered through POIResultCard.",
   "Exactly one row is selected, mirroring selectedPoiId being a single canonical ID.",
 ];
@@ -60182,7 +60522,7 @@ async function updateRouteOptionCardVariant(
   component.cornerRadius = KOZMOS_RADIUS.container;
   component.fills = [
     paintFromVariable(
-      selected ? "Colors/theme/100" : "Surface/0",
+      selected ? "Colors/theme/100" : "Colors/background/0",
       selected ? "#CAD9FC" : "#FFFFFF",
       variableByName,
       stats,
@@ -60197,7 +60537,8 @@ async function updateRouteOptionCardVariant(
     ),
   ];
   component.strokeWeight = selected ? 2 : 1;
-  component.opacity = unavailable ? 0.55 : 1;
+  // A route that cannot be taken is greyed, never faded (decision 301).
+  component.opacity = 1;
 
   const mode = await productSdkSlot({
     name: "Mode Icon Slot",
@@ -60210,6 +60551,9 @@ async function updateRouteOptionCardVariant(
     muted: true,
   });
   mode.cornerRadius = KOZMOS_RADIUS.panel;
+  if (unavailable)
+    for (const words of mode.findAll((node) => node.type === "TEXT"))
+      words.fills = [tokenPaint(DISABLED_FOREGROUND, variableByName, stats)];
   appendWithSizing(component, mode, "FIXED", "FIXED");
 
   const copy = productSdkFrame("Option Copy", {
@@ -60228,8 +60572,8 @@ async function updateRouteOptionCardVariant(
     bold: true,
     fontSize: 14,
     lineHeight: 20,
-    colorToken: "Colors/foreground/0",
-    colorFallback: "#000000",
+    colorToken: unavailable ? DISABLED_FOREGROUND.name : "Colors/foreground/0",
+    colorFallback: unavailable ? DISABLED_FOREGROUND.fallback : "#000000",
     variableByName,
     stats,
     width: copyWidth,
@@ -60244,8 +60588,10 @@ async function updateRouteOptionCardVariant(
     bold: false,
     fontSize: 12,
     lineHeight: 16,
-    colorToken: "Colors/foreground/300",
-    colorFallback: "#464A53",
+    colorToken: unavailable
+      ? DISABLED_FOREGROUND.name
+      : "Colors/foreground/300",
+    colorFallback: unavailable ? DISABLED_FOREGROUND.fallback : "#464A53",
     variableByName,
     stats,
     width: copyWidth,
@@ -61250,14 +61596,17 @@ async function updateMapStatusPillVariant(
       height: 20,
     });
     if (tone.mark === "spinner") {
-      const spinner = await mapPartInstance({
-        owner: "MapStatusPill",
-        setName: "Spinner",
-        variant: { Size: "Medium" },
-        name: "Spinner",
+      // 20 in the themed text colour, which no size of the Spinner set is, and
+      // an instance's layer keeps its component's size.
+      const spinner = createSpinnerGlyph(
+        "Emotion/themed/text",
+        "#1051E8",
+        variableByName,
         stats,
-      });
-      mark.appendChild(spinner.node);
+        20,
+      );
+      spinner.name = "Spinner";
+      mark.appendChild(spinner);
     } else {
       const icon = await productSdkIconInstance({
         iconName: tone.mark,
@@ -61417,10 +61766,10 @@ async function updateMapAttributionVariant(
   });
   appendWithSizing(component, brand, "FIXED", "FIXED");
 
-  // One line of credits, 4 apart, each 10 on 12: on the map in the
+  // One line of credits, 4 apart, each 11 on 14: on the map in the
   // attribution's own colour (Map attribution/text; its halo is a text shadow
   // Figma cannot bind, so it is not drawn), on the surface in the ink. A
-  // credit with an address is a Link, underlined.
+  // credit with an address is a Link, medium and underlined.
   const ink = surface
     ? MAP_PART_INK
     : { name: "Map attribution/text", fallback: "#000000" };
@@ -61438,11 +61787,11 @@ async function updateMapAttributionVariant(
     const credit = await productSdkText({
       name,
       characters,
-      styleKey: null,
+      styleKey: linked ? "mapAttributionLink" : "mapAttributionCredit",
       fonts,
-      bold: false,
-      fontSize: 10,
-      lineHeight: 12,
+      weight: linked ? "Medium" : "Normal",
+      fontSize: 11,
+      lineHeight: 14,
       colorToken: ink.name,
       colorFallback: ink.fallback,
       variableByName,
@@ -61850,7 +62199,7 @@ async function updatePOIResultGroupVariant(
     clip: true,
   });
   component.fills = [
-    paintFromVariable("Surface/0", "#FFFFFF", variableByName, stats),
+    paintFromVariable("Colors/background/0", "#FFFFFF", variableByName, stats),
   ];
   component.strokes = [
     paintFromVariable("Border/Subtle", "#C7CAD1", variableByName, stats),
@@ -61886,7 +62235,7 @@ async function updatePOIResultGroupVariant(
     appendWithSizing(component, member.node, "FILL", null);
   }
 
-  // The toggle: the muted fill under a divider, 12 by 16, its words 14
+  // The toggle: a chosen result's fill under a divider, 12 by 16, its words 14
   // medium in the muted ink beside a 16 chevron, which turns over open.
   appendWithSizing(
     component,
@@ -61910,8 +62259,8 @@ async function updatePOIResultGroupVariant(
   });
   toggle.fills = [
     paintFromVariable(
-      "Colors/background/100",
-      "#E3E4E8",
+      "Result/selected surface",
+      "#F9FAFB",
       variableByName,
       stats,
     ),
@@ -62972,6 +63321,7 @@ function parseSaveLocationCardVariantName(name) {
   return productSdkVariantValues(name, "State", SAVE_LOCATION_CARD_STATES);
 }
 
+const SAVE_LOCATION_DISC = 48;
 async function updateSaveLocationCardVariant(
   component,
   { value, variableByName, fonts, stats },
@@ -62982,7 +63332,7 @@ async function updateSaveLocationCardVariant(
   productSdkVariantRoot(component, "SaveLocationCard", "State=" + value, {
     primarySizing: "AUTO",
     counterSizing: "FIXED",
-    spacing: 8,
+    spacing: 24,
     padding: CARD_CORNER.padding,
     width,
     height: 160,
@@ -62990,7 +63340,13 @@ async function updateSaveLocationCardVariant(
   // The panel role, 24, as SwiftUI and Compose draw these cards, and React
   // since 2026-09-22 (the 2xl primitive, 32, before). It was the container,
   // 20, here; the slots nest in the panel.
-  productSdkSurface(component, KOZMOS_RADIUS.panel, variableByName, stats);
+  productSdkSurface(
+    component,
+    KOZMOS_RADIUS.panel,
+    variableByName,
+    stats,
+    PLACE_GROUND,
+  );
   keepStrokeOutOfLayout(component);
 
   // Once saved, the note's button is in the card's corner, level with the title
@@ -62998,20 +63354,74 @@ async function updateSaveLocationCardVariant(
   // note before.
   const room = saved ? CARD_CORNER.room : 0;
   const header = productSdkFrame("Card Header", {
+    direction: "horizontal",
+    primarySizing: "FIXED",
+    counterSizing: "AUTO",
+    spacing: 16,
+    paddingRight: room,
+    width: contentWidth,
+    height: 64,
+  });
+
+  // The mark on its disc: the ground, and the theme's fill once it is saved,
+  // with the pale edge round it (decision 295).
+  const disc = productSdkFrame("Location Disc", {
+    direction: "horizontal",
+    primarySizing: "FIXED",
+    counterSizing: "FIXED",
+    primaryAlign: "CENTER",
+    counterAlign: "CENTER",
+    width: SAVE_LOCATION_DISC,
+    height: SAVE_LOCATION_DISC,
+  });
+  disc.cornerRadius = KOZMOS_RADIUS.pill;
+  disc.fills = [
+    tokenPaint(
+      saved ? THEME_FILL : { name: "Colors/background/0", fallback: "#FFFFFF" },
+      variableByName,
+      stats,
+    ),
+  ];
+  disc.strokes = [
+    paintFromVariable("Border/Subtle", "#C7CAD1", variableByName, stats),
+  ];
+  disc.strokeWeight = 1;
+  disc.strokeAlign = "OUTSIDE";
+  disc.effects = [elevationEffect("raised")];
+  const car = await productSdkIconInstance({
+    // The code's is a car, which is not among the curated icons.
+    iconName: "marker-pin-01",
+    fallbackToDefault: true,
+    token: saved
+      ? THEME_FILL_FOREGROUND
+      : { name: "Colors/foreground/0", fallback: "#000000" },
+    size: 24,
+    sizeToken: null,
+    variableByName,
+    stats,
+    owner: "SaveLocationCard",
+  });
+  if (car) {
+    car.name = "Location Disc Icon";
+    markDecorativeIcon(car);
+    disc.appendChild(car);
+  }
+  appendWithSizing(header, disc, "FIXED", "FIXED");
+
+  const titlesWidth = contentWidth - room - SAVE_LOCATION_DISC - 16;
+  const titles = productSdkFrame("Card Titles", {
     direction: "vertical",
     primarySizing: "AUTO",
     counterSizing: "FIXED",
-    spacing: 8,
     paddingTop: cardCornerLead(24),
-    paddingRight: room,
-    width: contentWidth,
+    width: titlesWidth,
     height: 64,
   });
 
   const title = await productSdkText({
     name: "Title Text",
     characters: "Save this location",
-    styleKey: "cardTitle",
+    styleKey: textStyleKeyForText("Base", "Semibold"),
     fonts,
     weight: "Semibold",
     fontSize: 16,
@@ -63020,9 +63430,9 @@ async function updateSaveLocationCardVariant(
     colorFallback: "#000000",
     variableByName,
     stats,
-    width: contentWidth - room,
+    width: titlesWidth,
   });
-  appendWithSizing(header, title, "FILL", null);
+  appendWithSizing(titles, title, "FILL", null);
 
   const description = await productSdkText({
     name: "Description Text",
@@ -63036,10 +63446,11 @@ async function updateSaveLocationCardVariant(
     colorFallback: "#5D626F",
     variableByName,
     stats,
-    width: contentWidth - room,
+    width: titlesWidth,
     wrap: true,
   });
-  appendWithSizing(header, description, "FILL", "HUG");
+  appendWithSizing(titles, description, "FILL", "HUG");
+  appendWithSizing(header, titles, "FILL", "HUG");
   appendWithSizing(component, header, "FILL", "HUG");
   if (saved) {
     const note = await productSdkControlButton({
@@ -63063,7 +63474,7 @@ async function updateSaveLocationCardVariant(
     direction: "horizontal",
     primarySizing: "FIXED",
     counterSizing: "FIXED",
-    spacing: 8,
+    spacing: 12,
     width: contentWidth,
     height: 44,
   });
@@ -63820,13 +64231,12 @@ async function updateFeedbackCardVariant(
     glyph: submitting ? "◌" : "→",
     iconName: submitting ? "loading-01" : "arrow-right",
     label: submitting ? "Sending" : "Send feedback",
-    // React's default Button, dimmed while it sends.
+    // React's default Button. Sending, it is busy and keeps its colours.
     filled: true,
     fonts,
     variableByName,
     stats,
   });
-  submit.opacity = submitting ? 0.6 : 1;
   appendWithSizing(component, submit, "FILL", "FIXED");
 }
 
@@ -64156,6 +64566,13 @@ function parseImageFieldVariantName(name) {
   return productSdkVariantValues(name, "State", IMAGE_FIELD_STATES);
 }
 
+/** A slot for a part that cannot be used: the disabled pair, never a fade. */
+function greyProductSdkSlot(slot, variableByName, stats) {
+  slot.fills = [tokenPaint(DISABLED_FILL, variableByName, stats)];
+  for (const words of slot.findAll((node) => node.type === "TEXT"))
+    words.fills = [tokenPaint(DISABLED_FOREGROUND, variableByName, stats)];
+}
+
 async function updateImageFieldVariant(
   component,
   { value, variableByName, fonts, stats },
@@ -64313,7 +64730,7 @@ async function updateImageFieldVariant(
     stats,
     muted: true,
   });
-  upload.opacity = full || disabled ? 0.5 : 1;
+  if (full || disabled) greyProductSdkSlot(upload, variableByName, stats);
   appendWithSizing(component, upload, "FILL", "FIXED");
 
   const url = productSdkFrame("URL Row", {
@@ -64337,7 +64754,7 @@ async function updateImageFieldVariant(
     stats,
     muted: true,
   });
-  urlField.opacity = full || disabled ? 0.5 : 1;
+  if (full || disabled) greyProductSdkSlot(urlField, variableByName, stats);
   appendWithSizing(url, urlField, "FILL", "FIXED");
   // The curated plus, as every Button draws it; "+" only in a file without
   // the curated icons. Full or disabled, a disabled outline Button.
@@ -67185,8 +67602,9 @@ async function syncSplitButtonMenu(
     fonts,
     stats,
   });
-  // React's data-[disabled]:opacity-50.
-  production.opacity = 0.5;
+  // One that cannot be used is greyed, never faded (decision 301).
+  for (const words of production.findAll((node) => node.type === "TEXT"))
+    words.fills = [tokenPaint(DISABLED_FOREGROUND, variableByName, stats)];
 
   component.appendChild(menu);
   menu.layoutPositioning = "ABSOLUTE";
@@ -77472,6 +77890,8 @@ function parseSettingsRowVariantName(name) {
 
 /** Switch's track and thumb, on: React's h-6 w-11, the thumb 20. */
 function createSettingsRowSwitch(disabled, variableByName, stats) {
+  // Off for good, it is a disabled Switch that is on (decision 301).
+  const config = switchConfig("Checked", disabled ? "Disabled" : "Default");
   const track = figma.createFrame();
   track.name = SETTINGS_ROW_CONTROL_NAME;
   track.layoutMode = "HORIZONTAL";
@@ -77486,16 +77906,29 @@ function createSettingsRowSwitch(disabled, variableByName, stats) {
   track.resizeWithoutConstraints(44, 24);
   track.cornerRadius = KOZMOS_RADIUS.pill;
   track.clipsContent = false;
-  track.opacity = disabled ? 0.5 : 1;
+  track.opacity = 1;
   track.fills = [
     paintFromVariable(
-      THEME_FILL.name,
-      THEME_FILL.fallback,
+      config.trackFill,
+      config.trackFillFallback,
       variableByName,
       stats,
     ),
   ];
-  track.strokes = [];
+  track.strokes = disabled
+    ? [
+        paintFromVariable(
+          config.trackStroke,
+          config.trackStrokeFallback,
+          variableByName,
+          stats,
+        ),
+      ]
+    : [];
+  if (disabled) {
+    track.strokeWeight = config.trackStrokeWidth;
+    keepStrokeOutOfLayout(track);
+  }
   bindFloatVariable(
     track,
     "width",
@@ -77515,8 +77948,8 @@ function createSettingsRowSwitch(disabled, variableByName, stats) {
   thumb.resize(20, 20);
   thumb.fills = [
     paintFromVariable(
-      THEME_FILL_FOREGROUND.name,
-      THEME_FILL_FOREGROUND.fallback,
+      config.thumbFill,
+      config.thumbFillFallback,
       variableByName,
       stats,
     ),
@@ -82810,7 +83243,12 @@ function parseLanguageSwitcherVariantName(name) {
   return parseSingleAxisVariantName(name, "State", LANGUAGE_SWITCHER_STATES);
 }
 
-async function languageSwitcherTrigger(variableByName, fonts, stats) {
+async function languageSwitcherTrigger(
+  { unavailable },
+  variableByName,
+  fonts,
+  stats,
+) {
   const trigger = gap206Frame("Trigger", "HORIZONTAL");
   trigger.primaryAxisSizingMode = "FIXED";
   trigger.counterAxisSizingMode = "FIXED";
@@ -82825,7 +83263,14 @@ async function languageSwitcherTrigger(variableByName, fonts, stats) {
   );
   trigger.cornerRadius = KOZMOS_RADIUS.control;
   trigger.fills = [
-    paintFromVariable("Colors/background/0", "#FFFFFF", variableByName, stats),
+    unavailable
+      ? tokenPaint(DISABLED_FILL, variableByName, stats)
+      : paintFromVariable(
+          "Colors/background/0",
+          "#FFFFFF",
+          variableByName,
+          stats,
+        ),
   ];
   trigger.effects = [elevationEffect("floating")];
   trigger.setSharedPluginData(
@@ -82853,7 +83298,7 @@ async function languageSwitcherTrigger(variableByName, fonts, stats) {
     characters: LANGUAGE_SWITCHER_SAMPLE.language,
     size: "Small",
     weight: "Normal",
-    ink: GAP206_INK.foreground,
+    ink: unavailable ? DISABLED_FOREGROUND : GAP206_INK.foreground,
     fonts,
     variableByName,
     stats,
@@ -82862,8 +83307,8 @@ async function languageSwitcherTrigger(variableByName, fonts, stats) {
   setTextAutoResize(language, "TRUNCATE");
   const icon = await createFixedIconInstance(
     "chevron-down",
-    GAP206_INK.muted.name,
-    GAP206_INK.muted.fallback,
+    unavailable ? DISABLED_FOREGROUND.name : GAP206_INK.muted.name,
+    unavailable ? DISABLED_FOREGROUND.fallback : GAP206_INK.muted.fallback,
     variableByName,
     stats,
     16,
@@ -82892,9 +83337,15 @@ async function updateLanguageSwitcherVariant(
     LANGUAGE_SWITCHER_HEIGHT,
   );
   removeDirectChildren(component);
-  const trigger = await languageSwitcherTrigger(variableByName, fonts, stats);
+  // Waiting, it cannot be used either: both are the disabled pair (decision
+  // 301), and nothing fades.
+  const trigger = await languageSwitcherTrigger(
+    { unavailable: state === "Pending" || state === "Disabled" },
+    variableByName,
+    fonts,
+    stats,
+  );
   appendWithSizing(component, trigger, "FILL", null);
-  trigger.opacity = state === "Pending" || state === "Disabled" ? 0.5 : 1;
 
   if (state === "Pending") {
     const row = gap206Frame("Pending Row", "VERTICAL");

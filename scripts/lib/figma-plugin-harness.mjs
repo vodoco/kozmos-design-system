@@ -820,7 +820,36 @@ export class MockNode {
     this.takeSize(width, height, false);
   }
 
-  rescale() {}
+  // The Scale tool: the node and everything in it, an instance's layers too,
+  // which no other call can size. A number it changes is no longer a
+  // variable's. That an instance's own layers take it is what `scaleFactor`
+  // on an instance says; it has not been seen in the live file.
+  rescale(scale) {
+    const walk = (node) => {
+      for (const field of [
+        "strokeWeight",
+        "cornerRadius",
+        "itemSpacing",
+        "paddingLeft",
+        "paddingRight",
+        "paddingTop",
+        "paddingBottom",
+        "fontSize",
+      ])
+        if (typeof node[field] === "number") {
+          node[field] *= scale;
+          delete node.boundVariables[field];
+        }
+      delete node.boundVariables.width;
+      delete node.boundVariables.height;
+      node.width *= scale;
+      node.height *= scale;
+      node.requestedSize = { width: node.width, height: node.height };
+      for (const child of node.children) walk(child);
+    };
+    walk(this);
+    settleAutoLayout(this);
+  }
 
   findOne(predicate) {
     if (this.type === "PAGE") countPageSearch(this.name);

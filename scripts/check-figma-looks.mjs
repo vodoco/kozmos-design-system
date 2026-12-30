@@ -17,7 +17,8 @@
  * - A row Figma does not draw is listed with the reason, and so is a part of a
  *   row (`skip`). A row that is neither held nor listed fails.
  *
- * `node scripts/check-figma-looks.mjs [--plugin <code.js>] [--rows]`
+ * `node scripts/check-figma-looks.mjs [--plugin <code.js>] [--tables <dir>] [--rows]`
+ * --tables reads a table this branch does not have yet from another's folder.
  * --rows prints every row held and every row not drawn, not the counts alone.
  */
 import { spawnSync } from "node:child_process";
@@ -69,13 +70,19 @@ const section = (title) => console.log(`\n${title}`);
 
 // --- The tables ------------------------------------------------------------------
 
-const table = (name) =>
-  JSON.parse(fs.readFileSync(`scripts/component-looks/${name}.json`, "utf8"));
+const table = (name) => {
+  const file = ["scripts/component-looks", argument("--tables")]
+    .filter(Boolean)
+    .map((folder) => path.join(folder, `${name}.json`))
+    .find((candidate) => fs.existsSync(candidate));
+  return file ? JSON.parse(fs.readFileSync(file, "utf8")).parts : null;
+};
 const TABLES = {
-  controls: table("controls").parts,
-  "small-parts": table("small-parts").parts,
-  lists: table("lists").parts,
-  text: table("text").parts,
+  controls: table("controls"),
+  "small-parts": table("small-parts"),
+  lists: table("lists"),
+  places: table("places"),
+  text: table("text"),
 };
 
 // --- Where Figma draws each row --------------------------------------------------
@@ -208,16 +215,21 @@ const radioBox = (variant) => ({
 const RANGE = "Figma's DateRangePicker shows two months and no way to others";
 const LIMIT = "Figma's calendars show a month with others on both sides";
 const TREE = "TreeItem|TreeChildItem|TreeParentItem";
-const LATER = {
-  CategoryTile: "places.json's sets come next",
-  LocationPin: "places.json's sets come next",
-  "LocationPin featured": "places.json's sets come next",
-  RouteOptionCard: "routes.json's sets come next",
-};
-const later = (part) =>
-  Object.fromEntries(
-    Object.keys(TABLES.controls[part]).map((state) => [state, LATER[part]]),
-  );
+const routeOption = (state) => ({
+  set: "RouteOptionCard",
+  v: `State=${state}`,
+  box: [],
+  words: ["Option Label Text"],
+  skip: { mark: "Figma's card has a slot for the product's own icon" },
+});
+
+const categoryTile = (state) => ({
+  set: "CategoryTile",
+  v: `State=${state}, Tint=Theme`,
+  box: ["Icon Square"],
+  words: ["Label Text"],
+  mark: ["Icon Square", "Icon"],
+});
 
 const CONTROLS = {
   Input: field("Input", ["Input Field"], { words: ["Placeholder Text"] }),
@@ -681,10 +693,27 @@ const CONTROLS = {
   },
   "Calendar month button at its limit": { disabled: LIMIT },
   "DateRangePicker month button at its limit": { disabled: RANGE },
-  CategoryTile: later("CategoryTile"),
-  RouteOptionCard: later("RouteOptionCard"),
-  "LocationPin featured": later("LocationPin featured"),
-  LocationPin: later("LocationPin"),
+  CategoryTile: {
+    rest: categoryTile("Default"),
+    disabled: categoryTile("Disabled"),
+    "disabled-on": "Figma draws a tile chosen or disabled, not both",
+  },
+  RouteOptionCard: {
+    rest: routeOption("Default"),
+    disabled: routeOption("Unavailable"),
+    "disabled-on": "Figma draws a route chosen or unavailable, not both",
+  },
+  "LocationPin featured": { disabled: "Figma draws no disabled pin" },
+  LocationPin: {
+    rest: {
+      set: "LocationPin",
+      v: "Kind=Result, State=Default, Content=Number",
+      box: ["Pill"],
+      words: ["Pill", "Number Text"],
+    },
+    disabled: "Figma draws no disabled pin",
+    "disabled-on": "Figma draws no disabled pin",
+  },
   "Toast action": {
     rest: {
       set: "Toast",
@@ -1123,6 +1152,787 @@ const LISTS = {
   },
 };
 
+// Places and the map. places.json is not on every branch yet: `--tables <dir>`
+// reads it from another one, and a run without it says so by name.
+const TILE = "Tint=Theme";
+const COLLAPSIBLE =
+  "Figma does not draw the selector that opens from a tile, the look that replaces the stepper";
+const ONE_LINK = "Figma's panel holds one link";
+const NO_DISABLED_PIN = "Figma draws no disabled pin";
+const DETAILS =
+  "Figma draws a slot for the services and the restrictions, not what goes in it";
+const OWN_CARD = "Figma draws the part on its own card alone";
+const NO_CHIP = "Figma's result card draws no services";
+const NEUTRAL_ALONE = "Figma's card holds its main button alone";
+const under = (from, to) => to.y - from.y - from.height;
+const beside = (from, to) => to.x - from.x - from.width;
+const levelRow = (v, name, words) => ({
+  set: "FloorSelector",
+  v: "Variant=VerticalList|HorizontalList",
+  box: [name],
+  words: [name, words],
+});
+const pinName = (kind, state) => ({
+  set: "LocationPin",
+  v: `Kind=${kind}, State=${state}`,
+  hidden: true,
+  words: ["Pin Label", "Label Text"],
+  measures: ({ variant }) => {
+    const outline = layersAt(variant, ["Pin Label", "Label Outline"], true)[0];
+    const [paint] = outline ? visiblePaints(outline.strokes) : [];
+    // Half of a centred line is outside the letters, and the other half is
+    // under them. It is the ground at 80%.
+    const drawn =
+      paint &&
+      isRole(boundVariableName(paint), "primitives-colors-background-0") &&
+      near(outline.opacity, 0.8) &&
+      outline.strokeAlign === "CENTER";
+    return {
+      outline: drawn ? shownNumber(outline, "strokeWeight") / 2 : 0,
+      // Hidden, the name takes no room: its gap is the pin's own.
+      gap: variant.itemSpacing,
+    };
+  },
+});
+const mapControl = (state) => ({
+  set: "MapControlButton",
+  v: `Presentation=IconOnly, State=${state}`,
+  box: ["Control Button"],
+  mark: ["Control Button", "Icon"],
+});
+const statusPill = (tone, mark) => ({
+  set: "MapStatusPill",
+  v: `Tone=${tone}`,
+  box: [],
+  words: ["Status Words"],
+  mark,
+});
+const inPanel = (presentation, name, more = {}) => ({
+  set: "POIDetailPanel",
+  v: `Presentation=${presentation}`,
+  ...more,
+  measures: ({ box, variant }) => {
+    const button = box([name]);
+    return {
+      top: button.y,
+      end: variant.width - button.x - button.width,
+      // One button, so nothing to be apart from.
+      apart: 6,
+    };
+  },
+});
+const quickAction = (presentation) =>
+  inPanel(presentation, "Close Slot", {
+    box: ["Close Slot"],
+    mark: ["Close Slot", "Close Slot Icon"],
+  });
+const resultWords = (name, state) => ({
+  set: "POIResultCard",
+  v: `State=${state}, LiveStatus=None`,
+  words: ["Result Copy", name],
+});
+const resultCard = (state) => ({
+  set: "POIResultCard",
+  v: `State=${state}, Appearance=Card, LiveStatus=None`,
+  box: [],
+  words: ["Title Text"],
+  skip: { width: ROOM },
+  measures: ({ box }) => ({
+    start: box(["Result Copy"]).x - 1,
+    top: box(["Result Copy"]).y - 1,
+  }),
+});
+/** The line over the toggle: the last of the group's. */
+const TOGGLE_LINE = (node) =>
+  node.name === "Divider" &&
+  node.parent.children.indexOf(node) === node.parent.children.length - 2;
+const more = (state) => ({
+  set: "POIResultGroup",
+  v: `State=${state}`,
+  box: ["Toggle"],
+  edgeOf: [TOGGLE_LINE],
+  words: ["Toggle", /Words$/],
+  mark: ["Toggle", "Chevron"],
+});
+const besideTheMap =
+  "Figma's shell is a plan of its places, and its panel stands beside the map";
+const NO_SHEET = "Figma's shell has no sheet; BottomSheet is in lists.json";
+const PLACE_PARTS = {
+  CategoryTile: {
+    ...Object.fromEntries(
+      [
+        ["rest", "Default"],
+        ["chosen", "Selected"],
+      ].map(([row, state]) => [
+        row,
+        {
+          set: "CategoryTile",
+          v: `State=${state}, ${TILE}`,
+          box: ["Icon Square"],
+          wash: ["Icon Square", "Selection Wash"],
+          words: ["Label Text"],
+          mark: ["Icon Square", "Icon"],
+          measures: ({ box, boxes }) => ({
+            label: under(box(["Icon Square"]), box(["Label Text"])),
+            ring: boxes(["Icon Square", "Selection Ring"]).length
+              ? box(["Icon Square"]).x -
+                box(["Icon Square", "Selection Ring"]).x
+              : 0,
+          }),
+        },
+      ]),
+    ),
+  },
+  "CategoryTile count": {
+    rest: {
+      set: "CategoryTile",
+      v: `State=Default|Selected, ${TILE}`,
+      box: ["Icon Square", "Counter"],
+      words: ["Icon Square", "Counter", "Counter Text"],
+      measures: ({ box }) => {
+        const square = box(["Icon Square"]);
+        const count = box(["Icon Square", "Counter"]);
+        return {
+          over: square.y - count.y,
+          past: count.x + count.width - square.x - square.width,
+        };
+      },
+    },
+  },
+  CategoryField: {
+    rest: {
+      set: "CategoryField",
+      v: TILE,
+      box: [],
+      wash: ["Tint Wash"],
+      words: ["Label Text"],
+      mark: ["Icon"],
+      skip: { width: ROOM },
+      measures: ({ box }) => ({
+        start: box(["Icon"]).x - 1,
+        markToWords: beside(box(["Icon"]), box(["Label Text"])),
+      }),
+    },
+  },
+  "CategoryField count": {
+    rest: {
+      set: "CategoryField",
+      v: TILE,
+      box: ["Count Pill"],
+      words: ["Count Pill", "Count Text"],
+    },
+  },
+  "BrowseCategoriesPanel header": {
+    rest: {
+      set: "BrowseCategoriesPanel",
+      v: "Content=Search",
+      box: ["Search Header"],
+      edgeOf: ["Divider"],
+      measures: ({ box }) => {
+        const header = box(["Search Header"]);
+        const slot = box(["Search Slot"]);
+        return {
+          top: slot.y - header.y,
+          start: slot.x - header.x,
+          end: header.x + header.width - slot.x - slot.width,
+          bottom: under(slot, box(["Divider"])),
+        };
+      },
+    },
+  },
+  ClientAppBanner: {
+    rest: {
+      set: "ClientAppBanner",
+      v: "",
+      box: [],
+      words: ["App Name Text"],
+      skip: { width: ROOM },
+      measures: ({ box }) => {
+        const icon = box(["App Icon"]);
+        return {
+          start: icon.x - 1,
+          top: icon.y - 1,
+          icon: icon.width,
+          iconToWords: beside(icon, box(["Words"])),
+          between: under(box(["Promotion Text"]), box(["App Name Text"])),
+        };
+      },
+    },
+  },
+  "FloorSelector list": Object.fromEntries(
+    [
+      ["vertical", "VerticalList", "y", "height"],
+      ["horizontal", "HorizontalList", "x", "width"],
+    ].map(([row, variant, at, long]) => [
+      row,
+      {
+        set: "FloorSelector",
+        v: `Variant=${variant}`,
+        box: [],
+        measures: ({ boxes }) => {
+          const items = boxes([/^Floor Item/]);
+          return {
+            apart: items
+              .slice(1)
+              .map((item, index) => item[at] - items[index][at] - item[long]),
+            inset: [items[0].x - 1, items[0].y - 1],
+          };
+        },
+      },
+    ]),
+  ),
+  "FloorSelector level": {
+    rest: levelRow("", /^Floor Item \d$/, /^Floor \d Text$/),
+    chosen: levelRow("", "Floor Item Selected", "Selected Floor Text"),
+    disabled: "Figma draws no level that cannot be chosen",
+    "disabled and chosen": "Figma draws no level that cannot be chosen",
+  },
+  "FloorSelector tile": { rest: COLLAPSIBLE, "at the top level": COLLAPSIBLE },
+  "FloorSelector column level": {
+    rest: COLLAPSIBLE,
+    chosen: COLLAPSIBLE,
+    disabled: COLLAPSIBLE,
+  },
+  LanguageSwitcher: {
+    rest: {
+      set: "LanguageSwitcher",
+      v: "State=Default|Failed",
+      words: ["Trigger", "Language Text"],
+    },
+    "nothing chosen": "Figma draws the switcher with a language chosen",
+  },
+  LocationPin: Object.fromEntries(
+    [
+      ["rest", "Default"],
+      ["chosen", "Selected"],
+    ].map(([row, state]) => [
+      row,
+      [
+        {
+          set: "LocationPin",
+          v: `Kind=Result, State=${state}, Content=Number`,
+          box: ["Pill"],
+          words: ["Pill", "Number Text"],
+        },
+        {
+          set: "LocationPin",
+          v: `Kind=Result, State=${state}, Content=Dot`,
+          box: ["Pill"],
+          skip: { words: "a dot is no word", type: "a dot is no word" },
+        },
+      ],
+    ]),
+  ),
+  "LocationPin featured": {
+    rest: {
+      set: "LocationPin",
+      v: "Kind=Featured, State=Default",
+      box: ["Tile"],
+    },
+    chosen: {
+      set: "LocationPin",
+      v: "Kind=Featured, State=Selected",
+      box: ["Tile"],
+    },
+  },
+  "LocationPin place": {
+    rest: {
+      set: "LocationPin",
+      v: "Kind=Place",
+      mark: ["Drop"],
+      measures: ({ box }) => ({ across: box(["Teardrop"]).width }),
+    },
+  },
+  "LocationPin name": {
+    rest: pinName("Result", "Default"),
+    chosen: pinName("Result", "Selected"),
+    featured: pinName("Featured", "Default"),
+    "featured and chosen": pinName("Featured", "Selected"),
+    place: pinName("Place", "Default"),
+    "at the side": "Figma draws the name under the marker",
+    disabled: NO_DISABLED_PIN,
+    "disabled and chosen": NO_DISABLED_PIN,
+  },
+  "MapAttribution credit": {
+    "on a surface": {
+      set: "MapAttribution",
+      v: "Appearance=Surface",
+      words: ["Credit 2"],
+    },
+    "over the map": {
+      set: "MapAttribution",
+      v: "Appearance=Map",
+      words: ["Credit 2"],
+    },
+  },
+  "MapAttribution linked credit": {
+    "on a surface": {
+      set: "MapAttribution",
+      v: "Appearance=Surface",
+      words: ["Credit"],
+    },
+    "over the map": {
+      set: "MapAttribution",
+      v: "Appearance=Map",
+      words: ["Credit"],
+    },
+  },
+  MapControlButton: {
+    rest: mapControl("Default"),
+    off: "Figma draws a control that is no toggle, one that is on and a disabled one",
+    on: mapControl("Pressed"),
+    "filled and on":
+      "Figma draws the tinted look, the one a control has unasked",
+    disabled: mapControl("Disabled"),
+    "disabled and on": "a disabled control is drawn once, on or off alike",
+  },
+  MapControlsGroup: Object.fromEntries(
+    [
+      ["rest", "IconOnly"],
+      ["with a labelled control", "Labelled"],
+    ].map(([row, presentation]) => [
+      row,
+      {
+        set: "MapControlsGroup",
+        v: `LocationPresentation=${presentation}`,
+        measures: ({ boxes, variant }) => {
+          const controls = boxes([/ Button$/]);
+          return {
+            apart: controls
+              .slice(1)
+              .map((control, index) => under(controls[index], control)),
+            offEnd: controls.map(
+              (control) => variant.width - control.x - control.width,
+            ),
+          };
+        },
+      },
+    ]),
+  ),
+  MapInfoPanel: {
+    rest: {
+      set: "MapInfoPanel",
+      v: "",
+      box: [],
+      words: ["Panel Title"],
+      measures: ({ box }) => ({ start: box(["Panel Title"]).x }),
+    },
+  },
+  "MapInfoPanel close": {
+    rest: {
+      set: "MapInfoPanel",
+      v: "",
+      box: ["Close Button"],
+      measures: ({ box, variant }) => ({
+        top: box(["Close Button"]).y,
+        end: variant.width - box(["Close Button"]).x - 44,
+      }),
+    },
+  },
+  "MapInfoPanel heading": {
+    rest: {
+      set: "MapInfoPanel",
+      v: "Content=Default|ExpandedFAQ",
+      words: [/^(FAQ|Copyright) Heading$/],
+    },
+  },
+  "MapInfoPanel question": {
+    rest: {
+      set: "MapInfoPanel",
+      v: "Content=Default",
+      words: ["FAQ Accordion", "Trigger Text"],
+      measures: ({ box }) => ({ start: box(["FAQ Accordion"]).x }),
+    },
+    open: {
+      set: "MapInfoPanel",
+      v: "Content=ExpandedFAQ",
+      box: ["FAQ Accordion"],
+      words: ["FAQ Accordion", "Content Text"],
+      measures: ({ box }) => ({ start: box(["FAQ Accordion"]).x }),
+    },
+  },
+  "MapInfoPanel link": {
+    rest: {
+      set: "MapInfoPanel",
+      v: "Content=Default|ExpandedFAQ",
+      words: ["Support Link", "Link Text"],
+      skip: { measures: ONE_LINK },
+    },
+  },
+  MapOverlay: {
+    rest: "Figma draws the overlay by itself, not on a map",
+  },
+  MapStatusPill: {
+    rest: statusPill("Neutral"),
+    progress: statusPill("Progress", ["Mark", "Spinner"]),
+    success: statusPill("Success", ["Mark", "Mark Icon"]),
+    danger: statusPill("Danger", ["Mark", "Mark Icon"]),
+    warning: statusPill("Warning", ["Mark", "Mark Icon"]),
+    info: statusPill("Info", ["Mark", "Mark Icon"]),
+  },
+  MapView: {
+    rest: { set: "MapView", v: "", box: [], skip: { width: ROOM } },
+  },
+  MetaStrip: {
+    rest: {
+      set: "MetaStrip",
+      v: "Label=Hidden",
+      box: [],
+      words: [/^Value \d$/],
+      skip: { width: ROOM },
+    },
+    "with labels": {
+      set: "MetaStrip",
+      v: "Label=Shown",
+      box: [],
+      words: [/^Value \d$/],
+      skip: { width: ROOM },
+      measures: ({ boxes }) => {
+        const values = boxes(["Value Row"]);
+        return {
+          between: boxes([/^Label \d$/]).map((label, index) =>
+            under(values[index], label),
+          ),
+        };
+      },
+    },
+  },
+  POICard: Object.fromEntries(
+    [
+      ["rest", "Content=Media|Full"],
+      ["words alone", "Content=Basic"],
+    ].map(([row, v]) => [
+      row,
+      {
+        set: "POICard",
+        v,
+        box: [],
+        words: ["Title Text"],
+        skip: { width: ROOM },
+        measures: ({ box, boxes, variant }) => {
+          const body = box(["POI Body"]);
+          const title = box(["Title Text"]);
+          const [buttons] = boxes(["Actions Slot"]);
+          const last = buttons || box(["Description Text"]);
+          return {
+            image: boxes(["Media Slot"])[0]?.height,
+            start: title.x - 1,
+            top: title.y - body.y,
+            between: under(title, box(["Subtitle Text"])),
+            apart: buttons ? shownNumber(buttons.node, "itemSpacing") : 8,
+            bottom: variant.height - 1 - last.y - last.height,
+          };
+        },
+      },
+    ]),
+  ),
+  "POICard subtitle": {
+    rest: { set: "POICard", v: "", words: ["Subtitle Text"] },
+  },
+  "POICard description": {
+    rest: { set: "POICard", v: "", words: ["Description Text"] },
+  },
+  "POICard action": { rest: NEUTRAL_ALONE, disabled: NEUTRAL_ALONE },
+  POIDetailPanel: {
+    rest: ["Inline", "Panel"].map((presentation) => ({
+      ...inPanel(presentation, "Title Text"),
+      box: [],
+      words: ["Title Text"],
+      skip: { width: ROOM },
+      measures: ({ box }) => ({
+        start: box(["Title Text"]).x,
+        top: box(["Title Text"]).y,
+      }),
+    })),
+  },
+  "POIDetailPanel quick action": {
+    rest: quickAction("Panel"),
+    pressed: "Figma's panel draws no button that stays on",
+    disabled: "Figma's panel draws no disabled button in its corner",
+    "disabled and pressed": "Figma's panel draws no button that stays on",
+    "in a sheet": quickAction("Sheet"),
+    "in a side panel": quickAction("Panel"),
+  },
+  "POIDetailPanel level": {
+    rest: { set: "POIDetailPanel", v: "", words: ["Subtitle Text"] },
+  },
+  "POIDetailPanel availability": {
+    open: "Figma writes the level and the opening in one line",
+    closed: "Figma writes the level and the opening in one line",
+  },
+  "POIDetailPanel description": {
+    rest: {
+      set: "POIDetailPanel",
+      v: "",
+      words: ["Description Text"],
+      measures: ({ box }) => ({
+        start: box(["Description Text"]).x - box(["Title Text"]).x + 16,
+        under: under(box(["Media Slot"]), box(["Description Text"])),
+      }),
+    },
+  },
+  "POIDetailPanel Go": {
+    rest: {
+      set: "POIDetailPanel",
+      v: "GoState=Ready",
+      box: ["Navigate Action"],
+      words: ["Navigate Action", "Navigate Action Label"],
+      mark: ["Navigate Action", "Navigate Action Icon"],
+    },
+    disabled: "Figma's Go waits, it is never disabled",
+  },
+  "POIDetailPanel action": {
+    rest: {
+      set: "POIDetailPanel",
+      v: "",
+      box: [/^(Save|Share) Action$/],
+      words: [/^(Save|Share) Action Label$/],
+      measures: ({ box }) => ({
+        side:
+          box(["Save Action", "Save Action Icon"]).x -
+          box(["Save Action"]).x -
+          1,
+        apart: beside(box(["Save Action"]), box(["Share Action"])),
+      }),
+    },
+    disabled: "Figma draws no disabled button in the panel's row",
+  },
+  "POIDetailPanel message": {
+    status: "Figma's panel draws no message",
+    error: "Figma's panel draws no message",
+  },
+  "POIDetailPanel restriction": { rest: DETAILS },
+  "POIDetailPanel logo": { rest: "Figma's panel draws no logo" },
+  "POIDetailPanel summary": {
+    rest: "Figma draws the strip as MetaStrip, not in the panel",
+    last: "Figma draws the strip as MetaStrip, not in the panel",
+  },
+  "POIDetailPanel section": { rest: DETAILS },
+  "POIDetailPanel chip": { rest: DETAILS },
+  "POIDetailPanel hours": { rest: DETAILS, open: DETAILS },
+  "POIDetailPanel Read more": {
+    rest: "Figma's description is short, with no more to read",
+  },
+  "POIMediaGallery arrow": {
+    rest: {
+      set: "POIMediaGallery",
+      v: "Content=Multiple",
+      box: ["Next Button"],
+      mark: ["Next Button", "Next Button Icon"],
+      measures: ({ box }) => ({
+        apart: beside(box(["Previous Button"]), box(["Next Button"])),
+      }),
+    },
+    disabled: {
+      set: "POIMediaGallery",
+      v: "Content=Multiple",
+      box: ["Previous Button"],
+      mark: ["Previous Button", "Previous Button Icon"],
+    },
+  },
+  POIResultCard: {
+    rest: resultCard("Default"),
+    chosen: resultCard("Selected"),
+    featured: resultCard("Featured"),
+    "featured and chosen": "Figma draws a result featured or chosen, not both",
+    unavailable: resultCard("Unavailable"),
+    "older look, chosen": "Figma draws the look a result has unasked",
+  },
+  "POIResultCard category": {
+    rest: resultWords("Category Text", "Default|Selected|Featured"),
+    unavailable: resultWords("Category Text", "Unavailable"),
+  },
+  "POIResultCard place": Object.fromEntries(
+    [
+      ["rest", "Default|Selected|Featured"],
+      ["unavailable", "Unavailable"],
+    ].map(([row, states]) => [
+      row,
+      {
+        ...resultWords("Meta Text", states),
+        measures: ({ box }) => ({
+          parts: box(["Meta Text"]).node.characters.split(" · ").length,
+        }),
+      },
+    ]),
+  ),
+  "POIResultCard status": {
+    open: {
+      set: "POIResultCard",
+      v: "LiveStatus=Available",
+      words: ["Available Text"],
+      measures: ({ box }) => ({
+        over: under(box(["Meta Text"]), box(["Available Text"])),
+      }),
+    },
+    unavailable: "Figma draws a live status on a result that can be opened",
+  },
+  "POIResultCard chip": { rest: NO_CHIP, unavailable: NO_CHIP },
+  "POIResultCard logo": {
+    rest: {
+      set: "POIResultCard",
+      v: "State=Default|Selected|Featured",
+      box: ["Logo Slot"],
+    },
+  },
+  "POIResultCard action": {
+    rest: {
+      set: "POIResultCard",
+      v: "",
+      hidden: true,
+      box: ["Actions Row", /^(Secondary|Host) Action$/],
+      words: ["Actions Row", /^(Secondary|Host) Action$/, / Text$/],
+      measures: ({ variant }) => {
+        const [row] = layersAt(variant, ["Actions Row"], true);
+        const edge = sideWeights(row).top;
+        return {
+          over:
+            row.paddingTop - (row.strokesIncludedInLayout === false ? edge : 0),
+          under: row.paddingBottom,
+          apart: row.itemSpacing,
+        };
+      },
+    },
+    disabled: "Figma's result card draws no disabled button",
+  },
+  POIResultGroup: {
+    rest: {
+      set: "POIResultGroup",
+      v: "",
+      box: [],
+      skip: { width: ROOM },
+      measures: ({ variant }) => ({
+        // One line between two rows, and none beside another.
+        lines: variant.children.every(
+          (child, index) =>
+            (child.name === "Divider") ===
+              (index % 2 === 1 && index < variant.children.length - 1) &&
+            (child.name !== "Divider" || child.height === 1),
+        )
+          ? 1
+          : 0,
+      }),
+    },
+  },
+  "POIResultGroup more": { rest: more("Collapsed"), open: more("Expanded") },
+  POIResultList: {
+    rest: {
+      set: "POIResultList",
+      v: "Content=Basic|Selected",
+      measures: ({ boxes }) => {
+        const results = boxes([/Result Slot$/]);
+        return {
+          over: results[0].y,
+          apart: results
+            .slice(1)
+            .map((result, index) => under(results[index], result)),
+        };
+      },
+    },
+  },
+  "POIResultList empty": {
+    rest: {
+      set: "POIResultList",
+      v: "Content=Empty",
+      box: ["Empty State Slot"],
+      skip: { width: ROOM },
+      measures: ({ box }) => ({ over: box(["Empty State Slot"]).y }),
+    },
+  },
+  SaveLocationCard: Object.fromEntries(
+    [
+      ["rest", "Default"],
+      ["saved", "Saved"],
+    ].map(([row, state]) => [
+      row,
+      {
+        set: "SaveLocationCard",
+        v: `State=${state}`,
+        box: [],
+        words: ["Title Text"],
+        skip: { width: ROOM },
+        measures: ({ box, variant }) => {
+          const buttons = box(["Card Actions"]);
+          const header = box(["Card Header"]);
+          return {
+            start: box(["Location Disc"]).x,
+            toActions: under(header, buttons),
+            bottom: variant.height - buttons.y - buttons.height,
+            rows: buttons.height === 44 ? 1 : 0,
+          };
+        },
+      },
+    ]),
+  ),
+  "SaveLocationCard disc": Object.fromEntries(
+    [
+      ["rest", "Default"],
+      ["saved", "Saved"],
+    ].map(([row, state]) => [
+      row,
+      {
+        set: "SaveLocationCard",
+        v: `State=${state}`,
+        box: ["Location Disc"],
+        mark: ["Location Disc", "Location Disc Icon"],
+        measures: ({ box }) => {
+          const { node } = box(["Location Disc"]);
+          const [edge] = visiblePaints(node.strokes);
+          return {
+            ring:
+              edge && isRole(boundVariableName(edge), "semantics-border-subtle")
+                ? shownNumber(node, "strokeWeight")
+                : 0,
+          };
+        },
+      },
+    ]),
+  ),
+  UserLocationMarker: {
+    rest: { set: "UserLocationMarker", v: "", box: ["Location Dot"] },
+    small: "Figma draws the marker at its full size",
+    "on another level": "Figma draws the marker on the level shown",
+  },
+  "AdaptiveMapShell sheet": {
+    rest: NO_SHEET,
+    "at its tallest": NO_SHEET,
+    "with a place": NO_SHEET,
+  },
+  "AdaptiveMapShell side panel": {
+    rest: {
+      set: "AdaptiveMapShell",
+      v: "",
+      box: ["Panel Slot"],
+      skip: { measures: besideTheMap },
+    },
+  },
+  "AdaptiveMapShell top bar": {
+    rest: {
+      set: "AdaptiveMapShell",
+      v: "",
+      measures: ({ box, variant }) => {
+        const bar = box(["Top Bar Slot"]);
+        return { start: bar.x - 1, end: variant.width - 1 - bar.x - bar.width };
+      },
+    },
+  },
+  "RouteSetupPanel close": Object.fromEntries(
+    ["in a sheet", "in a side panel"].map((row) => [
+      row,
+      {
+        set: "RouteSetupPanel",
+        v: "Presentation=Hosted",
+        box: ["Close Button"],
+        skip: {
+          measures:
+            "Figma draws the hosted panel without its sheet, so not how far its close is from the sheet's corner",
+        },
+      },
+    ]),
+  ),
+  "RouteSummary End": { "in a sheet": OWN_CARD, "in a side panel": OWN_CARD },
+};
+
 // The texts. `at` is a layer in every variant of a set, or in those of `v`.
 // A number that sits in a box of its own height has no line to hold.
 // A text a property hides until it is asked for is held too.
@@ -1134,10 +1944,11 @@ const at = (set, words, v = "", more = {}) => ({
   ...more,
 });
 const inBox = { noLine: true };
-const NEXT = "places.json's and routes.json's sets come next";
+const NEXT = "routes.json's sets come next";
 const nextParts = Object.keys(TABLES.text).slice(
-  Object.keys(TABLES.text).indexOf("CategoryTile"),
+  Object.keys(TABLES.text).indexOf("ArrivalPanel"),
 );
+const NEWER = { held: "places.json has the newer size" };
 const TEXT = {
   Button: {
     label: at("Button", ["Label Text"], "Size=Default|Small|Large"),
@@ -1488,6 +2299,150 @@ const TEXT = {
     description: at("Toast", ["Description Text"]),
     action: at("Toast", ["Toast Action", "Action Text"], "Content=Action"),
   },
+  CategoryTile: {
+    label: at("CategoryTile", ["Label Text"]),
+    count: at("CategoryTile", ["Counter", "Counter Text"]),
+  },
+  CategoryField: {
+    label: at("CategoryField", ["Label Text"]),
+    count: at("CategoryField", ["Count Text"]),
+  },
+  ClientAppBanner: {
+    initial: at("ClientAppBanner", ["Initial Text"]),
+    eyebrow: at("ClientAppBanner", ["Promotion Text"]),
+    name: at("ClientAppBanner", ["App Name Text"]),
+    description: at("ClientAppBanner", ["Description Text"]),
+  },
+  FloorSelector: {
+    level: at(
+      "FloorSelector",
+      [/^(Selected Floor|Floor \d) Text$/],
+      "Variant=VerticalList|HorizontalList",
+    ),
+    count: "Figma draws no number of results on a level",
+    "stepper level":
+      "the stepper is retired (decision 304) and stays as it was",
+    marker: COLLAPSIBLE,
+    "list level": NEWER,
+  },
+  LanguageSwitcher: {
+    language: at("LanguageSwitcher", ["Language Text"]),
+    message: at(
+      "LanguageSwitcher",
+      [/^(Pending|Error) Text$/],
+      "State=Pending|Failed",
+    ),
+  },
+  LocationPin: {
+    number: at("LocationPin", ["Number Text"], "Content=Number"),
+    name: NEWER,
+  },
+  MapAttribution: { credit: NEWER, "linked credit": NEWER },
+  MapControlButton: {
+    label: at(
+      "MapControlButton",
+      ["Control Button", "Label Text"],
+      "Presentation=Labelled",
+    ),
+  },
+  MapInfoPanel: {
+    title: at("MapInfoPanel", ["Panel Title"]),
+    introduction: at(
+      "MapInfoPanel",
+      ["Introduction"],
+      "Content=Default|ExpandedFAQ",
+    ),
+    heading: at("MapInfoPanel", [/ Heading$/], "Content=Default|ExpandedFAQ"),
+    question: at(
+      "MapInfoPanel",
+      ["FAQ Accordion", "Trigger Text"],
+      "Content=Default|ExpandedFAQ",
+    ),
+    answer: at(
+      "MapInfoPanel",
+      ["FAQ Accordion", "Content Text"],
+      "Content=ExpandedFAQ",
+    ),
+    credit: at("MapInfoPanel", ["Credit Line"], "Content=Default|ExpandedFAQ"),
+    link: at(
+      "MapInfoPanel",
+      ["Support Link", "Link Text"],
+      "Content=Default|ExpandedFAQ",
+    ),
+    version: at(
+      "MapInfoPanel",
+      ["Version Line"],
+      "Content=Default|ExpandedFAQ",
+    ),
+  },
+  MapStatusPill: { words: at("MapStatusPill", ["Status Words"]) },
+  MetaStrip: {
+    label: at("MetaStrip", [/^Label \d$/]),
+    value: at("MetaStrip", [/^Value \d$/]),
+  },
+  POICard: {
+    title: at("POICard", ["Title Text"]),
+    location: NEWER,
+    description: at("POICard", ["Description Text"]),
+  },
+  POIMediaGallery: {
+    counter: at("POIMediaGallery", ["Position Text"], "Content=Multiple"),
+    unavailable: at(
+      "POIMediaGallery",
+      ["Empty Media Slot Text"],
+      "Content=Empty",
+    ),
+  },
+  POIResultCard: {
+    name: at("POIResultCard", ["Title Text"]),
+    category: at("POIResultCard", ["Category Text"]),
+    location: at("POIResultCard", ["Meta Text"]),
+    description: "Figma's result card has no description",
+    "travel time": "Figma's result card has no travel time of its own",
+    status: at(
+      "POIResultCard",
+      [/^(Available|Busy|Unknown|Stale Status|Stale Time) Text$/],
+      "LiveStatus=Available|Busy|Unknown|Stale",
+    ),
+    reason: "Figma's result card does not say why a result cannot be opened",
+    service: NO_CHIP,
+    tab: at(
+      "POIResultCard",
+      ["Featured Text"],
+      "State=Featured, Appearance=Card",
+    ),
+  },
+  POIResultGroup: {
+    "show more": at("POIResultGroup", ["Toggle", / Words$/]),
+  },
+  SaveLocationCard: {
+    title: at("SaveLocationCard", ["Title Text"]),
+    detail: at("SaveLocationCard", ["Description Text"]),
+  },
+  POIDetailPanel: {
+    name: at("POIDetailPanel", ["Title Text"]),
+    location: at("POIDetailPanel", ["Subtitle Text"]),
+    status: "Figma writes the level and the opening in one line",
+    "main action": at("POIDetailPanel", ["Navigate Action Label"]),
+    "main action detail": at("POIDetailPanel", [
+      /^Navigate Action (Estimate|Wait) Text$/,
+    ]),
+    action: at("POIDetailPanel", [/^(Save|Share|Host) Action Label$/]),
+    message: "Figma's panel draws no message",
+    description: at("POIDetailPanel", ["Description Text"]),
+    "read more": "Figma's description is short, with no more to read",
+    ...Object.fromEntries(
+      [
+        "heading",
+        "chip",
+        "fact label",
+        "fact value",
+        "fact detail",
+        "price",
+        "hours",
+      ].map((row) => [row, DETAILS]),
+    ),
+  },
   ...Object.fromEntries(
     nextParts.map((part) => [
       part,
@@ -1502,6 +2457,7 @@ const PLACES = {
   controls: CONTROLS,
   "small-parts": SMALL_PARTS,
   lists: LISTS,
+  places: PLACE_PARTS,
   text: TEXT,
 };
 
@@ -1738,6 +2694,26 @@ function floatOf(name) {
   return undefined;
 }
 
+const SIDES = ["top", "bottom", "start", "end"];
+/** The width of a layer's edge on each of its sides. */
+function sideWeights(node) {
+  const drawn = visiblePaints(node.strokes).length > 0;
+  const field = { top: "Top", bottom: "Bottom", start: "Left", end: "Right" };
+  return Object.fromEntries(
+    SIDES.map((side) => {
+      const own = node[`stroke${field[side]}Weight`];
+      return [
+        side,
+        !drawn
+          ? 0
+          : typeof own === "number"
+            ? own
+            : shownNumber(node, "strokeWeight"),
+      ];
+    }),
+  );
+}
+
 const boundTo = (node, field) => {
   const alias = node.boundVariables && node.boundVariables[field];
   return alias ? String(alias.id).replace(/^VariableID:/, "") : null;
@@ -1801,7 +2777,11 @@ function layersAt(variant, steps, hidden = false) {
       for (const child of node.children || []) {
         if (child.visible === false && !hidden) continue;
         const hit =
-          step instanceof RegExp ? step.test(child.name) : child.name === step;
+          typeof step === "function"
+            ? step(child)
+            : step instanceof RegExp
+              ? step.test(child.name)
+              : child.name === step;
         if (hit) next.push(child);
         else if (child.type !== "INSTANCE") walk(child);
       }
@@ -1870,8 +2850,12 @@ function unlike(variant, row, place) {
   for (const box of place.box ? pick(place.box, place.where) : []) {
     unfaded("the part", box);
     const height = shownNumber(box, "height");
-    if (wants("height") && !near(height, row.height))
-      say("height", height, row.height);
+    // A line drawn as a layer of its own is part of the height it closes.
+    const lines = place.edgeOf
+      ? pick(place.edgeOf).reduce((sum, line) => sum + line.height, 0)
+      : 0;
+    if (wants("height") && !near(height + lines, row.height))
+      say("height", height + lines, row.height);
     if (wants("height") && !near(box.height, height))
       say("height as laid out", box.height, height);
     if (wants("width") && !near(shownNumber(box, "width"), row.width))
@@ -1885,11 +2869,35 @@ function unlike(variant, row, place) {
     }
     const strokes = visiblePaints(box.strokes);
     const edge = strokes.length > 0 ? shownNumber(box, "strokeWeight") : 0;
-    if (wants("edge")) {
-      if (edge !== row.edge.width) say("edge", edge, row.edge.width);
+    if (wants("edge") && place.edgeOf) {
+      // A side's line may be a layer of its own, as wide as the part.
+      for (const line of pick(place.edgeOf)) {
+        if (line.height !== row.edge.width)
+          say("edge", line.height, row.edge.width);
+        role("edge", visiblePaints(line.fills), row.edge.role);
+      }
+    } else if (wants("edge")) {
+      const weights = sideWeights(box);
+      const wanted = row.edge.sides ? row.edge.sides.split(" ") : SIDES;
+      for (const side of SIDES) {
+        const want = wanted.includes(side) ? row.edge.width : 0;
+        if (weights[side] !== want) say(`${side} edge`, weights[side], want);
+      }
       if (row.edge.role) role("edge", strokes, row.edge.role);
     }
-    if (wants("fill")) {
+    const [fillRole, strength] = String(row.fill).split(" ");
+    if (wants("fill") && strength) {
+      // A colour laid on at a part of its strength is a layer of its own.
+      for (const wash of pick(place.wash)) {
+        const paints = visiblePaints(wash.fills);
+        if (
+          !paints.every((paint) => isRole(boundVariableName(paint), fillRole))
+        )
+          say("wash", paints.map(inkOf).join(), fillRole);
+        if (!near(wash.opacity * 100, Number.parseFloat(strength)))
+          say("wash's strength", `${wash.opacity * 100}%`, strength);
+      }
+    } else if (wants("fill")) {
       let at = box;
       while (
         at &&
@@ -2006,7 +3014,13 @@ function unlike(variant, row, place) {
       if (!first) throw new Error(`no layer at ${steps.join(" > ")}`);
       return first;
     };
-    const got = place.measures({ box, boxes, variant, axes });
+    let got = {};
+    try {
+      got = place.measures({ box, boxes, variant, axes });
+    } catch (error) {
+      wrong.push(error.message);
+      return wrong;
+    }
     for (const [key, want] of Object.entries(row.measures))
       for (const value of [got[key]].flat())
         if (value === undefined || !near(value, want)) say(key, value, want);
@@ -2060,6 +3074,12 @@ const notDrawn = [];
 const heldElsewhere = [];
 for (const [tableName, parts] of Object.entries(TABLES)) {
   section(`scripts/component-looks/${tableName}.json`);
+  if (!parts) {
+    console.log(
+      `  not on this branch, so none of its rows is held: --tables <dir> reads it from another`,
+    );
+    continue;
+  }
   const places = PLACES[tableName];
   const missing = [];
   for (const [part, rows] of Object.entries(parts))
@@ -2299,6 +3319,64 @@ for (const set of ["MultiSelect", "ChipInput"]) {
   );
 }
 
+// --- What no table says ------------------------------------------------------------
+
+section("What no table says");
+{
+  // Everything that cannot be used is grey, and nothing fades (decision 301).
+  const faded = [];
+  let off = 0;
+  for (const { name } of SEQUENCE)
+    for (const variant of setOf(name).children) {
+      if (!/Disabled|Unavailable|Pending|=Full\b|Submitting/.test(variant.name))
+        continue;
+      off += 1;
+      const walk = (node) => {
+        // A wash, a glass surface's edge and a rule are layers at a strength
+        // of their own, in every state.
+        const own = /Wash|Tint|Glass|Edge|Divider|Ring|Band|Cone/;
+        if (node.opacity !== undefined && node.opacity !== 1)
+          if (!own.test(node.name))
+            faded.push(
+              `${name}, ${variant.name}: ${node === variant ? "all of it" : node.name} at ${node.opacity}`,
+            );
+        for (const child of node.children || []) walk(child);
+      };
+      walk(variant);
+    }
+  ok(
+    off > 100 && faded.length === 0,
+    `nothing that cannot be used is faded, in ${off} variants (${faded.length}: ${faded.slice(0, SHOW_ROWS ? 40 : 4).join("; ") || "none"})`,
+  );
+
+  // Three distances the lists settled that Figma had already.
+  const [chevron] = setOf("Menu")
+    .children.filter((variant) => variant.name === "Content=Submenu")
+    .flatMap((variant) => layersAt(variant, ["Submenu Icon"]));
+  const words = chevron?.parent.children.filter((node) => node.type === "TEXT");
+  ok(
+    chevron &&
+      shownNumber(chevron.parent, "itemSpacing") === 8 &&
+      words.length === 1 &&
+      words[0].layoutGrow === 1,
+    `Menu: a row that opens another keeps its chevron 8 clear of its words (${chevron && shownNumber(chevron.parent, "itemSpacing")})`,
+  );
+  const trails = setOf("Breadcrumb").children.map((variant) =>
+    shownNumber(variant, "itemSpacing"),
+  );
+  ok(
+    trails.length > 0 && trails.every((gap) => gap === 8),
+    `Breadcrumb: 8 between a name and the next mark (${trails.join(", ")})`,
+  );
+  const icons = setOf("BottomNavigation").children.flatMap((variant) =>
+    variant.findAll((node) => node.type === "INSTANCE"),
+  );
+  ok(
+    icons.length > 0 && icons.every((icon) => icon.width === 20),
+    `BottomNavigation: an icon is 20 (${[...new Set(icons.map((icon) => icon.width))].join(", ")})`,
+  );
+}
+
 // --- Smooth corners --------------------------------------------------------------
 
 section("Smooth corners");
@@ -2368,8 +3446,9 @@ section("What an Update must not move");
     `every set and every variant keeps its node id and its name (${moved.join(", ") || "none moved"})`,
   );
   ok(
-    properties.join("; ") === "RouteSummary +[End Route] -[]",
-    `one property is new, RouteSummary's End Route, and none is lost (${properties.join("; ") || "no change"})`,
+    properties.join("; ") ===
+      "POIResultCard +[Category Text] -[]; RouteSummary +[End Route] -[]",
+    `two properties are new, RouteSummary's End Route and a result's Category Text, and none is lost (${properties.join("; ") || "no change"})`,
   );
   if (SHOW_ROWS) console.log(`  layers gone: ${gone.join("; ") || "none"}`);
 

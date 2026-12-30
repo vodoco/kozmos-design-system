@@ -179,6 +179,8 @@ const ADDED_SCOPES_BY_PATH = new Map([
   ["Primitives/Colors/theme/700", ["TEXT_FILL", "STROKE_COLOR"]],
   // Theme 300 is a word on theme 900: Accordion's boxed label (decision 149).
   ["Primitives/Colors/theme/300", ["TEXT_FILL"]],
+  // Theme 1000 is a word on the map's ground: a control that is on.
+  ["Primitives/Colors/theme/1000", ["TEXT_FILL"]],
   // Theme 900 is the edge an open boxed header keeps, in its fill's colour.
   ["Primitives/Colors/theme/900", ["STROKE_COLOR"]],
   // A status's words, its icon, and the edge and focus ring of a field,
