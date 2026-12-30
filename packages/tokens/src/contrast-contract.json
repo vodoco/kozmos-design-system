@@ -694,17 +694,17 @@
         "contains": ".kozmos-map-edit-toolbar-item:is(:disabled, [aria-disabled=\"true\"]) .kozmos-map-edit-toolbar-icon { background-color: transparent; color: var(--primitives-colors-foreground-500); opacity: 1; }"
       },
       {
-        "name": "SwiftUI: what the disabled look calls its fill is the disabled fill (decisions 197 and 301)",
+        "name": "SwiftUI: the disabled look's fill, which every part reads, is the disabled fill (decisions 197 and 301)",
         "file": "packages/ios/Sources/Utilities/KozmosDisabledLook.swift",
         "contains": "static var fill: Color { KozmosColors.semanticsDisabledFill }"
       },
       {
-        "name": "SwiftUI: what the disabled look calls its ink is the disabled foreground (decisions 197 and 301)",
+        "name": "SwiftUI: the disabled look's words and icons, which every part reads, are the disabled foreground (decisions 197 and 301)",
         "file": "packages/ios/Sources/Utilities/KozmosDisabledLook.swift",
         "contains": "static var ink: Color { KozmosColors.semanticsDisabledForeground }"
       },
       {
-        "name": "SwiftUI: a disabled part's count is the pair turned over (decision 197)",
+        "name": "SwiftUI: a count on a disabled part is the pair turned over (decision 197)",
         "file": "packages/ios/Sources/Utilities/KozmosDisabledLook.swift",
         "contains": "static var count: KozmosInkedFill { KozmosInkedFill(fill: ink, ink: fill) }"
       },
