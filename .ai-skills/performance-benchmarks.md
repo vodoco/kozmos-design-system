@@ -61,7 +61,7 @@ gzipped:
 | -------------------------------------------- | --------- |
 | Any one public export, with its dependencies | 51 KB     |
 | `Button` alone                               | 2 KB      |
-| Every export at once                         | 139.02 KB |
+| Every export at once                         | 139.91 KB |
 | The stylesheet                               | 44 KB     |
 | `./dashboard`, every export at once          | 11.5 KB   |
 | `dashboard.css`                              | 2.5 KB    |
@@ -79,7 +79,7 @@ helpers) left out as the app's own:
 
 | Measure                                                       | Budget    |
 | ------------------------------------------------------------- | --------- |
-| The main entry, every export at once                          | 160.30 KB |
+| The main entry, every export at once                          | 161.35 KB |
 | `KozmosButton` alone                                          | 2 KB      |
 | `./react-bridge`, on its own line (React's parts not counted) | 6.31 KB   |
 
@@ -390,6 +390,8 @@ The published versions are what `npm view @kozmos-ds/react versions` lists: 0.1.
 | 2026-12-30 | Everything's budget went from 135.66 to 139.02 KB, by decision 229's rule; eight additions the product teams asked for (#745) measured 138.52 KB on CI                                                                                                      |
 | 2026-12-30 | `@kozmos-ds/vue`'s main entry budget went from 156.97 to 160.30 KB (decision 229's rule); the same eight additions in Vue (#745) measured 159.80 KB on CI                                                                                                   |
 | 2026-12-30 | `./react-bridge`'s budget went from 6.36 to 6.31 KB (decision 228's rule); with seven parts left on it (#740) it measured 5.81 KB on CI                                                                                                                     |
+| 2026-12-30 | Everything's budget went from 139.02 to 139.91 KB, by decision 229's rule; twenty small faults and a split button's thin edge (#746) measured 139.41 KB on CI                                                                                               |
+| 2026-12-30 | `@kozmos-ds/vue`'s main entry budget went from 160.30 to 161.35 KB (decision 229's rule); the same faults in Vue (#746) measured 160.85 KB on CI                                                                                                            |
 
 No render or Core Web Vitals history is recorded.
 
