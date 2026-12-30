@@ -9,8 +9,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 - **Routes and the assistant look as React's do.** Sizes are at the default font size; what was is in brackets.
   - **`KozmosRouteLocationField`'s buttons are drawn on the label's line, over the field, which does not move when they
     appear (decision 321).** Clear, once something is typed, was a button as wide as the field under it, and Cancel was under
-    that. The line stays 20, as tall as the label. Each button takes a press in 48, from the field's edge up, so 20 over the
-    line. Where the label leaves the buttons no room, they are together under it.
+    that. The line stays 20, as tall as the label. Each button takes a press in 44, from the field's edge up, so 16 over the
+    line: keep 16 between a field and what stands over it. Where the label leaves the buttons no room, they are together
+    under it.
     **`clearSearchLabel`, new and last, names that Clear, "Clear search" by default (decision 322);** `clearLabel`, "Clear
     location", names a chosen location's alone. If you pass `clearLabel` in your own words, pass this one too.
     In a chosen location with no `onEdit`, Clear is level with the label (in the middle of the box), so the box is 122

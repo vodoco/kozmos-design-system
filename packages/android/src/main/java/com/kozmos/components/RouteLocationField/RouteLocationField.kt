@@ -25,12 +25,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import com.kozmos.components.button.KozmosButton
@@ -187,17 +190,29 @@ private fun LabelRow(content: @Composable () -> Unit) = Layout(content, Modifier
     }
 }
 
-/** How far a [LabelAction]'s press reaches over its words and under them: with a line of 20, Android's 48. */
-private val PressOver = 20.dp
+/**
+ * How far a [LabelAction]'s press reaches over its words and under them: with
+ * a line of 20, 44. No more over them: what stands over a field in a route's
+ * setup is 16 from it.
+ */
+private val PressOver = 16.dp
 private val PressUnder = 8.dp
 
 /**
  * A text button on a label's line, as tall in it as its words. It is drawn 28
- * round words of 20, and pressed in 48: to the field, 8 under it, and the rest
- * over it, so its press never lies on the field.
+ * round words of 20, and pressed in 44: to the field, 8 under them, and the
+ * rest over them, so its press lies neither on the field nor on what stands
+ * over it. Compose would widen a finger's press to 48, 2 of it on the field.
  */
 @Composable
 private fun LabelAction(words: String, enabled: Boolean, onClick: () -> Unit) {
+    val device = LocalViewConfiguration.current
+    val unwidened = remember(device) { object : ViewConfiguration by device { override val minimumTouchTargetSize = DpSize.Zero } }
+    CompositionLocalProvider(LocalViewConfiguration provides unwidened) { LabelActionBox(words, enabled, onClick) }
+}
+
+@Composable
+private fun LabelActionBox(words: String, enabled: Boolean, onClick: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val margin = KozmosDimensions.primitivesLayoutSpacing50
     Box(

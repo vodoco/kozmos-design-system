@@ -20,6 +20,8 @@ import com.kozmos.components.listbox.KozmosListboxOption
 import com.kozmos.components.listbox.KozmosPickerAction
 import com.kozmos.components.listbox.validPickerActions
 import com.kozmos.components.routelocationfield.KozmosRouteLocationField
+import com.kozmos.components.routesetuppanel.KozmosRouteSetupPanel
+import com.kozmos.components.routesummary.KozmosRoutePresentation
 import com.kozmos.components.routelocationfield.KozmosRouteLocationStatus
 import com.kozmos.components.routelocationfield.KozmosRouteLocationFilterMode
 import com.kozmos.components.Press
@@ -336,11 +338,11 @@ class KozmosRouteLocationFieldTest {
     }
 
     /**
-     * Android's 48, where the row is 20: it ends at the field and reaches
-     * further up. Pressed one dp inside and outside of its top and its foot,
-     * by a pointer Compose does not widen and by a finger.
+     * 44, where the row is 20: it ends at the field and reaches further up.
+     * Pressed one dp inside and outside of its top and its foot, by a pointer
+     * and by a finger, whose press Compose widens to 48 unless it is told not to.
      */
-    @Test fun clearSearchAndCancelTakeAPressIn48ThatNeverReachesTheField() {
+    @Test fun clearSearchAndCancelTakeAPressIn44ThatNeverReachesTheField() {
         for (how in Press.values()) for (button in listOf("Clear search", "Cancel")) {
             val pressed = mutableListOf<String>()
             var density = 1f
@@ -358,8 +360,38 @@ class KozmosRouteLocationFieldTest {
                     press(Offset(target.center.x, field.top - over * density), how)
                     return pressed.toList()
                 }
-                val answered = listOf(1f, 24f, 47f, -1f).associateWith { answers(it) } + if (how == Press.Pointer) mapOf(49f to answers(49f)) else emptyMap()
-                assertEquals("$button, $how: what answers so far over the field's edge", answered.mapValues { (over, _) -> if (over in 0f..48f) listOf(button) else emptyList() }, answered)
+                val answered = listOf(-1f, 1f, 22f, 43f, 45f).associateWith { answers(it) }
+                assertEquals("$button, $how: what answers so far over the field's edge", answered.mapValues { (over, _) -> if (over in 0f..44f) listOf(button) else emptyList() }, answered)
+            }
+        }
+    }
+
+    /** What stands 16 over a field keeps all of its own press: a setup's close over From, and From's own button over To. */
+    @Test fun theirPressReachesOverNothingInARoutesSetup() {
+        for (how in Press.values()) {
+            val pressed = mutableListOf<String>()
+            var density = 1f
+            paparazzi.live(content = {
+                density = LocalDensity.current.density
+                KozmosMaterialTheme { CompositionLocalProvider(LocalIndication provides UnpaintedIndication) { Box(Modifier.width(340.dp)) {
+                    KozmosRouteSetupPanel(true, {}, { pressed += "close" }, presentation = KozmosRoutePresentation.Standalone) {
+                        KozmosRouteLocationField("From", null, "gate", emptyList(), {}, {}, { pressed += "Clear From" })
+                        KozmosRouteLocationField("To", null, "gate", emptyList(), {}, {}, { pressed += "Clear To" })
+                    }
+                } } }
+            }) {
+                val tree = read()
+                val close = tree.merged.single { it.description == "Close route setup" && it.click != null }.frame
+                // As it is drawn, 44 about its middle: one dp inside its foot, between its round corners.
+                press(Offset(close.center.x, close.center.y + 21f * density), how)
+                assertEquals("$how: the foot of the close", listOf("close"), pressed)
+                pressed.clear()
+                val from = tree.merged.filter { it.setText != null }.minBy { it.frame.top }.frame
+                val clears = tree.merged.filter { it.click != null && "Clear search" in it.texts }.maxBy { it.frame.top }.frame
+                press(Offset(clears.center.x, from.bottom - density), how)
+                assertEquals("$how: the foot of the field over To", emptyList<String>(), pressed)
+                press(Offset(clears.center.x, clears.bottom - density), how)
+                assertEquals("$how: To's own", listOf("Clear To"), pressed)
             }
         }
     }
