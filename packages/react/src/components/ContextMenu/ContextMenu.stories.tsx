@@ -166,7 +166,7 @@ export const WithHeader: Story = {
               <Text size="sm" color="muted">
                 Right click, or long press, here
               </Text>
-              <Text size="sm">Last: {last}</Text>
+              <Text size="sm">{`Last: ${last}`}</Text>
             </div>
           </ContextMenuTrigger>
           <ContextMenuContent

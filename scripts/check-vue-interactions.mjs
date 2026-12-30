@@ -3742,6 +3742,8 @@ const INTERACTIONS = {
     const row = (name) =>
       controls(page, "[role=treeitem]").filter({ hasText: name }).first();
     const read = async (name, attribute) => row(name).getAttribute(attribute);
+    // The row says its check is off (aria-disabled), and still takes a press.
+    const open = (name) => press(row(name), { force: true });
     // The first checked row is the tab stop; Home is the client that is off.
     await focusStart(page);
     await page.keyboard.press("Tab");
@@ -3767,15 +3769,15 @@ const INTERACTIONS = {
       "false",
       "and does not check it",
     );
-    await row("Acme Airports").click();
+    await open("Acme Airports");
     await settle(page);
     assert.equal(
       await read("Acme Airports", "aria-expanded"),
       "true",
       "a click opens it",
     );
-    await row("Istanbul Terminal 1").click();
-    await row("Contoso Retail").click();
+    await press(row("Istanbul Terminal 1"));
+    await open("Contoso Retail");
     await settle(page);
     assert.equal(
       await read("Istanbul Terminal 1", "aria-checked"),
@@ -4605,10 +4607,15 @@ const INTERACTIONS = {
     const atRest = await lookOf(grip);
     await page.keyboard.press("Tab");
     await settle(page);
-    assert.match(
-      await focused(page),
-      /Resize the assistant/,
-      "Tab reaches it by its name",
+    assert.equal(
+      await handle.evaluate((el) => el === document.activeElement),
+      true,
+      `Tab reaches it (focus is on ${await focused(page)})`,
+    );
+    assert.equal(
+      await handle.getAttribute("aria-label"),
+      "Resize the assistant",
+      "it is named for the panel",
     );
     assert(!same(atRest, await lookOf(grip)), "its grip shows the focus");
     await page.keyboard.press(`Arrow${grows}`);
