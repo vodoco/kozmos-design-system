@@ -4,80 +4,28 @@ import { Button } from "../../components/Button/Button";
 import { SegmentedControl } from "../../components/SegmentedControl/SegmentedControl";
 import { Text } from "../../components/Text/Text";
 import { TimePicker } from "../../components/TimePicker/TimePicker";
+import {
+  dayOf,
+  DEFAULT_OPENING_HOURS,
+  readOpeningHours,
+  steppedTime,
+  weekdayNames,
+  weekFrom,
+  withTime,
+  type OpeningHours,
+  type OpeningHoursDay,
+  type Weekday,
+} from "../recipes/opening-hours-editor";
 
-/** The days of the week, Monday first, as the value names them. */
-export const WEEKDAYS = [
-  "monday",
-  "tuesday",
-  "wednesday",
-  "thursday",
-  "friday",
-  "saturday",
-  "sunday",
-] as const;
-export type Weekday = (typeof WEEKDAYS)[number];
-
-/**
- * One day's hours: closed all day, open all day, or open from `open` to
- * `close`, each `HH:MM` on the 24-hour clock. A `close` before `open` is
- * the next day's (decision 179): 18:00 to 02:00 closes at 2 in the night.
- */
-export type OpeningHoursDay =
-  | { closed: true }
-  | { alwaysOpen: true }
-  | { open: string; close: string };
-
-/** A week's hours, one entry per day. */
-export type OpeningHours = Record<Weekday, OpeningHoursDay>;
-
-const HOURS: OpeningHoursDay = { open: "08:00", close: "22:00" };
-const CLOSED: OpeningHoursDay = { closed: true };
-
-/**
- * A new Opening Hours property's week, Pointr Cloud's: Monday to Friday
- * 08:00 to 22:00, Saturday and Sunday closed.
- */
-export const DEFAULT_OPENING_HOURS: OpeningHours = {
-  monday: HOURS,
-  tuesday: HOURS,
-  wednesday: HOURS,
-  thursday: HOURS,
-  friday: HOURS,
-  saturday: CLOSED,
-  sunday: CLOSED,
-};
-
-/** A complete `HH:MM` (seconds allowed), not a cleared or partial field. */
-const complete = (time: string) =>
-  /^\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?$/.test(time);
-
-const DAY = 24 * 60;
-const pad = (n: number) => String(n).padStart(2, "0");
-
-/**
- * The time `step` minutes on or back from `time`, on the step's grid,
- * carrying into the hour and round midnight: 08:00 back is 07:55, 08:03 on
- * is 08:05, 23:55 on is 00:00. An empty field starts at midnight going on,
- * at the last step going back.
- */
-function stepTime(time: string, step: number, direction: 1 | -1) {
-  const match = /^(\d{2}):(\d{2})/.exec(time);
-  let minutes: number;
-  if (!match) minutes = direction === 1 ? 0 : DAY - step;
-  else {
-    const now = +match[1] * 60 + +match[2];
-    minutes =
-      direction === 1
-        ? (Math.floor(now / step) + 1) * step
-        : (Math.ceil(now / step) - 1) * step;
-  }
-  minutes = ((minutes % DAY) + DAY) % DAY;
-  return `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
-}
-
-type Mode = "hours" | "closed" | "alwaysOpen";
-const modeOf = (day: OpeningHoursDay): Mode =>
-  "closed" in day ? "closed" : "alwaysOpen" in day ? "alwaysOpen" : "hours";
+export {
+  DEFAULT_OPENING_HOURS,
+  WEEKDAYS,
+} from "../recipes/opening-hours-editor";
+export type {
+  OpeningHours,
+  OpeningHoursDay,
+  Weekday,
+} from "../recipes/opening-hours-editor";
 
 export interface OpeningHoursEditorProps extends Omit<
   React.HTMLAttributes<HTMLDivElement>,
@@ -175,17 +123,7 @@ const OpeningHoursEditor = React.forwardRef<
     // The hours a day had before it was closed, given back when it opens.
     const last = React.useRef<Partial<Record<Weekday, OpeningHoursDay>>>({});
     const id = React.useId();
-    const names = React.useMemo(() => {
-      const format = new Intl.DateTimeFormat(locale, {
-        weekday: "long",
-        timeZone: "UTC",
-      });
-      // 1 January 2024 was a Monday.
-      return WEEKDAYS.map((_, index) =>
-        format.format(Date.UTC(2024, 0, 1 + index)),
-      );
-    }, [locale]);
-    const first = WEEKDAYS.indexOf(weekStart);
+    const names = React.useMemo(() => weekdayNames(locale), [locale]);
     const items = [
       { value: "hours", label: hoursLabel },
       { value: "closed", label: closedLabel },
@@ -204,43 +142,28 @@ const OpeningHoursEditor = React.forwardRef<
         className={clsx("kozmos-opening-hours", className)}
         {...props}
       >
-        {WEEKDAYS.map((_, offset) => {
-          const index = (first + offset) % 7;
-          const day = WEEKDAYS[index];
+        {weekFrom(weekStart).map(({ day, index }) => {
           const name = names[index];
           const hours = value[day];
           const mixed = mixedDays.includes(day);
-          const mode = modeOf(hours);
+          const { mode, open, close, overnight } = readOpeningHours(hours);
           const nameId = `${id}-${day}`;
           const nextDayId = `${id}-${day}-next`;
           const reset = onResetMixed?.[day];
-          const open = "open" in hours ? hours.open : "";
-          const close = "close" in hours ? hours.close : "";
-          // Only two whole times compare: a cleared close is not overnight.
-          const overnight = complete(open) && complete(close) && close < open;
           // Up and Down Arrow step the time by stepMinutes (Alt+Down Arrow
           // still opens the list).
           const arrows =
             (edge: "open" | "close") =>
             (event: React.KeyboardEvent<HTMLInputElement>) => {
-              if (
-                (event.key !== "ArrowUp" && event.key !== "ArrowDown") ||
-                event.altKey ||
-                event.ctrlKey ||
-                event.metaKey ||
-                event.currentTarget.readOnly
-              )
-                return;
-              event.preventDefault();
-              const next = stepTime(
+              const next = steppedTime(
+                event,
+                event.currentTarget,
                 edge === "open" ? open : close,
                 stepMinutes,
-                event.key === "ArrowUp" ? 1 : -1,
               );
-              set(
-                day,
-                edge === "open" ? { open: next, close } : { open, close: next },
-              );
+              if (next === undefined) return;
+              event.preventDefault();
+              set(day, withTime({ open, close }, edge, next));
             };
           return (
             // The day's choice is named by the day, and its times carry the
@@ -261,14 +184,7 @@ const OpeningHoursEditor = React.forwardRef<
                   onValueChange={(next) => {
                     if (!next || (next === mode && !mixed)) return;
                     if (mode === "hours") last.current[day] = hours;
-                    set(
-                      day,
-                      next === "hours"
-                        ? (last.current[day] ?? HOURS)
-                        : next === "closed"
-                          ? CLOSED
-                          : { alwaysOpen: true },
-                    );
+                    set(day, dayOf(next, last.current[day]));
                   }}
                 />
               </div>
@@ -287,7 +203,10 @@ const OpeningHoursEditor = React.forwardRef<
                     disabled={disabled}
                     onKeyDown={arrows("open")}
                     onChange={(event) =>
-                      set(day, { open: event.target.value, close })
+                      set(
+                        day,
+                        withTime({ open, close }, "open", event.target.value),
+                      )
                     }
                   />
                   <TimePicker
@@ -300,7 +219,10 @@ const OpeningHoursEditor = React.forwardRef<
                     disabled={disabled}
                     onKeyDown={arrows("close")}
                     onChange={(event) =>
-                      set(day, { open, close: event.target.value })
+                      set(
+                        day,
+                        withTime({ open, close }, "close", event.target.value),
+                      )
                     }
                   />
                   {overnight ? (
