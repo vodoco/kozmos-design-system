@@ -100,8 +100,8 @@ private fun Place(item: KozmosBottomNavigationItem, selected: Boolean, onClick: 
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing50, Alignment.CenterVertically)
     ) {
-        // Decoration: the word beneath it names the place.
-        Icon(item.icon, contentDescription = null, tint = ink, modifier = Modifier.size(24.dp))
+        // Decoration: the word beneath it names the place. 20 in a box of 24, as Figma's.
+        Icon(item.icon, contentDescription = null, tint = ink, modifier = Modifier.padding(2.dp).size(20.dp))
         Text(
             item.title,
             color = ink,

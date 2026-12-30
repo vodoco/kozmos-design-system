@@ -185,10 +185,14 @@ class KozmosOverlayLooksTest {
             val tile = tiles[places.indexOf(place)]
             val word = words(place.title)
             assertEquals("$way: ${place.title}'s line", 14f, word.height, 0.6f)
-            // Icon 24, 4, and the line of 14, in the middle of the tile.
+            // The icon's box of 24, 4, and the line of 14, in the middle of the tile.
             assertEquals("$way: ${place.title}'s place", tile.center.y + 14f, word.center.y, 0.8f)
             assertEquals("$way: ${place.title} is in the middle", tile.center.x, word.center.x, 0.6f)
         }
+        // The gear is drawn over 22 of its icon's 24: at 20, as Figma's and the iPhone's, that is 18.3.
+        val gear = checkNotNull(drawing.extent(Rect(tiles[2].left + 4f, tiles[2].top + 4f, tiles[2].right - 4f, words("Settings").top)))
+        assertEquals("$way: an icon's size", 22f / 24f * 20f, gear.width, 0.8f)
+        assertEquals("$way: the icon's place", tiles[2].center.y - 9f, gear.center.y, 0.8f)
     }
 }
 

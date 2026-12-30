@@ -17,7 +17,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     (32 by 4) with 8 over and under it (22), over the overlay scrim. It drags, folds and closes as it did. The room round
     its contents is still yours.
   - **`KozmosBottomNavigation` is 64 tall over the system's bar (80),** with a line along its top. The chosen place's tile is
-    behind its icon and its word, which are theme/600, where a pill was behind the icon alone. A word may take two lines.
+    behind its icon and its word, which are theme/600, where a pill was behind the icon alone. A word may take two lines, and
+    an icon is 20 (24).
   - **`KozmosList` has a frame:** a subtle line round its rows, corner 16, on the page's own fill, so it is 2 wider and taller.
     Its rows are 48 from line to line (53), with words 16 in, and the last row's line is the frame's own, whatever its
     `showDivider`. A row's `meta` is 4 under what is over it (2). Take away a frame or a `clip` of your own round one.
