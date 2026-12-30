@@ -89,7 +89,7 @@ fun KozmosRouteSummary(
     onStartNavigation: (() -> Unit)? = null,
     surface: KozmosSurfaceStyle = KozmosSurfaceStyle.Solid,
     endRouteLabel: String = "End route",
-    startNavigationLabel: String = "Start Navigation",
+    startNavigationLabel: String = "Start navigation",
     transportModeIcon: (@Composable () -> Unit)? = null
 ) = KozmosRouteEstimate(etaText, distanceText, onEndRoute, modifier, state, onStartNavigation, surface, endRouteLabel, startNavigationLabel, transportModeIcon)
 
@@ -115,7 +115,7 @@ fun KozmosRouteSummary(
     onStartNavigation: (() -> Unit)? = null,
     surface: KozmosSurfaceStyle = KozmosSurfaceStyle.Solid,
     endRouteLabel: String = "End route",
-    startNavigationLabel: String = "Start Navigation",
+    startNavigationLabel: String = "Start navigation",
     transportModeIcon: (@Composable () -> Unit)? = null
 ) = KozmosRouteEstimate(
     etaText, distanceText, onEndRoute, modifier, state, onStartNavigation, surface, endRouteLabel, startNavigationLabel, transportModeIcon
