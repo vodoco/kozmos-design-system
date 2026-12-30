@@ -74,7 +74,7 @@ class KozmosSmallPartTableTest {
         for (part in smallPartTableParts) for ((row, look) in table) {
             if (row.substringBeforeLast(": ") != part.name || row in notDrawnHere) continue
             val name = row.substringAfterLast(": ")
-            val drawing = ControlDrawing(paparazzi.drawPart(frames, dark, part.zoom, part.ground) { part.draw(name) }, ControlState(name)) { roles.getValue(it) }
+            val drawing = ControlDrawing(paparazzi.drawPart(frames, dark, part.zoom, { part.ground(name) }) { part.draw(name) }, ControlState(name)) { roles.getValue(it) }
             wrong += unlike(drawing, part, look, roles, dark, shadows).map { "$row: $it" }
         }
         assertEquals("${wrong.size} things of ${table.size} rows", "", wrong.joinToString("\n"))

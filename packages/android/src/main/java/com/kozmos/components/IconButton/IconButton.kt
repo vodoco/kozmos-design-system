@@ -130,7 +130,7 @@ fun KozmosIconButton(
     // Disabled, it is drawn from the disabled pair (decision 197, GAP-218),
     // as Button is, not at half and not in Material's grey: its icon in the
     // disabled foreground; a filled variant and a ghost on the disabled fill;
-    // an outline on no fill, its ring in the foreground too; a link on no
+    // an outline on the page's own, its ring in the foreground too; a link on no
     // fill; glass on its own glass; and its counter the pair inverted, the
     // foreground's pill under the fill's digits (4.80:1 light, 6.51:1 dark).
     // Loading is busy, not unavailable: it keeps its variant's own colours
@@ -188,7 +188,11 @@ fun KozmosIconButton(
                 enabled = enabled && !isLoading,
                 interactionSource = source,
                 shape = shape,
+                // The page's own colour inside the ring, as Figma's and the web's:
+                // on a grey card or a map it is not clear.
                 colors = IconButtonDefaults.outlinedIconButtonColors(
+                    containerColor = KozmosThemeTokens.primitivesColorsBackground0,
+                    disabledContainerColor = KozmosThemeTokens.primitivesColorsBackground0,
                     contentColor = KozmosThemeTokens.componentsSecondaryButtonsThemedButtonForegroundContentIdle,
                     disabledContentColor = if (disabled) disabledInk else themedInk
                 ),
