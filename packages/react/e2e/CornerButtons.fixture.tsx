@@ -222,6 +222,24 @@ export function Corner({
   );
 }
 
+/** Two of one card, one straight after the other, as a product lists them. */
+export function Cards({ part }: { part: CornerPart | "estimate" }) {
+  const card = (name: string) =>
+    part === "estimate" ? (
+      <RouteSummary data-testid="card" etaText={name} distanceText="420 m" />
+    ) : (
+      <Part part={part} title={name} close />
+    );
+  return (
+    <ThemeProvider theme="light">
+      <div style={{ padding: 16 }}>
+        {card("First")}
+        {card("Second")}
+      </div>
+    </ThemeProvider>
+  );
+}
+
 /** A route's estimate, whose button is in the middle of its card's height. */
 export function Estimate({
   dir = "ltr",
