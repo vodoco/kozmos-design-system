@@ -47,6 +47,15 @@ final class KozmosBadgeIconTests: XCTestCase {
         }
     }
 
+    /// Whatever size it was asked for, as the web's CSS holds it.
+    @MainActor func testAKozmosIconOfAnySizeIsSixteen() throws {
+        for size in [KozmosBadge.KozmosBadgeSize.sm, .default, .lg, .icon] {
+            let small = try DrawnPixels.draw(KozmosBadge("New", size: size) { KozmosIcon("clock", size: .sm) })
+            let large = try DrawnPixels.draw(KozmosBadge("New", size: size) { KozmosIcon("clock", size: .lg) })
+            XCTAssertEqual(large.largestDifference(from: small), 0, "\(size)")
+        }
+    }
+
     @MainActor func testAtItsIconSizeItIsDrawnInTheWordsPlaceAndNamedByThem() async throws {
         let badge = KozmosBadge("Verified", size: .icon) { KozmosWholeIcon() }
         XCTAssertEqual(size(badge), CGSize(width: 32, height: 32))

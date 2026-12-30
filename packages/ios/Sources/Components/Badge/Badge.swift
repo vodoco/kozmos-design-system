@@ -80,6 +80,7 @@ public struct KozmosBadge: View {
             if let icon {
                 icon
                     .environment(\.kozmosIconHostInk, foregroundColor)
+                    .environment(\.kozmosIconHostSize, Self.iconSize)
                     .frame(width: Self.iconSize, height: Self.iconSize)
                     .accessibilityHidden(true)
             }
