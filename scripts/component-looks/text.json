@@ -42,7 +42,7 @@
       "label": { "size": 16, "line": 24, "weight": 500 }
     },
     "Avatar": {
-      "initials": { "size": 16, "line": 24, "weight": 400 },
+      "initials": { "size": 14, "line": 20, "weight": 500 },
       "initials small": { "size": 12, "line": 16, "weight": 400 }
     },
     "Progress": {

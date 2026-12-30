@@ -20,7 +20,7 @@ export function floatingActionButtonClass(
   placement: "inline" | "fixed" | null | undefined,
 ) {
   return cn(
-    "rounded-pill p-0 shadow-lg",
+    "rounded-pill p-0 shadow-overlay",
     floatingActionButtonSizeClass[
       size as keyof typeof floatingActionButtonSizeClass
     ] || floatingActionButtonSizeClass.icon,

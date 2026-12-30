@@ -4145,6 +4145,10 @@ const INTERACTIONS = {
   async "radio-choice"(page) {
     const groups = await controls(page, "[role=radiogroup]").all();
     assert(groups.length > 0, "the story draws a radio group");
+    // Held as a finger holds a key: Reka and Radix choose the option a tick
+    // after its focus, if the arrow is still down, and a press of no length
+    // can be over by then (WebKit, 1 run in 10).
+    const HELD = { delay: 50 };
     // The last group's second Tab needs somewhere to go: Firefox would wrap
     // it round to the group's own stop (standInAfterStory).
     const takeStandIn = await standInAfterStory(page);
@@ -4169,7 +4173,7 @@ const INTERACTIONS = {
       );
       const focusLook = await lookOf(radios.nth(await at()));
       const from = await at();
-      await page.keyboard.press("ArrowRight");
+      await page.keyboard.press("ArrowRight", HELD);
       await settle(page);
       const next = (from + 1) % count;
       assert.equal(await at(), next, "ArrowRight moves to the next option");
@@ -6111,9 +6115,9 @@ const INTERACTIONS = {
         `Tab reaches ${name} (focus is on ${await focused(page)})`,
       );
       // A credit's link draws a focus, and Enter and a press each fire one
-      // click. It keeps its look under the pointer: React's credit link is
-      // underlined at rest and draws no hover (MAP_ATTRIBUTION_LINK_CLASS),
-      // so the hover followLink holds a Link to is not held here.
+      // click. It keeps its look under the pointer: the credits' box would
+      // cut a Link's heavier line (MAP_ATTRIBUTION_LINK_CLASS), so the hover
+      // followLink holds a Link to is not held here.
       await away(page);
       const focusLook = await lookOf(link);
       await link.evaluate((el) => el.blur());

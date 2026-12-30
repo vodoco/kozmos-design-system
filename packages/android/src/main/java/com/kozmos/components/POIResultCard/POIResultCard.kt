@@ -344,6 +344,7 @@ fun KozmosPOIResultCard(
         },
         modifier = modifier
             .fillMaxWidth()
+            .then(if (open != null) Modifier.timesTaps(tapGate) else Modifier)
             .hoverable(interaction, enabled = sdk && available)
             .semantics {
                 text = spokenText

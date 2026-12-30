@@ -25,14 +25,17 @@ import androidx.compose.ui.graphics.drawscope.ContentDrawScope
  */
 enum class Press { Finger, Pointer }
 
-/** One press, down and up, at [at] in the view's pixels. */
-suspend fun LiveSemantics.press(at: Offset, how: Press) {
+/**
+ * One press, down and up, at [at] in the view's pixels. [landed] is when the
+ * finger came down, which a busy app is told later than it happened.
+ */
+suspend fun LiveSemantics.press(at: Offset, how: Press, landed: Long = SystemClock.uptimeMillis()) {
     // Drawn in software from here on: on layoutlib's hardware renderer a
     // Material ripple takes the renderer down once a press lands ("The
     // Android framework has encountered a fatal error").
     view.setLayerType(View.LAYER_TYPE_SOFTWARE, null)
     (view.parent as? View)?.setLayerType(View.LAYER_TYPE_SOFTWARE, null)
-    val down = SystemClock.uptimeMillis()
+    val down = landed
     for ((action, time) in listOf(MotionEvent.ACTION_DOWN to down, MotionEvent.ACTION_UP to down + 50)) {
         val event = when (how) {
             Press.Pointer -> MotionEvent.obtain(down, time, action, at.x, at.y, 0)

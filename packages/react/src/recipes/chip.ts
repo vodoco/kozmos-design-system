@@ -19,10 +19,14 @@ export const chipVariants = cva(
   {
     variants: {
       variant: {
+        // The subtle edge, as SwiftUI's and Compose's and Figma's: the words
+        // say what the chip is, so its line need not.
         neutral:
-          "border-input bg-background text-foreground hover:bg-hover-fill",
+          "border-border bg-background text-foreground hover:bg-hover-fill",
+        // The theme's own steps, as SwiftUI's and Compose's: a tenth of the
+        // theme colour over the page was near black in the dark.
         brand:
-          "border-primary/30 bg-primary/10 text-primary hover:bg-primary/15",
+          "border-[var(--primitives-colors-theme-200)] bg-[var(--primitives-colors-theme-0)] text-brand-700 hover:bg-[var(--primitives-colors-theme-100)]",
         destructive:
           "border-destructive/30 bg-destructive/10 text-[var(--semantics-emotion-danger-on-surface)] hover:bg-destructive/15",
       },
@@ -127,7 +131,7 @@ function restWhileRemoveHovered(
       ? "has-[.kozmos-chip-remove:hover]:bg-destructive"
       : "has-[.kozmos-chip-remove:hover]:bg-theme-fill";
   if (variant === "brand")
-    return "has-[.kozmos-chip-remove:hover]:bg-primary/10";
+    return "has-[.kozmos-chip-remove:hover]:bg-[var(--primitives-colors-theme-0)]";
   if (variant === "destructive")
     return "has-[.kozmos-chip-remove:hover]:bg-destructive/10";
   return "has-[.kozmos-chip-remove:hover]:bg-background";
@@ -154,6 +158,7 @@ export function chipClass(state: ChipState, className?: string) {
   const removable = state.removable;
   return cn(
     chipVariants({ variant, size }),
+    selected && "kozmos-chip-chosen",
     selected && !emotion && selectedChipClasses(variant),
     emotion && (selected ? EMOTION_CHIP_SELECTED : EMOTION_CHIP_REST),
     interactive && !disabled && "cursor-pointer",

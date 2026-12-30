@@ -149,7 +149,11 @@ class KozmosToggleButtonMixedPixelsTest {
                 "$name: no muted fill"
             }
             val (edgeX, edgeY) = checkNotNull(drawn.bounds(theme500, all, 0 until drawn.height)) { "$name: no theme edge" }
-            assertTrue("$name: the edge rings the fill", edgeX.first <= fillX.first && edgeX.last >= fillX.last && edgeY.first <= fillY.first && edgeY.last >= fillY.last)
+            // Within a pixel: a dash whose edge falls between two is blended.
+            assertTrue(
+                "$name: the edge, $edgeX by $edgeY, rings the fill, $fillX by $fillY",
+                edgeX.first <= fillX.first + 1 && edgeX.last >= fillX.last - 1 && edgeY.first <= fillY.first + 1 && edgeY.last >= fillY.last - 1
+            )
             // Dashed: along the top edge's row the theme fill comes and goes.
             val row = edgeY.first
             var runs = 0

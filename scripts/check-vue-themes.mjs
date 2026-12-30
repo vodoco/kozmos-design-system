@@ -87,13 +87,6 @@ const SIZED_OVER_DENSITY = [
     reason:
       "OTPInput's cells are a 44 square in every density: its owned rule (packages/styles/src/styles/owned-native-fields.css, `.kozmos-input.kozmos-otp-cell`) sets h-11 w-11 over the field's --density-field-height-md, as React's OTPInput draws them",
   },
-  {
-    selector: ".kozmos-multiselect-input",
-    property: "height",
-    px: { touch: 32, compact: 28 },
-    reason:
-      "MultiSelect's and ChipInput's input is the field less its padding and border, 12 under --density-field-height-md, so the field keeps its density's height with the input in it: its owned rule (packages/styles/src/styles/owned-selection.css, `.kozmos-multiselect-input`) sets calc(var(--density-field-height-md) - 0.75rem), and React's check-density.mjs reads the same (multi-select input)",
-  },
 ];
 
 SIZED_OVER_DENSITY.push({
@@ -107,7 +100,7 @@ SIZED_OVER_DENSITY.push({
 
 for (const property of ["height", "width"])
   SIZED_OVER_DENSITY.push({
-    selector: ".kozmos-button.rounded-pill.shadow-lg.h-14.w-14",
+    selector: ".kozmos-button.rounded-pill.shadow-overlay.h-14.w-14",
     property,
     px: 56,
     reason:

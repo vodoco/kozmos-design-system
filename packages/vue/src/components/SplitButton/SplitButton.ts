@@ -16,7 +16,6 @@ import {
   SPLIT_BUTTON_ITEM_WITH_ICON_CLASS,
   SPLIT_BUTTON_MAIN_CLASS,
   SPLIT_BUTTON_MENU_CLASS,
-  splitButtonSeamClass,
 } from "#kozmos-recipes";
 import { useKozmosAnalytics } from "../AnalyticsProvider/AnalyticsProvider";
 import { KozmosButton } from "../Button/Button";
@@ -34,7 +33,7 @@ import type { KozmosSplitButtonMenuItem } from "./types";
 /**
  * Vue's counterpart of React's SplitButton: a main action and, beside it, a
  * chevron that opens a menu of the others (GAP-168), each half a
- * KozmosButton of the same variant and size, joined at a seam (site GAP-73,
+ * KozmosButton of the same variant and size, parted by one line (site GAP-73,
  * GAP-200). `menu-items` are its menu's rows in order, actions and
  * `{ type: "separator" }` lines; the `#menu-content` slot draws Menu's own
  * parts after them. `@main-click` is React's onMainClick. The main half
@@ -112,10 +111,7 @@ export const KozmosSplitButton = defineComponent({
             h(
               KozmosButton,
               {
-                class: cn(
-                  SPLIT_BUTTON_MAIN_CLASS,
-                  splitButtonSeamClass(props.variant),
-                ),
+                class: SPLIT_BUTTON_MAIN_CLASS,
                 onClick: (event: MouseEvent) => {
                   trackEvent("SplitButton", "split_button_main_clicked");
                   emit("mainClick", event);

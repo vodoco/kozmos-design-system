@@ -167,7 +167,7 @@ private fun ChipBody(
         shape = RoundedCornerShape(percent = 50),
         color = colors.container,
         contentColor = colors.content,
-        border = BorderStroke(1.dp, colors.border)
+        border = BorderStroke(ChipEdge, colors.border)
     ) {
         ChipLine(
             modifier = Modifier
@@ -191,10 +191,10 @@ private fun ChipBody(
                 // The ends (decision 238): a leading icon and the remove
                 // disc sit concentric with the pill's round end, as far from
                 // the end as from the top and bottom, (height − their size)
-                // / 2. Words keep the size's padding.
+                // / 2. Words keep the size's padding, inside the line.
                 .padding(
-                    start = if (leadingIcon != null) (metrics.minHeight - KozmosDimensions.primitivesLayoutSizing200) / 2 else metrics.horizontalPadding,
-                    end = if (onRemove != null) (metrics.minHeight - KozmosDimensions.primitivesLayoutSizing300) / 2 else metrics.horizontalPadding,
+                    start = if (leadingIcon != null) (metrics.minHeight - KozmosDimensions.primitivesLayoutSizing200) / 2 else metrics.horizontalPadding + ChipEdge,
+                    end = if (onRemove != null) (metrics.minHeight - KozmosDimensions.primitivesLayoutSizing300) / 2 else metrics.horizontalPadding + ChipEdge,
                     top = metrics.verticalPadding,
                     bottom = metrics.verticalPadding
                 )
@@ -248,6 +248,9 @@ private fun ChipBody(
 
 private const val ChipLabel = "chip-label"
 
+/** A chip's line, drawn inside its height. */
+private val ChipEdge = 1.dp
+
 /**
  * A chip's line: its icon, its words and its remove, side by side and
  * centred across it, as a Row lays them out, except that the words are
@@ -279,12 +282,16 @@ private fun ChipLine(modifier: Modifier, content: @Composable () -> Unit) {
     }
 }
 
+/**
+ * Chips side by side, on to the next row where they do not fit: 8 apart, and
+ * 16 between rows, which leaves a finger Android's 48 on each 32 tall chip.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun KozmosChipGroup(
     modifier: Modifier = Modifier,
     horizontalSpacing: Dp = KozmosDimensions.primitivesLayoutSpacing100,
-    verticalSpacing: Dp = KozmosDimensions.primitivesLayoutSpacing100,
+    verticalSpacing: Dp = KozmosDimensions.primitivesLayoutSpacing200,
     content: @Composable () -> Unit
 ) {
     FlowRow(
@@ -342,11 +349,11 @@ private fun chipColors(variant: KozmosChipVariant, selected: Boolean): ChipColor
         KozmosChipVariant.Neutral -> ChipColors(
             container = KozmosThemeTokens.primitivesColorsBackground0,
             content = KozmosInk.Default,
-            border = KozmosThemeTokens.primitivesColorsBackground200
+            border = KozmosThemeTokens.semanticsBorderSubtle
         )
         KozmosChipVariant.Brand -> ChipColors(
             container = KozmosThemeTokens.primitivesColorsTheme0,
-            content = KozmosThemeTokens.componentsSecondaryButtonsThemedButtonForegroundContentIdle,
+            content = KozmosThemeTokens.primitivesColorsTheme700,
             border = KozmosThemeTokens.primitivesColorsTheme200
         )
         KozmosChipVariant.Destructive -> ChipColors(
@@ -407,7 +414,7 @@ internal fun KozmosFieldChip(
     emotion = null, onClick = null, readOnly = enabled && readOnly
 )
 
-/** How far a chip's words stand from its ends, 12, 16 and 20, as Figma's and the web's do; its icon and its remove are [ChipBody]'s. */
+/** How far a chip's words stand from the line at its ends, 12, 16 and 20, as Figma's and the web's do; its icon and its remove are [ChipBody]'s. */
 private fun chipMetrics(size: KozmosChipSize): ChipMetrics = when (size) {
     KozmosChipSize.Sm -> ChipMetrics(
         horizontalPadding = KozmosDimensions.primitivesLayoutSpacing150,

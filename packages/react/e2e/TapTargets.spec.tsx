@@ -387,7 +387,7 @@ test("the targets leave each control drawn its own size (GAP-313)", async ({
     tag: [16, 16],
     chipRemove: [24, 24],
     fieldReset: 20,
-    toggle: 36,
+    toggle: 44,
     search: 44,
     colorSwatch: [24, 24],
     colorToggle: [36, 36],

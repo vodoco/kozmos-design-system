@@ -24,8 +24,7 @@ export const badgeVariants = cva(
         // The theme fill and the theme foreground, the same in both themes
         // (decision 59).
         default: "bg-theme-fill text-theme-fill-foreground",
-        destructive:
-          "bg-destructive text-[var(--primitives-colors-foreground-1000)]",
+        destructive: "bg-destructive text-destructive-foreground",
         // Its edge is inside the height, so the concentric ends (below)
         // take it off their padding.
         outline: "border border-input bg-background [--kz-badge-edge:1px]",
@@ -65,14 +64,15 @@ export const BADGE_ICON_CLASS =
 
 /**
  * The tone of a Badge's counter: inverse on the filled variants, neutral on
- * the rest.
+ * the rest. A secondary Badge is filled too: the neutral tone is its own
+ * grey in the light, where no pill showed.
  */
 export function badgeCounterTone(
   variant: BadgeVariant | null | undefined,
 ): "inverse" | "neutral" {
-  return variant === "default" || variant === "destructive" || !variant
-    ? "inverse"
-    : "neutral";
+  return variant === "outline" || variant === "ghost" || variant === "link"
+    ? "neutral"
+    : "inverse";
 }
 
 /**

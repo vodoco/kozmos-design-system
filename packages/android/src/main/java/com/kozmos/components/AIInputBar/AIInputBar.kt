@@ -51,6 +51,7 @@ import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.iconbutton.KozmosIconButton
 import com.kozmos.components.iconbutton.KozmosIconButtonVariant
 import com.kozmos.components.iconbutton.LocalKozmosIconButtonGlyphSize
+import com.kozmos.components.iconbutton.LocalKozmosIconButtonShape
 import com.kozmos.components.kozmosFocusRing
 import com.kozmos.components.spinner.KozmosSpinner
 import com.kozmos.components.surface.KozmosDisabled
@@ -259,7 +260,7 @@ private fun KozmosAIInputRow(
     ) {
         KozmosAIInputField(rules, onValueChange, submit, inputLabel, focusRequester, trailing, Modifier.weight(1f))
         if (onVoiceStart != null) KozmosAIMicrophone(rules, onVoiceStart, onVoiceEnd)
-        CompositionLocalProvider(LocalKozmosIconButtonGlyphSize provides 20.dp) {
+        CompositionLocalProvider(LocalKozmosIconButtonGlyphSize provides 20.dp, LocalKozmosIconButtonShape provides CircleShape) {
             KozmosIconButton(
                 icon = KozmosPointrIcons.Send01,
                 onClick = submit,

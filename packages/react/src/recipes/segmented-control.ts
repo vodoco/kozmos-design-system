@@ -48,7 +48,7 @@ export const segmentedControlItemVariants = cva(
   // max-content did the same in Chromium and Firefox, but WebKit counted
   // the width alone in the track's, and scrolled German options with room.
   // The grid centres the label in the option, as the flex box did.
-  "inline-grid min-w-min items-center justify-center justify-items-center whitespace-nowrap rounded-[12px] font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:text-[color:var(--primitives-colors-foreground-500)] data-[state=on]:bg-background data-[state=on]:text-foreground disabled:data-[state=on]:text-[color:var(--primitives-colors-foreground-500)]",
+  "kozmos-segment inline-grid min-w-min items-center justify-center justify-items-center whitespace-nowrap rounded-[12px] font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:text-[color:var(--primitives-colors-foreground-500)] data-[state=on]:bg-background data-[state=on]:text-foreground disabled:data-[state=on]:text-[color:var(--primitives-colors-foreground-500)]",
   {
     variants: {
       fullWidth: {

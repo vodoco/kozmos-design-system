@@ -601,7 +601,8 @@ fun KozmosCardDescription(
         text = description,
         style = MaterialTheme.typography.bodyMedium,
         color = KozmosThemeTokens.primitivesColorsForeground400,
-        modifier = modifier.padding(top = KozmosDimensions.primitivesLayoutSpacing50)
+        // 6 under the title, as the web's `space-y-1.5` header.
+        modifier = modifier.padding(top = KozmosDimensions.primitivesLayoutSpacing75)
     )
 }
 

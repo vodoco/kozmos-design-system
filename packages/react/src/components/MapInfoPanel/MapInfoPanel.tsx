@@ -90,9 +90,7 @@ export const MapInfoPanel = React.forwardRef<HTMLElement, MapInfoPanelProps>(
     const entry = (item: MapInfoEntry) => {
       const href = safeHref(item.href, { contact: true });
       return href ? (
-        <Link href={href} className="underline">
-          {item.label}
-        </Link>
+        <Link href={href}>{item.label}</Link>
       ) : (
         <span>{item.label}</span>
       );

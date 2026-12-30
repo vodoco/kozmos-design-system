@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// A link's words: medium, in the type of the text the link is in, as React's
-/// `font-medium` alone, or 16 on 24 where nothing round it says otherwise.
+/// A link's words: medium and underlined, in the type of the text the link is
+/// in, as React's, or 16 on 24 where nothing round it says otherwise. The line
+/// tells a link from the words round it where its colour does not.
 private struct KozmosLinkType: ViewModifier {
     @Environment(\.font) private var font
 
@@ -53,8 +54,9 @@ public struct KozmosLink: View {
                 // space, the gap, as React's is; and an em space, one em
                 // wide, which is the icon's side, as React's is the text's
                 // 1em, whatever `.font(_:)` or text size the link is in.
+                // The line is under the label alone, never under the gap.
                 HStack(alignment: .lastTextBaseline, spacing: 0) {
-                    Text(label)
+                    Text(label).underline()
                     Text(verbatim: "\u{00A0}").hidden()
                     Text(verbatim: "\u{2003}").hidden().overlay { newTabIcon }
                 }
@@ -63,7 +65,7 @@ public struct KozmosLink: View {
             .foregroundColor(KozmosColors.primitivesColorsTheme600)
             .accessibilityHint(externalLabel)
         } else {
-            Link(destination: destination) { Text(label).modifier(KozmosLinkType()) }
+            Link(destination: destination) { Text(label).underline().modifier(KozmosLinkType()) }
                 .foregroundColor(KozmosColors.primitivesColorsTheme600)
         }
     }

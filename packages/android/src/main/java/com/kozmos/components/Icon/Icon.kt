@@ -37,7 +37,7 @@ internal val LocalKozmosIconMark = compositionLocalOf<Modifier> { Modifier }
 /**
  * One of Kozmos's own icons, by name: the glyph the web draws under the same
  * name, from the same paths (decision 299). A name Kozmos does not know draws
- * nothing and takes no room, as on the web.
+ * nothing and takes no room, as on the web, and a debuggable app's log says so.
  */
 @Composable
 fun KozmosIcon(
@@ -47,13 +47,30 @@ fun KozmosIcon(
     color: KozmosIconColor = KozmosIconColor.Default,
     contentDescription: String? = null
 ) {
-    val glyph = knownIconVector(name) ?: return
+    val glyph = knownIconVector(name) ?: return KozmosLogUnknownIcon(name)
     Icon(
         imageVector = glyph,
         contentDescription = contentDescription,
         tint = resolveIconTint(color),
         modifier = modifier.size(size.dp).then(LocalKozmosIconMark.current)
     )
+}
+
+/** What a debuggable app logs for a [name] Kozmos has no icon for, or null for one it has. */
+internal fun kozmosUnknownIconWarning(name: String): String? =
+    if (knownIconVector(name) != null) null else "KozmosIcon: there is no icon named \"$name\", so nothing is drawn. Storybook's Icon page lists the names."
+
+private val kozmosUnknownIconsLogged = java.util.Collections.synchronizedSet(mutableSetOf<String>())
+
+/** Logs [kozmosUnknownIconWarning] once for each name, only in a debuggable app: a name can come from a product's data. */
+@Composable
+private fun KozmosLogUnknownIcon(name: String) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    androidx.compose.runtime.LaunchedEffect(name) {
+        val debuggable = (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        val message = kozmosUnknownIconWarning(name) ?: return@LaunchedEffect
+        if (debuggable && kozmosUnknownIconsLogged.add(name)) android.util.Log.w("Kozmos", message)
+    }
 }
 
 /**

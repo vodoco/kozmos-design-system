@@ -18,8 +18,7 @@ export const counterVariants = cva(
         // The theme fill and the theme foreground, white in both themes:
         // foreground/1000 turned black on it in the dark (decision 59).
         brand: "bg-theme-fill text-theme-fill-foreground",
-        destructive:
-          "bg-destructive text-[var(--primitives-colors-foreground-1000)]",
+        destructive: "bg-destructive text-destructive-foreground",
         inverse: "bg-background text-foreground",
       },
       size: {
