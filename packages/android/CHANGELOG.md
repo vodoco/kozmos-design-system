@@ -28,6 +28,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     checkbox and the header are 44.
   - **`KozmosNavigationItem`** (GAP-504): `badgeVariant`, `Count` or `Dot`, which draws a rail item's badge on its icon's top end
     corner. It is read after the name. The default, `Pill`, is what was: after a side or a top item's label, and none in a rail.
+  - **`KozmosContextMenuArea`** (GAP-499): `header`, a Combobox or a Select of the things a press can mean, over the menu's rows.
+    Choosing in it leaves the menu open. `menuLabel` is the menu's name, which TalkBack says as it opens and when it changes.
 - **Routes and the assistant look as React's do.** Sizes are at the default font size; what was is in brackets.
   - **`KozmosRouteLocationField`'s buttons are drawn on the label's line, over the field, which does not move when they
     appear (decision 321).** Clear, once something is typed, was a button as wide as the field under it, and Cancel was under

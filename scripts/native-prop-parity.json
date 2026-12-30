@@ -1355,10 +1355,10 @@
     {
       "part": "ContextMenuContent",
       "prop": "header",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-499",
-      "why": "A picker of what the menu acts on, above its items. SwiftUI's menu is the system's, which holds no field, and Compose's panel has no place above its rows yet."
+      "why": "A picker of what the menu acts on, above its items. SwiftUI's menu is the system's, which holds no field."
     },
     {
       "part": "ContextMenuContent",

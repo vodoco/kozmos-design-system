@@ -58,7 +58,59 @@ and outside the menu they make, where a field may stand. In Vue it is the `heade
 - **Use it only here.** Menu and SplitButton have no header: what they act on is the button that opens them. With one
   thing under the pointer, leave the header out and the menu is as it always was. A content with a header takes no
   `asChild`.
-- **SwiftUI and Compose** have no header yet. SwiftUI's is the system's context menu, which holds no field.
+- **Compose**: `KozmosContextMenuArea` takes the `header`, and the menu's name as `menuLabel`, which TalkBack says as the
+  menu opens and again when it changes. A menu opened from a keyboard gives the header the focus; one opened by a finger
+  does not, as a field with focus brings up the on-screen keyboard over the menu. A Combobox's list opens between its
+  field and the rows, and moves them down.
+- **SwiftUI** has no header: its menu is the system's context menu, which holds no field.
+
+<PlatformSnippets
+    kotlin={`
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import com.kozmos.components.combobox.KozmosCombobox
+import com.kozmos.components.combobox.KozmosComboboxLabels
+import com.kozmos.components.contextmenu.KozmosContextMenuArea
+import com.kozmos.components.contextmenu.kozmosContextMenuTarget
+import com.kozmos.components.listbox.KozmosListboxOption
+import com.kozmos.components.menu.KozmosMenuContent
+import com.kozmos.components.menu.KozmosMenuItem
+import com.kozmos.components.text.KozmosText
+
+@Composable
+fun FeatureMenu(features: List<String>, onAction: (action: String, feature: String) -> Unit) {
+    var feature by remember { mutableStateOf(features.first()) }
+    var typed by remember { mutableStateOf(feature) }
+    KozmosContextMenuArea(
+        menu = KozmosMenuContent(items = listOf(KozmosMenuItem("Edit"), KozmosMenuItem("Copy"))),
+        onItemClick = { onAction(it.text, feature) },
+        header = {
+            KozmosCombobox(
+                value = feature,
+                onValueChange = { chosen, _ -> feature = chosen },
+                inputValue = typed,
+                onInputValueChange = { typed = it },
+                // All of them until something is typed over the one chosen.
+                options = features
+                    .filter { typed == feature || it.contains(typed, ignoreCase = true) }
+                    .map { KozmosListboxOption(it, it) },
+                controlLabels = KozmosComboboxLabels(),
+                filterLocally = false,
+                placeholder = "Map feature",
+                clearable = false
+            )
+        },
+        menuLabel = "Actions for $feature"
+    ) {
+        KozmosText(text = "Map, \${features.size} features here", modifier = Modifier.kozmosContextMenuTarget())
+    }
+}
+    `}
+/>
 
 ## The browser's own menu
 

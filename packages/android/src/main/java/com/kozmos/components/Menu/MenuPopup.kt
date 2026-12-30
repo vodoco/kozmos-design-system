@@ -146,25 +146,34 @@ internal fun KozmosMenuPanel(
     modifier: Modifier = Modifier,
     surface: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit
+) = KozmosMenuSurface(surface) {
+    Column(
+        modifier = modifier
+            .widthIn(min = KozmosPanelMinWidth)
+            .kozmosInsideEdge()
+            .width(IntrinsicSize.Max)
+            .verticalScroll(rememberScrollState())
+            .padding(KozmosDimensions.primitivesLayoutSpacing150),
+        content = content
+    )
+}
+
+/** What a menu's panel is drawn on, its line and its shadow, on the control's [corner], or a panel's where it holds a field. */
+@Composable
+internal fun KozmosMenuSurface(
+    modifier: Modifier = Modifier,
+    corner: Dp = KozmosDimensions.semanticsRadiusControl,
+    content: @Composable () -> Unit
 ) {
-    val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
+    val shape = RoundedCornerShape(corner)
     Surface(
-        modifier = surface.kozmosShadow(MenuShadow, shape),
+        modifier = modifier.kozmosShadow(MenuShadow, shape),
         shape = shape,
         color = KozmosThemeTokens.primitivesColorsBackground0,
         contentColor = KozmosInk.Default,
-        border = BorderStroke(1.dp, KozmosThemeTokens.semanticsBorderSubtle)
-    ) {
-        Column(
-            modifier = modifier
-                .widthIn(min = KozmosPanelMinWidth)
-                .kozmosInsideEdge()
-                .width(IntrinsicSize.Max)
-                .verticalScroll(rememberScrollState())
-                .padding(KozmosDimensions.primitivesLayoutSpacing150),
-            content = content
-        )
-    }
+        border = BorderStroke(1.dp, KozmosThemeTokens.semanticsBorderSubtle),
+        content = content
+    )
 }
 
 /**
