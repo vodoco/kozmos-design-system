@@ -71,7 +71,8 @@ public struct KozmosRadioGroup<Content: View>: View {
     public var body: some View {
         // The same layout with its words or without, so an option keeps its
         // focus as an error comes and goes.
-        KozmosFieldFrame(label: label, message: errorMessage, status: isInError ? .error : .default, required: required, labelSaid: false) {
+        KozmosFieldFrame(label: label, message: errorMessage, status: KozmosFieldState.inError(error, message: errorMessage) ? .error : .default,
+                         required: required, labelSaid: false) {
             options
                 .environment(\.kozmosRadioGroupMixed, mixed || showsReset ? KozmosRadioGroupMixed(mixed: mixed, chosenFocus: $chosenFocused) : nil)
                 .kozmosNamedRegion(label)
@@ -89,8 +90,6 @@ public struct KozmosRadioGroup<Content: View>: View {
             }
         }
     }
-
-    private var isInError: Bool { error || !(errorMessage ?? "").isEmpty }
 
     private var options: some View {
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing100) {
