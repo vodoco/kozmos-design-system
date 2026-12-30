@@ -84,6 +84,29 @@ final class KozmosComboboxPopupLayoutTests: XCTestCase {
         return rows.convert(rows.bounds, to: window)
     }
 
+    /// GAP-598: an arrow goes on from the row the last was on, round the ends.
+    func testAnArrowGoesOnFromTheRowTheLastWasOn() {
+        let rows = ["lobby", "gate", "action:map"]
+        XCTAssertEqual(KozmosCombobox.row(after: nil, in: rows, back: false), "lobby")
+        XCTAssertEqual(KozmosCombobox.row(after: nil, in: rows, back: true), "action:map")
+        XCTAssertEqual(KozmosCombobox.row(after: "gate", in: rows, back: false), "action:map")
+        XCTAssertEqual(KozmosCombobox.row(after: "gate", in: rows, back: true), "lobby")
+        XCTAssertEqual(KozmosCombobox.row(after: "action:map", in: rows, back: false), "lobby")
+        XCTAssertEqual(KozmosCombobox.row(after: "lobby", in: rows, back: true), "action:map")
+        XCTAssertEqual(KozmosCombobox.row(after: "filtered out", in: rows, back: false), "lobby")
+        XCTAssertNil(KozmosCombobox.row(after: nil, in: [], back: true))
+    }
+
+    /// A field's arrows mark a command as they mark an option.
+    func testTheActiveRowMayBeACommand() {
+        let map = KozmosPickerAction(id: "map", label: "Choose on the map") {}, off = KozmosPickerAction(id: "off", label: "Off", disabled: true) {}
+        let list = KozmosListbox(options: [], actions: [map, off], activeValue: "action:map")
+        XCTAssertTrue(list.marks(map))
+        XCTAssertFalse(list.marks(off))
+        XCTAssertFalse(KozmosListbox(options: [], actions: [off], activeValue: "action:off").marks(off))
+        XCTAssertFalse(KozmosListbox(options: [], disabled: true, actions: [map], activeValue: "action:map").marks(map))
+    }
+
     @MainActor func testOverlaidItIsUnderItsFieldAndMovesNothing() async throws {
         let app = App()
         try await inspectAccessibility(Page(app: app, layout: .overlay)) { window in

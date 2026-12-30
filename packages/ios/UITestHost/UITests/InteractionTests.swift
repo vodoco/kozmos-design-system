@@ -279,6 +279,30 @@ final class InteractionTests: XCTestCase {
         XCTAssertTrue(app.buttons["Lobby"].waitForExistence(timeout: 3), "the arrow opens it again")
     }
 
+    /// GAP-598: closed, the first press of an arrow opens the list and is on a
+    /// row already, as on the web: six downs reach the sixth that can be
+    /// chosen, and one up the last, past the options to a command.
+    func testOneArrowOpensAnOverlaidListAndGoesOnToARow() {
+        launch("combobox-overlay-keys")
+        app.textFields["From"].tap()
+        XCTAssertTrue(app.buttons["Lobby"].waitForExistence(timeout: 3))
+        escape()
+        XCTAssertTrue(gone(app.buttons["Lobby"]))
+        for _ in 0..<6 { app.typeKey(XCUIKeyboardKey.downArrow, modifierFlags: []) }
+        let last = app.buttons["Toilets"]
+        XCTAssertTrue(within(3) { last.exists && last.isHittable }, "the first of the six opened it and was on a row")
+
+        launch("combobox-overlay-commands")
+        app.textFields["From"].tap()
+        XCTAssertTrue(app.buttons["Lobby"].waitForExistence(timeout: 3))
+        escape()
+        XCTAssertTrue(gone(app.buttons["Lobby"]))
+        app.typeKey(XCUIKeyboardKey.upArrow, modifierFlags: [])
+        let command = app.buttons["Choose on the map"]
+        XCTAssertTrue(within(3) { command.exists && command.isHittable }, "one up opens it at its foot, on the command")
+        XCTAssertTrue(hasKeyboardFocus(app.textFields["From"]))
+    }
+
     // MARK: A press on a field with a list in the page
 
     /// A press anywhere in the field's box, on its words, over them or under

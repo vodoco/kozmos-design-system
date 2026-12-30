@@ -157,7 +157,9 @@ class KozmosComboboxPopupLayoutTest {
     }
 
     /** The down arrow on the page. One the field is left to deal with ends in a map of the keyboard this host has none of. */
-    private fun LiveSemantics.down(meta: Int = 0) = try { key(view, KeyEvent.KEYCODE_DPAD_DOWN, meta) } catch (_: KeyCharacterMap.UnavailableException) { }
+    private fun LiveSemantics.down(meta: Int = 0) = arrow(KeyEvent.KEYCODE_DPAD_DOWN, meta)
+
+    private fun LiveSemantics.arrow(code: Int, meta: Int = 0) = try { key(view, code, meta) } catch (_: KeyCharacterMap.UnavailableException) { }
 
     /** The rows the list's window has the focus in. */
     private fun LiveSemantics.focusedRows() = readSemanticsOf(list()).merged.filter { it.focused == true }.flatMap { it.texts }
@@ -426,6 +428,36 @@ class KozmosComboboxPopupLayoutTest {
         down()
         frames(10)
         assertEquals("and starts again", listOf("Building 0"), focusedRows())
+    }
+
+    /** GAP-598: as on the web, where the up arrow opens it too and goes back round to the last. */
+    @Test fun theUpArrowOpensItAndGoesBackFromTheRowItWasIn() = paparazzi.live(durationMillis = 6000, content = page(count = 5, disabled = 3)) {
+        suspend fun closeThen(code: Int): List<String> {
+            key(if (takesFocus()) list() else view, KeyEvent.KEYCODE_ESCAPE)
+            frames(5)
+            assertNull(window())
+            asked.clear()
+            arrow(code)
+            frames(10)
+            assertEquals("asked once", listOf(true), asked)
+            assertEquals("its window takes the keys", true, takesFocus())
+            return focusedRows()
+        }
+        input().requestFocus!!()
+        frames(10)
+        assertEquals("in none yet, the last", listOf("Building 4"), closeThen(KeyEvent.KEYCODE_DPAD_UP))
+        assertEquals("back, past a disabled one", listOf("Building 2"), closeThen(KeyEvent.KEYCODE_DPAD_UP))
+        assertEquals("and on again", listOf("Building 4"), closeThen(KeyEvent.KEYCODE_DPAD_DOWN))
+        assertEquals("from the last, the first", listOf("Building 0"), closeThen(KeyEvent.KEYCODE_DPAD_DOWN))
+        assertEquals("from the first, the last", listOf("Building 4"), closeThen(KeyEvent.KEYCODE_DPAD_UP))
+        key(list(), KeyEvent.KEYCODE_ESCAPE)
+        frames(5)
+        input().setText!!("building")
+        frames(10)
+        assertEquals("open, with the keys the field's", false, takesFocus())
+        arrow(KeyEvent.KEYCODE_DPAD_UP)
+        frames(10)
+        assertEquals("it goes in to the last", listOf("Building 4"), focusedRows())
     }
 
     @Test fun theDownArrowIsThePagesWhereItOpensNothing() {

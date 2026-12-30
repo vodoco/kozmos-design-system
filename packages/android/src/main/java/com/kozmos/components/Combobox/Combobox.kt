@@ -83,10 +83,11 @@ enum class KozmosComboboxPopupLayout {
      * takes the focus, whoever gives it, and the field keeps the focus and its
      * keyboard. A choice, a press outside, Back, Escape and focus that leaves
      * the field close it. Closed with the focus still in the field, it stays
-     * closed until the field is pressed or typed in, or its button or the down
-     * arrow is pressed. The arrow goes into its rows, open or not: to the one
-     * after the row the focus was last in, or to the first, as it does once
-     * something is typed. TalkBack goes in by the field's button.
+     * closed until the field is pressed or typed in, or its button or an arrow,
+     * down or up, is pressed. The arrow goes into its rows, open or not: to the
+     * one after or before the row the focus was last in, or to the first or the
+     * last, as it does once something is typed. TalkBack goes in by the field's
+     * button.
      */
     Overlay,
 
@@ -315,8 +316,10 @@ fun KozmosCombobox(
     // TalkBack is told of a window that takes the focus. One that has not is
     // still to open, to who hears it: the field's button says so, and goes in.
     val entersList = overlays && !listTakesFocus && exploring()
-    // The row the focus was last in, until something is typed: the down arrow goes on from it, as from the web's active option.
+    // The row the focus was last in, until something is typed: an arrow goes on from it, as from the web's active option.
     var lastRow by remember(inputValue) { mutableStateOf<String?>(null) }
+    // Whether the arrow that goes in is the up one.
+    var goesBack by remember { mutableStateOf(false) }
     val nextRow = remember { FocusRequester() }
     // Focus that leaves the field and its buttons closes it. Asked once it has
     // settled: on its way from one to another it is nowhere for a moment.
@@ -357,7 +360,8 @@ fun KozmosCombobox(
 
         val hasRows = filteredOptions.isNotEmpty() || popupActions.isNotEmpty()
         val rows = filteredOptions.filter { !it.disabled }.map { it.value } + validPickerActions(popupActions).filter { !it.disabled }.map { it.rowKey }
-        val next = rows.getOrNull(rows.indexOf(lastRow) + 1) ?: rows.firstOrNull()
+        val at = rows.indexOf(lastRow)
+        val next = if (goesBack) rows.getOrNull(at - 1) ?: rows.lastOrNull() else rows.getOrNull(at + 1) ?: rows.firstOrNull()
         val list: @Composable (Modifier) -> Unit = { listModifier ->
             KozmosOptionList(
                 options = filteredOptions,
@@ -405,7 +409,8 @@ fun KozmosCombobox(
                             when {
                                 event.key == Key.Escape && overlaid -> setExpanded(false)
                                 // Closed, one press opens it and goes in, from the field alone.
-                                event.key == Key.DirectionDown && (overlaid || inputFocused && enabled && !readOnly) -> {
+                                (event.key == Key.DirectionDown || event.key == Key.DirectionUp) && (overlaid || inputFocused && enabled && !readOnly) -> {
+                                    goesBack = event.key == Key.DirectionUp
                                     listTakesFocus = hasRows
                                     if (!isExpanded) setExpanded(true)
                                 }
@@ -512,7 +517,7 @@ fun KozmosCombobox(
                 onClick = {
                     if (enabled && !readOnly) {
                         listTakesFocus = entersList
-                        if (entersList) lastRow = null
+                        if (entersList) { lastRow = null; goesBack = false }
                         if (!entersList || !isExpanded) setExpanded(!isExpanded)
                     }
                 },

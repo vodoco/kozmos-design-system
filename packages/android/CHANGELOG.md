@@ -72,8 +72,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     for an app that holds the text being typed.
   - **`KozmosCombobox`** (GAP-417): `popupLayout`, `KozmosComboboxPopupLayout.Overlay` for a list that opens over the
     page, in a window of its own, and moves nothing. It opens as the field takes the focus, and focus that leaves, a press
-    outside, Back and Escape close it. The down arrow opens it again and goes into its rows. `Inline` is the default, in
-    the page, where it was.
+    outside, Back and Escape close it. The down and up arrows open it again and go into its rows. `Inline` is the
+    default, in the page, where it was.
   - **`KozmosMultiSelect`** (GAP-439): `maxSelected`, at which every option not chosen is disabled, and
     `maxSelectedLabel`, what TalkBack hears then, "Limit of 3 reached"; and `filterOption`, your own rule for which
     options are listed for what is typed.

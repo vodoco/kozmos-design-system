@@ -28,7 +28,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     `KozmosFileUpload.defaultMaxSizeLabel` gives React's words; and `listLabel`, the list's name to VoiceOver.
   - **`KozmosChipInput`** (GAP-414): `inputValue`, a binding, for an app that holds the text being typed.
   - **`KozmosCombobox`** (GAP-417): `popupLayout`, `.overlay` for a list that opens over the page as the field takes the
-    focus, and moves nothing; the field keeps its keyboard. `.inline` is the default and what it was.
+    focus, and moves nothing; the field keeps its keyboard, whose arrows, from iOS 17, open the list and go through its
+    rows and commands. `.inline` is the default and what it was.
   - **`KozmosMultiSelect`** (GAP-439): `maxSelected`, at which every option not chosen is disabled, and
     `maxSelectedLabel`, what VoiceOver hears then, "Limit of 3 reached"; and `filterOption`, your own rule for which
     options are listed for what is typed.

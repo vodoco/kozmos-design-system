@@ -6,9 +6,11 @@ public enum KozmosComboboxPopupLayout: String, CaseIterable, Sendable {
     /// where there is more room. It opens as the field takes the focus, and
     /// the field keeps the focus and its keyboard. A press outside, Escape
     /// and focus that leaves the field close it.
-    /// From iOS 17 the down and up arrows of a keyboard go through its rows
-    /// and Return chooses, as on the web; VoiceOver goes into them when the
-    /// list is opened by the field's button. On a Mac it is as `inline`.
+    /// From iOS 17 the down and up arrows of a keyboard go through its rows,
+    /// its commands too, and Return chooses, as on the web: closed, one press
+    /// opens it and goes on from the row they were last on. VoiceOver goes into
+    /// them when the list is opened by the field's button. On a Mac it is as
+    /// `inline`.
     case overlay
 
     /// In the page under the field, which it moves down; the default.
@@ -71,6 +73,9 @@ public struct KozmosCombobox: View {
     @State private var restoresInputFocus = false
     /// The row of an overlaid list the keyboard's arrows are on.
     @State private var activeValue: String?
+    /// The row they were last on, until something is typed: closed and opened
+    /// again, they go on from it, as from the web's active option.
+    @State private var lastRow: String?
     /// VoiceOver is in an overlaid list, which the field's button opened.
     @State private var listEntered = false
     private var overlays: Bool {
@@ -241,6 +246,8 @@ public struct KozmosCombobox: View {
                     openList.onChange(of: activeValue) { value in
                         if let value { rows.scrollTo(value) }
                     }
+                    // Opened by an arrow, it has its row already.
+                    .task { if let activeValue { rows.scrollTo(activeValue) } }
                 }
             })
             #endif
@@ -278,6 +285,7 @@ public struct KozmosCombobox: View {
         .onChange(of: disabled || readOnly) { locked in
             if locked { internalOpen = false }
         }
+        .onChange(of: inputValue) { _ in lastRow = nil }
         .onChange(of: isOpen) { open in
             if open { restoresInputFocus = inputFocused; return }
             activeValue = nil
@@ -317,15 +325,7 @@ public struct KozmosCombobox: View {
                 disabled: disabled || readOnly,
                 maxHeight: 256,
                 actions: popupActions.map { action in
-                    KozmosPickerAction(id: action.id, label: action.label, disabled: action.disabled, iconName: action.iconName) {
-                        guard !disabled, !readOnly, !action.disabled else { return }
-                        // Focusing a field that did not have focus raises the keyboard
-                        // over the map a command may be sending the visitor to.
-                        if restoresInputFocus { inputFocused = true }
-                        inputAccessibilityFocused = true
-                        setOpen(false)
-                        action.action()
-                    }
+                    KozmosPickerAction(id: action.id, label: action.label, disabled: action.disabled, iconName: action.iconName) { run(action) }
                 },
                 emptyText: emptyText == supportingText ? nil : emptyText,
                 activeValue: activeValue
@@ -377,6 +377,16 @@ public struct KozmosCombobox: View {
         })
     }
 
+    private func run(_ action: KozmosPickerAction) {
+        guard !disabled, !readOnly, !action.disabled else { return }
+        // Focusing a field that did not have focus raises the keyboard
+        // over the map a command may be sending the visitor to.
+        if restoresInputFocus { inputFocused = true }
+        inputAccessibilityFocused = true
+        setOpen(false)
+        action.action()
+    }
+
     private func toggleOpen() {
         guard !disabled, !readOnly else { return }
         listEntered = !isOpen && overlays && KozmosVoiceOver.explores()
@@ -387,27 +397,42 @@ public struct KozmosCombobox: View {
     /// the web; false leaves it to the field.
     private func press(_ key: KozmosComboboxKey) -> Bool {
         guard !disabled, !readOnly else { return false }
-        let rows = filteredOptions.filter { !$0.disabled }
+        let options = filteredOptions.filter { !$0.disabled }
+        let commands = validPickerActions(popupActions).filter { !$0.disabled }
         switch key {
         case .down, .up:
-            guard isOpen else {
-                setOpen(true)
-                return true
+            // One press opens it and goes on to a row.
+            if !isOpen { setOpen(true) }
+            guard let next = Self.row(after: activeValue ?? lastRow, in: options.map(\.value) + commands.map(\.rowKey), back: key == .up)
+            else { return true }
+            activeValue = next
+            lastRow = next
+            if let name = options.first(where: { $0.value == next }).map(KozmosListbox.accessibilityLabel(for:))
+                ?? commands.first(where: { $0.rowKey == next })?.label {
+                KozmosVoiceOver.say(name, false)
             }
-            guard !rows.isEmpty else { return true }
-            let at = rows.firstIndex { $0.value == activeValue }
-            let next = at.map { ($0 + (key == .down ? 1 : rows.count - 1)) % rows.count } ?? (key == .down ? 0 : rows.count - 1)
-            activeValue = rows[next].value
-            KozmosVoiceOver.say(KozmosListbox.accessibilityLabel(for: rows[next]), false)
         case .escape:
             guard isOpen else { return false }
             setOpen(false)
         case .return:
-            guard isOpen, let option = rows.first(where: { $0.value == activeValue }) else { return false }
-            listboxSelection.wrappedValue = [option.value]
-            inputValue = option.label
+            guard isOpen else { return false }
+            if let option = options.first(where: { $0.value == activeValue }) {
+                listboxSelection.wrappedValue = [option.value]
+                inputValue = option.label
+            } else if let command = commands.first(where: { $0.rowKey == activeValue }) {
+                run(command)
+            } else {
+                return false
+            }
         }
         return true
+    }
+
+    /// The row an arrow goes to: the next, or the one before, round the ends;
+    /// from none, the first or the last.
+    static func row(after row: String?, in rows: [String], back: Bool) -> String? {
+        guard let at = rows.firstIndex(where: { $0 == row }) else { return back ? rows.last : rows.first }
+        return rows[(at + (back ? rows.count - 1 : 1)) % rows.count]
     }
 
     /// Back to the several values: the text goes with the choice, typed or

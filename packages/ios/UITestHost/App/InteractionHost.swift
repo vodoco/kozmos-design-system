@@ -444,7 +444,7 @@ private struct InteractionFixture: View {
             KozmosCombobox(options: [.init(value: "lobby", label: "Lobby")], label: "From",
                 disabled: scenario == "combobox-locked-disabled", readOnly: scenario == "combobox-locked-readonly",
                 popupActions: [.init(id: "map", label: "Map") { events.append("map") }], expanded: .constant(true))
-        case "combobox-overlay", "combobox-overlay-keys", "combobox-overlay-sheet", "combobox-overlay-low":
+        case "combobox-overlay", "combobox-overlay-keys", "combobox-overlay-commands", "combobox-overlay-sheet", "combobox-overlay-low":
             OverlaidCombobox(mode: scenario) { events.append($0) }
         case "mixed-reset":
             // A field no longer mixed, its reset under it, and a button close
@@ -1482,7 +1482,7 @@ private struct OverlaidCombobox: View {
                     Text(heard.joined(separator: "|")).accessibilityIdentifier("sheet-events")
                 }
         } else {
-            page.onAppear { if mode == "combobox-overlay-keys" { KeyEventLog.shared.install() } }
+            page.onAppear { if ["combobox-overlay-keys", "combobox-overlay-commands"].contains(mode) { KeyEventLog.shared.install() } }
         }
     }
 
@@ -1493,7 +1493,9 @@ private struct OverlaidCombobox: View {
                 KozmosCombobox(value: Binding(get: { "" }, set: { tell("select \($0)") }), inputValue: $query,
                     options: ["Lobby", "Gate 12", "Gate 14", "Security", "Lost property", "Prayer room", "Toilets"].map {
                         .init(value: $0.lowercased(), label: $0, disabled: $0 == "Gate 14")
-                    }, label: "From", clearable: false, popupLayout: .overlay)
+                    }, label: "From", clearable: false,
+                    popupActions: mode == "combobox-overlay-commands" ? [.init(id: "map", label: "Choose on the map") { tell("command") }] : [],
+                    popupLayout: .overlay)
                 Button("Under") { tell("under") }.frame(width: 320, height: 44)
                 TextField("Note", text: $note).textFieldStyle(.roundedBorder)
                 Color.clear.frame(height: 200)
