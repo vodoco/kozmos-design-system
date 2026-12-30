@@ -21,29 +21,6 @@
     },
     {
       "platform": "android",
-      "file": "packages/android/src/main/java/com/kozmos/components/Pagination/Pagination.kt",
-      "use": "if (isActive) KozmosThemeTokens.primitivesColorsTheme600 else KozmosThemeTokens.primitivesColorsForeground100",
-      "token": "foreground100",
-      "why": "GAP-528: a page link React draws as a ghost button, in the themed secondary ink, not foreground/0; decision 284 leaves it."
-    },
-    {
-      "platform": "android",
-      "file": "packages/android/src/main/java/com/kozmos/components/Pagination/Pagination.kt",
-      "use": "tint = KozmosThemeTokens.primitivesColorsForeground100",
-      "token": "foreground100",
-      "count": 2,
-      "why": "GAP-528: the chevrons of Previous and Next, which React draws as ghost buttons, in the themed secondary ink; decision 284 leaves them."
-    },
-    {
-      "platform": "android",
-      "file": "packages/android/src/main/java/com/kozmos/components/Pagination/Pagination.kt",
-      "use": "Text(label, color = KozmosThemeTokens.primitivesColorsForeground100",
-      "token": "foreground100",
-      "count": 2,
-      "why": "GAP-528: the words of Previous and Next, which React draws as ghost buttons, in the themed secondary ink; decision 284 leaves them."
-    },
-    {
-      "platform": "android",
       "file": "packages/android/src/main/java/com/kozmos/components/ThemeProvider/ThemeProvider.kt",
       "use": "inverseSurface = KozmosThemeTokens.primitivesColorsForeground100",
       "token": "foreground100",

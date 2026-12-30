@@ -1,29 +1,19 @@
 package com.kozmos.components.menu
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Divider
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.kozmos.components.icon.KozmosPartMarks
 import com.kozmos.components.icon.KozmosPointrIcons
-import com.kozmos.tokens.KozmosDimensions
-import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.kozmosTextStyle
 
 enum class KozmosMenuContentType {
@@ -85,7 +75,7 @@ fun KozmosMenu(
     modifier: Modifier = Modifier,
     onItemClick: (KozmosMenuItem) -> Unit = {}
 ) {
-    DropdownMenu(
+    KozmosMenuPopup(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
         modifier = modifier
@@ -96,8 +86,8 @@ fun KozmosMenu(
 
 /**
  * A menu's label and items, as [KozmosMenu] and `KozmosContextMenuArea` both
- * draw them inside a DropdownMenu. Picking an item calls [onItemClick], then
- * [onDismissRequest].
+ * draw them inside a [KozmosMenuPopup]. Picking an item calls [onItemClick],
+ * then [onDismissRequest].
  */
 @Composable
 internal fun ColumnScope.KozmosMenuItems(
@@ -106,89 +96,52 @@ internal fun ColumnScope.KozmosMenuItems(
     onDismissRequest: () -> Unit
 ) {
     content.label?.let { label ->
-        DropdownMenuItem(
-            text = {
-                Text(
-                    text = label,
-                    style = kozmosTextStyle(14.sp),
-                    fontWeight = FontWeight.SemiBold,
-                    color = KozmosThemeTokens.primitivesColorsForeground500
-                )
-            },
-            onClick = {}
-        )
-        Divider(color = KozmosThemeTokens.semanticsBorderSubtle)
+        KozmosMenuLabel(label)
+        KozmosMenuSeparator()
     }
 
     content.items.forEach { item ->
-        val pick = {
-            onItemClick(item)
-            onDismissRequest()
-        }
-        DropdownMenuItem(
-            text = { Text(item.text, style = kozmosTextStyle(14.sp, weight = FontWeight.Normal)) },
-            onClick = pick,
-            // An external item labels its click, as KozmosLink's does.
-            modifier = if (item.external && item.externalLabel.isNotEmpty()) {
-                Modifier.semantics {
-                    onClick(label = item.externalLabel) {
-                        pick()
-                        true
-                    }
-                }
-            } else {
-                Modifier
+        val submenu = content.contentType == KozmosMenuContentType.Submenu && item.submenuItems.isNotEmpty()
+        KozmosMenuRow(
+            text = item.text,
+            onClick = {
+                onItemClick(item)
+                onDismissRequest()
             },
+            // An external item labels its click, as KozmosLink's does.
+            clickLabel = item.externalLabel.takeIf { item.external && it.isNotEmpty() },
             // The column is a checkbox or a radio menu's alone: every other
             // menu's words stood 36 in from an empty one.
-            leadingIcon = when (content.contentType) {
+            mark = when (content.contentType) {
                 KozmosMenuContentType.Checkbox -> {
-                    {
-                        if (item.checked) {
-                            // The web's 16, in the 24 the row keeps for it.
-                            Icon(KozmosPointrIcons.Check, contentDescription = null, modifier = Modifier.size(24.dp).padding(4.dp))
-                        } else {
-                            Spacer(modifier = Modifier.width(24.dp))
-                        }
-                    }
+                    { if (item.checked) Icon(KozmosPointrIcons.Check, contentDescription = null, modifier = Modifier.requiredSize(16.dp)) }
                 }
                 KozmosMenuContentType.Radio -> {
-                    {
-                        if (item.selected) {
-                            // The web's 8 dot, in the same place.
-                            Icon(KozmosPartMarks.CircleFilled, contentDescription = null, modifier = Modifier.size(24.dp).padding(8.dp))
-                        } else {
-                            Spacer(modifier = Modifier.width(24.dp))
-                        }
-                    }
+                    { if (item.selected) Icon(KozmosPartMarks.CircleFilled, contentDescription = null, modifier = Modifier.size(8.dp)) }
                 }
                 else -> null
             },
-            trailingIcon = {
-                when {
-                    content.contentType == KozmosMenuContentType.Submenu && item.submenuItems.isNotEmpty() ->
+            end = if (!submenu && !item.external && item.shortcut == null) null else {
+                {
+                    if (submenu) {
                         Icon(KozmosPartMarks.ChevronForward, contentDescription = null, modifier = Modifier.size(16.dp))
-                    item.external ->
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)
-                        ) {
-                            item.shortcut?.let {
-                                Text(text = it, style = kozmosTextStyle(12.sp, weight = FontWeight.Normal), color = KozmosThemeTokens.primitivesColorsForeground500)
-                            }
-                            KozmosMenuNewTabIcon()
-                        }
-                    item.shortcut != null ->
-                        Text(
-                            text = item.shortcut,
-                            style = kozmosTextStyle(12.sp, weight = FontWeight.Normal),
-                            color = KozmosThemeTokens.primitivesColorsForeground500
-                        )
+                    } else {
+                        item.shortcut?.let { KozmosMenuShortcut(it) }
+                        if (item.external) KozmosMenuNewTabIcon()
+                    }
                 }
             }
         )
     }
 }
+
+/** The keys that pick a row, small and wide at half the words' strength, as React's. */
+@Composable
+private fun KozmosMenuShortcut(keys: String) = Text(
+    text = keys,
+    style = kozmosTextStyle(12.sp, weight = FontWeight.Normal).copy(letterSpacing = 0.1.em),
+    color = KozmosInk.Default.copy(alpha = 0.5f)
+)
 
 /**
  * Pointr's new-tab icon, `link-external-01`, at a menu item's end in the

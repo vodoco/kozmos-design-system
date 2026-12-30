@@ -63,12 +63,17 @@ export const Default: Story = {
           },
           () =>
             h("div", { class: "h-full bg-muted p-4" }, [
-              h("div", { class: "max-w-[20rem]" }, [
-                h(KozmosSearchBar, {
-                  "aria-label": "Search this building",
-                  placeholder: "Search",
-                }),
-              ]),
+              // Clear of the information's control, on a phone too.
+              h(
+                "div",
+                { style: { maxWidth: "min(20rem, calc(100% - 4rem))" } },
+                [
+                  h(KozmosSearchBar, {
+                    "aria-label": "Search this building",
+                    placeholder: "Search",
+                  }),
+                ],
+              ),
             ]),
         );
     },

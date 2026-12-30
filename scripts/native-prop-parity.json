@@ -5776,7 +5776,7 @@
       "platform": "android",
       "kind": "gap",
       "row": "GAP-451",
-      "why": "Compose's KozmosSelectItem draws Material's DropdownMenuItem without passing its `enabled`: an option cannot be disabled."
+      "why": "Compose's KozmosSelectItem takes no `enabled`: an option cannot be disabled."
     },
     {
       "part": "SelectItem",
@@ -7079,7 +7079,7 @@
       "platform": ["ios", "android"],
       "kind": "gap",
       "row": "GAP-467",
-      "why": "SwiftUI draws a fixed folder or document icon by whether the node has children, and Compose none: neither lets a caller draw a row's icon."
+      "why": "SwiftUI draws a fixed folder or document icon by whether the node has children, and lets no caller draw a row's icon. Compose draws the same two unless a node gives its own `icon`: one for each node, not one function for the tree."
     },
     {
       "part": "Tree",
@@ -7180,10 +7180,10 @@
     {
       "part": "TreeChildItemRow",
       "prop": "icon",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-467",
-      "why": "Each native's tree draws no icon a caller gives a row, as Tree's row records."
+      "why": "SwiftUI's tree draws a folder or a file, and no icon a caller gives a row, as Tree's row records. Compose's KozmosTreeNode takes one."
     },
     {
       "part": "TreeChildItemRow",
@@ -7300,10 +7300,10 @@
     {
       "part": "TreeItemRow",
       "prop": "icon",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-467",
-      "why": "Each native's tree draws no icon a caller gives a row, as Tree's row records."
+      "why": "SwiftUI's tree draws a folder or a file, and no icon a caller gives a row, as Tree's row records. Compose's KozmosTreeNode takes one."
     },
     {
       "part": "TreeItemRow",
@@ -7404,10 +7404,10 @@
     {
       "part": "TreeParentItemRow",
       "prop": "icon",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-467",
-      "why": "Each native's tree draws no icon a caller gives a row, as Tree's row records."
+      "why": "SwiftUI's tree draws a folder or a file, and no icon a caller gives a row, as Tree's row records. Compose's KozmosTreeNode takes one."
     },
     {
       "part": "TreeParentItemRow",
