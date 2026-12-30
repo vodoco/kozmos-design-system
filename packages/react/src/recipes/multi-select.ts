@@ -68,9 +68,12 @@ export function chipInputFieldClass(
 export const CHIP_FIELD_GROUP_CLASS = "min-w-0 flex-1 gap-1.5";
 /** The input after the chips: the same height, padding and placeholder in both. */
 export const CHIP_FIELD_INPUT_CLASS = "kozmos-reset kozmos-multiselect-input";
-/** MultiSelect's popup, the listbox itself, which scrolls. */
+/**
+ * MultiSelect's popup, the listbox itself, which scrolls. `scroll-py-3` is its
+ * padding again: a row the keys bring into view stops 12 from the edge.
+ */
 export const MULTI_SELECT_POPUP_CLASS =
-  "max-h-64 overflow-y-auto rounded-control border bg-popover p-3 text-popover-foreground shadow-overlay";
+  "max-h-64 scroll-py-3 overflow-y-auto rounded-control border bg-popover p-3 text-popover-foreground shadow-overlay";
 /** The empty text, plain: the field's status says it aloud. */
 export const MULTI_SELECT_EMPTY_CLASS =
   "px-3 py-2 text-sm text-muted-foreground";

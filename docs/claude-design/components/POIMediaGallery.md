@@ -2,7 +2,7 @@
 
 # POIMediaGallery
 
-POI media sequence with explicit position, 44px controls and alternative text. An empty array renders nothing. A failed image displays a localized failure label; changing its source retries it, on Compose too. This story uses synthetic labelled tiles, not venue photographs.
+POI media sequence with explicit position, 44px controls and alternative text. An empty array renders nothing. A failed image displays a localized failure label; changing its source retries it, on every platform. This story uses synthetic labelled tiles, not venue photographs.
 
 - **Import:** `import { POIMediaGallery } from "@kozmos-ds/react";`
 - **Group:** SDK

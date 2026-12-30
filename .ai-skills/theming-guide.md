@@ -364,9 +364,10 @@ only, not by iOS's Increase Contrast setting.
 
 ### 7.2 Windows High Contrast Support
 
-`@kozmos-ds/react/style.css` has no `forced-colors` rules, so in Windows' contrast themes the
-browser's own forced colours apply. [accessibility-guide.md](./accessibility-guide.md) §7.4 has
-what an app can add.
+In Windows' contrast themes the browser's forced colours apply, and `@kozmos-ds/react/style.css` has
+`forced-colors` rules where they alone would lose something: a filled button's edge, what is chosen,
+what is disabled, a bar's or a ring's progress, a pin on the map, the active row of a list.
+[accessibility-guide.md](./accessibility-guide.md) §7.4 has what an app adds to its own controls.
 
 ---
 

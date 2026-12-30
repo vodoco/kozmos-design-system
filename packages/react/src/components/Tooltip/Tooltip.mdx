@@ -20,6 +20,13 @@ A popup that displays information related to an element when the element receive
 
 `side` names the side of its trigger the tooltip opens on: top, right, bottom or left, the trigger's own sides in every language, as Radix's `side` and Figma's Side property are. In a right-to-left layout `side="right"` still opens on the trigger's right. SwiftUI also takes `.leading` and `.trailing`, which follow the reading direction: `.trailing` is the trigger's right left to right and its left right to left. The tip points at the trigger on every side.
 
+## Opened by the app
+
+`open` shows the tooltip while the app says so, and `onOpenChange` tells the app as it opens and closes: SwiftUI's
+`.kozmosTooltip(_:isPresented:onOpenChange:)`, whose `isPresented` is a binding, and Compose's `visible` and `onOpenChange`.
+Shown by the app, a press anywhere else or Escape closes it. `TooltipContent`'s `aria-label` is read in place of its words,
+for words that read badly: `accessibilityLabel` on SwiftUI and `contentDescription` on Compose.
+
 ## Implementation
 
 <div className="subheading">Code</div>

@@ -32,11 +32,11 @@ import { element } from "./slotted";
  * tests cover (Radio.test.tsx, Radio.cards.test.tsx, mixed-group.test.tsx):
  * a label, an error on the group and on an item, descriptions, cards and
  * tiles with and without titles, a disabled item, a caller's
- * aria-describedby, an app's class, id and role, an orientation, the
- * form's hidden inputs, and the mixed state with its line. Then, mounted,
- * what a server render cannot show: a press chooses, v-model hears what
- * onValueChange hears, `radio_selection_changed` is reported, the group is
- * one Tab stop that sends focus to the chosen option, the arrows move and
+ * aria-describedby, the group's name, an app's class, id and role, an
+ * orientation, the form's hidden inputs, and the mixed state with its line.
+ * Then, mounted, what a server render cannot show: a press chooses, v-model
+ * hears what onValueChange hears, `radio_selection_changed` is reported, the
+ * group is one Tab stop that sends focus to the chosen option, the arrows move and
  * choose (and pass a disabled option), Enter does not choose, a controlled
  * group waits for its owner, a mixed group drops its choice and the reset
  * brings it back with focus on an option, an untitled card warns once, and
@@ -327,6 +327,28 @@ describe("KozmosRadioGroup draws what React's RadioGroup draws", () => {
       ["level-one", "level-one-title", "level-one-description"],
     );
     expect(react).toContain('for="level-one"');
+    expect(vue).toBe(react);
+  });
+
+  it.each([
+    ["its label", { label: "Level" }, /aria-label="Level"/],
+    [
+      "the app's aria-label over its label",
+      { label: "Level", "aria-label": "Floor" },
+      /aria-label="Floor"/,
+    ],
+    [
+      // aria-labelledby wins over aria-label wherever a name is read.
+      "the app's aria-labelledby",
+      { label: "Level", "aria-labelledby": "heading" },
+      /aria-labelledby="heading"/,
+    ],
+  ] as const)("is named by %s (GAP-578)", async (_name, props, named) => {
+    const { react, vue } = await both(group(props, levels()), ["heading"]);
+    const opened = (html: string) =>
+      html.match(/<[^>]*role="radiogroup"[^>]*>/)?.[0];
+    expect(opened(vue)).toMatch(named);
+    expect(opened(react)).toMatch(named);
     expect(vue).toBe(react);
   });
 

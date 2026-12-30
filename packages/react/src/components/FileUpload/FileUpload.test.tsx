@@ -570,6 +570,51 @@ describe("FileUpload's hint (GAP-306)", () => {
   });
 });
 
+describe("FileUpload's hint is the drop area's description (GAP-579)", () => {
+  const dropArea = () => screen.getByRole("button", { name: /Plans/ });
+
+  it("says the limit, or the line in its place", () => {
+    const { rerender } = render(
+      <FileUpload label="Plans" accept=".pdf" maxSize={2 * 1024 * 1024} />,
+    );
+    expect(dropArea()).toHaveAccessibleName("Click to upload: Plans");
+    expect(dropArea()).toHaveAccessibleDescription(".pdf · Max 2.0 MB");
+    rerender(<FileUpload label="Plans" emptyDescription="One per floor" />);
+    expect(dropArea()).toHaveAccessibleDescription("One per floor");
+  });
+
+  it("says it after the app's words and the description, before the helper or the error", () => {
+    const words = {
+      label: "Plans",
+      description: "The building's drawings.",
+      emptyDescription: "One per floor",
+      helperText: "Added at once",
+    };
+    const { rerender } = render(
+      <>
+        <p id="external">Required by law.</p>
+        <FileUpload {...words} aria-describedby="external" />
+      </>,
+    );
+    expect(dropArea()).toHaveAccessibleDescription(
+      "Required by law. The building's drawings. One per floor Added at once",
+    );
+    rerender(<FileUpload {...words} error="Add a plan" />);
+    expect(dropArea()).toHaveAccessibleDescription(
+      "The building's drawings. One per floor Add a plan",
+    );
+  });
+
+  it("says nothing more without one, nor on a button, which draws none", () => {
+    const { rerender } = render(<FileUpload label="Plans" />);
+    expect(dropArea()).not.toHaveAttribute("aria-describedby");
+    rerender(
+      <FileUpload label="Plans" variant="button" emptyDescription="One" />,
+    );
+    expect(dropArea()).not.toHaveAttribute("aria-describedby");
+  });
+});
+
 describe("FileUpload's words in the product's language (GAP-307)", () => {
   const plan = new File(["%PDF"], "plan.pdf", { type: "application/pdf" });
 

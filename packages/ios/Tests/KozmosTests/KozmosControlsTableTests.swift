@@ -22,10 +22,11 @@ final class KozmosControlsTableTests: KozmosLooksTableTestCase {
              "the system draws the slider from one colour: testADisabledSliderIsGrey reads it")
         name(["Menu item / rest", "Menu item / disabled", "Menu shortcut / disabled"],
              "the system draws the menu's rows, in a window of its own")
-        name(["SegmentedControl one segment / disabled"], "a segmented control's items are words: none is disabled alone")
         name(["SegmentedControl / error / edge"], "2 wide where the web has an edge of 1 and a ring of 1 round it: the same line")
         name(["Listbox option / rest / height", "Listbox option / rest / corner", "Listbox option / disabled / height",
               "Listbox option / disabled / corner"], "a row at rest is its list's own ground: the chosen one shows both")
+        name(["SegmentedControl one segment / disabled / height", "SegmentedControl one segment / disabled / corner"],
+             "a segment that is not chosen has no fill: the chosen one shows both")
         name(["Tabs tab / rest / corner", "Tabs tab / disabled / corner"],
              "a tab that is not chosen has no fill to show a corner: KozmosTabsMetrics has it")
         name(["Calendar day / rest / height", "Calendar day / rest / corner", "Calendar day / disabled / height", "Calendar day / disabled / corner"],
@@ -221,6 +222,13 @@ extension KozmosControlsTableTests {
                 })
             }
         }
+        // An option disabled alone, on the track beside the chosen one.
+        all.append(draw("SegmentedControl one segment", "disabled", width: 300, within: CGRect(x: 104, y: 2, width: 92, height: 48),
+                        on: "primitives-colors-background-100") {
+            KozmosSegmentedControl(value: .constant("list"), items: [
+                .init(value: "list", label: "List"), .init(value: "map", label: "Map", disabled: true), .init(value: "both", label: "Both"),
+            ], fullWidth: true)
+        })
         for (state, on, off) in [("rest", false, false), ("disabled", false, true), ("disabled-on", true, true)] {
             all.append(draw("ToggleButton", state, mark: .leading(24)) {
                 KozmosToggleButton(isOn: .constant(on), label: "Labels", iconName: "marker-pin-01").disabled(off)

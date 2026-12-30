@@ -24,10 +24,11 @@ export default defineConfig({
       // Firefox decides whether a press on a target presses its control
       // (GAP-523): Chromium's touch adjustment snaps a near press onto a
       // control, and WebKit has no :open to see a list open. It runs the
-      // tap-target tests, which ask it; the other specs were written for
-      // Chromium and WebKit.
+      // tap-target tests, which ask it, and the empty date's, whose words each
+      // engine draws itself; the other specs were written for Chromium and
+      // WebKit.
       name: "firefox",
-      testMatch: ["TapTargets.spec.tsx"],
+      testMatch: ["TapTargets.spec.tsx", "EmptyTemporal.spec.tsx"],
       use: { ...devices["Desktop Firefox"] },
     },
   ],

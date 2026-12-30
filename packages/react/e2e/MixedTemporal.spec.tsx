@@ -40,6 +40,10 @@ for (const name of ["Opens", "Opens on"]) {
     expect(await style(drawn, "pointer-events")).toBe("none");
     // The segments give way: the field's own text is transparent.
     expect(await style(field, "color")).toBe("rgba(0, 0, 0, 0)");
+    // And the fill WebKit draws an empty part in (GAP-580).
+    expect(await style(field, "-webkit-text-fill-color")).toBe(
+      "rgba(0, 0, 0, 0)",
+    );
     // The words start where the field's text does, after the icon.
     const [fieldBox, drawnBox] = [
       await field.boundingBox(),

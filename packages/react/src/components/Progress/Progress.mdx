@@ -81,8 +81,8 @@ SwiftUI's `KozmosProgress(value:total:shape:size:tone:labelPlacement:label:)` an
 label)` draw the same ring from the same tokens, `tone` a `KozmosEmotion` and
 `labelPlacement` a `KozmosProgressLabelPlacement`. Their ring is one element, named by the
 label's words wherever it is drawn, with its progress: VoiceOver says its percentage,
-TalkBack its progress; a value of your own (SwiftUI's `accessibilityValue`, Compose's
-`getValueLabel`, given the fraction) replaces it, "11 of 15".
+TalkBack its progress. `getValueLabel` replaces it with your words, "11 of 15", on the bar
+too: SwiftUI's is given the value and the total, Compose's the fraction.
 
 They draw the same check, at `sm` too. Figma's Small ring at 100 draws it as well, in place of the label: Figma
 binds no inverse of Show Label, so Show Label has nothing to draw on those six variants.

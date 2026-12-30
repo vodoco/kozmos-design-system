@@ -364,6 +364,83 @@ async function settle(page) {
   await settleLayout(page);
 }
 
+/**
+ * Reads the last `selector` in every frame from the first it is drawn in, and
+ * gives a check to call once it is open: these stories are drawn under
+ * reduced motion, so what opens over the page is opaque, its full size and in
+ * its place from the first (GAP-589, GAP-590).
+ */
+async function arriving(page, selector) {
+  await page.evaluate((selector) => {
+    const frames = (window.__kozmosVueFrames = []);
+    const drawn = document.querySelectorAll(selector).length;
+    const read = () => {
+      if (window.__kozmosVueFrames !== frames) return;
+      const all = document.querySelectorAll(selector);
+      if (all.length > drawn) {
+        const list = all[all.length - 1];
+        const { x, y, width, height } = list.getBoundingClientRect();
+        // Above the window, the popper has not placed it yet.
+        if (y + height > 0)
+          frames.push(
+            [x, y, width, height, getComputedStyle(list).opacity].map(
+              (value) => Math.round(value * 100) / 100,
+            ),
+          );
+      }
+      requestAnimationFrame(read);
+    };
+    requestAnimationFrame(read);
+  }, selector);
+  return async (what) => {
+    await settle(page);
+    const [frames, pixel] = await page.evaluate(() => {
+      const read = window.__kozmosVueFrames;
+      window.__kozmosVueFrames = null;
+      return [read, 1 / devicePixelRatio];
+    });
+    assert(frames.length > 0, `${what} was read as it was drawn`);
+    // Its popper places it again as the control under a press springs back,
+    // which can round to the next pixel of the screen: one is no motion.
+    const rest = frames.at(-1);
+    assert.deepEqual(
+      frames.filter(
+        (frame) =>
+          frame[4] !== rest[4] ||
+          frame.some((value, i) => Math.abs(value - rest[i]) > pixel + 0.01),
+      ),
+      [],
+      `${what} moves as it opens (x, y, width, height and opacity, frame by frame)`,
+    );
+  };
+}
+
+/**
+ * Counts the frames `selector` is still drawn in once it is told to close,
+ * and gives a check to call after: none, under reduced motion (GAP-590).
+ */
+async function leaving(page, selector) {
+  await page.evaluate((selector) => {
+    const leaving = (window.__kozmosVueLeaving = { frames: 0 });
+    const read = () => {
+      if (window.__kozmosVueLeaving !== leaving) return;
+      if (document.querySelector(`:is(${selector})[data-state="closed"]`))
+        leaving.frames += 1;
+      requestAnimationFrame(read);
+    };
+    requestAnimationFrame(read);
+  }, selector);
+  return async (what) => {
+    await settle(page);
+    const frames = await page.evaluate(() => {
+      const read = window.__kozmosVueLeaving.frames;
+      window.__kozmosVueLeaving = null;
+      return read;
+    });
+    assert.equal(frames, 0, `${what} is gone as it closes, not frames later`);
+  };
+}
+
 /** Puts focus at the page's start, so the next Tab is the story's first stop. */
 /**
  * Puts a focusable stand-in after the story, so a Tab out of its last stop
@@ -723,9 +800,11 @@ async function modal(page, closeName) {
     true,
     `Tab reaches the trigger (focus is on ${await focused(page)})`,
   );
+  const whole = await arriving(page, "[role=dialog]");
   await page.keyboard.press("Enter");
   await settle(page);
   assert.equal(await overlay.count(), 1, "Enter opens it");
+  await whole("the overlay");
   assert.equal(
     await inside(),
     true,
@@ -738,9 +817,11 @@ async function modal(page, closeName) {
     true,
     `Tab stays inside (focus is on ${await focused(page)})`,
   );
+  const gone = await leaving(page, "[role=dialog], .kozmos-modal-overlay");
   await page.keyboard.press("Escape");
   await settle(page);
   assert.equal(await overlay.count(), 0, "Escape closes it");
+  await gone("the overlay, or its scrim,");
   assert.equal(
     await trigger.evaluate((el) => el === document.activeElement),
     true,
@@ -868,6 +949,65 @@ async function calendarSteps(page, { range }) {
 }
 
 /**
+ * A date or time field that holds nothing writes its "dd/mm/yyyy" in the
+ * hint's grey, and a value in full ink (GAP-580).
+ */
+async function inkOfItsValue(field) {
+  const { value, colour, wanted } = await field.evaluate((input) => {
+    const probe = document.createElement("span");
+    probe.style.color = `var(--primitives-colors-foreground-${input.value ? 0 : 400})`;
+    input.parentElement.append(probe);
+    const wanted = getComputedStyle(probe).color;
+    probe.remove();
+    return {
+      value: input.value,
+      // The fill, which WebKit draws an empty part in, not `color`.
+      colour: getComputedStyle(input).webkitTextFillColor,
+      wanted,
+    };
+  });
+  assert.equal(
+    colour,
+    wanted,
+    `the field's words are ${value ? `${value}, in full ink` : "a hint, in its grey"}`,
+  );
+}
+
+/**
+ * A focused control's ring is drawn at both its sides, 2 to 4 out from it,
+ * over the controls beside it (GAP-592). Read from the picture: the computed
+ * shadow is whole however much of it a neighbour covers.
+ */
+async function ringAtBothSides(control, what) {
+  const { x, y, width, height } = await control.boundingBox();
+  const png = await control.page().screenshot({
+    clip: { x: x - 8, y: y + height / 2, width: width + 16, height: 1 },
+  });
+  const cut = await control.evaluate(async (element, png) => {
+    const ring = getComputedStyle(element).boxShadow.match(
+      /rgb\((\d+), (\d+), (\d+)\) 0px 0px 0px 4px/,
+    );
+    if (!ring) return ["no ring"];
+    const image = new Image();
+    image.src = `data:image/png;base64,${png}`;
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = image.width;
+    canvas.height = 1;
+    const context = canvas.getContext("2d");
+    context.drawImage(image, 0, 0);
+    const scale = image.width / (element.getBoundingClientRect().width + 16);
+    return Object.entries({ left: 5, right: image.width / scale - 5 })
+      .filter(([, at]) => {
+        const drawn = context.getImageData(at * scale, 0, 1, 1).data;
+        return ring.slice(1).some((value, i) => Math.abs(value - drawn[i]) > 8);
+      })
+      .map(([side]) => side);
+  }, png.toString("base64"));
+  assert.deepEqual(cut, [], `${what}'s focus ring is cut: ${cut.join(", ")}`);
+}
+
+/**
  * The browser's own date field, where its picker button cannot give way
  * (Firefox 146): no button of Kozmos's is drawn, and Tab reaches the field.
  */
@@ -877,6 +1017,7 @@ async function browserDateField(page, field) {
     0,
     "the browser's field draws no button of Kozmos's",
   );
+  await inkOfItsValue(field);
   await focusStart(page);
   for (let i = 0; i < 3; i++) {
     if (await field.evaluate((el) => el === document.activeElement)) break;
@@ -1137,6 +1278,59 @@ const INTERACTIONS = {
     return `${did}, its arc before the label`;
   },
 
+  /**
+   * Icon buttons that load: each unavailable and still named, and its spinner
+   * the one thing drawn in it but its count, in the middle, where the icon
+   * was (GAP-594).
+   */
+  async "loading-marks"(page) {
+    const buttons = await controls(page, "button").evaluateAll((all) =>
+      all.map((button) => {
+        const box = button.getBoundingClientRect();
+        const drawn = [...button.childNodes].flatMap((node) => {
+          const range = document.createRange();
+          range.selectNode(node);
+          const { x, y, width, height } =
+            node instanceof Element
+              ? node.getBoundingClientRect()
+              : range.getBoundingClientRect();
+          // What is hidden but read is 1 square.
+          return width <= 1 || node.dataset?.slot === "counter"
+            ? []
+            : [
+                {
+                  loader: !!node.matches?.(".kozmos-button-loader"),
+                  size: [width, height],
+                  off: [
+                    x + width / 2 - box.x - box.width / 2,
+                    y + height / 2 - box.y - box.height / 2,
+                  ].map((value) => Math.round(value * 10) / 10 + 0),
+                },
+              ];
+        });
+        return {
+          disabled: button.disabled,
+          name: button.getAttribute("aria-label"),
+          square: box.width === box.height,
+          drawn,
+        };
+      }),
+    );
+    assert(buttons.length > 1, "the story draws more than one button");
+    for (const button of buttons)
+      assert.deepEqual(
+        { ...button, name: !!button.name },
+        {
+          disabled: true,
+          name: true,
+          square: true,
+          drawn: [{ loader: true, size: [16, 16], off: [0, 0] }],
+        },
+        `${button.name}: named, unavailable, its spinner alone in the middle`,
+      );
+    return `${buttons.length} loading buttons, each named, its spinner alone in the middle`;
+  },
+
   /** Every button, Tab after Tab in reading order, each pressed and hovered. */
   async "buttons-in-order"(page) {
     const buttons = await controls(page, "button:not([disabled])").all();
@@ -1309,6 +1503,19 @@ const INTERACTIONS = {
       await control.focus();
     }
     return `${done.link} link(s), ${done.button} button(s) and ${done.field} field(s), Tab after Tab in reading order`;
+  },
+
+  /**
+   * A NumberInput with its steppers: every control as `controls-in-order`
+   * reads it, and the number's focus ring whole between the two steppers.
+   */
+  async "number-input"(page) {
+    const done = await INTERACTIONS["controls-in-order"](page);
+    const number = controls(page, "input[type=number]").first();
+    await number.focus();
+    await settle(page);
+    await ringAtBothSides(number, "the number");
+    return `${done}; the number's ring is whole`;
   },
 
   /**
@@ -1658,9 +1865,11 @@ const INTERACTIONS = {
       `Tab reaches the trigger (focus is on ${await focused(page)})`,
     );
     const before = await words();
+    const whole = await arriving(page, "[role=listbox]");
     await page.keyboard.press("Enter");
     await settle(page);
     assert.equal(await list.count(), 1, "Enter opens the list");
+    await whole("the list");
     assert.equal(
       await page.evaluate(
         () => document.activeElement?.getAttribute("role") ?? "",
@@ -1798,7 +2007,10 @@ const INTERACTIONS = {
    * (in the theme's portal), focus staying in the field; typing filters the
    * list and makes the first match active; ArrowDown moves the active row
    * (aria-activedescendant); Enter chooses it, closing the list, and the
-   * field shows its label; Escape closes a list opened again. A field that
+   * field shows its label; opened again, the list holds every option, the
+   * chosen one marked, active and in view (GAP-588); Escape closes it. The
+   * press that brings the focus back selects the chosen name, so a letter
+   * replaces it, and a second one puts the caret (GAP-593). A field that
    * ignores a key or a press fails.
    */
   async combobox(page) {
@@ -1819,6 +2031,10 @@ const INTERACTIONS = {
     assert(labels.length > 1, "the list draws its options");
     await field.fill("");
     await settle(page);
+    // The grouped story opens on a query: every option is here.
+    const every = await list
+      .locator("[role=option] .kozmos-option-label")
+      .allTextContents();
     const query = labels[1].slice(0, 2);
     await page.keyboard.type(query);
     await settle(page);
@@ -1854,6 +2070,60 @@ const INTERACTIONS = {
     await page.keyboard.press("ArrowDown");
     await settle(page);
     assert.equal(await list.count(), 1, "ArrowDown opens the list again");
+    // GAP-588: the chosen option's name searches for nothing, so every
+    // option is there, the chosen one marked, active and in view.
+    assert.deepEqual(
+      await list
+        .locator("[role=option] .kozmos-option-label")
+        .allTextContents(),
+      every,
+      `with ${chosen} chosen, the list opens on every option`,
+    );
+    const kept = list.locator("[role=option][aria-selected=true]");
+    const inView = async (where) => {
+      const seen = await kept.evaluate((row) => {
+        const box = row.closest("[role=listbox]").getBoundingClientRect();
+        const at = row.getBoundingClientRect();
+        return {
+          above: box.top - at.top,
+          below: at.bottom - Math.min(box.bottom, innerHeight),
+        };
+      });
+      assert(
+        seen.above <= 0.5 && seen.below <= 0.5,
+        `the chosen option is in view${where} (${JSON.stringify(seen)})`,
+      );
+    };
+    assert.equal(
+      await kept.locator(".kozmos-option-label").textContent(),
+      chosen,
+      "the chosen option is marked",
+    );
+    assert.equal(
+      await field.getAttribute("aria-activedescendant"),
+      await kept.getAttribute("id"),
+      "the list starts on the chosen option",
+    );
+    await inView("");
+    // The last option chosen, and a window too short for the list: it is
+    // fitted to the room as it is placed, after it is drawn.
+    await page.keyboard.press("End");
+    await page.keyboard.press("Enter");
+    await settle(page);
+    const size = page.viewportSize();
+    const under = await field.evaluate(
+      (el) => el.getBoundingClientRect().bottom,
+    );
+    await page.setViewportSize({
+      width: size.width,
+      height: Math.ceil(under) + 110,
+    });
+    await page.keyboard.press("ArrowDown");
+    await settle(page);
+    assert.equal(await list.count(), 1, "the list opens in a short window");
+    await inView(" in a short window");
+    await page.setViewportSize(size);
+    await settle(page);
     await page.keyboard.press("Escape");
     await settle(page);
     assert.equal(await list.count(), 0, "Escape closes the list");
@@ -1862,7 +2132,32 @@ const INTERACTIONS = {
       true,
       "focus stays in the field",
     );
-    return `Tab to the field and its list, "${query}" typed and filtered, ArrowDown and Enter to choose ${chosen}, ArrowDown and Escape`;
+    const name = await field.inputValue();
+    const selected = () =>
+      field.evaluate((el) =>
+        el.value.slice(el.selectionStart, el.selectionEnd),
+      );
+    await field.evaluate((el) => el.blur());
+    await settle(page);
+    await press(field);
+    await settle(page);
+    assert.equal(await selected(), name, "a press into the field selects it");
+    // Each past a double click's time, which would select a word. A finger's
+    // first tap on selected words keeps them in Chromium, in any field, and
+    // draws their handles; the next puts the caret.
+    for (let taps = PHONE && CHROMIUM ? 2 : 1; taps; taps--) {
+      await page.waitForTimeout(600);
+      await press(field);
+    }
+    await settle(page);
+    assert.equal(await selected(), "", "the next press puts the caret");
+    await field.evaluate((el) => el.blur());
+    await settle(page);
+    await press(field);
+    await page.keyboard.type(query[0]);
+    await settle(page);
+    assert.equal(await field.inputValue(), query[0], "a letter replaces it");
+    return `Tab to the field and its list, "${query}" typed and filtered, ArrowDown and Enter to choose ${chosen}, ArrowDown and Escape; a press selected ${name}, the next put the caret, a letter replaced it`;
   },
 
   /**
@@ -2027,15 +2322,19 @@ const INTERACTIONS = {
       "answered, the submit can be pressed",
     );
     await submit.focus();
+    const still = await arriving(
+      page,
+      '#storybook-root :has(> [tabindex="-1"]:is(h2, h3, h4))',
+    );
     await page.keyboard.press("Enter");
-    await settle(page);
+    await still("the thanks");
     assert.equal(await radios.count(), 0, "sent, the question goes");
     assert.equal(
       await controls(page, ":is(h2, h3, h4, h5, h6)").count(),
       1,
       "sent, the card thanks the visitor under its heading",
     );
-    return `Tab to the scale, then the comment, typed into; a click chose the top answer, and Enter on "${words}" sent it, the thanks in its place`;
+    return `Tab to the scale, then the comment, typed into; a click chose the top answer, and Enter on "${words}" sent it, the thanks in its place, still under reduced motion`;
   },
 
   /**
@@ -4568,7 +4867,8 @@ const INTERACTIONS = {
   /**
    * A warning's header (GAP-531): the same modal, whose name says the status
    * before the title, the tint reaching the dialog's edges and no further
-   * down than the title's own area (decision 323).
+   * down than the title's own area (decision 323), which ends where the
+   * words under it begin, 8 below (decision 325).
    */
   async "dialog-warning"(page) {
     const done = await modal(page, "Close dialog");
@@ -4582,14 +4882,25 @@ const INTERACTIONS = {
       const title = dialog.querySelector(".kozmos-corner-title");
       const { left, right, bottom } = getComputedStyle(title, "::before");
       const reach = (side) => Number.parseFloat(side);
+      const words = dialog.querySelector(
+        `#${CSS.escape(dialog.getAttribute("aria-describedby"))}`,
+      );
       return {
         beside: Math.round(
           dialog.clientWidth - title.offsetWidth + reach(left) + reach(right),
         ),
         under: -reach(bottom),
+        words: Math.round(
+          words.getBoundingClientRect().top -
+            title.getBoundingClientRect().bottom,
+        ),
       };
     });
-    assert.deepEqual(tint, { beside: 0, under: 16 }, "the tint's edges");
+    assert.deepEqual(
+      tint,
+      { beside: 0, under: 8, words: 8 },
+      "the tint's edges",
+    );
     await page.keyboard.press("Escape");
     await settle(page);
     return `${done}; named "Warning, Leave without saving?"`;
@@ -4689,6 +5000,10 @@ const INTERACTIONS = {
       await touch("touchStart", { x, y });
       for (let step = 1; step <= 5; step++)
         await touch("touchMove", { x: x + (by * step) / 5, y });
+      // The finger rests before it lifts, as one that has set a width does.
+      // Lifted on the move it flicks, and Chromium on Linux takes a tap in
+      // the next 50 ms for the hand that stops the flick: no click follows.
+      await page.waitForTimeout(200);
       await touch("touchEnd");
       await cdp.detach();
       await at(least + 40, "a finger's drag");
@@ -4776,9 +5091,11 @@ const INTERACTIONS = {
       true,
       `Tab reaches the trigger (focus is on ${await focused(page)})`,
     );
+    const whole = await arriving(page, "[role=menu]");
     await page.keyboard.press("Enter");
     await settle(page);
     assert.equal(await menu.count(), 1, "Enter opens the menu");
+    await whole("the menu");
     const first = await row();
     assert(
       first,
@@ -4866,9 +5183,11 @@ const INTERACTIONS = {
       true,
       `Tab reaches the area (focus is on ${await focused(page)})`,
     );
+    const whole = await arriving(page, "[role=menu]");
     await page.keyboard.press("Shift+F10");
     await settle(page);
     assert.equal(await menus.count(), 1, "Shift+F10 opens the menu");
+    await whole("the menu");
     const first = await row();
     assert(
       first,
@@ -4887,9 +5206,11 @@ const INTERACTIONS = {
       await settle(page);
     }
     assert.equal(await row(), sub, `ArrowDown reaches ${sub}`);
+    const subWhole = await arriving(page, "[role=menu]");
     await page.keyboard.press(open);
     await settle(page);
     assert.equal(await menus.count(), 2, `${open} opens the submenu`);
+    await subWhole("the submenu");
     const inSub = await row();
     assert(inSub && inSub !== sub, "focus moves into the submenu");
     await page.keyboard.press(close);
@@ -5366,12 +5687,16 @@ const INTERACTIONS = {
   async popover(page) {
     const trigger = controls(page, "button").first();
     const panel = page.locator("[role=dialog]");
+    const whole = await arriving(page, "[role=dialog]");
     await press(trigger);
     await settle(page);
     assert.equal(await panel.count(), 1, "a click opens it");
+    await whole("the panel");
+    const gone = await leaving(page, "[role=dialog]");
     await page.keyboard.press("Escape");
     await settle(page);
     assert.equal(await panel.count(), 0, "Escape closes it");
+    await gone("the panel");
     assert.equal(
       await trigger.evaluate((el) => el === document.activeElement),
       true,
@@ -5401,17 +5726,21 @@ const INTERACTIONS = {
       true,
       `focus is inside it (focus is on ${await focused(page)})`,
     );
+    const gone = await leaving(page, "[role=dialog]");
     await page.keyboard.press("Escape");
     await settle(page);
     assert.equal(await panel.count(), 0, "Escape closes it");
+    await gone("the panel");
     assert.equal(
       await trigger.evaluate((el) => el === document.activeElement),
       true,
       `Escape hands focus back to the trigger (focus is on ${await focused(page)})`,
     );
+    const whole = await arriving(page, "[role=dialog]");
     await press(trigger);
     await settle(page);
     assert.equal(await panel.count(), 1, "a click opens it again");
+    await whole("the panel");
     await pressAt(page, 2, 2);
     await settle(page);
     assert.equal(await panel.count(), 0, "a click outside closes it");
@@ -5687,9 +6016,12 @@ const INTERACTIONS = {
       await away(page);
     }
     await focusStart(page);
+    const drawn = "[data-side]:has([role=tooltip])";
+    const whole = await arriving(page, drawn);
     await page.keyboard.press("Tab");
     await settle(page);
     assert.equal(await tip.count(), 1, "Tab onto the trigger opens it");
+    await whole("the tooltip");
     const describedBy = await trigger.getAttribute("aria-describedby");
     assert.equal(
       await page.evaluate(
@@ -5699,8 +6031,10 @@ const INTERACTIONS = {
       "tooltip",
       "the trigger is described by the tooltip",
     );
+    const gone = await leaving(page, drawn);
     await page.keyboard.press("Escape");
     await settle(page);
+    await gone("the tooltip");
     return PHONE
       ? "Tab opened it, describing the trigger"
       : "the pointer resting opened it, Escape closed it; Tab opened it, describing the trigger";
@@ -5851,6 +6185,7 @@ const INTERACTIONS = {
     const field = controls(page, "input[type=date]").first();
     const trigger = controls(page, ".kozmos-date-picker-trigger").first();
     if (!(await trigger.count())) return browserDateField(page, field);
+    await inkOfItsValue(field);
     const panel = page.locator("[role=dialog]");
     await trigger.click();
     await settle(page);
@@ -5894,6 +6229,7 @@ const INTERACTIONS = {
     await settle(page);
     assert.equal(await panel.count(), 0, "Enter on a day closes it");
     assert.equal(await field.inputValue(), day, `the field holds ${day}`);
+    await inkOfItsValue(field);
     assert.equal(
       await trigger.evaluate((el) => el === document.activeElement),
       true,
@@ -5942,6 +6278,8 @@ const INTERACTIONS = {
       );
       return "the browser's own fields: Tab reaches the start, then, past its segments, the end";
     }
+    await inkOfItsValue(fields.nth(0));
+    await inkOfItsValue(fields.nth(1));
     const panel = page.locator("[role=dialog]");
     await trigger.click();
     await settle(page);
@@ -5969,6 +6307,8 @@ const INTERACTIONS = {
       [first, last],
       "both fields hold the range",
     );
+    await inkOfItsValue(fields.nth(0));
+    await inkOfItsValue(fields.nth(1));
     assert.equal(
       await trigger.evaluate((el) => el === document.activeElement),
       true,
@@ -6017,6 +6357,7 @@ const INTERACTIONS = {
     const field = controls(page, "input[type=time]").first();
     const trigger = controls(page, ".kozmos-date-picker-trigger").first();
     const list = page.locator("[role=listbox]");
+    await inkOfItsValue(field);
     await trigger.click();
     await settle(page);
     assert.equal(await list.count(), 1, "a click on its button opens the list");
@@ -6042,6 +6383,7 @@ const INTERACTIONS = {
       before,
       `the field holds ${label}'s time, not ${before || "nothing"}`,
     );
+    await inkOfItsValue(field);
     assert.equal(
       await trigger.evaluate((el) => el === document.activeElement),
       true,

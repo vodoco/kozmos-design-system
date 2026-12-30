@@ -2,7 +2,7 @@
 
 # Breadcrumb
 
-Composes a navigation trail from links, separators and a non-interactive current-page label. Use the exported parts to reflect the page hierarchy; it does not infer routes or generate the trail. A trail wider than its room goes on to a new row on every platform, so the current page is always in view. What `BreadcrumbSeparator` holds is drawn in the chevron's place; Compose's `KozmosBreadcrumb` takes it as `separator`.
+Composes a navigation trail from links, separators and a non-interactive current-page label. Use the exported parts to reflect the page hierarchy; it does not infer routes or generate the trail. A trail wider than its room goes on to a new row on every platform, so the current page is always in view. What `BreadcrumbSeparator` holds is drawn in the chevron's place; SwiftUI's and Compose's `KozmosBreadcrumb` take it as `separator`.
 
 - **Import:** `import { Breadcrumb, BreadcrumbEllipsis, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@kozmos-ds/react";`
 - **Group:** Core
@@ -52,6 +52,12 @@ export function BreadcrumbExample() {
 It forwards its ref to `HTMLElement`. Its props are `Omit<React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement>, "ref"> & { separator?: React.ReactNode }`.
 
 - `separator`: `React.ReactNode`, optional.
+
+  The mark between the names, "/" for one, in every
+  `BreadcrumbSeparator` that has no children of its own: a chevron by
+  default. It is decoration, hidden from readers. One that points is
+  yours to turn right to left; an icon is drawn at 14.
+
 - `children`: `ReactNode`, optional.
 
 It also takes the attributes React's DOM types give it (`className`, `style`, `id`, `aria-*`, the event handlers among them).

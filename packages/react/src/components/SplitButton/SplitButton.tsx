@@ -13,11 +13,11 @@ import {
 import { WithoutGenericClick } from "../../utils/generic-click";
 import {
   SPLIT_BUTTON_CHEVRON_CLASS,
-  SPLIT_BUTTON_CLASS,
   SPLIT_BUTTON_ITEM_ICON_CLASS,
   SPLIT_BUTTON_ITEM_WITH_ICON_CLASS,
   SPLIT_BUTTON_MAIN_CLASS,
   SPLIT_BUTTON_MENU_CLASS,
+  splitButtonClass,
 } from "../../recipes/menu";
 
 /** An action in a SplitButton's menu (GAP-168). */
@@ -89,7 +89,11 @@ const SplitButton = React.forwardRef<HTMLDivElement, SplitButtonProps>(
   ) => {
     const { trackEvent } = useKozmosAnalytics();
     return (
-      <div ref={ref} className={cn(SPLIT_BUTTON_CLASS, className)} {...props}>
+      <div
+        ref={ref}
+        className={cn(splitButtonClass(variant), className)}
+        {...props}
+      >
         <WithoutGenericClick>
           <Button
             className={SPLIT_BUTTON_MAIN_CLASS}

@@ -123,6 +123,19 @@ final class KozmosClientAppBannerTests: XCTestCase {
         }
     }
 
+    /// GAP-415: React's `appIconAlt`. With words for it the icon is one image
+    /// named by them, before the banner's own words; empty, or not given, it
+    /// is decoration, as it was.
+    @MainActor func testTheIconIsHeardOnlyWhenItHasWordsOfItsOwn() async throws {
+        for (alt, heard) in [("Northfield's tower at night", ["Northfield's tower at night"]), ("", []), (nil, [])] as [(String?, [String])] {
+            let banner = KozmosClientAppBanner(appName: "Northfield Airport", actionLabel: "Open", appIconAlt: alt, onAction: {})
+            try await inspectAccessibility(banner) { window in
+                XCTAssertEqual(accessibilityElements(window).compactMap(\.accessibilityLabel), heard + ["Northfield Airport", "Open"], describeAccessibility(window))
+                XCTAssertEqual(accessibilityElements(window).filter { $0.accessibilityTraits.contains(.image) }.compactMap(\.accessibilityLabel), heard)
+            }
+        }
+    }
+
     @MainActor func testTheActionIsNamedByItsWordsAndBothButtonsAskTheProduct() async throws {
         try await withAutomation {
             var actions = 0

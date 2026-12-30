@@ -262,8 +262,8 @@ test("a native close that draws its platform's cross is refused (decision 253)",
   refused(
     withNative(
       `${IOS}/FileUpload/FileUpload.swift`,
-      "KozmosIconButton(closeMarkSize: 16, action: { remove(file) })",
-      'Button(action: { remove(file) }) { Image(systemName: "xmark.circle.fill") }',
+      "KozmosIconButton(closeMarkSize: 16, action: { remove(file.url) })",
+      'Button(action: { remove(file.url) }) { Image(systemName: "xmark.circle.fill") }',
     ),
     /FileUpload\.swift draws SF Symbols' xmark\.circle\.fill/,
   );

@@ -52,6 +52,7 @@ import {
   revealInPOIActions,
 } from "../../recipes/poi-detail-panel";
 import { cn } from "../../utils";
+import { drawsSomething } from "../../utils/drawn";
 import { impliedLive } from "../../utils/live-region";
 import { scrollHorizontalWithKeyboard } from "../../utils/keyboard-scroll";
 import { Button } from "../Button";
@@ -242,8 +243,7 @@ const POIDetailPanel = React.forwardRef<HTMLElement, POIDetailPanelProps>(
     const breakdownLabel = poiDetailBreakdown(actions, details?.travelEstimate);
     const SectionHeading = poiDetailSectionTag(titleLevel);
     const restriction = poiDetailRestriction(poi);
-    const hasBody =
-      React.Children.count(children) > 0 || poiDetailHasBody(poi, details);
+    const hasBody = drawsSomething(children) || poiDetailHasBody(poi, details);
     return (
       // The SDK's touch geometry under any density (decision 89).
       <DensityScope density="touch" asChild>

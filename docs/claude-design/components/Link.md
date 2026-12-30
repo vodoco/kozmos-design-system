@@ -2,7 +2,7 @@
 
 # Link
 
-A styled anchor for navigation, with default and subtle colour treatments. It is underlined, medium, at the size of the text round it: colour alone does not tell a link from the words beside it. Under the pointer the line is heavier, and a subtle link's words darken. Compose's `KozmosLink` takes the subtle one as `variant = KozmosLinkVariant.Subtle`. Supply `href` and meaningful link text; use Button for an action that does not navigate.
+A styled anchor for navigation, with default and subtle colour treatments. It is underlined, medium, at the size of the text round it: colour alone does not tell a link from the words beside it. Under the pointer the line is heavier, and a subtle link's words darken. SwiftUI's `KozmosLink` takes the subtle one as `variant: .subtle` and Compose's as `variant = KozmosLinkVariant.Subtle`. Supply `href` and meaningful link text; use Button for an action that does not navigate.
 
 - **Import:** `import { Link } from "@kozmos-ds/react";`
 - **Group:** Core

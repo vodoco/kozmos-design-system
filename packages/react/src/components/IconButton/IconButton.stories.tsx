@@ -101,3 +101,26 @@ export const Counter: Story = {
     </div>
   ),
 };
+
+// GAP-594: while it loads, the spinner stands where the icon was, at every
+// size, and the count stays.
+export const Loading: Story = {
+  render: () => (
+    <div className="flex flex-wrap items-center gap-4">
+      {(["sm", "icon", "lg"] as const).map((size) => (
+        <IconButton
+          key={size}
+          aria-label="Refresh"
+          isLoading
+          size={size}
+          variant="outline"
+        >
+          <Icon name="search-md" size="sm" />
+        </IconButton>
+      ))}
+      <IconButton aria-label="Notices" counter={12} isLoading variant="ghost">
+        <Bell01 aria-hidden="true" className="h-5 w-5" />
+      </IconButton>
+    </div>
+  ),
+};

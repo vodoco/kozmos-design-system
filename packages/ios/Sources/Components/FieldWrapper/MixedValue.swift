@@ -51,11 +51,17 @@ struct KozmosMixedReset: View {
 }
 
 /// Where the reset takes a press: 4 over its words, the least any part leaves
-/// between it and the control, and the rest of 44 under them.
+/// between it and the control, and the rest of 44 under them; the rest of 44
+/// across is shared by both sides of a short word.
 struct KozmosMixedResetTarget: Shape {
     func path(in rect: CGRect) -> Path {
-        Path(CGRect(x: rect.minX, y: rect.minY - 4, width: max(44, rect.width), height: max(44, rect.height + 4)))
+        let width = max(44, rect.width)
+        return Path(CGRect(x: rect.midX - width / 2, y: rect.minY - 4, width: width, height: max(44, rect.height + 4)))
     }
+
+    // The same both ways, whichever iOS the app deploys to.
+    @available(iOS 17.0, macOS 14.0, *)
+    var layoutDirectionBehavior: LayoutDirectionBehavior { .fixed }
 }
 
 extension View {

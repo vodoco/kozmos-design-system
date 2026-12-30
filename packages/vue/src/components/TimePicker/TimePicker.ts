@@ -33,7 +33,11 @@ import {
   typeInto,
 } from "#kozmos-recipes";
 import { useKozmosAnalytics } from "../AnalyticsProvider/AnalyticsProvider";
-import { callerListeners, useChangeTracker } from "../DatePicker/DatePicker";
+import {
+  callerListeners,
+  useChangeTracker,
+  useEmptyMark,
+} from "../DatePicker/DatePicker";
 import { KozmosFieldWrapper } from "../FieldWrapper/FieldWrapper";
 import {
   attributeFlag,
@@ -131,6 +135,7 @@ export const KozmosTimePicker = defineComponent({
       emit: (text) => emit("update:modelValue", text),
     });
     const changed = useChangeTracker(model.field);
+    useEmptyMark(() => model.field.value);
     const list = shallowRef<{ $el?: Element } | null>(null);
     const uncontrolledOpen = ref(!!props.defaultOpen);
     const locked = () => attributeFlag(attrs.disabled) || readOnlyOf(attrs);

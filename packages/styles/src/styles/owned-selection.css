@@ -52,9 +52,12 @@
   /* One column, the list's width: a grid's implicit column is as wide as
      its widest option, so a long label or description widened every option
      past the list, which scrolled sideways with no ellipsis (site GAP-55).
-     At most the list's width, each option's words end in their ellipsis. */
+     At most the list's width, each option's words end in their ellipsis.
+     The list scrolls with its room inside, so scroll-py-3 is that room again:
+     a row the keys bring into view stops 12 from the edge, not on it
+     (GAP-599). */
   .kozmos-listbox {
-    @apply grid max-h-64 min-w-0 gap-1 overflow-auto rounded-control border bg-popover p-3 text-popover-foreground shadow-overlay ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2;
+    @apply grid max-h-64 min-w-0 scroll-py-3 gap-1 overflow-auto rounded-control border bg-popover p-3 text-popover-foreground shadow-overlay ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2;
     grid-template-columns: minmax(0, 1fr);
   }
   .kozmos-listbox[aria-disabled="true"] {
@@ -209,13 +212,15 @@
     max-width: 100%;
   }
   /* The input's outline-none hides the browser's focus ring: the field
-     rings for it. It is a transparent outline at rest too, which forced
-     colours (Windows' high contrast) paint, so the input drew a 2px box of
-     its own inside the field. There it draws none. Its focus is still
-     marked: the field's focus-within outline-none is the outline forced
-     colours paint round the field, as round Combobox's input. */
+     rings for it, and so does SearchBar's bar. It is a transparent outline
+     at rest too, which forced colours (Windows' high contrast) paint, so the
+     input drew a 2px box of its own inside the field. There it draws none.
+     Its focus is still marked: the field's focus-within outline-none is the
+     outline forced colours paint round the field, as round Combobox's
+     input. */
   @media (forced-colors: active) {
-    .kozmos-multiselect-input {
+    .kozmos-multiselect-input,
+    .kozmos-searchbar-input {
       outline-style: none;
     }
   }

@@ -2722,6 +2722,25 @@
   ) {
     text-decoration-line: none;
   }
+  /* A SplitButton with no fill, ghost or link (decision 327): one thin pale
+     edge round the pair, so its halves read as one button. Drawn over them
+     and taking no room, and under the ring of the half in focus, which is
+     raised. A disabled ghost has the disabled fill to hold it together. The
+     element in the selector outweighs the scoped preflight's ::after reset. */
+  .kozmos-split-button-edge {
+    position: relative;
+  }
+  div.kozmos-split-button-edge::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 1px solid var(--semantics-border-subtle);
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  div.kozmos-split-button-edge:has(> .kozmos-button-ghost:disabled)::after {
+    display: none;
+  }
   .kozmos-button:is(:disabled:not([data-loading]), [aria-disabled="true"])
     .kozmos-icon-button-counter {
     background-color: var(--semantics-disabled-foreground);
@@ -2749,6 +2768,14 @@
   }
   .kozmos-button-loader {
     @apply h-4 w-4;
+    /* An icon button's own box is utilities, which go where @scope is
+       dropped: its row then squeezed the arc, to nothing in compact. */
+    flex-shrink: 0;
+  }
+  /* What a loading icon button or round button keeps for its name: read by a
+     screen reader, never drawn beside the arc, with or without @scope. */
+  .kozmos-loading-mark {
+    @apply sr-only;
   }
   /* CardHeader's actions (GAP-169): at the header's inline end, after the
      title and description, which keep the room before them and their own
@@ -3191,6 +3218,48 @@
   }
   [data-kozmos-motion="reduced"]
     li.kozmos-toast[data-state][data-swipe-direction] {
+    animation: none;
+    transition: none;
+  }
+  /* What opens over the page is there whole, under either signal, and gone as
+     it closes: a popped list (Select's, Menu's and its submenus',
+     ContextMenu's; GAP-589), Popover, Tooltip, Dialog, Drawer and so
+     BottomSheet, and the scrim under the last three (GAP-590). `data-state`,
+     which each always carries, is written three times to outweigh their
+     utilities (:scope, a class and an attribute), whatever element `asChild`
+     makes of them. */
+  @media (prefers-reduced-motion: reduce) {
+    :is(
+        .kozmos-popped-list,
+        .kozmos-popover,
+        .kozmos-tooltip,
+        .kozmos-dialog-content,
+        .kozmos-drawer-content,
+        .kozmos-modal-overlay
+      )[data-state][data-state][data-state] {
+      animation: none;
+    }
+  }
+  [data-kozmos-motion="reduced"]
+    :is(
+      .kozmos-popped-list,
+      .kozmos-popover,
+      .kozmos-tooltip,
+      .kozmos-dialog-content,
+      .kozmos-drawer-content,
+      .kozmos-modal-overlay
+    )[data-state][data-state][data-state] {
+    animation: none;
+  }
+  /* FeedbackCard's thanks fade and grow in where its question was, and are
+     there whole under either signal. The duration is a transition's too, and
+     React draws them in the question's own element, whose padding it eased. */
+  @media (prefers-reduced-motion: no-preference) {
+    .kozmos-feedback-thanks {
+      @apply animate-in fade-in zoom-in duration-300;
+    }
+  }
+  [data-kozmos-motion="reduced"] .kozmos-feedback-thanks {
     animation: none;
     transition: none;
   }
@@ -3971,12 +4040,20 @@
     background-color: var(--semantics-disabled-fill);
   }
   /* Forced colours (Windows' high contrast) repaint a fill in the page's own.
-     What a fill alone draws takes a line there: a ToggleButton at rest, in
-     its words' colour, and a Skeleton. A pressed one, a chosen chip and a
-     chosen segment are the system's Highlight, and disabled a heavier edge
-     in its grey. !important: a scoped utility outweighs these. */
+     What a fill alone draws takes a line there: a filled Button and a
+     ToggleButton at rest, in its words' colour, and a Skeleton. A focused
+     one has its ring instead. A pressed toggle, a chosen chip and a chosen
+     segment are the system's Highlight, and disabled a heavier edge in its
+     grey. !important: a scoped utility outweighs these. */
   @media (forced-colors: active) {
-    .kozmos-toggle-button[aria-pressed="false"]:not(:focus-visible),
+    :is(
+      .kozmos-button-default,
+      .kozmos-button-secondary,
+      .kozmos-button-destructive,
+      .kozmos-button-subtle,
+      .kozmos-button-emotion-filled,
+      .kozmos-toggle-button[aria-pressed="false"]
+    ):not(:focus-visible),
     .kozmos-skeleton {
       outline: 1px solid;
       outline-offset: -1px;
@@ -4209,6 +4286,7 @@
     border-width: 0;
     background-color: transparent;
     padding: 0;
+    scroll-padding-block: 0;
     color: inherit;
     --tw-shadow: 0 0 #0000;
     --tw-shadow-colored: 0 0 #0000;

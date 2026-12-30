@@ -68,6 +68,8 @@ private struct InteractionFixture: View {
     @State private var floorPlanOpacity = 0.6
     @State private var feedbackWords = "The lift was out"
     @State private var hintedOpacity = 0.8
+    /// Whether the app shows the tooltip scenario's bubble.
+    @State private var tooltipShown = false
 
     private let cafe = KozmosPOIPresentation(id: "cafe", name: "Harbour Coffee", floorLabel: "Level 2")
     private let gate = KozmosPOIPresentation(id: "gate/12", name: "Gate 12", floorLabel: "Level 1")
@@ -1097,6 +1099,16 @@ private struct InteractionFixture: View {
             }
             .frame(width: 320)
             .largeRightToLeft(scenario == "accordion-large-rtl")
+        case "tooltip", "tooltip-app":
+            // Its own, or one its app holds: what it is told, and what its
+            // app is asked for through the binding.
+            let held = Binding(get: { tooltipShown }, set: { tooltipShown = $0; events.append("set \($0)") })
+            Button("Map") { events.append("map") }
+                .frame(width: 120, height: 60)
+                .kozmosTooltip("Centre map", isPresented: scenario == "tooltip-app" ? held : nil) { events.append($0 ? "opened" : "closed") }
+                .padding(.vertical, 60)
+            Button("Show") { tooltipShown = true }.frame(height: 44)
+            Button("Elsewhere") { events.append("elsewhere") }.frame(height: 44)
         case "floor-switcher", "floor-switcher-large-rtl":
             // A tooltip that is its button's hint, so a report of no hints
             // on the levels is not a walk that reads none.

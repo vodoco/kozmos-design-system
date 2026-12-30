@@ -8,6 +8,7 @@ import {
   MapSheetFixture,
   PhonePopoverFixture,
   PhoneSelectFixture,
+  SmallButtonsFixture,
   TapTargetsFixture,
 } from "./TapTargets.fixture";
 
@@ -35,6 +36,7 @@ test("each fixture lays out within the phone's width", async ({
       "TapTargets, compact",
       <TapTargetsFixture key="compact" density="compact" />,
     ],
+    ["SmallButtons", <SmallButtonsFixture key="small" />],
     ["PhoneSelect", <PhoneSelectFixture key="select" />],
     ["PhonePopover", <PhonePopoverFixture key="popover" />],
   ] as const) {
@@ -262,6 +264,61 @@ test("every control holds a 44 tap target on touch (GAP-313)", async ({
       .map((target) => [target.name, Math.round(target.side)]),
   );
   expect(short).toEqual(SHORT_OF_44);
+});
+
+test("a small Button takes a press 44 wide on touch, drawn as it was, and leaves its neighbours theirs (GAP-536)", async ({
+  mount,
+  page,
+}) => {
+  await mount(<SmallButtonsFixture />);
+  await page.getByRole("button", { name: "Edit reception" }).waitFor();
+  const targets = await page.evaluate(readTargets, PRESSED_BY_ITS_LABEL);
+  expect(targets.length).toBe(9);
+  const under = targets.filter((target) => target.side < 43.5);
+  expect(under, JSON.stringify(under)).toEqual([]);
+  // Drawn by its padding and its words, narrower than its target.
+  const narrow = targets.filter((target) => target.drawn[0]! < 44);
+  expect(narrow.map((target) => target.name)).toEqual(
+    expect.arrayContaining([
+      "button[] Edit",
+      "button[] More",
+      "button[] Go",
+      "button[] No",
+      "button[] Up",
+      "button[] Edit reception",
+    ]),
+  );
+  expect(targets[0]!.drawn).toEqual([42, 44]);
+  // Each takes a press all over its own box, whatever stands beside it, to
+  // within the pixel a press is read by (readTargets).
+  const taken = await page.evaluate(() =>
+    [...document.querySelectorAll("button")].flatMap((button) => {
+      const box = button.getBoundingClientRect();
+      const y = box.top + box.height / 2;
+      return [box.left + 1.5, box.right - 1.5]
+        .filter((x) => !button.contains(document.elementFromPoint(x, y)))
+        .map((x) => `${button.textContent || button.ariaLabel} at ${x}`);
+    }),
+  );
+  expect(taken).toEqual([]);
+  // And no scroller has more to scroll for a target at its end.
+  const scrolls = await page.evaluate(() =>
+    [document.documentElement, ...document.querySelectorAll("body *")]
+      .filter((box) => /auto|scroll/.test(getComputedStyle(box).overflowX))
+      .map((box) => box.scrollWidth - box.clientWidth),
+  );
+  expect(scrolls.length).toBeGreaterThan(0);
+  expect(scrolls.filter((past) => past > 0)).toEqual([]);
+});
+
+test("under the compact mark a small Button's target is its own box (GAP-536)", async ({
+  mount,
+  page,
+}) => {
+  await mount(<SmallButtonsFixture density="compact" />);
+  const targets = await page.evaluate(readTargets, PRESSED_BY_ITS_LABEL);
+  for (const target of targets)
+    expect(target.target.map(Math.round), target.name).toEqual(target.drawn);
 });
 
 test("Tag's remove is 44 wide and the Tag's own 24 tall on touch (GAP-313)", async ({
