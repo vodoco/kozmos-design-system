@@ -32,8 +32,6 @@ public struct KozmosIconButton: View {
     private var isRound = false
     /// One of a place's buttons: see `forPlace()`.
     private var isPlaceButton = false
-    /// See `neutral()`.
-    private var isNeutral = false
     /// False under a `.disabled` set round the button: drawn as `isDisabled` is.
     @Environment(\.isEnabled) private var isEnabled
 
@@ -107,18 +105,11 @@ public struct KozmosIconButton: View {
     }
 
     /// An outline drawn as a place's buttons are, black in the subtle edge
-    /// (decision 303): the gallery's arrows, a route setup's close.
+    /// (decisions 303 and 319): the gallery's arrows, a route preview's Back,
+    /// and the close of route setup, WayfindingCard and the assistant.
     func forPlace() -> KozmosIconButton {
         var button = self
         button.isPlaceButton = true
-        return button
-    }
-
-    /// An outline in the neutral ink, its mark and its edge, as the web's
-    /// neutral outline is: the assistant's close.
-    func neutral() -> KozmosIconButton {
-        var button = self
-        button.isNeutral = true
         return button
     }
 
@@ -268,15 +259,9 @@ public struct KozmosIconButton: View {
         // Decision 61: the neutral fill's own ink.
         case .secondary: return KozmosColors.componentsPrimaryButtonsNeutralButtonForegroundContentIdle
         // Decision 59: the secondary tier's words, as React and Compose draw them.
-        case .outline, .ghost, .link: return outlineInk
+        case .outline, .ghost, .link: return KozmosColors.componentsSecondaryButtonsThemedButtonForegroundContentIdle
         case .glass: return KozmosInk.default
         }
-    }
-
-    /// The secondary tier's words, in the theme's emotion or the neutral one.
-    private var outlineInk: Color {
-        isNeutral ? KozmosColors.componentsSecondaryButtonsNeutralButtonForegroundContentIdle
-            : KozmosColors.componentsSecondaryButtonsThemedButtonForegroundContentIdle
     }
 
     private var borderColor: Color {
@@ -284,7 +269,7 @@ public struct KozmosIconButton: View {
         if drawsDisabled, variant == .outline { return KozmosDisabledLook.ink }
         switch variant {
         // The words' own colour, as React's edge (GAP-561).
-        case .outline: return outlineInk
+        case .outline: return KozmosColors.componentsSecondaryButtonsThemedButtonForegroundContentIdle
         default: return Color.clear
         }
     }

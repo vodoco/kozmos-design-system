@@ -170,9 +170,9 @@ public struct KozmosAICompanionPanel<Banner: View, Content: View>: View {
                 .accessibilityHeading(titleLevel)
                 .accessibilityFocused($titleFocused)
             if onClose != nil {
-                // The outline of the web's, in the neutral ink, x-close at 20.
+                // Black in the pale edge, as a place's close (decision 319).
                 KozmosIconButton(closeMarkSize: 20, variant: .outline, action: close)
-                    .neutral()
+                    .forPlace()
                     .accessibilityLabel(closeLabel)
                     .accessibilityIdentifier("ai-companion-close")
             }

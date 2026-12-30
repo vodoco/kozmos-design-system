@@ -201,7 +201,10 @@ public struct KozmosRoutePreviewPanel<StatusContent: View, AlertContent: View>: 
 
             HStack(spacing: KozmosDimensions.primitivesLayoutSpacing150) {
                 // Back points to the start edge: turned round right to left.
+                // It is black in the pale edge, so Start is the one coloured
+                // button (decision 319).
                 KozmosIconButton(mark: KozmosPartMark("arrow-left", size: 20, mirrored: true), variant: .outline, action: onBack)
+                    .forPlace()
                     .accessibilityLabel(backLabel)
 
                 KozmosButton(

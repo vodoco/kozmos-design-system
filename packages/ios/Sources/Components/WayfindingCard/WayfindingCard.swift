@@ -22,16 +22,11 @@ public struct KozmosWayfindingCard<Content: View>: View {
                     .kozmosCornerTitle(.small, level: onClose != nil)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if let onClose = onClose {
-                    Button(action: onClose) {
-                        // Pointr's x-close at 16, as the web's (decision 253).
-                        KozmosCloseMark(size: 16)
-                            .kozmosInk(KozmosColors.componentsSecondaryButtonsThemedButtonForegroundContentIdle)
-                            .frame(width: 44, height: 44)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: Rectangle()))
-                    .accessibilityLabel(closeLabel)
-                    .kozmosCornerButton(beside: .small)
+                    // Black in the pale edge, as a place's close (decision 319).
+                    KozmosIconButton(closeMarkSize: 20, variant: .outline, action: onClose)
+                        .forPlace()
+                        .accessibilityLabel(closeLabel)
+                        .kozmosCornerButton(beside: .small)
                 }
             }
             .padding([.horizontal, .top], KozmosCorner.inset)

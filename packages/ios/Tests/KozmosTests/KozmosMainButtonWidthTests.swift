@@ -11,15 +11,16 @@ final class KozmosMainButtonWidthTests: XCTestCase {
 
     @MainActor func testTheMainButtonFillsItsRow() async throws {
         let option = KozmosRouteOptionPresentation(id: "fast", label: "Fastest", durationSeconds: 120, durationLabel: "2 min", distanceMetres: 200, distanceLabel: "200 m", preference: .quickest, selected: true)
-        let parts: [(name: String, room: CGFloat, view: AnyView)] = [
-            // 24 a side, inside the card's 1 edge.
-            ("FeedbackCard", Self.width - 50, AnyView(KozmosFeedbackCard())),
+        let themed = KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle
+        let parts: [(name: String, room: CGFloat, fill: Color, view: AnyView)] = [
+            // 24 a side, inside the card's 1 edge. Off until a rating is given.
+            ("FeedbackCard", Self.width - 50, KozmosColors.semanticsDisabledFill, AnyView(KozmosFeedbackCard())),
             // 16 a side, and the back button, 44, 12 before it.
-            ("RoutePreviewPanel", Self.width - 32 - 44 - 12, AnyView(
+            ("RoutePreviewPanel", Self.width - 32 - 44 - 12, themed, AnyView(
                 KozmosRoutePreviewPanel(destinationName: "Gate 12", options: [option], status: .ready, backLabel: "Back", continueLabel: "Start",
                                         onOptionSelect: { _ in }, onBack: {}, onContinue: { _ in }))),
             // 16 a side, inside the card's 1 edge.
-            ("RouteSummary", Self.width - 34, AnyView(
+            ("RouteSummary", Self.width - 34, themed, AnyView(
                 KozmosRouteSummary(etaText: "4 min", distanceText: "201 m", state: .preview, onEndRoute: {}, onStartNavigation: {}))),
         ]
         var problems: [String] = []
@@ -28,9 +29,9 @@ final class KozmosMainButtonWidthTests: XCTestCase {
             let drawn = try await RenderedPixels.render(
                 part.view.frame(width: Self.width).frame(height: size.height, alignment: .top)
                     .background(Color.white).ignoresSafeArea().environment(\.colorScheme, .light), size: size)
-            // The enabled fill or, before a rating is given, the disabled one.
-            let fills = try [KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle,
-                             KozmosColors.semanticsDisabledFill].map { try DrawnPixels.resolved($0, in: .light) }
+            // Its own fill alone: a pixel half covered by Back's pale edge is
+            // the disabled fill's grey.
+            let fill = try DrawnPixels.resolved(part.fill, in: .light)
             let step = 1 / drawn.scale
             var widest: CGFloat = 0
             for y in stride(from: step / 2, to: size.height, by: 2) {
@@ -38,7 +39,7 @@ final class KozmosMainButtonWidthTests: XCTestCase {
                 // between, and clear of the card's own edge.
                 let filled = stride(from: 12 + step / 2, to: size.width - 12, by: step).filter { x in
                     let c = drawn.color(at: CGPoint(x: x, y: y))
-                    return fills.contains { abs(Int(c.r) - Int($0.r)) <= 2 && abs(Int(c.g) - Int($0.g)) <= 2 && abs(Int(c.b) - Int($0.b)) <= 2 }
+                    return abs(Int(c.r) - Int(fill.r)) <= 2 && abs(Int(c.g) - Int(fill.g)) <= 2 && abs(Int(c.b) - Int(fill.b)) <= 2
                 }
                 // A row of the button is mostly fill; a letter's edge or a
                 // shadow can match it by a pixel.
