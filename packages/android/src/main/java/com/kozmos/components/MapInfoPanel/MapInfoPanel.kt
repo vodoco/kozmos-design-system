@@ -93,8 +93,8 @@ fun KozmosMapInfoPanel(content: KozmosMapInfoContent, onClose: () -> Unit, modif
             // With the 16 on each side of it, 48 over the foot at the least.
             Spacer(Modifier.height(KozmosDimensions.primitivesLayoutSpacing200).weight(1f))
             Column(verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing150)) {
-                // The credits keep 8 between them, where the web's touch: each
-                // may be a link, and a finger needs the room.
+                // The credits keep 8 between them: each may be a link, and a
+                // finger needs the room.
                 if (content.credits.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)) {
                     Text(copyrightLabel, style = MaterialTheme.typography.bodyMedium, color = KozmosThemeTokens.primitivesColorsForeground400, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
                     content.credits.forEach { InfoEntry(it) }
