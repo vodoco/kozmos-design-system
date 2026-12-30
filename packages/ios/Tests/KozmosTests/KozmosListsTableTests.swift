@@ -253,6 +253,9 @@ final class KozmosListsTableTests: KozmosLooksTableTestCase {
                 // The contents end 16 inside the dialog's edge of 1, and the
                 // dialog is 16 from the side.
                 func fromEnd(_ box: CGRect) -> CGFloat { direction == .leftToRight ? 390 - 33 - box.maxX : box.minX - 33 }
+                // The ordinary size, 16 at a label's sides, as the one beside it.
+                let alone = UIHostingController(rootView: KozmosButton(primary) {}).sizeThatFits(in: CGSize(width: 390, height: 200)).width
+                XCTAssertEqual(action.width, alone, accuracy: 0.6, "\(name): the main one is no larger than the other")
                 XCTAssertEqual(fromEnd(action), try measure("end", "Dialog footer", state), accuracy: 0.4, "\(name): the main one is at the end")
                 if rows == 1 {
                     XCTAssertEqual(action.midY, cancel.midY, accuracy: 0.4, "\(name): one row")

@@ -303,7 +303,6 @@ public struct KozmosDialog<Content: View>: View {
         KozmosButton(
             title,
             variant: variant == .primary ? .default : .outline,
-            size: variant == .primary ? .lg : .default,
             action: action
         )
     }
