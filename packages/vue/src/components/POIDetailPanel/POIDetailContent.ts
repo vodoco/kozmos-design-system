@@ -47,6 +47,7 @@ import {
   poiDetailAssetIsSafe,
   poiDetailAssetMask,
   poiDetailHasMore,
+  poiDetailHasSections,
   poiDetailPriceSigns,
   poiDetailSectionTag,
 } from "#kozmos-recipes";
@@ -288,6 +289,7 @@ export const KozmosPOIDetailContent = defineComponent({
     const descriptionId = useId();
     return () => {
       const { details, icons } = props;
+      if (!poiDetailHasSections(details)) return null;
       const { description, openingHours, tags } = details;
       const heading = (words: string) =>
         h(
