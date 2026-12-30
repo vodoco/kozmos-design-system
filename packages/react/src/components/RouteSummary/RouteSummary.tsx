@@ -306,7 +306,7 @@ const RouteSummary = React.forwardRef<HTMLDivElement, RouteSummaryProps>(
             <Button
               type="button"
               size="lg"
-              className="w-full h-12 rounded-pill font-semibold text-base shadow-raised"
+              className="w-full"
               onClick={onStartNavigation}
             >
               <Navigation aria-hidden="true" className="w-5 h-5" />
