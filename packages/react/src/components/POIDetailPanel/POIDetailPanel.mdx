@@ -379,7 +379,7 @@ fun DetailsWithHandOff(
 ## The icons, on the web
 
 The product's own actions, and the place's services, group items and tags, name their icon by
-`iconName`. On the web the card draws it from `icons`, the components from `@kozmos-ds/icons` for the
+`iconName`. On the web the card draws it from `icons`, the components from `@kozmos-ds/icons` (`@kozmos-ds/icons/vue` in Vue) for the
 names your places use, `{ "map-01": Map01, wifi: Wifi }`. It is web only (decisions 140 and 290), as
 `POIResultCard`'s `hostActionIcons` is: on the web a UI icon is a named import (decision 121), and a
 lookup by name would put every icon a name reaches into your app, about 20 KB gzip, more than the
