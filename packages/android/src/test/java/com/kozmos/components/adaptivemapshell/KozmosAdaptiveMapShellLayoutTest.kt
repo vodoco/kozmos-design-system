@@ -6,12 +6,15 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.WindowInsets
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -367,6 +370,66 @@ class KozmosAdaptiveMapShellLayoutTest {
             settle()
             assertEquals("its rest, once", underTheFinger + 1, scene.told.size)
             assertTold(at(0, 0, 390, 800), panel(), KozmosAdaptiveMapLayout.Presentation.Bottom, scene.told.last())
+        }
+    }
+
+    // A column of controls too tall for its room (GAP-548)
+
+    /** With the logo and without: not drawn and not read, and as it was once there is room. 16 at its top, and 16 under it. */
+    @Test fun aColumnTooTallForItsRoomIsNotDrawnWithALogoOrWithout() {
+        for (logo in listOf(true, false)) {
+            var height by mutableStateOf(200)
+            var column by mutableStateOf(180)
+            var started = 0
+            paparazzi.live(durationMillis = 6000, content = {
+                KozmosMaterialTheme {
+                    Box(Modifier.fillMaxSize()) {
+                        KozmosAdaptiveMapShell(
+                            map = {}, modifier = Modifier.size(390.dp, height.dp).testTag("shell"),
+                            attribution = if (logo) ({ Box(Modifier.size(60.dp, 16.dp)) }) else null,
+                            controls = { remember { started++ }; Box(Modifier.size(44.dp, column.dp).testTag("column")) }
+                        )
+                    }
+                }
+            }) {
+                insets(status = 0, navigation = 0)
+                settle()
+                assertNull("logo $logo: 180 in 168", place("column"))
+                assertTrue("logo $logo: read", read().merged.none { it.placed && it.description == "Map controls" })
+                column = 168
+                settle()
+                assertNear(at(330, 16, 44, 168), place("column"), "logo $logo: one that fills its room")
+                column = 180
+                height = 300
+                settle()
+                assertNear(at(330, 16, 44, 180), place("column"), "logo $logo: with room for it")
+                assertTrue("logo $logo: named", read().merged.any { it.placed && it.description == "Map controls" })
+                assertEquals("logo $logo", 1, started)
+            }
+        }
+    }
+
+    /** One with no height of its own takes its room, as it did, and one that scrolls can be asked its height. */
+    @Test fun aColumnThatTakesWhatItIsGivenIsDrawn() {
+        for (logo in listOf(true, false)) for (scrolls in listOf(true, false)) paparazzi.live(durationMillis = 3000, content = {
+            KozmosMaterialTheme {
+                Box(Modifier.fillMaxSize()) {
+                    KozmosAdaptiveMapShell(
+                        map = {}, modifier = Modifier.size(390.dp, 300.dp).testTag("shell"),
+                        attribution = if (logo) ({ Box(Modifier.size(60.dp, 16.dp)) }) else null,
+                        controls = {
+                            Box((if (scrolls) Modifier.verticalScroll(rememberScrollState()) else Modifier).testTag("column")) {
+                                Box(Modifier.size(44.dp, if (scrolls) 200.dp else 40.dp))
+                                if (!scrolls) Box(Modifier.fillMaxHeight())
+                            }
+                        }
+                    )
+                }
+            }
+        }) {
+            insets(status = 0, navigation = 0)
+            settle()
+            assertNear(at(330, 16, 44, if (scrolls) 200 else 268), place("column"), "logo $logo, scrolls $scrolls")
         }
     }
 

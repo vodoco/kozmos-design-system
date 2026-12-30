@@ -5,7 +5,6 @@ import androidx.compose.animation.core.snap
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -302,6 +301,10 @@ fun KozmosAdaptiveMapShell(
     mapLabel: String = "Map",
     mapStatus: KozmosMapReadiness = KozmosMapReadiness.Ready,
     mapStatusContent: (@Composable () -> Unit)? = null,
+    /**
+     * The column of controls, at the top on the side the panel is not. One too
+     * tall for its room is not drawn, and is kept as it is for when there is.
+     */
     controls: (@Composable () -> Unit)? = null,
     /**
      * Centred at the top of the map, beside a side panel: guidance, or the
@@ -713,10 +716,12 @@ fun KozmosAdaptiveMapShell(
         }
 
         if (controls != null) {
-            // A column too tall for its room is not drawn with an attribution,
-            // and is held to it without one (GAP-548).
+            // A column too tall for its room is not drawn (GAP-548): held to
+            // it, it went past the 16 it keeps. One that takes all the room it
+            // is given is as tall as that, and is drawn.
             val controlsRoom = (band - controlsStatusCost).coerceAtLeast(0.dp)
-            val controlsFit = attribution == null || controlsHeight <= controlsRoom
+            var controlsFill by remember { mutableStateOf(false) }
+            val controlsFit = controlsHeight <= controlsRoom + 0.5.dp
             Box(
                 modifier = Modifier
                     .zIndex(controlsLayer)
@@ -745,7 +750,14 @@ fun KozmosAdaptiveMapShell(
                     )
             ) {
                 Box(Modifier
-                    .then(if (attribution != null) Modifier.wrapContentHeight(unbounded = true) else Modifier)
+                    // Its own height, whatever its room: a bound it does not
+                    // reach, as a part that scrolls cannot be measured with none.
+                    .layout { measurable, constraints ->
+                        val bound = maxOf(constraints.maxHeight, availableHeight.roundToPx()) * 4
+                        val column = measurable.measure(constraints.copy(maxHeight = if (controlsFill) constraints.maxHeight else bound))
+                        if (!controlsFill && column.height >= bound) controlsFill = true
+                        layout(column.width, minOf(column.height, constraints.maxHeight)) { column.place(0, 0) }
+                    }
                     .onSizeChanged {
                         controlsHeight = with(density) { it.height.toDp() }
                         controlsWidth = with(density) { it.width.toDp() }

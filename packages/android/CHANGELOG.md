@@ -149,6 +149,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     - `followsKeyboard`, off as it was: on, the sheet and the controls stand on the on-screen keyboard;
     - `panelHandleLabel` and `panelDetentLabel`, the grip's words for TalkBack in your language.
 
+    A `controls` column too tall for its room is not drawn, with a logo or without (GAP-548): without one it was held to the
+    room and drew past its margin. A column that scrolls and is longer than its room is such a column.
+
     What the panel holds is no longer started again when the shell turns from a sheet to a side panel: what was typed or
     scrolled in it stays.
 
