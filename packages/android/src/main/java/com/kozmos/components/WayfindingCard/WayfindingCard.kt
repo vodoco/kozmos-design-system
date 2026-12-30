@@ -2,6 +2,7 @@ package com.kozmos.components.wayfindingcard
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.draw.clip
+import com.kozmos.components.iconbutton.KozmosPartButton
 import com.kozmos.components.surface.KozmosCorner
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.kozmosCornerEnd
@@ -12,7 +13,6 @@ import com.kozmos.tokens.KozmosDimensions
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -47,8 +47,8 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -96,7 +96,10 @@ fun KozmosWayfindingCard(
                 if (onClose != null) {
                     IconButton(onClick = onClose, modifier = Modifier.kozmosCornerEnd()) {
                         // Pointr's x-close at 16, as the web's (decision 253).
-                        Icon(KozmosPointrIcons.XClose, contentDescription = closeLabel, modifier = Modifier.size(16.dp))
+                        Icon(
+                            KozmosPointrIcons.XClose, contentDescription = closeLabel, modifier = Modifier.size(16.dp),
+                            tint = KozmosThemeTokens.componentsSecondaryButtonsThemedButtonForegroundContentIdle
+                        )
                     }
                 }
             }
@@ -157,31 +160,22 @@ fun KozmosWayfindingInputRow(
                 WayfindingField(originValue, onOriginChange, originPlaceholder, originLabel)
                 WayfindingField(destinationValue, onDestinationChange, destinationPlaceholder, destinationLabel)
             }
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .padding(end = 12.dp)
-                    .size(48.dp)
-                    .kozmosShadow(KozmosShadowRole.Raised, CircleShape)
-                    .clip(CircleShape)
-                    .background(KozmosThemeTokens.primitivesColorsBackground200, CircleShape)
-                    .clickable(role = Role.Button, onClickLabel = swapLabel) {
-                        trackEvent(com.kozmos.providers.KozmosAnalyticsEvent(
-                            component = "WayfindingInputRow",
-                            eventName = "wayfinding_route_swapped"
-                        ))
-                        onSwap()
-                    }
-                    .semantics { contentDescription = swapLabel }
-            ) {
-                Icon(
-                    imageVector = KozmosPointrIcons.SwitchVertical01,
-                    contentDescription = null,
-                    tint = KozmosInk.Default,
-                    modifier = Modifier.size(16.dp)
-                )
-            }
+            // The fields' own corner, as every icon's button (decision 302): it was a circle.
+            KozmosPartButton(
+                icon = KozmosPointrIcons.SwitchVertical01,
+                label = swapLabel,
+                onClick = {
+                    trackEvent(com.kozmos.providers.KozmosAnalyticsEvent(
+                        component = "WayfindingInputRow",
+                        eventName = "wayfinding_route_swapped"
+                    ))
+                    onSwap()
+                },
+                ink = KozmosInk.Default,
+                modifier = Modifier.align(Alignment.CenterEnd).padding(end = 12.dp),
+                fill = KozmosThemeTokens.primitivesColorsBackground200,
+                shadow = KozmosShadowRole.Raised
+            )
         }
     }
 }
@@ -191,11 +185,10 @@ fun KozmosWayfindingInputRow(
  * and 68 from the end so the text clears the swap button, the raised shadow
  * and no border. Focus draws React's 1 dp ring in the accent, 2 dp out.
  *
- * The fill is background/50, opaque. React washes the field in muted at half,
- * and the row sits on the card's background/0, where that wash is exactly
- * background/50 in both themes (#F1F2F4, #0C0D0E). Opaque, because a platform
- * shadow is drawn under its view and shows through a translucent fill; CSS
- * draws a box shadow outside the box only.
+ * The fill is React's, muted (background/100) at half over the card's
+ * background/0, made opaque: a platform shadow is drawn under its view and
+ * shows through a translucent fill; CSS draws a box shadow outside the box
+ * only.
  */
 @Composable
 private fun WayfindingField(
@@ -209,6 +202,7 @@ private fun WayfindingField(
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val ring = KozmosThemeTokens.primitivesColorsTheme600
+    val wash = KozmosThemeTokens.primitivesColorsBackground100.copy(alpha = 0.5f).compositeOver(KozmosThemeTokens.primitivesColorsBackground0)
     val textStyle = MaterialTheme.typography.bodyMedium
     val placeholderColor = KozmosThemeTokens.primitivesColorsForeground400
     BasicTextField(
@@ -236,7 +230,7 @@ private fun WayfindingField(
             }
             .kozmosShadow(KozmosShadowRole.Raised, shape)
             .clip(shape)
-            .background(KozmosThemeTokens.primitivesColorsBackground50, shape)
+            .background(wash, shape)
             .semantics { contentDescription = label },
         decorationBox = { inner ->
             Box(
