@@ -249,10 +249,10 @@ private fun joins(before: String, after: String): Boolean {
  */
 internal val kozmosFieldLabelStyle: TextStyle
     @Composable @ReadOnlyComposable
-    get() = MaterialTheme.typography.bodyMedium.copy(fontWeight = LocalKozmosFieldLabelWeight.current)
+    get() = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
 
-/** Semibold, but in a part that draws its field's label as a caption: RouteLocationField's is regular. */
-internal val LocalKozmosFieldLabelWeight = staticCompositionLocalOf { FontWeight.SemiBold }
+/** Whether a field draws its label: a part that draws it itself, as RouteLocationField does beside its buttons, leaves the field only its name. */
+internal val LocalKozmosFieldLabelDrawn = staticCompositionLocalOf { true }
 
 /**
  * A field's label and, required, FieldWrapper's mark after it, 2 apart

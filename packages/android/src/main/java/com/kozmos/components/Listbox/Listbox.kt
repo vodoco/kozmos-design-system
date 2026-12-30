@@ -34,14 +34,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.composed
-import com.kozmos.components.button.KozmosButton
-import com.kozmos.components.button.KozmosButtonVariant
+import com.kozmos.components.aimessagelist.kozmosHairline
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.avatar.KozmosAvatar
 import com.kozmos.components.avatar.KozmosAvatarSize
@@ -86,8 +88,20 @@ internal fun listboxRowFill(selected: Boolean, active: Boolean): Color = when {
     else -> Color.Transparent
 }
 
-/** A picker command, never a selectable option or query value. IDs must be unique. */
-data class KozmosPickerAction(val id: String, val label: String, val disabled: Boolean = false, val onAction: () -> Unit)
+/**
+ * A picker command, never a selectable option or query value. IDs must be
+ * unique. [icon], before its label, is decoration: the label is its name.
+ */
+data class KozmosPickerAction(
+    val id: String,
+    val label: String,
+    val disabled: Boolean = false,
+    val icon: ImageVector? = null,
+    val onAction: () -> Unit
+) {
+    /** As it was before it had an [icon], so a call by position still compiles. */
+    constructor(id: String, label: String, disabled: Boolean, onAction: () -> Unit) : this(id, label, disabled, null, onAction)
+}
 
 internal fun validPickerActions(actions: List<KozmosPickerAction>): List<KozmosPickerAction> {
     val counts = actions.groupingBy { it.id }.eachCount()
@@ -202,7 +216,8 @@ internal val KozmosOptionRowsApart = KozmosDimensions.primitivesLayoutSpacing25
  * (decision 1).
  *
  * [selected] null is a row that is not told whether it is chosen: it is drawn
- * as one that is not, and says neither to TalkBack.
+ * as one that is not, and says neither to TalkBack; [role] is what it says it
+ * is instead.
  */
 @Composable
 internal fun KozmosOptionRow(
@@ -212,6 +227,7 @@ internal fun KozmosOptionRow(
     enabled: Boolean = true,
     active: Boolean = false,
     keepsCheck: Boolean = false,
+    role: Role? = null,
     content: @Composable RowScope.() -> Unit
 ) {
     val chosen = selected == true
@@ -226,7 +242,7 @@ internal fun KozmosOptionRow(
             .clip(KozmosOptionRowShape)
             .background(if (!enabled && chosen) KozmosDisabled.Fill else listboxRowFill(chosen, active = active && enabled))
             .then(
-                if (selected == null) Modifier.clickable(enabled = enabled, onClick = press)
+                if (selected == null) Modifier.clickable(enabled = enabled, role = role, onClick = press)
                 else Modifier.selectable(selected = selected, enabled = enabled, onClick = press)
             )
             .padding(
@@ -358,10 +374,26 @@ internal fun KozmosOptionList(
                 }
             }
         }
-        validPickerActions(actions).forEach { action -> key(action.id) {
-            KozmosButton(onClick = { if (enabled && !action.disabled) action.onAction() },
-                modifier = Modifier.fillMaxWidth(), variant = KozmosButtonVariant.Ghost,
-                enabled = enabled && !action.disabled) { Text(action.label) }
+        // Rows as the options are, the first under a line, as the web's: they
+        // were buttons of the brand's colour, their words in the middle.
+        validPickerActions(actions).forEachIndexed { index, action -> key(action.id) {
+            val active = enabled && !action.disabled
+            KozmosOptionRow(
+                onClick = action.onAction,
+                modifier = if (index == 0) Modifier.kozmosHairline(KozmosThemeTokens.semanticsBorderSubtle, top = true) else Modifier,
+                enabled = active,
+                role = Role.Button
+            ) {
+                if (action.icon != null) {
+                    Icon(action.icon, contentDescription = null, tint = if (active) KozmosInk.Default else KozmosDisabled.Ink, modifier = Modifier.size(16.dp))
+                }
+                Text(
+                    text = action.label,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                    color = if (active) KozmosInk.Default else KozmosDisabled.Ink,
+                    modifier = Modifier.weight(1f)
+                )
+            }
         } }
     }
 }

@@ -166,6 +166,20 @@ class KozmosRouteLocationFieldTest {
         assertFalse(tree.merged.any { "First" in it.texts || "Second" in it.texts || "Blank" in it.texts })
     }
 
+    /** Every way to write one before it had an icon, and with it; the icon is decoration, and the row a button. */
+    @Test fun anActionTakesAnIconAndIsAButtonNamedByItsLabel() {
+        val icon = com.kozmos.components.icon.KozmosPointrIcons.MarkerPin01
+        val byPosition = KozmosPickerAction("a", "Place", false, {})
+        val trailing = KozmosPickerAction("b", "Room") {}
+        assertEquals(listOf(null, null), listOf(byPosition.icon, trailing.icon))
+        val tree = paparazzi.readSemantics { KozmosMaterialTheme {
+            com.kozmos.components.listbox.KozmosListbox(options = emptyList(), actions = listOf(KozmosPickerAction("map", "Map", icon = icon) {}))
+        } }
+        val row = tree.merged.single { "Map" in it.texts && it.click != null }
+        assertEquals(androidx.compose.ui.semantics.Role.Button, row.role)
+        assertEquals("the icon says nothing", null, row.description)
+    }
+
     @Test fun resolvedLocationShowsContextAndDelegatesClearWithoutExternalMapAction() {
         var clears = 0
         var maps = 0
@@ -179,9 +193,10 @@ class KozmosRouteLocationFieldTest {
         val clear = tree.merged.single { (it.description == "Clear origin" || "Clear origin" in it.texts) && it.click != null }
         assertTrue("Selected endpoints use a visible text action, not another close icon", "Clear origin" in clear.texts)
         val label = tree.unmerged.single { it.texts == listOf("From") }
-        val description = tree.unmerged.single { it.texts == listOf(lobby.description) }
-        assertEquals("The action is centered across the entire endpoint", (label.frame.top + description.frame.bottom) / 2f,
+        val name = tree.unmerged.single { it.texts == listOf("Lobby") }
+        assertEquals("Clear is in the label's row, as React's", (label.frame.top + label.frame.bottom) / 2f,
             (clear.frame.top + clear.frame.bottom) / 2f, 1f)
+        assertTrue("and over the name", clear.frame.bottom < name.frame.bottom && label.frame.bottom < name.frame.top)
         clear.click!!.invoke()
         assertFalse(tree.merged.any { "Choose on map" in it.texts })
         assertEquals(1, clears)
