@@ -110,6 +110,8 @@ class KozmosComboboxPopupLayoutTest {
         val input = onScreen(view) { it.setText != null }
         return Rect(input.left, input.top, input.left + 240f, input.top + 44f)
     }
+    private fun LiveSemantics.head() = layer().corner().y / 3f
+    private fun LiveSemantics.foot() = head() + layer().height / 3f
     private fun LiveSemantics.panel() = onScreen(list()) { it.scrollBy != null }
 
     private fun key(on: View, code: Int) {
@@ -148,6 +150,7 @@ class KozmosComboboxPopupLayoutTest {
         val (field, panel) = field() to panel()
         assertEquals("6 under", field.bottom + 6f, panel.top, 0.5f)
         assertEquals("as wide", field.left to field.right, panel.left to panel.right)
+        assertTrue("its shadow whole under it, and its window not on the field", foot() > panel.bottom + 30f && head() >= field.bottom - 0.5f)
         assertEquals("its rows and what is round them", 3 * 44f + 2 * 2f + 24f, panel.height, 0.5f)
         assertEquals("what is under it stays", before, onScreen(view) { "Next" in it.texts })
         assertEquals("the field keeps the focus", true, input().focused)
@@ -167,6 +170,7 @@ class KozmosComboboxPopupLayoutTest {
         open = true
         frames(10)
         assertEquals(field().top - 6f, panel().bottom, 0.5f)
+        assertTrue("its shadow whole over it, and its window not on the field", head() < panel().top - 30f && foot() <= field().top + 0.5f)
     }
 
     /** 256 at most, and no taller than the better side leaves, 8 from the window. */
