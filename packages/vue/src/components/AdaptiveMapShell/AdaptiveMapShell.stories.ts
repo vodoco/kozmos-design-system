@@ -22,6 +22,7 @@ import {
   KozmosMapStatusPill,
   KozmosPOIDetailPanel,
   KozmosPOIResultList,
+  KozmosRoutePreviewPanel,
   KozmosSearchBar,
   panelPeekAnchorProps,
   type KozmosPOIResultListEntry,
@@ -34,10 +35,6 @@ import {
  * every story, and each part a native one. test/parity holds each to
  * React's story of its name. React's node props are the shell's slots, so a
  * story's props are its args and its slots are given beside them.
- *
- * React's two stories that host a RoutePreviewPanel are written with that
- * part (SDK S6): a native story draws no bridged part.
- * story-renders.parity.spec.ts's NOT_DRAWN names each.
  */
 type Args = Record<string, unknown>;
 type Nodes = ReturnType<typeof h>;
@@ -353,6 +350,57 @@ export const SheetWithBrowseCategories: Story = {
   render: hosting(browse),
 };
 
+/** The ways to a place, as the shell's stories host them. */
+const routePreview: Slots = {
+  panel: () =>
+    h(KozmosRoutePreviewPanel, {
+      backLabel: "Back",
+      continueLabel: "Start",
+      destinationName: "Harbour Coffee Co.",
+      onBack: () => {},
+      onContinue: () => {},
+      onOptionSelect: () => {},
+      options: [
+        {
+          id: "quickest",
+          label: "Quickest",
+          durationSeconds: 240,
+          durationLabel: "4 min",
+          distanceMetres: 150,
+          distanceLabel: "150 m",
+          preference: "quickest",
+          selected: true,
+          available: true,
+        },
+        {
+          id: "step-free",
+          label: "Step-free",
+          durationSeconds: 360,
+          durationLabel: "6 min",
+          distanceMetres: 173,
+          distanceLabel: "173 m",
+          preference: "step-free",
+          selected: false,
+          available: true,
+        },
+      ],
+      optionsCountLabel: "2 route options",
+      status: "ready",
+    }),
+};
+
+/**
+ * A route preview hosted in the sheet, as a product shows one after Go: its
+ * destination row is the top of the sheet, so the row tops its padding up to
+ * what the grip's row already leaves rather than adding to it, and keeps the
+ * 4px that keeps the grip's target clear (decision 14). "To" sits as far
+ * from the sheet's side as from its top, plus those 4.
+ */
+export const SheetWithRoutePreview: Story = {
+  args: { ...phone, panelLabel: "Directions" },
+  render: hosting(routePreview),
+};
+
 /**
  * A stand-in map with shapes under the sheet, so a glass sheet reads as
  * glass: rooms in three colours on the page's grey, each partly under the
@@ -394,6 +442,12 @@ const mapUnderGlass = () =>
 export const GlassSheetWithBrowseCategories: Story = {
   args: { ...phone, panelLabel: "Places", panelSurface: "glass" },
   render: hosting({ ...browse, map: mapUnderGlass }),
+};
+
+/** The route preview on a glass sheet, with no fill of its own (decision 43). */
+export const GlassSheetWithRoutePreview: Story = {
+  args: { ...SheetWithRoutePreview.args, panelSurface: "glass" },
+  render: hosting({ ...routePreview, map: mapUnderGlass }),
 };
 
 /**

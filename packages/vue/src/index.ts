@@ -531,6 +531,15 @@ export { KozmosMapInfoPanel } from "./components/MapInfoPanel/MapInfoPanel";
 export { KozmosMapInfo } from "./components/MapInfoPanel/MapInfo";
 export { KozmosClientAppBanner } from "./components/ClientAppBanner/ClientAppBanner";
 export {
+  KozmosWayfindingCard,
+  KozmosWayfindingInputRow,
+} from "./components/WayfindingCard/WayfindingCard";
+export { KozmosRoutingInputGroup } from "./components/RoutingInputGroup/RoutingInputGroup";
+export { KozmosRouteLocationField } from "./components/RouteLocationField/RouteLocationField";
+export { KozmosRouteSetupPanel } from "./components/RouteSetupPanel/RouteSetupPanel";
+export { KozmosRouteOptionCard } from "./components/RouteOptionCard/RouteOptionCard";
+export { KozmosRoutePreviewPanel } from "./components/RoutePreviewPanel/RoutePreviewPanel";
+export {
   anchoredCollapsedHeight,
   decidePanelDrag,
   DEFAULT_PANEL_DETENTS,
@@ -589,3 +598,5 @@ export type {
   KozmosMapInfoFAQ,
   KozmosMapInfoVersion,
 } from "./components/MapInfoPanel/types";
+export type { KozmosRoutePoint } from "./components/RoutingInputGroup/types";
+export type { KozmosRouteLocationStatus } from "./components/RouteLocationField/types";

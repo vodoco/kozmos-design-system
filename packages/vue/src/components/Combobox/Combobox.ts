@@ -1,7 +1,6 @@
 import {
   computed,
   defineComponent,
-  getCurrentInstance,
   h,
   isVNode,
   nextTick,
@@ -57,6 +56,7 @@ import {
   attributeFlag,
   readOnlyOf,
   useListens,
+  useWritten,
   without,
 } from "../FieldWrapper/fieldModel";
 import type { KozmosInputStatus } from "../Input/types";
@@ -84,15 +84,6 @@ type KozmosComboboxFilter = (
 ) => boolean;
 const filterDefault: KozmosComboboxFilter = (option, inputValue) =>
   !!defaultFilterOption(option, inputValue);
-
-/** Whether the parent wrote a prop, in either spelling: a model it owns. */
-function useWritten(camel: string, kebab: string) {
-  const instance = getCurrentInstance();
-  return () => {
-    const props = instance?.vnode.props ?? {};
-    return camel in props || kebab in props;
-  };
-}
 
 /**
  * Says when the popup's list is in the page, as React's FieldPopupDrawn:

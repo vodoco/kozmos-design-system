@@ -383,4 +383,26 @@ export const EXCEPTIONS: Record<string, string> = {
   // inputRef does.
   "KozmosMapInfoPanel.closeButtonRef:type":
     "React's closeButtonRef is a React ref; Vue's takes a function, a Vue ref or React's `{ current }` object (KozmosMapInfoCloseButtonRef), and map-info-panel.parity.spec.ts presses the button each was handed",
+  // Vue SDK S6, routing. React's originValue with onOriginChange, and
+  // destinationValue with onDestinationChange, are controlled pairs whose
+  // callbacks are not named after their props, so the contract reads a value
+  // and an event. Vue's v-model:origin-value and v-model:destination-value
+  // are those pairs (the bridge's names): each update is emitted with the
+  // callback's text just before the React-named event, which stays.
+  "KozmosWayfindingInputRow.update:originValue:extra-event":
+    "v-model:origin-value is React's originValue with onOriginChange, a controlled pair whose callback the contract cannot read as one: update:originValue carries onOriginChange's text at the same moment as originChange, which stays; wayfinding-card.parity.spec.ts holds v-model:origin-value to what onOriginChange hears",
+  "KozmosWayfindingInputRow.update:destinationValue:extra-event":
+    "v-model:destination-value is React's destinationValue with onDestinationChange, a controlled pair whose callback the contract cannot read as one: update:destinationValue carries onDestinationChange's text at the same moment as destinationChange, which stays; wayfinding-card.parity.spec.ts holds v-model:destination-value to what onDestinationChange hears",
+  "KozmosRoutingInputGroup.removePointLabel:default":
+    "React's and Vue's default are the same function, the recipe's routingRemoveLabel; routing-input-group.parity.spec.ts draws a stop named by its label, its placeholder, its value and none of them in both and compares the button's name",
+  // A place is a Combobox option (KozmosListbox.options:type), as given, as
+  // resolved, as the blue dot's, and as chosen.
+  "KozmosRouteLocationField.location:type":
+    "Vue's KozmosComboboxOption is React's ComboboxOption but for `trailing`'s node (KozmosListbox.options:type); route-location-field.parity.spec.ts draws a resolved place in both",
+  "KozmosRouteLocationField.options:type":
+    "Vue's KozmosComboboxOption is React's ComboboxOption but for `trailing`'s node (KozmosListbox.options:type); route-location-field.parity.spec.ts draws and chooses the options in both",
+  "KozmosRouteLocationField.currentPosition:type":
+    "Vue's KozmosComboboxOption is React's ComboboxOption but for `trailing`'s node (KozmosListbox.options:type); route-location-field.parity.spec.ts offers and chooses the blue dot's place in both",
+  "KozmosRouteLocationField.onSelect:payload":
+    "The place a choice emits is KozmosComboboxOption, React's ComboboxOption but for `trailing`'s node (KozmosListbox.options:type)",
 };

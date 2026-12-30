@@ -47,14 +47,6 @@ const NOT_DRAWN: Record<string, string> = {
   // and settled, and on the server.
   "NavigationAnnouncer/Default":
     "act fills React's region at mount, where a browser fills it a task later, as Vue's",
-  // React's shell hosts a route preview, which Vue draws natively from SDK
-  // S6, and a native story never draws a bridged part: Vue's stories are
-  // written with that part. adaptive-map-shell.parity.spec.ts draws the
-  // glass sheet and hosted parts in both meanwhile.
-  "AdaptiveMapShell/SheetWithRoutePreview":
-    "React's story hosts RoutePreviewPanel, which Vue draws natively from SDK S6",
-  "AdaptiveMapShell/GlassSheetWithRoutePreview":
-    "React's story hosts RoutePreviewPanel, which Vue draws natively from SDK S6",
 };
 
 /**
@@ -243,7 +235,7 @@ async function findings(
     const own = vue[name] as Story | undefined;
     // A story named in NOT_DRAWN is accepted before it is counted as
     // missing: one this cannot draw in both, or one Vue writes in a later
-    // step (AdaptiveMapShell's with a route preview, from SDK S6).
+    // step.
     const notDrawn = `${part}/${name}` in NOT_DRAWN;
     if (!own) {
       if (!notDrawn) found.push(`${port.vue}:${name} missing`);

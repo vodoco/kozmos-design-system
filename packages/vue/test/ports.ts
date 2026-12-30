@@ -3117,6 +3117,114 @@ export const PORTS: Port[] = [
       dismiss: "parity/client-app-banner.parity.spec.ts",
     },
   },
+  {
+    vue: "KozmosWayfindingCard",
+    react: "WayfindingCard",
+    stories: "components/WayfindingCard/WayfindingCard.stories.tsx",
+    elsewhere: {
+      Default: "parity/wayfinding-card.parity.spec.ts",
+      InsideMapOverlay: "parity/wayfinding-card.parity.spec.ts",
+    },
+    drawnIn: "parity/wayfinding-card.parity.spec.ts",
+    sample: { title: "Building navigation" },
+    events: {
+      close: "parity/wayfinding-card.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosWayfindingInputRow",
+    react: "WayfindingInputRow",
+    stories: null,
+    drawnIn: "parity/wayfinding-card.parity.spec.ts",
+    sample: { originLabel: "From", destinationLabel: "To" },
+    events: {
+      "update:originValue": "parity/wayfinding-card.parity.spec.ts",
+      "update:destinationValue": "parity/wayfinding-card.parity.spec.ts",
+      originChange: "parity/wayfinding-card.parity.spec.ts",
+      destinationChange: "parity/wayfinding-card.parity.spec.ts",
+      swap: "parity/wayfinding-card.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosRoutingInputGroup",
+    react: "RoutingInputGroup",
+    stories: "components/RoutingInputGroup/RoutingInputGroup.stories.tsx",
+    elsewhere: {
+      Default: "parity/routing-input-group.parity.spec.ts",
+      WithStop: "parity/routing-input-group.parity.spec.ts",
+    },
+    drawnIn: "parity/routing-input-group.parity.spec.ts",
+    sample: {
+      points: [
+        { id: "origin", value: "Current location" },
+        { id: "destination", value: "Gate A12" },
+      ],
+    },
+    events: {
+      pointChange: "parity/routing-input-group.parity.spec.ts",
+      swap: "parity/routing-input-group.parity.spec.ts",
+      addPoint: "parity/routing-input-group.parity.spec.ts",
+      removePoint: "parity/routing-input-group.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosRouteLocationField",
+    react: "RouteLocationField",
+    stories: "components/RouteLocationField/RouteLocationField.stories.tsx",
+    elsewhere: {
+      Search: "parity/route-location-field.parity.spec.ts",
+      Resolved: "parity/route-location-field.parity.spec.ts",
+      WithCurrentPosition: "parity/route-location-field.parity.spec.ts",
+      HostFiltered: "parity/route-location-field.parity.spec.ts",
+      Loading: "parity/route-location-field.parity.spec.ts",
+      Error: "parity/route-location-field.parity.spec.ts",
+      Disabled: "parity/route-location-field.parity.spec.ts",
+      LongLocation: "parity/route-location-field.parity.spec.ts",
+    },
+    sample: { label: "From", location: null, query: "", options: [] },
+    events: {
+      "update:query": "parity/route-location-field.parity.spec.ts",
+      select: "parity/route-location-field.parity.spec.ts",
+      clear: "parity/route-location-field.parity.spec.ts",
+      edit: "parity/route-location-field.parity.spec.ts",
+      cancelEdit: "parity/route-location-field.parity.spec.ts",
+      chooseMap: "parity/route-location-field.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosRouteSetupPanel",
+    react: "RouteSetupPanel",
+    stories: "components/RouteSetupPanel/RouteSetupPanel.stories.tsx",
+    elsewhere: {
+      Locations: "parity/route-setup-panel.parity.spec.ts",
+      Pending: "parity/route-setup-panel.parity.spec.ts",
+      MapConfirmation: "parity/route-setup-panel.parity.spec.ts",
+      InvalidMapPoint: "parity/route-setup-panel.parity.spec.ts",
+      Standalone: "parity/route-setup-panel.parity.spec.ts",
+    },
+    events: {
+      continue: "parity/route-setup-panel.parity.spec.ts",
+      close: "parity/route-setup-panel.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosRouteOptionCard",
+    react: "RouteOptionCard",
+    stories: "components/RouteOptionCard/RouteOptionCard.stories.tsx",
+    events: {
+      select: "parity/route-option-card.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosRoutePreviewPanel",
+    react: "RoutePreviewPanel",
+    stories: "components/RoutePreviewPanel/RoutePreviewPanel.stories.tsx",
+    events: {
+      optionSelect: "parity/route-preview-panel.parity.spec.ts",
+      back: "parity/route-preview-panel.parity.spec.ts",
+      continue: "parity/route-preview-panel.parity.spec.ts",
+    },
+  },
 ];
 
 /**
@@ -3167,9 +3275,7 @@ export const NOT_IN_VUE: Record<string, { wave: Wave; why: string }> = {
       "DirectionIcon",
       "Itinerary",
       "ManoeuvreCard",
-      "RouteLocationField",
       "RouteProgressRail",
-      "RouteSetupPanel",
     ].map((name) => [name, { wave: "SDK", why: SDK_PART }]),
   ),
 };

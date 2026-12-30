@@ -1,87 +1,91 @@
-// MapOverlay is native since Vue SDK S2; the card and its row are still
-// bridged.
-import { KozmosMapOverlay } from "../../index";
+import type { Meta, StoryObj } from "@storybook/vue3";
+import { h, ref, type Ref } from "vue";
 import {
+  KozmosMapOverlay,
   KozmosWayfindingCard,
   KozmosWayfindingInputRow,
-} from "../../react-bridge";
-import { ref } from "vue";
+} from "../../index";
 
-// React's WayfindingCard through the bridge, its origin and destination held
-// in Vue (v-model) and swapped by @swap, on the classes React's stories use
-// for the map they stand in for.
-export default {
-  title: "Vue/WayfindingCard",
+/**
+ * Vue's WayfindingCard with its input row: the stories React's has, with the
+ * same names and args, each inside the KozmosThemeProvider the Storybook's
+ * decorator gives every story. test/parity holds each to React's story of
+ * its name. The two fields are the row's two models, and `swap` asks the
+ * story to change them over.
+ */
+type Args = Record<string, unknown>;
+
+/** The card with its row, the journey's two ends held by the story. */
+const journey = (
+  origin: Ref<string>,
+  destination: Ref<string>,
+  className: string,
+) =>
+  h(
+    KozmosWayfindingCard,
+    { onClose: () => alert("Close Event"), class: className },
+    () =>
+      h(KozmosWayfindingInputRow, {
+        originValue: origin.value,
+        "onUpdate:originValue": (value: string) => {
+          origin.value = value;
+        },
+        destinationValue: destination.value,
+        "onUpdate:destinationValue": (value: string) => {
+          destination.value = value;
+        },
+        onSwap: () => {
+          [origin.value, destination.value] = [destination.value, origin.value];
+        },
+      }),
+  );
+
+const meta: Meta<Args> = {
+  title: "Vue/SDK/Navigation/WayfindingCard",
   component: KozmosWayfindingCard,
-  tags: ["autodocs"],
   parameters: { layout: "centered" },
 };
 
-export const WayfindingFlow = {
-  render: (args: any) => ({
-    components: { KozmosWayfindingCard, KozmosWayfindingInputRow },
+export default meta;
+type Story = StoryObj<Args>;
+
+/** The Vue interaction check types in both fields here, and swaps them. */
+export const Default: Story = {
+  render: () => ({
     setup() {
-      const originValue = ref("Entrance A");
-      const destinationValue = ref("Apple Store");
-
-      const handleSwap = () => {
-        const temp = originValue.value;
-        originValue.value = destinationValue.value;
-        destinationValue.value = temp;
-      };
-
-      return { args, originValue, destinationValue, handleSwap };
+      const origin = ref("Current Location");
+      const destination = ref("Gate 42");
+      return () => journey(origin, destination, "w-full max-w-[360px]");
     },
-    template: `
-            <KozmosWayfindingCard v-bind="args" class="w-full max-w-[360px]">
-                <KozmosWayfindingInputRow
-                    v-model:originValue="originValue"
-                    v-model:destinationValue="destinationValue"
-                    @swap="handleSwap"
-                />
-            </KozmosWayfindingCard>
-        `,
   }),
-  args: {
-    title: "Building Navigation",
-  },
 };
 
-export const InsideMapOverlay = {
-  render: (args: any) => ({
-    components: {
-      KozmosWayfindingCard,
-      KozmosWayfindingInputRow,
-      KozmosMapOverlay,
-    },
+export const InsideMapOverlay: Story = {
+  render: () => ({
     setup() {
-      const originValue = ref("My Location");
-      const destinationValue = ref("Terminal C");
-
-      const handleSwap = () => {
-        const temp = originValue.value;
-        originValue.value = destinationValue.value;
-        destinationValue.value = temp;
-      };
-
-      return { args, originValue, destinationValue, handleSwap };
+      const origin = ref("My Location");
+      const destination = ref("Terminal C");
+      return () =>
+        h(
+          "div",
+          {
+            class:
+              "relative w-full min-w-0 md:min-w-[800px] h-[500px] bg-muted rounded-panel overflow-hidden border",
+          },
+          [
+            h(
+              "span",
+              {
+                class:
+                  "absolute inset-0 flex items-center justify-center text-muted-foreground font-mono",
+              },
+              "Simulated Wayfinding Environment",
+            ),
+            h(KozmosMapOverlay, { position: "top-left" }, () =>
+              journey(origin, destination, "w-full"),
+            ),
+          ],
+        );
     },
-    template: `
-            <div class="relative w-full min-w-0 md:min-w-[800px] h-[500px] bg-muted rounded-panel overflow-hidden border">
-                <span class="absolute inset-0 flex items-center justify-center text-muted-foreground font-mono">Simulated Wayfinding Environment</span>
-                <KozmosMapOverlay position="top-left">
-                    <KozmosWayfindingCard v-bind="args" class="w-full">
-                        <KozmosWayfindingInputRow
-                            v-model:originValue="originValue"
-                            v-model:destinationValue="destinationValue"
-                            @swap="handleSwap"
-                        />
-                    </KozmosWayfindingCard>
-                </KozmosMapOverlay>
-            </div>
-        `,
   }),
-  args: {
-    title: "Building Navigation",
-  },
 };
