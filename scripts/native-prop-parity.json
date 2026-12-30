@@ -573,18 +573,18 @@
     {
       "part": "AvatarFallback",
       "prop": "delayMs",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-406",
-      "why": "Each native's avatar draws its fallback at once while the image loads: React's waits `delayMs` first, so a fast image never flashes the initials."
+      "why": "SwiftUI's avatar draws its fallback at once while the image loads: React's waits `delayMs` first, so a fast image never flashes the initials."
     },
     {
       "part": "AvatarImage",
       "prop": "onLoadingStatusChange",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-406",
-      "why": "Each native's avatar tells its caller nothing as its image loads, loads or fails."
+      "why": "SwiftUI's avatar tells its caller nothing as its image loads, loads or fails."
     },
     {
       "part": "Backdrop",

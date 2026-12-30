@@ -10,6 +10,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   content or callback: a call that compiled before draws and says what it did, but for a photo that cannot be loaded.
   - **`KozmosAlert`** (GAP-405): `live`, a `KozmosAlertLive`: `Polite` has TalkBack say the alert as it appears and as its
     words change, `Assertive` interrupts what it is saying. It is then one stop, its title and description together.
+  - **`KozmosAvatar`** (GAP-406): `delayMs`, how long the initials wait for the picture, so that a fast one never flashes
+    them; nothing is drawn in its place until then. And `onLoadingStatusChange`, told `KozmosAvatarLoadingStatus.Loading`,
+    `Loaded` or `Error` as the picture goes.
 - **Fields take more of what React's do.** Every option is new, comes after those that were there and before a part's
   content, and is off until you pass it: a call that compiled before draws and says what it did.
   - **`KozmosFieldWrapper` and `KozmosFormField`** (GAP-424): `labelAction`, a link or a button at the end of the label's

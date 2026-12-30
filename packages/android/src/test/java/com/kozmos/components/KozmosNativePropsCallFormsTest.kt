@@ -63,6 +63,9 @@ import com.kozmos.contracts.KozmosMapReadiness
 import com.kozmos.components.alert.KozmosAlert
 import com.kozmos.components.alert.KozmosAlertLive
 import com.kozmos.components.alert.KozmosAlertStatus
+import com.kozmos.components.avatar.KozmosAvatar
+import com.kozmos.components.avatar.KozmosAvatarLoadingStatus
+import com.kozmos.components.avatar.KozmosAvatarSize
 import org.junit.Test
 
 /**
@@ -322,5 +325,7 @@ class KozmosNativePropsCallFormsTest {
         KozmosAlert(Modifier, KozmosAlertStatus.Info) { Text("Body") }
         KozmosAlert(Modifier, KozmosAlertStatus.Info, { Text("Body") })
         KozmosAlert(live = KozmosAlertLive.Polite) { Text("Body") }
+        KozmosAvatar("https://a.test/1.png", "PC", Modifier, KozmosAvatarSize.Sm)
+        KozmosAvatar("https://a.test/1.png", "PC", delayMs = 300, onLoadingStatusChange = { it == KozmosAvatarLoadingStatus.Error })
     }
 }
