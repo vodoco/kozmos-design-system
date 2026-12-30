@@ -78,6 +78,9 @@ const MARKERS = {
   // by it.
   "kozmos-settings-row-state":
     "SettingsRow's mark on its state Tag, drawn by .kozmos-tag's rules; SettingsRow.test.tsx and the settings-row interaction find the state by it",
+  // React's ImageField writes it on its Add button, and nothing reads it.
+  "kozmos-image-field-url-add":
+    "React's ImageField's mark on its Add button, a Button drawn by .kozmos-button's rules",
 };
 
 /**
