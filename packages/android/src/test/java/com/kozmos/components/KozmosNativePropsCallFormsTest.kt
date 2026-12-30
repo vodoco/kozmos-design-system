@@ -30,6 +30,8 @@ import com.kozmos.components.drawer.KozmosDrawer
 import com.kozmos.components.drawer.KozmosDrawerContent
 import com.kozmos.components.drawer.KozmosDrawerPlacement
 import com.kozmos.components.drawer.KozmosDrawerSide
+import com.kozmos.components.fieldwrapper.KozmosFieldWrapper
+import com.kozmos.components.fieldwrapper.KozmosFormField
 import com.kozmos.components.input.KozmosInput
 import com.kozmos.components.input.KozmosInputAction
 import com.kozmos.components.input.KozmosInputStatus
@@ -108,6 +110,20 @@ class KozmosNativePropsCallFormsTest {
         KozmosDrawer(true, {}, dismissible = false, drawerContent = { Text("D") }) { Text("Page") }
         KozmosDrawer(true, {}, "Title", dismissible = false) { Text("Page") }
         KozmosDrawer(true, {}, KozmosDrawerContent("Title", dismissible = false))
+    }
+
+    /** The fields before React's options (GAP-424), by position and with a trailing lambda, and with them. */
+    @Composable
+    private fun FieldOptionForms() {
+        KozmosFieldWrapper(Modifier, "Name", null, null, false, false, KozmosInputStatus.Default, false, null, null) { Text("Body") }
+        KozmosFieldWrapper(Modifier, "Name", null, null, false, false, KozmosInputStatus.Default, false, null, null, { Text("Body") })
+        KozmosFieldWrapper(Modifier, "Name") { Text("Body") }
+        KozmosFormField(Modifier, "Name", null, null, false, KozmosInputStatus.Default, null, false, false, null) { Text("Body") }
+        KozmosFormField(Modifier, "Name", null, null, false, KozmosInputStatus.Default, null, false, false, null, { Text("Body") })
+        KozmosFormField(label = "Name", errorMessage = null) { Text("Body") }
+        // The new ones.
+        KozmosFieldWrapper(label = "Name", labelAction = { Text("Copy") }, group = true, count = "1/2", mixed = true, mixedLabel = "Several", onResetMixed = {}, resetMixedLabel = "Back") { Text("Body") }
+        KozmosFormField(label = "Name", labelAction = { Text("Copy") }, group = true, count = "1/2", mixed = true, mixedLabel = "Several", onResetMixed = {}, resetMixedLabel = "Back") { Text("Body") }
     }
 
     /**

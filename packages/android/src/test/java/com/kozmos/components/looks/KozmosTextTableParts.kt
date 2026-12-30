@@ -221,6 +221,8 @@ private val forms = listOf(
     TextPart("FieldWrapper", "count" to "4/40") {
         KozmosInput("Cafe", {}, label = "Title", count = KozmosCharacterCount(limit = 40))
     },
+    TextPart("FieldWrapper", "optional" to "Copy", "count" to "4/40") { KozmosFieldWrapper(label = "Name", labelAction = { Text("Copy") }, count = "4/40") {} },
+    TextPart("Input", "mixed reset" to "Reset") { KozmosFieldWrapper(label = "Name", onResetMixed = {}, resetMixedLabel = "Reset") {} },
     TextPart("Input", "value" to "olivia", "mixed reset" to "Reset") {
         KozmosInput("olivia", {}, label = "Email", onResetMixed = {}, resetMixedLabel = "Reset")
     },
