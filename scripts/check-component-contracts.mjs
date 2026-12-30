@@ -10803,8 +10803,14 @@ assertContains(
     assertContains(
       files.androidCategoryTile,
       source.androidCategoryTile,
-      "LocalContentColor provides if (isEnabled) (tint?.accent ?: KozmosThemeTokens.primitivesColorsTheme600) else KozmosDisabled.Ink",
-      "Android CategoryTile icon in the tint, theme 600 by default (decision 59)",
+      "val accent = tint?.accent ?: KozmosThemeTokens.primitivesColorsTheme600",
+      "Android CategoryTile accent the tint's, theme 600 by default (decision 59)",
+    );
+    assertContains(
+      files.androidCategoryTile,
+      source.androidCategoryTile,
+      "LocalContentColor provides if (isEnabled) accent else KozmosDisabled.Ink",
+      "Android CategoryTile icon in the accent, the disabled grey when disabled (decision 301)",
     );
     assertContains(
       files.androidCategoryTile,

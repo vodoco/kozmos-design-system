@@ -675,9 +675,8 @@ public struct KozmosFloorSelector: View {
     /// top corner, which mirrors in Arabic. Inside the
     /// square, not proud of it, as React's is since c36a970d — here the
     /// control's rounded clip would take the corner off a marker hanging over
-    /// the end levels' squares. Flush with the corner rather than React's 2px
-    /// in: that inset is on a 44px button, and on a 40pt square it lays the
-    /// marker over the top of the level's label. A plain number, as the
+    /// the end levels' squares — and 2 in from both its sides, as React's is.
+    /// A plain number, as the
     /// category tile's counter is. On the selected square, itself the theme
     /// fill, the marker inverts — the theme foreground with the fill's number
     /// (Olcay, 2026-10-07) — or it would have no edge.
@@ -931,6 +930,9 @@ private struct KozmosFloorCount: View {
     private var size: CGFloat = KozmosDimensions.primitivesLayoutSizing200
     @ScaledMetric(relativeTo: .subheadline)
     private var padding: CGFloat = KozmosDimensions.primitivesLayoutSpacing50
+    /// From the level's own corner, whichever it is in.
+    @ScaledMetric(relativeTo: .subheadline)
+    private var inset: CGFloat = 2
 
     var body: some View {
         // On a level that cannot be chosen, the disabled greys turned round.
@@ -944,6 +946,7 @@ private struct KozmosFloorCount: View {
             .frame(minWidth: size, minHeight: size)
             .background(onFill && !disabled ? ink : fill, in: Capsule())
             .foregroundColor(onFill && !disabled ? fill : ink)
+            .padding(inset)
             .accessibilityHidden(true)
     }
 }

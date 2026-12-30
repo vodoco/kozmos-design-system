@@ -228,7 +228,10 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   presses and shows which levels there are. The stepper draws as it did and will be removed in a later release; until then
   Xcode warns where you name it. `previousFloorLabel` and `nextFloorLabel` are its words and go with it.
 - **A level list's levels are 4 apart,** as far as they are from its edge, where they were 8, so a list is shorter: 5 levels
-  are 246 tall, where they were 260.
+  are 246 tall, where they were 260. A level's number of results is 2 in from its corner, where it touched it.
+- **A brand of words in `KozmosMapInfoPanel` and `KozmosMapInfo` is as tall as its words,** where it always took 48 and put the
+  title 24 lower. A picture still fits 160 by 48. The first question is 8 under its heading (16), the last lines are 12 apart
+  (8), and at least 48 is over them (64).
 - **New: `KozmosSaveLocationCard`'s words are yours (GAP-540):** `saveLabel`, `removeLabel`, `routeLabel` and `editNoteLabel`, the last
   what VoiceOver says of the note's button. They are the English words until you pass your own.
 - **A category of one says "1 place" (GAP-539),** where it said "1 places". A `countLabel` of your own is unchanged.
@@ -237,17 +240,17 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 - **A map's credits are 11 on a line of 14,** where they were 10 on 12, and in the panel's ink where they are on a panel.
 - **Smaller changes, each to the web's measure:**
 
-  | part                     | was                                                        | is                                                     |
-  | ------------------------ | ---------------------------------------------------------- | ------------------------------------------------------ |
-  | `KozmosCategoryTile`     | an edge of 2 while chosen, its count to the right always   | an edge of 1 in a pale ring, its count at the end      |
-  | `KozmosMapControlsGroup` | a control with words centred over the others               | every control ends at the group's end                  |
-  | `KozmosMapOverlay`       | 48 from the bottom                                         | 16, inside the safe area, on every side                |
-  | `KozmosMapView`          | background 200 in a darker edge                            | background 100 in the pale edge                        |
-  | `KozmosMapInfoPanel`     | its close 24 from the side, headings in full ink           | its close 16 from the top and the side, muted headings |
-  | `KozmosPOICard`          | category medium, 4 under the name, description in full ink | regular, 2 under it, a muted description               |
-  | a result's actions       | 8 over and under                                           | 12 over and under                                      |
-  | `KozmosPOIResultList`    | its empty box's corner 24                                  | 20, the container's                                    |
-  | a restriction, a logo    | no edge                                                    | the pale edge                                          |
+  | part                     | was                                                        | is                                                                    |
+  | ------------------------ | ---------------------------------------------------------- | --------------------------------------------------------------------- |
+  | `KozmosCategoryTile`     | an edge of 2 while chosen, its count to the right always   | an edge of 1 in a pale ring, its count at the end                     |
+  | `KozmosMapControlsGroup` | a control with words centred over the others               | every control ends at the group's end                                 |
+  | `KozmosMapOverlay`       | 48 from the bottom                                         | 16, inside the safe area, on every side                               |
+  | `KozmosMapView`          | background 200 in a darker edge                            | background 100 in the pale edge                                       |
+  | `KozmosMapInfoPanel`     | its close 24 from the side, headings in full ink           | its close 16 from the top and the side, muted headings                |
+  | `KozmosPOICard`          | category medium, 4 under the name, description in full ink | regular, 2 under it, a muted description, buttons 12 under it, not 20 |
+  | a result's actions       | 8 over and under                                           | 12 over and under                                                     |
+  | `KozmosPOIResultList`    | its empty box's corner 24                                  | 20, the container's                                                   |
+  | a restriction, a logo    | no edge                                                    | the pale edge                                                         |
 
   A `Text` of your own in `KozmosPOICard`'s `description` that names no colour is muted now. A `KozmosMapOverlay` at the
   bottom that stood over a tab bar of your own by its 48 needs its own room.

@@ -76,11 +76,12 @@ internal fun Modifier.kozmosInsideEdge(): Modifier = padding(KozmosCorner.Edge)
 /**
  * A title in [style], 16 under its card's top, with what brings its first line
  * level with the button in the corner; the same with no button there. A line
- * so tall that its middle is lower already keeps its place.
+ * so tall that its middle is lower already keeps its place. [middle] is the
+ * button's under the title's own top, for one that is not in the corner.
  */
-internal fun Modifier.kozmosCornerTitle(style: TextStyle): Modifier = layout { measurable, constraints ->
+internal fun Modifier.kozmosCornerTitle(style: TextStyle, middle: Dp = KozmosCorner.Middle - KozmosCorner.Pad): Modifier = layout { measurable, constraints ->
     val line = kozmosLineToPx(style.fontSize, if (style.lineHeight.isUnspecified) kozmosLineHeight(style.fontSize) else style.lineHeight)
-    val lead = ((KozmosCorner.Middle - KozmosCorner.Pad).toPx() - line / 2).coerceAtLeast(0f).toInt()
+    val lead = (middle.toPx() - line / 2).coerceAtLeast(0f).toInt()
     val title = measurable.measure(constraints.offset(vertical = -lead))
     layout(title.width, title.height + lead) { title.place(0, lead) }
 }

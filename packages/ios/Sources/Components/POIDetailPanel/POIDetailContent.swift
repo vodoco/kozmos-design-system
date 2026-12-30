@@ -267,7 +267,8 @@ struct POIDetailExtendedContent: View {
                 }
             }
             if let description = details.description {
-                VStack(alignment: .leading, spacing: 4) {
+                // Read more's own target is the room between them.
+                VStack(alignment: .leading, spacing: 0) {
                     Text(expanded ? description.full : description.preview)
                         .kozmosFont(.small)
                         .fixedSize(horizontal: false, vertical: true)

@@ -18,6 +18,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.kozmos.components.adaptivemapshell.KozmosPanelCornerClaim
+import com.kozmos.components.adaptivemapshell.kozmosPanelCornerPlace
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.routesummary.KozmosRoutePresentation
 import com.kozmos.components.surface.KozmosCorner
@@ -32,9 +34,14 @@ import com.kozmos.tokens.KozmosDimensions
 
 @Composable internal fun KozmosRoutePanelSurface(
     presentation: KozmosRoutePresentation, surface: KozmosSurfaceStyle, modifier: Modifier,
+    /** The part's claim on the top corner of the shell's panel: while it has it, the 16 over the part is its own. */
+    corner: KozmosPanelCornerClaim? = null,
     content: @Composable () -> Unit
 ) {
-    if (presentation == KozmosRoutePresentation.Hosted) Box(modifier) { content() } else {
+    if (presentation == KozmosRoutePresentation.Hosted) Box(
+        modifier.kozmosPanelCornerPlace(corner)
+            .then(if (corner?.held == true) Modifier.padding(top = KozmosCorner.Pad) else Modifier)
+    ) { content() } else {
         KozmosShadowedSurface(surface, RoundedCornerShape(KozmosCorner.Radius), KozmosShadowRole.Overlay, modifier, tonalElevation = 6.dp) {
             CompositionLocalProvider(LocalKozmosSurfaceStyle provides surface) {
                 Box(Modifier.kozmosInsideEdge().padding(KozmosCorner.Pad)) { content() }

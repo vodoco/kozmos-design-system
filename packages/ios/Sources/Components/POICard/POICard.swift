@@ -81,7 +81,6 @@ public struct KozmosPOICard<ImageContent: View, DescriptionContent: View, Action
                         // Black in the subtle edge, but for a blue main one
                         // (decision 303).
                         .environment(\.kozmosPlaceButtons, true)
-                        .padding(.top, KozmosDimensions.primitivesLayoutSpacing100)
                 }
             }
             // 16 inside its line, and 16 under a picture.

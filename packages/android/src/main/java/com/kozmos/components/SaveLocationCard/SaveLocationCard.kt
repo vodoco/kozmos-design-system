@@ -1,6 +1,5 @@
 package com.kozmos.components.savelocationcard
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,6 +28,7 @@ import com.kozmos.components.button.KozmosButtonEmotion
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.surface.KozmosCorner
 import com.kozmos.components.surface.KozmosInk
+import com.kozmos.components.surface.KozmosPlaceButtons
 import com.kozmos.components.surface.KozmosShadowedSurface
 import com.kozmos.components.surface.kozmosCornerEnd
 import com.kozmos.components.surface.kozmosCornerTitle
@@ -41,11 +41,17 @@ import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.components.surface.KozmosSurfaceDefaults
 import com.kozmos.components.surface.KozmosSurfaceStyle
 import com.kozmos.components.surface.kozmosMutedForeground
+import com.kozmos.components.surface.kozmosRing
+import com.kozmos.components.surface.kozmosShadow
 
 /**
  * [surface] is what the card is made of, as React's `surface` prop:
  * [KozmosSurfaceStyle.Solid] (the default) or [KozmosSurfaceStyle.Glass], for a
  * card over the map. Until 2026-09-22 Compose drew it solid only.
+ *
+ * [saveLabel], [removeLabel] and [routeLabel] are the words on its buttons, and
+ * [editNoteLabel] is what the note's button is called, for a visitor who cannot
+ * see it: a product that translates passes its own, as for React's.
  */
 @Composable
 fun KozmosSaveLocationCard(
@@ -56,6 +62,11 @@ fun KozmosSaveLocationCard(
     isSaved: Boolean = false,
     onSaveToggle: (() -> Unit)? = null,
     onRouteToLocation: (() -> Unit)? = null,
+    saveLabel: String = "Save Location",
+    removeLabel: String = "Remove Location",
+    routeLabel: String = "Guide Me",
+    editNoteLabel: String = "Edit location note",
+    // Last, so a call that passes it as a trailing lambda still compiles.
     onEditNote: (() -> Unit)? = null
 ) {
     val trackEvent = LocalKozmosAnalytics.current
@@ -68,7 +79,7 @@ fun KozmosSaveLocationCard(
         shadow = KozmosShadowRole.Overlay
     ) {
         Column(
-            verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing200),
+            verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing300),
             modifier = Modifier
                 .fillMaxWidth()
                 .kozmosInsideEdge()
@@ -82,11 +93,13 @@ fun KozmosSaveLocationCard(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Surface(
-                    modifier = Modifier.size(48.dp),
+                    // The subtle border round it, saved or not, as React's ring (decision 295).
+                    modifier = Modifier
+                        .size(48.dp)
+                        .kozmosShadow(KozmosShadowRole.Raised, CircleShape)
+                        .kozmosRing(KozmosThemeTokens.semanticsBorderSubtle, 24.dp),
                     shape = CircleShape,
-                    color = if (isSaved) KozmosThemeTokens.componentsPrimaryButtonsThemedButtonBackgroundIdle else KozmosThemeTokens.primitivesColorsBackground0,
-                    // The subtle border, saved or not, as React's ring (decision 295).
-                    border = BorderStroke(1.dp, KozmosThemeTokens.semanticsBorderSubtle)
+                    color = if (isSaved) KozmosThemeTokens.componentsPrimaryButtonsThemedButtonBackgroundIdle else KozmosThemeTokens.primitivesColorsBackground0
                 ) {
                     androidx.compose.foundation.layout.Box(contentAlignment = Alignment.Center) {
                         Icon(
@@ -113,7 +126,7 @@ fun KozmosSaveLocationCard(
                 if (isSaved && onEditNote != null) {
                     IconButton(
                         onClick = onEditNote,
-                        modifier = Modifier.kozmosCornerEnd().semantics { contentDescription = "Edit location note" }
+                        modifier = Modifier.kozmosCornerEnd().semantics { contentDescription = editNoteLabel }
                     ) {
                         Icon(KozmosPointrIcons.Edit03, contentDescription = null, tint = KozmosThemeTokens.primitivesColorsForeground400, modifier = Modifier.size(16.dp))
                     }
@@ -122,15 +135,19 @@ fun KozmosSaveLocationCard(
 
             SaveLocationActions {
                 if (isSaved) {
-                    KozmosButton(
-                        onClick = {
-                            trackEvent(KozmosAnalyticsEvent(component = "SaveLocationCard", eventName = "save_toggled", properties = mapOf("isSaved" to (!isSaved).toString())))
-                            onSaveToggle?.invoke()
-                        },
-                        variant = KozmosButtonVariant.Outline
-                    ) {
-                        Icon(KozmosPointrIcons.MarkerPin01, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Text("Remove Location")
+                    // Black in the subtle edge, as a place's other buttons (decision 303).
+                    KozmosPlaceButtons {
+                        KozmosButton(
+                            onClick = {
+                                trackEvent(KozmosAnalyticsEvent(component = "SaveLocationCard", eventName = "save_toggled", properties = mapOf("isSaved" to (!isSaved).toString())))
+                                onSaveToggle?.invoke()
+                            },
+                            variant = KozmosButtonVariant.Outline,
+                            emotion = KozmosButtonEmotion.Neutral
+                        ) {
+                            Icon(KozmosPointrIcons.MarkerPin01, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Text(removeLabel)
+                        }
                     }
                 } else {
                     KozmosButton(
@@ -140,7 +157,7 @@ fun KozmosSaveLocationCard(
                         }
                     ) {
                         Icon(KozmosPointrIcons.MarkerPin01, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Text("Save Location")
+                        Text(saveLabel)
                     }
                 }
 
@@ -153,13 +170,40 @@ fun KozmosSaveLocationCard(
                         emotion = KozmosButtonEmotion.Success
                     ) {
                         Icon(KozmosPointrIcons.NavigationPointer01, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Text("Guide Me")
+                        Text(routeLabel)
                     }
                 }
             }
         }
     }
 }
+
+/**
+ * The signature before the words of its buttons, kept for a call that passes
+ * [onEditNote] by position. Every parameter is required here, so only such a
+ * call comes here.
+ */
+@Composable
+fun KozmosSaveLocationCard(
+    modifier: Modifier,
+    surface: KozmosSurfaceStyle,
+    title: String,
+    description: String,
+    isSaved: Boolean,
+    onSaveToggle: (() -> Unit)?,
+    onRouteToLocation: (() -> Unit)?,
+    onEditNote: (() -> Unit)?
+) = KozmosSaveLocationCard(
+    modifier = modifier,
+    surface = surface,
+    title = title,
+    description = description,
+    isSaved = isSaved,
+    onSaveToggle = onSaveToggle,
+    onRouteToLocation = onRouteToLocation,
+    saveLabel = "Save Location",
+    onEditNote = onEditNote
+)
 
 /**
  * The card's buttons, 12 apart, as React's `flex-wrap` of `flex-1`: each at
