@@ -44,7 +44,8 @@ SwiftUI's `KozmosChipInput` is a `UITextField` underneath, so Delete in the empt
 on-screen keyboard as well as a hardware one; Return adds the text; each change is posted as a VoiceOver announcement.
 Compose's `KozmosChipInput` adds on the keyboard's Done and on Enter, removes on Backspace in the empty field where the
 keyboard sends it, names the field by its label for TalkBack, and says each change in a polite live region. To hold the
-text being typed, pass `inputValue` and `onInputValueChange` after the entries; an entry added tells it what is left.
+text being typed, pass Compose's `inputValue` and `onInputValueChange` after the entries, or SwiftUI's `inputValue`, a
+binding; an entry added writes what is left to it.
 
 ## Not MultiSelect
 

@@ -887,19 +887,11 @@
     },
     {
       "part": "ChipInput",
-      "prop": "inputValue",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-414",
-      "why": "Natives keep the typed text to themselves: SwiftUI's takes only its `initialText`, Compose's nothing, so a caller can neither set nor hear what is typed before it becomes an entry."
-    },
-    {
-      "part": "ChipInput",
       "prop": "onInputValueChange",
       "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-414",
-      "why": "Natives report no typing: the caller hears an entry only once it is added."
+      "kind": "idiom",
+      "binding": "inputValue",
+      "why": "SwiftUI's takes the typed text as `inputValue: Binding<String>?`, which the caller both sets and hears."
     },
     {
       "part": "ChipInput",
