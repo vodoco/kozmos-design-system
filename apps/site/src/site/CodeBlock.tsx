@@ -6,8 +6,18 @@ import { CopyButton } from "./CopyButton";
  * ScrollArea, Text and Button around a <pre>. The <pre> deliberately carries
  * no Kozmos class: the provider's scoped preflight gives an unclassed <pre>
  * the monospace family, and `kozmos-reset` would take it away again.
+ *
+ * `copies` is what Copy gives where the block shows a shortened form.
  */
-export function CodeBlock({ code, label }: { code: string; label: string }) {
+export function CodeBlock({
+  code,
+  label,
+  copies = code,
+}: {
+  code: string;
+  label: string;
+  copies?: string;
+}) {
   return (
     <Surface className="site-code">
       <Stack
@@ -20,7 +30,7 @@ export function CodeBlock({ code, label }: { code: string; label: string }) {
         <Text as="span" size="sm" color="muted">
           {label}
         </Text>
-        <CopyButton text={code} label={`Copy ${label}`} />
+        <CopyButton text={copies} label={`Copy ${label}`} />
       </Stack>
       <Separator />
       <ScrollArea

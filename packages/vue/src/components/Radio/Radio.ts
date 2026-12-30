@@ -206,6 +206,7 @@ export const KozmosRadioGroup = defineComponent({
         class: className,
         style,
         "aria-describedby": ariaDescribedBy,
+        "aria-label": ariaLabel,
         onFocus,
         onBlur,
         onMousedown,
@@ -224,6 +225,9 @@ export const KozmosRadioGroup = defineComponent({
           "data-disabled": props.disabled ? "" : undefined,
           dir: direction.value,
           class: cn(RADIO_GROUP_CLASS, normalizeClass(className)),
+          // Named by its label, as React's (GAP-578). An aria-labelledby
+          // wins over it.
+          "aria-label": ariaLabel ?? (props.label || undefined),
           "aria-invalid": hasError,
           "aria-describedby": mergeAriaIds(
             ariaDescribedBy as string | undefined,

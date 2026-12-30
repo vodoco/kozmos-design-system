@@ -27,6 +27,7 @@ import {
   DATE_PICKER_TRIGGER_CLASS,
   FIELD_ACTION_ICON_CLASS,
   inputVariants,
+  markWhileEmpty,
   mergeAriaIds,
   opensTemporalPicker,
   TEMPORAL_FIELD_CLASS,
@@ -98,6 +99,22 @@ export function useChangeTracker(
     last = value;
     return true;
   };
+}
+
+/**
+ * Marks the fields while they hold nothing (recipes/date-picker.ts), as
+ * React's refs do: once mounted, in their page, and one drawn anew after
+ * hydration too. Internal.
+ */
+export function useEmptyMark(
+  ...fields: (() => HTMLInputElement | HTMLTextAreaElement | null)[]
+) {
+  const mark = () => {
+    for (const field of fields)
+      markWhileEmpty(field() as HTMLInputElement | null);
+  };
+  onMounted(mark);
+  onUpdated(mark);
 }
 
 /** The listeners of one name an app gave, in order, without the part's own. */
@@ -191,6 +208,7 @@ export const KozmosDatePicker = defineComponent({
       emit: (text) => emit("update:modelValue", text),
     });
     const changed = useChangeTracker(model.field);
+    useEmptyMark(() => model.field.value);
     const calendar = shallowRef<{ $el?: Element } | null>(null);
     const uncontrolledOpen = ref(!!props.defaultOpen);
     const locked = () => attributeFlag(attrs.disabled) || readOnlyOf(attrs);

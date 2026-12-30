@@ -3197,6 +3197,48 @@
     animation: none;
     transition: none;
   }
+  /* What opens over the page is there whole, under either signal, and gone as
+     it closes: a popped list (Select's, Menu's and its submenus',
+     ContextMenu's; GAP-589), Popover, Tooltip, Dialog, Drawer and so
+     BottomSheet, and the scrim under the last three (GAP-590). `data-state`,
+     which each always carries, is written three times to outweigh their
+     utilities (:scope, a class and an attribute), whatever element `asChild`
+     makes of them. */
+  @media (prefers-reduced-motion: reduce) {
+    :is(
+        .kozmos-popped-list,
+        .kozmos-popover,
+        .kozmos-tooltip,
+        .kozmos-dialog-content,
+        .kozmos-drawer-content,
+        .kozmos-modal-overlay
+      )[data-state][data-state][data-state] {
+      animation: none;
+    }
+  }
+  [data-kozmos-motion="reduced"]
+    :is(
+      .kozmos-popped-list,
+      .kozmos-popover,
+      .kozmos-tooltip,
+      .kozmos-dialog-content,
+      .kozmos-drawer-content,
+      .kozmos-modal-overlay
+    )[data-state][data-state][data-state] {
+    animation: none;
+  }
+  /* FeedbackCard's thanks fade and grow in where its question was, and are
+     there whole under either signal. The duration is a transition's too, and
+     React draws them in the question's own element, whose padding it eased. */
+  @media (prefers-reduced-motion: no-preference) {
+    .kozmos-feedback-thanks {
+      @apply animate-in fade-in zoom-in duration-300;
+    }
+  }
+  [data-kozmos-motion="reduced"] .kozmos-feedback-thanks {
+    animation: none;
+    transition: none;
+  }
   /* Last in the owned block on purpose: these rules and the animations
      they stop are all one class, so source order is what decides, and a
      `@apply animate-spin` declared later would simply win. */
@@ -3974,12 +4016,20 @@
     background-color: var(--semantics-disabled-fill);
   }
   /* Forced colours (Windows' high contrast) repaint a fill in the page's own.
-     What a fill alone draws takes a line there: a ToggleButton at rest, in
-     its words' colour, and a Skeleton. A pressed one, a chosen chip and a
-     chosen segment are the system's Highlight, and disabled a heavier edge
-     in its grey. !important: a scoped utility outweighs these. */
+     What a fill alone draws takes a line there: a filled Button and a
+     ToggleButton at rest, in its words' colour, and a Skeleton. A focused
+     one has its ring instead. A pressed toggle, a chosen chip and a chosen
+     segment are the system's Highlight, and disabled a heavier edge in its
+     grey. !important: a scoped utility outweighs these. */
   @media (forced-colors: active) {
-    .kozmos-toggle-button[aria-pressed="false"]:not(:focus-visible),
+    :is(
+      .kozmos-button-default,
+      .kozmos-button-secondary,
+      .kozmos-button-destructive,
+      .kozmos-button-subtle,
+      .kozmos-button-emotion-filled,
+      .kozmos-toggle-button[aria-pressed="false"]
+    ):not(:focus-visible),
     .kozmos-skeleton {
       outline: 1px solid;
       outline-offset: -1px;

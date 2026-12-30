@@ -473,7 +473,6 @@ export const KozmosImageField = defineComponent({
                 type: "button",
                 variant: "outline",
                 disabled: off,
-                class: "kozmos-image-field-url-add",
                 onClick: addUrl,
               },
               () => labels.addUrl,

@@ -209,13 +209,19 @@ const MapEditToolbar = React.forwardRef<HTMLDivElement, MapEditToolbarProps>(
       widths.current = mapEditToolbarWidths(row, items.length);
       fit();
     });
-    React.useEffect(() => {
+    // The field takes room from the items, which measure nothing of their own:
+    // they are fitted again as it appears or goes, before the frame paints,
+    // and as it or the map changes size (GAP-576).
+    const hasField = Boolean(field);
+    useLayoutEffect(() => {
+      fit();
       const box = frame.current;
       if (!box || typeof ResizeObserver === "undefined") return;
       const observer = new ResizeObserver(() => fit());
       observer.observe(box);
+      if (fieldBox.current) observer.observe(fieldBox.current);
       return () => observer.disconnect();
-    }, [fit]);
+    }, [fit, hasField]);
 
     const { visible, hidden, overflowing } = mapEditToolbarSplit(items, shown);
 
@@ -326,7 +332,7 @@ const MapEditToolbar = React.forwardRef<HTMLDivElement, MapEditToolbarProps>(
             className={clsx("kozmos-map-edit-toolbar", className)}
             {...props}
           >
-            {field ? (
+            {hasField ? (
               <div ref={fieldBox} className="kozmos-map-edit-toolbar-field">
                 {field}
               </div>

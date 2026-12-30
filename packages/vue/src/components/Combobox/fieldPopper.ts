@@ -8,6 +8,7 @@ import {
   ref,
   shallowRef,
   Teleport,
+  watch,
   type PropType,
   type SlotsType,
   type VNode,
@@ -61,8 +62,12 @@ export const KozmosFieldPopper = defineComponent({
       required: true,
     },
   },
+  emits: {
+    /** Placed and fitted to the room for the first time: Radix's `onPlaced`. */
+    placed: () => true,
+  },
   slots: Object as SlotsType<{ default?: () => VNode[] }>,
-  setup(props, { attrs, slots }) {
+  setup(props, { attrs, slots, emit }) {
     const theme = inject(ThemeKey, undefined);
     const density = useKozmosDensity();
     const mounted = ref(false);
@@ -84,6 +89,13 @@ export const KozmosFieldPopper = defineComponent({
       height: number;
       dpr: number;
     } | null>(null);
+    watch(
+      placed,
+      (_now, before) => {
+        if (!before) emit("placed");
+      },
+      { flush: "post" },
+    );
 
     const { side, align, sideOffset, collisionPadding } = FIELD_POPUP_PLACEMENT;
     // Radix's options, written as floating-ui's defaults leave them: its

@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Button, ThemeProvider } from "@kozmos-ds/react";
 import {
@@ -99,6 +100,30 @@ const STATES: MapEditToolbarItem[] = [
   },
 ];
 
+/**
+ * A map 420 wide and six items, which fit until the field appears (GAP-576).
+ * The check shows it, widens it and takes it away through `window`.
+ */
+function FieldToolbar() {
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    (
+      window as unknown as { setToolbarField: typeof setWidth }
+    ).setToolbarField = setWidth;
+  }, []);
+  return (
+    <div data-testid="toolbar-field" style={{ width: 420 }}>
+      <MapEditToolbar
+        label="Geometry tools"
+        items={TOOLS.filter((item) => item.type !== "divider").slice(0, 6)}
+        field={
+          width ? <input aria-label="GeoJSON" style={{ width }} /> : undefined
+        }
+      />
+    </div>
+  );
+}
+
 const ROWS: KeyValueRow[] = [
   { id: "a", name: "vendor", type: "text", value: "Acme" },
   { id: "b", name: "public", type: "boolean", value: true },
@@ -119,6 +144,7 @@ function Modules() {
           <MapEditToolbar label="Geometry tools" items={TOOLS} value="adjust" />
         </div>
       ))}
+      <FieldToolbar />
       {/* Decision 226: every state of an item, in light and in dark
           (check-dashboard-css reads their colours), with decision 217's
           disabled reason beside the plain disabled. */}

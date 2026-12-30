@@ -70,6 +70,7 @@ function Fixture() {
           <Combobox
             label="Origin"
             options={places}
+            defaultValue={root.dataset.chosen}
             popupLayout={
               root.dataset.layout === "inline" ? "inline" : "overlay"
             }

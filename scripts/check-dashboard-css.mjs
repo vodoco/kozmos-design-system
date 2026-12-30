@@ -14,7 +14,8 @@
  * overlay, the window covered and the page under it inert.
  *
  * MapEditToolbar (CLOUD-UI-005): on maps 640, 700 and 760 wide its items,
- * the dividers' inline margins counted, stay inside the card; its items
+ * the dividers' inline margins counted, stay inside the card, and on one 420
+ * wide as its field appears, grows and goes (GAP-576); its items
  * draw Cloud's four states (decision 226) in light and dark. PropertyPicker
  * (CLOUD-UI-003): its status region is in the page before it has words.
  * KeyValueList (CLOUD-UI-004): a row lays out the same inside a <form>,
@@ -314,6 +315,45 @@ try {
         drawn.more,
         `${mode} toolbar ${width}: the rest is behind More`,
       );
+    }
+
+    // GAP-576: the items and the map are the same, and the field alone
+    // appears, grows and goes: the row is fitted again each time, by the
+    // next frame, and inside the map's 420.
+    for (const [field, more] of [
+      [0, false],
+      [120, true],
+      [240, true],
+      [0, false],
+    ]) {
+      const drawn = await page.evaluate(async (field) => {
+        window.setToolbarField(field);
+        const frame = () => new Promise(requestAnimationFrame);
+        await frame();
+        await frame();
+        await frame();
+        const box = document.querySelector('[data-testid="toolbar-field"]');
+        const card = box.querySelector(".kozmos-map-edit-toolbar");
+        const row = card.querySelector(".kozmos-map-edit-toolbar-items");
+        const inner = card.getBoundingClientRect();
+        return {
+          card: inner.width,
+          room: box.getBoundingClientRect().width,
+          past: Math.round(
+            row.lastElementChild.getBoundingClientRect().right - inner.right,
+          ),
+          field: card.querySelector("input")?.getBoundingClientRect().width,
+          items: card.querySelectorAll("[data-item]").length,
+          more: card.querySelector('[aria-haspopup="menu"]') !== null,
+        };
+      }, field);
+      const said = `${mode} toolbar with a field ${field} wide: ${JSON.stringify(drawn)}`;
+      assert.ok(
+        drawn.card <= drawn.room && drawn.past <= 0,
+        `${said}: inside the map`,
+      );
+      assert.equal(drawn.more, more, `${said}: More`);
+      if (!more) assert.equal(drawn.items, 6, `${said}: every item is back`);
     }
 
     // Decision 226: the four states as Pointr Cloud's live toolbar draws
@@ -684,5 +724,5 @@ try {
   await browser.close();
 }
 console.log(
-  `PASS dashboard.css under ${framework === "vue" ? "Vue's" : "React's"} modules in ${process.env.ADAPTIVE_BROWSER ?? "chromium"}: BrandLoader's box, rings, pin, label, stillness and overlay; MapEditToolbar inside its card at 640, 700 and 760, its chosen tool in the theme fill; PropertyPicker's status region rendered before its words; KeyValueList's rows inside a form as outside; OpeningHoursEditor's arrows, and its day rows 640 wide and in a 296 column, English and German; PropertyField's remove button whole in a panel of 280 (${passed.join("; ")})`,
+  `PASS dashboard.css under ${framework === "vue" ? "Vue's" : "React's"} modules in ${process.env.ADAPTIVE_BROWSER ?? "chromium"}: BrandLoader's box, rings, pin, label, stillness and overlay; MapEditToolbar inside its card at 640, 700 and 760, and at 420 as its field appears, grows and goes, its chosen tool in the theme fill; PropertyPicker's status region rendered before its words; KeyValueList's rows inside a form as outside; OpeningHoursEditor's arrows, and its day rows 640 wide and in a 296 column, English and German; PropertyField's remove button whole in a panel of 280 (${passed.join("; ")})`,
 );

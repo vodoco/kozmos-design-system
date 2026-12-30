@@ -11,6 +11,7 @@ import {
   cn,
   ICON_BUTTON_COUNTER_CLASS,
   iconButtonSizeClass,
+  LOADING_MARK_CLASS,
 } from "#kozmos-recipes";
 import { KozmosButton } from "../Button/Button";
 import type {
@@ -33,7 +34,8 @@ import type {
  * "Help, 3" by default, in `counter-label`'s words when given and after
  * `counter-separator`; the number drawn is hidden from readers. Named by its
  * content or by `aria-labelledby`, the count is read from a hidden line the
- * name joins, as React's is.
+ * name joins, as React's is. While `is-loading`, the spinner stands where the
+ * icon was (GAP-594).
  */
 export const KozmosIconButton = defineComponent({
   name: "KozmosIconButton",
@@ -103,7 +105,9 @@ export const KozmosIconButton = defineComponent({
         },
         {
           default: () => [
-            slots.default?.(),
+            props.isLoading
+              ? h("span", { class: LOADING_MARK_CLASS }, slots.default?.())
+              : slots.default?.(),
             said === undefined
               ? null
               : [

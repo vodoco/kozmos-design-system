@@ -417,6 +417,49 @@ for (const dir of ["ltr", "rtl"] as const)
       }
     });
 
+// Disabled, the outline's line was in the full disabled grey, as its edge is,
+// and the two halves read as two buttons (GAP-595).
+for (const dir of ["ltr", "rtl"] as const)
+  for (const theme of ["light", "dark"] as const)
+    test(`${theme}, ${dir}: a disabled SplitButton's line is its words' colour at 32 % in every variant (GAP-595)`, async ({
+      mount,
+    }) => {
+      const component = await mount(
+        <SplitLooks theme={theme} dir={dir} disabled />,
+      );
+      const lines: Record<string, number> = {};
+      for (const variant of [
+        "default",
+        "secondary",
+        "subtle",
+        "outline",
+        "ghost",
+        "destructive",
+      ]) {
+        const split = component.getByTestId(variant);
+        const main = split.locator("button").first();
+        const { width } = await boxOf(main);
+        const at = (fromEnd: number) =>
+          [dir === "ltr" ? width - fromEnd : fromEnd, 22] as const;
+        const [line, fill] = await coloursAt(main, [at(0.5), at(3)]);
+        const words = await main.evaluate((button) =>
+          getComputedStyle(button).color.match(/\d+/g)!.map(Number),
+        );
+        // How far from the fill to the words the line is, in hundredths.
+        const far = (colour: number[]) =>
+          colour.reduce(
+            (sum, value, i) => sum + Math.abs(value - fill![i]!),
+            0,
+          );
+        lines[variant] = Math.round((far(line!) / far(words)) * 100);
+      }
+      for (const [variant, strength] of Object.entries(lines))
+        expect(
+          Math.abs(strength - 32),
+          `${variant}, in ${JSON.stringify(lines)}`,
+        ).toBeLessThanOrEqual(3);
+    });
+
 test("compact: SplitButton's menu half is 32 wide at every size, and its halves one height", async ({
   mount,
 }) => {

@@ -150,6 +150,36 @@ describe("KozmosIconButton draws what React's IconButton draws", () => {
     expect(vue).toBe(react);
   });
 
+  it("Loading: the spinner alone, its icon kept for its name, and its count (GAP-594)", async () => {
+    const { react, vue } = await both(
+      element("div", { className: "flex flex-wrap items-center gap-4" }, [
+        ...(["sm", "icon", "lg"] as const).map((size) =>
+          iconButton(
+            {
+              "aria-label": "Refresh",
+              isLoading: true,
+              size,
+              variant: "outline",
+            },
+            [icon({ name: "search-md", size: "sm" })],
+          ),
+        ),
+        iconButton(
+          {
+            "aria-label": "Notices",
+            counter: 12,
+            isLoading: true,
+            variant: "ghost",
+          },
+          [glyph(Bell01, VueBell01)],
+        ),
+      ]),
+    );
+    expect(react.match(/kozmos-button-loader[" ]/g)).toHaveLength(4);
+    expect(react.match(/<span class="sr-only"/g)).toHaveLength(4);
+    expect(vue).toBe(react);
+  });
+
   it("draws what React's IconButton draws", async () => {
     const { react, vue } = await both(iconButton({ "aria-label": "Search" }));
     expect(vue).toBe(react);

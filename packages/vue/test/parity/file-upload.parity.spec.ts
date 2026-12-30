@@ -190,6 +190,32 @@ describe("KozmosFileUpload draws what React's FileUpload draws", () => {
     expect(vue).toBe(react);
   });
 
+  // The line inside the drop area is its description, before the helper.
+  it.each([
+    ["the limit", { maxSize: 2 * 1024 * 1024 }, "Max 2.0 MB"],
+    ["the line in its place", { emptyDescription: "One each" }, "One each"],
+  ])("%s describes the drop area (GAP-579)", async (_name, props, words) => {
+    const { react, vue } = await both(
+      upload({ label: "Plans", helperText: "Added at once", ...props }),
+    );
+    for (const html of [vue, react]) {
+      const said = html
+        .match(/<button[^>]* aria-describedby="([^"]+)"/)![1]
+        .split(" ")
+        .map(
+          (id) => html.match(new RegExp(`id="${id}"[^>]*>\\s*"([^"]*)"`))?.[1],
+        );
+      expect(said).toEqual([words, "Added at once"]);
+    }
+    expect(vue).toBe(react);
+  });
+
+  it("without the line, the drop area is described by nothing more (GAP-579)", async () => {
+    const { react, vue } = await both(upload({ label: "Plans" }));
+    expect(vue).not.toContain("aria-describedby");
+    expect(vue).toBe(react);
+  });
+
   it("a description under its label, describing the control", async () => {
     const { react, vue } = await both({
       react: () =>

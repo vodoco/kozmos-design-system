@@ -232,6 +232,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
     const { trackEvent } = useKozmosAnalytics();
     const defaultInputId = React.useId();
     const descriptionId = React.useId();
+    const hintId = React.useId();
     const errorId = React.useId();
     const helperId = React.useId();
     const inputId = id || defaultInputId;
@@ -260,16 +261,16 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
       maxSize,
       maxSizeLabel,
     );
-    const describedBy = [
-      description ? descriptionId : null,
+    const statusId =
       resolvedError && typeof resolvedError === "string"
         ? errorId
         : helperText
           ? helperId
-          : null,
-    ]
-      .filter(Boolean)
-      .join(" ");
+          : undefined;
+    const describedBy = mergeAriaIds(
+      description ? descriptionId : undefined,
+      statusId,
+    );
     // `multiple`, when given, is the picker's own; unset, the picker takes
     // as many as `maxFiles` allows.
     const canSelectMultiple =
@@ -413,7 +414,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
             accept={resolvedAccept}
             multiple={canSelectMultiple}
             disabled={disabled}
-            aria-describedby={describedBy || undefined}
+            aria-describedby={describedBy}
             aria-invalid={resolvedStatus === "error" || undefined}
             onChange={(event) => {
               handleFiles(event.target.files);
@@ -516,7 +517,14 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
                 ariaLabel ?? (label ? `${browseLabel}: ${label}` : browseLabel)
               }
               aria-labelledby={ariaLabelledBy}
-              aria-describedby={mergeAriaIds(callerDescribedBy, describedBy)}
+              // Its hint is inside it, where its name hides it: said as its
+              // description, in the order the lines are drawn (GAP-579).
+              aria-describedby={mergeAriaIds(
+                callerDescribedBy,
+                description ? descriptionId : undefined,
+                hint ? hintId : undefined,
+                statusId,
+              )}
               aria-invalid={resolvedStatus === "error" || undefined}
               className={fileUploadDropzoneClass(
                 dragActive,
@@ -542,7 +550,9 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
               {/* Drawn only when it has words: a max size of 0 drew a
                   bare "0" (GAP-306). */}
               {hint && (
-                <span className={FILE_UPLOAD_DROPZONE_HINT_CLASS}>{hint}</span>
+                <span id={hintId} className={FILE_UPLOAD_DROPZONE_HINT_CLASS}>
+                  {hint}
+                </span>
               )}
             </button>
           )}

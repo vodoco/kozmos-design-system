@@ -237,7 +237,8 @@ const ImageField = React.forwardRef<HTMLDivElement, ImageFieldProps>(
     const list = React.useRef<HTMLUListElement>(null);
     const urlInput = React.useRef<HTMLInputElement>(null);
     const returnFocus = React.useRef<HTMLElement | null>(null);
-    const focusAfterRemove = React.useRef<string | null | undefined>(undefined);
+    /** The image Remove was pressed on, and the one beside it. */
+    const removing = React.useRef<{ id: string; beside?: string } | null>(null);
 
     const [inner, setInner] = React.useState<ImageFieldImage[]>(
       defaultValue ?? [],
@@ -245,7 +246,9 @@ const ImageField = React.forwardRef<HTMLDivElement, ImageFieldProps>(
     const images = value ?? inner;
 
     // An object URL the field made is revoked once it has been drawn and
-    // left the images, and every one when the field goes.
+    // left the images, and every one when the field goes. Not as Remove is
+    // pressed: a product may refuse the removal, and keep the image drawn
+    // (GAP-577).
     React.useEffect(() => urls.drew(images), [urls, images]);
     React.useEffect(() => () => urls.revokeAll(), [urls]);
     const left = Math.max(max - images.length, 0);
@@ -303,10 +306,10 @@ const ImageField = React.forwardRef<HTMLDivElement, ImageFieldProps>(
     };
 
     const remove = (index: number) => {
-      const image = images[index];
-      const neighbour = images[index + 1] ?? images[index - 1];
-      focusAfterRemove.current = neighbour?.id ?? null;
-      urls.revoke(image.src);
+      removing.current = {
+        id: images[index].id,
+        beside: (images[index + 1] ?? images[index - 1])?.id,
+      };
       setUploadError(null);
       commit(images.filter((_, i) => i !== index));
     };
@@ -322,14 +325,18 @@ const ImageField = React.forwardRef<HTMLDivElement, ImageFieldProps>(
       );
 
     // Focus does not fall to the page when a Remove goes: it moves to the
-    // next image's Remove, or the one before, or the URL field.
+    // next image's Remove, or the one before, or the URL field. Only once the
+    // image has left, which a product may refuse or take its time over, and
+    // never from what the visitor has gone on to meanwhile (GAP-591).
     React.useEffect(() => {
-      const target = focusAfterRemove.current;
-      if (target === undefined) return;
-      focusAfterRemove.current = undefined;
-      const button = target === null ? null : action(target, "remove");
-      (button ?? urlInput.current)?.focus();
-    });
+      const gone = removing.current;
+      if (!gone || images.some((image) => image.id === gone.id)) return;
+      removing.current = null;
+      const active = document.activeElement;
+      if (active && active !== document.body) return;
+      const button = gone.beside && action(gone.beside, "remove");
+      (button || urlInput.current)?.focus();
+    }, [images]);
 
     const openWith =
       (kind: "preview" | "crop", id: string) =>
@@ -501,7 +508,6 @@ const ImageField = React.forwardRef<HTMLDivElement, ImageFieldProps>(
             type="button"
             variant="outline"
             disabled={disabled || full}
-            className="kozmos-image-field-url-add"
             onClick={addUrl}
           >
             {labels.addUrl}

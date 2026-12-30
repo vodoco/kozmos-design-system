@@ -79,6 +79,7 @@ const RadioGroup = React.forwardRef<
       defaultValue,
       onValueChange,
       "aria-describedby": ariaDescribedBy,
+      "aria-label": ariaLabel,
       ...props
     },
     ref,
@@ -112,6 +113,9 @@ const RadioGroup = React.forwardRef<
       >
         <RadioGroupPrimitive.Root
           className={cn(RADIO_GROUP_CLASS, className)}
+          // Named by its label, as SegmentedControl is: a <label> names no
+          // group (GAP-578). An aria-labelledby wins over it.
+          aria-label={ariaLabel ?? (label || undefined)}
           aria-invalid={hasError}
           aria-describedby={mergeAriaIds(
             ariaDescribedBy,

@@ -281,7 +281,9 @@ export const Default: Story = {
         <BottomSheetDescription className="sr-only">
           Location details, photos, amenities and available actions.
         </BottomSheetDescription>
-        <Stack className="overflow-y-auto" gap={4}>
+        {/* A scroller cuts at its own edge: 4 more on each side, taken back
+            by the margin, is room for the focus ring of what stands at it. */}
+        <Stack className="-mx-1 overflow-y-auto px-1" gap={4}>
           {/* cardHeader — logo, name, and the top quick buttons */}
           <Stack direction="row" align="center" gap={2}>
             {/* The source logo is a 56 square at radius 8. `Avatar` is a pill and

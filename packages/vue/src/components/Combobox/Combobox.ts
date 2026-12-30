@@ -34,6 +34,7 @@ import {
   FIELD_CHEVRON_OPEN_CLASS,
   FIELD_POPUP_MAX_HEIGHT,
   fieldActionsRoom,
+  comboboxQuery,
   firstAutomaticKey,
   firstEnabledIndex,
   groupOf,
@@ -46,6 +47,7 @@ import {
   popupEntryKey,
   scrollbarFor,
   scrollOptionIntoView,
+  selectName,
   validPopupActions,
 } from "#kozmos-recipes";
 import { useKozmosAnalytics } from "../AnalyticsProvider/AnalyticsProvider";
@@ -242,6 +244,8 @@ export const KozmosCombobox = defineComponent({
     const textByVisitor = ref(
       props.defaultInputValue !== undefined && props.defaultInputValue !== "",
     );
+    // The choice's label, kept when its option leaves `options`.
+    const choiceName = ref(selectedOption.value?.label);
     // A new choice puts its label in the field's own text; anything else
     // leaves text the visitor typed as it is (GAP-232): while the text is
     // the field's own, a new label for the same choice replaces it, and a
@@ -251,6 +255,7 @@ export const KozmosCombobox = defineComponent({
       [selectedValue, () => selectedOption.value?.label],
       ([value, label], [previousValue]) => {
         const choiceChanged = previousValue !== value;
+        if (label !== undefined || choiceChanged) choiceName.value = label;
         if (
           !inputHeld() &&
           (label === undefined
@@ -268,12 +273,34 @@ export const KozmosCombobox = defineComponent({
         ? (props.inputValue ?? "")
         : (props.inputValue ?? ownInput.value),
     );
+    // The visitor has typed since the list opened: false again as it closes.
+    const typed = ref(false);
+    const searched = computed(() =>
+      comboboxQuery({
+        text: visibleInputValue.value,
+        value: selectedValue.value,
+        name: choiceName.value,
+        textByVisitor: textByVisitor.value,
+        typed: typed.value,
+      }),
+    );
+    const query = computed(() => searched.value.query);
+    // The field took the focus since a button last went down on it, and what
+    // the visitor typed last, in text the app holds too: a name is selected
+    // for them, never their own words (GAP-593).
+    let focusedSincePress = false;
+    let typedText: string | null = null;
+    const holdsName = () =>
+      searched.value.startsAt !== undefined &&
+      !textByVisitor.value &&
+      typedText !== visibleInputValue.value &&
+      !locked();
 
     // In the order they are drawn: under their groups (GAP-192).
     const filteredOptions = computed(() =>
       orderByGroup(
         props.options.filter((option) =>
-          props.filterOption(option, visibleInputValue.value),
+          props.filterOption(option, query.value),
         ),
         props.options,
       ),
@@ -293,22 +320,31 @@ export const KozmosCombobox = defineComponent({
         disabled: action.disabled,
       })),
     ]);
-    const activeKey = ref<string | null>(firstAutomaticKey(entries.value));
+    const firstActive = () =>
+      firstAutomaticKey(entries.value, searched.value.startsAt);
+    const activeKey = ref<string | null>(firstActive());
     // New typed text makes the first option active, and new entries keep
     // the active one only while it is still drawn and enabled (GAP-231).
     watch(
-      [entries, visibleInputValue],
-      ([now, query], [, previousQuery]) => {
+      [entries, query],
+      ([now, text], [, previousText]) => {
         if (
-          previousQuery !== query ||
+          previousText !== text ||
           !now.some(
             (entry) => !entry.disabled && entryKey(entry) === activeKey.value,
           )
         )
-          activeKey.value = firstAutomaticKey(now);
+          activeKey.value = firstActive();
       },
       { flush: "sync" },
     );
+    // Opened on the chosen option's name, the list starts on that option,
+    // whichever key opened it (GAP-588): before the drawing, after the key.
+    watch(open, (now) => {
+      if (!now) typed.value = false;
+      else if (searched.value.startsAt !== undefined)
+        activeKey.value = firstActive();
+    });
     const activeIndex = computed(() =>
       entries.value.findIndex(
         (entry) => !entry.disabled && entryKey(entry) === activeKey.value,
@@ -327,14 +363,12 @@ export const KozmosCombobox = defineComponent({
         ? `${inputId()}-option-${activeIndex.value}`
         : undefined;
     });
-    watch(
-      activeOptionId,
-      (id) => {
-        if (id)
-          scrollOptionIntoView(root.value?.ownerDocument.getElementById(id));
-      },
-      { flush: "post" },
-    );
+    const showActiveOption = () => {
+      const id = activeOptionId.value;
+      if (id)
+        scrollOptionIntoView(root.value?.ownerDocument.getElementById(id));
+    };
+    watch(activeOptionId, showActiveOption, { flush: "post" });
 
     // A press outside the field and its popup closes it; a host toolbar may
     // keep the field's focus for its own clear or cancel.
@@ -369,6 +403,7 @@ export const KozmosCombobox = defineComponent({
       if (!option || option.disabled || disabled() || readOnly()) return;
       if (!valueBound() && props.modelValue === undefined)
         ownValue.value = option.value;
+      typedText = null;
       setInputValue(option.label);
       textByVisitor.value = false;
       open.value = false;
@@ -421,9 +456,11 @@ export const KozmosCombobox = defineComponent({
         "aria-describedby": callerDescribedBy,
         "aria-invalid": callerInvalid,
         onBlur,
+        onClick,
         onFocus,
         onKeydown,
         onInput,
+        onMousedown,
         ...others
       } = attrs as Record<string, unknown>;
       const rest = without(
@@ -633,13 +670,29 @@ export const KozmosCombobox = defineComponent({
         required: isRequired,
         value: text,
         onBlur: (event: FocusEvent) => callAll(onBlur, event),
+        onMousedown: (event: MouseEvent) => {
+          focusedSincePress = false;
+          callAll(onMousedown, event);
+        },
         onFocus: (event: FocusEvent) => {
+          focusedSincePress = true;
           if (!isReadOnly && !isDisabled) open.value = true;
           callAll(onFocus, event);
         },
+        onClick: (event: MouseEvent) => {
+          callAll(onClick, event);
+          if (holdsName() && !event.defaultPrevented)
+            selectName(
+              event.currentTarget as HTMLInputElement,
+              focusedSincePress,
+            );
+          focusedSincePress = false;
+        },
         onInput: (event: Event) => {
+          typedText = (event.target as HTMLInputElement).value;
           setInputValue((event.target as HTMLInputElement).value);
           if (!inputHeld()) textByVisitor.value = true;
+          typed.value = true;
           if (!open.value) open.value = true;
           callAll(onInput, event);
           void nextTick(showHeld);
@@ -775,9 +828,17 @@ export const KozmosCombobox = defineComponent({
               ]),
               popupVisible
                 ? props.popupLayout === "overlay"
-                  ? h(KozmosFieldPopper, { anchor: () => anchor.value }, () => [
-                      frame,
-                    ])
+                  ? h(
+                      KozmosFieldPopper,
+                      {
+                        anchor: () => anchor.value,
+                        // Placed, the list is fitted to the room the window
+                        // leaves, which can cut off the option it was
+                        // scrolled to (GAP-588).
+                        onPlaced: showActiveOption,
+                      },
+                      () => [frame],
+                    )
                   : frame
                 : null,
             ],

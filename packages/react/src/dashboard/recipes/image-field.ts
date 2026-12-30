@@ -177,7 +177,8 @@ export const imageFieldFramedStyle = (crop: ImageFieldFrame) => ({
  * The object URLs a field makes for the files picked. One is revoked once it
  * has been drawn and has left the images (removed, or the product swapped in
  * its uploaded URL), and every one when the field goes. Not before it is
- * drawn: a product may commit the new image a render later.
+ * drawn: a product may commit the new image a render later. Nor as Remove is
+ * pressed: a product may refuse the removal, and keep the image drawn.
  */
 export function imageFieldUrls() {
   const made = new Set<string>();

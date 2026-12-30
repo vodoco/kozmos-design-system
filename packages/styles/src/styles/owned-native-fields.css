@@ -139,6 +139,14 @@
   }
   .kozmos-number-field {
     @apply flex w-full items-stretch;
+    isolation: isolate;
+  }
+  /* A focus ring lies outside its control, 2 to 4 out, over the control
+     beside it: the one in focus is drawn over the others, so its ring is
+     whole (GAP-592). The number's unit rises with it. */
+  .kozmos-number-field > :focus-within,
+  .kozmos-number-control > :focus {
+    z-index: 1;
   }
   .kozmos-number-input {
     @apply min-w-0 flex-1 text-foreground text-start;

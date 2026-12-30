@@ -914,7 +914,7 @@ assertContains(
 assertContains(
   files.reactButtonRecipe,
   source.reactButtonRecipe,
-  /sm:\s*["']kozmos-button-size-sm["']/,
+  /sm:\s*["']kozmos-button-size-sm kozmos-tap-target["']/,
   "owned small Button recipe",
 );
 assertContains(
