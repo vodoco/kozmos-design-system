@@ -208,8 +208,9 @@ lines.push(
   "as a prerelease on `next` (`npm install @kozmos-ds/vue@next`): its ported",
 );
 lines.push(
-  "parts are Vue's own, and the rest mount from React through its `./react-bridge`.",
+  "parts are Vue's own, Pointr Cloud's Dashboard modules from its `./dashboard`,",
 );
+lines.push("and the rest mount from React through its `./react-bridge`.");
 lines.push(
   "SwiftUI (`packages/ios`) and Compose (`packages/android`) are used from a",
 );

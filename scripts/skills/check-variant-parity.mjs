@@ -32,7 +32,9 @@ const ANDROID_DIR = path.join(
   "packages/android/src/main/java/com/kozmos/components",
 );
 // Vue's two entries (Vue 3 Phase 0): the Vue parts, and the bridge that
-// mounts the React parts not yet ported. A part in either is in Vue.
+// mounts the React parts not yet ported. A part in either is in Vue. Its
+// third, ./dashboard, is not read: this report compares Core and SDK parts,
+// and React's Dashboard modules are not among them either.
 const VUE_INDEX = path.join(ROOT, "packages/vue/src/index.ts");
 const VUE_BRIDGE = path.join(ROOT, "packages/vue/src/react-bridge/index.ts");
 const PLUGIN = path.join(ROOT, "figma/foundations-importer/code.js");

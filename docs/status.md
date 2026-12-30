@@ -10,13 +10,13 @@ Variant and API parity are **not** covered here. Run `pnpm components:variant:ch
 
 Internal-only component directories are excluded from the table. Current exclusions: GlassSettingsPanel.
 
-Folders in a platform's component directory that hold no component are skipped too: Motion.
+Folders in a platform's component directory that hold no component are skipped too: Motion, recipes.
 
 ## Scope Of This Report
 
 A checkmark confirms repository structure only: the expected implementation, story, test, export, or Code Connect mapping file was found. It does not grade the depth or correctness of that file.
 
-This report does **not** prove visual fidelity, accessibility conformance, behavioral completeness, responsive coverage, API parity between React, Vue, SwiftUI, and Compose, meaningful test assertions, or production readiness. Those require separate contract, interaction, accessibility, visual-regression, and cross-platform review gates. Vue is not included in this table.
+This report does **not** prove visual fidelity, accessibility conformance, behavioral completeness, responsive coverage, API parity between React, Vue, SwiftUI, and Compose, meaningful test assertions, or production readiness. Those require separate contract, interaction, accessibility, visual-regression, and cross-platform review gates. Vue is not included in these tables; the Dashboard section says which of its modules Vue has.
 
 ## Lane Summary
 
@@ -202,6 +202,8 @@ Pointr Cloud's Dashboard modules (decision 88): web parts built from Core, shipp
 | PropertyField      | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ❌         | ❌                      | ❌                        | ❌             | ❌                          | ❌                            |
 | PropertyPicker     | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ❌         | ❌                      | ❌                        | ❌             | ❌                          | ❌                            |
 | RatingEditor       | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ❌         | ❌                      | ❌                        | ❌             | ❌                          | ❌                            |
+
+Vue has BrandLoader, KeyValueList, OpeningHoursEditor, PropertyField, RatingEditor, each with a component, a story file and an export from `@kozmos-ds/vue/dashboard`. Not in Vue yet: ImageField, MapEditToolbar, PropertyPicker.
 
 ## Code Connect Not Applicable
 
