@@ -3,6 +3,7 @@ import { cn } from "../../utils";
 import {
   ICON_BUTTON_COUNTER_CLASS,
   iconButtonSizeClass,
+  LOADING_MARK_CLASS,
 } from "../../recipes/icon-button";
 import { Button, type ButtonProps } from "../Button/Button";
 
@@ -43,6 +44,7 @@ const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
       counter,
       counterLabel = String,
       counterSeparator = ", ",
+      isLoading,
       children,
       "aria-label": label,
       "aria-labelledby": labelledBy,
@@ -64,6 +66,7 @@ const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
         ref={ref}
         size={size}
         variant={variant}
+        isLoading={isLoading}
         aria-label={
           said && label && !labelledBy
             ? `${label}${counterSeparator}${said}`
@@ -77,7 +80,11 @@ const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
         )}
         {...props}
       >
-        {children}
+        {isLoading ? (
+          <span className={LOADING_MARK_CLASS}>{children}</span>
+        ) : (
+          children
+        )}
         {said === undefined ? null : (
           <>
             {/* Counter's brand recipe at sm, without the Counter module:

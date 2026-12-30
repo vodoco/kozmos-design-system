@@ -19,7 +19,7 @@ const meta: Meta<typeof Icon> = {
     size: { control: "select", options: ["xs", "sm", "md", "lg", "xl"] },
     color: {
       control: "select",
-      options: ["default", "muted", "primary", "destructive"],
+      options: ["default", "muted", "primary", "destructive", "warning"],
     },
   },
 };
@@ -52,6 +52,7 @@ export const Colors: Story = {
       <Icon icon={Settings} color="muted" />
       <Icon icon={Settings} color="primary" />
       <Icon icon={Settings} color="destructive" />
+      <Icon icon={Settings} color="warning" />
     </div>
   ),
 };

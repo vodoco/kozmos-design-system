@@ -19,3 +19,37 @@ export const Default: Story = {
     ],
   },
 };
+
+// Every variant that stands on a page, at rest and disabled. Ghost and link
+// have no fill, so a thin pale edge goes round the pair (decision 327); glass
+// is for over a map or a picture.
+export const Variants: Story = {
+  render: () => (
+    <div className="flex flex-col gap-4">
+      {(
+        [
+          "default",
+          "secondary",
+          "subtle",
+          "outline",
+          "ghost",
+          "link",
+          "destructive",
+        ] as const
+      ).map((variant) => (
+        <div key={variant} className="flex flex-wrap items-center gap-4">
+          <SplitButton variant={variant} menuItems={[{ label: "Save as" }]}>
+            Save
+          </SplitButton>
+          <SplitButton
+            variant={variant}
+            disabled
+            menuItems={[{ label: "Save as" }]}
+          >
+            Save
+          </SplitButton>
+        </div>
+      ))}
+    </div>
+  ),
+};

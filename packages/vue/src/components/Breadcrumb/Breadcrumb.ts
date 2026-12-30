@@ -1,7 +1,13 @@
 import {
   defineComponent,
   h,
+  inject,
   normalizeClass,
+  onBeforeUpdate,
+  provide,
+  shallowRef,
+  type InjectionKey,
+  type ShallowRef,
   type SlotsType,
   type VNode,
 } from "vue";
@@ -22,6 +28,11 @@ import {
   BREADCRUMB_SEPARATOR_ICON_CLASS,
   cn,
 } from "#kozmos-recipes";
+import { drawn } from "../drawn";
+
+/** The mark the trail is given, for each of its separators to draw. */
+const TrailSeparatorKey: InjectionKey<ShallowRef<(() => VNode[]) | undefined>> =
+  Symbol("KozmosBreadcrumbSeparator");
 
 /** A part that is one element with the recipe's class, as React's are. */
 const element = (name: string, tag: string, recipe: string) =>
@@ -45,20 +56,28 @@ const element = (name: string, tag: string, recipe: string) =>
 /**
  * Vue's counterpart of React's Breadcrumb: the `<nav>` named "breadcrumb"
  * that holds a KozmosBreadcrumbList. An app's `aria-label` replaces the name,
- * as in React. React's Breadcrumb takes a `separator` it never draws; the
- * slot is taken and ignored here alike: give each KozmosBreadcrumbSeparator
- * its own.
+ * as in React. Its `separator` slot is React's `separator`: the mark every
+ * KozmosBreadcrumbSeparator with none of its own draws (GAP-596).
  */
 export const KozmosBreadcrumb = defineComponent({
   name: "KozmosBreadcrumb",
   inheritAttrs: false,
   slots: Object as SlotsType<{
-    /** Taken and never drawn, as React's `separator` is. */
+    /**
+     * The mark between the names, "/" for one, in every separator that has
+     * none of its own: a chevron by default. One that points is yours to
+     * turn right to left; an icon is drawn at 14.
+     */
     separator?: () => VNode[];
     /** The list, as React's `children`. */
     default?: () => VNode[];
   }>,
   setup(_props, { attrs, slots }) {
+    const separator = shallowRef(slots.separator);
+    onBeforeUpdate(() => {
+      separator.value = slots.separator;
+    });
+    provide(TrailSeparatorKey, separator);
     return () =>
       h("nav", { "aria-label": "breadcrumb", ...attrs }, slots.default?.());
   },
@@ -134,8 +153,8 @@ export const KozmosBreadcrumbPage = defineComponent({
 
 /**
  * Vue's counterpart of React's BreadcrumbSeparator: an `<li>` hidden from
- * assistive technology between two places, drawing a chevron, mirrored right
- * to left, unless its slot draws another mark.
+ * assistive technology between two places, drawing its slot's mark, else the
+ * trail's `separator`, else a chevron, mirrored right to left.
  */
 export const KozmosBreadcrumbSeparator = defineComponent({
   name: "KozmosBreadcrumbSeparator",
@@ -143,6 +162,7 @@ export const KozmosBreadcrumbSeparator = defineComponent({
   /** Another mark, as React's `children`. */
   slots: Object as SlotsType<{ default?: () => VNode[] }>,
   setup(_props, { attrs, slots }) {
+    const given = inject(TrailSeparatorKey, undefined);
     return () => {
       const { class: className, ...rest } = attrs;
       return h(
@@ -153,9 +173,10 @@ export const KozmosBreadcrumbSeparator = defineComponent({
           class: cn(BREADCRUMB_SEPARATOR_CLASS, normalizeClass(className)),
           ...rest,
         },
-        slots.default?.() ?? [
-          h(ChevronRight, { class: BREADCRUMB_SEPARATOR_ICON_CLASS }),
-        ],
+        slots.default?.() ??
+          drawn(given?.value?.()) ?? [
+            h(ChevronRight, { class: BREADCRUMB_SEPARATOR_ICON_CLASS }),
+          ],
       );
     };
   },

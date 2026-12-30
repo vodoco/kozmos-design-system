@@ -47,6 +47,7 @@ import {
 import { KozmosCheckbox } from "../Checkbox/Checkbox";
 import { useListens } from "../FieldWrapper/fieldModel";
 import type {
+  KozmosTableDensity,
   KozmosTableRowHighlight,
   KozmosTableSelectionAnnouncement,
   KozmosTableSortDirection,
@@ -109,6 +110,17 @@ export const KozmosTable = defineComponent({
   name: "KozmosTable",
   inheritAttrs: false,
   props: {
+    /**
+     * How roomy the rows are (GAP-503): `default` pads a cell by 16 above
+     * and below its words, `compact` by 8. Left out, the table follows the
+     * density it is in, compact in a compact KozmosThemeProvider or
+     * KozmosDensityScope, as a button does. On touch a control in it keeps
+     * its 44.
+     */
+    density: {
+      type: String as PropType<KozmosTableDensity>,
+      default: undefined,
+    },
     framed: { type: Boolean, default: false },
     selectable: { type: Boolean, default: false },
     /** The selected rows' `row-id`s, controlled. */
@@ -170,6 +182,7 @@ export const KozmosTable = defineComponent({
         "div",
         {
           tabindex: 0,
+          "data-density": props.density,
           onKeydown: scrollHorizontalWithKeyboard,
           class: cn(
             TABLE_SCROLLER_CLASS,

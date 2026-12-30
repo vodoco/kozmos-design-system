@@ -521,6 +521,9 @@ export const VUE_STORIES = {
   "vue-core-layout-pageheader--landing": { interaction: "button" },
   "vue-core-layout-pageheader--with-info": { interaction: "controls-in-order" },
   "vue-core-layout-breadcrumb--default": { interaction: "controls-in-order" },
+  "vue-core-layout-breadcrumb--separator": {
+    interaction: "controls-in-order",
+  },
   "vue-core-actions-link--default": { interaction: "controls-in-order" },
   "vue-core-actions-link--subtle": { interaction: "controls-in-order" },
   "vue-core-actions-link--external": { interaction: "controls-in-order" },
@@ -745,6 +748,7 @@ export const VUE_STORIES = {
   "vue-core-actions-iconbutton--sizes": { interaction: "buttons-in-order" },
   "vue-core-actions-iconbutton--counter": { interaction: "buttons-in-order" },
   "vue-core-actions-iconbutton--default": { interaction: "button" },
+  "vue-core-actions-iconbutton--loading": { interaction: "loading-marks" },
   "vue-core-inputs-checkbox--default": { interaction: "checkbox" },
   "vue-core-inputs-checkbox--checked": { interaction: "checkbox-held" },
   "vue-core-inputs-checkbox--disabled": { interaction: "checkbox-disabled" },
@@ -752,6 +756,10 @@ export const VUE_STORIES = {
   "vue-core-inputs-checkbox--with-description": { interaction: "checkbox" },
   "vue-core-inputs-rating--default": { interaction: "rating-held" },
   "vue-core-inputs-rating--thumbs": { interaction: "rating-thumbs" },
+  "vue-core-inputs-rating--small-thumbs": {
+    interaction: "rating-thumbs-up-first",
+  },
+  "vue-core-inputs-rating--small": { interaction: "rating-held" },
   "vue-core-inputs-rating--read-only": {
     interaction: null,
     exempt: {
@@ -802,7 +810,7 @@ export const VUE_STORIES = {
   "vue-core-inputs-numberinput--read-only": {
     interaction: "controls-in-order",
   },
-  "vue-core-inputs-numberinput--default": { interaction: "controls-in-order" },
+  "vue-core-inputs-numberinput--default": { interaction: "number-input" },
   "vue-core-inputs-numberinput--with-helper-text": {
     interaction: "controls-in-order",
   },
@@ -812,15 +820,11 @@ export const VUE_STORIES = {
   "vue-core-inputs-numberinput--without-steppers": {
     interaction: "controls-in-order",
   },
-  "vue-core-inputs-numberinput--with-unit": {
-    interaction: "controls-in-order",
-  },
+  "vue-core-inputs-numberinput--with-unit": { interaction: "number-input" },
   "vue-core-inputs-numberinput--with-unit-right-to-left": {
     interaction: "controls-in-order",
   },
-  "vue-core-inputs-numberinput--right-to-left": {
-    interaction: "controls-in-order",
-  },
+  "vue-core-inputs-numberinput--right-to-left": { interaction: "number-input" },
   "vue-core-inputs-numberinput--mixed-value": { interaction: "mixed-field" },
   "vue-core-inputs-otpinput--default": { interaction: "controls-in-order" },
   "vue-core-inputs-otpinput--with-error": { interaction: "controls-in-order" },
@@ -899,6 +903,8 @@ export const VUE_STORIES = {
   "vue-core-overlays-dialog--without-close": {
     interaction: "dialog-without-close",
   },
+  "vue-core-overlays-dialog--warning": { interaction: "dialog-warning" },
+  "vue-core-overlays-dialog--statuses": { interaction: "dialog-statuses" },
   "vue-core-overlays-drawer--default": { interaction: "drawer" },
   "vue-core-overlays-drawer--inline": { interaction: "drawer-inline" },
   "vue-core-overlays-bottomsheet--default": { interaction: "bottom-sheet" },
@@ -939,7 +945,11 @@ export const VUE_STORIES = {
   "vue-core-layout-menu--external-item-open": { interaction: "menu-open" },
   "vue-core-layout-contextmenu--default": { interaction: "context-menu" },
   "vue-core-layout-contextmenu--open": { interaction: "context-menu-open" },
+  "vue-core-layout-contextmenu--with-header": {
+    interaction: "context-menu-header",
+  },
   "vue-core-actions-splitbutton--default": { interaction: "split-button" },
+  "vue-core-actions-splitbutton--variants": { interaction: "split-button" },
   "vue-core-inputs-search--default": { interaction: "search-typing" },
   "vue-core-inputs-search--clearable": { interaction: "search-clear" },
   "vue-core-feedback-backdrop--default": {
@@ -988,6 +998,9 @@ export const VUE_STORIES = {
     interaction: "navigation-items",
   },
   "vue-core-layout-navigationitem--dashboard-rail": {
+    interaction: "navigation-items",
+  },
+  "vue-core-layout-navigationitem--rail-badges": {
     interaction: "navigation-items",
   },
   "vue-core-layout-sidebar--default": { interaction: "navigation-items" },
@@ -1064,6 +1077,9 @@ export const VUE_STORIES = {
     },
   },
   "vue-core-actions-floatingactionbutton--default": { interaction: "button" },
+  "vue-core-actions-floatingactionbutton--loading": {
+    interaction: "loading-marks",
+  },
   "vue-core-feedback-feedbackcard--default": {
     interaction: "feedback-card",
   },
@@ -1088,6 +1104,7 @@ export const VUE_STORIES = {
   "vue-core-data-display-table--default": { interaction: "table-scroller" },
   "vue-core-data-display-table--framed": { interaction: "table-scroller" },
   "vue-core-data-display-table--selectable": { interaction: "table-selection" },
+  "vue-core-data-display-table--compact": { interaction: "table-selection" },
   "vue-core-data-display-table--sortable-numeric": {
     interaction: "table-sort",
   },
@@ -1107,11 +1124,15 @@ export const VUE_STORIES = {
   "vue-core-data-display-tree--sections-and-ranges": {
     interaction: "tree-multiple",
   },
+  "vue-core-data-display-tree--meta-below": { interaction: "tree" },
   "vue-core-data-display-tree--virtualized": { interaction: "tree-virtual" },
   "vue-core-data-display-tree--virtualized-in-panel": {
     interaction: "tree-virtual",
   },
   "vue-core-data-display-tree--checkable": { interaction: "tree-checkable" },
+  "vue-core-data-display-tree--check-disabled": {
+    interaction: "tree-check-disabled",
+  },
   "vue-core-inputs-calendar--default": { interaction: "calendar" },
   "vue-core-inputs-calendar--range": { interaction: "calendar-range" },
   "vue-core-inputs-calendar--two-months": { interaction: "calendar-range" },
@@ -1689,6 +1710,15 @@ export const VUE_STORIES = {
   },
   "vue-sdk-map-controls-languageswitcher--embedded-map": {
     interaction: "language-switcher-in-map",
+  },
+  "vue-core-layout-resizehandle--default": {
+    interaction: "resize-handle",
+  },
+  "vue-core-layout-resizehandle--collapsible": {
+    interaction: "resize-handle",
+  },
+  "vue-core-layout-resizehandle--panel-at-the-end": {
+    interaction: "resize-handle",
   },
   "vue-sdk-place-details-poidetailpanel--inline": {
     interaction: "place-details",

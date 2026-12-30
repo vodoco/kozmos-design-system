@@ -17,7 +17,7 @@ import { cva } from "class-variance-authority";
 
 /** The bar: the bordered box that holds the mark, the field and the clear. */
 export const searchBarVariants = cva(
-  "flex items-center w-full rounded-control bg-background shadow-floating px-3 h-11 border border-input transition-all focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-background",
+  "flex items-center w-full rounded-control bg-background shadow-floating px-3 h-11 border border-input transition-all focus-within:outline-none focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-background",
   {
     variants: {
       variant: {

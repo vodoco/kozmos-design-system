@@ -198,6 +198,21 @@ Its props are `DialogHeaderProps`, which extends `React.HTMLAttributes<HTMLDivEl
   the dialog's surface so it reads over a picture. Defaults to false:
   inside the padding.
 
+- `tone`: `DialogHeaderTone`, optional, default `"default"`.
+
+  The status the dialog is about (GAP-531): `warning` for what may be lost,
+  such as changes that are not saved, `critical` for what cannot be undone,
+  `success` and `info`. A tint of the status's colour fades out behind the
+  title, and its mark stands before it. The header is then the dialog's
+  first child, and the DialogTitle the header's own. `default`, the plain
+  header, without it.
+
+- `toneLabel`: `string`, optional.
+
+  The status in words, read before the title as part of the dialog's name:
+  "Warning", "Critical", "Success" or "Information" by default. Localize it
+  here.
+
 - `children`: `ReactNode`, optional.
 
 It also takes the attributes React's DOM types give it (`className`, `style`, `id`, `aria-*`, the event handlers among them).
@@ -241,4 +256,16 @@ From `@kozmos-ds/react`.
 ```ts
 /** How large a dialog is. */
 type DialogContentSize = "default" | "full";
+```
+
+### DialogHeaderTone
+
+From `@kozmos-ds/react`.
+
+```ts
+/**
+ * What a dialog's header says of it (GAP-531), in Toast's and Notice's names:
+ * nothing, or the status it is about.
+ */
+type DialogHeaderTone = "default" | "warning" | "critical" | "success" | "info";
 ```

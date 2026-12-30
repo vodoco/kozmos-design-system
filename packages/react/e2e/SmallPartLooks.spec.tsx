@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { test, expect } from "@playwright/experimental-ct-react";
 import type { Locator } from "@playwright/test";
 import React from "react";
-import { apart, boxOf, coloursAt } from "./drawn";
+import { apart, boxOf, coloursAt, type Rgb } from "./drawn";
 import {
   BannerInitial,
   FilledParts,
@@ -415,6 +415,123 @@ for (const dir of ["ltr", "rtl"] as const)
         expect(apart(main, half), `${variant}: one fill`).toBeLessThan(3);
         expect(apart(line, main), `${variant}: its line`).toBeGreaterThan(90);
       }
+    });
+
+// Disabled, the outline's line was in the full disabled grey, as its edge is,
+// and the two halves read as two buttons (GAP-595).
+for (const dir of ["ltr", "rtl"] as const)
+  for (const theme of ["light", "dark"] as const)
+    test(`${theme}, ${dir}: a disabled SplitButton's line is its words' colour at 32 % in every variant (GAP-595)`, async ({
+      mount,
+    }) => {
+      const component = await mount(
+        <SplitLooks theme={theme} dir={dir} disabled />,
+      );
+      const lines: Record<string, number> = {};
+      for (const variant of [
+        "default",
+        "secondary",
+        "subtle",
+        "outline",
+        "ghost",
+        "destructive",
+      ]) {
+        const split = component.getByTestId(variant);
+        const main = split.locator("button").first();
+        const { width } = await boxOf(main);
+        const at = (fromEnd: number) =>
+          [dir === "ltr" ? width - fromEnd : fromEnd, 22] as const;
+        const [line, fill] = await coloursAt(main, [at(0.5), at(3)]);
+        const words = await main.evaluate((button) =>
+          getComputedStyle(button).color.match(/\d+/g)!.map(Number),
+        );
+        // How far from the fill to the words the line is, in hundredths.
+        const far = (colour: number[]) =>
+          colour.reduce(
+            (sum, value, i) => sum + Math.abs(value - fill![i]!),
+            0,
+          );
+        lines[variant] = Math.round((far(line!) / far(words)) * 100);
+      }
+      for (const [variant, strength] of Object.entries(lines))
+        expect(
+          Math.abs(strength - 32),
+          `${variant}, in ${JSON.stringify(lines)}`,
+        ).toBeLessThanOrEqual(3);
+    });
+
+// Ghost and link have no fill and no edge, so the line between their halves
+// stood alone on the page: one thin pale edge goes round the pair (decision
+// 327). It takes no room, and a disabled ghost has the disabled fill instead.
+for (const dir of ["ltr", "rtl"] as const)
+  for (const theme of ["light", "dark"] as const)
+    test(`${theme}, ${dir}: a SplitButton with no fill has one pale edge round the pair (decision 327)`, async ({
+      mount,
+    }) => {
+      const found: string[] = [];
+      for (const disabled of [false, true]) {
+        const component = await mount(
+          <SplitLooks theme={theme} dir={dir} disabled={disabled} />,
+        );
+        for (const variant of [
+          "default",
+          "secondary",
+          "subtle",
+          "outline",
+          "ghost",
+          "link",
+          "destructive",
+        ]) {
+          const split = component.getByTestId(variant);
+          const { width, height } = await boxOf(split);
+          const menu = await boxOf(split.locator("button").last());
+          const box = await boxOf(split);
+          const pale = await split.evaluate((element) => {
+            const probe = document.createElement("i");
+            probe.style.color = "var(--semantics-border-subtle)";
+            element.append(probe);
+            const colour = getComputedStyle(probe).color;
+            probe.remove();
+            return colour.match(/\d+/g)!.slice(0, 3).map(Number) as Rgb;
+          });
+          const seam = (dir === "ltr" ? menu.left : menu.right) - box.left;
+          const edges = {
+            "the left": [0.5, height / 2],
+            "the right": [width - 0.5, height / 2],
+            "over the words": [dir === "ltr" ? 40 : width - 40, 0.5],
+            "under the words": [dir === "ltr" ? 40 : width - 40, height - 0.5],
+            "over the caret": [seam + (dir === "ltr" ? 22 : -22), 0.5],
+            "under the caret": [
+              seam + (dir === "ltr" ? 22 : -22),
+              height - 0.5,
+            ],
+          } as const;
+          const [fill, ...drawn] = await coloursAt(split, [
+            [dir === "ltr" ? 8 : width - 8, height / 2],
+            ...Object.values(edges),
+          ]);
+          const edged =
+            variant === "link" || (variant === "ghost" && !disabled);
+          Object.keys(edges).forEach((where, i) => {
+            // The secondary's own fill is that grey in light: no edge shows.
+            const isPale =
+              apart(drawn[i]!, pale) < 6 && apart(fill!, pale) >= 6;
+            if (isPale !== edged)
+              found.push(
+                `${variant}${disabled ? ", disabled" : ""}: ${where} is ${drawn[i]}`,
+              );
+          });
+          // The edge takes no room: the pair is its two halves, 44 tall.
+          const main = await boxOf(split.locator("button").first());
+          expect(width, `${variant}: wide`).toBeCloseTo(
+            main.width + menu.width,
+            1,
+          );
+          expect(height, `${variant}: tall`).toBe(44);
+        }
+        await component.unmount();
+      }
+      expect(found).toEqual([]);
     });
 
 test("compact: SplitButton's menu half is 32 wide at every size, and its halves one height", async ({

@@ -38,3 +38,13 @@ export const Default: Story = {
     children: "+",
   },
 };
+
+// GAP-594: while it loads, the spinner stands where the icon was, at every
+// size.
+export const Loading: Story = {
+  render: () => ({
+    components: { KozmosFloatingActionButton },
+    setup: () => ({ sizes: ["sm", "icon", "lg"] }),
+    template: `<div class="flex flex-wrap items-center gap-4"><KozmosFloatingActionButton v-for="size in sizes" :key="size" aria-label="Add place" is-loading :size="size" /><KozmosFloatingActionButton aria-label="Add place" is-loading variant="secondary" /></div>`,
+  }),
+};

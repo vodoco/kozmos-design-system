@@ -59,6 +59,16 @@ It forwards its ref to `HTMLElement`. Its props are `NavigationItemProps`, which
 
 - `asChild`: `boolean`, optional, default `false`.
 - `badge`: `React.ReactNode`, optional.
+- `badgeVariant`: `NavigationItemBadgeVariant`, optional, default `"pill"`.
+
+  How `badge` is drawn. `pill`, the default, stands after the label.
+  `count` and `dot` are for a rail, where they stand on the icon's top end
+  corner whatever `content` says (GAP-504): `count` draws the badge as a
+  Counter, "3" or "99+", and `dot` draws a dot in its place. The badge's
+  words are read after the item's name either way, so with `dot` they are
+  what it means: `badge="New reply"`. Off a rail, or with no icon, an item
+  draws the pill.
+
 - `children`: `React.ReactNode`, optional.
 - `content`: `NavigationItemContent`, optional.
 - `density`: `VariantProps<typeof navigationItemVariants>["density"]`, optional, default `"default"`.
@@ -80,6 +90,14 @@ It forwards its ref to `HTMLElement`. Its props are `NavigationItemProps`, which
 It also takes the attributes React's DOM types give it (`className`, `style`, `id`, `aria-*`, the event handlers among them).
 
 ## Types these props take
+
+### NavigationItemBadgeVariant
+
+From `@kozmos-ds/react`.
+
+```ts
+type NavigationItemBadgeVariant = "pill" | "count" | "dot";
+```
 
 ### NavigationItemContent
 

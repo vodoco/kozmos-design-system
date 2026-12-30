@@ -21,6 +21,7 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger,
 } from "../ContextMenu/ContextMenu";
+import { Tag } from "../Tag/Tag";
 
 const meta: Meta<typeof Tree> = {
   id: "data-display-tree",
@@ -378,6 +379,38 @@ export const SectionsAndRanges: Story = {
   render: () => <SectionsTree />,
 };
 
+// GAP-505: a status under each name, one step of space, 4, below it: a Tag
+// stands clear of the name, and so does a line of words.
+const reviewTree: TreeItem[] = [
+  {
+    id: "terminal-a",
+    name: "Terminal A",
+    count: 2,
+    meta: <Tag emotion="alert">Changes to review</Tag>,
+    children: [
+      {
+        id: "terminal-a-1",
+        name: "Level 1",
+        meta: <Tag emotion="success">Published</Tag>,
+      },
+      { id: "terminal-a-2", name: "Level 2", meta: "Edited two days ago" },
+    ],
+  },
+  { id: "car-park", name: "Car park" },
+];
+
+export const MetaBelow: Story = {
+  render: () => (
+    <Tree
+      ariaLabel="Buildings"
+      className="max-w-sm"
+      data={reviewTree}
+      defaultExpandedIds={["terminal-a"]}
+      metaPlacement="below"
+    />
+  ),
+};
+
 // Map Content's real size: 13,031 items under one level, in four sections.
 // Only the rows in view are drawn.
 const MAP_CONTENT_SIZES: [string, number][] = [
@@ -491,4 +524,39 @@ const AccessScopeTree = () => {
 
 export const Checkable: Story = {
   render: () => <AccessScopeTree />,
+};
+
+// GAP-533: a client the person already has a role in cannot be checked, but
+// its sites can: the row opens, and only its check is off. Contoso's role is
+// checked and stays so.
+const scopesWithRoles: TreeItem[] = [
+  {
+    ...accessScopes[0],
+    checkDisabled: true,
+    meta: "Has a role",
+  },
+  accessScopes[1],
+  { ...accessScopes[2], checkDisabled: true, meta: "Has a role" },
+];
+
+const CheckDisabledTree = () => {
+  const [checked, setChecked] = useState<string[]>(["acme-saw", "contoso"]);
+  return (
+    <div style={{ width: "100%", maxWidth: 360 }}>
+      <Tree
+        ariaLabel="Access scope"
+        data={scopesWithRoles}
+        checkable
+        selectedIds={checked}
+        onSelectedIdsChange={setChecked}
+        defaultExpandedIds={["acme"]}
+        disclosurePosition="end"
+        divided
+      />
+    </div>
+  );
+};
+
+export const CheckDisabled: Story = {
+  render: () => <CheckDisabledTree />,
 };

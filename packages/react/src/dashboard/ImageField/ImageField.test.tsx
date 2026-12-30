@@ -253,12 +253,98 @@ describe("ImageField", () => {
     expect(screen.getByRole("textbox", { name: "Image URL" })).toHaveFocus();
   });
 
+  it("moves the focus only once the image has left: not after a removal the product refused, nor over a field the visitor went on to (GAP-591)", async () => {
+    const user = userEvent.setup();
+    let answer: (images: ImageFieldImage[]) => void = () => {};
+    let asked: ImageFieldImage[] = [];
+    function Host() {
+      const [images, setImages] = React.useState(stored);
+      const [, redraw] = React.useState(0);
+      answer = setImages;
+      return (
+        <>
+          <ImageField
+            label="Images"
+            max={7}
+            value={images}
+            // The product decides later, or never.
+            onChange={(next) => {
+              asked = next;
+            }}
+          />
+          <button onClick={() => redraw((n) => n + 1)}>Redraw</button>
+        </>
+      );
+    }
+    render(<Host />);
+    const remove = (n: number) =>
+      screen.getByRole("button", { name: `Remove image ${n}` });
+    // Refused: the image stays, so the focus stays on what was pressed, and
+    // on whatever the visitor presses next, however often the page redraws.
+    await user.click(remove(1));
+    expect(remove(1)).toHaveFocus();
+    const redraw = screen.getByRole("button", { name: "Redraw" });
+    await user.click(redraw);
+    await user.click(redraw);
+    expect(redraw).toHaveFocus();
+    // Taken a moment later, with the visitor on another field by then: it
+    // keeps the focus.
+    await user.click(remove(1));
+    const url = screen.getByLabelText("Image URL");
+    await user.click(url);
+    act(() => answer(asked));
+    expect(screen.queryByRole("button", { name: "Remove image 2" })).toBeNull();
+    expect(url).toHaveFocus();
+    // Taken a moment later, the focus still on the Remove that goes: it moves
+    // on, here to the URL field, the last image gone.
+    await user.click(remove(1));
+    expect(remove(1)).toHaveFocus();
+    act(() => answer(asked));
+    expect(screen.queryByRole("button", { name: "Remove image 1" })).toBeNull();
+    expect(url).toHaveFocus();
+  });
+
   it("revokes the object URL it made when that image is removed", async () => {
     const user = userEvent.setup();
     const { container } = render(<ImageField label="Images" max={7} />);
     await user.upload(fileInput(container), jpeg());
     expect(revoked).toEqual([]);
     await user.click(screen.getByRole("button", { name: "Remove image 1" }));
+    expect(revoked).toEqual(["blob:image-1"]);
+  });
+
+  it("keeps a picked image's object URL while the product keeps the image, and gives it back once when it goes (GAP-577)", async () => {
+    const user = userEvent.setup();
+    let allow = false;
+    function Host() {
+      const [images, setImages] = React.useState<ImageFieldImage[]>([]);
+      return (
+        <ImageField
+          label="Images"
+          max={3}
+          value={images}
+          onChange={(next) => {
+            // The product refuses a removal until it allows one.
+            if (allow || next.length > images.length) setImages(next);
+          }}
+        />
+      );
+    }
+    const { container } = render(<Host />);
+    await user.upload(fileInput(container), jpeg());
+    const remove = () =>
+      user.click(screen.getByRole("button", { name: "Remove image 1" }));
+    await remove();
+    // Refused: the image is still drawn, from a URL that still works.
+    expect(
+      container.querySelector(".kozmos-image-field-thumb-image"),
+    ).toHaveAttribute("src", "blob:image-1");
+    expect(revoked).toEqual([]);
+    allow = true;
+    await remove();
+    expect(container.querySelector(".kozmos-image-field-thumb-image")).toBe(
+      null,
+    );
     expect(revoked).toEqual(["blob:image-1"]);
   });
 

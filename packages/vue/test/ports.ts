@@ -449,6 +449,7 @@ export const PORTS: Port[] = [
     stories: "components/Breadcrumb/Breadcrumb.stories.tsx",
     elsewhere: {
       Default: "parity/breadcrumb.parity.spec.ts",
+      Separator: "parity/breadcrumb.parity.spec.ts",
     },
     drawnIn: "parity/breadcrumb.parity.spec.ts",
     sample: { children: "Trail" },
@@ -703,6 +704,7 @@ export const PORTS: Port[] = [
       Variants: "parity/icon-button.parity.spec.ts",
       Sizes: "parity/icon-button.parity.spec.ts",
       Counter: "parity/icon-button.parity.spec.ts",
+      Loading: "parity/icon-button.parity.spec.ts",
     },
     drawnIn: "parity/icon-button.parity.spec.ts",
     sample: { "aria-label": "Search", children: "Go", counter: 3 },
@@ -722,6 +724,8 @@ export const PORTS: Port[] = [
     elsewhere: {
       // Their own renders: a held thumbs scale, and read-only rows.
       Thumbs: "parity/rating.parity.spec.ts",
+      SmallThumbs: "parity/rating.parity.spec.ts",
+      Small: "parity/rating.parity.spec.ts",
       ReadOnly: "parity/rating.parity.spec.ts",
       ReadOnlyHalves: "parity/rating.parity.spec.ts",
     },
@@ -1141,6 +1145,8 @@ export const PORTS: Port[] = [
     elsewhere: {
       Default: "parity/dialog.parity.spec.ts",
       WithoutClose: "parity/dialog.parity.spec.ts",
+      Statuses: "parity/dialog.parity.spec.ts",
+      Warning: "parity/dialog.parity.spec.ts",
     },
     drawnIn: "parity/dialog.parity.spec.ts",
     // Open, so its content is drawn in the document, in the theme's portal,
@@ -1655,6 +1661,7 @@ export const PORTS: Port[] = [
     elsewhere: {
       Default: "parity/context-menu.parity.spec.ts",
       Open: "parity/context-menu.parity.spec.ts",
+      WithHeader: "parity/context-menu-header.parity.spec.ts",
     },
     drawnIn: "parity/context-menu.parity.spec.ts",
     sample: {},
@@ -1860,6 +1867,7 @@ export const PORTS: Port[] = [
     // split-button.parity.spec.ts draws the story in both, closed and open.
     elsewhere: {
       Default: "parity/split-button.parity.spec.ts",
+      Variants: "parity/split-button.parity.spec.ts",
     },
     drawnIn: "parity/split-button.parity.spec.ts",
     sample: { children: "Save", menuLabel: "More options" },
@@ -2049,6 +2057,7 @@ export const PORTS: Port[] = [
       Rail: "parity/navigation-item.parity.spec.ts",
       RailRightToLeft: "parity/navigation-item.parity.spec.ts",
       DashboardRail: "parity/navigation-item.parity.spec.ts",
+      RailBadges: "parity/navigation-item.parity.spec.ts",
     },
     drawnIn: "parity/navigation-item.parity.spec.ts",
     sample: { children: "Overview", selected: true },
@@ -2258,6 +2267,9 @@ export const PORTS: Port[] = [
     vue: "KozmosFloatingActionButton",
     react: "FloatingActionButton",
     stories: "components/FloatingActionButton/FloatingActionButton.stories.tsx",
+    elsewhere: {
+      Loading: "parity/content.parity.spec.ts",
+    },
   },
   {
     vue: "KozmosFeedbackCard",
@@ -2315,6 +2327,7 @@ export const PORTS: Port[] = [
       Default: "parity/table.parity.spec.ts",
       Framed: "parity/table.parity.spec.ts",
       Selectable: "parity/table.parity.spec.ts",
+      Compact: "parity/table.parity.spec.ts",
       SortableNumeric: "parity/table.parity.spec.ts",
     },
     drawnIn: "parity/table.parity.spec.ts",
@@ -2413,9 +2426,11 @@ export const PORTS: Port[] = [
       RowPrimitive: "parity/tree.parity.spec.ts",
       Divided: "parity/tree.parity.spec.ts",
       SectionsAndRanges: "parity/tree.parity.spec.ts",
+      MetaBelow: "parity/tree.parity.spec.ts",
       Virtualized: "parity/tree.parity.spec.ts",
       VirtualizedInPanel: "parity/tree.parity.spec.ts",
       Checkable: "parity/tree.parity.spec.ts",
+      CheckDisabled: "parity/tree.parity.spec.ts",
     },
     drawnIn: "parity/tree.parity.spec.ts",
     sample: { ariaLabel: "Files", data: [{ id: "1", name: "a.ts" }] },
@@ -3037,6 +3052,22 @@ export const PORTS: Port[] = [
       "update:panelDetent": "parity/adaptive-map-shell.parity.spec.ts",
       collisionInsetsChange: "parity/adaptive-map-shell.parity.spec.ts",
       layoutChange: "parity/adaptive-map-shell.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosResizeHandle",
+    react: "ResizeHandle",
+    stories: "components/ResizeHandle/ResizeHandle.stories.tsx",
+    elsewhere: {
+      Default: "parity/resize-handle.parity.spec.ts",
+      Collapsible: "parity/resize-handle.parity.spec.ts",
+      PanelAtTheEnd: "parity/resize-handle.parity.spec.ts",
+    },
+    drawnIn: "parity/resize-handle.parity.spec.ts",
+    sample: { min: 160, max: 240 },
+    events: {
+      "update:modelValue": "parity/resize-handle.parity.spec.ts",
+      valueCommit: "parity/resize-handle.parity.spec.ts",
     },
   },
   {

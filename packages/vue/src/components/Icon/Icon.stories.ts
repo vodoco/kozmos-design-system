@@ -67,6 +67,7 @@ export const Colors: Story = {
         <KozmosIcon :icon="Settings" color="muted" />
         <KozmosIcon :icon="Settings" color="primary" />
         <KozmosIcon :icon="Settings" color="destructive" />
+        <KozmosIcon :icon="Settings" color="warning" />
       </div>
     `,
   }),

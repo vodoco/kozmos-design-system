@@ -27,6 +27,41 @@ describe("RadioGroup", () => {
     expect(label.tagName).toBe("LABEL");
   });
 
+  it("is named by its label, the app's own name winning (GAP-578)", () => {
+    const { rerender } = render(
+      <RadioGroup label="Choose option" required defaultValue="a">
+        <RadioGroupItem value="a" label="Option A" />
+      </RadioGroup>,
+    );
+    // The label's words alone: the mark of a required field is not read.
+    expect(
+      screen.getByRole("radiogroup", { name: "Choose option" }),
+    ).toBeInTheDocument();
+    rerender(
+      <RadioGroup label="Choose option" aria-label="Floor" defaultValue="a">
+        <RadioGroupItem value="a" label="Option A" />
+      </RadioGroup>,
+    );
+    expect(
+      screen.getByRole("radiogroup", { name: "Floor" }),
+    ).toBeInTheDocument();
+    rerender(
+      <>
+        <h2 id="heading">Building</h2>
+        <RadioGroup
+          label="Choose option"
+          aria-labelledby="heading"
+          defaultValue="a"
+        >
+          <RadioGroupItem value="a" label="Option A" />
+        </RadioGroup>
+      </>,
+    );
+    expect(
+      screen.getByRole("radiogroup", { name: "Building" }),
+    ).toBeInTheDocument();
+  });
+
   it("renders error message with aria-describedby linkage", () => {
     render(
       <RadioGroup error="Selection required" defaultValue="a">

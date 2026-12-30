@@ -14,6 +14,54 @@ const ids = [
   "components-userlocationmarker--default",
 ];
 let checks = 0;
+
+/**
+ * The colours drawn 3 out from the middle of each of a focused control's
+ * sides, in its ring (2 of the page, then 2 of the ring), and the ring's own.
+ */
+async function ringAround(page, control) {
+  await control.evaluate((element) => {
+    element.scrollIntoView({ block: "nearest" });
+    element.focus({ focusVisible: true });
+  });
+  const box = await control.boundingBox();
+  const png = await page.screenshot({
+    clip: {
+      x: box.x - 6,
+      y: box.y - 6,
+      width: box.width + 12,
+      height: box.height + 12,
+    },
+  });
+  return control.evaluate(
+    async (element, { png, width, height }) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${png}`;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const context = canvas.getContext("2d");
+      context.drawImage(image, 0, 0);
+      const at = (x, y) =>
+        [...context.getImageData(Math.round(x), Math.round(y), 1, 1).data]
+          .slice(0, 3)
+          .join(" ");
+      const ring = getComputedStyle(element).boxShadow.match(
+        /rgb\(([\d, ]+)\) 0px 0px 0px 4px/,
+      );
+      return {
+        ring: ring?.[1].replaceAll(",", ""),
+        top: at(6 + width / 2, 2.5),
+        right: at(6 + width + 2.5, 6 + height / 2),
+        bottom: at(6 + width / 2, 6 + height + 2.5),
+        left: at(2.5, 6 + height / 2),
+      };
+    },
+    { png: png.toString("base64"), width: box.width, height: box.height },
+  );
+}
+
 try {
   for (const theme of ["light", "dark"]) {
     for (const viewport of [
@@ -181,6 +229,38 @@ try {
       await context.close();
     }
   }
+  // GAP-571: the place card's scroller has room for the rings of the buttons
+  // at its edges, Close at its end and Go at its start. It cut each there.
+  for (const theme of ["light", "dark"])
+    for (const viewport of [
+      { width: 393, height: 852 },
+      { width: 1280, height: 800 },
+    ]) {
+      const page = await browser.newPage({ viewport, reducedMotion: "reduce" });
+      await page.goto(
+        `${base}/iframe.html?id=examples-poi-detail-card--default&viewMode=story&globals=theme:${theme};a11y.manual:!true`,
+      );
+      await page.getByRole("button", { name: "Close", exact: true }).waitFor();
+      await page.waitForFunction(() =>
+        document
+          .getAnimations()
+          .every((animation) => animation.playState !== "running"),
+      );
+      for (const name of ["Close", "Go"]) {
+        const { ring, ...sides } = await ringAround(
+          page,
+          page.getByRole("button", { name, exact: true }),
+        );
+        assert(ring, `the place card's ${name} shows a ring when focused`);
+        assert.deepEqual(
+          sides,
+          { top: ring, right: ring, bottom: ring, left: ring },
+          `examples-poi-detail-card--default ${theme} ${viewport.width}: ${name}'s ring is whole on its four sides (GAP-571)`,
+        );
+        checks++;
+      }
+      await page.close();
+    }
   console.log(
     `${checks} responsive audit scenarios passed: visible content, actions, keyboard order, hit targets, geometry and axe.`,
   );

@@ -10,6 +10,12 @@
  */
 export type KozmosRatingVariant = "stars" | "thumbs";
 
+/**
+ * How large a rating's marks are (GAP-507): `sm` for one in a line of small
+ * controls.
+ */
+export type KozmosRatingSize = "default" | "sm";
+
 /** Words for an option, or for a read-only rating's value. */
 export type KozmosRatingLabel = (
   value: number,
