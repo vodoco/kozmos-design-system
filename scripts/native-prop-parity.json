@@ -2219,22 +2219,6 @@
     },
     {
       "part": "FloatingActionButton",
-      "prop": "emotion",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-426",
-      "why": "SwiftUI's FloatingActionButton takes only its variant's colours: React's emotion, which decides the colour over the variant (decision 61), has no form there."
-    },
-    {
-      "part": "FloatingActionButton",
-      "prop": "isLoading",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-426",
-      "why": "SwiftUI draws no loading state: no spinner in place of the icon and no busy state, as React's isLoading draws."
-    },
-    {
-      "part": "FloatingActionButton",
       "prop": "placement",
       "platform": ["ios", "android"],
       "kind": "decided",

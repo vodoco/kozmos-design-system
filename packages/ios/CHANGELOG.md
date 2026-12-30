@@ -78,6 +78,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     the chosen chip keeps it. Such a chip has no remove. Name the group with `.accessibilityLabel(_:)`.
   - **`KozmosIconButton`** (GAP-430): `emotion`, as `KozmosButton`'s: the fill of a filled variant, the icon and the edge of
     an outline, the icon of a ghost or a link. Glass takes none.
+  - **`KozmosFloatingActionButton`** (GAP-426): `emotion`, which decides the fill over the `variant`; and `isLoading`, the
+    spinner in the icon's place, with no press. It keeps its size, its own colours and its name.
 
 - **Changed look: every text is the size it is on the web (decision 300, GAP-567).** Kozmos drew Apple's text styles, 15
   and 17 where the web and Figma have 14 and 16. A control's label, a field's words and a description are now 14 on a
