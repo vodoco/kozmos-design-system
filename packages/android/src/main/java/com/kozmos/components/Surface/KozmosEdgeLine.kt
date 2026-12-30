@@ -2,9 +2,11 @@ package com.kozmos.components.surface
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.CacheDrawScope
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
@@ -24,6 +26,15 @@ internal enum class KozmosEdge { Start, End, Top, Bottom }
  * its two ends. A border all round drew a line along the screen's own edges.
  */
 internal fun Modifier.kozmosEdgeLine(edge: KozmosEdge, shape: Shape, color: Color): Modifier = drawWithCache {
+    val line = edgeLine(edge, shape, size)
+    onDrawWithContent {
+        drawContent()
+        drawPath(line, color)
+    }
+}
+
+/** That line for a panel [size] large, from the corner of what draws it. */
+internal fun CacheDrawScope.edgeLine(edge: KozmosEdge, shape: Shape, size: Size): Path {
     val thick = ceil(1.dp.toPx())
     val rtl = layoutDirection == LayoutDirection.Rtl
     val left = if (edge == (if (rtl) KozmosEdge.End else KozmosEdge.Start)) thick else 0f
@@ -48,11 +59,7 @@ internal fun Modifier.kozmosEdgeLine(edge: KozmosEdge, shape: Shape, color: Colo
             )
         )
     }
-    val line = Path().apply { op(Path().apply { addOutline(outline) }, inside, PathOperation.Difference) }
-    onDrawWithContent {
-        drawContent()
-        drawPath(line, color)
-    }
+    return Path().apply { op(Path().apply { addOutline(outline) }, inside, PathOperation.Difference) }
 }
 
 /** Inside that line, where the contents' 16 is measured from: the other edges have none. */

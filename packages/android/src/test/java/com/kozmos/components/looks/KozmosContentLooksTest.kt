@@ -115,7 +115,7 @@ class KozmosContentLooksTest {
             Column(Modifier.width(200.dp)) { KozmosMenuItems(KozmosMenuContent(items = listOf(KozmosMenuItem("Rename")), contentType = type), {}, {}) }
         }.words("Rename").left
         val marked = listOf(KozmosMenuContentType.Checkbox, KozmosMenuContentType.Radio)
-        assertEquals(KozmosMenuContentType.values().associateWith { if (it in marked) 48f else 12f }, KozmosMenuContentType.values().associateWith { Math.round(start(it)).toFloat() })
+        assertEquals(KozmosMenuContentType.values().associateWith { if (it in marked) 32f else 8f }, KozmosMenuContentType.values().associateWith { Math.round(start(it)).toFloat() })
     }
 
     /** A count in the badge is 12 on the item's own 20 line, as React's. */

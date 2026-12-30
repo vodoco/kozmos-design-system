@@ -7,6 +7,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -20,6 +21,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.unit.dp
 import com.kozmos.components.bottomsheet.KozmosBottomSheet
 import com.kozmos.components.dialog.KozmosDialog
 import com.kozmos.components.drawer.KozmosDrawer
@@ -233,7 +235,11 @@ class KozmosOverlayDismissibleTest {
             KozmosMaterialTheme {
                 Box(Modifier.fillMaxSize()) {
                     Text("Page")
-                    if (open) KozmosBottomSheet(onDismissRequest = { asked++; open = false }, dismissible = dismissible) { Text("Levels") }
+                    // A row's height: the finger stops at the window's foot,
+                    // and one word's line left it too short a way to close.
+                    if (open) KozmosBottomSheet(onDismissRequest = { asked++; open = false }, dismissible = dismissible) {
+                        Text("Levels", Modifier.heightIn(min = 48.dp))
+                    }
                 }
             }
         }) {
