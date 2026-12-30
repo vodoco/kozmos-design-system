@@ -1781,6 +1781,45 @@ export const VUE_STORIES = {
   "vue-sdk-map-controls-adaptivemapshell--glass-sheet-with-place-details": {
     interaction: "map-shell",
   },
+  // Pointr Cloud's Dashboard modules (`@kozmos-ds/vue/dashboard`, D1).
+  "vue-dashboard-brandloader--default": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "A status and its picture, with nothing to focus or press, as React's story: no interaction; axe scans it",
+    },
+  },
+  "vue-dashboard-brandloader--still": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "A status and its picture held still, with nothing to focus or press, as React's story: no interaction; axe scans it",
+    },
+  },
+  "vue-dashboard-brandloader--overlay": { interaction: "brand-loader-overlay" },
+  "vue-dashboard-propertyfield--default": { interaction: "property-field" },
+  "vue-dashboard-propertyfield--multi-selection": {
+    interaction: "property-fields-mixed",
+  },
+  "vue-dashboard-ratingeditor--default": { interaction: "rating-editor" },
+  "vue-dashboard-ratingeditor--out-of-100": { interaction: "rating-editor" },
+  "vue-dashboard-ratingeditor--errors": { interaction: "rating-editor-errors" },
+  "vue-dashboard-ratingeditor--mixed": {
+    interaction: "property-fields-mixed",
+  },
+  "vue-dashboard-keyvaluelist--default": { interaction: "key-value-list" },
+  "vue-dashboard-keyvaluelist--empty": { interaction: "key-value-list" },
+  "vue-dashboard-keyvaluelist--mixed": { interaction: "key-value-list-mixed" },
+  "vue-dashboard-openinghourseditor--default": { interaction: "opening-hours" },
+  "vue-dashboard-openinghourseditor--overnight": {
+    interaction: "opening-hours",
+  },
+  "vue-dashboard-openinghourseditor--localised": {
+    interaction: "opening-hours",
+  },
+  "vue-dashboard-openinghourseditor--mixed": {
+    interaction: "opening-hours-mixed",
+  },
 };
 
 /** What every Vue story's id starts with, and no React story's. */

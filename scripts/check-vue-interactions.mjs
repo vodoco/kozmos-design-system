@@ -7695,6 +7695,499 @@ const INTERACTIONS = {
     assert.equal(await list.count(), 0, "widened again, its list is closed");
     return "Tab to it, its list opened by a press inside the map, Arabic chosen, the corner turned right to left with focus kept; narrowed to a phone's layout with the list open, both go and the map has focus";
   },
+
+  /**
+   * BrandLoader over a page that loads (Vue Dashboard D1): its words are
+   * said by its status region; the page under it is inert and busy, so Tab
+   * reaches none of it; and the scrim takes a press meant for its button.
+   */
+  async "brand-loader-overlay"(page) {
+    const status = page.locator("[role=status].kozmos-brand-loader");
+    await page.waitForFunction(
+      () =>
+        document.querySelector(".kozmos-brand-loader")?.textContent.trim() ===
+        "Loading Pointr Cloud",
+    );
+    assert.equal(await status.count(), 1, "one loader says the wait");
+    // By its box: an inert button has no role to find it by.
+    const open = controls(page, "button").first();
+    assert.equal(
+      await open.evaluate(
+        (el) =>
+          !!el.closest("[inert]") &&
+          el.closest("[inert]").getAttribute("aria-busy") === "true",
+      ),
+      true,
+      "the page under it is inert and busy",
+    );
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await settle(page);
+    assert.equal(
+      await open.evaluate((el) => el === document.activeElement),
+      false,
+      "Tab does not reach the page's button",
+    );
+    const box = await open.boundingBox();
+    const before = await clicks(page);
+    await pressAt(page, box.x + box.width / 2, box.y + box.height / 2);
+    await settle(page);
+    const landed = await page.evaluate(
+      (from) => window.__kozmosVue.clicks.slice(from),
+      before,
+    );
+    assert(
+      !landed.some((at) => at.includes("button.")),
+      `a press on the page's button does not reach it (${landed.join("; ")})`,
+    );
+    return "its words said once, the page under it inert and busy, out of Tab's way, and a press on its button taken by the scrim";
+  },
+
+  /**
+   * Properties in their frames (PropertyField's Default, Vue Dashboard D1):
+   * each is a group named by its caption; the info button opens what the
+   * property is by Enter and Escape closes it back to the button; each
+   * remove button, named for its property, takes Enter, Space and a press;
+   * and the options show their labels, never their raw keys.
+   */
+  async "property-field"(page) {
+    const groups = controls(page, ".kozmos-property-field-box[role=group]");
+    const names = await groups.evaluateAll((all) =>
+      all.map(
+        (el) =>
+          document.getElementById(el.getAttribute("aria-labelledby"))
+            ?.textContent,
+      ),
+    );
+    assert.deepEqual(
+      names,
+      ["Capacity", "Occupancy Status", "Access Restrictions"],
+      "each frame is a group named by its caption",
+    );
+    const info = page.getByRole("button", { name: "About Capacity" });
+    const panel = page.locator("[role=dialog]");
+    await info.focus();
+    await page.keyboard.press("Enter");
+    await settle(page);
+    assert.equal(
+      (await panel.textContent()).trim(),
+      "How many people the space holds at once.",
+      "Enter opens what the property is",
+    );
+    await page.keyboard.press("Escape");
+    await settle(page);
+    assert.equal(await panel.count(), 0, "Escape closes it");
+    assert.equal(
+      await info.evaluate((el) => el === document.activeElement),
+      true,
+      `Escape hands focus back to the button (focus is on ${await focused(page)})`,
+    );
+    await press(info);
+    await settle(page);
+    assert.equal(await panel.count(), 1, "a press opens it too");
+    await page.keyboard.press("Escape");
+    await settle(page);
+    for (const name of names) {
+      const remove = page.getByRole("button", {
+        name: `Remove ${name}`,
+        exact: true,
+      });
+      // Reached by Tab from the stop before it, so its focus is a keyboard's.
+      await remove.focus();
+      await page.keyboard.press("Shift+Tab");
+      await page.keyboard.press("Tab");
+      await pressButton(page, remove, { tabbed: true });
+    }
+    const words = await page
+      .locator(".kozmos-story-surface")
+      .evaluate((el) => el.innerText);
+    assert(
+      words.includes("Under construction") &&
+        !/underConstruction|invite-only/.test(words),
+      "the options show their labels, never their raw keys",
+    );
+    return `${names.length} groups named by their captions, the info opened by Enter and a press and closed to its button, each remove button pressed`;
+  },
+
+  /**
+   * Properties whose values differ across a selection (PropertyField's
+   * MultiSelection and RatingEditor's Mixed): each mixed field shows
+   * "Multiple values" and holds none. The story holds them mixed, as an app
+   * does until it takes the edit, so a field typed into is still its app's;
+   * a field beside them that is not mixed holds its number.
+   */
+  async "property-fields-mixed"(page) {
+    const mixed = controls(page, "input[data-mixed]");
+    const count = await mixed.count();
+    assert(count > 1, "the story draws mixed fields");
+    for (const field of await mixed.all()) {
+      assert.equal(
+        await field.getAttribute("placeholder"),
+        "Multiple values",
+        "a mixed field shows Multiple values",
+      );
+      assert.equal(await field.inputValue(), "", "and holds none");
+    }
+    const others = [
+      ...(await controls(page, "[role=combobox][data-mixed]").all()),
+      ...(await controls(
+        page,
+        ".kozmos-opening-hours-day:nth-child(n+6)",
+      ).all()),
+    ];
+    for (const other of others)
+      assert.match(
+        await other.textContent(),
+        /Multiple values/,
+        "a mixed choice says Multiple values",
+      );
+    assert.equal(
+      await page
+        .getByRole("spinbutton", { name: "Max rating", exact: true })
+        .inputValue(),
+      "5",
+      "a field that is not mixed holds its number",
+    );
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await settle(page);
+    const first = page.locator(".kozmos-story-surface :focus");
+    assert.equal(await first.count(), 1, "Tab reaches the story's first stop");
+    return `${count} mixed field(s) and ${others.length} mixed choice(s) say Multiple values and hold none; the max beside them holds 5`;
+  },
+
+  /**
+   * A property's rating (RatingEditor's Default and OutOf100, Vue Dashboard
+   * D1): Tab reaches the rating, its max and its count in turn; typing a
+   * rating redraws the preview, whose words say it exactly; one above its
+   * max marks both fields and takes the preview away, until it fits again.
+   */
+  async "rating-editor"(page) {
+    const field = (name) => page.getByRole("spinbutton", { name, exact: true });
+    const preview = page.locator(".kozmos-rating-editor-preview");
+    const max = await field("Max rating").inputValue();
+    assert.match(
+      (await preview.textContent()).trim(),
+      new RegExp(`^[\\d.]+ of ${max} · 120 ratings$`),
+      "the preview says the numbers as they are",
+    );
+    await field("Rating").focus();
+    await field("Rating").selectText();
+    await page.keyboard.type("3");
+    await settle(page);
+    assert.equal(
+      (await preview.textContent()).trim(),
+      `3 of ${max} · 120 ratings`,
+      "the preview follows what is typed",
+    );
+    await field("Rating").selectText();
+    await page.keyboard.type(String(Number(max) + 1));
+    await settle(page);
+    const invalid = (name) => field(name).getAttribute("aria-invalid");
+    assert.deepEqual(
+      [await invalid("Rating"), await invalid("Max rating")],
+      ["true", "true"],
+      "a rating above its max marks both fields",
+    );
+    assert.equal(await preview.count(), 0, "and draws no preview");
+    const words = await field("Rating").evaluate((el) =>
+      el
+        .getAttribute("aria-describedby")
+        .split(" ")
+        .map((id) => document.getElementById(id)?.textContent)
+        .join(" "),
+    );
+    assert.match(words, /can't be more than the max/, "the field says why");
+    await field("Rating").selectText();
+    await page.keyboard.type(max);
+    await settle(page);
+    assert.equal(await invalid("Rating"), null, "it fits again");
+    assert.equal(await preview.count(), 1, "and the preview is back");
+    return `3 typed and previewed, a rating above ${max} marked on both fields with its reason, then ${max} of ${max}`;
+  },
+
+  /**
+   * A rating that cannot be (RatingEditor's Errors): its three fields are
+   * marked, each described by its message, and there is no preview until
+   * the numbers fit.
+   */
+  async "rating-editor-errors"(page) {
+    const field = (name) => page.getByRole("spinbutton", { name, exact: true });
+    const names = ["Rating", "Max rating", "Number of ratings"];
+    const preview = page.locator(".kozmos-rating-editor-preview");
+    for (const name of names)
+      assert.equal(
+        await field(name).getAttribute("aria-invalid"),
+        "true",
+        `${name} is marked`,
+      );
+    assert.equal(await preview.count(), 0, "no preview is drawn");
+    for (const [name, value] of [
+      ["Rating", "4"],
+      ["Number of ratings", "3"],
+    ]) {
+      await field(name).focus();
+      await field(name).selectText();
+      await page.keyboard.type(value);
+      await settle(page);
+    }
+    for (const name of names)
+      assert.equal(
+        await field(name).getAttribute("aria-invalid"),
+        null,
+        `${name} fits`,
+      );
+    assert.equal(
+      (await preview.textContent()).trim(),
+      "4 of 5 · 3 ratings",
+      "the preview is drawn",
+    );
+    return "three fields marked with no preview, then 4 and 3 typed: none marked, and previewed";
+  },
+
+  /**
+   * A property's key–value rows (KeyValueList's Default and Empty, Vue
+   * Dashboard D1): "Add field" by Enter draws a row with focus in its name;
+   * its type, chosen in its list by keyboard, turns its value into a number
+   * field with what was typed carried over; the row's delete button takes
+   * it away with focus on "Add field", and a press adds another.
+   */
+  async "key-value-list"(page) {
+    const rows = page.locator(".kozmos-key-value-row");
+    const start = await rows.count();
+    const add = page.getByRole("button", { name: "Add field" });
+    const name = `Field ${start + 1}`;
+    const part = (what) => page.getByLabel(`${name} ${what}`, { exact: true });
+    const isFocused = (locator) =>
+      locator.evaluate((el) => el === document.activeElement);
+    await add.focus();
+    await page.keyboard.press("Enter");
+    await settle(page);
+    assert.equal(
+      await rows.count(),
+      start + 1,
+      "Enter on Add field adds a row",
+    );
+    assert.equal(
+      await isFocused(part("name")),
+      true,
+      `focus is in the new row's name (focus is on ${await focused(page)})`,
+    );
+    await page.keyboard.type("floors");
+    await part("value").focus();
+    await page.keyboard.type("12");
+    await part("type").focus();
+    await page.keyboard.press("Enter");
+    await settle(page);
+    assert.equal(
+      await page.locator("[role=option]").count(),
+      4,
+      "Enter opens the four types",
+    );
+    for (const key of ["ArrowDown", "ArrowDown", "Enter"]) {
+      await page.keyboard.press(key);
+      await settle(page);
+    }
+    assert.equal(
+      await part("type").evaluate((el) => el.textContent.trim()),
+      "Number",
+      "the row is a Number",
+    );
+    assert.deepEqual(
+      [
+        await part("value").getAttribute("type"),
+        await part("value").inputValue(),
+      ],
+      ["number", "12"],
+      "its value is a number field that holds what was typed",
+    );
+    const remove = page.getByRole("button", { name: `Remove ${name}` });
+    await remove.focus();
+    await page.keyboard.press("Enter");
+    await settle(page);
+    assert.equal(
+      await rows.count(),
+      start,
+      "Enter on its delete takes it away",
+    );
+    assert.equal(
+      await isFocused(add),
+      true,
+      `after the last row, focus is on Add field (focus is on ${await focused(page)})`,
+    );
+    await press(add);
+    await settle(page);
+    assert.equal(await rows.count(), start + 1, "a press adds a row");
+    await press(remove);
+    await settle(page);
+    assert.equal(
+      await rows.count(),
+      start,
+      "and a press on its delete takes it",
+    );
+    return `a row added after ${start} by Enter with focus in its name, made a Number that kept 12, deleted with focus on Add field; then the same by press`;
+  },
+
+  /**
+   * Rows whose values differ across a selection (KeyValueList's Mixed): a
+   * field shows "Multiple values" and holds none until it is typed into; a
+   * switch says so beside its track until it is pressed.
+   */
+  async "key-value-list-mixed"(page) {
+    const part = (row, what) =>
+      page.getByLabel(`Field ${row} ${what}`, { exact: true });
+    for (const row of [1, 2]) {
+      assert.equal(
+        await part(row, "value").getAttribute("placeholder"),
+        "Multiple values",
+        `Field ${row} says its values differ`,
+      );
+      assert.equal(await part(row, "value").inputValue(), "", "and holds none");
+    }
+    const toggle = page.getByRole("switch", { name: "Field 3 value" });
+    const words = page
+      .locator(".kozmos-key-value-value-boolean")
+      .getByText("Multiple values");
+    assert.equal(await words.count(), 1, "the switch says so beside its track");
+    await part(1, "value").focus();
+    await page.keyboard.type("Acme");
+    await settle(page);
+    assert.equal(
+      await part(1, "value").getAttribute("data-mixed"),
+      null,
+      "a value typed is every row's",
+    );
+    await press(toggle);
+    await settle(page);
+    assert.equal(
+      await toggle.getAttribute("aria-checked"),
+      "true",
+      "a press turns the switch on",
+    );
+    assert.equal(await words.count(), 0, "and its words go");
+    return "two fields and a switch said to differ; Acme typed and the switch pressed, neither mixed after";
+  },
+
+  /**
+   * A property's opening hours (OpeningHoursEditor, Vue Dashboard D1): the
+   * first day's choice, reached by Tab, closes the day by keyboard, which
+   * takes its times away, and gives them back with its hours; Arrow Up and
+   * Down step a time by five minutes round the hour; the list steps so too;
+   * a close before its open says it is the next day's.
+   */
+  async "opening-hours"(page) {
+    // An overnight day when the story draws one, else its first open day.
+    const openDays = controls(page, ".kozmos-opening-hours-day").filter({
+      has: page.locator("input[type=time]"),
+    });
+    const late = openDays.filter({
+      has: page.getByText("+1 day", { exact: true }),
+    });
+    const day = ((await late.count()) ? late : openDays).first();
+    const at = await day.evaluate((el) =>
+      [...el.parentElement.children].indexOf(el),
+    );
+    const own = controls(page, ".kozmos-opening-hours-day").nth(at);
+    const choices = own.locator("[role=radio]");
+    const times = own.locator("input[type=time]");
+    const open = await times.first().inputValue();
+    if (at === 0) {
+      await focusStart(page);
+      await page.keyboard.press("Tab");
+      await settle(page);
+    } else await choices.first().focus();
+    assert.equal(
+      await choices.first().evaluate((el) => el === document.activeElement),
+      true,
+      `focus is on the day's Hours (focus is on ${await focused(page)})`,
+    );
+    const chooseNext = async (key) => {
+      await page.keyboard.press(key);
+      await settle(page);
+      await page.keyboard.press("Enter");
+      await settle(page);
+    };
+    await chooseNext("ArrowRight");
+    assert.equal(await times.count(), 0, "a closed day has no times");
+    await chooseNext("ArrowLeft");
+    assert.equal(await times.count(), 2, "its hours give the times back");
+    assert.equal(await times.first().inputValue(), open, "the times it had");
+    // Up and Down Arrow in a time field: the step is the editor's, not the
+    // browser's one minute, and a step past the hour carries.
+    const step = (from, by) => {
+      const [hours, minutes] = from.split(":").map(Number);
+      const total = (((hours * 60 + minutes + by) % 1440) + 1440) % 1440;
+      return [Math.floor(total / 60), total % 60]
+        .map((part) => String(part).padStart(2, "0"))
+        .join(":");
+    };
+    await times.first().focus();
+    await page.keyboard.press("ArrowDown");
+    await settle(page);
+    assert.equal(
+      await times.first().inputValue(),
+      step(open, -5),
+      "Arrow Down steps the opening back five minutes",
+    );
+    await page.keyboard.press("ArrowUp");
+    await settle(page);
+    assert.equal(
+      await times.first().inputValue(),
+      open,
+      "Arrow Up steps it on",
+    );
+    // The list of times. Firefox's fields keep its own button too.
+    const trigger = own.locator(".kozmos-date-picker-trigger").first();
+    const list = page.locator("[role=listbox]");
+    await press(trigger);
+    await settle(page);
+    assert.equal(await list.count(), 1, "its button opens the list of times");
+    await chooseNext("ArrowDown");
+    assert.equal(
+      await times.first().inputValue(),
+      step(open, 5),
+      "the list steps by five minutes too",
+    );
+    // A close before its open.
+    const next = own.getByText("+1 day", { exact: true });
+    const overnight = await next.count();
+    await times.nth(1).fill(overnight ? "23:00" : "01:00");
+    await settle(page);
+    assert.equal(
+      await next.count(),
+      overnight ? 0 : 1,
+      overnight
+        ? "a close after its open is the same day's"
+        : "a close before its open says it is the next day's",
+    );
+    return `closed and opened by keyboard with ${open} given back, stepped by five minutes in the field and in its list, ${overnight ? "made a same-day close" : "made an overnight one, said so"}`;
+  },
+
+  /**
+   * Days whose hours differ across a selection (OpeningHoursEditor's
+   * Mixed): the weekend chooses nothing and says "Multiple values", until a
+   * choice is made for it.
+   */
+  async "opening-hours-mixed"(page) {
+    const weekend = controls(page, ".kozmos-opening-hours-day").nth(5);
+    const words = weekend.getByText("Multiple values");
+    const chosen = weekend.locator("[role=radio][aria-checked=true]");
+    assert.equal(await chosen.count(), 0, "a mixed day chooses nothing");
+    assert.equal(await words.count(), 1, "and says so");
+    // The story holds the day mixed, as an app does until it takes the edit:
+    // a choice asks for it, and the day stays as it is held.
+    await press(weekend.locator("[role=radio]").nth(2));
+    await settle(page);
+    assert.equal(await chosen.count(), 0, "a held mixed day stays mixed");
+    assert.equal(await words.count(), 1, "and still says so");
+    const weekday = controls(page, ".kozmos-opening-hours-day").first();
+    assert.equal(
+      await weekday.locator("[role=radio][aria-checked=true]").count(),
+      1,
+      "a day that is not mixed has its choice",
+    );
+    return "Saturday, mixed, chose nothing and said so, a press on Always open asking the app that holds it; Monday has its choice";
+  },
 };
 
 const { base, ids, covered } = await storiesFor(SUITE);
