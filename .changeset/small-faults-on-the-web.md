@@ -12,7 +12,7 @@ Small faults are fixed. No prop is added or taken away, and two things look diff
 - **RadioGroup** is named by its `label`, so a screen reader says which question it asks. Your own `aria-label` or `aria-labelledby` still wins.
 - **Dialog, Drawer, BottomSheet, Popover, Tooltip, Select, Menu and its submenus, and ContextMenu** no longer fade, zoom or slide, opening or closing, when the visitor asks for less motion, by the system's setting or `DesignConfigProvider`'s.
 - **FeedbackCard**'s thanks no longer fade and grow in for that visitor either.
-- **IconButton and FloatingActionButton** show their spinner in the icon's place while `isLoading`, 16 in the middle of a button that keeps its size. It stood beside the icon, both off the middle. A **Button** keeps its spinner before its words.
+- **IconButton and FloatingActionButton** show their spinner in the icon's place while `isLoading`, 16 in the middle of a button that keeps its size, in a browser without `@scope` too. It stood beside the icon, both off the middle. A **Button** keeps its spinner before its words.
 - **Breadcrumb** draws the `separator` you give it between the names, where a `BreadcrumbSeparator` has no children of its own. It was never drawn, and was written on the `nav` as an attribute.
 - **SplitButton**, `ghost` or `link`, has a thin pale edge round the pair. It had no fill and no edge, so the line between its halves stood alone. It is no larger, and the other variants are as they were.
 - **SplitButton**'s inner line, on a disabled `outline`, is as light as on every other variant. It was as dark as the button's edge, so the halves read as two buttons.

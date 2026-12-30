@@ -24,7 +24,7 @@ export function iconButtonSizeClass(size: ButtonSize | null | undefined) {
  * are for one mark at every size they pass to Button, and a Button's words
  * stay beside its spinner.
  */
-export const LOADING_MARK_CLASS = "sr-only";
+export const LOADING_MARK_CLASS = "kozmos-loading-mark";
 
 /**
  * The count an IconButton draws at its top-end corner (GAP-197): Counter's
