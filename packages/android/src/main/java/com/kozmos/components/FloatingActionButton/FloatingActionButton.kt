@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.runtime.Composable
@@ -13,13 +14,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.KozmosFillStates
 import com.kozmos.components.KozmosFillSurface
+import com.kozmos.components.button.KozmosButtonEmotion
+import com.kozmos.components.button.emotionPrimaryFill
 import com.kozmos.components.icon.KozmosPointrIcons
+import com.kozmos.components.spinner.KozmosSpinner
+import com.kozmos.components.spinner.KozmosSpinnerSize
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosShadowRole
 
@@ -63,6 +70,11 @@ internal val KozmosFloatingActionButtonSize.side: Dp
  * @param variant The theme fill by default; [KozmosFloatingActionButtonVariant.Secondary]
  * is the neutral fill.
  * @param size 56 by default; [KozmosFloatingActionButtonSize.Sm] is 48.
+ * @param emotion Decides the fill over the [variant], as Button's does (decision 61, GAP-426).
+ * @param isLoading A spinner in the icon's place, and no press. It is busy, not
+ * unavailable: it keeps its own colours at full strength.
+ * @param loadingLabel What TalkBack says its state is while it loads, after its
+ * name, as IconButton's: "Loading" by default.
  */
 @Composable
 fun KozmosFloatingActionButton(
@@ -76,7 +88,10 @@ fun KozmosFloatingActionButton(
     // After every parameter it had, so a call by position still compiles.
     contentDescription: String? = null,
     variant: KozmosFloatingActionButtonVariant = KozmosFloatingActionButtonVariant.Default,
-    size: KozmosFloatingActionButtonSize = KozmosFloatingActionButtonSize.Default
+    size: KozmosFloatingActionButtonSize = KozmosFloatingActionButtonSize.Default,
+    emotion: KozmosButtonEmotion? = null,
+    isLoading: Boolean = false,
+    loadingLabel: String = "Loading"
 ) {
     val source = interactionSource ?: remember { MutableInteractionSource() }
     // The theme fill with the theme foreground on it, the same in both
@@ -94,10 +109,16 @@ fun KozmosFloatingActionButton(
         modifier = modifier.semantics {
             // `this.`: the parameter of the same name would be taken instead.
             if (contentDescription != null) this.contentDescription = contentDescription
+            if (isLoading) stateDescription = loadingLabel
         },
-        enabled = enabled,
+        enabled = enabled && !isLoading,
+        busy = enabled && isLoading,
         shape = CircleShape,
-        fill = if (variant == KozmosFloatingActionButtonVariant.Secondary) KozmosFillStates.neutral else KozmosFillStates.themed,
+        fill = when {
+            emotion != null -> emotionPrimaryFill(emotion)
+            variant == KozmosFloatingActionButtonVariant.Secondary -> KozmosFillStates.neutral
+            else -> KozmosFillStates.themed
+        },
         interactionSource = source,
         shadow = KozmosShadowRole.Overlay,
         tonalElevation = 6.dp
@@ -107,7 +128,12 @@ fun KozmosFloatingActionButton(
                 modifier = Modifier.defaultMinSize(minWidth = size.side, minHeight = size.side),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(icon, contentDescription = null, modifier = Modifier.size(24.dp))
+                if (isLoading) {
+                    // 16, as in every control.
+                    KozmosSpinner(Modifier.clearAndSetSemantics {}, size = KozmosSpinnerSize.Sm, color = LocalContentColor.current)
+                } else {
+                    Icon(icon, contentDescription = null, modifier = Modifier.size(24.dp))
+                }
             }
         }
     }

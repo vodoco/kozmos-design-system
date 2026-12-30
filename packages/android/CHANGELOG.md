@@ -37,6 +37,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **`KozmosChipGroup` and `KozmosChip`** (GAP-413): `selectionMode = KozmosChipGroupSelectionMode.Single`, with `value` and
     `onValueChange`, makes the group one choice of several, and `KozmosChip(text, value)` is an option of it, which TalkBack
     hears as a radio. A press on the chosen one keeps it, and an option has no remove.
+  - **`KozmosFloatingActionButton`** (GAP-426): `emotion`, which decides the fill over the variant, and `isLoading`, a spinner in
+    the icon's place and no press, with `loadingLabel`, what TalkBack says its state is then, "Loading" by default.
 - **Fields take more of what React's do.** Every option is new, comes after those that were there and before a part's
   content, and is off until you pass it: a call that compiled before draws and says what it did.
   - **`KozmosFieldWrapper` and `KozmosFormField`** (GAP-424): `labelAction`, a link or a button at the end of the label's

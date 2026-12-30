@@ -90,6 +90,10 @@ import com.kozmos.components.chip.KozmosChipGroupSelectionMode
 import com.kozmos.components.chip.KozmosChipSize
 import com.kozmos.components.chip.KozmosChipVariant
 import androidx.compose.ui.unit.Dp
+import com.kozmos.components.floatingactionbutton.KozmosFloatingActionButton
+import com.kozmos.components.floatingactionbutton.KozmosFloatingActionButtonSize
+import com.kozmos.components.floatingactionbutton.KozmosFloatingActionButtonVariant
+import com.kozmos.components.button.KozmosButtonEmotion
 import org.junit.Test
 
 /**
@@ -398,5 +402,7 @@ class KozmosNativePropsCallFormsTest {
         KozmosChipGroup(selectionMode = KozmosChipGroupSelectionMode.Single, value = "t2", onValueChange = { }) {
             KozmosChip("Terminal 2", "t2", emotion = KozmosEmotion.Themed)
         }
+        KozmosFloatingActionButton({}, Modifier, Icons.Default.Star, null, true, "Add", KozmosFloatingActionButtonVariant.Default, KozmosFloatingActionButtonSize.Sm)
+        KozmosFloatingActionButton({}, emotion = KozmosButtonEmotion.Success, isLoading = true, loadingLabel = "Chargement")
     }
 }
