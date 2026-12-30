@@ -15,6 +15,7 @@ import {
 import {
   cn,
   ROUTING_ACTIONS_CLASS,
+  ROUTING_FIELD_CLASS,
   ROUTING_FIELD_ROW_CLASS,
   ROUTING_FIELDS_CLASS,
   ROUTING_ICON_CLASS,
@@ -171,14 +172,16 @@ export const KozmosRoutingInputGroup = defineComponent({
               { class: ROUTING_FIELDS_CLASS },
               points.map((point, index) =>
                 h("div", { key: point.id, class: ROUTING_FIELD_ROW_CLASS }, [
-                  h(KozmosInput, {
-                    "aria-label": routingPointLabel(point, index, count),
-                    modelValue: point.value,
-                    "onUpdate:modelValue": (value: string) =>
-                      emit("pointChange", point.id, value),
-                    placeholder: routingPointPlaceholder(point, index),
-                    class: ROUTING_INPUT_CLASS,
-                  }),
+                  h("label", { class: ROUTING_FIELD_CLASS }, [
+                    h(KozmosInput, {
+                      "aria-label": routingPointLabel(point, index, count),
+                      modelValue: point.value,
+                      "onUpdate:modelValue": (value: string) =>
+                        emit("pointChange", point.id, value),
+                      placeholder: routingPointPlaceholder(point, index),
+                      class: ROUTING_INPUT_CLASS,
+                    }),
+                  ]),
                   routingPointIsStop(index, count) && listensForRemove()
                     ? action(
                         XClose,

@@ -27,15 +27,23 @@ export const ROUTING_LINE_CLASS = "w-[2px] h-9 bg-border rounded-pill";
 export const ROUTING_FIELDS_CLASS = "min-w-0 flex flex-col gap-3 grow";
 export const ROUTING_FIELD_ROW_CLASS = "flex items-center gap-2";
 /**
+ * A field's label, which names nothing (the field's aria-label does): a tap 2
+ * over or under the 40-tall field reaches it, so its target is 44 (GAP-585),
+ * as WayfindingInputRow's. It takes the row but for the remove button.
+ */
+export const ROUTING_FIELD_CLASS = "kozmos-routing-field";
+/**
  * A field, 40 tall on a wash with no edge. It keeps the control radius and
  * the standard focus ring, as every other field does. Until 2026-09-22 this
  * one was rounded-panel (24) and drew no ring (ring-0): the only field in the
- * system with no visible focus. The owned classes draw it in WebKit, which
- * applies no scoped utility to an <input> (GAP-174); the utilities stay, as
- * the wash is a raw colour with no role, and tokens:raw:check counts it here.
+ * system with no visible focus. The owned `.kozmos-washed-field` rule draws
+ * the wash from `--kozmos-field-wash`, and focused from
+ * `--kozmos-field-wash-focus`, in every browser (GAP-311): it was black at 5 %
+ * and white at 10 % written in as utilities over it (10 and 20 focused),
+ * which a theme could not reach.
  */
 export const ROUTING_INPUT_CLASS =
-  "kozmos-washed-field kozmos-routing-input h-10 text-sm bg-black/5 dark:bg-white/10 border-transparent focus-visible:bg-black/10 dark:focus-visible:bg-white/20 transition-all duration-300";
+  "kozmos-washed-field kozmos-routing-input h-10 text-sm border-transparent transition-all duration-300";
 export const ROUTING_REMOVE_CLASS =
   "w-11 h-11 shrink-0 text-muted-foreground hover:text-destructive-text";
 

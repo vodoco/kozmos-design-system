@@ -62,8 +62,14 @@ describe("KozmosRoutingInputGroup draws what React's RoutingInputGroup draws", (
     [
       "Default: two points, the swap and the add listened for",
       { points: [origin, destination], onSwap: noop, onAddPoint: noop },
-      ["Origin", "Destination", "Swap route points", "Add route point"],
-      ["Remove"],
+      [
+        "Origin",
+        "Destination",
+        "Swap route points",
+        "Add route point",
+        '<label class="kozmos-routing-field">',
+      ],
+      ["Remove", "bg-black/", "bg-white/"],
     ],
     [
       "WithStop: a stop between the ends, its remove listened for",

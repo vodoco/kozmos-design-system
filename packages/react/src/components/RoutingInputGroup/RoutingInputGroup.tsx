@@ -3,6 +3,7 @@ import { cn } from "../../utils";
 import type { SurfaceVariant } from "../../recipes/surface";
 import {
   ROUTING_ACTIONS_CLASS,
+  ROUTING_FIELD_CLASS,
   ROUTING_FIELD_ROW_CLASS,
   ROUTING_FIELDS_CLASS,
   ROUTING_ICON_CLASS,
@@ -121,13 +122,15 @@ const RoutingInputGroup = React.forwardRef<
           <div className={ROUTING_FIELDS_CLASS}>
             {points.map((point, index) => (
               <div key={point.id} className={ROUTING_FIELD_ROW_CLASS}>
-                <Input
-                  aria-label={routingPointLabel(point, index, points.length)}
-                  value={point.value}
-                  onChange={(e) => onPointChange(point.id, e.target.value)}
-                  placeholder={routingPointPlaceholder(point, index)}
-                  className={ROUTING_INPUT_CLASS}
-                />
+                <label className={ROUTING_FIELD_CLASS}>
+                  <Input
+                    aria-label={routingPointLabel(point, index, points.length)}
+                    value={point.value}
+                    onChange={(e) => onPointChange(point.id, e.target.value)}
+                    placeholder={routingPointPlaceholder(point, index)}
+                    className={ROUTING_INPUT_CLASS}
+                  />
+                </label>
                 {routingPointIsStop(index, points.length) && onRemovePoint && (
                   <WithoutGenericClick>
                     <Button
