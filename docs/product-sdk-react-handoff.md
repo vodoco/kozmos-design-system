@@ -221,6 +221,23 @@ localized action label and controlled state:
 />
 ```
 
+A place's host actions, services, group items and tags name their icons by
+`iconName`. On the web the panel draws one only from the components you give it
+in `icons`, so your app bundles the ones it uses and no others; a name with no
+component draws no icon, and the label stands alone:
+
+```tsx
+import { ElevatorUp, Map01, Wifi } from "@kozmos-ds/icons";
+
+<POIDetailPanel
+  icons={{ "elevator-up": ElevatorUp, "map-01": Map01, wifi: Wifi }}
+  {...panelProps}
+/>;
+```
+
+`POIResultCard`, `POIResultGroup` and `POIResultList` take their host actions'
+icons the same way, as `hostActionIcons`.
+
 Omit `poi.media` when real, licensed media is unavailable. The media gallery
 then renders nothing; do not replace missing venue media with unrelated stock
 photography.

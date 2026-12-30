@@ -12,6 +12,7 @@ import {
 } from "@kozmos-ds/icons";
 import { cn } from "../../utils";
 import { travelEstimateBreakdownLabel } from "../../utils/travel-estimate";
+import { givenIcon } from "../../recipes/given-icon";
 import {
   POI_RESULT_ACTION_CLASS,
   POI_RESULT_ACTION_ICON_CLASS,
@@ -46,7 +47,6 @@ import {
   poiResultDescribedBy,
   poiResultDomId,
   poiResultGridClasses,
-  poiResultHostActionIcon,
   poiResultLocationLabel,
   poiResultNameClasses,
   poiResultTab,
@@ -167,9 +167,8 @@ export interface POIResultCardProps extends Omit<
   idPrefix?: string;
 }
 
-// The bands' words, the availability and attribute tones, and the host
-// action's icon lookup are recipes/poi-result-card.ts, shared with
-// @kozmos-ds/vue's POIResultCard.
+// The bands' words and the availability and attribute tones are
+// recipes/poi-result-card.ts, shared with @kozmos-ds/vue's POIResultCard.
 
 const POIResultCard = React.forwardRef<HTMLElement, POIResultCardProps>(
   (
@@ -580,10 +579,7 @@ const POIResultCard = React.forwardRef<HTMLElement, POIResultCardProps>(
                     </Button>
                   ))}
                   {hostActions.map((entry) => {
-                    const HostIcon = poiResultHostActionIcon(
-                      hostActionIcons,
-                      entry.iconName,
-                    );
+                    const HostIcon = givenIcon(hostActionIcons, entry.iconName);
                     return (
                       <Button
                         variant="outline"

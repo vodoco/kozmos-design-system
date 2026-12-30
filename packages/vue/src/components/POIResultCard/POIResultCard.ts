@@ -16,6 +16,7 @@ import { NavigationPointer01, Star01 as Star } from "@kozmos-ds/icons/vue";
 import {
   cn,
   createDoubleTapGate,
+  givenIcon,
   LIVE_STATUS_CLASS,
   liveStatusText,
   POI_RESULT_ACTION_CLASS,
@@ -51,7 +52,6 @@ import {
   poiResultDescribedBy,
   poiResultDomId,
   poiResultGridClasses,
-  poiResultHostActionIcon,
   poiResultLocationLabel,
   poiResultNameClasses,
   poiResultTab,
@@ -471,7 +471,7 @@ export const KozmosPOIResultCard = defineComponent({
                       ),
                     ),
                     ...hostActions.map((entry) => {
-                      const HostIcon = poiResultHostActionIcon(
+                      const HostIcon = givenIcon(
                         props.hostActionIcons,
                         entry.iconName,
                       );

@@ -23,7 +23,6 @@ import {
   DirectionStep,
   RouteSummary,
   RoutingInputGroup,
-  POIDetailPanel,
   RouteOptionCard,
   RoutePreviewPanel,
 } from "@kozmos-ds/react";
@@ -46,13 +45,6 @@ export const PART_TAKES: ReadonlyMap<unknown, Takes> = new Map<unknown, Takes>([
     {
       dom: true,
       own: ["onAddPoint", "onPointChange", "onRemovePoint", "onSwap"],
-    },
-  ],
-  [
-    POIDetailPanel,
-    {
-      dom: true,
-      own: ["onAction", "onClose", "onHostAction", "onSupplementaryAction"],
     },
   ],
   [RouteOptionCard, { dom: true, except: ["onClick"], own: [] }],
@@ -127,7 +119,6 @@ export const PART_BOOLEANS: ReadonlyMap<unknown, Booleans> = new Map<
   [DirectionStep, H],
   [RouteSummary, H],
   [RoutingInputGroup, H],
-  [POIDetailPanel, H],
   [RouteOptionCard, html(["disabled", "formNoValidate"])],
   [RoutePreviewPanel, H],
 ]);
