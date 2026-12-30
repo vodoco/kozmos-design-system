@@ -912,6 +912,31 @@ async function calendarSteps(page, { range }) {
 }
 
 /**
+ * A date or time field that holds nothing writes its "dd/mm/yyyy" in the
+ * hint's grey, and a value in full ink (GAP-580).
+ */
+async function inkOfItsValue(field) {
+  const { value, colour, wanted } = await field.evaluate((input) => {
+    const probe = document.createElement("span");
+    probe.style.color = `var(--primitives-colors-foreground-${input.value ? 0 : 400})`;
+    input.parentElement.append(probe);
+    const wanted = getComputedStyle(probe).color;
+    probe.remove();
+    return {
+      value: input.value,
+      // The fill, which WebKit draws an empty part in, not `color`.
+      colour: getComputedStyle(input).webkitTextFillColor,
+      wanted,
+    };
+  });
+  assert.equal(
+    colour,
+    wanted,
+    `the field's words are ${value ? `${value}, in full ink` : "a hint, in its grey"}`,
+  );
+}
+
+/**
  * The browser's own date field, where its picker button cannot give way
  * (Firefox 146): no button of Kozmos's is drawn, and Tab reaches the field.
  */
@@ -921,6 +946,7 @@ async function browserDateField(page, field) {
     0,
     "the browser's field draws no button of Kozmos's",
   );
+  await inkOfItsValue(field);
   await focusStart(page);
   for (let i = 0; i < 3; i++) {
     if (await field.evaluate((el) => el === document.activeElement)) break;
@@ -5630,6 +5656,7 @@ const INTERACTIONS = {
     const field = controls(page, "input[type=date]").first();
     const trigger = controls(page, ".kozmos-date-picker-trigger").first();
     if (!(await trigger.count())) return browserDateField(page, field);
+    await inkOfItsValue(field);
     const panel = page.locator("[role=dialog]");
     await trigger.click();
     await settle(page);
@@ -5673,6 +5700,7 @@ const INTERACTIONS = {
     await settle(page);
     assert.equal(await panel.count(), 0, "Enter on a day closes it");
     assert.equal(await field.inputValue(), day, `the field holds ${day}`);
+    await inkOfItsValue(field);
     assert.equal(
       await trigger.evaluate((el) => el === document.activeElement),
       true,
@@ -5721,6 +5749,8 @@ const INTERACTIONS = {
       );
       return "the browser's own fields: Tab reaches the start, then, past its segments, the end";
     }
+    await inkOfItsValue(fields.nth(0));
+    await inkOfItsValue(fields.nth(1));
     const panel = page.locator("[role=dialog]");
     await trigger.click();
     await settle(page);
@@ -5748,6 +5778,8 @@ const INTERACTIONS = {
       [first, last],
       "both fields hold the range",
     );
+    await inkOfItsValue(fields.nth(0));
+    await inkOfItsValue(fields.nth(1));
     assert.equal(
       await trigger.evaluate((el) => el === document.activeElement),
       true,
@@ -5796,6 +5828,7 @@ const INTERACTIONS = {
     const field = controls(page, "input[type=time]").first();
     const trigger = controls(page, ".kozmos-date-picker-trigger").first();
     const list = page.locator("[role=listbox]");
+    await inkOfItsValue(field);
     await trigger.click();
     await settle(page);
     assert.equal(await list.count(), 1, "a click on its button opens the list");
@@ -5821,6 +5854,7 @@ const INTERACTIONS = {
       before,
       `the field holds ${label}'s time, not ${before || "nothing"}`,
     );
+    await inkOfItsValue(field);
     assert.equal(
       await trigger.evaluate((el) => el === document.activeElement),
       true,

@@ -5,7 +5,7 @@ import { cn, mergeAriaIds } from "../../utils";
 import { useKozmosAnalytics } from "../../utils/analytics";
 import { Calendar as MonthCalendar } from "../Calendar/Calendar";
 import { FieldWrapper, type MixedValueProps } from "../FieldWrapper";
-import { useFieldRef, useMixedField } from "../FieldWrapper/mixedValue";
+import { useMixedField } from "../FieldWrapper/mixedValue";
 import { inputVariants, type InputStatus } from "../Input/inputVariants";
 import { Popover, PopoverContent, PopoverTrigger } from "../Popover/Popover";
 import {
@@ -17,6 +17,7 @@ import {
   DATE_RANGE_LABEL_CLASS,
   dateRangeEndLabelClass,
   dateRangeFieldBounds,
+  markWhileEmpty,
   mixedTemporalValue,
   opensTemporalPicker,
   TEMPORAL_FIELD_CLASS,
@@ -27,7 +28,7 @@ import {
   TWO_MONTHS_WIDTH,
   typeInto,
 } from "../../recipes/date-picker";
-import { useCanReplaceDatePicker } from "./date-picker-engine";
+import { useCanReplaceDatePicker, useTemporalRef } from "./date-picker-engine";
 
 export interface DatePickerProps
   extends
@@ -192,7 +193,7 @@ const DatePicker = React.forwardRef<HTMLInputElement, DatePickerProps>(
       if (openProp === undefined) setUncontrolledOpen(next);
       onOpenChange?.(next);
     };
-    const setRef = useFieldRef(input, ref);
+    const setRef = useTemporalRef(input, ref);
 
     const field = (
       <div className={TEMPORAL_FIELD_CLASS} data-mixed={mixed ? "" : undefined}>
@@ -489,6 +490,7 @@ const DateRangePicker = React.forwardRef<HTMLDivElement, DateRangePickerProps>(
       const inputId = end ? endId : startId;
       const input = (
         <input
+          ref={markWhileEmpty}
           id={inputId}
           type="date"
           aria-describedby={mergeAriaIds(

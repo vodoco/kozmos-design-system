@@ -5,7 +5,8 @@ import { cn, mergeAriaIds } from "../../utils";
 import { useKozmosAnalytics } from "../../utils/analytics";
 import { resolveLocale } from "../../recipes/locale";
 import { FieldWrapper, type MixedValueProps } from "../FieldWrapper";
-import { useFieldRef, useMixedField } from "../FieldWrapper/mixedValue";
+import { useTemporalRef } from "../DatePicker/date-picker-engine";
+import { useMixedField } from "../FieldWrapper/mixedValue";
 import {
   DATE_PICKER_TRIGGER_CLASS,
   mixedTemporalValue,
@@ -116,7 +117,7 @@ const TimePicker = React.forwardRef<HTMLInputElement, TimePickerProps>(
       if (openProp === undefined) setUncontrolledOpen(next);
       onOpenChange?.(next);
     };
-    const setRef = useFieldRef(input, ref);
+    const setRef = useTemporalRef(input, ref);
 
     // Every `step` seconds from `min` to `max` (the input's own), 30 minutes
     // apart when it asks for none, in the locale's clock.
