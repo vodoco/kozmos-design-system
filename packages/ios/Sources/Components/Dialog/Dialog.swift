@@ -332,6 +332,8 @@ public struct KozmosDialog<Content: View>: View {
         let words = Text(title)
             .kozmosFont(.overlayTitle, weight: .semibold)
             .foregroundColor(KozmosInk.default)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityHeading(.h2)
         if let status = tone.notice {
             HStack(alignment: .top, spacing: KozmosDimensions.primitivesLayoutSpacing100) {
                 KozmosDialogMark(status: status)

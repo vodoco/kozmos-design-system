@@ -54,6 +54,25 @@ final class KozmosHeadingLevelTests: XCTestCase {
         }
     }
 
+    /// A dialog's and a drawer's title is a heading of level 2, as the web's
+    /// are; a dialog's says its status first. Neither was a heading.
+    @MainActor func testADialogsAndADrawersTitleAreHeadings() async throws {
+        let on = Binding.constant(true)
+        let parts: [(AnyView, String)] = [
+            (AnyView(KozmosDialog<EmptyView>(isPresented: on, title: "Delete this source?", description: "Its places go too.")),
+             "Delete this source? h2"),
+            (AnyView(KozmosDialog<EmptyView>(isPresented: on, title: "Delete this source?", description: "Its places go too.", tone: .critical)),
+             "\(KozmosDialogTone.critical.word), Delete this source? h2"),
+            (AnyView(KozmosDrawer<EmptyView>(isPresented: on, title: "Filters", description: "Pick what the map shows.")), "Filters h2"),
+            (AnyView(KozmosDrawer<EmptyView>(isPresented: on, placement: .inline, title: "Filters")), "Filters h2"),
+        ]
+        for (part, heading) in parts {
+            try await inspectAccessibility(part) { window in
+                XCTAssertEqual(accessibilityHeadings(window), [heading], describeAccessibility(window))
+            }
+        }
+    }
+
     @MainActor func testAHeadingIsHeardAtItsRankAndDrawnAtItsLevel() async throws {
         try await inspectAccessibility(VStack { KozmosHeading("Terminal", level: .h3, rank: .h1); KozmosHeading("Gates", level: .h4) }) { window in
             XCTAssertEqual(accessibilityHeadings(window), ["Terminal h1", "Gates h4"], describeAccessibility(window))

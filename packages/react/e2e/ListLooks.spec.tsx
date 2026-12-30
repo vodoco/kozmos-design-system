@@ -658,6 +658,24 @@ test("a disabled Accordion's title is not underlined under the pointer", async (
   }
 });
 
+test("a disabled row that would open another menu is the disabled grey, as any disabled row", async ({
+  mount,
+  page,
+}) => {
+  for (const context of [undefined, true] as const) {
+    const mounted = await mount(
+      <MenuInAMenu dir="ltr" context={context} disabled />,
+    );
+    if (context) await page.getByText("Level 1").click({ button: "right" });
+    const row = page.getByRole("menuitem");
+    await expect(row).toHaveAttribute("data-disabled", "");
+    await expect(row).toHaveCSS("color", "rgb(93, 98, 111)");
+    await expect(row).toHaveCSS("pointer-events", "none");
+    await page.keyboard.press("Escape");
+    await mounted.unmount();
+  }
+});
+
 /** From the end of the words in `row` to its chevron, on the side it is on. */
 const clearOfTheWords = (row: Locator) =>
   row.evaluate((element) => {

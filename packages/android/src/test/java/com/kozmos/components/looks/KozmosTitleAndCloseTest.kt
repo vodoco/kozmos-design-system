@@ -21,6 +21,7 @@ import com.kozmos.components.PartDrawing
 import com.kozmos.components.dialog.KozmosDialogContent
 import com.kozmos.components.dialog.KozmosDialogMedia
 import com.kozmos.components.dialog.KozmosDialogPanel
+import com.kozmos.components.dialog.KozmosDialogTone
 import com.kozmos.components.drawPart
 import com.kozmos.components.drawer.KozmosDrawerContent
 import com.kozmos.components.drawer.KozmosDrawerHeader
@@ -192,6 +193,32 @@ class KozmosTitleAndCloseTest {
         assertEquals("under the time", 8f, warning.top - time.bottom, 0.75f)
         assertEquals("under the warning, 12 and the line", 13f, card.bottom - warning.bottom, 0.75f)
         assertEquals("the card", 102f, card.height, 0.75f)
+    }
+
+    /** A dialog's and a drawer's title is a heading, as the web's are: TalkBack's headings navigation stops on it. Neither was. */
+    @Test fun aDialogsAndADrawersTitleAreHeadings() {
+        val parts = listOf<Pair<String, @Composable () -> Unit>>(
+            "a dialog" to { KozmosDialogPanel({}, KozmosDialogContent(title = "Layers", description = "What to show.")) },
+            "a dialog with a status" to { KozmosDialogPanel({}, KozmosDialogContent(title = "Layers", tone = KozmosDialogTone.Critical)) },
+            "a drawer" to { KozmosDrawerHeader("Layers", "What to show.", onDismissRequest = {}) }
+        )
+        for ((name, part) in parts) {
+            val headings = draw { part() }.tree.merged.filter { it.heading }
+            assertEquals("$name's headings", listOf(listOf("Layers")), headings.map { it.texts })
+        }
+    }
+
+    /** Under a title alone a drawer's content starts 16 below its line, 58 from the drawer's top, as the web's and the iPhone's. */
+    @Test fun aDrawersContentStartsUnderItsTitleNotUnderItsClose() {
+        val drawn = draw {
+            Box(Modifier.height(400.dp)) {
+                KozmosFixedDrawerLayer(KozmosDrawerSide.Right, true, "Layers", "Close drawer", {}) {
+                    KozmosDrawerWords(KozmosDrawerContent("Layers")) {}
+                    Box(Modifier.fillMaxWidth().height(40.dp).testTag("content"))
+                }
+            }
+        }
+        assertEquals(58f, drawn.tagged("content").top, 0.75f)
     }
 
     /** React's place for a drawer's close, on every side and in the header an app lays out itself: level with the title's line. */

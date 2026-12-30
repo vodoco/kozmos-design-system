@@ -8,3 +8,5 @@ A selectable `Table`'s checkbox stands 16 before its row's first words at any wi
 A side `NavigationItem`'s words start beside its icon right to left. They stood at the row's far end.
 
 A `Button` of `size="icon"` shows its spinner in its icon's place while `isLoading`, as `IconButton` does. The two stood side by side, both off the middle.
+
+A disabled row that would open another menu, `MenuSubTrigger` or `ContextMenuSubTrigger`, is drawn in the disabled grey, as every other disabled row is, and takes no pointer. It was drawn as a row that works.

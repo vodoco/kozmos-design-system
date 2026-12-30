@@ -389,9 +389,11 @@ export function Trail({ dir }: { dir: "ltr" | "rtl" }) {
 export function MenuInAMenu({
   dir,
   context,
+  disabled,
 }: {
   dir: "ltr" | "rtl";
   context?: true;
+  disabled?: true;
 }) {
   return (
     <ThemeProvider theme="light" dir={dir}>
@@ -400,7 +402,7 @@ export function MenuInAMenu({
           <ContextMenuTrigger>Level 1</ContextMenuTrigger>
           <ContextMenuContent>
             <ContextMenuSub>
-              <ContextMenuSubTrigger>
+              <ContextMenuSubTrigger disabled={disabled}>
                 Move this place to a level
               </ContextMenuSubTrigger>
             </ContextMenuSub>
@@ -411,7 +413,9 @@ export function MenuInAMenu({
           <MenuTrigger>Level 1</MenuTrigger>
           <MenuContent>
             <MenuSub>
-              <MenuSubTrigger>Move this place to a level</MenuSubTrigger>
+              <MenuSubTrigger disabled={disabled}>
+                Move this place to a level
+              </MenuSubTrigger>
             </MenuSub>
           </MenuContent>
         </Menu>
