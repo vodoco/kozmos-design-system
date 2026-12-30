@@ -1781,6 +1781,321 @@ export const VUE_STORIES = {
   "vue-sdk-map-controls-adaptivemapshell--glass-sheet-with-place-details": {
     interaction: "map-shell",
   },
+  "vue-sdk-navigation-directionstep--default": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "DirectionStep is a line of a route, a symbol beside its words: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-navigation-directionstep--glyph-atlas": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "DirectionStep is a line of a route, a symbol beside its words: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-navigation-directionstep--instruction-parts": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "DirectionStep is a line of a route, a symbol beside its words: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-navigation-directionstep--transitions": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "DirectionStep is a line of a route, a symbol beside its words: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-navigation-itinerary--default": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "Itinerary is a list to read: with nothing listening for an endpoint's Change there is nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-navigation-itinerary--long-endpoints": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "Itinerary is a list to read: with nothing listening for an endpoint's Change there is nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-navigation-itinerary--step-metrics": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "Itinerary is a list to read: with nothing listening for an endpoint's Change there is nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-navigation-itinerary--no-current-step": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "Itinerary is a list to read: with nothing listening for an endpoint's Change there is nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-navigation-itinerary--with-endpoint-edit": {
+    interaction: "buttons-in-order",
+  },
+  "vue-sdk-navigation-manoeuvrecard--closed": {
+    interaction: "manoeuvre-card",
+  },
+  "vue-sdk-navigation-manoeuvrecard--open": {
+    interaction: "manoeuvre-card",
+  },
+  "vue-sdk-navigation-manoeuvrecard--background": {
+    interaction: "manoeuvre-card",
+  },
+  "vue-sdk-navigation-manoeuvrecard--background-glass": {
+    interaction: "manoeuvre-card",
+  },
+  "vue-sdk-navigation-manoeuvrecard--custom-content": {
+    interaction: "manoeuvre-card",
+  },
+  "vue-sdk-navigation-manoeuvrecard--long-instruction": {
+    interaction: "manoeuvre-card",
+  },
+  "vue-sdk-navigation-manoeuvrecard--instruction-lines": {
+    interaction: "manoeuvre-card",
+  },
+  "vue-sdk-navigation-manoeuvrecard--german-parts": {
+    interaction: "manoeuvre-card",
+  },
+  "vue-sdk-navigation-manoeuvrecard--japanese-parts": {
+    interaction: "manoeuvre-card",
+  },
+  "vue-sdk-navigation-manoeuvrecard--arabic-parts": {
+    interaction: "manoeuvre-card",
+  },
+  "vue-sdk-navigation-manoeuvrecard--parts-itinerary": {
+    interaction: "manoeuvre-card",
+  },
+  "vue-sdk-navigation-manoeuvrecard--glass-parts": {
+    interaction: "manoeuvre-card",
+  },
+  "vue-sdk-navigation-routeprogressrail--start": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "RouteProgressRail is a progressbar, a status: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-navigation-routeprogressrail--midway": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "RouteProgressRail is a progressbar, a status: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-navigation-routeprogressrail--arriving": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "RouteProgressRail is a progressbar, a status: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-navigation-routeprogressrail--unknown": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "RouteProgressRail is a progressbar, a status: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-navigation-routeprogressrail--right-to-left": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "RouteProgressRail is a progressbar, a status: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-navigation-routeprogressrail--waypoints": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "RouteProgressRail is a progressbar, a status: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-navigation-routeprogressrail--active-leg": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "RouteProgressRail is a progressbar, a status: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-navigation-routeprogressrail--walking-within-leg": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "RouteProgressRail is a progressbar, a status: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-navigation-routeprogressrail--at-transition": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "RouteProgressRail is a progressbar, a status: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-navigation-routeprogressrail--after-transition": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "RouteProgressRail is a progressbar, a status: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-navigation-routeprogressrail--route-position-unknown": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "RouteProgressRail is a progressbar, a status: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-navigation-routeprogressrail--route-right-to-left": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "RouteProgressRail is a progressbar, a status: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-navigation-routeprogressrail--theme-route": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "RouteProgressRail is a progressbar, a status: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-navigation-routeprogressrail--static-after-transition": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "RouteProgressRail is a progressbar, a status: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-navigation-routeprogressrail--guidance-paused": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "RouteProgressRail is a progressbar, a status: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-navigation-routeprogressrail--live-start": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "RouteProgressRail is a progressbar, a status: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-navigation-routeprogressrail--next-waypoint-and-points": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "RouteProgressRail is a progressbar, a status: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-navigation-routeprogressrail--step-free": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "RouteProgressRail is a progressbar, a status: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-navigation-routeprogressrail--walking": {
+    interaction: "route-rail-walk",
+  },
+  "vue-sdk-navigation-routesummary--active": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "With nothing listening for End the estimate is words and a symbol: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-navigation-routesummary--active-with-end": {
+    interaction: "route-summary",
+  },
+  "vue-sdk-navigation-routesummary--preview": {
+    interaction: "route-summary",
+  },
+  "vue-sdk-navigation-routesummary--navigation": {
+    interaction: "route-summary",
+  },
+  "vue-sdk-navigation-routesummary--hosted": {
+    interaction: "route-summary",
+  },
+  "vue-sdk-navigation-routesummary--hosted-with-image": {
+    interaction: "route-summary",
+  },
+  "vue-sdk-navigation-routesummary--navigation-steps": {
+    interaction: "route-summary",
+  },
+  "vue-sdk-navigation-routesummary--hosted-steps": {
+    interaction: "route-summary",
+  },
+  "vue-sdk-navigation-routesummary--route-preview": {
+    interaction: "route-summary",
+  },
+  "vue-sdk-navigation-routesummary--live-status-available": {
+    interaction: "route-summary",
+  },
+  "vue-sdk-navigation-routesummary--live-status-busy": {
+    interaction: "route-summary",
+  },
+  "vue-sdk-navigation-routesummary--live-status-unknown": {
+    interaction: "route-summary",
+  },
+  "vue-sdk-navigation-routesummary--live-status-stale": {
+    interaction: "route-summary",
+  },
+  "vue-sdk-navigation-routesummary--live-status-on-glass": {
+    interaction: "route-summary",
+  },
+  "vue-sdk-navigation-arrivalpanel--hosted": {
+    interaction: "arrival-panel",
+  },
+  "vue-sdk-navigation-arrivalpanel--long-action": {
+    interaction: "arrival-panel",
+  },
+  "vue-sdk-navigation-arrivalpanel--actual-metrics": {
+    interaction: "arrival-panel",
+  },
+  "vue-sdk-navigation-arrivalpanel--standalone": {
+    interaction: "arrival-panel",
+  },
+  "vue-sdk-navigation-arrivalpanel--pending": {
+    interaction: "arrival-panel",
+  },
+  "vue-sdk-navigation-arrivalpanel--zero-duration": {
+    interaction: "arrival-panel",
+  },
+  "vue-sdk-navigation-arrivalpanel--long-destination": {
+    interaction: "arrival-panel",
+  },
+  "vue-sdk-navigation-arrivalpanel--missing-image": {
+    interaction: "arrival-panel",
+  },
+  "vue-sdk-navigation-arrivalpanel--arabic": {
+    interaction: "arrival-panel",
+  },
+  "vue-examples-navigation-guidance--directions": {
+    interaction: "guidance",
+  },
+  "vue-examples-navigation-guidance--phone-english": {
+    interaction: "guidance-phone",
+  },
+  "vue-examples-navigation-guidance--phone-english-notice": {
+    interaction: "guidance-phone",
+  },
+  "vue-examples-navigation-guidance--phone-german": {
+    interaction: "guidance-phone",
+  },
+  "vue-examples-navigation-guidance--phone-japanese": {
+    interaction: "guidance-phone",
+  },
+  "vue-examples-navigation-guidance--phone-german-itinerary": {
+    interaction: "guidance-phone",
+  },
 };
 
 /** What every Vue story's id starts with, and no React story's. */
