@@ -745,6 +745,7 @@ export const VUE_STORIES = {
   "vue-core-actions-iconbutton--sizes": { interaction: "buttons-in-order" },
   "vue-core-actions-iconbutton--counter": { interaction: "buttons-in-order" },
   "vue-core-actions-iconbutton--default": { interaction: "button" },
+  "vue-core-actions-iconbutton--loading": { interaction: "loading-marks" },
   "vue-core-inputs-checkbox--default": { interaction: "checkbox" },
   "vue-core-inputs-checkbox--checked": { interaction: "checkbox-held" },
   "vue-core-inputs-checkbox--disabled": { interaction: "checkbox-disabled" },
@@ -1072,6 +1073,9 @@ export const VUE_STORIES = {
     },
   },
   "vue-core-actions-floatingactionbutton--default": { interaction: "button" },
+  "vue-core-actions-floatingactionbutton--loading": {
+    interaction: "loading-marks",
+  },
   "vue-core-feedback-feedbackcard--default": {
     interaction: "feedback-card",
   },

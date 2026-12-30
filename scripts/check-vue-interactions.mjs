@@ -1278,6 +1278,59 @@ const INTERACTIONS = {
     return `${did}, its arc before the label`;
   },
 
+  /**
+   * Icon buttons that load: each unavailable and still named, and its spinner
+   * the one thing drawn in it but its count, in the middle, where the icon
+   * was (GAP-594).
+   */
+  async "loading-marks"(page) {
+    const buttons = await controls(page, "button").evaluateAll((all) =>
+      all.map((button) => {
+        const box = button.getBoundingClientRect();
+        const drawn = [...button.childNodes].flatMap((node) => {
+          const range = document.createRange();
+          range.selectNode(node);
+          const { x, y, width, height } =
+            node instanceof Element
+              ? node.getBoundingClientRect()
+              : range.getBoundingClientRect();
+          // What is hidden but read is 1 square.
+          return width <= 1 || node.dataset?.slot === "counter"
+            ? []
+            : [
+                {
+                  loader: !!node.matches?.(".kozmos-button-loader"),
+                  size: [width, height],
+                  off: [
+                    x + width / 2 - box.x - box.width / 2,
+                    y + height / 2 - box.y - box.height / 2,
+                  ].map((value) => Math.round(value * 10) / 10 + 0),
+                },
+              ];
+        });
+        return {
+          disabled: button.disabled,
+          name: button.getAttribute("aria-label"),
+          square: box.width === box.height,
+          drawn,
+        };
+      }),
+    );
+    assert(buttons.length > 1, "the story draws more than one button");
+    for (const button of buttons)
+      assert.deepEqual(
+        { ...button, name: !!button.name },
+        {
+          disabled: true,
+          name: true,
+          square: true,
+          drawn: [{ loader: true, size: [16, 16], off: [0, 0] }],
+        },
+        `${button.name}: named, unavailable, its spinner alone in the middle`,
+      );
+    return `${buttons.length} loading buttons, each named, its spinner alone in the middle`;
+  },
+
   /** Every button, Tab after Tab in reading order, each pressed and hovered. */
   async "buttons-in-order"(page) {
     const buttons = await controls(page, "button:not([disabled])").all();

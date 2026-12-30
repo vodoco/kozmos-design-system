@@ -15,3 +15,25 @@ export const Default: Story = {
     children: "+",
   },
 };
+
+// GAP-594: while it loads, the spinner stands where the icon was, at every
+// size.
+export const Loading: Story = {
+  render: () => (
+    <div className="flex flex-wrap items-center gap-4">
+      {(["sm", "icon", "lg"] as const).map((size) => (
+        <FloatingActionButton
+          key={size}
+          aria-label="Add place"
+          isLoading
+          size={size}
+        />
+      ))}
+      <FloatingActionButton
+        aria-label="Add place"
+        isLoading
+        variant="secondary"
+      />
+    </div>
+  ),
+};

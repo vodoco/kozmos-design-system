@@ -476,7 +476,7 @@
       "id": "action-floatingactionbutton",
       "title": "Core/Actions/FloatingActionButton",
       "component": "FloatingActionButton",
-      "exports": ["Default"]
+      "exports": ["Default", "Loading"]
     },
     {
       "file": "packages/react/src/components/FloorSelector/FloorSelector.stories.tsx",
@@ -525,7 +525,7 @@
       "id": "action-iconbutton",
       "title": "Core/Actions/IconButton",
       "component": "IconButton",
-      "exports": ["Default", "Variants", "Sizes", "Counter"]
+      "exports": ["Default", "Variants", "Sizes", "Counter", "Loading"]
     },
     {
       "file": "packages/react/src/components/ImageCropper/ImageCropper.stories.tsx",
