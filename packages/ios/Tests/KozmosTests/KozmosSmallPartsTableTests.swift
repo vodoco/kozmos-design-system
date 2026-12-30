@@ -19,6 +19,11 @@ final class KozmosSmallPartsTableTests: KozmosLooksTableTestCase {
         name(["FloatingActionButton / large"], "SwiftUI draws two sizes, 56 and 48")
         name(["Badge / ghost / height", "Badge / ghost / corner", "Badge / link / height", "Badge / link / corner"],
              "it has no fill to show either: testAQuietBadgeIsAsTallAsAFilledOne has its height")
+        let box = ["width", "height", "corner"]
+        name(["IconButton / rest", "IconButton / large"].flatMap { row in box.map { "\(row) / \($0)" } },
+             "a ghost has nothing behind its icon to show it: testAnIconButtonIsItsRowsSquare has its size")
+        name(["IconButton / glass", "IconButton / glass-disabled"],
+             "glass is no token's colour: testAnIconButtonIsItsRowsSquare and testAGlassIconButtonsIconIsTheTables read it")
         name(["ChipGroup / rest"], "testAChipGroupWraps reads it: its chips are drawn, not it")
         name(["Skeleton / rest / band", "Skeleton / circle / band"], "it moves: testABandPassesAcrossASkeleton reads it")
         return why
@@ -27,10 +32,11 @@ final class KozmosSmallPartsTableTests: KozmosLooksTableTestCase {
     @MainActor func testMarksAreTheTables() async throws { try await check(Self.marks) }
     @MainActor func testLinksAreTheTables() async throws { try await check(Self.links) }
     @MainActor func testButtonsAreTheTables() async throws { try await check(Self.buttons) }
+    @MainActor func testIconButtonsAreTheTables() async throws { try await check(Self.iconButtons) }
     @MainActor func testChoicesAreTheTables() async throws { try await check(Self.choices) }
     @MainActor func testLoadingPartsAreTheTables() async throws { try await check(Self.loading) }
     @MainActor func testEveryRowIsDrawnOrNamed() throws {
-        try accountForEveryRow(Self.marks + Self.links + Self.buttons + Self.choices + Self.loading, atLeast: 45)
+        try accountForEveryRow(Self.marks + Self.links + Self.buttons + Self.iconButtons + Self.choices + Self.loading, atLeast: 55)
     }
 
     /// The words' size and weight are read above; their lines are read where
@@ -54,6 +60,53 @@ final class KozmosSmallPartsTableTests: KozmosLooksTableTestCase {
             }
         }
         XCTAssertGreaterThan(read, 25, "rows compared")
+    }
+
+    /// A row's icon button, by the row's name.
+    private static func iconButton(_ state: String, _ mark: String = "bookmark") throws -> KozmosIconButton {
+        let words = state.components(separatedBy: "-")
+        let variants: [String: KozmosIconButtonVariant] = [
+            "rest": .ghost, "disabled": .ghost, "large": .ghost, "default": .default, "secondary": .secondary, "destructive": .destructive,
+            "outline": .outline, "glass": .glass,
+        ]
+        return KozmosIconButton(iconName: mark, variant: try XCTUnwrap(variants[words[0]], state), size: words[0] == "large" ? .lg : .default,
+                                isDisabled: words.last == "disabled") {}
+    }
+
+    /// Whatever it draws, an icon button takes its row's square; its corner is
+    /// read in every variant by `KozmosSmoothCornersTests`.
+    @MainActor func testAnIconButtonIsItsRowsSquare() throws {
+        let rows = try XCTUnwrap(Self.table()["IconButton"])
+        XCTAssertGreaterThan(rows.count, 13)
+        for (state, row) in rows {
+            let size = UIHostingController(rootView: try Self.iconButton(state)).sizeThatFits(in: CGSize(width: 300, height: 300))
+            XCTAssertEqual(size.width, try XCTUnwrap(row.width?.points), state)
+            XCTAssertEqual(size.height, try XCTUnwrap(row.height?.points), state)
+        }
+    }
+
+    /// The icon on glass, by its row's colour and as large as its row's icon
+    /// drawn alone.
+    @MainActor func testAGlassIconButtonsIconIsTheTables() async throws {
+        for state in ["glass", "glass-disabled"] {
+            let row = try XCTUnwrap(Self.table()["IconButton"]?[state]), side = try XCTUnwrap(row.markSize)
+            for scheme in [ColorScheme.light, .dark] {
+                let ink = try XCTUnwrap(Self.roles[XCTUnwrap(row.mark)]), want = try DrawnPixels.resolved(ink, in: scheme)
+                let size = CGSize(width: 100, height: 100)
+                func icon(_ view: some View) async throws -> CGRect {
+                    let drawn = try await RenderedPixels.render(
+                        view.frame(width: 100, height: 100).background(KozmosColors.primitivesColorsBackground0).ignoresSafeArea()
+                            .environment(\.colorScheme, scheme), size: size)
+                    return try XCTUnwrap(drawn.boundingBox(in: CGRect(x: 34, y: 34, width: 32, height: 32)) { r, g, b in
+                        abs(Int(r) - Int(want.r)) + abs(Int(g) - Int(want.g)) + abs(Int(b) - Int(want.b)) < 24
+                    }, "\(state), \(scheme): no icon in its row's colour")
+                }
+                let got = try await icon(try Self.iconButton(state))
+                let alone = try await icon(KozmosGivenMark("bookmark", size: side).foregroundColor(ink).environment(\.kozmosIconHostInk, ink))
+                XCTAssertEqual(got.width, alone.width, accuracy: 0.5, "\(state), \(scheme)")
+                XCTAssertEqual(got.height, alone.height, accuracy: 0.5, "\(state), \(scheme)")
+            }
+        }
     }
 
     /// A ghost or a link badge has the room of a filled one.
@@ -195,6 +248,17 @@ extension KozmosSmallPartsTableTests {
             }
         }
         return all
+    }
+
+    /// The ghost at rest is laid on the page, which is all its row's fill is.
+    @MainActor static var iconButtons: [Drawing] {
+        ["rest", "disabled", "large", "large-disabled", "default", "default-disabled", "secondary", "secondary-disabled", "destructive",
+         "destructive-disabled", "outline", "outline-disabled"].map { state in
+            draw("IconButton", state, height: 90, on: ["rest", "large"].contains(state) ? white : nil,
+                 glyph: AnyView(KozmosGivenMark("bookmark", size: state.hasPrefix("large") ? 20 : 16))) {
+                try? iconButton(state)
+            }
+        }
     }
 
     @MainActor static var buttons: [Drawing] {

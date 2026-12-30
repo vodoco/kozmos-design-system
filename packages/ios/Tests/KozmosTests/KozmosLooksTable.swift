@@ -143,6 +143,10 @@ class KozmosLooksTableTestCase: XCTestCase {
         "primitives-colors-theme-600": KozmosColors.primitivesColorsTheme600,
         "primitives-colors-theme-700": KozmosColors.primitivesColorsTheme700,
         "components-primary-buttons-themed-button-foreground-content-idle": KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle,
+        "components-primary-buttons-danger-button-background-idle": KozmosColors.componentsPrimaryButtonsDangerButtonBackgroundIdle,
+        "components-primary-buttons-danger-button-foreground-content-idle": KozmosColors.componentsPrimaryButtonsDangerButtonForegroundContentIdle,
+        "components-secondary-buttons-themed-button-foreground-content-idle":
+            KozmosColors.componentsSecondaryButtonsThemedButtonForegroundContentIdle,
         "components-primary-buttons-neutral-button-background-idle": KozmosColors.componentsPrimaryButtonsNeutralButtonBackgroundIdle,
         "components-primary-buttons-neutral-button-foreground-content-idle": KozmosColors.componentsPrimaryButtonsNeutralButtonForegroundContentIdle,
         "semantics-surface-300": KozmosColors.semanticsSurface300,
@@ -434,7 +438,12 @@ class KozmosLooksTableTestCase: XCTestCase {
                 .frame(width: side, height: side).background(Self.roles[row.fill ?? drawing.filled ?? drawing.on ?? ""])
                 .environment(\.colorScheme, scheme), scale: pixels.scale)
             let area = (drawing.within ?? CGRect(x: 0, y: 0, width: drawing.width, height: drawing.height)).offsetBy(dx: Self.inset, dy: Self.inset)
-            let start = CGRect(x: area.minX + edge + 2, y: area.minY + 4 + edge, width: row.side.map { $0 + side + 2 } ?? area.width, height: (row.height?.points ?? 40) - 8)
+            var start = CGRect(x: area.minX + edge + 2, y: area.minY + 4 + edge, width: row.side.map { $0 + side + 2 } ?? area.width, height: (row.height?.points ?? 40) - 8)
+            // A part that is its mark alone has it in its middle, clear of a
+            // line in the mark's own colour.
+            if row.side == nil, row.gap == nil, let box = row.width?.points {
+                start = CGRect(x: area.minX, y: area.minY, width: box, height: row.height?.points ?? box).insetBy(dx: box / 5, dy: box / 5)
+            }
             if let own = alone.boundingBox(where: isInk), let drawn = pixels.boundingBox(in: start, where: isInk) {
                 let scale = drawn.width / own.width
                 mark = CGRect(x: drawn.minX - own.minX * scale - Self.inset, y: drawn.minY - own.minY * scale - Self.inset, width: side * scale, height: side * scale)
