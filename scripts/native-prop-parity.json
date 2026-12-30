@@ -2926,10 +2926,9 @@
       "part": "Icon",
       "prop": "absoluteStrokeWidth",
       "platform": ["ios", "android"],
-      "kind": "gap",
+      "kind": "decided",
       "row": "GAP-429",
-      "why": "Neither native keeps a glyph's stroke at 2 px whatever its size: SwiftUI's Pointr artwork strokes 2 × size / 24, SF Symbols are drawn by weight, and Compose's vectors scale with their box.",
-      "uncertain": "Lucide's own prop, passed through React's Icon: maybe web-only."
+      "why": "GAP-429 leaves it to the web: both natives draw Kozmos's own icons (decision 299), whose line is part of the drawing and grows with it. The prop is Lucide's own, passed through React's Icon."
     },
     {
       "part": "Icon",
@@ -4520,10 +4519,9 @@
       "part": "PaginationLink",
       "prop": "size",
       "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-444",
-      "why": "Both natives draw page links at one touch size: React's sm, lg and default sizes have no counterpart.",
-      "uncertain": "A Button size passed through (Pick<ButtonProps, \"size\">); maybe decided under decision 82, natives staying touch."
+      "kind": "decided",
+      "decision": 82,
+      "why": "Decision 82: compact density is for the web, \"Web only; SwiftUI and Compose stay touch\". A page link is 44 on both natives, as every size of their Button is, so React's sm, lg and default would draw one thing."
     },
     {
       "part": "PaginationNext",
@@ -4537,10 +4535,9 @@
       "part": "PaginationNext",
       "prop": "isActive",
       "platform": ["ios", "android"],
-      "kind": "gap",
+      "kind": "decided",
       "row": "GAP-444",
-      "why": "Neither native can draw Next as the current page.",
-      "uncertain": "Web-only candidate: inherited from PaginationLink's props. Previous and Next as the current page (aria-current=\"page\") has no use, and React sets their size itself, so React may mean to omit both."
+      "why": "GAP-444 leaves it to the web: React's PaginationNext has it only because it spreads PaginationLink's props, and the next page is never the current one, so there is nothing for a native to draw."
     },
     {
       "part": "PaginationNext",
@@ -4562,10 +4559,9 @@
       "part": "PaginationPrevious",
       "prop": "isActive",
       "platform": ["ios", "android"],
-      "kind": "gap",
+      "kind": "decided",
       "row": "GAP-444",
-      "why": "Neither native can draw Previous as the current page.",
-      "uncertain": "Web-only candidate: inherited from PaginationLink's props. Previous and Next as the current page (aria-current=\"page\") has no use, and React sets their size itself, so React may mean to omit both."
+      "why": "GAP-444 leaves it to the web: React's PaginationPrevious has it only because it spreads PaginationLink's props, and the previous page is never the current one, so there is nothing for a native to draw."
     },
     {
       "part": "PaginationPrevious",
