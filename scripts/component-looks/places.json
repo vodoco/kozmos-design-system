@@ -391,6 +391,9 @@
         "measures": { "apart": 16, "rows": 1 }
       }
     },
+    "MapInfoPanel credit": {
+      "rest": { "measures": { "apart": 8 } }
+    },
     "MapOverlay": {
       "rest": {
         "measures": { "top": 16, "bottom": 16, "start": 16, "end": 16 }
@@ -775,6 +778,11 @@
         "words": "primitives-colors-theme-700",
         "measures": { "start": 0 }
       }
+    },
+    "POIDetailPanel foot": {
+      "under a message": { "measures": { "under": 16 } },
+      "under a restriction": { "measures": { "under": 16 } },
+      "under pictures": { "measures": { "under": 16 } }
     },
     "POIMediaGallery arrow": {
       "rest": {

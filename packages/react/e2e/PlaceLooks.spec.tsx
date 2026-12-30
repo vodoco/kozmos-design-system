@@ -7,8 +7,11 @@ import { apart, boxOf, coloursAt, wordLines, type Rgb } from "./drawn";
 import {
   Contrasts,
   PinOnGround,
+  PlaceEnd,
   PlaceLook,
+  PlaceSections,
   SheetTop,
+  type LastThing,
   type SheetPart,
 } from "./PlaceLooks.fixture";
 
@@ -134,6 +137,7 @@ const WHERE: Record<string, (state: string) => Where> = {
         }
       : { words: ".kozmos-map-info-faq button" },
   "MapInfoPanel link": () => ({ words: ".kozmos-map-info-footer a" }),
+  "MapInfoPanel credit": () => ({}),
   MapOverlay: () => ({}),
   MapStatusPill: (state) => ({
     box: ".kozmos-map-status-pill",
@@ -162,6 +166,7 @@ const WHERE: Record<string, (state: string) => Where> = {
   "POIDetailPanel message": same(".kozmos-poi-action-message"),
   "POIDetailPanel restriction": same(".kozmos-poi-restrictions"),
   "POIDetailPanel logo": () => ({ box: ".kozmos-poi-logo" }),
+  "POIDetailPanel foot": () => ({}),
   "POIDetailPanel summary": () => ({
     box: ".kozmos-poi-summary",
     words: `${fact} .kozmos-poi-summary-value`,
@@ -402,6 +407,34 @@ const ringOf = (target: Locator) =>
     ),
   );
 
+/** Where the last thing a place's card draws ends: its words or its box. */
+const foot = (look: Locator) =>
+  look.locator("article").evaluate((card) => {
+    const range = document.createRange();
+    let end = 0;
+    for (const part of card.querySelectorAll("*")) {
+      if (part.closest(".kozmos-poi-action-wait")) continue;
+      const style = getComputedStyle(part);
+      const box = part.getBoundingClientRect();
+      const drawn =
+        part.matches("img, button") ||
+        style.backgroundColor !== "rgba(0, 0, 0, 0)" ||
+        parseFloat(style.borderBottomWidth) > 0;
+      if (drawn && box.height > 0) end = Math.max(end, box.bottom);
+      // A line's box, as tall as its line height: the letters stand inside it.
+      for (const words of part.childNodes) {
+        if (words.nodeType !== Node.TEXT_NODE || !words.textContent?.trim())
+          continue;
+        range.selectNodeContents(words);
+        const lines = range.getBoundingClientRect();
+        if (lines.height === 0) continue;
+        const lead = (parseFloat(style.lineHeight) - lines.height) / 2;
+        end = Math.max(end, lines.bottom + (lead > 0 ? lead : 0));
+      }
+    }
+    return end;
+  });
+
 /** From a button in a panel's corner to that corner. */
 const cornerOf = async (look: Locator, button: Locator, dir: Dir) => {
   const shell = look.locator(panel);
@@ -565,6 +598,12 @@ const MEASURE: Record<
       rows: new Set(links.map((link) => Math.round(link.top))).size,
     };
   },
+  "MapInfoPanel credit": async (look) => ({
+    apart: steps(
+      await boxes(look.locator(".kozmos-map-info-footer h3 + ul > li")),
+      below,
+    ),
+  }),
   MapOverlay: async (look, dir) => {
     const outer = await boxOf(look.getByTestId("map"));
     // Its positions are the map's own left and right, in either direction.
@@ -709,6 +748,9 @@ const MEASURE: Record<
       await line(look.locator(".kozmos-poi-description-more")),
       dir,
     ).start,
+  }),
+  "POIDetailPanel foot": async (look) => ({
+    under: (await within(look.locator("article"))).bottom - (await foot(look)),
   }),
   "POIMediaGallery arrow": async (look) => ({
     apart: steps(
@@ -1161,7 +1203,10 @@ test("opening hours turn their chevron as they open, and rest it when motion is 
   expect(parseFloat((await read())[1])).toBe(0);
 });
 
-test("a chosen level keeps its colours under the pointer, and another stays black", async ({
+// A list's level answered the pointer by its words alone, from blue to a
+// darker blue, so black words left it with no answer. The open column's own
+// answer is the board's: a pale outline and the theme's words.
+test("a list's level keeps its words' colour under the pointer, and its fill answers", async ({
   mount,
   page,
 }) => {
@@ -1173,16 +1218,104 @@ test("a chosen level keeps its colours under the pointer, and another stays blac
       dir="ltr"
     />,
   );
-  for (const name of ["Level 3", "Level 2"]) {
-    const button = page.getByRole("button", { name });
-    const ink = () =>
-      button.evaluate((element) => getComputedStyle(element).color);
-    const rest = await ink();
+  const drawn = async (state: string, over: boolean) => {
+    const button = page.locator(listed(state)).first();
     const box = await boxOf(button);
-    await page.mouse.move(across(box), middle(box));
+    await page.mouse.move(
+      over ? across(box) : 1,
+      over ? middle(box) : box.bottom + 200,
+    );
     await settled(page);
-    expect(await ink(), name).toBe(rest);
+    return button.evaluate((element) => {
+      const probe = document.createElement("i");
+      probe.style.color = "var(--semantics-hover-fill)";
+      element.append(probe);
+      const answer = getComputedStyle(probe).color;
+      probe.remove();
+      const { color, backgroundColor } = getComputedStyle(element);
+      return { words: color, fill: backgroundColor, answer };
+    });
+  };
+  for (const state of ["rest", "chosen", "disabled"]) {
+    const rest = await drawn(state, false);
+    const over = await drawn(state, true);
+    expect.soft(over.words, `${state}: its words`).toBe(rest.words);
+    if (state === "disabled")
+      expect.soft(over.fill, `${state}: its fill`).toBe(rest.fill);
+    else expect.soft(over.fill, `${state}: its fill`).not.toBe(rest.fill);
+    if (state === "rest") expect.soft(over.fill).toBe(over.answer);
   }
+});
+
+// The card's own 16 is all there is under what it ends with (GAP-546), and a
+// panel that fits it ends there too.
+const UNDER: Record<LastThing, number> = {
+  "its level": 16,
+  "a description": 16,
+  actions: 16,
+  "a note on the way": 16,
+  "a message": 16,
+  "an error": 16,
+  "an app's own action's message": 16,
+  facts: 16,
+  "a restriction": 16,
+  pictures: 16,
+  services: 16,
+  hours: 16,
+  words: 16,
+  tags: 16,
+  "an app's own words": 16,
+};
+for (const where of ["inline", "panel", "a sheet", "a side panel"] as const)
+  test(`a place's card in ${where} leaves 16 under whatever is last`, async ({
+    mount,
+    page,
+  }) => {
+    const found: Record<string, number> = {};
+    for (const last of Object.keys(UNDER) as LastThing[]) {
+      const mounted = await mount(<PlaceEnd last={last} where={where} />);
+      await settled(page);
+      const outer = await within(
+        where.startsWith("a ") ? page.locator(panel) : page.locator("article"),
+      );
+      const under = outer.bottom - (await foot(mounted));
+      // Letters stand up to half a pixel off their line's middle.
+      found[last] =
+        Math.abs(under - UNDER[last]) <= 0.6 ? UNDER[last] : Math.round(under);
+      await mounted.unmount();
+    }
+    expect(found).toEqual(UNDER);
+  });
+
+test("pictures in a place's card are as far from what follows as its sections are", async ({
+  mount,
+  page,
+}) => {
+  await mount(<PlaceSections />);
+  await settled(page);
+  const picture = await boxOf(page.locator("article img"));
+  const [services, hours] = await boxes(
+    page.locator(".kozmos-poi-body section[aria-label]:has(> h3)"),
+  );
+  expect(below(picture, services)).toBeCloseTo(20, 0);
+  expect(below(services, hours)).toBeCloseTo(20, 0);
+});
+
+test("the X of a route's setup is as large as the X of a place's card", async ({
+  mount,
+  page,
+}) => {
+  const sizeOf = async (part: SheetPart) => {
+    const mounted = await mount(<SheetTop part={part} />);
+    await settled(page);
+    const { width, height } = await boxOf(
+      page.getByRole("button", { name: NAMED[part] }).locator("svg"),
+    );
+    await mounted.unmount();
+    return [width, height];
+  };
+  expect(await sizeOf("one")).toEqual([20, 20]);
+  expect(await sizeOf("setup")).toEqual([20, 20]);
 });
 
 // Forced colours take fills and the letters' outline away: an edge, the
