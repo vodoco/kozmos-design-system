@@ -83,16 +83,16 @@ public struct KozmosUserLocationMarker: View {
             // same in both themes, or for the compact dot the surface it sits
             // on. Inside, as Compose's border and React's are: a stroke on the
             // edge drew the full marker 21 across. Off the level in view it is
-            // hollow, its ring in the blue.
+            // hollow, its ring in the blue. The middle is laid on the ring:
+            // under it, its colour showed as a hairline round the ring's outer
+            // edge.
             Circle()
-                .fill(offFloor ? KozmosColors.primitivesColorsBackground0 : KozmosColors.semanticsMapMarkerDot)
+                .fill(offFloor ? KozmosColors.semanticsMapMarkerDot : compact ? KozmosColors.primitivesColorsBackground0 : KozmosColors.semanticsMapMarkerRing)
                 .frame(width: 18, height: 18)
                 .overlay(
-                    Group {
-                        if offFloor { Circle().strokeBorder(KozmosColors.semanticsMapMarkerDot, lineWidth: 3) }
-                        else if compact { Circle().strokeBorder(KozmosColors.primitivesColorsBackground0, lineWidth: 3) }
-                        else { Circle().strokeBorder(KozmosColors.semanticsMapMarkerRing, lineWidth: 3) }
-                    }
+                    Circle()
+                        .fill(offFloor ? KozmosColors.primitivesColorsBackground0 : KozmosColors.semanticsMapMarkerDot)
+                        .padding(3)
                 )
         }
         .frame(width: compact ? 18 : 64, height: compact ? 18 : 64)

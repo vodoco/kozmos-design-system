@@ -37,6 +37,25 @@ final class KozmosUserLocationMarkerTests: XCTestCase {
         XCTAssertEqual(dot.width, 12, accuracy: 1.5, "the blue inside the 3 ring")
     }
 
+    /// The compact dot's ring is the surface it sits on, so on that surface
+    /// there is nothing round the dot: the blue under the ring showed as a
+    /// hairline along its outer edge.
+    @MainActor func testNothingOfTheDotShowsRoundItsRing() throws {
+        for scheme in [ColorScheme.light, .dark] {
+            let pixels = try DrawnPixels.draw(
+                KozmosUserLocationMarker(compact: true).frame(width: 30, height: 30)
+                    .background(KozmosColors.primitivesColorsBackground0).environment(\.colorScheme, scheme))
+            let ground = pixels.pixel(at: CGPoint(x: 1, y: 1))
+            for turn in 0..<360 {
+                for radius in [7, 8, 8.5, 8.8, 9, 9.2] {
+                    let angle = Double(turn) * .pi / 180
+                    let at = CGPoint(x: 15 + radius * cos(angle), y: 15 + radius * sin(angle))
+                    XCTAssertTrue(pixels.pixel(at: at) == ground, "\(scheme), \(radius) out at \(turn): \(pixels.pixel(at: at))")
+                }
+            }
+        }
+    }
+
     /// GAP-468: on another level the marker is a hollow dot alone, the ground's
     /// colour in a ring of 3 in the marker's blue, in both themes: no halo,
     /// no pulse and no cone. Asked for none, it is drawn as it was.
