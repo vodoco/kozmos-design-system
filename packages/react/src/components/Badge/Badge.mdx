@@ -36,8 +36,8 @@ SwiftUI's `KozmosBadge` and Compose's `KozmosBadge` draw the same 28, 32 and 36 
 A leading icon (16) and a trailing counter (20 tall) sit concentric with the Badge's round end
 (decision 238): each is as far from the end as from the top and bottom, (height − its height) / 2,
 at every size and density, inside the outline's edge too. The words keep the size's padding at an
-end with neither. Right to left, the ends swap. Compose's `KozmosBadge` takes `icon` and draws it so;
-SwiftUI draws no icon on a text Badge. Their counter sits the same way.
+end with neither. Right to left, the ends swap. SwiftUI's and Compose's `KozmosBadge` take `icon` and
+draw it so, and their counter sits the same way.
 
 On a filled Badge, `secondary` among them, the counter takes Counter's `inverse` tone, so its pill shows on the fill.
 

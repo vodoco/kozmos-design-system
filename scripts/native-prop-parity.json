@@ -555,14 +555,6 @@
       "why": "Placement is the parent's job on native: the dim fills whatever box its parent gives it, the window from the root or a region from a Box over it. React's values exist because a DOM element is trapped by the box it is rendered in unless it is portalled (components:variant:check records the same)."
     },
     {
-      "part": "Badge",
-      "prop": "icon",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-407",
-      "why": "SwiftUI's Badge takes words only: no icon beside them, as React's icon draws."
-    },
-    {
       "part": "BottomNavigation",
       "prop": "density",
       "platform": ["ios", "android"],

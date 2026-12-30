@@ -67,6 +67,11 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     a press anywhere else closes it, as does Escape; `onOpenChange`, told as it opens and as it closes; and
     `accessibilityLabel`, what VoiceOver reads in place of the bubble's words.
 
+- **Small parts take more of what React's do.** Every option is new, and off until you pass it: a call that compiled
+  before draws and says what it did.
+  - **`KozmosBadge`** (GAP-407): `icon: { KozmosIcon("check", size: .sm) }`, 16 before the words, in their colour, as far
+    from the round end as from the top and bottom. At `size: .icon` it is drawn in the words' place, and they are its name.
+
 - **Changed look: every text is the size it is on the web (decision 300, GAP-567).** Kozmos drew Apple's text styles, 15
   and 17 where the web and Figma have 14 and 16. A control's label, a field's words and a description are now 14 on a
   line of 20, running text is 16 on 24, a caption 12 on 16 and a panel's title 20 on 28; the headings are 36, 30, 24, 20,
