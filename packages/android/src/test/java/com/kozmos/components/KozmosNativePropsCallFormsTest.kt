@@ -75,7 +75,6 @@ import com.kozmos.components.progress.KozmosProgressLabelPlacement
 import com.kozmos.components.progress.KozmosProgressPlacement
 import com.kozmos.components.progress.KozmosProgressShape
 import com.kozmos.components.progress.KozmosProgressSize
-import com.kozmos.components.emotion.KozmosEmotion
 import com.kozmos.components.poimediagallery.KozmosPOIMediaGallery
 import com.kozmos.components.tooltip.KozmosTooltip
 import com.kozmos.components.tooltip.KozmosTooltipSide
@@ -357,6 +356,10 @@ class KozmosNativePropsCallFormsTest {
         KozmosProgress(
             0.5f, Modifier, KozmosProgressShape.Linear, KozmosProgressSize.Md, KozmosEmotion.Themed,
             KozmosProgressLabelPlacement.Center, KozmosProgressPlacement.Inline, "Progress", { Text("50%") }
+        )
+        KozmosProgress(
+            0.5f, Modifier, KozmosProgressShape.Linear, KozmosProgressSize.Md, KozmosEmotion.Themed,
+            KozmosProgressLabelPlacement.Center, KozmosProgressPlacement.Inline, "Progress"
         )
         KozmosProgress(0.5f, shape = KozmosProgressShape.Circular) { Text("50%") }
         KozmosProgress(0.5f, getValueLabel = { "$it" })

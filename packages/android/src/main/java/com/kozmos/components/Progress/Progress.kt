@@ -220,9 +220,10 @@ fun KozmosProgress(
     tone: KozmosEmotion = KozmosEmotion.Themed,
     labelPlacement: KozmosProgressLabelPlacement = KozmosProgressLabelPlacement.Center,
     placement: KozmosProgressPlacement = KozmosProgressPlacement.Inline,
-    accessibilityName: String = "Progress",
-    // Before the label, so a trailing lambda is still the label.
+    // Before the name, so a call that passes everything by position, its
+    // label a lambda in the brackets or after them, is the old one still.
     getValueLabel: ((Float) -> String)? = null,
+    accessibilityName: String = "Progress",
     label: (@Composable () -> Unit)? = null
 ) {
     if (shape == KozmosProgressShape.Circular) {
@@ -287,7 +288,7 @@ fun KozmosProgress(
     }
 }
 
-/** The call as it was before `getValueLabel`: one that passes all of it by position still compiles. */
+/** The call as it was before `getValueLabel`: one that passes its name by position still compiles, with a label or without. */
 @Composable
 fun KozmosProgress(
     progress: Float,
@@ -298,8 +299,8 @@ fun KozmosProgress(
     labelPlacement: KozmosProgressLabelPlacement,
     placement: KozmosProgressPlacement,
     accessibilityName: String,
-    label: (@Composable () -> Unit)?
-) = KozmosProgress(progress, modifier, shape, size, tone, labelPlacement, placement, accessibilityName, null, label)
+    label: (@Composable () -> Unit)? = null
+) = KozmosProgress(progress, modifier, shape, size, tone, labelPlacement, placement, null, accessibilityName, label)
 
 /** A progress bar at [fraction] to TalkBack, which says it as a percentage, or in [getValueLabel]'s words. */
 private fun Modifier.kozmosProgressSemantics(fraction: Float, getValueLabel: ((Float) -> String)?): Modifier =
