@@ -10,6 +10,7 @@ import {
   NavigationPointer01 as NavigationPointer,
   SearchMd as Search,
   Settings01 as Settings,
+  Stars01 as Stars,
   Users01 as Users,
   Wifi,
 } from "@kozmos-ds/icons";
@@ -131,6 +132,63 @@ export const RailRightToLeft: Story = {
       </ThemeProvider>
     );
   },
+};
+
+// A badge on the icon's corner (GAP-504): a count that grows away from the
+// icon, "99+" the longest, a dot where there is nothing to count, and each on
+// a selected and on a disabled item. The badge is in the item's name.
+function BadgedRail() {
+  return (
+    <nav aria-label="Main" className={railClassName}>
+      <NavigationItem
+        badge="New reply"
+        badgeVariant="dot"
+        icon={<Stars className="h-6 w-6" />}
+        placement="rail"
+      >
+        AI Assistant
+      </NavigationItem>
+      <NavigationItem
+        badge={3}
+        badgeVariant="count"
+        icon={<Bell className="h-6 w-6" />}
+        placement="rail"
+        selected
+      >
+        Notifications
+      </NavigationItem>
+      <NavigationItem
+        badge={12}
+        badgeVariant="count"
+        icon={<MapIcon className="h-6 w-6" />}
+        placement="rail"
+      >
+        Map Content
+      </NavigationItem>
+      <NavigationItem
+        badge="99+"
+        badgeVariant="count"
+        icon={<Users className="h-6 w-6" />}
+        placement="rail"
+      >
+        User Management
+      </NavigationItem>
+      <NavigationItem
+        badge={3}
+        badgeVariant="count"
+        disabled
+        icon={<Wifi className="h-6 w-6" />}
+        placement="rail"
+      >
+        IoT Devices
+      </NavigationItem>
+    </nav>
+  );
+}
+
+export const RailBadges: Story = {
+  name: "Rail, badges on the icons",
+  render: () => <BadgedRail />,
 };
 
 // The Cloud Dashboard's nine labels, the longest a rail has been asked to

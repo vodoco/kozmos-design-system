@@ -1,5 +1,6 @@
 import React from "react";
 import type { Meta, StoryObj } from "@storybook/react";
+import { Button } from "../Button/Button";
 import { Rating } from "./Rating";
 
 const meta: Meta<typeof Rating> = {
@@ -39,6 +40,50 @@ export const Thumbs: Story = {
       </div>
     );
   },
+};
+
+/**
+ * GAP-507: thumbs under a reply, beside a small Button. `size="sm"` draws the
+ * small marks, 44 to press on touch and 28 in compact density, and
+ * `thumbsUpFirst` puts up before down. The values stay 1 down and 2 up, and
+ * the arrow keys follow the order drawn.
+ */
+export const SmallThumbs: Story = {
+  render: function SmallThumbsScale() {
+    const [value, setValue] = React.useState(0);
+    return (
+      <div className="flex flex-col items-start gap-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <Rating
+            label="Rate this reply"
+            onChange={setValue}
+            size="sm"
+            thumbsUpFirst
+            value={value}
+            variant="thumbs"
+          />
+          <Button size="sm" variant="ghost">
+            Report a problem
+          </Button>
+        </div>
+        <p className="text-sm text-muted-foreground">
+          value: {value}{" "}
+          {value === 0 ? "(unanswered)" : value === 1 ? "(down)" : "(up)"}
+        </p>
+      </div>
+    );
+  },
+};
+
+/** `size="sm"` on the stars, chosen and read, and on thumbs only read. */
+export const Small: Story = {
+  render: () => (
+    <div className="flex flex-col items-start gap-3">
+      <Rating onChange={() => undefined} size="sm" value={3} />
+      <Rating readOnly size="sm" value={3.5} />
+      <Rating readOnly size="sm" thumbsUpFirst value={2} variant="thumbs" />
+    </div>
+  ),
 };
 
 /**

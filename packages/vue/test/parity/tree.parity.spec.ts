@@ -64,9 +64,11 @@ const STORIES = [
   "RowPrimitive",
   "Divided",
   "SectionsAndRanges",
+  "MetaBelow",
   "Virtualized",
   "VirtualizedInPanel",
   "Checkable",
+  "CheckDisabled",
 ];
 
 describe("KozmosTree draws React's Tree stories", () => {
@@ -156,6 +158,13 @@ const scopes: KozmosTreeItem[] = [
   { id: "contoso", name: "Contoso Retail", icon: null },
 ];
 
+/** GAP-533: a client and a leaf whose check is off. */
+const scopesWithOneOff: KozmosTreeItem[] = [
+  { ...scopes[0], checkDisabled: true },
+  scopes[1],
+  { ...scopes[2], checkDisabled: true },
+];
+
 const tree = (props: Record<string, unknown>) =>
   serverBoth(e(KozmosReact.Tree, props as never), () => h(KozmosTree, props));
 
@@ -229,6 +238,17 @@ describe("KozmosTree draws what React's Tree draws", () => {
         checkRule: "independent",
         defaultSelectedIds: ["acme-saw", "northwind-main"],
         defaultExpandedIds: ["acme"],
+      },
+    ],
+    [
+      "checkable, a check that is off on a parent and a leaf, virtualized (GAP-533)",
+      {
+        data: scopesWithOneOff,
+        checkable: true,
+        checkRule: "independent",
+        defaultSelectedIds: ["acme-ist", "contoso"],
+        defaultExpandedIds: ["acme"],
+        virtualized: true,
       },
     ],
     [
@@ -475,6 +495,20 @@ describe("KozmosTree draws what React's Tree draws", () => {
       ),
     );
     expect(react).toContain("13,031");
+    expect(vue).toBe(react);
+  });
+
+  it.each([
+    { checked: true, checkDisabled: true },
+    { checked: false, checkDisabled: true, hasChildren: true },
+    { checked: "mixed", checkDisabled: true, hasChildren: true },
+    { checkDisabled: true },
+  ])("a composed row whose check is off: %o (GAP-533)", async (props) => {
+    const { react, vue } = await serverBoth(
+      e(KozmosReact.TreeItemRow, { name: "Acme", ...props } as never),
+      () => h(KozmosTreeItemRow, props as never, { name: () => "Acme" }),
+    );
+    expect(react.includes("aria-disabled")).toBe("checked" in props);
     expect(vue).toBe(react);
   });
 
@@ -823,6 +857,66 @@ describe("KozmosTree, mounted, as React's", { timeout: STEPS_TIMEOUT }, () => {
       ],
       [selectedIds(), chosen, expanded()],
     );
+  });
+
+  it("checkable, a check that is off: the keys reach and open it, nothing checks it, and the exclusive rule leaves it (GAP-533)", async () => {
+    const { heard } = await steps(
+      {
+        data: scopesWithOneOff,
+        checkable: true,
+        defaultSelectedIds: ["acme"],
+      },
+      [
+        focus("Acme Airports"),
+        key("ArrowRight"),
+        key(" "),
+        key("Enter"),
+        click("Acme Airports"),
+        disclosure("Acme Airports"),
+        key("ArrowDown"),
+        key(" "),
+        click("Sabiha Gökçen"),
+        click("Contoso Retail"),
+        focus("Contoso Retail"),
+        key("Home"),
+      ],
+      [selectedIds(), chosen, expanded()],
+    );
+    // Its own check stayed while its sites were checked; no press on it, nor
+    // on the leaf that is off, was a change.
+    expect(heard.models.selectedIds).toEqual([
+      [["acme", "acme-ist"]],
+      [["acme", "acme-ist", "acme-saw"]],
+    ]);
+  });
+
+  it("checkable, independent: a check that is off is not counted in a parent's mix, nor checked with it (GAP-533)", async () => {
+    const { heard } = await steps(
+      {
+        data: [
+          {
+            id: "acme",
+            name: "Acme Airports",
+            children: [
+              { id: "acme-ist", name: "Istanbul Terminal 1" },
+              { id: "acme-saw", name: "Sabiha Gökçen" },
+              { id: "acme-esb", name: "Esenboğa", checkDisabled: true },
+            ],
+          },
+        ],
+        checkable: true,
+        checkRule: "independent",
+        defaultSelectedIds: ["acme-ist"],
+        defaultExpandedIds: ["acme"],
+      },
+      // Mixed: checks the two that can be; then clears them.
+      [click("Acme Airports"), click("Acme Airports")],
+      [selectedIds(), chosen, expanded()],
+    );
+    expect(heard.models.selectedIds).toEqual([
+      [["acme-ist", "acme", "acme-saw"]],
+      [[]],
+    ]);
   });
 
   it("checkable, controlled: the app's checks are drawn, and the first checked row is the tab stop", async () => {

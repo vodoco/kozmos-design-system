@@ -7,6 +7,7 @@ import * as KozmosReact from "@kozmos-ds/react";
 import { createApp, h, nextTick, ref, type App } from "vue";
 import {
   KozmosAnalyticsProvider,
+  KozmosButton,
   KozmosRating,
   KozmosThemeProvider,
   type KozmosAnalyticsEvent,
@@ -59,6 +60,53 @@ describe("KozmosRating draws what React's Rating draws", () => {
     expect(vue).toBe(react);
   });
 
+  it("SmallThumbs: draws what React's story draws, up before down", async () => {
+    const { react, vue } = await both(
+      element("div", { className: "flex flex-col items-start gap-4" }, [
+        element("div", { className: "flex flex-wrap items-center gap-2" }, [
+          rating({
+            label: "Rate this reply",
+            size: "sm",
+            thumbsUpFirst: true,
+            value: 0,
+            variant: "thumbs",
+          }),
+          {
+            react: KozmosReact.Button,
+            vue: KozmosButton,
+            props: { size: "sm", variant: "ghost" },
+            children: ["Report a problem"],
+          },
+        ]),
+        muted("value: 0 (unanswered)"),
+      ]),
+    );
+    expect(react.indexOf('aria-label="Good"')).toBeGreaterThan(-1);
+    expect(react.indexOf('aria-label="Good"')).toBeLessThan(
+      react.indexOf('aria-label="Poor"'),
+    );
+    expect(react).toContain('data-size="sm"');
+    expect(vue).toBe(react);
+  });
+
+  it("Small: draws what React's story draws", async () => {
+    const { react, vue } = await both(
+      element("div", { className: "flex flex-col items-start gap-3" }, [
+        rating({ size: "sm", value: 3 }),
+        rating({ readOnly: true, size: "sm", value: 3.5 }),
+        rating({
+          readOnly: true,
+          size: "sm",
+          thumbsUpFirst: true,
+          value: 2,
+          variant: "thumbs",
+        }),
+      ]),
+    );
+    expect(react).toContain("data-rating-half");
+    expect(vue).toBe(react);
+  });
+
   it("ReadOnly: draws what React's story draws", async () => {
     const { react, vue } = await both(
       element("div", { className: "flex flex-col items-start gap-3" }, [
@@ -101,6 +149,11 @@ describe("KozmosRating draws what React's Rating draws", () => {
     ["its own label", { label: "Your visit", value: 2 }],
     ["an app's class over the recipe's", { className: "gap-2 kozmos-parity" }],
     ["an app's role", { role: "group" }],
+    ["stars, whatever thumbsUpFirst says", { thumbsUpFirst: true, value: 2 }],
+    [
+      "thumbs, up first and up",
+      { variant: "thumbs", thumbsUpFirst: true, value: 2 },
+    ],
     ["read-only, unrated", { readOnly: true }],
     ["read-only, 4.3 drawn as 4.5", { readOnly: true, value: 4.3 }],
     ["read-only, 4.2 drawn as 4", { readOnly: true, value: 4.2 }],
@@ -264,6 +317,36 @@ describe("KozmosRating, mounted, as React's", () => {
     expect(read(heard.vue.events)).toEqual(read(heard.react.events));
     expect(snapshot(vueHost)).toBe(snapshot(reactHost));
   });
+
+  for (const dir of [undefined, "rtl"] as const)
+    it(`thumbs up first: the keys follow what is seen and the values stay, ${dir ?? "ltr"} (GAP-507)`, async () => {
+      const drawn = await drawBoth(
+        {
+          variant: "thumbs",
+          thumbsUpFirst: true,
+          size: "sm",
+          // jsdom computes no direction from dir, as below.
+          ...(dir ? { style: { direction: "rtl" } } : {}),
+        },
+        0,
+        dir,
+      );
+      const { heard, reactHost, vueHost } = drawn;
+      const [onward, back] = dir
+        ? ["ArrowLeft", "ArrowRight"]
+        : ["ArrowRight", "ArrowLeft"];
+      await inBoth(drawn, (root) => radios(root)[0].click());
+      for (const name of [onward, back, "End", "Home", back])
+        await inBoth(drawn, (root) => {
+          radios(root)
+            .find((radio) => radio.tabIndex === 0)!
+            .focus();
+          key(name)(root);
+        });
+      expect(heard.react.changes).toEqual([[2], [1], [2], [1], [2]]);
+      expect(heard.vue.changes).toEqual(heard.react.changes);
+      expect(snapshot(vueHost)).toBe(snapshot(reactHost));
+    });
 
   it("a thumb is chosen, and reported as a thumb", async () => {
     const drawn = await drawBoth({ variant: "thumbs" });

@@ -16,13 +16,21 @@ import {
   RATING_ITEM_CLASS,
   RATING_STARS_CLASS,
   RATING_HALF_CLASSES,
+  RATING_HALF_SMALL_CLASSES,
   RATING_THUMB_ICON_CLASS,
+  RATING_THUMB_ICON_SMALL_CLASS,
+  ratingItemSize,
+  ratingOptions,
   ratingStarClass,
   ratingThumbClass,
   roundRatingToHalf,
 } from "#kozmos-recipes";
 import { useKozmosAnalytics } from "../AnalyticsProvider/AnalyticsProvider";
-import type { KozmosRatingLabel, KozmosRatingVariant } from "./types";
+import type {
+  KozmosRatingLabel,
+  KozmosRatingSize,
+  KozmosRatingVariant,
+} from "./types";
 
 // React's defaults, typed as Vue's own: a declaration naming the recipe's
 // would name a module the package does not ship.
@@ -30,26 +38,38 @@ const itemLabelDefault: KozmosRatingLabel = defaultRatingItemLabel;
 const valueLabelDefault: KozmosRatingLabel = defaultRatingValueLabel;
 
 /** The mark itself, so the read-only and interactive forms cannot drift. */
-function face(filled: boolean, item: number, thumbs: boolean, half = false) {
+function face(
+  filled: boolean,
+  item: number,
+  thumbs: boolean,
+  small: boolean,
+  half = false,
+) {
+  const halfClasses = small ? RATING_HALF_SMALL_CLASSES : RATING_HALF_CLASSES;
   if (!thumbs && half)
     // The empty star, and the filled one over it clipped to its inline
     // start half: the left in a left-to-right page, the right in a
     // right-to-left one.
-    return h(
-      "span",
-      { "aria-hidden": "true", class: RATING_HALF_CLASSES.box },
-      [
-        h(Star, { class: RATING_HALF_CLASSES.empty }),
-        h("span", { class: RATING_HALF_CLASSES.clip, "data-rating-half": "" }, [
-          h(Star, { class: RATING_HALF_CLASSES.filled }),
-        ]),
-      ],
-    );
+    return h("span", { "aria-hidden": "true", class: halfClasses.box }, [
+      h(Star, { class: halfClasses.empty }),
+      h("span", { class: halfClasses.clip, "data-rating-half": "" }, [
+        h(Star, { class: halfClasses.filled }),
+      ]),
+    ]);
   if (!thumbs)
-    return h(Star, { "aria-hidden": "true", class: ratingStarClass(filled) });
-  return h("span", { "aria-hidden": "true", class: ratingThumbClass(filled) }, [
-    h(item === 1 ? ThumbsDown : ThumbsUp, { class: RATING_THUMB_ICON_CLASS }),
-  ]);
+    return h(Star, {
+      "aria-hidden": "true",
+      class: ratingStarClass(filled, small),
+    });
+  return h(
+    "span",
+    { "aria-hidden": "true", class: ratingThumbClass(filled, small) },
+    [
+      h(item === 1 ? ThumbsDown : ThumbsUp, {
+        class: small ? RATING_THUMB_ICON_SMALL_CLASS : RATING_THUMB_ICON_CLASS,
+      }),
+    ],
+  );
 }
 
 /**
@@ -77,6 +97,22 @@ export const KozmosRating = defineComponent({
       type: String as PropType<KozmosRatingVariant>,
       default: "stars",
     },
+    /**
+     * How large the marks are (GAP-507). `sm` is for a rating in a line of
+     * small controls: a star or a thumb's icon is 16 and a thumb's disc 28,
+     * and an option is as large as a small icon button, 44 on touch and 28
+     * in compact density.
+     */
+    size: {
+      type: String as PropType<KozmosRatingSize>,
+      default: "default",
+    },
+    /**
+     * Draw thumbs up before thumbs down (GAP-507). The values keep their
+     * meaning, 1 down and 2 up, and the arrow keys, Home and End follow the
+     * order drawn. Stars take no notice of it.
+     */
+    thumbsUpFirst: { type: Boolean, default: false },
     /** Ignored when `variant` is `thumbs`, which is always a choice of two. */
     max: { type: Number, default: 5 },
     /** React's `value`: 0 is unanswered. */
@@ -113,6 +149,8 @@ export const KozmosRating = defineComponent({
       const variant = props.variant;
       const thumbs = variant === "thumbs";
       const max = thumbs ? 2 : props.max;
+      const small = props.size === "sm";
+      const options = ratingOptions(max, thumbs && props.thumbsUpFirst);
       const value = props.modelValue;
 
       // A read-only rating is not a control.
@@ -129,12 +167,13 @@ export const KozmosRating = defineComponent({
             class: cn(RATING_CLASS, normalizeClass(className)),
             ...rest,
           },
-          Array.from({ length: max }, (_, index) =>
+          options.map((item) =>
             face(
-              filled(index + 1),
-              index + 1,
+              filled(item),
+              item,
               thumbs,
-              !thumbs && index + 0.5 === shown,
+              small,
+              !thumbs && item - 0.5 === shown,
             ),
           ),
         );
@@ -146,15 +185,17 @@ export const KozmosRating = defineComponent({
       };
       // Choosing what is already chosen clears it.
       const select = (next: number) => choose(next === value ? 0 : next);
+      // By place, not by value: the keys follow the order that is seen.
       const move = (from: number, step: number) => {
-        const next = Math.min(max, Math.max(1, from + step));
-        const options =
+        const place = Math.min(max - 1, Math.max(0, from + step));
+        const next = options[place];
+        const drawn =
           group.value?.querySelectorAll<HTMLButtonElement>('[role="radio"]');
-        options?.[next - 1]?.focus();
+        drawn?.[place]?.focus();
         // A radiogroup selects as it moves.
         if (next !== value) choose(next);
       };
-      const onKeydown = (event: KeyboardEvent, item: number) => {
+      const onKeydown = (event: KeyboardEvent, place: number) => {
         // Left and right are the writing direction's, not the screen's.
         const rtl =
           group.value && getComputedStyle(group.value).direction === "rtl";
@@ -164,20 +205,20 @@ export const KozmosRating = defineComponent({
           case forward:
           case "ArrowDown":
             event.preventDefault();
-            move(item, 1);
+            move(place, 1);
             break;
           case back:
           case "ArrowUp":
             event.preventDefault();
-            move(item, -1);
+            move(place, -1);
             break;
           case "Home":
             event.preventDefault();
-            move(1, 0);
+            move(0, 0);
             break;
           case "End":
             event.preventDefault();
-            move(max, 0);
+            move(max - 1, 0);
             break;
           default:
             break;
@@ -185,7 +226,7 @@ export const KozmosRating = defineComponent({
       };
 
       // One tab stop for the group, not one per option.
-      const tabStop = value > 0 ? value : 1;
+      const tabStop = value > 0 ? value : options[0];
       // Hover previews the scale; it never touches aria-checked.
       const shown =
         !thumbs && hoverValue.value !== null ? hoverValue.value : value;
@@ -201,21 +242,21 @@ export const KozmosRating = defineComponent({
           ),
           ...rest,
         },
-        Array.from({ length: max }, (_, index) => {
-          const item = index + 1;
+        options.map((item, place) => {
           const filled = thumbs ? item === shown : item <= shown;
           return h(
             "button",
             {
-              key: index,
+              key: item,
               type: "button",
               role: "radio",
               "aria-checked": item === value,
               "aria-label": props.itemLabel(item, max, variant),
               tabindex: item === tabStop ? 0 : -1,
+              "data-size": ratingItemSize(small),
               class: RATING_ITEM_CLASS,
               onClick: () => select(item),
-              onKeydown: (event: KeyboardEvent) => onKeydown(event, item),
+              onKeydown: (event: KeyboardEvent) => onKeydown(event, place),
               onMouseenter: () => {
                 if (!thumbs) hoverValue.value = item;
               },
@@ -223,7 +264,7 @@ export const KozmosRating = defineComponent({
                 if (!thumbs) hoverValue.value = null;
               },
             },
-            [face(filled, item, thumbs)],
+            [face(filled, item, thumbs, small)],
           );
         }),
       );

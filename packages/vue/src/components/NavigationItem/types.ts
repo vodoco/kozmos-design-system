@@ -26,3 +26,9 @@ export type KozmosNavigationItemContent =
   | "icon-only"
   | "badge"
   | "trailing";
+
+/**
+ * How the item draws its badge: a pill after its label, or, on a rail, a
+ * count or a dot on its icon's corner (GAP-504).
+ */
+export type KozmosNavigationItemBadgeVariant = "pill" | "count" | "dot";

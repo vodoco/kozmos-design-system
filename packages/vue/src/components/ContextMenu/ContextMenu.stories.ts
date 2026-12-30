@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/vue3";
 import { h, onMounted, ref, type Ref } from "vue";
 import {
+  KozmosCombobox,
   KozmosContextMenu,
   KozmosContextMenuContent,
   KozmosContextMenuItem,
@@ -19,7 +20,7 @@ import {
  * drawn as React's story draws it, from Kozmos parts only, inside the
  * KozmosThemeProvider the Storybook's decorator gives every story.
  * test/parity/context-menu.parity.spec.ts draws them in both, closed and
- * open.
+ * open, and context-menu-header.parity.spec.ts the one with a header.
  */
 type Args = Record<string, unknown>;
 
@@ -131,6 +132,109 @@ export const Open: Story = {
               ]),
               documentation(),
             ]),
+          ]),
+        ]);
+    },
+  }),
+};
+
+const FEATURES = ["Gate A12", "Gate A14", "Security desk"].map((name) => ({
+  label: name,
+  value: name,
+}));
+
+/**
+ * Several features under the pointer: the `header` slot holds the picker of
+ * the one the items act on, a Combobox or a Select. It takes the focus as
+ * the menu opens, and the down arrow goes on to the items. The menu's name
+ * follows the feature chosen.
+ */
+export const WithHeader: Story = {
+  render: () => ({
+    setup: () => {
+      const element = ref<HTMLElement | null>(null);
+      const feature = ref("Gate A12");
+      const last = ref("Nothing yet");
+      onMounted(() => {
+        const box = element.value!.getBoundingClientRect();
+        element.value!.dispatchEvent(
+          new MouseEvent("contextmenu", {
+            bubbles: true,
+            cancelable: true,
+            clientX: box.left + 24,
+            clientY: box.top + 64,
+          }),
+        );
+      });
+      return () =>
+        h("div", { style: { height: "360px" } }, [
+          h(KozmosContextMenu, { modal: false }, () => [
+            h(KozmosContextMenuTrigger, { asChild: true }, () =>
+              h(
+                "div",
+                {
+                  ref: element,
+                  tabindex: 0,
+                  "aria-label": "Map, three features here",
+                  class:
+                    "flex h-40 w-72 flex-col gap-1 rounded-control border border-dashed border-border p-4 focus:outline-none focus:ring-2 focus:ring-ring",
+                },
+                [
+                  h(
+                    KozmosText,
+                    { size: "sm", color: "muted" },
+                    () => "Right click, or long press, here",
+                  ),
+                  h(KozmosText, { size: "sm" }, () => `Last: ${last.value}`),
+                ],
+              ),
+            ),
+            h(
+              KozmosContextMenuContent,
+              { "aria-label": `Actions for ${feature.value}` },
+              {
+                header: () => [
+                  h(KozmosCombobox, {
+                    "aria-label": "Map feature",
+                    clearable: false,
+                    // All of them until something is typed over the one chosen.
+                    filterOption: (
+                      { label }: { label: string },
+                      query: string,
+                    ) =>
+                      query === feature.value ||
+                      label.toLowerCase().includes(query.toLowerCase()),
+                    options: FEATURES,
+                    modelValue: feature.value,
+                    "onUpdate:modelValue": (value: string) => {
+                      feature.value = value;
+                    },
+                  }),
+                ],
+                default: () => [
+                  h(
+                    KozmosContextMenuItem,
+                    { onSelect: () => (last.value = `Edit ${feature.value}`) },
+                    () => "Edit",
+                  ),
+                  h(
+                    KozmosContextMenuItem,
+                    { onSelect: () => (last.value = `Copy ${feature.value}`) },
+                    () => [
+                      "Copy",
+                      h(KozmosContextMenuShortcut, null, () => "⌘C"),
+                    ],
+                  ),
+                  h(KozmosContextMenuSeparator),
+                  h(KozmosContextMenuSub, null, () => [
+                    h(KozmosContextMenuSubTrigger, null, () => "Move to level"),
+                    h(KozmosContextMenuSubContent, null, () => [
+                      h(KozmosContextMenuItem, null, () => "Level 1"),
+                    ]),
+                  ]),
+                ],
+              },
+            ),
           ]),
         ]);
     },

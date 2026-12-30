@@ -55,6 +55,13 @@ export interface KozmosTreeItem {
   name: string | number | VNode;
   children?: KozmosTreeItem[];
   disabled?: boolean;
+  /**
+   * In a `checkable` tree, a row whose check cannot be changed, but which
+   * opens and takes focus as any row does (GAP-533): its box is drawn
+   * disabled and the row is `aria-disabled`. A press, Space and Enter open
+   * and close it instead. `disabled` closes the whole row.
+   */
+  checkDisabled?: boolean;
   section?: boolean;
   textValue?: string;
   icon?: KozmosTreeItemSlot;

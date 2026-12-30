@@ -230,6 +230,12 @@ It forwards its ref to `HTMLDivElement`. Its props are `TreeChildItemRowProps`, 
   name (GAP-107). Defaults to the Tree's, else `"inline"`.
 
 - `focusVisible`: `boolean`, optional.
+- `checkDisabled`: `boolean`, optional.
+
+  With `checked`: the check cannot be changed, though the row opens
+  (GAP-533). Draws the box disabled and the rest of the row as it is, and
+  is the row's `aria-disabled`.
+
 - `disclosurePosition`: `TreeDisclosurePosition`, optional.
 
   As Tree's `disclosurePosition`: `"end"` draws the disclosure at the
@@ -310,6 +316,12 @@ It forwards its ref to `HTMLDivElement`. Its props are `TreeItemRowProps`, which
   screen reader hears as checked. `"mixed"` draws Checkbox's mixed mark
   and is `aria-checked="mixed"` (GAP-279).
 
+- `checkDisabled`: `boolean`, optional, default `false`.
+
+  With `checked`: the check cannot be changed, though the row opens
+  (GAP-533). Draws the box disabled and the rest of the row as it is, and
+  is the row's `aria-disabled`.
+
 - `disclosurePosition`: `TreeDisclosurePosition`, optional.
 
   As Tree's `disclosurePosition`: `"end"` draws the disclosure at the
@@ -379,6 +391,12 @@ It forwards its ref to `HTMLDivElement`. Its props are `TreeParentItemRowProps`,
   name (GAP-107). Defaults to the Tree's, else `"inline"`.
 
 - `focusVisible`: `boolean`, optional.
+- `checkDisabled`: `boolean`, optional.
+
+  With `checked`: the check cannot be changed, though the row opens
+  (GAP-533). Draws the box disabled and the rest of the row as it is, and
+  is the row's `aria-disabled`.
+
 - `disclosurePosition`: `TreeDisclosurePosition`, optional.
 
   As Tree's `disclosurePosition`: `"end"` draws the disclosure at the
@@ -428,6 +446,16 @@ interface TreeItem {
   name: React.ReactNode;
   children?: TreeItem[];
   disabled?: boolean;
+  /**
+   * In a `checkable` tree, a row whose check cannot be changed, but which
+   * opens and takes focus as any row does (GAP-533): a client that already
+   * has a role, whose sites can still be checked. Its box is drawn disabled
+   * and the row is `aria-disabled`, with its `aria-checked` as the app has
+   * it. A press, Space and Enter open and close it instead, and neither a
+   * parent's mixed state nor the checking of its rows counts it. Say why in
+   * its `meta`. `disabled` closes the whole row.
+   */
+  checkDisabled?: boolean;
   /**
    * A section heading (GAP-151): its name and count drawn as a heading over
    * its `children`, which are the section's items, at the section's own depth.

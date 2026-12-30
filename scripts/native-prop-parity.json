@@ -204,6 +204,7 @@
       "PropertyField": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "PropertyPicker": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "RatingEditor": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
+      "ResizeHandle": "a panel's edge dragged on a wide screen: React and Vue build it first, and whether an iPad's or a tablet's side panel takes one is GAP-530's to say",
       "ToastProvider": {
         "why": "SwiftUI has no toaster: KozmosToast is one toast the caller presents (`isPresented`), with no queue a product adds toasts to, no region and no limit, so nothing compares React's ToastProvider (GAP-167 says SwiftUI still has no `toast()`)",
         "row": "GAP-464"
@@ -243,6 +244,7 @@
       "PropertyField": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "PropertyPicker": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "RatingEditor": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
+      "ResizeHandle": "a panel's edge dragged on a wide screen: React and Vue build it first, and whether an iPad's or a tablet's side panel takes one is GAP-530's to say",
       "TooltipTrigger": "React's anchor, Radix's wrapper round the caller's own control: KozmosTooltip's `content` is the anchor itself, the caller's own, with its own `enabled`"
     }
   },
@@ -1352,6 +1354,14 @@
     },
     {
       "part": "ContextMenuContent",
+      "prop": "header",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-499",
+      "why": "A picker of what the menu acts on, above its items. SwiftUI's menu is the system's, which holds no field, and Compose's panel has no place above its rows yet."
+    },
+    {
+      "part": "ContextMenuContent",
       "prop": "hideWhenDetached",
       "platform": "ios",
       "kind": "decided",
@@ -2275,6 +2285,22 @@
       "kind": "idiom",
       "via": "KozmosDialogMedia.label",
       "why": "Compose's KozmosDialogMedia takes `label`, the media's name for TalkBack, given to KozmosDialog's `media`."
+    },
+    {
+      "part": "DialogHeader",
+      "prop": "tone",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-531",
+      "why": "React's `tone` puts a status's mark before the dialog's title and a tint of its colour behind it (GAP-531). Neither native's dialog has a tone: its header is always the plain one."
+    },
+    {
+      "part": "DialogHeader",
+      "prop": "toneLabel",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-531",
+      "why": "React's `toneLabel` localizes the status read before the title (GAP-531). Neither native's dialog has a tone, so nothing to say."
     },
     {
       "part": "Drawer",
@@ -4319,6 +4345,14 @@
     },
     {
       "part": "NavigationItem",
+      "prop": "badgeVariant",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-504",
+      "why": "The web's rail item stands its badge on the icon's corner, as a count or a dot; both natives draw the badge as a line under the label."
+    },
+    {
+      "part": "NavigationItem",
       "prop": "href",
       "platform": "ios",
       "kind": "idiom",
@@ -5060,6 +5094,22 @@
       "kind": "idiom",
       "alias": "onValueChange",
       "why": "Compose's `onValueChange` is called with each rating."
+    },
+    {
+      "part": "Rating",
+      "prop": "size",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-507",
+      "why": "The web's Rating has a small size, 16 marks in a small icon button's box; both natives draw one size."
+    },
+    {
+      "part": "Rating",
+      "prop": "thumbsUpFirst",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-507",
+      "why": "The web's Rating can draw thumbs up before thumbs down; both natives draw down first."
     },
     {
       "part": "RouteOptionCard",
@@ -6010,6 +6060,14 @@
       "kind": "idiom",
       "binding": "checked",
       "why": "SwiftUI's KozmosSwitch writes each flip to its `checked: Binding<Bool>`."
+    },
+    {
+      "part": "Table",
+      "prop": "density",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-503",
+      "why": "A web Table has a compact density, its own or the one it is in; both natives' tables have one, the roomy."
     },
     {
       "part": "Table",
@@ -7107,6 +7165,14 @@
     },
     {
       "part": "TreeChildItemRow",
+      "prop": "checkDisabled",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-533",
+      "why": "React's `checkDisabled` turns off a checkable row's check alone, on a row that still opens and takes focus (GAP-533). Neither native's row has it: `disabled` closes the whole row."
+    },
+    {
+      "part": "TreeChildItemRow",
       "prop": "checked",
       "platform": "ios",
       "kind": "idiom",
@@ -7200,6 +7266,14 @@
       "kind": "gap",
       "row": "GAP-467",
       "why": "Each native's tree draws no actions, so none to show on hover or always, as Tree's row records."
+    },
+    {
+      "part": "TreeItemRow",
+      "prop": "checkDisabled",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-533",
+      "why": "React's `checkDisabled` turns off a checkable row's check alone, on a row that still opens and takes focus (GAP-533). Neither native's row has it: `disabled` closes the whole row."
     },
     {
       "part": "TreeItemRow",
@@ -7320,6 +7394,14 @@
       "kind": "gap",
       "row": "GAP-467",
       "why": "Each native's tree draws no actions, so none to show on hover or always, as Tree's row records."
+    },
+    {
+      "part": "TreeParentItemRow",
+      "prop": "checkDisabled",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-533",
+      "why": "React's `checkDisabled` turns off a checkable row's check alone, on a row that still opens and takes focus (GAP-533). Neither native's row has it: `disabled` closes the whole row."
     },
     {
       "part": "TreeParentItemRow",

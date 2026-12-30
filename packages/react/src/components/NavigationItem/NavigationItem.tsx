@@ -6,10 +6,12 @@ import { cn } from "../../utils";
 // (recipes/navigation-item.ts).
 import {
   NAVIGATION_ITEM_INDICATOR_CLASS,
+  NAVIGATION_ITEM_MARK_SEPARATOR,
   navigationItemBadgeClass,
   navigationItemContent,
   navigationItemIconClass,
   navigationItemLabelClass,
+  navigationItemMarkClass,
   navigationItemTrailingClass,
   navigationItemVariants,
   navigationItemVisualState,
@@ -29,12 +31,24 @@ export type NavigationItemContent =
   | "badge"
   | "trailing";
 
+export type NavigationItemBadgeVariant = "pill" | "count" | "dot";
+
 export interface NavigationItemProps
   extends
     Omit<React.HTMLAttributes<HTMLElement>, "children">,
     Omit<VariantProps<typeof navigationItemVariants>, "state"> {
   asChild?: boolean;
   badge?: React.ReactNode;
+  /**
+   * How `badge` is drawn. `pill`, the default, stands after the label.
+   * `count` and `dot` are for a rail, where they stand on the icon's top end
+   * corner whatever `content` says (GAP-504): `count` draws the badge as a
+   * Counter, "3" or "99+", and `dot` draws a dot in its place. The badge's
+   * words are read after the item's name either way, so with `dot` they are
+   * what it means: `badge="New reply"`. Off a rail, or with no icon, an item
+   * draws the pill.
+   */
+  badgeVariant?: NavigationItemBadgeVariant;
   children?: React.ReactNode;
   content?: NavigationItemContent;
   /**
@@ -57,8 +71,11 @@ const NavigationItem = React.forwardRef<HTMLElement, NavigationItemProps>(
   (
     {
       "aria-current": ariaCurrent,
+      "aria-label": ariaLabel,
+      "aria-labelledby": ariaLabelledBy,
       asChild = false,
       badge,
+      badgeVariant = "pill",
       children,
       className,
       content: contentProp,
@@ -105,9 +122,21 @@ const NavigationItem = React.forwardRef<HTMLElement, NavigationItemProps>(
     const labelContent =
       label ?? (slotChild ? slotChild.props.children : children);
     const shouldRenderIcon = content !== "label" && Boolean(icon);
-    const shouldRenderBadge = content === "badge" && Boolean(badge);
+    const badgeOnIcon =
+      isRail && badgeVariant !== "pill" && shouldRenderIcon && Boolean(badge);
+    const shouldRenderBadge =
+      content === "badge" && Boolean(badge) && !badgeOnIcon;
     const shouldRenderTrailing = content === "trailing" && Boolean(trailing);
     const Comp: React.ElementType = asChild ? Slot : href ? "a" : "button";
+    // A badge on the icon is read after the item's name, wherever the name
+    // comes from: from a hidden line after the label, which a name from
+    // aria-labelledby joins, or in aria-label itself.
+    const badgeId = React.useId();
+    const badgeInLabel =
+      badgeOnIcon &&
+      Boolean(ariaLabel) &&
+      !ariaLabelledBy &&
+      (typeof badge === "string" || typeof badge === "number");
 
     const handleClick = (event: React.MouseEvent<HTMLElement>) => {
       if (isDisabled) {
@@ -120,13 +149,36 @@ const NavigationItem = React.forwardRef<HTMLElement, NavigationItemProps>(
     const inner = (
       <>
         {shouldRenderIcon ? (
-          <span aria-hidden="true" className={navigationItemIconClass(isRail)}>
+          <span
+            aria-hidden="true"
+            className={cn(
+              navigationItemIconClass(isRail),
+              badgeOnIcon && "relative",
+            )}
+          >
             {icon}
+            {badgeOnIcon ? (
+              <span
+                className={navigationItemMarkClass(
+                  badgeVariant === "dot",
+                  isDisabled,
+                )}
+                data-slot="navigation-item-mark"
+              >
+                {badgeVariant === "dot" ? null : badge}
+              </span>
+            ) : null}
           </span>
         ) : null}
         {!isIconOnly && labelContent ? (
           <span className={navigationItemLabelClass(isRail)}>
             {labelContent}
+          </span>
+        ) : null}
+        {badgeOnIcon && !badgeInLabel ? (
+          <span className="sr-only" id={ariaLabelledBy ? badgeId : undefined}>
+            {NAVIGATION_ITEM_MARK_SEPARATOR}
+            {badge}
           </span>
         ) : null}
         {shouldRenderBadge && !isIconOnly ? (
@@ -152,6 +204,16 @@ const NavigationItem = React.forwardRef<HTMLElement, NavigationItemProps>(
         ref={ref}
         aria-current={isSelected ? (ariaCurrent ?? "page") : ariaCurrent}
         aria-disabled={isDisabled || undefined}
+        aria-label={
+          badgeInLabel
+            ? `${ariaLabel}${NAVIGATION_ITEM_MARK_SEPARATOR}${badge}`
+            : ariaLabel
+        }
+        aria-labelledby={
+          badgeOnIcon && ariaLabelledBy
+            ? `${ariaLabelledBy} ${badgeId}`
+            : ariaLabelledBy
+        }
         className={cn(
           navigationItemVariants({
             density,
