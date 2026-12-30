@@ -24,7 +24,10 @@ enum class KozmosIconColor {
     Default,
     Muted,
     Primary,
-    Destructive
+    Destructive,
+
+    /** Alert's warning ink (GAP-531), which reads on a page and on a dialog's warning tint. */
+    Warning
 }
 
 /**
@@ -104,4 +107,6 @@ internal fun resolveIconTint(color: KozmosIconColor): Color = when (color) {
     // The danger role, React's text-destructive-text (decision 256): a glyph
     // on a surface, where danger 600 is the fill.
     KozmosIconColor.Destructive -> KozmosThemeTokens.semanticsEmotionDangerText
+    // React's text-warning-text: the alert role on a surface.
+    KozmosIconColor.Warning -> KozmosThemeTokens.semanticsEmotionAlertText
 }
