@@ -2441,7 +2441,7 @@ const INTERACTIONS = {
    * focus; a hex typed whole reaches the swatch; Enter on the toggle opens
    * the panel (aria-expanded), whose colour area moves its thumb by the
    * arrow keys (Shift by ten) and by a press, whose hue and opacity sliders
-   * step by the arrow keys, whose format menu shows RGB's and HEX's fields,
+   * step by the arrow keys, whose format list shows RGB's and HEX's fields,
    * and whose presets choose and press their colour; Enter closes it. A
    * story that starts open is worked the same way.
    */
@@ -2540,22 +2540,29 @@ const INTERACTIONS = {
       ["Opacity", "ArrowLeft"],
     ]) {
       const slider = named(label);
-      const value = await slider.inputValue();
+      const value = await slider.getAttribute("aria-valuenow");
       await slider.focus();
       await page.keyboard.press(key);
       await settle(page);
       assert.notEqual(
-        await slider.inputValue(),
+        await slider.getAttribute("aria-valuenow"),
         value,
         `${key} steps the ${label} slider`,
       );
     }
     const format = named("Color format");
-    await format.selectOption("rgb");
-    await settle(page);
+    const choose = async (name) => {
+      await format.focus();
+      await page.keyboard.press("Enter");
+      const option = page.getByRole("option", { name, exact: true });
+      await option.focus();
+      await page.keyboard.press("Enter");
+      await option.waitFor({ state: "detached" });
+      await settle(page);
+    };
+    await choose("RGB");
     assert.equal(await named("Red value").isVisible(), true, "RGB shows Red");
-    await format.selectOption("hex");
-    await settle(page);
+    await choose("HEX");
     assert.equal(
       (await named("Hex value").inputValue()).toUpperCase(),
       (await field.inputValue()).toUpperCase(),
