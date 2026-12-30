@@ -102,7 +102,8 @@
       var(--kozmos-corner-sheet, 1) * (var(--kozmos-corner-inset) - 1rem)
     );
     margin-inline-end: calc(
-      var(--kozmos-corner-sheet, 1) * (var(--kozmos-corner-inset) - 1rem)
+      var(--kozmos-corner-side, var(--kozmos-corner-sheet, 1)) *
+        (var(--kozmos-corner-inset) - 1rem)
     );
   }
   /* The panel leaves the 16 over the content that it says it does, now from

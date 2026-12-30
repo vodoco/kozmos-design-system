@@ -1043,6 +1043,9 @@ for (const [part, width, beside] of [
       expect(first.top).toBeGreaterThan(grip.bottom);
     }
     expect(await at(across(grip) + 21, sheet.top + 10)).toBe("grip");
+    // Either way its first line is on the buttons' middle (decision 313).
+    const name = await line(page.locator(".kozmos-poi-title"));
+    expect(Math.abs(middle(name) - middle(button))).toBeLessThan(1);
   });
 
 // Under a panel header, or under anything else the product puts first, the
