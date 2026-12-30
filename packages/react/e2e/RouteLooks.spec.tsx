@@ -1207,6 +1207,26 @@ for (const [part, states] of Object.entries(parts))
     expect(found).toEqual([]);
   });
 
+// The first command carries the line, and a rounded row bends its ends down.
+test("the line over a list's commands is straight to its ends", async ({
+  mount,
+  page,
+}) => {
+  await mount(
+    <RouteLook
+      part="RouteLocationField list line"
+      state="open"
+      theme="light"
+      dir="ltr"
+    />,
+  );
+  await reach(page, "RouteLocationField list line", "open");
+  const row = page.locator("[role=option]:nth-last-child(2)");
+  await expect(row).toHaveCSS("border-top-width", "1px");
+  await expect(row).toHaveCSS("border-top-left-radius", "0px");
+  await expect(row).toHaveCSS("border-top-right-radius", "0px");
+});
+
 // Forced colours paint every fill in the page's own, so a part that is a fill
 // and no line was not there: a rail but for its symbols, a bubble, the island.
 test("in forced colours what only a fill draws has a line", async ({

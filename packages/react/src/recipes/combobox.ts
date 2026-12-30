@@ -110,8 +110,9 @@ export const COMBOBOX_POPUP_INLINE_CLASS = "mt-1.5 w-full";
 export const COMBOBOX_LIST_CLASS = "min-h-0 overflow-y-auto";
 /** The empty text, plain: the field's status says it aloud. */
 export const COMBOBOX_EMPTY_CLASS = "px-3 py-2 text-sm text-muted-foreground";
-/** The first command after the options draws a line above it. */
-export const COMBOBOX_ACTIONS_START_CLASS = "border-t border-border";
+/** The first command after the options draws a line above it, straight to its ends. */
+export const COMBOBOX_ACTIONS_START_CLASS =
+  "rounded-t-none border-t border-border";
 export const COMBOBOX_ACTION_ICON_CLASS = "shrink-0";
 export const COMBOBOX_ACTION_LABEL_CLASS =
   "min-w-0 flex-1 whitespace-normal font-medium [overflow-wrap:anywhere]";
