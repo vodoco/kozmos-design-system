@@ -285,6 +285,14 @@ fun MapStyleCards() {
 `}
 />
 
+## Label and error
+
+`label` is drawn over the options, with the required mark, and `error` puts the group in error: true
+colours the label, and words are drawn under the options too. An option's ring is its own to put in
+error, by its `error`. Compose's group takes `label`, `error` as a flag and the words as
+`errorMessage`; its label names the group to TalkBack, which hears it once, on the way in, and the
+words are read after the options.
+
 ## Mixed
 
 With several features selected, a property whose features chose different options is one group for

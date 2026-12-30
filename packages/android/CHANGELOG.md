@@ -30,6 +30,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **`KozmosMultiSelect`** (GAP-439): `maxSelected`, at which every option not chosen is disabled, and
     `maxSelectedLabel`, what TalkBack hears then, "Limit of 3 reached"; and `filterOption`, your own rule for which
     options are listed for what is typed.
+  - **`KozmosRadioGroup`** (GAP-446): `label`, drawn over the options and the group's name to TalkBack, with the
+    required mark; and `error` or `errorMessage`, which draws the label in the danger text and its words under the group.
 - **Lists, notices, ways about and what opens over a page look as React's do.** Sizes are at the default font size; what was
   is in brackets.
   - **`KozmosMenu`, `KozmosContextMenuArea` and `KozmosSplitButton` open one Kozmos panel (decision 307),** where it was

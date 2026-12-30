@@ -5,6 +5,7 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.kozmos.components.radio.KozmosRadioGroup
 import com.kozmos.components.listbox.KozmosListboxOption
 import com.kozmos.components.multiselect.KozmosMultiSelect
 import com.kozmos.components.adaptivemapshell.KozmosAdaptiveMapShell
@@ -164,6 +165,9 @@ class KozmosNativePropsCallFormsTest {
         KozmosCombobox("", { _, _ -> }, "", {}, emptyList(), KozmosComboboxLabels(), true, emptyList(), popupLayout = KozmosComboboxPopupLayout.Overlay)
         // A limit and a filter of the app's own (GAP-439).
         KozmosMultiSelect(emptyList(), {}, "", {}, listOf(KozmosListboxOption("a", "A")), maxSelected = 2, maxSelectedLabel = { "$it at most" }, filterOption = { option, typed -> typed in option.label })
+        // Before the group's label and its error (GAP-446), by position, and with them.
+        KozmosRadioGroup(Modifier, false, "Multiple values", null, "Reset", true, false, "Required", {})
+        KozmosRadioGroup(label = "Floor", error = true, errorMessage = "Choose one.") {}
     }
 
     /**

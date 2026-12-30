@@ -235,6 +235,7 @@ private val forms = listOf(
     TextPart("FieldWrapper", "description" to "One for each floor.") {
         CompositionLocalProvider(LocalActivityResultRegistryOwner provides noPicker) { KozmosFileUpload(description = "One for each floor.") {} }
     },
+    TextPart("FieldWrapper", "message" to "Choose the floor.") { KozmosRadioGroup(errorMessage = "Choose the floor.") { KozmosRadioGroupItem("a", "a", {}, label = "Ground") } },
     TextPart("Input", "mixed reset" to "Reset") { KozmosFieldWrapper(label = "Name", onResetMixed = {}, resetMixedLabel = "Reset") {} },
     TextPart("Input", "value" to "olivia", "mixed reset" to "Reset") {
         KozmosInput("olivia", {}, label = "Email", onResetMixed = {}, resetMixedLabel = "Reset")

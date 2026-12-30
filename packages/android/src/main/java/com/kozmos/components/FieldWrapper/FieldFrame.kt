@@ -21,6 +21,7 @@ import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.semantics.SemanticsModifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -80,6 +81,8 @@ internal fun KozmosFieldFrame(
     below: (@Composable () -> Unit)? = null,
     required: Boolean = false,
     description: String? = null,
+    /** False where the label names the part, and is heard with it: drawn alone. */
+    labelSaid: Boolean = true,
     content: @Composable () -> Unit
 ) {
     Layout(
@@ -89,7 +92,12 @@ internal fun KozmosFieldFrame(
             if (!label.isNullOrBlank()) {
                 // Required, FieldWrapper's mark after it, unheard: the part
                 // says "Required" in its state (GAP-469).
-                KozmosFieldLabel(text = label, required = required, color = kozmosFieldLabelColor(status))
+                KozmosFieldLabel(
+                    text = label,
+                    required = required,
+                    color = kozmosFieldLabelColor(status),
+                    modifier = if (labelSaid) Modifier else Modifier.clearAndSetSemantics { }
+                )
             }
             KozmosFieldDescription(description)
             // The part, in the frame's own constraints: a Box that hands them
