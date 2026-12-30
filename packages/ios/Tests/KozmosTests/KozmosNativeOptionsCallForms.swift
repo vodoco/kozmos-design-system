@@ -1,0 +1,69 @@
+import SwiftUI
+import XCTest
+@testable import Kozmos
+
+/// The calls an app could write before the parts took more of React's words
+/// and looks, each with everything it could name, and with a closure at the
+/// end where one could stand there. Nothing here runs: the target fails to
+/// compile when one stops resolving, is ambiguous beside a new initialiser or
+/// makes another type.
+@MainActor
+enum KozmosNativeOptionsCallForms {
+    @ViewBuilder static func words(chosen: Binding<String?>, url: URL, press: @escaping () -> Void) -> some View {
+        let _: KozmosHeading = KozmosHeading("Gates", level: .h2, size: .display, tone: .muted)
+        let _: KozmosAvatar = KozmosAvatar(imageURL: url, fallbackText: "PC", size: .sm)
+        let _: KozmosProgress = KozmosProgress(value: 1, total: 4, shape: .linear, size: .md, tone: .themed, placement: .inline, accessibilityName: "Levels")
+        let _: KozmosProgress = KozmosProgress(value: 1, total: 4, shape: .circular, size: .md, tone: .themed, labelPlacement: .center) { Text("1 of 4") }
+        let _: KozmosProgress = KozmosProgress(value: 0.5)
+        let _: KozmosTooltip = KozmosTooltip(text: "Level", side: .bottom, tone: .default, isAccessibilityHint: false)
+        KozmosAccordion(variant: .default) {
+            KozmosAccordionItem {
+                KozmosAccordionTrigger(value: "a", title: "Hours", selection: chosen, label: "Opening hours", loading: false, loadingLabel: "Loading", accessibilityIdentifier: "hours")
+                KozmosAccordionTrigger(value: "a", title: "Hours", selection: chosen, accessibilityIdentifier: "hours") { KozmosIcon("clock") }
+                KozmosAccordionContent(value: "a", selection: chosen) { Text("Nine to five") }
+            }
+        }
+        KozmosAccordion { KozmosAccordionItem { KozmosAccordionTrigger(value: "a", title: "Hours", selection: chosen) } }
+        KozmosAlert(variant: .default) { KozmosAlertTitle("Lift out", color: .red); KozmosAlertDescription("Use the stairs") }
+        KozmosAlert { KozmosAlertTitle("Lift out") }
+        KozmosCard { KozmosCardHeader { KozmosCardTitle("Search", size: .sm); KozmosCardTitle("Search") } }
+        KozmosClientAppBanner(appName: "Maps", actionLabel: "Open", promotionText: "New", description: "Faster", appIconURL: url, dismissLabel: "Dismiss", onAction: press, onDismiss: press)
+        KozmosClientAppBanner(appName: "Maps", actionLabel: "Open", onAction: press)
+        KozmosClientAppBanner(appName: "Maps", actionLabel: "Open") { press() }
+        KozmosFeedbackCard(title: "How was it?", description: "Your walk", isSubmitting: false, successMessage: "Thanks", initialRating: 3, initialComment: "Fine", surface: .glass) { _, _ in }
+        KozmosFeedbackCard { rating, comment in _ = "\(rating) \(comment)" }
+        KozmosFeedbackCard()
+    }
+
+    @ViewBuilder static func parts(index: Binding<Int>, url: URL, press: @escaping () -> Void) -> some View {
+        let _: KozmosBadge = KozmosBadge("New", variant: .outline, size: .sm, counter: "2", showCounter: true)
+        let _: KozmosBreadcrumb = KozmosBreadcrumb(items: ["Home", "Maps"], onSelect: { _ in })
+        let _: KozmosBreadcrumb = KozmosBreadcrumb(items: ["Home", "Maps"]) { index in _ = index + 1 }
+        let _: KozmosLink = KozmosLink("Terms", destination: url, external: true, externalLabel: "Opens in your browser")
+        let _: KozmosMetaStripItem = KozmosMetaStripItem(id: "walk", label: "Walk", value: "4 min", showLabel: true, systemImage: "clock")
+        let _: KozmosStepper = KozmosStepper(steps: ["Upload", "Check"], currentStep: 1)
+        KozmosMetaStrip("About", items: [.init(label: "Walk", value: "4 min"), .init(label: "Far", value: "210 m", showLabel: true)])
+        KozmosChipGroup(spacing: 4) {
+            KozmosChip(text: "Cafes", variant: .neutral, emotion: .themed, size: .sm, selected: true, active: nil, disabled: false, removeLabel: "Remove", onRemove: press, icon: { KozmosIcon("coffee") }, action: press)
+            KozmosChip(text: "Cafes") { press() }
+            KozmosChip(text: "Cafes", selected: true, onRemove: press)
+        }
+        KozmosChipGroup { KozmosChip(text: "Cafes", action: press) }
+        KozmosIconButton(iconName: "star-01", variant: .outline, size: .sm, isDisabled: false, isLoading: false, counter: 2, counterLabel: { "\($0) new" }, action: press)
+        KozmosIconButton(iconName: "star-01") { press() }
+        KozmosFloatingActionButton(iconName: "plus", accessibilityLabel: "Add", variant: .default, size: .sm, action: press)
+        KozmosFloatingActionButton { press() }
+        KozmosSegmentedControl(selection: index, items: ["List", "Map"], size: .sm, disabled: false, fullWidth: true, label: "Show as", error: true, errorMessage: "Choose one",
+                               mixed: true, mixedLabel: "Mixed", onResetMixed: press, resetMixedLabel: "Reset")
+        KozmosSegmentedControl(selection: index, items: ["List", "Map"])
+        KozmosSplitButton(label: "Save", mainAction: press, menuItems: [("Save a copy", press)], menuLabel: "More")
+        KozmosSplitButton(label: "Save", mainAction: press)
+        KozmosSplitButton(label: "Save", mainAction: press, items: [.action("Save a copy", action: press)], menuLabel: "More")
+        KozmosSplitButton(label: "Save", mainAction: press) { Button("Save a copy", action: press) }
+    }
+}
+
+final class KozmosNativeOptionsCallFormsTests: XCTestCase {
+    /// The forms above compiled, or this target would not have built.
+    func testTheOldCallsCompile() {}
+}
