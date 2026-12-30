@@ -14,7 +14,10 @@
  * Nothing here imports React or renders (`recipes.framework-free.test.ts`).
  */
 export * from "./brand-loader";
+export * from "./image-field";
 export * from "./key-value-list";
+export * from "./map-edit-toolbar";
 export * from "./opening-hours-editor";
 export * from "./property-field";
+export * from "./property-picker";
 export * from "./rating-editor";
