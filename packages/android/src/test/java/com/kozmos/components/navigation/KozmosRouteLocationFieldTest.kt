@@ -1,10 +1,13 @@
 package com.kozmos.components.navigation
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -17,9 +20,14 @@ import com.kozmos.components.listbox.KozmosListboxOption
 import com.kozmos.components.listbox.KozmosPickerAction
 import com.kozmos.components.listbox.validPickerActions
 import com.kozmos.components.routelocationfield.KozmosRouteLocationField
+import com.kozmos.components.routesetuppanel.KozmosRouteSetupPanel
+import com.kozmos.components.routesummary.KozmosRoutePresentation
 import com.kozmos.components.routelocationfield.KozmosRouteLocationStatus
 import com.kozmos.components.routelocationfield.KozmosRouteLocationFilterMode
+import com.kozmos.components.Press
+import com.kozmos.components.UnpaintedIndication
 import com.kozmos.components.live
+import com.kozmos.components.press
 import com.kozmos.components.readSemantics
 import com.kozmos.components.semanticsPaparazzi
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
@@ -254,33 +262,160 @@ class KozmosRouteLocationFieldTest {
         }
     }
 
-    /** Where Clear and Cancel are over a field 340 wide, its words [scale] times as large. */
-    private fun buttons(label: String, scale: Float, direction: LayoutDirection = LayoutDirection.Ltr): List<Rect> {
+    /** Where Clear search and Cancel take a press, the words of each and the field under them, in dp from the top of a field 340 wide, its words [scale] times as large. */
+    private class Above(val clear: Rect, val cancel: Rect, val clearsWords: Rect, val cancelsWords: Rect, val field: Rect)
+
+    private fun above(label: String, scale: Float, direction: LayoutDirection = LayoutDirection.Ltr, clear: String = "Clear search", cancel: String = "Cancel"): Above {
         var density = 1f
         val tree = paparazzi.readSemantics {
             density = LocalDensity.current.density
             CompositionLocalProvider(LocalDensity provides Density(density, scale), LocalLayoutDirection provides direction) {
                 KozmosMaterialTheme { Box(Modifier.width(340.dp)) {
-                    KozmosRouteLocationField(label, null, "gate", emptyList(), {}, {}, {}, onCancelEdit = {})
+                    KozmosRouteLocationField(label, null, "gate", emptyList(), {}, {}, {}, onCancelEdit = {}, cancelEditLabel = cancel)
                 } }
             }
         }
-        return listOf("Clear location", "Cancel").map { words -> tree.merged.single { words in it.texts && it.click != null }.frame }.map { Rect(it.left / density, it.top / density, it.right / density, it.bottom / density) }
+        fun dp(it: Rect) = Rect(it.left / density, it.top / density, it.right / density, it.bottom / density)
+        fun pressed(words: String) = dp(tree.merged.single { words in it.texts && it.click != null }.frame)
+        fun said(words: String) = dp(tree.unmerged.single { it.texts == listOf(words) && it.click == null }.frame)
+        return Above(pressed(clear), pressed(cancel), said(clear), said(cancel), dp(tree.merged.single { it.setText != null }.frame))
     }
 
     /** As React's row wraps: the buttons go together under a label that leaves them no room, and never squeeze it into a column of words. */
     @Test fun buttonsWithNoRoomBesideTheLabelStandTogetherUnderIt() {
         for ((name, label, scale) in listOf(Triple("a long label", "Where do you start from today, and on which level?", 1f), Triple("twice the text size", "From", 2f)))
-            for (direction in LayoutDirection.values()) {
-                val (clear, cancel) = buttons(label, scale, direction)
+            for (direction in LayoutDirection.values()) with(above(label, scale, direction)) {
                 val start = if (direction == LayoutDirection.Ltr) clear.left else 340f - clear.right
                 assertEquals("$name, $direction: Clear is at the start", 0f, start, 1f)
-                assertEquals("$name, $direction: Cancel is on Clear's line", clear.center.y, cancel.center.y, 1f)
-                assertTrue("$name, $direction: under the label, on one line or two: $clear", clear.top in 20f * scale + 8f - 3f..2 * 20f * scale + 8f)
+                assertEquals("$name, $direction: Cancel is on Clear's line", clearsWords.center.y, cancelsWords.center.y, 1f)
+                assertTrue("$name, $direction: under the label, on one line or two: $clearsWords", listOf(1, 2).any { kotlin.math.abs(clearsWords.top - (it * clearsWords.height + 8f)) <= 1f })
+                assertEquals("$name, $direction: the field is 8 under their words", clearsWords.bottom + 8f, field.top, 1f)
+                assertTrue("$name, $direction: neither reaches the field", clear.bottom <= field.top + 0.5f && cancel.bottom <= field.top + 0.5f)
             }
-        val (clear, cancel) = buttons("From", 1f)
-        assertEquals("with room, Cancel ends the label's row", 340f, cancel.right, 1f)
-        assertTrue("and Clear is before it", clear.right <= cancel.left && clear.top < 4f)
+        with(above("From", 1f)) {
+            assertEquals("with room, Cancel ends the label's row", 340f, cancel.right, 1f)
+            assertTrue("and Clear is before it", clear.right <= cancel.left)
+            assertEquals("and both are on the label's line", listOf(10f, 10f), listOf(clearsWords.center.y, cancelsWords.center.y))
+        }
+    }
+
+    /** Two that do not fit on one line stand one under the other, each with a press of its own. */
+    @Test fun twoLongButtonsStandOneUnderTheOtherAndKeepTheirOwnPress() {
+        for (direction in LayoutDirection.values()) with(above("From", 2f, direction, cancel = "Go back to the place I had")) {
+            assertTrue("$direction: Cancel is under Clear: $clearsWords, $cancelsWords", cancelsWords.top >= clearsWords.bottom)
+            assertTrue("$direction: $clear and $cancel share no press", clear.bottom <= cancel.top + 0.5f)
+            assertTrue("$direction: neither reaches the field", cancel.bottom <= field.top + 0.5f)
+            assertTrue("$direction: both fit", listOf(clear, cancel).all { it.left >= -0.5f && it.right <= 340.5f })
+        }
+    }
+
+    /** Decision 321: the label's row is as tall as the label, whatever stands in it, so nothing moves under a hand that types. */
+    @Test fun theFieldStaysWhereItWasWhenTypingStarts() {
+        for (direction in LayoutDirection.values()) for ((scale, cancels) in listOf(1f to false, 1f to true, 2f to false)) {
+            val query = mutableStateOf("")
+            val editing = mutableStateOf(false)
+            var density = 1f
+            paparazzi.live(content = {
+                density = LocalDensity.current.density
+                CompositionLocalProvider(LocalDensity provides Density(density, scale), LocalLayoutDirection provides direction) {
+                    KozmosMaterialTheme { Box(Modifier.width(340.dp)) {
+                        KozmosRouteLocationField("From", null, query.value, emptyList(), { query.value = it }, {}, {}, onCancelEdit = if (editing.value) ({}) else null)
+                    } }
+                }
+            }) {
+                fun field() = read().merged.single { it.setText != null }.frame
+                val said = "$direction, words $scale times as large, cancel $cancels"
+                val before = field()
+                if (scale == 1f) assertEquals("$said: 8 under the label", 28f * density, before.top, 1f)
+                editing.value = cancels
+                read().merged.single { it.setText != null }.setText!!.invoke("g")
+                frames(3)
+                assertEquals("$said: what is typed", "g", query.value)
+                assertEquals("$said: the buttons are there", if (cancels) 2 else 1, read().merged.count { it.click != null && it.texts.any { words -> words.startsWith("C") } })
+                assertEquals("$said: the field", before, field())
+            }
+        }
+    }
+
+    /**
+     * 44, where the row is 20: it ends at the field and reaches further up.
+     * Pressed one dp inside and outside of its top and its foot, by a pointer
+     * and by a finger, whose press Compose widens to 48 unless it is told not to.
+     */
+    @Test fun clearSearchAndCancelTakeAPressIn44ThatNeverReachesTheField() {
+        for (how in Press.values()) for (button in listOf("Clear search", "Cancel")) {
+            val pressed = mutableListOf<String>()
+            var density = 1f
+            paparazzi.live(content = {
+                density = LocalDensity.current.density
+                KozmosMaterialTheme { CompositionLocalProvider(LocalIndication provides UnpaintedIndication) { Box(Modifier.padding(top = 80.dp).width(340.dp)) {
+                    KozmosRouteLocationField("From", null, "gate", emptyList(), {}, {}, { pressed += "Clear search" }, onCancelEdit = { pressed += "Cancel" })
+                } } }
+            }) {
+                val field = read().merged.single { it.setText != null }.frame
+                val target = read().merged.single { button in it.texts && it.click != null }.frame
+                assertTrue("$button is ${target.width / density} wide", target.width >= 48f * density - 1f)
+                suspend fun answers(over: Float): List<String> {
+                    pressed.clear()
+                    press(Offset(target.center.x, field.top - over * density), how)
+                    return pressed.toList()
+                }
+                val answered = listOf(-1f, 1f, 22f, 43f, 45f).associateWith { answers(it) }
+                assertEquals("$button, $how: what answers so far over the field's edge", answered.mapValues { (over, _) -> if (over in 0f..44f) listOf(button) else emptyList() }, answered)
+            }
+        }
+    }
+
+    /** What stands 16 over a field keeps all of its own press: a setup's close over From, and From's own button over To. */
+    @Test fun theirPressReachesOverNothingInARoutesSetup() {
+        for (how in Press.values()) {
+            val pressed = mutableListOf<String>()
+            var density = 1f
+            paparazzi.live(content = {
+                density = LocalDensity.current.density
+                KozmosMaterialTheme { CompositionLocalProvider(LocalIndication provides UnpaintedIndication) { Box(Modifier.width(340.dp)) {
+                    KozmosRouteSetupPanel(true, {}, { pressed += "close" }, presentation = KozmosRoutePresentation.Standalone) {
+                        KozmosRouteLocationField("From", null, "gate", emptyList(), {}, {}, { pressed += "Clear From" })
+                        KozmosRouteLocationField("To", null, "gate", emptyList(), {}, {}, { pressed += "Clear To" })
+                    }
+                } } }
+            }) {
+                val tree = read()
+                val close = tree.merged.single { it.description == "Close route setup" && it.click != null }.frame
+                // As it is drawn, 44 about its middle: one dp inside its foot, between its round corners.
+                press(Offset(close.center.x, close.center.y + 21f * density), how)
+                assertEquals("$how: the foot of the close", listOf("close"), pressed)
+                pressed.clear()
+                val from = tree.merged.filter { it.setText != null }.minBy { it.frame.top }.frame
+                val clears = tree.merged.filter { it.click != null && "Clear search" in it.texts }.maxBy { it.frame.top }.frame
+                press(Offset(clears.center.x, from.bottom - density), how)
+                assertEquals("$how: the foot of the field over To", emptyList<String>(), pressed)
+                press(Offset(clears.center.x, clears.bottom - density), how)
+                assertEquals("$how: To's own", listOf("Clear To"), pressed)
+            }
+        }
+    }
+
+    /** Decision 322, the web's words: what is typed is a search, and what is chosen a location. */
+    @Test fun whatIsTypedIsClearedAsASearchAndAChosenPlaceAsALocation() {
+        fun said(location: KozmosListboxOption?) = paparazzi.readSemantics { KozmosMaterialTheme {
+            KozmosRouteLocationField("From", location, "gate", emptyList(), {}, {}, {})
+        } }.merged.filter { it.click != null }.flatMap { it.texts }.filter { it.startsWith("Clear") }
+        assertEquals(listOf("Clear search"), said(null))
+        assertEquals(listOf("Clear location"), said(lobby))
+    }
+
+    /** Each of the two in a product's own words, by name and, for a call that passes all of them, last. */
+    @Test fun aProductNamesTheTwoClearsApart() {
+        fun said(location: KozmosListboxOption?) = paparazzi.readSemantics { KozmosMaterialTheme {
+            KozmosRouteLocationField("Von", location, "gate", emptyList(), {}, {}, {}, clearLabel = "Ort löschen", clearSearchLabel = "Suche leeren")
+        } }.merged.filter { it.click != null }.flatMap { it.texts }
+        assertTrue(said(null).let { "Suche leeren" in it && "Ort löschen" !in it })
+        assertTrue(said(lobby).let { "Ort löschen" in it && "Suche leeren" !in it })
+        paparazzi.readSemantics { KozmosMaterialTheme {
+            KozmosRouteLocationField("From", null, "gate", emptyList(), {}, {}, {}, Modifier, null, KozmosRouteLocationStatus.Idle, null, "Search", "Clear location",
+                "Open", "Close", "Map", "None", true, KozmosRouteLocationFilterMode.Local, null, "Change", null, "Cancel", null, "Here")
+        } }
     }
 
     /** Change takes half of the box at most, as React's, so a long word for it leaves the place its half. */

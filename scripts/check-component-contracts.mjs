@@ -13233,7 +13233,7 @@ for (const [part, chevrons] of [
       android,
       [
         'endRouteLabel: String = "End route",',
-        'startNavigationLabel: String = "Start Navigation",',
+        'startNavigationLabel: String = "Start navigation",',
         // End is the filled destructive icon button React and SwiftUI
         // draw, named by its label (the status-colour audit's item 7).
         "contentDescription = endRouteLabel,",
