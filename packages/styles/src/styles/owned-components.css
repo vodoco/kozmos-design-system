@@ -2771,6 +2771,14 @@
   }
   .kozmos-button-loader {
     @apply h-4 w-4;
+    /* An icon button's own box is utilities, which go where @scope is
+       dropped: its row then squeezed the arc, to nothing in compact. */
+    flex-shrink: 0;
+  }
+  /* What a loading icon button or round button keeps for its name: read by a
+     screen reader, never drawn beside the arc, with or without @scope. */
+  .kozmos-loading-mark {
+    @apply sr-only;
   }
   /* CardHeader's actions (GAP-169): at the header's inline end, after the
      title and description, which keep the room before them and their own

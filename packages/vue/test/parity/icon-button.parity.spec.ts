@@ -176,7 +176,7 @@ describe("KozmosIconButton draws what React's IconButton draws", () => {
       ]),
     );
     expect(react.match(/kozmos-button-loader[" ]/g)).toHaveLength(4);
-    expect(react.match(/<span class="sr-only"/g)).toHaveLength(4);
+    expect(react.match(/<span class="kozmos-loading-mark"/g)).toHaveLength(4);
     expect(vue).toBe(react);
   });
 
