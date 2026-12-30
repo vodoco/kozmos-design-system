@@ -36,7 +36,7 @@ token was declined, so this is not a gap to close.
 | Components scanned                        | 132    |
 | Declaring at least one React variant axis | 74     |
 | Variations that are compositional only    | 58     |
-| Components with variant gaps — iOS        | 9/74   |
+| Components with variant gaps — iOS        | 8/74   |
 | Components with variant gaps — Android    | 6/74   |
 | Components with variant gaps — Figma      | 25/74  |
 | Components with variant gaps — Vue        | 7/74   |
