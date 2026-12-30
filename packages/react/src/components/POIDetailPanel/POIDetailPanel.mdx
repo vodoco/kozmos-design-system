@@ -123,6 +123,32 @@ export function DetailsWhileGoWaits({
   );
 }
     `}
+    vue={`
+<script setup lang="ts">
+import { computed, ref } from "vue";
+import { KozmosPOIDetailPanel } from "@kozmos-ds/vue";
+const poi = { id: "pret", name: "Pret A Manger", floorLabel: "Departures", media: [], actions: ["navigate", "share"] };
+const actionLabels = { navigate: "Go", share: "Share", favourite: "Favourite", bookmark: "Save" };
+// What the SDK is waiting for after a tap on Go: a position, then the route.
+// Unset when it waits for nothing.
+const wait = ref<"location" | "route">();
+// In the visitor's language.
+const waitLabels = { location: "Finding your location…", route: "Finding your route…" };
+// Go draws the words under its label, in its estimate's place.
+const actionStates = computed(() =>
+  wait.value ? { navigate: { loading: true, loadingLabel: waitLabels[wait.value] } } : {},
+);
+</script>
+
+<template>
+  <KozmosPOIDetailPanel
+    :poi="poi"
+    :action-labels="actionLabels"
+    :action-states="actionStates"
+    @action="(action) => action === 'navigate' && (wait = 'location')"
+  />
+</template>
+    `}
     swift={`
 import SwiftUI
 import Kozmos
@@ -203,7 +229,8 @@ supplementary action has, and its message follows theirs.
 
 The words are the product's, already translated, and are the button's accessible name; the icon,
 a name in the Kozmos icon registry, is drawn before them, 24 pixels, and hidden from screen readers,
-and a name Kozmos does not know draws none. Each is a button in the strip's tab order, and the strip
+and a name Kozmos does not know draws none. On the web the card draws it from `icons`, the
+components you give by name (below). Each is a button in the strip's tab order, and the strip
 scrolls to it for the keyboard, VoiceOver and TalkBack. The card sends no analytics for its actions,
 the product's included. The same names on iOS (`hostActionStates:` and `onHostAction:`, the last
 parameters) and Android.
@@ -212,6 +239,7 @@ parameters) and Android.
 
 <PlatformSnippets
     react={`
+import { Map01 } from "@kozmos-ds/icons";
 import { POIDetailPanel } from "@kozmos-ds/react";
 import type { POIAction, POIPresentation } from "@kozmos-ds/product-contracts";
 
@@ -240,6 +268,8 @@ export function DetailsWithHandOff({
           { id: "open-in-app", label: handOffLabel, iconName: "map-01" },
         ],
       }}
+      // The icon for each name the place's data uses: only these are bundled.
+      icons={{ "map-01": Map01 }}
       // Told which of the product's actions was pressed, and the POI's ID.
       onHostAction={(actionId, poiId) => {
         if (actionId === "open-in-app") onHandOff(poiId);
@@ -247,6 +277,35 @@ export function DetailsWithHandOff({
     />
   );
 }
+    `}
+    vue={`
+<script setup lang="ts">
+import { Map01 } from "@kozmos-ds/icons/vue";
+import { KozmosPOIDetailPanel } from "@kozmos-ds/vue";
+const poi = { id: "pret", name: "Pret A Manger", floorLabel: "Departures", media: [], actions: ["navigate"] };
+const actionLabels = { navigate: "Go", share: "Share", favourite: "Favourite", bookmark: "Save" };
+// The product's own action, last in the card's strip, in the visitor's language.
+const details = {
+  hostActions: [
+    { id: "open-in-app", label: "Get live directions in Pointr Express", iconName: "map-01" },
+  ],
+};
+// The icon for each name the place's data uses: only these are bundled.
+const icons = { "map-01": Map01 };
+const emit = defineEmits<{ go: [poiId: string]; handOff: [poiId: string] }>();
+</script>
+
+<template>
+  <!-- @host-action is told which of the product's actions was pressed, and the POI's ID. -->
+  <KozmosPOIDetailPanel
+    :poi="poi"
+    :action-labels="actionLabels"
+    :details="details"
+    :icons="icons"
+    @action="(action, poiId) => action === 'navigate' && emit('go', poiId)"
+    @host-action="(actionId, poiId) => actionId === 'open-in-app' && emit('handOff', poiId)"
+  />
+</template>
     `}
     swift={`
 import SwiftUI
@@ -317,6 +376,28 @@ fun DetailsWithHandOff(
 `}
 />
 
+## The icons, on the web
+
+The product's own actions, and the place's services, group items and tags, name their icon by
+`iconName`. On the web the card draws it from `icons`, the components from `@kozmos-ds/icons` (`@kozmos-ds/icons/vue` in Vue) for the
+names your places use, `{ "map-01": Map01, wifi: Wifi }`. It is web only (decisions 140 and 290), as
+`POIResultCard`'s `hostActionIcons` is: on the web a UI icon is a named import (decision 121), and a
+lookup by name would put every icon a name reaches into your app, about 20 KB gzip, more than the
+card itself. A name you give no component for draws no icon on the web, and the label stands alone;
+SwiftUI and Compose draw every registry name by its `iconName` and take no such map. A summary fact's
+glyph comes from its `kind` and needs no entry.
+
+Until decision 290 the card looked each name up by itself. An app that relied on that passes the icons
+its places use:
+
+```tsx
+// Before: every name drew its icon.
+<POIDetailPanel details={details} {...rest} />
+
+// After: the names your places use, and only those.
+<POIDetailPanel details={details} icons={{ wifi: Wifi, "elevator-up": ElevatorUp }} {...rest} />
+```
+
 ## SDK reference examples
 
 The **Product SDK / POI Detail Examples** stories rebuild the supplied restaurant,
@@ -360,13 +441,15 @@ Kozmos icon registry, a wayfinding glyph by the kebab case of its export name
 (`elevator-up`, `security-control`, `shuttle`: all 23 in DirectionStep's Glyph Atlas),
 `log-in-01`, `log-out-01`, `arrow-up-right` and `arrow-down-right`, or the map controls'
 `layers-three-01` and `walking`. These are the names `KozmosIcon` draws on iOS and Android,
-so a tag draws the same artwork on all three. Icons are decorative, 16px, and explicitly assigned by the adapter;
-the component does not infer them from translated text. Unknown icons leave
+so a tag draws the same artwork on all three, once `icons` gives the web's card the component for the
+name. Icons are decorative, 16px, and explicitly assigned by the adapter;
+the component does not infer them from translated text. Unknown icons, and on the web a name `icons`
+has no component for, leave
 the full label visible, with no icon. No external image URL or raw SVG is accepted by this field.
 An item may also carry an `iconUrl`, decorative artwork drawn in its `iconName`'s place: HTTPS or a
 root-relative path on the web, HTTPS on iOS and Android. Where the address is unsafe, or the artwork
 fails to load, the item draws its `iconName`'s icon instead, on all three platforms (GAP-178), and with
-no name Kozmos draws, the label stands alone. A summary fact falls back to its kind's glyph the same way.
+no name Kozmos draws, or none in `icons` on the web, the label stands alone. A summary fact falls back to its kind's glyph the same way.
 
 Summary facts use the shared `MetaStrip`: exactly one row of cells, with local
 horizontal scrolling when the host is too narrow. Facts never move to a second
@@ -487,7 +570,7 @@ fun PlaceDetails(
 
 The card takes the product's own content and draws it last in its body, inside the body's padding
 and the card's scroll, after everything Kozmos draws (GAP-131): a place's QR code on a desktop or
-kiosk, opening Express with directions to it. Pass it as `children` on React and Vue, as the
+kiosk, opening Express with directions to it. Pass it as `children` on React, in the default slot on Vue, as the
 trailing `content` view builder on SwiftUI (`KozmosPOIDetailPanel(poi:…) { PlaceQRCode(…) }`), and
 as `content = { … }` on Compose, whose block is a `ColumnScope`. With none, the card draws as it did.
 

@@ -3064,6 +3064,84 @@ export const PORTS: Port[] = [
       valueCommit: "parity/resize-handle.parity.spec.ts",
     },
   },
+  {
+    vue: "KozmosPOIDetailPanel",
+    react: "POIDetailPanel",
+    stories: "components/POIDetailPanel/POIDetailPanel.stories.tsx",
+    elsewhere: {
+      Inline: "parity/poidetail-panel.parity.spec.ts",
+      Sheet: "parity/poidetail-panel.parity.spec.ts",
+      DesktopPanel: "parity/poidetail-panel.parity.spec.ts",
+      PartialData: "parity/poidetail-panel.parity.spec.ts",
+      GoFindingYourLocation: "parity/poidetail-panel.parity.spec.ts",
+      GoFindingYourRoute: "parity/poidetail-panel.parity.spec.ts",
+      GoNoIndoorPosition: "parity/poidetail-panel.parity.spec.ts",
+      HostActions: "parity/poidetail-panel.parity.spec.ts",
+    },
+    drawnIn: "parity/poidetail-panel.parity.spec.ts",
+    sample: {
+      poi: {
+        id: "burger-king",
+        name: "Burger King",
+        floorId: "1",
+        floorLabel: "First floor",
+        media: [],
+        actions: ["navigate", "favourite", "share"],
+      },
+      actionLabels: {
+        navigate: "Go",
+        favourite: "Favourite",
+        bookmark: "Bookmark",
+        share: "Share",
+        order: "Order",
+      },
+    },
+    events: {
+      action: "parity/poidetail-panel.parity.spec.ts",
+      supplementaryAction: "parity/poidetail-panel.parity.spec.ts",
+      hostAction: "parity/poidetail-panel.parity.spec.ts",
+      close: "parity/poidetail-panel.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosMapInfoPanel",
+    react: "MapInfoPanel",
+    stories: "components/MapInfoPanel/MapInfoPanel.stories.tsx",
+    elsewhere: {
+      LongContent: "parity/map-info-panel.parity.spec.ts",
+    },
+    events: {
+      "update:expandedFAQ": "parity/map-info-panel.parity.spec.ts",
+      close: "parity/map-info-panel.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosMapInfo",
+    react: "MapInfo",
+    stories: null,
+    drawnIn: "parity/map-info.parity.spec.ts",
+    sample: { open: true, content: { title: "About this map" } },
+    events: {
+      "update:open": "parity/map-info.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosClientAppBanner",
+    react: "ClientAppBanner",
+    stories: "components/ClientAppBanner/ClientAppBanner.stories.tsx",
+    elsewhere: {
+      InShellTopBar: "parity/client-app-banner.parity.spec.ts",
+      Default: "parity/client-app-banner.parity.spec.ts",
+      NoIcon: "parity/client-app-banner.parity.spec.ts",
+      Narrow: "parity/client-app-banner.parity.spec.ts",
+    },
+    drawnIn: "parity/client-app-banner.parity.spec.ts",
+    sample: { appName: "Northfield Airport", actionLabel: "Open" },
+    events: {
+      action: "parity/client-app-banner.parity.spec.ts",
+      dismiss: "parity/client-app-banner.parity.spec.ts",
+    },
+  },
 ];
 
 /**
@@ -3111,12 +3189,9 @@ export const NOT_IN_VUE: Record<string, { wave: Wave; why: string }> = {
       "AIMessage",
       "AIMessageList",
       "ArrivalPanel",
-      "ClientAppBanner",
       "DirectionIcon",
       "Itinerary",
       "ManoeuvreCard",
-      "MapInfo",
-      "MapInfoPanel",
       "RouteLocationField",
       "RouteProgressRail",
       "RouteSetupPanel",

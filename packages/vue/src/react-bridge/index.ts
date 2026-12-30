@@ -24,7 +24,6 @@ import {
   DirectionStep,
   RouteSummary,
   RoutingInputGroup,
-  POIDetailPanel,
   RouteOptionCard,
   RoutePreviewPanel,
 } from "@kozmos-ds/react";
@@ -75,6 +74,5 @@ export const KozmosRoutingInputGroup = createVueWrapper(RoutingInputGroup);
 // ----------------------------------------------------------------------
 // Components added after the original adapter list was written.
 // ----------------------------------------------------------------------
-export const KozmosPOIDetailPanel = createVueWrapper(POIDetailPanel);
 export const KozmosRouteOptionCard = createVueWrapper(RouteOptionCard);
 export const KozmosRoutePreviewPanel = createVueWrapper(RoutePreviewPanel);

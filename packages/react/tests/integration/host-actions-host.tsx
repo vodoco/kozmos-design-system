@@ -1,7 +1,7 @@
 import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { POIDetailPanel, POIResultCard, ThemeProvider } from "@kozmos-ds/react";
-import { Calendar } from "@kozmos-ds/icons";
+import { Calendar, Map01 } from "@kozmos-ds/icons";
 import type {
   POIAction,
   POIHostActionPresentation,
@@ -100,6 +100,7 @@ function mount({ part, width, dir = "ltr", labels }: Mount) {
               }}
               onSupplementaryAction={() => pressed.push("supplementary")}
               onHostAction={onHostAction}
+              icons={{ "map-01": Map01 }}
             />
           )}
         </div>

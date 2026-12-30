@@ -8,7 +8,24 @@ import {
 } from "../Accordion";
 import { Button } from "../Button";
 import { Link } from "../Link";
-import { safeHref } from "../../utils/safe-href";
+import {
+  MAP_INFO_ANSWER_CLASS,
+  MAP_INFO_BRAND_CLASS,
+  MAP_INFO_CLOSE_CLASS,
+  MAP_INFO_CREDITS_CLASS,
+  MAP_INFO_FAQ_CLASS,
+  MAP_INFO_FOOTER_CLASS,
+  MAP_INFO_HEADING_CLASS,
+  MAP_INFO_INTRODUCTION_CLASS,
+  MAP_INFO_LINKS_CLASS,
+  MAP_INFO_PANEL_CLASS,
+  MAP_INFO_QUESTION_CLASS,
+  MAP_INFO_SECTION_HEADING_CLASS,
+  MAP_INFO_TITLE_CLASS,
+  MAP_INFO_VERSION_CLASS,
+  mapInfoHasFooter,
+  mapInfoHref,
+} from "../../recipes/map-info-panel";
 import { cn } from "../../utils";
 import { MapInfoDialogTitle } from "./map-info-title";
 import { DensityScope } from "../../theme/DensityScope";
@@ -82,34 +99,29 @@ export const MapInfoPanel = React.forwardRef<HTMLElement, MapInfoPanelProps>(
         // Inside the dialog its title gives the id; even an undefined id here
         // would override it.
         {...(DialogTitle ? {} : { id: headingId })}
-        className="m-0 text-xl font-semibold text-foreground"
+        className={MAP_INFO_TITLE_CLASS}
       >
         {content.title}
       </h2>
     );
     const entry = (item: MapInfoEntry) => {
-      const href = safeHref(item.href, { contact: true });
+      const href = mapInfoHref(item.href);
       return href ? (
         <Link href={href}>{item.label}</Link>
       ) : (
         <span>{item.label}</span>
       );
     };
-    const footer = Boolean(
-      content.credits?.length ||
-      content.links?.length ||
-      content.versions?.length,
-    );
     return (
       // The SDK's touch geometry under any density (decision 89).
       <DensityScope density="touch" asChild>
         <section
           ref={ref}
-          className={cn("kozmos-map-info-panel", className)}
+          className={cn(MAP_INFO_PANEL_CLASS, className)}
           aria-labelledby={DialogTitle ? undefined : headingId}
           {...props}
         >
-          <div className="kozmos-map-info-close">
+          <div className={MAP_INFO_CLOSE_CLASS}>
             <Button
               ref={closeButtonRef}
               variant="ghost"
@@ -120,22 +132,20 @@ export const MapInfoPanel = React.forwardRef<HTMLElement, MapInfoPanelProps>(
               <XClose aria-hidden="true" />
             </Button>
           </div>
-          <div className="kozmos-map-info-heading">
+          <div className={MAP_INFO_HEADING_CLASS}>
             {brand != null && (
-              <div className="kozmos-map-info-brand">{brand}</div>
+              <div className={MAP_INFO_BRAND_CLASS}>{brand}</div>
             )}
             {DialogTitle ? <DialogTitle>{heading}</DialogTitle> : heading}
           </div>
           {content.introduction && (
-            <p className="m-0 text-sm text-muted-foreground whitespace-pre-line">
+            <p className={MAP_INFO_INTRODUCTION_CLASS}>
               {content.introduction}
             </p>
           )}
           {!!content.faqs?.length && (
-            <div className="kozmos-map-info-faq">
-              <h3 className="mb-2 text-sm font-semibold text-muted-foreground">
-                {faqLabel}
-              </h3>
+            <div className={MAP_INFO_FAQ_CLASS}>
+              <h3 className={MAP_INFO_SECTION_HEADING_CLASS}>{faqLabel}</h3>
               <Accordion
                 type="single"
                 collapsible
@@ -144,10 +154,10 @@ export const MapInfoPanel = React.forwardRef<HTMLElement, MapInfoPanelProps>(
               >
                 {content.faqs.map((faq) => (
                   <AccordionItem key={faq.id} value={faq.id}>
-                    <AccordionTrigger className="gap-3 text-start text-sm">
+                    <AccordionTrigger className={MAP_INFO_QUESTION_CLASS}>
                       {faq.question}
                     </AccordionTrigger>
-                    <AccordionContent className="text-muted-foreground whitespace-pre-line">
+                    <AccordionContent className={MAP_INFO_ANSWER_CLASS}>
                       {faq.answer}
                     </AccordionContent>
                   </AccordionItem>
@@ -155,14 +165,14 @@ export const MapInfoPanel = React.forwardRef<HTMLElement, MapInfoPanelProps>(
               </Accordion>
             </div>
           )}
-          {footer && (
-            <footer className="kozmos-map-info-footer">
+          {mapInfoHasFooter(content) && (
+            <footer className={MAP_INFO_FOOTER_CLASS}>
               {!!content.credits?.length && (
                 <div>
-                  <h3 className="mb-2 text-sm font-semibold text-muted-foreground">
+                  <h3 className={MAP_INFO_SECTION_HEADING_CLASS}>
                     {copyrightLabel}
                   </h3>
-                  <ul className="m-0 list-none p-0 text-sm">
+                  <ul className={MAP_INFO_CREDITS_CLASS}>
                     {content.credits.map((item) => (
                       <li key={item.id}>{entry(item)}</li>
                     ))}
@@ -170,17 +180,14 @@ export const MapInfoPanel = React.forwardRef<HTMLElement, MapInfoPanelProps>(
                 </div>
               )}
               {!!content.links?.length && (
-                <ul className="m-0 flex flex-wrap gap-x-4 gap-y-2 list-none p-0 text-sm">
+                <ul className={MAP_INFO_LINKS_CLASS}>
                   {content.links.map((item) => (
                     <li key={item.id}>{entry(item)}</li>
                   ))}
                 </ul>
               )}
               {content.versions?.map((version) => (
-                <p
-                  key={version.id}
-                  className="m-0 text-xs text-muted-foreground"
-                >
+                <p key={version.id} className={MAP_INFO_VERSION_CLASS}>
                   {version.label}: {version.value}
                 </p>
               ))}

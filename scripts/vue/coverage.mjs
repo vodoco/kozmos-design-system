@@ -1716,6 +1716,97 @@ export const VUE_STORIES = {
   "vue-core-layout-resizehandle--panel-at-the-end": {
     interaction: "resize-handle",
   },
+  "vue-sdk-place-details-poidetailpanel--inline": {
+    interaction: "place-details",
+  },
+  "vue-sdk-place-details-poidetailpanel--sheet": {
+    interaction: "place-details",
+  },
+  "vue-sdk-place-details-poidetailpanel--desktop-panel": {
+    interaction: "place-details",
+  },
+  "vue-sdk-place-details-poidetailpanel--partial-data": {
+    interaction: "place-details",
+  },
+  "vue-sdk-place-details-poidetailpanel--go-finding-your-location": {
+    interaction: "place-details",
+  },
+  "vue-sdk-place-details-poidetailpanel--go-finding-your-route": {
+    interaction: "place-details",
+  },
+  "vue-sdk-place-details-poidetailpanel--go-no-indoor-position": {
+    interaction: "place-details",
+  },
+  "vue-sdk-place-details-poidetailpanel--host-actions": {
+    interaction: "place-details",
+  },
+  "vue-examples-place-details-venue-scenarios--restaurant": {
+    interaction: "place-scenario",
+  },
+  "vue-examples-place-details-venue-scenarios--entrance": {
+    interaction: "place-scenario",
+  },
+  "vue-examples-place-details-venue-scenarios--retail": {
+    interaction: "place-scenario",
+  },
+  "vue-examples-place-details-venue-scenarios--fitness": {
+    interaction: "place-scenario",
+  },
+  "vue-examples-place-details-venue-scenarios--parking": {
+    interaction: "place-scenario",
+  },
+  "vue-examples-place-details-venue-scenarios--full-field-catalogue": {
+    interaction: "place-scenario",
+  },
+  "vue-examples-place-details-venue-scenarios--on-map": {
+    interaction: "place-scenario",
+  },
+  "vue-examples-place-details-venue-scenarios--missing-data": {
+    interaction: "place-scenario",
+  },
+  "vue-examples-place-details-venue-scenarios--failed-media": {
+    interaction: "place-scenario",
+  },
+  "vue-examples-place-details-venue-scenarios--action-states": {
+    interaction: "place-scenario",
+  },
+  "vue-examples-place-details-venue-scenarios--long-content": {
+    interaction: "place-scenario",
+  },
+  "vue-sdk-map-controls-mapinfopanel--default": {
+    interaction: "map-info-panel",
+  },
+  "vue-sdk-map-controls-mapinfopanel--expanded-faq": {
+    interaction: "map-info-panel",
+  },
+  "vue-sdk-map-controls-mapinfopanel--minimal": {
+    interaction: "map-info-panel",
+  },
+  "vue-sdk-map-controls-mapinfopanel--long-content": {
+    interaction: "map-info-panel",
+  },
+  "vue-sdk-map-controls-mapinfo--default": { interaction: "map-info" },
+  "vue-sdk-map-controls-clientappbanner--default": {
+    interaction: "client-app-banner",
+  },
+  "vue-sdk-map-controls-clientappbanner--no-icon": {
+    interaction: "client-app-banner",
+  },
+  "vue-sdk-map-controls-clientappbanner--in-shell-top-bar": {
+    interaction: "client-app-banner",
+  },
+  "vue-sdk-map-controls-clientappbanner--narrow": {
+    interaction: "client-app-banner",
+  },
+  "vue-sdk-map-controls-adaptivemapshell--sheet-with-place-details": {
+    interaction: "map-shell",
+  },
+  "vue-sdk-map-controls-adaptivemapshell--gripless-fitted-panel": {
+    interaction: "map-shell",
+  },
+  "vue-sdk-map-controls-adaptivemapshell--glass-sheet-with-place-details": {
+    interaction: "map-shell",
+  },
 };
 
 /** What every Vue story's id starts with, and no React story's. */

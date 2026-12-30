@@ -4,29 +4,46 @@ import type {
   POIServicePresentation,
 } from "@kozmos-ds/product-contracts";
 import {
+  Accessibility,
   ClockPlus,
   Feather,
-  isKozmosIconKey,
-  type KozmosIconKey,
+  Star01 as Star,
+  type KozmosIconComponent,
 } from "@kozmos-ds/icons";
-import { Star01 as Star } from "@kozmos-ds/icons";
-import { Accessibility } from "@kozmos-ds/icons";
+import { givenIcon } from "../../recipes/given-icon";
+import {
+  POI_DETAIL_ASSET_CLASS,
+  POI_DETAIL_ASSET_MASK_CLASS,
+  POI_DETAIL_CHIP_CLASS,
+  POI_DETAIL_CHIPS_CLASS,
+  POI_DETAIL_DESCRIPTION_CLASS,
+  POI_DETAIL_DESCRIPTION_MORE_CLASS,
+  POI_DETAIL_HOURS_CLASS,
+  POI_DETAIL_HOURS_NOTE_CLASS,
+  POI_DETAIL_HOURS_ROWS_CLASS,
+  POI_DETAIL_PRICE_CLASS,
+  POI_DETAIL_PRICE_VALUE_CLASS,
+  POI_DETAIL_SECTION_HEADING_CLASS,
+  POI_DETAIL_SECTIONS_CLASS,
+  POI_DETAIL_SUMMARY_CLASS,
+  POI_DETAIL_SUMMARY_ICON_SIZE,
+  POI_DETAIL_SUMMARY_ITEM_CLASS,
+  POI_DETAIL_SUMMARY_LIMIT,
+  POI_DETAIL_SUMMARY_TEXT_CLASS,
+  POI_DETAIL_SUMMARY_VALUE_CLASS,
+  POI_DETAIL_TAG_ICON_CLASS,
+  POI_DETAIL_TAG_ICON_SIZE,
+  poiDetailAssetIsSafe,
+  poiDetailAssetMask,
+  poiDetailHasMore,
+  poiDetailPriceSigns,
+  poiDetailSectionTag,
+} from "../../recipes/poi-detail-panel";
 import { Button } from "../Button";
-import { Icon } from "../Icon";
 import { MetaStrip, MetaStripItem } from "../MetaStrip";
 
-/**
- * A tag's icon name, or none for a name Kozmos does not know: the label
- * stands alone, never beside a stand-in. The registry knows every name
- * SwiftUI's and Compose's tags draw, the wayfinding glyphs, the four
- * outlines and the map controls' layers glyph and walking figure beyond the
- * curated library included (GAP-179, GAP-181): POIDetailPanel kept a map of
- * its own for them until 2026-10-22. An inherited name such as `constructor`
- * draws nothing.
- */
-function tagIconName(name: string | undefined): KozmosIconKey | undefined {
-  return name && isKozmosIconKey(name) ? name : undefined;
-}
+/** The panel's `icons`: the components the product gave, by `iconName`. */
+type PanelIcons = Readonly<Partial<Record<string, KozmosIconComponent>>>;
 
 const summaryIcons = {
   rating: Star,
@@ -45,7 +62,7 @@ const summaryIcons = {
  */
 export function POIDetailAssetIcon({
   src,
-  size = 16,
+  size = POI_DETAIL_TAG_ICON_SIZE,
   monochrome = false,
   fallback = null,
 }: {
@@ -55,12 +72,10 @@ export function POIDetailAssetIcon({
   fallback?: React.ReactNode;
 }) {
   const [failed, setFailed] = React.useState<string>();
-  const safe =
-    !src.includes("\\") && (/^https:\/\//i.test(src) || /^\/(?!\/)/.test(src));
-  if (!safe || failed === src) return <>{fallback}</>;
+  if (!poiDetailAssetIsSafe(src) || failed === src) return <>{fallback}</>;
   const image = (
     <img
-      className="kozmos-poi-property-icon"
+      className={POI_DETAIL_ASSET_CLASS}
       src={src}
       alt=""
       aria-hidden="true"
@@ -72,11 +87,10 @@ export function POIDetailAssetIcon({
     />
   );
   if (!monochrome) return image;
-  // Escape the quoted CSS URL; never interpolate an unquoted URL as CSS.
-  const mask = `url(${JSON.stringify(src)})`;
+  const mask = poiDetailAssetMask(src);
   return (
     <span
-      className="kozmos-poi-property-mask"
+      className={POI_DETAIL_ASSET_MASK_CLASS}
       aria-hidden="true"
       style={{
         width: size,
@@ -90,12 +104,25 @@ export function POIDetailAssetIcon({
   );
 }
 
-export function POIDetailAttribute({ item }: { item: POIServicePresentation }) {
-  const iconName = tagIconName(item.iconName);
-  // The glyph the name draws, which an unsafe or failed `iconUrl` falls
-  // back to (GAP-178), and which a tag with no `iconUrl` draws.
-  const glyph = iconName ? (
-    <Icon name={iconName} size="sm" width={16} height={16} />
+export function POIDetailAttribute({
+  item,
+  icons,
+}: {
+  item: POIServicePresentation;
+  icons: PanelIcons | undefined;
+}) {
+  // The icon the product gave for the name (decision 290), which an unsafe
+  // or failed `iconUrl` falls back to (GAP-178), and which a tag with no
+  // `iconUrl` draws. A name it gave none for draws none: the label stands
+  // alone, never beside a stand-in.
+  const TagIcon = givenIcon(icons, item.iconName);
+  const glyph = TagIcon ? (
+    <TagIcon
+      aria-hidden="true"
+      className={POI_DETAIL_TAG_ICON_CLASS}
+      width={POI_DETAIL_TAG_ICON_SIZE}
+      height={POI_DETAIL_TAG_ICON_SIZE}
+    />
   ) : null;
   return (
     <>
@@ -120,12 +147,15 @@ export function POIDetailSummaryStrip({
 }) {
   if (!details.summary?.length) return null;
   return (
-    <MetaStrip className="kozmos-poi-summary" tabIndex={undefined}>
-      {details.summary.slice(0, 3).map((item) => {
+    <MetaStrip className={POI_DETAIL_SUMMARY_CLASS} tabIndex={undefined}>
+      {details.summary.slice(0, POI_DETAIL_SUMMARY_LIMIT).map((item) => {
         const KindIcon = summaryIcons[item.kind];
+        const kindIcon = KindIcon ? (
+          <KindIcon size={POI_DETAIL_SUMMARY_ICON_SIZE} />
+        ) : undefined;
         return (
           <MetaStripItem
-            className="kozmos-poi-summary-item"
+            className={POI_DETAIL_SUMMARY_ITEM_CLASS}
             key={item.id}
             label={item.label}
             data-tone={item.tone}
@@ -133,24 +163,24 @@ export function POIDetailSummaryStrip({
               item.iconUrl ? (
                 <POIDetailAssetIcon
                   src={item.iconUrl}
-                  size={20}
+                  size={POI_DETAIL_SUMMARY_ICON_SIZE}
                   monochrome={item.iconMonochrome}
-                  fallback={KindIcon ? <KindIcon size={20} /> : null}
+                  fallback={kindIcon}
                 />
-              ) : KindIcon ? (
-                <KindIcon size={20} />
-              ) : undefined
+              ) : (
+                kindIcon
+              )
             }
           >
-            <span className="kozmos-poi-summary-text">
-              <span className="kozmos-poi-summary-value">
+            <span className={POI_DETAIL_SUMMARY_TEXT_CLASS}>
+              <span className={POI_DETAIL_SUMMARY_VALUE_CLASS}>
                 {item.priceLevel ? (
                   <>
-                    <span className="kozmos-poi-price" aria-hidden="true">
-                      {"$".repeat(item.priceLevel)}
-                      <span>{"$".repeat(4 - item.priceLevel)}</span>
+                    <span className={POI_DETAIL_PRICE_CLASS} aria-hidden="true">
+                      {poiDetailPriceSigns(item.priceLevel)[0]}
+                      <span>{poiDetailPriceSigns(item.priceLevel)[1]}</span>
                     </span>
-                    <span className="kozmos-meta-label-hidden">
+                    <span className={POI_DETAIL_PRICE_VALUE_CLASS}>
                       {item.value}
                     </span>
                   </>
@@ -169,12 +199,14 @@ export function POIDetailSummaryStrip({
 
 export function POIDetailContent({
   details,
+  icons,
   titleLevel,
   readMoreLabel,
   readLessLabel,
   tagsLabel,
 }: {
   details: POIDetailsPresentation;
+  icons: PanelIcons | undefined;
   titleLevel: 2 | 3;
   readMoreLabel: string;
   readLessLabel: string;
@@ -182,24 +214,22 @@ export function POIDetailContent({
 }) {
   const [expanded, setExpanded] = React.useState(false);
   const descriptionId = React.useId();
-  const Heading = titleLevel === 2 ? "h3" : "h4";
+  const Heading = poiDetailSectionTag(titleLevel);
   const description = details.description;
-  const hasMore = Boolean(
-    description?.full && description.full !== description.preview,
-  );
+  const hasMore = poiDetailHasMore(description);
   return (
-    <div className="kozmos-poi-sections">
+    <div className={POI_DETAIL_SECTIONS_CLASS}>
       {details.groups
         ?.filter((group) => group.items.length > 0)
         .map((group) => (
           <section aria-label={group.heading} key={group.id}>
-            <Heading className="kozmos-poi-section-heading">
+            <Heading className={POI_DETAIL_SECTION_HEADING_CLASS}>
               {group.heading}
             </Heading>
-            <ul className="kozmos-poi-chips">
+            <ul className={POI_DETAIL_CHIPS_CLASS}>
               {group.items.map((item) => (
-                <li className="kozmos-reset" key={item.id}>
-                  <POIDetailAttribute item={item} />
+                <li className={POI_DETAIL_CHIP_CLASS} key={item.id}>
+                  <POIDetailAttribute item={item} icons={icons} />
                 </li>
               ))}
             </ul>
@@ -207,13 +237,13 @@ export function POIDetailContent({
         ))}
       {details.openingHours && (
         <section aria-label={details.openingHours.label}>
-          <Heading className="kozmos-poi-section-heading">
+          <Heading className={POI_DETAIL_SECTION_HEADING_CLASS}>
             {details.openingHours.label}
           </Heading>
           {details.openingHours.rows.length > 0 ? (
-            <details className="kozmos-reset kozmos-poi-hours">
+            <details className={POI_DETAIL_HOURS_CLASS}>
               <summary>{details.openingHours.summary}</summary>
-              <dl className="kozmos-poi-hours-rows">
+              <dl className={POI_DETAIL_HOURS_ROWS_CLASS}>
                 {details.openingHours.rows.map((row) => (
                   <div key={row.id}>
                     <dt>{row.day}</dt>
@@ -224,7 +254,7 @@ export function POIDetailContent({
               {details.openingHours.note && <p>{details.openingHours.note}</p>}
             </details>
           ) : (
-            <p className="kozmos-poi-hours-note">
+            <p className={POI_DETAIL_HOURS_NOTE_CLASS}>
               {details.openingHours.summary}
               {details.openingHours.note && <> — {details.openingHours.note}</>}
             </p>
@@ -233,13 +263,13 @@ export function POIDetailContent({
       )}
       {description?.preview && (
         <div>
-          <p className="kozmos-poi-description" id={descriptionId}>
+          <p className={POI_DETAIL_DESCRIPTION_CLASS} id={descriptionId}>
             {expanded && hasMore ? description.full : description.preview}
           </p>
           {hasMore && (
             <Button
               variant="link"
-              className="kozmos-poi-description-more"
+              className={POI_DETAIL_DESCRIPTION_MORE_CLASS}
               aria-controls={descriptionId}
               aria-expanded={expanded}
               onClick={() => setExpanded(!expanded)}
@@ -251,10 +281,10 @@ export function POIDetailContent({
         </div>
       )}
       {Boolean(details.tags?.length) && (
-        <ul className="kozmos-poi-chips" aria-label={tagsLabel}>
+        <ul className={POI_DETAIL_CHIPS_CLASS} aria-label={tagsLabel}>
           {details.tags!.map((tag) => (
-            <li className="kozmos-reset" key={tag.id}>
-              <POIDetailAttribute item={tag} />
+            <li className={POI_DETAIL_CHIP_CLASS} key={tag.id}>
+              <POIDetailAttribute item={tag} icons={icons} />
             </li>
           ))}
         </ul>

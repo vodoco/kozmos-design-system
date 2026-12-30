@@ -275,26 +275,31 @@ const fixture = await buildReactFixture("fitted-sheet.fixture.tsx");
 const browser = await launchFixtureBrowser();
 const failures = [];
 let checked = 0;
+let mounted = 0;
 try {
   for (const mode of ["standards", "quirks"]) {
-    const page = await browser.newPage({
-      viewport: { width: 1000, height: 900 },
-      reducedMotion: "reduce",
-    });
     const errors = [];
-    page.on("pageerror", (error) => errors.push(error.message));
-    await page.setContent(
-      mode === "standards"
-        ? '<!doctype html><div id="root"></div>'
-        : '<div id="root"></div>',
-    );
-    assert.equal(
-      await page.evaluate(() => document.compatMode),
-      mode === "standards" ? "CSS1Compat" : "BackCompat",
-      `the ${mode} page's mode`,
-    );
-    await page.addStyleTag({ content: fixture.css });
-    await page.addScriptTag({ content: fixture.code });
+    const open = async () => {
+      const page = await browser.newPage({
+        viewport: { width: 1000, height: 900 },
+        reducedMotion: "reduce",
+      });
+      page.on("pageerror", (error) => errors.push(error.message));
+      await page.setContent(
+        mode === "standards"
+          ? '<!doctype html><div id="root"></div>'
+          : '<div id="root"></div>',
+      );
+      assert.equal(
+        await page.evaluate(() => document.compatMode),
+        mode === "standards" ? "CSS1Compat" : "BackCompat",
+        `the ${mode} page's mode`,
+      );
+      await page.addStyleTag({ content: fixture.css });
+      await page.addScriptTag({ content: fixture.code });
+      return page;
+    };
+    const page = await open();
     let instances = 0;
     const render = (config) =>
       page.evaluate((config) => window.renderFittedSheet(config), config);
@@ -366,6 +371,74 @@ try {
             [{ content, grip, rtl, rows: 8, instance: `fresh-${++instances}` }],
             { wantsGrip: grip },
           );
+    // From mount: the sheet is never a frame taller than where it rests. The
+    // shell read what it holds in its first layout, padded 16 above and 16
+    // below, then drew its grip in place of the first and, round the
+    // assistant, nothing in place of the second: the sheet was 28 too tall
+    // with the assistant and 16 with a list, until an observer read it again,
+    // which is drawn in a later task, often after a frame. Each mounts in a
+    // page of its own, as an app's first screen does, so `heights` is every
+    // height since there was no sheet; and a mutation reads what was drawn,
+    // whether or not a frame came between.
+    for (const [name, config] of [
+      ["assistant, grip, one turn", { content: "assistant", grip: true }],
+      [
+        "assistant, grip, three turns",
+        { content: "assistant", grip: true, turns: 3 },
+      ],
+      [
+        "assistant, grip, one turn and a long reply",
+        { content: "assistant", grip: true, more: true },
+      ],
+      ["assistant, no grip", { content: "assistant", grip: false }],
+      ["list, grip", { content: "list", grip: true, rows: 8 }],
+      ["list, no grip", { content: "list", grip: false, rows: 8 }],
+    ]) {
+      checked++;
+      mounted++;
+      const where = `${mode}, from mount, ${name}`;
+      const fresh = await open();
+      const rested = await sheetSettled(fresh, () =>
+        fresh.evaluate((config) => window.renderFittedSheet(config), {
+          rtl: false,
+          instance: "mount",
+          ...config,
+        }),
+      );
+      if (rested.settled) {
+        const { height } = await measureSheet(fresh);
+        const over = rested.heights.filter((taken) => taken > height + 0.5);
+        if (over.length)
+          failures.push(
+            `${where}: it was ${over.join(", ")} before it rested at ${height}: ${rested.timeline}`,
+          );
+        if (!rested.heights.length)
+          failures.push(
+            `${where}: no height was seen, so the case proves nothing`,
+          );
+      } else
+        failures.push(`${where}: the sheet ${rested.why}: ${rested.timeline}`);
+      await fresh.close();
+    }
+    // A content a few pixels taller than the collapsed sheet, the two on
+    // offer: without the shell's top padding, which the grip replaces, it is
+    // no taller, so the grip went; the padding came back, it was taller, and
+    // so did the grip, for as long as the page was open.
+    await check(
+      "list of 135, the content and collapsed detents, LTR",
+      [
+        {
+          content: "list",
+          grip: true,
+          collapses: true,
+          rtl: false,
+          rows: 3,
+          rowHeight: 45,
+          instance: `near-${++instances}`,
+        },
+      ],
+      { wantsGrip: true },
+    );
     // Where the sheet came from does not decide where it fits.
     for (const content of ["assistant", "list"])
       for (const from of ["large", "medium"]) {
@@ -876,7 +949,7 @@ try {
     `${failures.length} of ${checked} fitted sheets:\n- ${failures.join("\n- ")}`,
   );
   console.log(
-    `PASS fitted sheet: ${checked} sheets in standards and quirks mode come to rest where what they hold needs, with their grip; the assistant at its unstretched height, filling its box, from any detent and as its conversation grows; the shell's reading puts back every style it wrote, and stops no scroll on its way${classic ? "; with classic scrollbars, the assistant's sheet grows to where it rests, never a frame taller" : ""}`,
+    `PASS fitted sheet: ${checked} sheets in standards and quirks mode come to rest where what they hold needs, with their grip; the assistant at its unstretched height, filling its box, from any detent and as its conversation grows; the shell's reading puts back every style it wrote, and stops no scroll on its way; from mount, ${mounted} sheets never taller than where they rest${classic ? "; with classic scrollbars, the assistant's sheet grows to where it rests, never a frame taller" : ""}`,
   );
 } finally {
   await browser.close();

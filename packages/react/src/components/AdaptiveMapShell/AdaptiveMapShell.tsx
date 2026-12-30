@@ -349,43 +349,44 @@ const AdaptiveMapShell = React.forwardRef<
     const [drag] = React.useState(createPanelDrag);
     React.useImperativeHandle(ref, () => root.current!, []);
 
-    useLayoutEffect(
-      () =>
-        observeMapShell(
-          () =>
-            [
-              root,
-              safeArea,
-              panelElement,
-              handleElement,
-              panelContent,
-              panelHeaderElement,
-              bar,
-              buttons,
-              bottomControls,
-              bottomStart,
-              bottomEnd,
-              topControls,
-              statusContent,
-              attributionContent,
-            ].map((node) => node.current) as unknown as MapShellNodes,
-          panelFillRoots.current,
-          (next) =>
-            setMeasured((previous) => keepMapShellMeasures(previous, next)),
-        ),
-      [
-        hasTopBar,
-        hasControls,
-        hasBottomStart,
-        hasBottomEnd,
-        hasTopStart,
-        hasTopEnd,
-        hasStatus,
-        hasAttribution,
-        hasPanel,
-        hasPanelHeader,
-      ],
-    );
+    const reread = React.useRef(() => {});
+    useLayoutEffect(() => {
+      const observing = observeMapShell(
+        () =>
+          [
+            root,
+            safeArea,
+            panelElement,
+            handleElement,
+            panelContent,
+            panelHeaderElement,
+            bar,
+            buttons,
+            bottomControls,
+            bottomStart,
+            bottomEnd,
+            topControls,
+            statusContent,
+            attributionContent,
+          ].map((node) => node.current) as unknown as MapShellNodes,
+        panelFillRoots.current,
+        (next) =>
+          setMeasured((previous) => keepMapShellMeasures(previous, next)),
+      );
+      reread.current = observing.reread;
+      return observing.stop;
+    }, [
+      hasTopBar,
+      hasControls,
+      hasBottomStart,
+      hasBottomEnd,
+      hasTopStart,
+      hasTopEnd,
+      hasStatus,
+      hasAttribution,
+      hasPanel,
+      hasPanelHeader,
+    ]);
 
     const attributionWasCompact = React.useRef(false);
     const shell = resolveMapShell({
@@ -451,17 +452,13 @@ const AdaptiveMapShell = React.forwardRef<
       popupRegion(
         shell.popupsBelow === placement ? belowPanelBoundary : popupBoundary,
       );
-    // The handle is drawn only once the shell knows it is a sheet, a render
-    // after its first measurement, so its row is measured when it appears
-    // rather than whenever something else happens to resize.
+    // The handle is drawn, and the content's padding known, only once the
+    // shell knows it is a sheet and what fills it, a render after its first
+    // measurement, so both are measured then, before the paint, rather than
+    // whenever something else happens to resize.
     useLayoutEffect(() => {
-      const handleHeight = handleElement.current?.offsetHeight ?? 0;
-      setMeasured((previous) =>
-        previous.handleHeight === handleHeight
-          ? previous
-          : { ...previous, handleHeight },
-      );
-    }, [Boolean(shell.handle)]);
+      if (measured.ready) reread.current();
+    }, [shell.contentFrame]);
     // A newly requested detent — from a drag, the handle, the keyboard or
     // the host — marks the sheet settling in the same render as its new
     // height, so the transition is in place when the height changes. The

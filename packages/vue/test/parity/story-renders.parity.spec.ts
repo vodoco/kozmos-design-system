@@ -47,17 +47,10 @@ const NOT_DRAWN: Record<string, string> = {
   // and settled, and on the server.
   "NavigationAnnouncer/Default":
     "act fills React's region at mount, where a browser fills it a task later, as Vue's",
-  // React's shell hosts a place's details and a route preview, which Vue
-  // draws natively from SDK S5 and S6, and a native story never draws a
-  // bridged part: Vue's stories are written with those parts.
-  // adaptive-map-shell.parity.spec.ts draws the glass sheet, the gripless
-  // fitted panel and hosted parts in both meanwhile.
-  "AdaptiveMapShell/SheetWithPlaceDetails":
-    "React's story hosts POIDetailPanel, which Vue draws natively from SDK S5",
-  "AdaptiveMapShell/GriplessFittedPanel":
-    "React's story hosts POIDetailPanel, which Vue draws natively from SDK S5",
-  "AdaptiveMapShell/GlassSheetWithPlaceDetails":
-    "React's story hosts POIDetailPanel, which Vue draws natively from SDK S5",
+  // React's shell hosts a route preview, which Vue draws natively from SDK
+  // S6, and a native story never draws a bridged part: Vue's stories are
+  // written with that part. adaptive-map-shell.parity.spec.ts draws the
+  // glass sheet and hosted parts in both meanwhile.
   "AdaptiveMapShell/SheetWithRoutePreview":
     "React's story hosts RoutePreviewPanel, which Vue draws natively from SDK S6",
   "AdaptiveMapShell/GlassSheetWithRoutePreview":
@@ -229,10 +222,13 @@ async function drawVue(meta: Meta, story: Story) {
  * file, a story React lacks or has and Vue does not, another layout, or
  * another drawing, each as `<Vue part>:<what>`.
  */
-async function findings(port: (typeof PORTS)[number]) {
-  const part = path.basename(path.dirname(port.stories!));
+async function findings(
+  port: { vue: string; stories: string },
+  vueStoriesFile?: string,
+) {
+  const part = path.basename(path.dirname(port.stories));
   const reactFile = `../../../react/src/${port.stories}`;
-  const vueFile = `../../src/components/${part}/${part}.stories.ts`;
+  const vueFile = `../../src/components/${part}/${vueStoriesFile ?? `${part}.stories.ts`}`;
   const found: string[] = [];
   if (!reactStories[reactFile] || !vueStories[vueFile])
     return [`${port.vue}:stories file`];
@@ -247,7 +243,7 @@ async function findings(port: (typeof PORTS)[number]) {
     const own = vue[name] as Story | undefined;
     // A story named in NOT_DRAWN is accepted before it is counted as
     // missing: one this cannot draw in both, or one Vue writes in a later
-    // step (AdaptiveMapShell's with place details, from SDK S5).
+    // step (AdaptiveMapShell's with a route preview, from SDK S6).
     const notDrawn = `${part}/${name}` in NOT_DRAWN;
     if (!own) {
       if (!notDrawn) found.push(`${port.vue}:${name} missing`);
@@ -272,10 +268,28 @@ async function findings(port: (typeof PORTS)[number]) {
  */
 const EARLIER: Record<string, string> = {};
 
+/**
+ * React's stories files that show a part at work rather than document it
+ * ("Examples/…"), beside the part's own, by the Vue part they show: no
+ * port's `stories` names them.
+ */
+const EXAMPLES = [
+  {
+    vue: "KozmosPOIDetailPanel",
+    stories: "components/POIDetailPanel/POIDetailExamples.stories.tsx",
+    file: "POIDetailExamples.stories.ts",
+  },
+];
+
 describe("each Vue story draws what React's story of its name draws", () => {
+  for (const example of EXAMPLES)
+    it(`${example.file}: React's stories, by name and layout, each drawn alike`, async () => {
+      expect(await findings(example, example.file)).toEqual([]);
+    }, 20_000);
+
   for (const port of PORTS.filter((p) => p.stories))
     it(`${port.vue}: React's stories, by name and layout, each drawn alike`, async () => {
-      const found = await findings(port);
+      const found = await findings(port as { vue: string; stories: string });
       const all = `${port.vue}:*` in EARLIER;
       expect(found.filter((finding) => !all && !(finding in EARLIER))).toEqual(
         [],

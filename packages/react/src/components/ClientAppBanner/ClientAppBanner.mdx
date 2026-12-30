@@ -148,6 +148,57 @@ export function MapWithAppBanner({
   );
 }
   `}
+  vue={`
+<script setup lang="ts">
+import { ref } from "vue";
+import {
+  KozmosAdaptiveMapShell,
+  KozmosClientAppBanner,
+  KozmosSearchBar,
+} from "@kozmos-ds/vue";
+// The customer's banner, as Pointr Cloud returns it, in the visitor's language.
+const props = defineProps<{
+  banner?: {
+    promotionText?: string;
+    appName: string;
+    description?: string;
+    appIconUrl?: string;
+    buttonText: string;
+    storeUrl: string;
+  };
+}>();
+// Shown in the map shell's top bar until the visitor dismisses it.
+const dismissed = ref(false);
+const query = ref("");
+const search = ref<InstanceType<typeof KozmosSearchBar>>();
+const openStore = () => window.location.assign(props.banner!.storeUrl);
+const dismiss = () => {
+  dismissed.value = true;
+  // The dismiss button that had focus goes with the banner.
+  search.value?.$el.querySelector("input")?.focus();
+};
+</script>
+
+<template>
+  <KozmosAdaptiveMapShell>
+    <template #map><slot name="map" /></template>
+    <template #panelHeader>
+      <KozmosSearchBar ref="search" v-model="query" aria-label="Search the map" />
+    </template>
+    <template v-if="banner && !dismissed" #topBar>
+      <KozmosClientAppBanner
+        :promotion-text="banner.promotionText"
+        :app-name="banner.appName"
+        :description="banner.description"
+        :app-icon-src="banner.appIconUrl"
+        :action-label="banner.buttonText"
+        @action="openStore"
+        @dismiss="dismiss"
+      />
+    </template>
+  </KozmosAdaptiveMapShell>
+</template>
+  `}
   swift={`
 import SwiftUI
 import Kozmos

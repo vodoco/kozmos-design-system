@@ -106,6 +106,9 @@ So are its results and a place's photos: `KozmosPOIResultCard`, `KozmosPOIResult
 So are its search and categories: `KozmosSearchBar`, `KozmosAISearchButton`, `KozmosCategoryTile`,
 `KozmosCategoryField`, `KozmosBrowseCategoriesPanel` and `KozmosSaveLocationCard`.
 `KozmosResizeHandle`, a side panel's edge, is native too.
+So are a place's details, `KozmosPOIDetailPanel`, whose `icons` takes components from
+`@kozmos-ds/icons/vue`, the map's information, `KozmosMapInfo` and `KozmosMapInfoPanel`, and
+`KozmosClientAppBanner`.
 And so is the map shell, `KozmosAdaptiveMapShell`, with its detent helpers and
 `panelPeekAnchorProps`: it tells the Vue parts in its slots what React's tells React's. A bridged
 part in one of its slots is not told: a navigation `KozmosRouteSummary` there takes
@@ -172,9 +175,9 @@ where a file in a native test target claims it
 file, and the same check holds the tab to it word for word. A tab no file claims is
 not compiled.
 `pnpm docs:snippets:vue:check` holds every name a Vue tab imports from
-`@kozmos-ds/vue` or `@kozmos-ds/vue/react-bridge` to what that entry exports, and
-every `Kozmos*` tag it draws to its imports, and fails a tab that imports from any
-other module but `vue`; it does not run the tab.
+`@kozmos-ds/vue`, `@kozmos-ds/vue/react-bridge` or `@kozmos-ds/icons/vue` to what that
+entry exports, and every `Kozmos*` tag it draws to its imports, and fails a tab that imports
+from any other module but `vue`; it does not run the tab.
 
 Missing example text means **not documented**, not automatically unsupported.
 Vue still has no equivalent compiler gate for its Docs text, and nor does a native
