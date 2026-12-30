@@ -54,9 +54,7 @@ public struct KozmosRoutingInputGroup: View {
 
     public var body: some View {
         HStack(alignment: .top, spacing: KozmosDimensions.primitivesLayoutSpacing150) {
-            routeTimeline
-
-            VStack(spacing: KozmosDimensions.primitivesLayoutSpacing150) {
+            KozmosRoutePointsLayout {
                 ForEach(Array(points.enumerated()), id: \.element.id) { index, point in
                     HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
                         KozmosWashedField(
@@ -79,6 +77,18 @@ public struct KozmosRoutingInputGroup: View {
                             }
                         }
                     }
+                    .layoutValue(key: KozmosRoutePiece.self, value: .row)
+                }
+                ForEach(Array(points.enumerated()), id: \.element.id) { index, _ in
+                    mark(at: index)
+                        .accessibilityHidden(true)
+                        .layoutValue(key: KozmosRoutePiece.self, value: .mark)
+                }
+                ForEach(points.dropFirst()) { _ in
+                    Capsule()
+                        .fill(KozmosColors.semanticsBorderSubtle)
+                        .accessibilityHidden(true)
+                        .layoutValue(key: KozmosRoutePiece.self, value: .line)
                 }
             }
 
@@ -106,7 +116,8 @@ public struct KozmosRoutingInputGroup: View {
                 }
             }
         }
-        .padding(KozmosDimensions.primitivesLayoutSpacing200)
+        // 16 inside the card's line, which is drawn inside its frame.
+        .padding(KozmosCorner.padding)
         .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusPanel, style: .continuous))
         // The solid surface React's card sits on by default: the background
         // with the subtle border. It was the background at 90 % under a
@@ -115,33 +126,22 @@ public struct KozmosRoutingInputGroup: View {
         .kozmosElevation(KozmosShadows.semanticsElevationOverlay)
     }
 
-    /// React's rail: 12 down, a 14 ring for each point but the last — the
-    /// start's in the accent over a fifth of it, a waypoint's in the muted
-    /// foreground — a 2 × 36 connector in the border role between each, and a
-    /// 16 pin for the end, 8 apart. It was theme/500, 6 apart, its connectors
-    /// foreground/300, until 2026-09-22.
-    private var routeTimeline: some View {
-        VStack(spacing: 8) {
-            ForEach(Array(points.enumerated()), id: \.element.id) { index, _ in
-                if index == points.count - 1 {
-                    KozmosPartMark("marker-pin-01", size: 16)
-                        .foregroundColor(KozmosColors.primitivesColorsTheme600)
-                } else {
+    /// A point's mark, as React's: a 14 ring for each point but the last, the
+    /// start's in the accent over a fifth of it and a waypoint's in the muted
+    /// foreground, and a 16 pin for the end.
+    @ViewBuilder private func mark(at index: Int) -> some View {
+        if index == points.count - 1 {
+            KozmosPartMark("marker-pin-01", size: 16)
+                .foregroundColor(KozmosColors.primitivesColorsTheme600)
+        } else {
+            Circle()
+                .strokeBorder(index == 0 ? KozmosColors.primitivesColorsTheme600 : KozmosColors.primitivesColorsForeground400, lineWidth: 2)
+                .background(
                     Circle()
-                        .strokeBorder(index == 0 ? KozmosColors.primitivesColorsTheme600 : KozmosColors.primitivesColorsForeground400, lineWidth: 2)
-                        .background(
-                            Circle()
-                                .fill(index == 0 ? KozmosColors.primitivesColorsTheme600.opacity(0.2) : Color.clear)
-                        )
-                        .frame(width: 14, height: 14)
-                    Capsule()
-                        .fill(KozmosColors.semanticsBorderSubtle)
-                        .frame(width: 2, height: 36)
-                }
-            }
+                        .fill(index == 0 ? KozmosColors.primitivesColorsTheme600.opacity(0.2) : Color.clear)
+                )
+                .frame(width: 14, height: 14)
         }
-        .padding(.top, 12)
-        .accessibilityHidden(true)
     }
 
     /// One of the group's 44-point icon actions, with the control radius. `filled`
@@ -170,5 +170,57 @@ public struct KozmosRoutingInputGroup: View {
 
     private func canRemove(index: Int) -> Bool {
         points.count > 2 && index > 0 && index < points.count - 1
+    }
+}
+
+/// What a view in `KozmosRoutePointsLayout` is.
+private enum KozmosRoutePiece: LayoutValueKey {
+    case row, mark, line
+    static let defaultValue = KozmosRoutePiece.row
+}
+
+/// A route's points, one under another, with the route drawn beside them: each
+/// point's mark in the middle of its own row, whatever its height, and a line
+/// between two marks, 8 clear of both (decision 320).
+private struct KozmosRoutePointsLayout: Layout {
+    /// The marks' column, as wide as the pin.
+    private let column: CGFloat = 16
+    private var gap: CGFloat { KozmosDimensions.primitivesLayoutSpacing150 }
+    private var clear: CGFloat { KozmosDimensions.primitivesLayoutSpacing100 }
+
+    private func pieces(_ piece: KozmosRoutePiece, _ subviews: Subviews) -> [LayoutSubview] {
+        subviews.filter { $0[KozmosRoutePiece.self] == piece }
+    }
+
+    private func rowSizes(_ width: CGFloat?, _ subviews: Subviews) -> [CGSize] {
+        let proposal = ProposedViewSize(width: width.map { max(0, $0 - column - gap) }, height: nil)
+        return pieces(.row, subviews).map { $0.sizeThatFits(proposal) }
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let rows = rowSizes(proposal.width, subviews)
+        return CGSize(width: column + gap + (rows.map(\.width).max() ?? 0),
+                      height: rows.map(\.height).reduce(0, +) + gap * CGFloat(max(0, rows.count - 1)))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let rows = pieces(.row, subviews), sizes = rowSizes(bounds.width, subviews)
+        var y = bounds.minY, middles: [CGFloat] = []
+        for (row, size) in zip(rows, sizes) {
+            row.place(at: CGPoint(x: bounds.minX + column + gap, y: y), proposal: ProposedViewSize(width: max(0, bounds.width - column - gap), height: size.height))
+            middles.append(y + size.height / 2)
+            y += size.height + gap
+        }
+        let x = bounds.minX + column / 2
+        var marks: [(top: CGFloat, bottom: CGFloat)] = []
+        for (mark, middle) in zip(pieces(.mark, subviews), middles) {
+            let height = mark.sizeThatFits(.unspecified).height
+            mark.place(at: CGPoint(x: x, y: middle), anchor: .center, proposal: .unspecified)
+            marks.append((middle - height / 2, middle + height / 2))
+        }
+        for (line, ends) in zip(pieces(.line, subviews), zip(marks, marks.dropFirst())) {
+            let top = ends.0.bottom + clear
+            line.place(at: CGPoint(x: x, y: top), anchor: .top, proposal: ProposedViewSize(width: 2, height: max(0, ends.1.top - clear - top)))
+        }
     }
 }

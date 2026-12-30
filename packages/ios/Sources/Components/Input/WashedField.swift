@@ -20,7 +20,8 @@ struct KozmosWashedField: View {
         Group {
             if multiline {
                 TextField("", text: $text, prompt: prompt, axis: .vertical)
-                    .padding(.vertical, KozmosDimensions.primitivesLayoutSpacing100)
+                    // The words are on a line of 20 that starts 9 in.
+                    .padding(.vertical, 10.5)
                     .frame(minHeight: 80, alignment: .topLeading)
             } else {
                 TextField("", text: $text, prompt: prompt)

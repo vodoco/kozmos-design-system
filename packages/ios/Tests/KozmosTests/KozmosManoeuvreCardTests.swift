@@ -379,7 +379,8 @@ final class KozmosManoeuvreCardTests: XCTestCase {
         }
     }
 
-    /// The bar's target is 44 tall, reaching up from the card's bottom edge
+    /// The bar's target is 44 tall, reaching up from the card's bottom edge,
+    /// or from its line on the background appearance, which has one,
     /// over the 4 below the grip, the grip, the 12 above it and the content's
     /// bottom 23, with its name. It sat on a 44-point row of its own, 4
     /// above the edge.
@@ -397,9 +398,10 @@ final class KozmosManoeuvreCardTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(bar.accessibilityFrame.height, 44, "\(appearance): \(bar.accessibilityFrame)")
             let card = try XCTUnwrap(voiceOverTree(in: window).first { $0.accessibilityLabel == "Current manoeuvre" },
                                      "\(appearance): the card is not named")
-            XCTAssertEqual(card.accessibilityFrame.maxY - bar.accessibilityFrame.maxY, 0, accuracy: 1,
+            let line: CGFloat = appearance == .background ? 1 : 0
+            XCTAssertEqual(card.accessibilityFrame.maxY - bar.accessibilityFrame.maxY, line, accuracy: 0.5,
                            "\(appearance): the target ends \(card.accessibilityFrame.maxY - bar.accessibilityFrame.maxY) above the card's edge")
-            XCTAssertEqual(card.accessibilityFrame.maxY - bar.accessibilityFrame.minY, 44, accuracy: 1,
+            XCTAssertEqual(card.accessibilityFrame.maxY - bar.accessibilityFrame.minY, 44 + line, accuracy: 0.5,
                            "\(appearance): the target does not reach 44 up from the card's edge")
         }
     }
@@ -589,7 +591,7 @@ final class KozmosManoeuvreCardTests: XCTestCase {
     /// Under 343 wide — 288, a 320 phone's card — the card is the compact
     /// one, the web's and Compose's (GAP-339): the instruction 20 semibold on
     /// a 25-point line, the detail 14 on 20, and the 24 arrow in a 32 box, so
-    /// the instruction starts 60 in. The detail was the subheadline's 15,
+    /// the instruction starts 61 in, the card's line being the first of them. The detail was the subheadline's 15,
     /// and the arrow 22.
     @MainActor func testANarrowCardKeepsTheCompactSizes() async throws {
         let drawn = try await drawnSizes(width: 288)
@@ -598,7 +600,7 @@ final class KozmosManoeuvreCardTests: XCTestCase {
         XCTAssertEqual(drawn.detailPitch, 20, accuracy: 0.5, "288: the detail's lines are \(drawn.detailPitch) apart")
         XCTAssertEqual(drawn.capHeight, compact.capHeight, accuracy: 1,
                        "288: the instruction's capital is \(drawn.capHeight) tall, not 20 points' \(compact.capHeight)")
-        XCTAssertEqual(drawn.instructionInset, 16 + 32 + 12, accuracy: 2,
+        XCTAssertEqual(drawn.instructionInset, 1 + 16 + 32 + 12, accuracy: 2,
                        "288: the instruction starts \(drawn.instructionInset) in: not after a 32 box")
         // The arrow is the 24 glyph, bounded on both sides: the hard right's
         // artwork is inset on its grid, so at 24 its ink is some 22 wide, and
@@ -618,7 +620,7 @@ final class KozmosManoeuvreCardTests: XCTestCase {
 
     /// From 343 wide — 408, a large phone's card — the card is the large
     /// one: the instruction 24 medium on a 30 line, the detail 17 on 22, and
-    /// the arrow 40 in a 40 box, so the instruction starts 68 in.
+    /// the arrow 40 in a 40 box, so the instruction starts 69 in.
     @MainActor func testAWideCardTakesTheLargeSizes() async throws {
         let drawn = try await drawnSizes(width: 408)
         let compact = try await drawnSizes(width: 288)
@@ -627,7 +629,7 @@ final class KozmosManoeuvreCardTests: XCTestCase {
         XCTAssertEqual(drawn.detailPitch, 22, accuracy: 0.5, "408: the detail's lines are \(drawn.detailPitch) apart")
         XCTAssertEqual(drawn.capHeight, large.capHeight, accuracy: 1,
                        "408: the instruction's capital is \(drawn.capHeight) tall, not 24 points' \(large.capHeight)")
-        XCTAssertEqual(drawn.instructionInset, 16 + 40 + 12, accuracy: 2,
+        XCTAssertEqual(drawn.instructionInset, 1 + 16 + 40 + 12, accuracy: 2,
                        "408: the instruction starts \(drawn.instructionInset) in: not after a 40 box")
         XCTAssertEqual(drawn.glyphWidth / compact.glyphWidth, 40 / 24, accuracy: 0.1,
                        "408: the arrow is \(drawn.glyphWidth) wide to the compact card's \(compact.glyphWidth), not 40 to 24")
