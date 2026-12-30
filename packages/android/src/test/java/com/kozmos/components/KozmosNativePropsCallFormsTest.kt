@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.kozmos.components.adaptivemapshell.KozmosAdaptiveMapShell
 import com.kozmos.components.bottomsheet.KozmosBottomSheet
+import com.kozmos.components.chipinput.KozmosChipInput
 import com.kozmos.components.colorpicker.KozmosColorPicker
 import com.kozmos.components.colorpicker.KozmosColorPickerFormat
 import com.kozmos.components.datepicker.KozmosDatePicker
@@ -148,6 +149,9 @@ class KozmosNativePropsCallFormsTest {
         // Before React's files, types and words (GAP-425), by position, and with them.
         KozmosFileUpload(Modifier, null, "Remove file", KozmosFileUploadPreview.None, "Change", null, null, KozmosFileUploadVariant.Dropzone, null, null, null, { "$it" }, { name, _ -> name }, null, null, KozmosInputStatus.Default, false, null, null, true, {})
         KozmosFileUpload(description = "Ask first.", emptyDescription = "PDF", maxSizeLabel = ::kozmosFileUploadMaxSize, accept = listOf("application/pdf"), value = emptyList(), defaultFiles = emptyList(), listLabel = "Files") {}
+        // The typed text the app's (GAP-414), beside the call that leaves it to the field.
+        KozmosChipInput(emptyList(), {}) { "$it is there" }
+        KozmosChipInput(emptyList(), {}, "tag", {}) { "$it is there" }
     }
 
     /**
