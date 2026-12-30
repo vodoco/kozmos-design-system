@@ -1102,7 +1102,7 @@
           "role": "components-secondary-buttons-themed-button-foreground-content-idle"
         },
         "mark": "components-secondary-buttons-themed-button-foreground-content-idle",
-        "markSize": 24,
+        "markSize": 20,
         "measures": {
           "over": 8,
           "end": 8,
