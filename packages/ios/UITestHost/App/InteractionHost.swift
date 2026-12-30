@@ -1187,6 +1187,19 @@ private struct InteractionFixture: View {
             Text(controlAccessibilityReport).accessibilityIdentifier("control-accessibility-report")
                 // One poll per appearance, cancelled when the fixture goes.
                 .task { await reportMenuItems() }
+        case "menu-disabled", "context-menu-disabled-item":
+            // One item of a menu, and one of its submenus, that are listed and
+            // cannot be chosen (GAP-437, GAP-419).
+            let content = KozmosMenuContent(items: [
+                KozmosMenuItem(text: "Rename", disabled: true),
+                KozmosMenuItem(text: "Move to", submenuItems: ["Level 1"], disabled: true),
+                KozmosMenuItem(text: "Delete"),
+            ], contentType: .submenu)
+            if scenario == "menu-disabled" {
+                KozmosMenu(title: "Options", content: content) { events.append($0.text) }
+            } else {
+                Text("Gate A12").padding(24).kozmosContextMenu(content) { events.append($0.text) }
+            }
         case "menu-checked", "menu-chosen":
             // A menu of items that are on or off, and one where one of several
             // is chosen: what VoiceOver is told, beside the mark drawn.

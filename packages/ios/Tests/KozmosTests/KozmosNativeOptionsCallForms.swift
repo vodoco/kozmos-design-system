@@ -61,6 +61,33 @@ enum KozmosNativeOptionsCallForms {
         KozmosSplitButton(label: "Save", mainAction: press, items: [.action("Save a copy", action: press)], menuLabel: "More")
         KozmosSplitButton(label: "Save", mainAction: press) { Button("Save a copy", action: press) }
     }
+
+    @ViewBuilder static func menus(shown: Binding<Bool>, press: @escaping () -> Void) -> some View {
+        let item: KozmosMenuItem = KozmosMenuItem(id: "copy", text: "Copy", shortcut: "C", isChecked: true, isSelected: true, submenuItems: ["Here"], external: true, externalLabel: "Opens in your browser")
+        let content = KozmosMenuContent(label: "Gate", items: [item, KozmosMenuItem(text: "Move")], contentType: .basic)
+        let _: KozmosMenu = KozmosMenu(title: "Options", items: ["Copy"], onSelect: { _ in })
+        KozmosMenu(title: "Options", items: ["Copy"]) { word in _ = word.count }
+        KozmosMenu(title: "Options", content: content, onItemSelect: { _ in })
+        KozmosMenu(title: "Options", content: content) { item in _ = item.text }
+        KozmosMenu(title: "Options", content: content)
+        Text("Gate").kozmosContextMenu(content, onItemSelect: { _ in })
+        Text("Gate").kozmosContextMenu(content) { item in _ = item.text }
+        Text("Gate").kozmosContextMenu(content)
+        let _: KozmosDialog<EmptyView> = KozmosDialog(isPresented: shown, title: "Leave?", description: "It is not saved.", primaryActionTitle: "Leave", secondaryActionTitle: "Stay",
+                                                      showsCloseButton: true, closeLabel: "Close dialog", onPrimaryAction: press, onSecondaryAction: press, size: .default, dismissible: true,
+                                                      tone: .warning, toneLabel: "Warning", primaryActionVariant: .default)
+        KozmosDialog(isPresented: shown, title: "Leave?")
+        KozmosDialog(isPresented: shown) { Text("Leave?") }
+        let _: KozmosBottomSheet<Text> = KozmosBottomSheet(isPresented: shown, detents: [.medium], dragIndicator: .visible, dismissible: false, content: { Text("Hours") })
+        KozmosBottomSheet(isPresented: shown) { Text("Hours") }
+        Text("Gate").kozmosBottomSheet(isPresented: shown, detents: [.medium], dragIndicator: .hidden, dismissible: false) { Text("Hours") }
+        Text("Gate").kozmosBottomSheet(isPresented: shown) { Text("Hours") }
+        Text("Gate").modifier(KozmosBottomSheetModifier(isPresented: shown, dismissible: true) { Text("Hours") })
+        KozmosSidebar(variant: .rail, inset: .flush) { Text("Maps") }
+        KozmosSidebar { Text("Maps") }
+        KozmosSidebar(variant: .rail, inset: .flush, header: { Text("Work") }, navigation: { Text("Maps") }, tools: { Text("Help") }, footer: { Text("Account") })
+        KozmosSidebar { Text("Work") } navigation: { Text("Maps") } tools: { Text("Help") } footer: { Text("Account") }
+    }
 }
 
 final class KozmosNativeOptionsCallFormsTests: XCTestCase {

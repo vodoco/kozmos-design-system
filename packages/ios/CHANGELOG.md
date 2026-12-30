@@ -98,6 +98,13 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **`KozmosStepper`** (GAP-457): `variant: .dots`, one dot a step and the current one long, for a tour; and
     `positionLabel`, what VoiceOver calls them, "Step 2 of 5" unless you say otherwise.
 
+- **Lists and menus take more of what React's do.** Every option is new, and off until you pass it. What changes without
+  one is in bold.
+  - **`KozmosMenu`** (GAP-437): `KozmosMenuItem(disabled:)`, an item that is listed in the system's grey, said to be dimmed
+    and cannot be chosen, in a menu and in a context menu; one with a submenu is drawn without its chevron and does not
+    open, as the system has no disabled submenu. And `disabled` on the menu: its title is in the disabled grey and opens
+    nothing.
+
 - **Changed look: every text is the size it is on the web (decision 300, GAP-567).** Kozmos drew Apple's text styles, 15
   and 17 where the web and Figma have 14 and 16. A control's label, a field's words and a description are now 14 on a
   line of 20, running text is 16 on 24, a caption 12 on 16 and a panel's title 20 on 28; the headings are 36, 30, 24, 20,

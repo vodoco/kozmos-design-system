@@ -3664,6 +3664,34 @@ final class InteractionTests: XCTestCase {
         received("toilets")
     }
 
+    /// GAP-437 and GAP-419: an item of the system's menu, and of a context
+    /// menu, that is disabled is listed, said to be disabled and takes no
+    /// press; a submenu's row does not open. The others do what they did.
+    func testADisabledMenuItemTakesNoPress() {
+        for scenario in ["menu-disabled", "context-menu-disabled-item"] {
+            launch(scenario)
+            func open() {
+                if scenario == "menu-disabled" { app.buttons["Options"].tap() } else { app.staticTexts["Gate A12"].press(forDuration: 1.2) }
+            }
+            open()
+            let delete = app.buttons["Delete"]
+            XCTAssertTrue(delete.waitForExistence(timeout: 5), "\(scenario): the menu opened\n\(app.debugDescription)")
+            XCTAssertTrue(delete.isEnabled)
+            for name in ["Rename", "Move to"] {
+                let row = app.buttons[name]
+                XCTAssertTrue(row.exists, "\(scenario): \(name) is not listed")
+                XCTAssertFalse(row.isEnabled, "\(scenario): \(name)")
+                row.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+                XCTAssertFalse(app.buttons["Level 1"].waitForExistence(timeout: 1), "\(scenario): the submenu opened")
+                if !delete.exists { open() }
+                XCTAssertTrue(delete.waitForExistence(timeout: 5))
+            }
+            delete.tap()
+            received("Delete")
+            app.terminate()
+        }
+    }
+
     /// `received` itself: a callback the app reports a second after the touch
     /// is waited for. Read once, it was "none".
     func testACallbackTheAppReportsLateIsWaitedFor() {

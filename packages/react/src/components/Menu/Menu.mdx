@@ -21,6 +21,14 @@ Compose its trigger and content parts; use Select for a form value and Popover f
 `KozmosMenu`, `KozmosContextMenuArea` and `KozmosSplitButton` open one panel, the web's (decision 307): its corner, its
 line and its shadow, with rows 48 tall, Android's least target, and a ticked item's mark before its words.
 
+## On SwiftUI
+
+`KozmosMenu` opens the system's menu, which lays its rows out and opens and closes by itself (decision 263), so it takes
+no `open`, no `onOpenChange` and no `inset`. `KozmosMenuItem(disabled: true)` is listed in the system's grey, VoiceOver
+says it is dimmed, and it cannot be chosen. One with a submenu is then drawn without its chevron and does not open: the
+system has no disabled submenu. What is in a submenu is words alone, and cannot be disabled one by one.
+`KozmosMenu(disabled: true)` draws its title in the disabled grey and opens nothing.
+
 ## A disabled item
 
 A disabled `MenuItem` takes no pointer and the arrow keys pass over it, so no tooltip can say why it is unavailable (decision 123). Either:
