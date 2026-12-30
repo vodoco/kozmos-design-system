@@ -54,9 +54,6 @@ public struct KozmosButton: View {
     private var leadingMark: (glyph: KozmosPointrGlyph, size: CGFloat)?
     /// Internal: set by `startsWithText()`.
     private var linesUpWithText = false
-    /// Internal: set by `labelled(_:weight:)`.
-    private var labelStep: KozmosTextStep = .small
-    private var labelWeight: Font.Weight = .medium
     @Environment(\.kozmosButtonFillsCell) private var fillsCell
     @Environment(\.kozmosPlaceButtons) private var placeButtons
     /// False under a `.disabled` set round the button, as SwiftUI disables
@@ -87,6 +84,11 @@ public struct KozmosButton: View {
         self.action = action
     }
     
+    /// See `onALabelsLine()`: how far the target reaches past what is drawn.
+    private var isOnALabelsLine = false
+    private var reach: EdgeInsets { isOnALabelsLine ? EdgeInsets(top: 12, leading: 0, bottom: 4, trailing: 0) : EdgeInsets() }
+    private var hoverShape: KozmosReachedShape { KozmosReachedShape(reach: reach) }
+
     public var body: some View {
         Button(action: action) {
             KozmosButtonInteractionReader { isPressed, isFocused in
@@ -113,18 +115,18 @@ public struct KozmosButton: View {
                             .accessibilityHidden(true)
                     }
                     Text(label)
-                        .kozmosFont(labelStep, weight: labelWeight)
+                        .kozmosFont(.small, weight: .medium)
                         .multilineTextAlignment(linesUpWithText ? .leading : .center)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(linesUpWithText ? EdgeInsets() : padding)
                 .frame(minWidth: linesUpWithText ? 44 : nil, alignment: .leading)
-                .padding(.vertical, size == .icon ? 0 : KozmosDimensions.primitivesLayoutSpacing100)
+                .padding(.vertical, size == .icon ? 0 : isOnALabelsLine ? KozmosDimensions.primitivesLayoutSpacing50 : KozmosDimensions.primitivesLayoutSpacing100)
                 .foregroundColor(foregroundColor)
                 .frame(
                     minWidth: size == .icon ? 44 : nil,
                     maxWidth: fillsWidth || fillsCell && size != .icon ? .infinity : nil,
-                    minHeight: 44,
+                    minHeight: 44 - reach.top - reach.bottom,
                     maxHeight: fillsCell && size != .icon ? .infinity : nil
                 )
                 .kozmosButtonSurface(
@@ -135,6 +137,10 @@ public struct KozmosButton: View {
                     // The corner the button always had; a continuous one would move every baseline.
                     shape: RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
                 )
+                .padding(reach)
+                // iOS's borderless style takes a press in all of its frame; a
+                // Mac's is our own, and takes one only where there is a shape.
+                .background { if isOnALabelsLine { Color.clear.contentShape(Rectangle()) } }
             }
         }
         .disabled(isDisabled || isLoading)
@@ -142,7 +148,10 @@ public struct KozmosButton: View {
         // half: no opacity, here or in the style, which dims nothing.
         // Loading, it takes no touch but keeps its variant's look: it is
         // busy, not unavailable.
-        .kozmosFillButtonStyle(fillEmotion, hoverShape: RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
+        .kozmosFillButtonStyle(fillEmotion, hoverShape: hoverShape)
+        // On a label's line it takes the room of its words and no more.
+        .padding(.top, isOnALabelsLine ? -reach.top - KozmosDimensions.primitivesLayoutSpacing50 : 0)
+        .padding(.bottom, isOnALabelsLine ? -reach.bottom - KozmosDimensions.primitivesLayoutSpacing50 : 0)
     }
 
     /// A link a part places under its own text, as a place card's Read more
@@ -154,12 +163,13 @@ public struct KozmosButton: View {
         return button
     }
 
-    /// The button with its label at a part's own step, as a route summary's
-    /// start.
-    func labelled(_ step: KozmosTextStep, weight: Font.Weight) -> Self {
+    /// An action beside a field's label, as RouteLocationField's Clear search
+    /// and Cancel (decision 321): 28 tall round its words, and no taller in its
+    /// row than they are, so the field under it does not move when it comes.
+    /// Its target is 44: 16 over the words, and 8 under them, to the field.
+    func onALabelsLine() -> Self {
         var button = self
-        button.labelStep = step
-        button.labelWeight = weight
+        button.isOnALabelsLine = true
         return button
     }
 
@@ -343,6 +353,18 @@ public struct KozmosButton: View {
         case .outline: return KozmosColors.componentsSecondaryButtonsThemedButtonForegroundContentIdle
         default: return Color.clear
         }
+    }
+}
+
+/// A button's own shape, inside a target that reaches past it.
+private struct KozmosReachedShape: Shape {
+    let reach: EdgeInsets
+    @available(iOS 17.0, macOS 14.0, *)
+    var layoutDirectionBehavior: LayoutDirectionBehavior { .fixed }
+
+    func path(in rect: CGRect) -> Path {
+        RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
+            .path(in: CGRect(x: rect.minX, y: rect.minY + reach.top, width: rect.width, height: max(0, rect.height - reach.top - reach.bottom)))
     }
 }
 

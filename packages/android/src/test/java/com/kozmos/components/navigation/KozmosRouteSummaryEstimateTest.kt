@@ -75,7 +75,7 @@ class KozmosRouteSummaryEstimateTest {
             }
         }
         assertEquals(Role.Button, english.named("End route").role)
-        assertTrue(english.merged.any { it.role == Role.Button && it.texts == listOf("Start Navigation") })
+        assertTrue(english.merged.any { it.role == Role.Button && it.texts == listOf("Start navigation") })
     }
 
     /** A one-finger touchscreen event at [x], [y], as KozmosButtonTouchTest sends it. */

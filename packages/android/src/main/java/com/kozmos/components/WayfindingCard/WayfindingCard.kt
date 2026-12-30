@@ -3,6 +3,7 @@ package com.kozmos.components.wayfindingcard
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.draw.clip
 import com.kozmos.components.iconbutton.KozmosPartButton
+import com.kozmos.components.iconbutton.KozmosPlaceIconButton
 import com.kozmos.components.surface.KozmosCorner
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.kozmosCornerEnd
@@ -34,7 +35,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -94,13 +94,8 @@ fun KozmosWayfindingCard(
                     modifier = Modifier.weight(1f).then(if (onClose != null) Modifier.kozmosCornerTitle(titleStyle) else Modifier)
                 )
                 if (onClose != null) {
-                    IconButton(onClick = onClose, modifier = Modifier.kozmosCornerEnd()) {
-                        // Pointr's x-close at 16, as the web's (decision 253).
-                        Icon(
-                            KozmosPointrIcons.XClose, contentDescription = closeLabel, modifier = Modifier.size(16.dp),
-                            tint = KozmosThemeTokens.componentsSecondaryButtonsThemedButtonForegroundContentIdle
-                        )
-                    }
+                    // As a place's card's: black in the subtle edge, its x-close 20 (decision 319).
+                    KozmosPlaceIconButton(KozmosPointrIcons.XClose, closeLabel, onClose, Modifier.kozmosCornerEnd())
                 }
             }
             Spacer(modifier = Modifier.padding(top = KozmosDimensions.primitivesLayoutSpacing100))

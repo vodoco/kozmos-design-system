@@ -7,9 +7,13 @@ Kozmos is consumed from this repository's `packages/android` source as an Androi
 Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is tagged yet.
 
 - **Routes and the assistant look as React's do.** Sizes are at the default font size; what was is in brackets.
-  - **`KozmosRouteLocationField`'s buttons stand in the label's row, over the field.** `clearLabel`, once something is typed,
-    was a button as wide as the field under it, and Cancel was under that. The row is 44 with a button in it and 20 without;
-    where the label leaves the buttons no room, they are together under it.
+  - **`KozmosRouteLocationField`'s buttons are drawn on the label's line, over the field, which does not move when they
+    appear (decision 321).** Clear, once something is typed, was a button as wide as the field under it, and Cancel was under
+    that. The line stays 20, as tall as the label. Each button takes a press in 44, from the field's edge up, so 16 over the
+    line: keep 16 between a field and what stands over it. Where the label leaves the buttons no room, they are together
+    under it.
+    **`clearSearchLabel`, new and last, names that Clear, "Clear search" by default (decision 322);** `clearLabel`, "Clear
+    location", names a chosen location's alone. If you pass `clearLabel` in your own words, pass this one too.
     In a chosen location with no `onEdit`, Clear is level with the label (in the middle of the box), so the box is 122
     (96). Change stays in the middle and takes half of the box at most.
   - **The commands under a list of options are rows (`popupActions`, `actions`):** as wide and as tall as an option, the first
@@ -17,8 +21,14 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     **`KozmosPickerAction.icon`, new,** is an icon of 16 before the words, decoration; "Select from the map" has a pin. A call
     by position still compiles. `component4()` is the icon now and `component5()` the action.
   - **The swap in `KozmosWayfindingCard` and in `KozmosRoutingInputGroup` is a rounded square of 44, its corner 16 (decision
-    302):** a circle of 48 and a square of 48. Swap, add and remove take a press in 48, as before. The card's close is in
-    the theme's colour (the ink), and nothing in the group is over its line.
+    302):** a circle of 48 and a square of 48. Swap, add and remove take a press in 48, as before. Nothing in the group is
+    over its line.
+  - **`KozmosWayfindingCard`'s close, `KozmosAICompanionPanel`'s and `KozmosRoutePreviewPanel`'s Back are black in the subtle
+    edge, as a place's buttons are (decision 319),** so the one button in colour is the one that goes on. The card's had no
+    edge, and its X is 20 (16); the assistant's was grey, and Back in the theme's colour.
+  - **`KozmosRoutingInputGroup`'s marks each stand in the middle of their own field (decision 320),** and the line between two
+    fills what is left, 8 clear of both (36). The end's pin stood 14 under its field's middle, and further with every stop. The
+    card is as tall as its fields: 12 less with three points, and 2 with two and no Add.
   - **`KozmosFeedbackCard`:** the question is 6 under the title (16), the stars have 32 over and under them (16), and Submit is
     12 under the comment (18). The thanks have 24 more over and under them.
   - **`KozmosRouteProgressRail`'s bar, start, end and stops are background/100,** the greys of a form's track; they were
@@ -32,12 +42,13 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     (18), and each panel's foot is 4 shorter.
   - **A distance in `KozmosItinerary` and a detail in `KozmosManoeuvreCard` are 2 under their words,** and an itinerary's row with
     Change is 44 (48).
-  - **`KozmosRouteSummary`'s Start is an ordinary button,** its words 14 medium (16 semibold).
+  - **`KozmosRouteSummary`'s Start is an ordinary button,** its words 14 medium (16 semibold), "Start navigation" by default as on
+    the web ("Start Navigation").
   - **`KozmosDynamicIsland` casts no shadow.**
   - **`KozmosAISearchButton` is grey all over when it is disabled,** and its ring stands still. The ring kept its colours and
     turned.
   - **`KozmosAICompanionPanel`'s header and banner** have 12 over their line (11), and its close takes 44 of the row (48).
-  - **What to check.** Screenshot tests; a location field in a room as tall as it was; a command you found by its button; a
+  - **What to check.** Screenshot tests; a command you found by its button; a Clear or a Start you found by its words; a
     swap or a close you found by its size.
 - **Places and the map look as React's do.** Sizes are at the default font size; what was is in brackets.
   - **At the top of `KozmosAdaptiveMapShell`'s panel, `KozmosPOIDetailPanel` in its sheet presentation, a hosted
