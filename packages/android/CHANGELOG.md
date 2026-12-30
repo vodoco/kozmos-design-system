@@ -34,9 +34,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **`KozmosRadioGroup`** (GAP-446): `label`, drawn over the options and the group's name to TalkBack, with the
     required mark; and `error` or `errorMessage`, which draws the label in the danger text and its words under the group.
   - **`KozmosSelectItem`** (GAP-451): `enabled`, false for an option that is listed and cannot be chosen.
-  - **A press on `KozmosCombobox`'s field opens its list,** as on the web, TalkBack's too, and in
-    `KozmosRouteLocationField`, which has a Combobox. It took typing or the chevron. A field that is disabled or read only
-    still opens nothing.
+  - **A press on `KozmosCombobox`'s or `KozmosMultiSelect`'s field opens its list,** as on the web, TalkBack's too: on the
+    field's words, a chip's and all round them but its buttons, and in `KozmosRouteLocationField`, which has a Combobox. It
+    took typing or the chevron. A field that is disabled or read only still opens nothing.
   - **A required field's mark stays by a long label.** A label that filled its line or broke over two left the "\*" no
     room and lost it, on every field that draws a label; it follows the last word now, as on the web. And
     `KozmosFieldWrapper`'s label keeps 12 from the words at its line's end, which it could touch.

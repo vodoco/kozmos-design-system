@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import com.kozmos.components.combobox.selectionFieldColors
 import com.kozmos.components.fieldwrapper.KozmosMixedReset
 import com.kozmos.components.fieldwrapper.KozmosMixedValue
+import com.kozmos.components.fieldwrapper.kozmosFieldPress
 import com.kozmos.components.fieldwrapper.kozmosUnsaidWhen
 import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.listbox.KozmosListboxOption
@@ -59,6 +60,10 @@ import com.kozmos.components.icon.KozmosPointrIcons
  * [resetMixedLabel] under the field once it is no longer mixed, never while
  * it is disabled or read-only; pressed, focus goes back to the field.
  * [KozmosMixedValue] has the whole of it.
+ *
+ * A press on the field, its chips' words and the room round them too, gives
+ * it the focus and opens the list, and so do typing and the chevron. Focus
+ * alone does not open it, nor does focus that leaves close it.
  *
  * [maxSelected] (GAP-439) is how many options may be chosen: once they are,
  * every other is disabled, and can be chosen again when one is let go.
@@ -125,6 +130,7 @@ fun KozmosMultiSelect(
     // alone. The product clears `mixed` on that edit.
     val shownValues = if (mixed) emptyList() else selectedValues
     val fieldFocus = remember { FocusRequester() }
+    val openList = { if (!isExpanded) setExpanded(true) }
     val selectedOptions = shownValues.mapNotNull { value ->
         options.firstOrNull { it.value == value }
     }
@@ -160,6 +166,10 @@ fun KozmosMultiSelect(
             KozmosChipField(
                 colors = colors,
                 takesTyping = enabled && !readOnly,
+                onPress = if (!enabled || readOnly) null else ({
+                    fieldFocus.requestFocus()
+                    openList()
+                }),
                 chips = {
                     selectedOptions.forEach { option ->
                         KozmosFieldChip(
@@ -186,6 +196,7 @@ fun KozmosMultiSelect(
                         cursorBrush = SolidColor(KozmosThemeTokens.primitivesColorsTheme600),
                         modifier = Modifier
                             .focusRequester(fieldFocus)
+                            .then(if (!enabled || readOnly) Modifier else Modifier.kozmosFieldPress(fieldFocus) { openList() })
                             // Mixed with nothing typed, said as its state; read
                             // only and in error, said on the field itself
                             // (GAP-235, GAP-236).
