@@ -243,11 +243,7 @@ else for (const k of [...dividerOffenders.keys()].sort()) fail(`plugin: ${k}`);
 // 3c. the web draws its dividers with the same role
 for (const [file, needle, label] of [
   // Separator's classes are its recipe's, shared with Vue's KozmosSeparator.
-  [
-    "packages/react/src/recipes/separator.ts",
-    "bg-border",
-    "Separator",
-  ],
+  ["packages/react/src/recipes/separator.ts", "bg-border", "Separator"],
   // Menu's classes are its recipe's, shared with Vue's KozmosMenu.
   [
     "packages/react/src/recipes/menu.ts",
@@ -257,13 +253,13 @@ for (const [file, needle, label] of [
   // Each item draws its own rail down to the next (GAP-247), in owned CSS.
   [
     "packages/styles/src/styles/owned-components.css",
-    "border-left: 1px solid var(--semantics-border-subtle);",
-    "Timeline rail",
+    "width: 2px;\n    border: 1px solid var(--semantics-border-subtle);",
+    "Timeline line",
   ],
   // Stepper's classes are its recipe's, shared with Vue's KozmosStepper.
   [
     "packages/react/src/recipes/stepper.ts",
-    '"bg-border"',
+    '"border-border bg-border"',
     "Stepper connector",
   ],
 ]) {
