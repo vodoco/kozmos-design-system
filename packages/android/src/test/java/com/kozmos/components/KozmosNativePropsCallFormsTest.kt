@@ -5,6 +5,8 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.kozmos.components.listbox.KozmosListboxOption
+import com.kozmos.components.multiselect.KozmosMultiSelect
 import com.kozmos.components.adaptivemapshell.KozmosAdaptiveMapShell
 import com.kozmos.components.bottomsheet.KozmosBottomSheet
 import com.kozmos.components.chipinput.KozmosChipInput
@@ -160,6 +162,8 @@ class KozmosNativePropsCallFormsTest {
         KozmosCombobox("", { _, _ -> }, "", {}, emptyList(), KozmosComboboxLabels(), popupLayout = KozmosComboboxPopupLayout.Inline)
         KozmosCombobox("", { _, _ -> }, "", {}, emptyList(), KozmosComboboxLabels(), true, popupLayout = KozmosComboboxPopupLayout.Overlay)
         KozmosCombobox("", { _, _ -> }, "", {}, emptyList(), KozmosComboboxLabels(), true, emptyList(), popupLayout = KozmosComboboxPopupLayout.Overlay)
+        // A limit and a filter of the app's own (GAP-439).
+        KozmosMultiSelect(emptyList(), {}, "", {}, listOf(KozmosListboxOption("a", "A")), maxSelected = 2, maxSelectedLabel = { "$it at most" }, filterOption = { option, typed -> typed in option.label })
     }
 
     /**

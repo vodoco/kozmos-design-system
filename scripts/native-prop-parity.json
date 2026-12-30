@@ -4181,7 +4181,7 @@
     {
       "part": "MultiSelect",
       "prop": "filterOption",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-439",
       "why": "Both natives filter by their own rule, the search found in an option's label, value or description, and take no filter of the product's."
@@ -4189,7 +4189,7 @@
     {
       "part": "MultiSelect",
       "prop": "maxSelected",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-439",
       "why": "Neither native limits how many options can be chosen."
@@ -4197,7 +4197,7 @@
     {
       "part": "MultiSelect",
       "prop": "maxSelectedLabel",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-439",
       "why": "With no limit, neither native says one was reached."
