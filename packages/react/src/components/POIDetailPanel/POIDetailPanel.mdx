@@ -422,7 +422,9 @@ then truncates, and never pushes the buttons under it — the same rule on iOS a
 `LongContent` example carries a name that wraps, and the browser check measures it.
 
 Selected favourites/bookmarks use the themed filled Button treatment with an
-outline Pointr icon; unselected controls remain outlined. Navigation uses a
+outline Pointr icon; unselected controls remain outlined. A place's other buttons, the header's and
+the strip's, are black on a subtle edge, in dark white, so Go is the one coloured button (decision
+303). Navigation uses a
 24px icon and 16px/24px semibold label, with the existing ~11px/14px token for
 the estimate, and is 56px tall with or without it (decision 249). Information chips/tags are non-interactive, with a 32px minimum
 height, ~13px/16px type, 16px corners and room to grow for wrapped/zoomed text.
@@ -577,29 +579,25 @@ as `content = { … }` on Compose, whose block is a `ColumnScope`. With none, th
 ## Hosted in the map shell
 
 In `AdaptiveMapShell`'s panel, sheet or side panel alike, use `presentation="sheet"`: the card paints
-no surface of its own and sits on the panel's. The panel already leaves space above its content —
-the grip's 16px row on a sheet, 16px at the top of a side panel — and the header tops its top padding
-up to 16 instead of adding another 16, so the close button sits as far from the panel's top as from
-its side: 17px and 17px, the panel's 1px border counted (GAP-083: it sat 33px down and 17px in).
+no surface of its own and sits on the panel's. First in the panel, the card starts at the panel's
+very top and its buttons stand in the panel's corner, 8px from the top and the side inside the
+panel's 1px border, as in a card of its own (decisions 313 and 316). The name starts 16px down and
+in, level with them.
 
-Under a grip that holds while the header's buttons stay clear of the grip's target (decision 51).
-The grip's 16px row is an undersized target, and WCAG 2.5.8 keeps a 24px circle on its centre clear
-of every other target. Flush under the row, the buttons' top edge is 8px below that centre, so the
-button nearest the middle must start about 9px past it. Where it would not, the header keeps the
-grip's 4px clearance, as every other part at the top of the panel does (decision 14): 21px and 17px.
-With favourite, save and close that is a panel under 340px wide (a 320px phone); with one toggle and
-close, under 240px; with close alone, under 140px. The header decides by a container query on the
-card's own width: hosted in the shell's panel, the card is an inline-size container and fills the
-panel's content box, so it follows the panel, not the viewport. iOS and Android draw the
-same rule, 16 and 16 or 20 and 16 with no border; on iOS the header measures its buttons, which grow
-with the text size, so at the largest sizes it keeps the clearance on wider phones too.
+On a sheet they stand beside the grip, which is drawn over the card and takes no row of its own. The
+grip's target is 44px wide on the panel's middle and nothing else of the grip takes a press. With
+favourite, save and close the three buttons fit beside it on a card 352px wide, a 360px phone's;
+two need 252px and close alone 152px. On a narrower card, a 320px phone's with all three, they stand
+under the grip as every other part's first control does (decision 14): 20px down and 16px in. The
+header decides by a container query on the card's own width: hosted in the shell's panel, the card
+is an inline-size container and fills the panel's content box, so it follows the panel, not the
+viewport. iOS and Android still keep the grip's row over the card, 16 and 16 or 20 and 16.
 
-With a single detent there is no grip, and under a `panelHeader` the header sits above the card; in
-both the card keeps its own 16.
+With a single detent there is no grip, and the buttons stand in the corner the same way. Under a
+`panelHeader`, or under content of your own, the corner is not the card's, and it keeps its own 16.
 
 In the `sheet` presentation the header's buttons draw their keyboard focus ring inside their edge,
-as the actions strip draws its own: flush against the card's top, in a side panel and under a grip,
-a ring drawn outside lost its top edge to the card's and the panel's scrolling boxes.
+as the actions strip draws its own, so the card's and the panel's scrolling boxes never cut it.
 
 `presentation="panel"` and `"inline"` draw a bordered card of their own; the space above that border
 is not the card's, so the header keeps its 16 inside it, and its buttons sit in the card's corner. A card placed lower in the panel than its

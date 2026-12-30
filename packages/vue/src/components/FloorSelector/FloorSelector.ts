@@ -591,11 +591,12 @@ const KozmosFloorListScroller = defineComponent({
  * Vue's counterpart of React's FloorSelector: the levels of a building, from
  * the same recipe (`recipes/floor-selector.ts`), under a touch
  * KozmosDensityScope (decision 89). `vertical-list` and `horizontal-list`
- * show every level; `compact-stepper` the current one between a Floor up
- * and a Floor down button; `collapsible` is the SDK's level switcher, one
- * map-control tile that grows into a column of every level (row 79). The
- * level shown is `v-model:selected-floor`; a choice tells `update:selectedFloor`
- * and then `floor-select`, React's onFloorSelect, with the level's id.
+ * show every level; `collapsible` is the SDK's level switcher, one map-control
+ * tile that grows into a column of every level (row 79); `compact-stepper`,
+ * the current level between a Floor up and a Floor down button, is deprecated
+ * for it. The level shown is `v-model:selected-floor`; a choice tells
+ * `update:selectedFloor` and then `floor-select`, React's onFloorSelect, with
+ * the level's id.
  * `show-result-counts` marks each level's count of results; `user-floor`
  * the visitor's level, on the collapsible.
  */
@@ -609,9 +610,11 @@ export const KozmosFloorSelector = defineComponent({
     },
     selectedFloor: { type: String, required: true },
     label: { type: String, default: "Floor selector" },
-    /** The stepper's up chevron's name. */
+    /** The stepper's up chevron's name.
+     *  @deprecated With the stepper: use `variant="collapsible"`. */
     previousFloorLabel: { type: String, default: "Floor up" },
-    /** The stepper's down chevron's name. */
+    /** The stepper's down chevron's name.
+     *  @deprecated With the stepper: use `variant="collapsible"`. */
     nextFloorLabel: { type: String, default: "Floor down" },
     /** Opt in to per-floor result badges and their spoken counts. */
     showResultCounts: { type: Boolean, default: false },

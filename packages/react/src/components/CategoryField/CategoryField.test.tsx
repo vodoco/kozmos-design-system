@@ -92,7 +92,7 @@ describe("CategoryField", () => {
     expect(circle).not.toHaveClass("group-focus-visible:ring-2");
     // The trailing padding gives back the 6 the target adds on each side, so
     // the circle stays 8 from the field's edge.
-    expect(screen.getByRole("group", { name: "Gates" })).toHaveClass("pr-0.5");
+    expect(screen.getByRole("group", { name: "Gates" })).toHaveClass("pe-0.5");
   });
 
   it("shows no pill without a count", () => {
