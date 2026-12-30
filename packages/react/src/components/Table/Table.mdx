@@ -41,6 +41,9 @@ ThemeProvider or DensityScope. `density="default"` keeps a table roomy there.
 It sizes the table alone. On touch the controls in it keep their 44: a header is then 44, and so is a selectable
 row, as tall as its checkbox's target, so no two rows' targets meet.
 
+SwiftUI's `KozmosTable(rows, density: .compact)` is the web's on touch: a row of words 36, the header and a selectable
+row 44. An iPhone app has no density for it to follow, so a table given none is the roomy one.
+
 <Canvas>
   <Story of={TableStories.Compact} />
 </Canvas>
@@ -103,6 +106,36 @@ import {
     </KozmosTableBody>
   </KozmosTable>
 </template>
+    `}
+    swift={`
+import SwiftUI
+import Kozmos
+
+struct SuggestedChanges: View {
+    struct Change: Identifiable {
+        let id: String
+        let place: String
+        let change: String
+    }
+
+    private let changes = [
+        Change(id: "pharmacy", place: "Pharmacy", change: "Opening hours"),
+    ]
+
+    var body: some View {
+        KozmosTable(changes, density: .compact) { change in
+            KozmosTableRow {
+                KozmosTableCell(change.place)
+                KozmosTableCell(change.change)
+            }
+        } header: {
+            KozmosTableRow {
+                KozmosTableHeaderCell("Place")
+                KozmosTableHeaderCell("Change")
+            }
+        }
+    }
+}
     `}
 />
 

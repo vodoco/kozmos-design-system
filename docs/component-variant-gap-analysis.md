@@ -36,7 +36,7 @@ token was declined, so this is not a gap to close.
 | Components scanned                        | 133    |
 | Declaring at least one React variant axis | 76     |
 | Variations that are compositional only    | 57     |
-| Components with variant gaps — iOS        | 12/76  |
+| Components with variant gaps — iOS        | 11/76  |
 | Components with variant gaps — Android    | 14/76  |
 | Components with variant gaps — Figma      | 28/76  |
 | Components with variant gaps — Vue        | 7/76   |
@@ -149,7 +149,6 @@ Stepper
   - ios missing axes -> variant (numbered, dots)
   - android missing axes -> variant (numbered, dots)
 Table
-  - ios missing axes -> density (default, compact)
   - android missing axes -> density (default, compact)
 ThemeProvider
   - figma: component/set absent

@@ -270,6 +270,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   the whole row, as before.
 - **A checkable `KozmosTree`'s box that is off has no fill,** so on an open row it shows the row's surface, as the web's does. It was
   the page's colour there, a white square on the grey.
+- **New: `KozmosTable(density: .compact)` (GAP-503)** pads a cell by 8 above and below its words, not 16, so a row of one line is
+  36, not 52. The row of the columns' names, and a row with a checkbox, are 44.
 - **Changed look: routes, guidance and the assistant look as the web's do.** Your calls compile as they are. What moves most:
   - **`KozmosRouteLocationField` has its buttons in its label's row.** Clear, Cancel and a chosen place's Clear are words at the
     end of the label's line, where Clear was an outlined button as wide as the field, under it, and Cancel another under that.

@@ -6064,10 +6064,10 @@
     {
       "part": "Table",
       "prop": "density",
-      "platform": ["ios", "android"],
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-503",
-      "why": "A web Table has a compact density, its own or the one it is in; both natives' tables have one, the roomy."
+      "why": "A web Table has a compact density, its own or the one it is in; Compose's table has one, the roomy."
     },
     {
       "part": "Table",

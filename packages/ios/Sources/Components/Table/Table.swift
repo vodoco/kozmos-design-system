@@ -1,5 +1,32 @@
 import SwiftUI
 
+/// How roomy a table's rows are, as React's `density` (GAP-503).
+public enum KozmosTableDensity: Sendable, Hashable, CaseIterable {
+    /// 16 above and below a cell's words: a row of one line is 52.
+    case `default`
+    /// 8 above and below them: a row of one line is 36. A row with a checkbox
+    /// is as tall as its target, 44, and so is the row of the columns' names.
+    /// The words keep their size, and the columns their 16 at each side.
+    case compact
+
+    /// A cell's padding above and below its words; nil is SwiftUI's own, 16.
+    var cellPadding: CGFloat? { self == .compact ? KozmosDimensions.primitivesLayoutSpacing100 : nil }
+    /// The least the row of the columns' names is, as the web's on touch.
+    var headerHeight: CGFloat? { self == .compact ? 44 : nil }
+}
+
+/// The density of the table a row is in, which the app builds the row for.
+private struct KozmosTableDensityKey: EnvironmentKey {
+    static let defaultValue: KozmosTableDensity = .default
+}
+
+extension EnvironmentValues {
+    var kozmosTableDensity: KozmosTableDensity {
+        get { self[KozmosTableDensityKey.self] }
+        set { self[KozmosTableDensityKey.self] = newValue }
+    }
+}
+
 /// Rows of data in columns, in a frame. `header`, last, names the columns: a
 /// `KozmosTableRow` of `KozmosTableHeaderCell`s, with as many cells as a row.
 ///
@@ -20,21 +47,29 @@ public struct KozmosTable<Data: RandomAccessCollection, RowContent: View>: View 
     let selectAllLabel: String
     let rowSelectLabel: (Data.Element) -> String
     let selectionAnnouncement: (Int, Int) -> String
+    let density: KozmosTableDensity
 
-    public init(_ data: Data, @ViewBuilder rowContent: @escaping (Data.Element) -> RowContent) {
-        self.init(data, header: nil, rowContent: rowContent)
+    /// - Parameter density: How roomy the rows are (GAP-503): `.compact` pads a
+    ///   cell by 8 above and below its words, not 16.
+    public init(
+        _ data: Data,
+        density: KozmosTableDensity = .default,
+        @ViewBuilder rowContent: @escaping (Data.Element) -> RowContent
+    ) {
+        self.init(data, header: nil, density: density, rowContent: rowContent)
     }
 
     /// A table whose columns have names: `header` is its first row.
     public init<Header: View>(
         _ data: Data,
+        density: KozmosTableDensity = .default,
         @ViewBuilder rowContent: @escaping (Data.Element) -> RowContent,
         @ViewBuilder header: () -> Header
     ) {
-        self.init(data, header: AnyView(header()), rowContent: rowContent)
+        self.init(data, header: AnyView(header()), density: density, rowContent: rowContent)
     }
 
-    private init(_ data: Data, header: AnyView?, rowContent: @escaping (Data.Element) -> RowContent) {
+    private init(_ data: Data, header: AnyView?, density: KozmosTableDensity, rowContent: @escaping (Data.Element) -> RowContent) {
         self.data = data
         self.rowContent = rowContent
         self.header = header
@@ -42,6 +77,7 @@ public struct KozmosTable<Data: RandomAccessCollection, RowContent: View>: View 
         self.selectAllLabel = ""
         self.rowSelectLabel = { _ in "" }
         self.selectionAnnouncement = KozmosTableSelection.announcement
+        self.density = density
     }
 
     /// A table whose rows can be selected (GAP-171), React's `selectable`
@@ -64,10 +100,11 @@ public struct KozmosTable<Data: RandomAccessCollection, RowContent: View>: View 
         selectAllLabel: String = "Select all rows",
         rowSelectLabel: @escaping (Data.Element) -> String = { _ in "Select row" },
         selectionAnnouncement: @escaping (Int, Int) -> String = KozmosTableSelection.announcement,
+        density: KozmosTableDensity = .default,
         @ViewBuilder rowContent: @escaping (Data.Element) -> RowContent
     ) {
         self.init(data, header: nil, selection: selection, selectAllLabel: selectAllLabel, rowSelectLabel: rowSelectLabel,
-                  selectionAnnouncement: selectionAnnouncement, rowContent: rowContent)
+                  selectionAnnouncement: selectionAnnouncement, density: density, rowContent: rowContent)
     }
 
     /// A table whose rows can be selected and whose columns have names: the
@@ -79,11 +116,12 @@ public struct KozmosTable<Data: RandomAccessCollection, RowContent: View>: View 
         selectAllLabel: String = "Select all rows",
         rowSelectLabel: @escaping (Data.Element) -> String = { _ in "Select row" },
         selectionAnnouncement: @escaping (Int, Int) -> String = KozmosTableSelection.announcement,
+        density: KozmosTableDensity = .default,
         @ViewBuilder rowContent: @escaping (Data.Element) -> RowContent,
         @ViewBuilder header: () -> Header
     ) {
         self.init(data, header: AnyView(header()), selection: selection, selectAllLabel: selectAllLabel, rowSelectLabel: rowSelectLabel,
-                  selectionAnnouncement: selectionAnnouncement, rowContent: rowContent)
+                  selectionAnnouncement: selectionAnnouncement, density: density, rowContent: rowContent)
     }
 
     private init(
@@ -93,6 +131,7 @@ public struct KozmosTable<Data: RandomAccessCollection, RowContent: View>: View 
         selectAllLabel: String,
         rowSelectLabel: @escaping (Data.Element) -> String,
         selectionAnnouncement: @escaping (Int, Int) -> String,
+        density: KozmosTableDensity,
         rowContent: @escaping (Data.Element) -> RowContent
     ) {
         self.data = data
@@ -102,6 +141,7 @@ public struct KozmosTable<Data: RandomAccessCollection, RowContent: View>: View 
         self.selectAllLabel = selectAllLabel
         self.rowSelectLabel = rowSelectLabel
         self.selectionAnnouncement = selectionAnnouncement
+        self.density = density
     }
 
     private var rowIds: [Data.Element.ID] { data.map(\.id) }
@@ -112,6 +152,7 @@ public struct KozmosTable<Data: RandomAccessCollection, RowContent: View>: View 
                 selectAllRow(selection)
             } else if let header {
                 header
+                    .frame(minHeight: density.headerHeight)
                 KozmosSeparator()
             }
             ForEach(data) { item in
@@ -125,6 +166,7 @@ public struct KozmosTable<Data: RandomAccessCollection, RowContent: View>: View 
                 }
             }
         }
+        .environment(\.kozmosTableDensity, density)
         .background(KozmosColors.primitivesColorsBackground0)
         .cornerRadius(KozmosDimensions.semanticsRadiusControl)
         .overlay(
@@ -262,6 +304,7 @@ public struct KozmosTableRow<Content: View>: View {
     let highlight: KozmosTableRowHighlight?
     let content: Content
     @State private var tinted = false
+    @Environment(\.kozmosTableDensity) private var density
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     public init(@ViewBuilder content: () -> Content) {
@@ -286,7 +329,8 @@ public struct KozmosTableRow<Content: View>: View {
         HStack {
             content
         }
-        .padding()
+        .padding(.horizontal)
+        .padding(.vertical, density.cellPadding)
         .background(Self.fill(highlight: highlight, shown: tinted))
         .task(id: highlight) { await run() }
     }
