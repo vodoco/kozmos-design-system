@@ -2,6 +2,7 @@ package com.kozmos.components.combobox
 
 import android.os.SystemClock
 import android.view.InputDevice
+import android.view.KeyCharacterMap
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
@@ -89,16 +90,17 @@ class KozmosComboboxPopupLayoutTest {
         starts: Boolean = false,
         enabled: Boolean = true,
         readOnly: Boolean = false,
-        resets: Boolean = false
+        resets: Boolean = false,
+        disabled: Int? = null
     ): @Composable () -> Unit {
         held = Held(starts)
         asked.clear()
-        return { Page(layout, count, at, tall, direction, exploring, emptyText, zoom, enabled, readOnly, resets) }
+        return { Page(layout, count, at, tall, direction, exploring, emptyText, zoom, enabled, readOnly, resets, disabled) }
     }
 
     @Composable private fun Page(
         layout: KozmosComboboxPopupLayout, count: Int, at: Alignment, tall: Dp, direction: LayoutDirection, exploring: Boolean, emptyText: String, zoom: Float,
-        enabled: Boolean, readOnly: Boolean, resets: Boolean
+        enabled: Boolean, readOnly: Boolean, resets: Boolean, disabled: Int?
     ) {
         val density = LocalDensity.current
         CompositionLocalProvider(
@@ -113,7 +115,7 @@ class KozmosComboboxPopupLayoutTest {
                         Column(Modifier.align(at).padding(16.dp).width(240.dp)) {
                             KozmosCombobox(
                                 chosen, { value, _ -> chosen = value }, typed, { typed = it },
-                                (0 until count).map { KozmosListboxOption("$it", "Building $it") },
+                                (0 until count).map { KozmosListboxOption("$it", "Building $it", disabled = it == disabled) },
                                 label = "Building", helperText = "Where the room is.", emptyText = emptyText,
                                 enabled = enabled, readOnly = readOnly,
                                 expanded = open, onExpandedChange = { asked += it; open = it },
@@ -148,11 +150,17 @@ class KozmosComboboxPopupLayoutTest {
     private fun LiveSemantics.foot() = head() + layer().height / 3f
     private fun LiveSemantics.panel() = onScreen(list()) { it.scrollBy != null }
 
-    private fun key(on: View, code: Int) {
+    private fun key(on: View, code: Int, meta: Int = 0) {
         if (!on.hasFocus()) on.requestFocus()
         val now = SystemClock.uptimeMillis()
-        for (action in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) on.dispatchKeyEvent(KeyEvent(now, now, action, code, 0, 0))
+        for (action in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) on.dispatchKeyEvent(KeyEvent(now, now, action, code, 0, meta))
     }
+
+    /** The down arrow on the page. One the field is left to deal with ends in a map of the keyboard this host has none of. */
+    private fun LiveSemantics.down(meta: Int = 0) = try { key(view, KeyEvent.KEYCODE_DPAD_DOWN, meta) } catch (_: KeyCharacterMap.UnavailableException) { }
+
+    /** The rows the list's window has the focus in. */
+    private fun LiveSemantics.focusedRows() = readSemanticsOf(list()).merged.filter { it.focused == true }.flatMap { it.texts }
 
     private fun LiveSemantics.flags(): Int =
         (layer().javaClass.getDeclaredField("params").apply { isAccessible = true }.get(layer()) as WindowManager.LayoutParams).flags
@@ -387,6 +395,76 @@ class KozmosComboboxPopupLayoutTest {
         }
     }
 
+    /** As on the web, where the same press opens it and moves the active option on from where it was: here that is the focus. */
+    @Test fun theDownArrowOpensItAgainAndGoesOnFromTheRowItWasIn() = paparazzi.live(durationMillis = 6000, content = page(count = 5, disabled = 3)) {
+        suspend fun closeThenDown(meta: Int = 0): List<String> {
+            key(if (takesFocus()) list() else view, KeyEvent.KEYCODE_ESCAPE)
+            frames(5)
+            assertNull(window())
+            asked.clear()
+            down(meta)
+            frames(10)
+            assertEquals("asked once", listOf(true), asked)
+            assertEquals("its window takes the keys", true, takesFocus())
+            return focusedRows()
+        }
+        input().requestFocus!!()
+        frames(10)
+        assertEquals("in none yet, the first", listOf("Building 0"), closeThenDown())
+        key(list(), KeyEvent.KEYCODE_DPAD_DOWN)
+        frames(3)
+        assertEquals(listOf("Building 1"), focusedRows())
+        assertEquals("on from there", listOf("Building 2"), closeThenDown())
+        assertEquals("Alt and it are the same, and past a disabled one", listOf("Building 4"), closeThenDown(KeyEvent.META_ALT_ON or KeyEvent.META_ALT_LEFT_ON))
+        assertEquals("from the last, the first", listOf("Building 0"), closeThenDown())
+        assertEquals(listOf("Building 1"), closeThenDown())
+        key(list(), KeyEvent.KEYCODE_ESCAPE)
+        frames(5)
+        input().setText!!("building")
+        frames(10)
+        assertEquals("typing keeps the keys", false, takesFocus())
+        down()
+        frames(10)
+        assertEquals("and starts again", listOf("Building 0"), focusedRows())
+    }
+
+    @Test fun theDownArrowIsThePagesWhereItOpensNothing() {
+        // Read only it may have the focus; its button has a press of its own.
+        paparazzi.live(content = page(readOnly = true)) {
+            input().requestFocus!!()
+            frames(5)
+            down()
+            frames(5)
+            assertEquals("read only", emptyList<Boolean>(), asked)
+        }
+        paparazzi.live(content = page()) {
+            button("Open options").requestFocus!!()
+            frames(5)
+            down()
+            frames(5)
+            assertEquals("from its button", emptyList<Boolean>(), asked)
+            assertEquals("the page's focus goes on", true, read().merged.single { "Next" in it.texts }.focused)
+        }
+        paparazzi.live(content = page(KozmosComboboxPopupLayout.Inline)) {
+            input().requestFocus!!()
+            frames(5)
+            down()
+            frames(5)
+            assertEquals("in the page", emptyList<Boolean>(), asked)
+        }
+        // With no row to go in to, it opens and the field keeps the focus.
+        paparazzi.live(content = page(count = 0)) {
+            input().requestFocus!!()
+            frames(10)
+            key(view, KeyEvent.KEYCODE_ESCAPE)
+            frames(5)
+            down()
+            frames(10)
+            assertEquals(listOf(true, false, true), asked)
+            assertEquals(false, takesFocus())
+        }
+    }
+
     /** As on the web, the reset gives the field the focus and opens nothing. */
     @Test fun theResetGivesTheFocusBackAndOpensNothing() = paparazzi.live(content = page(resets = true)) {
         read().merged.single { KozmosMixedValue.RESET_LABEL in it.texts }.click!!()
@@ -479,7 +557,14 @@ class KozmosComboboxPopupLayoutTest {
                 button(if (exploring) "Open options" else "Close options").click!!()
                 frames(10)
                 assertEquals("the button after typing, TalkBack $exploring", if (exploring) emptyList<Boolean>() else listOf(false), asked)
-                if (exploring) assertEquals(true, takesFocus())
+                if (exploring) for (time in listOf("the first time", "the next")) {
+                    assertEquals(time, true, takesFocus())
+                    assertEquals("$time, from the first row", listOf("Building 0"), focusedRows())
+                    key(list(), KeyEvent.KEYCODE_ESCAPE)
+                    frames(10)
+                    button("Open options").click!!()
+                    frames(10)
+                }
             }
         }
     }
