@@ -2722,6 +2722,25 @@
   ) {
     text-decoration-line: none;
   }
+  /* A SplitButton with no fill, ghost or link (decision 327): one thin pale
+     edge round the pair, so its halves read as one button. Drawn over them
+     and taking no room, and under the ring of the half in focus, which is
+     raised. A disabled ghost has the disabled fill to hold it together. The
+     element in the selector outweighs the scoped preflight's ::after reset. */
+  .kozmos-split-button-edge {
+    position: relative;
+  }
+  div.kozmos-split-button-edge::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 1px solid var(--semantics-border-subtle);
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  div.kozmos-split-button-edge:has(> .kozmos-button-ghost:disabled)::after {
+    display: none;
+  }
   .kozmos-button:is(:disabled:not([data-loading]), [aria-disabled="true"])
     .kozmos-icon-button-counter {
     background-color: var(--semantics-disabled-foreground);

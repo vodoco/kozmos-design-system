@@ -1293,7 +1293,7 @@
       "id": "action-splitbutton",
       "title": "Core/Actions/SplitButton",
       "component": "SplitButton",
-      "exports": ["Default"]
+      "exports": ["Default", "Variants"]
     },
     {
       "file": "packages/react/src/components/Stack/Stack.stories.tsx",
