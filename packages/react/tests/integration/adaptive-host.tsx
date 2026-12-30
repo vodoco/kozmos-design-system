@@ -38,7 +38,9 @@ declare global {
   interface Window {
     adaptiveOptions?: Partial<AdaptiveMapShellProps>;
     setAdaptiveOptions: (options: Partial<AdaptiveMapShellProps>) => void;
-    adaptiveSnapshot: AdaptiveMapLayoutSnapshot;
+    adaptiveSnapshot?: AdaptiveMapLayoutSnapshot;
+    /** Before the page is written again, which leaves `window` as it was. */
+    unmountAdaptiveHost: () => void;
     adaptiveNotifications: number;
     mapMounts: number;
     panelMounts: number;
@@ -570,4 +572,9 @@ function Host() {
     />
   );
 }
-createRoot(document.getElementById("fixture")!).render(<Host />);
+const root = createRoot(document.getElementById("fixture")!);
+root.render(<Host />);
+window.unmountAdaptiveHost = () => {
+  root.unmount();
+  window.adaptiveSnapshot = undefined;
+};

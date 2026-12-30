@@ -42,8 +42,11 @@ type Config = {
   boxes?: boolean;
   /** The shell's width; 390 unless a check moves it. */
   width?: number;
-  /** The list's rows, 40px each. */
+  /** The list's rows, `rowHeight` each: 40px unless a check moves it. */
   rows?: number;
+  rowHeight?: number;
+  /** With the grip, the second detent is `collapsed` in place of `large`. */
+  collapses?: boolean;
   /** The detent the sheet is asked for; `content` unless a check moves it. */
   detent?: PanelDetent;
   /** A fresh shell for each value: the same value keeps the shell mounted. */
@@ -68,6 +71,8 @@ window.renderFittedSheet = ({
   boxes = false,
   width = 390,
   rows = 3,
+  rowHeight = 40,
+  collapses = false,
   detent = "content",
   instance,
 }) =>
@@ -79,7 +84,13 @@ window.renderFittedSheet = ({
         map={<div>Map</div>}
         panelLabel="Fitted sheet"
         panelPresentation="bottom"
-        panelDetents={grip ? ["content", "large"] : ["content"]}
+        panelDetents={
+          grip
+            ? collapses
+              ? ["collapsed", "content"]
+              : ["content", "large"]
+            : ["content"]
+        }
         panelDetent={detent}
         panel={
           content === "assistant" ? (
@@ -177,7 +188,7 @@ window.renderFittedSheet = ({
           ) : (
             <ul data-fitted-list style={{ margin: 0, padding: 0 }}>
               {Array.from({ length: rows }, (_, i) => (
-                <li key={i} style={{ height: 40, listStyle: "none" }}>
+                <li key={i} style={{ height: rowHeight, listStyle: "none" }}>
                   Result {i + 1}
                 </li>
               ))}
