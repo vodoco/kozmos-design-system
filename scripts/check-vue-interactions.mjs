@@ -213,9 +213,15 @@ async function pressAt(page, x, y, options) {
   );
 }
 
-/** Takes the pointer away from the story; on a phone nothing points. */
+/**
+ * Takes the mouse away from the story, on a phone too: a finger leaves
+ * nothing behind, but a check's click(), hover() or right click is a mouse's
+ * there as well, and one page draws every story. Left where it was, it rests
+ * on what the next one draws under it: PropertyPicker's list took the option
+ * there for its own, and its keys began from it.
+ */
 async function away(page) {
-  if (!PHONE) await page.mouse.move(0, 0);
+  await page.mouse.move(0, 0);
 }
 
 /**
