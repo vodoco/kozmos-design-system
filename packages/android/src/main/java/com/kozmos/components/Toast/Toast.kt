@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SnackbarData
@@ -318,13 +319,16 @@ internal fun KozmosToastSurface(
                 IconButton(
                     modifier = Modifier.takingNoHeight().size(ToastCloseTarget),
                     onClick = onDismiss,
-                    enabled = content.closeEnabled
+                    enabled = content.closeEnabled,
+                    colors = IconButtonDefaults.iconButtonColors(
+                        contentColor = KozmosThemeTokens.primitivesColorsForeground500,
+                        disabledContentColor = KozmosDisabled.Ink
+                    )
                 ) {
                     // Pointr's x-close at 16, as the web's (decision 253).
                     Icon(
                         imageVector = KozmosPointrIcons.XClose,
                         contentDescription = content.closeLabel,
-                        tint = if (content.closeEnabled) KozmosThemeTokens.primitivesColorsForeground500 else KozmosDisabled.Ink,
                         modifier = Modifier.size(ToastCloseMark)
                     )
                 }
