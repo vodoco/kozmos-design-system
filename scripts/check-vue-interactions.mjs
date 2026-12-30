@@ -488,9 +488,16 @@ async function pastRouteScroller(page, control) {
   return 1;
 }
 
-/** Runs `act`, and waits for a horizontal scroller to come to rest. */
-async function listRests(list, act) {
-  const rest = await readingSettled(list, (el) => el.scrollLeft, { act });
+/**
+ * Runs `act`, and waits for a horizontal scroller to come to rest. With
+ * `moves`, it must have moved first: a key's scroll may start after the
+ * press returns, and a scroller yet to start is at rest too.
+ */
+async function listRests(list, act, { moves } = {}) {
+  const rest = await readingSettled(list, (el) => el.scrollLeft, {
+    act,
+    moves,
+  });
   assert(rest.settled, `the options ${rest.why}: ${rest.timeline}`);
 }
 
@@ -3495,7 +3502,9 @@ const INTERACTIONS = {
         [on, "end"],
         [off, "start"],
       ]) {
-        await listRests(list, () => page.keyboard.press(key));
+        await listRests(list, () => page.keyboard.press(key), {
+          moves: true,
+        });
         const now = await at();
         assert.equal(
           now.place,
