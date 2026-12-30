@@ -84,6 +84,12 @@ import com.kozmos.components.badge.KozmosBadgeSize
 import com.kozmos.components.badge.KozmosBadgeVariant
 import com.kozmos.components.bottomnavigation.KozmosBottomNavigation
 import com.kozmos.components.breadcrumb.KozmosBreadcrumb
+import com.kozmos.components.chip.KozmosChip
+import com.kozmos.components.chip.KozmosChipGroup
+import com.kozmos.components.chip.KozmosChipGroupSelectionMode
+import com.kozmos.components.chip.KozmosChipSize
+import com.kozmos.components.chip.KozmosChipVariant
+import androidx.compose.ui.unit.Dp
 import org.junit.Test
 
 /**
@@ -385,5 +391,12 @@ class KozmosNativePropsCallFormsTest {
         KozmosBottomNavigation(emptyList(), "map", {}, inset = true)
         KozmosBreadcrumb(listOf("Home", "Gates"), {}, Modifier)
         KozmosBreadcrumb(listOf("Home", "Gates"), {}) { Text("/") }
+        KozmosChipGroup(Modifier, Dp(8f), Dp(16f)) { Text("Chips") }
+        KozmosChipGroup(Modifier, Dp(8f), Dp(16f), { Text("Chips") })
+        KozmosChip("Vegan", null) { }
+        KozmosChip("Vegan", Modifier, KozmosChipVariant.Neutral, KozmosChipSize.Sm, true, null, true, null, null) { }
+        KozmosChipGroup(selectionMode = KozmosChipGroupSelectionMode.Single, value = "t2", onValueChange = { }) {
+            KozmosChip("Terminal 2", "t2", emotion = KozmosEmotion.Themed)
+        }
     }
 }

@@ -34,6 +34,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **`KozmosBottomNavigation`** (GAP-408): `inset`, 8 between the bar's line and its places, which meet it otherwise.
   - **`KozmosBreadcrumb`** (GAP-410): `separator`, drawn between two names in the chevron's place, in its colour. TalkBack
     does not hear it. One that points is yours to turn right to left.
+  - **`KozmosChipGroup` and `KozmosChip`** (GAP-413): `selectionMode = KozmosChipGroupSelectionMode.Single`, with `value` and
+    `onValueChange`, makes the group one choice of several, and `KozmosChip(text, value)` is an option of it, which TalkBack
+    hears as a radio. A press on the chosen one keeps it, and an option has no remove.
 - **Fields take more of what React's do.** Every option is new, comes after those that were there and before a part's
   content, and is off until you pass it: a call that compiled before draws and says what it did.
   - **`KozmosFieldWrapper` and `KozmosFormField`** (GAP-424): `labelAction`, a link or a button at the end of the label's

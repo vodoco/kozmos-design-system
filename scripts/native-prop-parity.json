@@ -848,34 +848,34 @@
     {
       "part": "Chip",
       "prop": "value",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-413",
-      "why": "Natives have no single-choice group for a chip to belong to: a chip is its own toggle, with its own selected and active and its own remove control, so it has no value to pick."
+      "why": "SwiftUI has no single-choice group for a chip to belong to: a chip is its own toggle, with its own selected and active and its own remove control, so it has no value to pick."
     },
     {
       "part": "ChipGroup",
       "prop": "onValueChange",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-413",
-      "why": "Natives' ChipGroup reports no choice: with no single-choice mode, each chip's own action is all there is."
+      "why": "SwiftUI's ChipGroup reports no choice: with no single-choice mode, each chip's own action is all there is."
     },
     {
       "part": "ChipGroup",
       "prop": "selectionMode",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-413",
-      "why": "Natives' ChipGroup only lays chips out: it has no single-choice mode, where the chips are one radio group, one stop, read as a choice of one, as React's selectionMode=\"single\" is."
+      "why": "SwiftUI's ChipGroup only lays chips out: it has no single-choice mode, where the chips are one radio group, one stop, read as a choice of one, as React's selectionMode=\"single\" is."
     },
     {
       "part": "ChipGroup",
       "prop": "value",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-413",
-      "why": "Natives' ChipGroup holds no chosen value: with no single-choice mode, the caller keeps each chip's selected itself."
+      "why": "SwiftUI's ChipGroup holds no chosen value: with no single-choice mode, the caller keeps each chip's selected itself."
     },
     {
       "part": "ChipInput",
