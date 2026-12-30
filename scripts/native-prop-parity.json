@@ -4319,6 +4319,14 @@
     },
     {
       "part": "NavigationItem",
+      "prop": "badgeVariant",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-504",
+      "why": "The web's rail item stands its badge on the icon's corner, as a count or a dot; both natives draw the badge as a line under the label."
+    },
+    {
+      "part": "NavigationItem",
       "prop": "href",
       "platform": "ios",
       "kind": "idiom",

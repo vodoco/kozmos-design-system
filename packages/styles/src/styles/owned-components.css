@@ -2941,8 +2941,14 @@
     pointer-events: none;
   }
   @media (forced-colors: active) {
-    .kozmos-icon-button-counter {
+    .kozmos-icon-button-counter,
+    .kozmos-navigation-item-mark {
       outline: 1px solid CanvasText;
+    }
+    /* A rail item's dot (GAP-504) has no number to be seen by. The element in
+       the selector outweighs its fill's own utility. */
+    span.kozmos-navigation-item-mark:empty {
+      background-color: CanvasText;
     }
   }
   .kozmos-popover {

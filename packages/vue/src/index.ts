@@ -434,6 +434,7 @@ export type {
 export { KozmosSearch } from "./components/Search/Search";
 export { KozmosNavigationItem } from "./components/NavigationItem/NavigationItem";
 export type {
+  KozmosNavigationItemBadgeVariant,
   KozmosNavigationItemContent,
   KozmosNavigationItemDensity,
   KozmosNavigationItemPlacement,
