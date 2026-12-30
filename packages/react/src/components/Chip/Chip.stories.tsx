@@ -103,7 +103,7 @@ export const ConcentricEnds: Story = {
     const row = (
       <>
         {(["sm", "default", "lg"] as const).map((size) => (
-          <ChipGroup key={size} style={{ marginBottom: 8 }}>
+          <ChipGroup key={size} style={{ marginBottom: 16 }}>
             <Chip size={size} icon={<Utensils />}>
               Food
             </Chip>

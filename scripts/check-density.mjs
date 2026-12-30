@@ -178,7 +178,8 @@ const EXPECTED = {
   // own 1px and ends 1 inside the 2px border.
   "multi-select px padding": { padStart: [16, 16], padEnd: [96, 88] },
   "multi-select px open": { endGap: "border less 1" },
-  // MultiSelect's input is as tall as the chips it follows (decision 318).
+  // MultiSelect's input is a chip's height, whatever the field's (decision
+  // 318): a row is 28 with a chip in it or without.
   "multi-select input": { owned: true, height: [28, 28] },
   "dialog close": { height: [44, 32], width: [44, 32], overlay: "dialog" },
   // Room for the close in the panel's corner, and 12 before it, from the

@@ -48,7 +48,7 @@ export const TAP_TARGET_EXCEPTIONS = [
     selector: ".kozmos-multiselect-input",
     drawnBy: "vue-core-inputs-multiselect--default",
     reason:
-      "MultiSelect's and ChipInput's input is as tall as the chips it follows (28 in touch's 44, decision 318), and the field is its target: a press anywhere on the 44-tall field focuses the input (MultiSelect.ts and ChipInput.ts, the field's onClick)",
+      "MultiSelect's and ChipInput's input is as tall as the chips it follows (28 of touch's 44, decision 318), and the field is its target: a press anywhere on the 44-tall field focuses the input (MultiSelect.ts and ChipInput.ts, the field's onClick)",
   },
 ];
 
