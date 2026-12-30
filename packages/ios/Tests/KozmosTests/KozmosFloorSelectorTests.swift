@@ -230,11 +230,11 @@ final class KozmosFloorSelectorTests: XCTestCase {
     }
 
     /// Where Level 2's square is in a list drawn with nothing selected: the
-    /// control's 4pt padding, then 44pt squares 8pt apart.
+    /// control's line and 4pt inside it, then 44pt squares 4pt apart.
     private func secondSquare(_ variant: KozmosFloorSelectorVariant) -> CGRect {
-        let inset = KozmosDimensions.primitivesLayoutSpacing50
+        let inset = 1 + KozmosDimensions.primitivesLayoutSpacing50
         let side: CGFloat = 44
-        let step = side + KozmosDimensions.primitivesLayoutSpacing100
+        let step = side + KozmosDimensions.primitivesLayoutSpacing50
         return variant == .verticalList
             ? CGRect(x: inset, y: inset + step, width: side, height: side)
             : CGRect(x: inset + step, y: inset, width: side, height: side)

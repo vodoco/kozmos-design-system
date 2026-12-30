@@ -4,6 +4,8 @@ import SwiftUI
 public enum KozmosFloorSelectorVariant: String, CaseIterable, Sendable {
     case verticalList = "vertical-list"
     case horizontalList = "horizontal-list"
+    /// One level at a time, between an up and a down chevron.
+    @available(*, deprecated, message: "Use .collapsible, which reaches any level in two presses and shows which levels there are. The stepper draws as it did and will be removed in a later release.")
     case compactStepper = "compact-stepper"
     /// The SDK's level switcher (row 79, decision 38), for a control parked in
     /// a corner of a map, where a permanent column of every level costs more
@@ -13,6 +15,13 @@ public enum KozmosFloorSelectorVariant: String, CaseIterable, Sendable {
     /// primary. A choice, the escape gesture, Escape or a tap outside closes
     /// the column.
     case collapsible = "collapsible"
+
+    /// The retired stepper (decision 304), asked by its raw value so that
+    /// Kozmos's own code does not warn of it.
+    var isStepper: Bool { rawValue == "compact-stepper" }
+
+    /// Written out: Swift lists no cases of an enum with a deprecated one.
+    public static let allCases: [KozmosFloorSelectorVariant] = ["vertical-list", "horizontal-list", "compact-stepper", "collapsible"].compactMap(Self.init(rawValue:))
 }
 
 /// Switches the active level of a venue.
@@ -35,6 +44,7 @@ public struct KozmosFloorSelector: View {
     let floors: [KozmosFloorPresentation]
     @Binding var selectedFloor: String
     let variant: KozmosFloorSelectorVariant
+    private var isStepper: Bool { variant.isStepper }
     /// Explicit opt-in. Hidden counts are omitted from VoiceOver as well.
     let showResultCounts: Bool
     let label: String
@@ -266,12 +276,13 @@ public struct KozmosFloorSelector: View {
     public var body: some View {
         if variant == .collapsible {
             switcher
-        } else if variant != .compactStepper {
+        } else if !isStepper {
             // The box: an edge, which is all that shows of it on a dark map,
             // and a corner concentric with its levels', 16 and the 4 between.
             let shape = RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusContainer, style: .continuous)
             container
-                .padding(KozmosDimensions.primitivesLayoutSpacing50)
+                // 4 inside its line.
+                .padding(KozmosDimensions.primitivesLayoutSpacing50 + 1)
                 .background(KozmosColors.primitivesColorsBackground0)
                 .clipShape(shape)
                 .overlay(shape.strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1))
@@ -293,20 +304,21 @@ public struct KozmosFloorSelector: View {
 
     @ViewBuilder
     private var container: some View {
-        switch variant {
-        case .verticalList:
-            VStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
+        // The levels are 4 apart, as far as they are from the box's edge.
+        // The collapsible one is drawn by `switcher`, not in a panel of its own.
+        if variant == .verticalList {
+            VStack(spacing: KozmosDimensions.primitivesLayoutSpacing50) {
                 ForEach(floors) { floor in
                     floorButton(floor)
                 }
             }
-        case .horizontalList:
-            HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
+        } else if variant == .horizontalList {
+            HStack(spacing: KozmosDimensions.primitivesLayoutSpacing50) {
                 ForEach(floors) { floor in
                     floorButton(floor)
                 }
             }
-        case .compactStepper:
+        } else if isStepper {
             VStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
                 stepperButton("chevron-up", step: -1)
                 if let selectedPresentation {
@@ -314,9 +326,6 @@ public struct KozmosFloorSelector: View {
                 }
                 stepperButton("chevron-down", step: 1)
             }
-        case .collapsible:
-            // Drawn by `switcher`, not in a panel of its own.
-            EmptyView()
         }
     }
 
@@ -326,7 +335,7 @@ public struct KozmosFloorSelector: View {
 
     private func floorButton(_ floor: KozmosFloorPresentation) -> some View {
         let isSelected = floor.id == selectedFloor
-        let stepper = variant == .compactStepper
+        let stepper = isStepper
         let side = stepper ? controlSize : levelSize
         let corner = stepper ? KozmosDimensions.semanticsRadiusPanel : KozmosDimensions.semanticsRadiusControl
         return Button {
@@ -640,7 +649,7 @@ public struct KozmosFloorSelector: View {
     /// view says nothing; the switcher's closed tile shows that level too, and
     /// is drawn without one.
     func markedResultCount(_ floor: KozmosFloorPresentation) -> Int? {
-        guard showResultCounts, variant != .compactStepper, let count = floor.resultCount, count > 0 else { return nil }
+        guard showResultCounts, !isStepper, let count = floor.resultCount, count > 0 else { return nil }
         return count
     }
 
