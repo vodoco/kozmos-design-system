@@ -96,9 +96,9 @@ class KozmosSelectItemCountTest {
     private val options = listOf("Cafés" to 128, "Restrooms" to 96, "Shops" to 32, "Information desks" to 1234)
 
     /**
-     * The open list as Material's menu lays it out: a column as wide as its
+     * The open list as KozmosSelect lays it out: a column as wide as its
      * widest option, each option filling it. [selected] is the select's
-     * value, the label its trigger shows.
+     * value, whose row has the check.
      */
     private fun drawList(selected: String, rtl: Boolean): ReadSemantics = paparazzi.readSemantics {
         val configuration = Configuration(LocalConfiguration.current).apply { setLocale(Locale.US) }
@@ -114,7 +114,8 @@ class KozmosSelectItemCountTest {
                             label = label,
                             onValueChange = {},
                             onDismissRequest = {},
-                            count = count
+                            count = count,
+                            selected = label == selected
                         )
                     }
                 }

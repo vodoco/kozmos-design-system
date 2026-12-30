@@ -12,10 +12,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBoxScope
-import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -41,18 +39,20 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.button.KozmosButtonVariant
 import com.kozmos.components.icon.KozmosPointrIcons
-import com.kozmos.components.select.KozmosSelect
+import com.kozmos.components.listbox.KozmosOptionRow
+import com.kozmos.components.listbox.KozmosOptionWords
+import com.kozmos.components.select.KozmosSelectBox
 import com.kozmos.components.surface.KozmosDisabled
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.kozmosShadow
@@ -142,9 +142,8 @@ internal fun kozmosLanguageName(language: KozmosLanguageOption): AnnotatedString
  * for tablets and other large-screen apps; on phones the SDK hides it. A
  * map control 48 high and at least 128 wide (background/0, the control
  * radius, the map control's lift, no edge) that says the committed
- * language in its own name and opens Material's exposed menu of languages,
- * each named in its own language for TalkBack too, the committed one checked
- * and selected.
+ * language in its own name and opens Select's list of languages, each named in
+ * its own language for TalkBack too, the committed one checked and selected.
  *
  * It never changes the language itself: a choice is [onLocaleRequest], and
  * the host applies it, rolls it back or keeps it, and passes the committed
@@ -156,8 +155,9 @@ internal fun kozmosLanguageName(language: KozmosLanguageOption): AnnotatedString
  * polite, the error assertive, as React's status and alert. Empty, they
  * take no place: the part is the trigger's height.
  *
- * Material places the menu: below the trigger when there is room, else
- * above, where React's list always opens above. At the bottom of the map,
+ * The list opens as a Select's does, below the trigger when there is room, else
+ * above, where React's always opens above; as React's, it is as tall as its
+ * languages, up to the room there is. At the bottom of the map,
  * where the SDK puts it, that is above. The interface direction is
  * [LocalLayoutDirection], as React's `dir` inherits from its ThemeProvider.
  */
@@ -189,23 +189,15 @@ fun KozmosLanguageSwitcher(
     // empty regions take no place, as React's and iOS's.
     val gap = KozmosDimensions.primitivesLayoutSpacing100
     Column(modifier) {
-        KozmosSelect(
+        KozmosSelectBox(
             expanded = open && state.canChange,
             onExpandedChange = { open = it && state.canChange },
-            trigger = { KozmosLanguageSwitcherTrigger(state, onToggle = { open = !open && state.canChange }) }
+            trigger = { KozmosLanguageSwitcherTrigger(state, onToggle = { open = !open && state.canChange }) },
+            modifier = Modifier,
+            listHeight = Dp.Infinity
         ) {
             languages.forEach { language ->
-                val chosen = language.id == selectedLocale
-                DropdownMenuItem(
-                    text = { Text(kozmosLanguageName(language)) },
-                    // The check's place is kept on every row, so names start
-                    // and end alike whichever is chosen, as React's rows.
-                    trailingIcon = {
-                        Box(Modifier.size(16.dp)) {
-                            if (chosen) Icon(KozmosPointrIcons.Check, contentDescription = null, modifier = Modifier.size(16.dp))
-                        }
-                    },
-                    enabled = !language.disabled,
+                KozmosOptionRow(
                     onClick = {
                         open = false
                         if (language.id != selectedLocale) {
@@ -213,9 +205,10 @@ fun KozmosLanguageSwitcher(
                         }
                         if (state.requests(language.id)) onLocaleRequest(language.id)
                     },
-                    contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
-                    modifier = Modifier.semantics { selected = chosen }
-                )
+                    selected = language.id == selectedLocale,
+                    enabled = !language.disabled,
+                    keepsCheck = true
+                ) { KozmosOptionWords(kozmosLanguageName(language), Modifier.weight(1f), enabled = !language.disabled) }
             }
         }
 

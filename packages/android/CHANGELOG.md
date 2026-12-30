@@ -13,6 +13,14 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     48 tall. Room for a tick is kept only in a menu whose rows can be ticked, and shortcut keys are at half the words'
     strength. A split button's menu opens under its menu half, from that half's end. A `DropdownMenuItem` of Material's
     that you draw in `menuContent` still works, and stands 4 further in than Kozmos's rows.
+  - **`KozmosSelect` and `KozmosLanguageSwitcher` open the panel `KozmosCombobox` does,** where it was Material's menu: 12
+    round its rows, 4 from the trigger (0), and as wide as its longest row where that is wider than the trigger, 128 at
+    least, so words that broke over lines may not. A row is 44 tall (48), 2 apart, its words regular (medium). A select's
+    list is 384 tall at most, then it scrolls. It opens from the field, over an error's words, not from under them.
+    **`selected`, new and last on `KozmosSelectItem`,** draws the option on the chosen row's fill with the check, and TalkBack
+    says whether it is selected; left out, the row says neither, as before. A press outside the list now only closes it,
+    where it also pressed what it fell on, and a press on the trigger closes it, where it did not. A `DropdownMenuItem` of
+    Material's that you draw in it still works.
   - **`KozmosBottomSheet` is the page's own fill,** with top corners of 24 (28), a line along its top and a grip of 48 by 5
     (32 by 4) with 8 over and under it (22), over the overlay scrim. It drags, folds and closes as it did. The room round
     its contents is still yours.
@@ -51,7 +59,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     action at that item's end. A `KozmosTabsTrigger`'s icon is 20 whatever size it asks for.
   - **A `KozmosTabsList` with one long name fills its track:** the long tab is as wide as its words and the others share the
     rest. Every tab was as wide as its words, and the track's end was empty.
-  - **What to check.** Screenshot tests; a layout that counts on a bar of 80, on a list row of 53 or on a compact tree row of
+  - **What to check.** Screenshot tests; a select's options, which show no choice until you pass `selected`; a layout that
+    counts on a bar of 80, on a list row of 53 or on a compact tree row of
     28; padding of your own under a toaster for the system's bars, which is now there twice; a pagination in a row beside
     something else, which it leaves no room for (give it a `weight` or a width); and a tree that drew its own icon in the
     name.

@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,10 +24,16 @@ import com.kozmos.components.bottomnavigation.KozmosBottomNavigation
 import com.kozmos.components.bottomnavigation.KozmosBottomNavigationItem
 import com.kozmos.components.bottomsheet.KozmosBottomSheet
 import com.kozmos.components.icon.KozmosPointrIcons
+import com.kozmos.components.languageswitcher.KozmosLanguageOption
+import com.kozmos.components.languageswitcher.KozmosLanguageSwitcher
 import com.kozmos.components.menu.KozmosMenu
 import com.kozmos.components.menu.KozmosMenuContent
 import com.kozmos.components.menu.KozmosMenuContentType
 import com.kozmos.components.menu.KozmosMenuItem
+import com.kozmos.components.select.KozmosSelect
+import com.kozmos.components.select.KozmosSelectItem
+import com.kozmos.components.select.KozmosSelectTrigger
+import com.kozmos.components.select.KozmosSelectTriggerVariant
 import com.kozmos.components.splitbutton.KozmosSplitButton
 import com.kozmos.components.splitbutton.KozmosSplitContextMenuItem
 import com.kozmos.components.splitbutton.KozmosSplitContextMenuSeparator
@@ -36,8 +44,8 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * Decision 307: Android's menu, its sheet and its bottom bar look as Kozmos's
- * do on the web and in Figma, and keep the platform's behaviour. Each is read
+ * Decision 307: Android's menu, a select's list, its sheet and its bottom bar
+ * look as Kozmos's do on the web and in Figma, and keep the platform's behaviour. Each is read
  * in the window it opens, in light, in dark and right to left.
  */
 class KozmosOverlayLooksTest {
@@ -133,6 +141,104 @@ class KozmosOverlayLooksTest {
         val line = checkNotNull(drawnIn(Rect(save.left - 6f, save.bottom, save.right + 6f, archive.top), subtle)) { "$way: no line between them" }
         assertEquals("$way: the line's ends", listOf(4f, 4f), listOf(save.left - line.left, line.right - save.right).map { it.round() })
         assertEquals("$way: from row to row", 9f, archive.top - save.bottom, 0.6f)
+    }
+
+    /** The rows of an open list that say [words], and the panel 12 round them. */
+    private fun ListDrawing.options(vararg words: String): Pair<List<Rect>, Rect> {
+        val rows = words.map { word -> checkNotNull(node { word in it.texts && it.click != null && it.role == null }) { "no row \"$word\"" } }
+        return rows to Rect(rows.minOf { it.left }, rows.minOf { it.top }, rows.maxOf { it.right }, rows.maxOf { it.bottom }).inflate(12f)
+    }
+
+    /** What every list of options is: the panel Combobox opens, 4 under its [trigger], and from its start unless it needs the [whole] window. */
+    private fun ListDrawing.isAnOptionsPanel(way: String, rows: List<Rect>, panel: Rect, trigger: Rect, whole: Boolean = false) {
+        assertEquals("$way: its rows' height", rows.map { 44f }, rows.map { it.height.round() })
+        assertEquals("$way: between its rows", rows.drop(1).map { 2f }, rows.zipWithNext { a, b -> (b.top - a.bottom).round() })
+        assertEquals("$way: under its trigger", 4f, panel.top - trigger.bottom, 0.6f)
+        if (!whole) assertEquals("$way: from its trigger's start", along(trigger).first, along(panel).first, 0.6f)
+        assertEquals("$way: its corner", 16f, drawing.radius(panel, atTheRight = false)!!, 2.4f)
+        isRole("$way: its line", drawing.ink(Rect(panel.left, panel.center.y - 6f, panel.left + 1f, panel.center.y + 6f), role(subtle)), subtle)
+        isRole("$way: its fill", drawing.at(panel.center.x, panel.top + 6f), background)
+    }
+
+    /** A check of theme/600 in the 16 before a row's last 12, where the row is chosen, and nothing there where it is not. */
+    private fun ListDrawing.isChecked(way: String, row: Rect, chosen: Boolean) {
+        val fill = if (chosen) "primitives-colors-background-100" else background
+        isRole("$way: its fill", drawing.at(row.center.x, row.top + 3f), fill)
+        val place = if (rtl) Rect(row.left + 11f, row.top + 6f, row.left + 29f, row.bottom - 6f) else Rect(row.right - 29f, row.top + 6f, row.right - 11f, row.bottom - 6f)
+        val check = drawnIn(place, role(fill))
+        if (!chosen) return assertNull("$way: something is drawn in the check's place", check)
+        assertEquals("$way: the check's middle", 20f, along(row).second - start(checkNotNull(check) { "$way: no check" }.center.x), 1f)
+        assertEquals("$way: the check is level with its row", row.center.y, check.center.y, 1f)
+        isRole("$way: the check", drawing.farthest(check, role(fill)), "primitives-colors-theme-600")
+    }
+
+    /** Material's menu was square, had no line, ticked nothing and touched its trigger. */
+    @OptIn(ExperimentalMaterial3Api::class)
+    @Test fun aSelectsListIsTheOptionsPanel() = each({
+        Box(Modifier.padding(top = 40.dp).width(240.dp)) {
+            KozmosSelect(true, {}, { KozmosSelectTrigger(null, "Kind", Modifier.testTag("trigger")) }) {
+                for ((kind, count) in listOf("Cafés" to 128, "Restrooms" to 96, "Shops" to 1234)) KozmosSelectItem(kind, kind, {}, {}, count = count, selected = kind == "Restrooms")
+            }
+        }
+    }) { way ->
+        val trigger = tagged("trigger")!!
+        val (rows, panel) = options("Cafés", "Restrooms", "Shops")
+        isAnOptionsPanel(way, rows, panel, trigger)
+        assertEquals("$way: as wide as its trigger", trigger.width, panel.width, 0.6f)
+        for ((i, words) in listOf("Cafés", "Restrooms", "Shops").withIndex()) {
+            assertEquals("$way: $words is 12 in its row", 12f, along(words(words)).first - along(rows[i]).first, 0.6f)
+            val style = wordsOf(words)!!.second.textLayout!!.layoutInput.style
+            assertEquals("$way: $words' size and weight", 14f to 400, style.fontSize.value to (style.fontWeight?.weight ?: 400))
+            inked("$way: $words", words)
+            isChecked("$way: $words", rows[i], chosen = i == 1)
+        }
+        // The check's place is kept on every row, so the counts are one column, 8 before it.
+        val pills = listOf("128", "96", "1,234").mapIndexed { i, count -> words(count).let { drawnIn(Rect(it.left - 8f, rows[i].center.y - 2f, it.right + 8f, rows[i].center.y + 2f), drawing.at(rows[i].center.x, rows[i].top + 3f))!! } }
+        assertEquals("$way: the counts' ends", listOf(36f, 36f, 36f), pills.mapIndexed { i, pill -> (along(rows[i]).second - along(pill).second).round() })
+        assertEquals("$way: a row's corner", 4f, drawing.radius(rows[1], atTheRight = false)!!, 1.2f)
+    }
+
+    /** At least 128 and its trigger's width, as wide as its longest row, and never past the window: there its words take another line. */
+    @OptIn(ExperimentalMaterial3Api::class)
+    @Test fun aSelectsListIsAsWideAsItsRowsAndStaysInTheWindow() {
+        fun list(vararg names: String, read: ListDrawing.(String, Rect, Rect) -> Unit) = each({
+            Box(Modifier.padding(top = 40.dp)) {
+                KozmosSelect(true, {}, { KozmosSelectTrigger("L", "Level", Modifier.testTag("trigger"), variant = KozmosSelectTriggerVariant.Ghost) }) {
+                    names.forEach { KozmosSelectItem(it, it, {}, {}) }
+                }
+            }
+        }) { way -> options(*names).let { (rows, panel) -> isAnOptionsPanel(way, rows.filter { it.height < 50f }, panel, tagged("trigger")!!, whole = panel.width > 359f); read(way, rows.last(), panel) } }
+
+        list("L1", "L2") { way, _, panel ->
+            assertTrue("$way: the trigger is narrow", tagged("trigger")!!.width < 100f)
+            assertEquals("$way: a list of short words", 128f, panel.width, 0.6f)
+        }
+        list("L1", "Baggage reclaim and customs") { way, row, panel ->
+            val words = words("Baggage reclaim and customs")
+            assertEquals("$way: on one line", 20f, words.height, 0.6f)
+            assertEquals("$way: its row is its words, the check's place and what is round them", 12f + words.width + 8f + 16f + 12f, row.width, 1f)
+            assertEquals("$way: the panel", row.width + 24f, panel.width, 0.6f)
+        }
+        val long = "The covered walkway between the two terminals and the car park"
+        list("L1", long) { way, _, panel ->
+            assertEquals("$way: the window's own edges", -16f to 344f, panel.left.round() to panel.right.round())
+            assertEquals("$way: its words' lines", 2, wordsOf(long)!!.second.textLayout!!.lineCount)
+            assertTrue("$way: its words are cut", !wordsOf(long)!!.second.textLayout!!.hasVisualOverflow)
+        }
+    }
+
+    @Test fun aLanguageSwitchersListIsTheSameOne() = each({
+        val languages = listOf(KozmosLanguageOption("en-GB", "English (UK)"), KozmosLanguageOption("tr-TR", "Türkçe"), KozmosLanguageOption("de-DE", "Deutsch", disabled = true))
+        Box(Modifier.padding(top = 40.dp)) { KozmosLanguageSwitcher(languages, "tr-TR", {}) }
+    }, open = { read().named("Language, Türkçe").click!!() }) { way ->
+        val (rows, panel) = options("English (UK)", "Türkçe", "Deutsch")
+        val trigger = node { it.role == Role.DropdownList }!!
+        isAnOptionsPanel(way, rows, panel, trigger)
+        assertTrue("$way: narrower than its trigger", panel.width >= trigger.width - 0.6f)
+        rows.forEachIndexed { i, row -> isChecked("$way: row $i", row, chosen = i == 1) }
+        inked("$way: a language", "English (UK)")
+        inked("$way: one that is closed", "Deutsch", "semantics-disabled-foreground")
+        assertEquals("$way: 12 in its row", 12f, along(words("English (UK)")).first - along(rows[0]).first, 0.6f)
     }
 
     /** The web's sheet: corners of 24 under a line, a 48 by 5 grip 8 under it, over the overlay scrim. */
