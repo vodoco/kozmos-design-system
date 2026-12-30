@@ -26,9 +26,11 @@ import androidx.compose.ui.unit.dp
 import com.kozmos.components.LiveSemantics
 import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.live
+import com.kozmos.components.looks.compositionsIn
 import com.kozmos.components.menu.KozmosMenuContent
 import com.kozmos.components.menu.KozmosMenuItem
 import com.kozmos.components.readSemantics
+import com.kozmos.components.readSemanticsOf
 import com.kozmos.components.semanticsPaparazzi
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
 import org.junit.Assert.assertEquals
@@ -189,6 +191,26 @@ class KozmosContextMenuAreaTest {
             touch(MotionEvent.ACTION_UP, at)
             frames(2)
             assertEquals(IntOffset(60, 30), state.openAt)
+        }
+    }
+
+    /** What opens it is counted from the area's left; right to left its menu was as far again from the area's right. */
+    @Test fun theMenuIsWhereItWasAskedForInBothDirections() {
+        for (direction in LayoutDirection.values()) {
+            val state = KozmosContextMenuState()
+            paparazzi.live(content = { Area(state, direction) }) {
+                frames(2)
+                val area = read().merged.first { "Gate A12" in it.texts }.frame.let { if (direction == LayoutDirection.Rtl) it.right - 600f else it.left }
+                state.openAt = IntOffset(450, 180)
+                frames(30)
+                val menu = compositionsIn(view.rootView).single { it !== view }
+                val corner = IntArray(2).also(menu::getLocationInWindow)
+                val rows = readSemanticsOf(menu).merged.filter { it.click != null }.map { it.frame }
+                // A row is 1 and 12 inside the panel, at 3 pixels to the dp.
+                val side = if (direction == LayoutDirection.Rtl) rows.first().right + 39f else rows.first().left - 39f
+                assertEquals("$direction: the side it opens from", area + 450f, corner[0] + side, 2f)
+                assertEquals("$direction: its top", 180f, corner[1] + rows.first().top - 39f, 2f)
+            }
         }
     }
 

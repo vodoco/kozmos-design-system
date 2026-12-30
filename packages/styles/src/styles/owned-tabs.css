@@ -8,6 +8,21 @@
     max-inline-size: 100%;
     justify-content: center;
   }
+  /* Under 640 the list fills its space and its tabs are one width, as the
+     phones' are. A tab is never narrower than its words: one longer than its
+     share takes what it needs and the others share the rest, and tabs that
+     do not fit even so overflow the track, which scrolls them (below). */
+  @media not all and (min-width: 640px) {
+    /* Named with the display it replaces, so a caller's own (grid) stays;
+       twice, as a scoped class outranks an unscoped one of its weight. */
+    .kozmos-tabs-list.kozmos-tabs-list[class~="inline-flex"] {
+      display: flex;
+    }
+    .kozmos-tabs-list > * {
+      flex: 1 1 0;
+      min-inline-size: max-content;
+    }
+  }
   /* A list wider than its space (TabsList marks it data-scrollable, from
      what it measures) scrolls sideways inside its own track: the track is
      the scrollport and keeps the width of the space, and the tabs keep

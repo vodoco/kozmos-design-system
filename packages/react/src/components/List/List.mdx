@@ -16,6 +16,9 @@ Compose ListItem children for content rows; use POIResultList for SDK search res
 
 <Controls />
 
+SwiftUI's `KozmosList(scrolls: false)` draws the same frame, as tall as its rows. By default its list is the
+system's, which scrolls by itself and has no frame.
+
 ## Rows with slots
 
 A ListItem takes slots (GAP-195, decision 135): `leading` at the start, centred on the title's line; `title`, with
@@ -202,12 +205,13 @@ import { KozmosList, KozmosListItem } from "@kozmos-ds/vue"
 import SwiftUI
 import Kozmos
 
-// SwiftUI's List, in its plain style: it scrolls by itself, fills the height
-// it is given and draws the system's separators. A row is its text, and
-// there is no border or compact density.
+// In a page that scrolls the list is as tall as its rows, in the web's frame.
+// Without scrolls: false it is SwiftUI's own List, in its plain style: it
+// scrolls by itself, fills the height it is given and draws the system's
+// separators. There is no compact density.
 struct PlaceList: View {
     var body: some View {
-        KozmosList {
+        KozmosList(scrolls: false) {
             KozmosListItem("Reception")
             KozmosListItem("Atrium Café")
         }
@@ -219,14 +223,14 @@ import androidx.compose.runtime.Composable
 import com.kozmos.components.list.KozmosList
 import com.kozmos.components.list.KozmosListItem
 
-// A Column of rows, each its text with a divider under it, which the last
-// row turns off here. There is no border or compact density, and TalkBack is
-// not told it is a list.
+// A framed Column of rows, each its text with a divider under it; the last
+// row's is the frame's own line. There is no compact density, and TalkBack
+// is not told it is a list.
 @Composable
 fun PlaceList() {
     KozmosList {
         KozmosListItem(text = "Reception")
-        KozmosListItem(text = "Atrium Café", showDivider = false)
+        KozmosListItem(text = "Atrium Café")
     }
 }
 `}

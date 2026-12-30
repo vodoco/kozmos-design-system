@@ -709,24 +709,24 @@ final class InteractionTests: XCTestCase {
         }
         XCTAssertFalse(jump.exists, "the control stayed away")
         XCTAssertTrue(app.staticTexts["stream-state"].label.hasPrefix("streaming"), "still streaming")
-        // Since it arrived, a step's new line is drawn for a frame before the
-        // thread follows it; a thread that stopped following would stay away.
+        // Since it arrived, the thread follows a step's new line in the frame
+        // that draws it (measured on iOS 26.5: 0 of 1,571 frames late); a read
+        // by XCUI can lay the line out just before. A thread that stopped
+        // following would stay away.
         XCTContext.runActivity(named: "The trace since: \(trace.label)") { _ in }
-        XCTAssertLessThanOrEqual(jumpTrace(trace.label)["run"] ?? .max, 3, "kept to the end since: \(trace.label)")
+        XCTAssertLessThanOrEqual(jumpTrace(trace.label)["run"] ?? .max, 1, "kept to the end since: \(trace.label)")
     }
 
     /// Whether a thread's last turn, `reply`, has its last words in view at the
-    /// end: its bottom inside the thread's, by no more than the 24 the thread
-    /// leaves under its last turn at the very end (measured on iOS 26.5: its
-    /// bottom padding, 16, and 8 more, which looks like the scroll view's own
-    /// stack spacing before its end mark) and the 16 that still counts as the
-    /// end. Read up to three times: a streaming reply's new line is drawn for a
-    /// frame before the thread follows it.
+    /// end: its bottom inside the thread's, by no more than the 16 the thread
+    /// leaves under its last turn at the very end, its bottom padding, and the
+    /// 16 that still counts as the end. Read up to three times: the two frames
+    /// are read one after the other, and a streaming reply grows between.
     private func lastWordsInView(_ reply: XCUIElement, _ thread: XCUIElement) -> (inView: Bool, below: CGFloat) {
         var below = CGFloat.nan
         for _ in 0..<3 {
             below = thread.frame.maxY - reply.frame.maxY
-            if (0...40).contains(below) { return (true, below) }
+            if (0...32).contains(below) { return (true, below) }
         }
         return (false, below)
     }
@@ -1535,6 +1535,28 @@ final class InteractionTests: XCTestCase {
             row.tap()
             received("select gate/12|open gate/12|select gate/12")
             app.terminate()
+        }
+    }
+
+    /// GAP-569: a double tap is timed by its touches. An app busy for a second
+    /// after the first tap comes to the second a second late, and read it as a
+    /// new tap: it selected twice and never opened. Two taps apart still
+    /// select twice.
+    func testADoubleTapOnABusyAppOpensAResult() { doubleTapWhileBusy("list-open", id: " gate/12") }
+    func testADoubleTapOnABusyAppOpensAGroupsBranch() { doubleTapWhileBusy("group-open", id: " gate/12") }
+    func testADoubleTapOnABusyAppOpensAPin() { doubleTapWhileBusy("pin-open", id: "") }
+
+    private func doubleTapWhileBusy(_ scenario: String, id: String) {
+        launch(scenario, arguments: ["busy"])
+        let place = id.isEmpty ? app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Gate 12")).firstMatch
+            : app.buttons["poi-result-gate%2F12"]
+        XCTAssertTrue(place.waitForExistence(timeout: 3))
+        place.doubleTap()
+        received("select\(id)|open\(id)")
+        for taps in ["|select\(id)", "|select\(id)|select\(id)"] {
+            Thread.sleep(forTimeInterval: 0.6)
+            place.tap()
+            received("select\(id)|open\(id)" + taps)
         }
     }
 

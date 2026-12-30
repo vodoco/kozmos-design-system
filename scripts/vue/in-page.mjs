@@ -1116,7 +1116,7 @@ export function installVueProbes() {
       border: `${style.borderTopColor} ${style.borderTopWidth}`,
       outline: `${style.outlineStyle} ${style.outlineWidth} ${style.outlineColor} ${style.outlineOffset}`,
       shadow: style.boxShadow,
-      decoration: style.textDecorationLine,
+      decoration: `${style.textDecorationLine} ${style.textDecorationThickness}`,
       opacity: style.opacity,
     };
   }

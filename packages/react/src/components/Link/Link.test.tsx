@@ -87,7 +87,8 @@ describe("Link", () => {
       expect(run).toHaveClass("kozmos-link-external");
       expect(run.parentElement).toBe(link);
       expect(link.lastElementChild).toBe(run);
-      expect(run.firstChild?.nodeType).toBe(Node.TEXT_NODE);
+      expect(run.firstChild).toBe(run.firstElementChild);
+      expect(run.firstElementChild).toHaveClass("kozmos-link-external-joiner");
       expect(run.firstChild?.textContent).toBe("\u00a0");
     });
 

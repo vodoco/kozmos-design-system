@@ -17,7 +17,8 @@ final class KozmosRuleTests: XCTestCase {
         let name: String
         /// The rules and edges a line down the part crosses.
         let lines: Int
-        /// Where that line is, from the leading edge: clear of words.
+        /// Where that line is, from the leading edge: clear of words, and of
+        /// a corner, whose curve starts half as far in again as its radius.
         let x: CGFloat
         let view: AnyView
 
@@ -39,9 +40,9 @@ final class KozmosRuleTests: XCTestCase {
         return [
             Part("Separator", lines: 1) { KozmosSeparator() },
             // Its two edges, and the rule over why it cannot be chosen.
-            Part("POIResultCard", lines: 3) { KozmosPOIResultCard(poi: closed.poi, result: closed.result, onSelect: { _ in }) },
+            Part("POIResultCard", lines: 3, x: 312) { KozmosPOIResultCard(poi: closed.poi, result: closed.result, onSelect: { _ in }) },
             // Its two edges, and the rule over the foot.
-            Part("POIResultGroup", lines: 3) { KozmosPOIResultGroup(items: [first, item("c", 2)], onSelect: { _ in }) },
+            Part("POIResultGroup", lines: 3, x: 312) { KozmosPOIResultGroup(items: [first, item("c", 2)], onSelect: { _ in }) },
             Part("a place's summary", lines: 2, x: 2) {
                 POIDetailSummary(items: [KozmosPOIDetailSummary(id: "walk", label: "Walk", value: "2 min")])
             },

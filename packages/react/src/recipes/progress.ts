@@ -161,7 +161,7 @@ export function progressBar(
 ): [className: string, indicatorClassName: string, waitName: string] {
   const top = placement === "top";
   return [
-    `${top ? "kozmos-progress-top" : "relative h-2 w-full rounded-pill"} overflow-hidden bg-secondary`,
+    `kozmos-progress-bar ${top ? "kozmos-progress-top" : "relative h-2 w-full rounded-pill"} overflow-hidden bg-secondary`,
     waiting
       ? "kozmos-progress-sweep"
       : `h-full bg-primary transition-all${top ? "" : " rounded-e-pill"}`,

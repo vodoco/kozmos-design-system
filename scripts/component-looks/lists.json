@@ -1,0 +1,197 @@
+{
+  "about": "What lists, notices and navigation look like: the same on the web, iPhone and Android, one row for light and dark. It is read as controls.json beside it is, and it adds a few keys. `width` is a part's own, and `room` for all the room it is given; `type` the words' size, line height and weight; `markSize` a mark's side. `measures` are distances, in CSS pixels, points and dp. Alert: `markToWords` from the icon to the title, `between` from the title to the description, and `level` how far the icon's middle is from the middle of the title's line. Accordion: `under` is the room under an open answer; its rule is under the answer. A loading title is a disabled one. Pagination: `apart` from one page to the next, and the row is `offCentre` in its room. Stepper: the line is `level` with the circles. Timeline: `dot` is from the start edge to the dot's middle and `words` to the words, `dotOffLine` from the dot's middle to the middle of the first line, `lineGap` from a dot to the line at either end of it, `between` from one line of words to the next, and `under` the room to the next event; the last event has no line and no room under it. An event has no other marker, whichever comes first. Tabs, narrow: under 640 the list fills its room with tabs of one width; a list whose tabs do not fit keeps each tab's own width and scrolls. Toast, narrow: under 640 a toast is `start` and `end` from the sides and `bottom` from the bottom edge, or from the safe area over it; the newest is the lowest, and where two show at once they are 8 apart. Dialog footer: the buttons are a row, `apart`, that ends at the contents' end; when the labels do not fit in one row they stack, the main one on top. Tree: rows on a touch screen, whatever the tree's density. A row leaves out what the platforms do not draw alike yet: a Tabs list's height, 40 on the web and 44 on the phones, a boxed Accordion's sizes, which controls.json and text.json have, and a toast's own look. React's test draws each part and holds it to its row.",
+  "parts": {
+    "Alert": {
+      "rest": {
+        "type": { "size": 14, "line": 20, "weight": 500 },
+        "words": "primitives-colors-foreground-0",
+        "mark": "primitives-colors-foreground-0",
+        "markSize": 16,
+        "measures": { "markToWords": 8, "between": 4, "level": 0 }
+      }
+    },
+    "Alert description": {
+      "rest": {
+        "type": { "size": 14, "line": 20, "weight": 400 },
+        "words": "primitives-colors-foreground-0"
+      }
+    },
+    "Accordion": {
+      "rest": {
+        "height": 52,
+        "type": { "size": 14, "line": 20, "weight": 500 },
+        "words": "primitives-colors-foreground-0",
+        "mark": "primitives-colors-foreground-400",
+        "markSize": 16
+      },
+      "disabled": {
+        "height": 52,
+        "type": { "size": 14, "line": 20, "weight": 500 },
+        "words": "semantics-disabled-foreground",
+        "mark": "semantics-disabled-foreground",
+        "markSize": 16
+      },
+      "loading": {
+        "height": 52,
+        "type": { "size": 14, "line": 20, "weight": 500 },
+        "words": "semantics-disabled-foreground",
+        "mark": "semantics-disabled-foreground"
+      }
+    },
+    "Accordion answer": {
+      "rest": {
+        "type": { "size": 14, "line": 20, "weight": 400 },
+        "words": "primitives-colors-foreground-400",
+        "measures": { "under": 16 }
+      }
+    },
+    "Pagination page": {
+      "rest": {
+        "width": 44,
+        "height": 44,
+        "corner": 16,
+        "type": { "size": 14, "line": 20, "weight": 500 },
+        "words": "primitives-colors-foreground-0",
+        "measures": { "apart": 4, "offCentre": 0 }
+      },
+      "current": {
+        "width": 44,
+        "height": 44,
+        "corner": 16,
+        "type": { "size": 14, "line": 20, "weight": 500 },
+        "edge": { "width": 1, "role": "primitives-colors-theme-600" },
+        "fill": "primitives-colors-background-0",
+        "words": "primitives-colors-theme-600"
+      },
+      "disabled": {
+        "height": 44,
+        "corner": 16,
+        "words": "semantics-disabled-foreground"
+      }
+    },
+    "Pagination previous": {
+      "rest": {
+        "height": 44,
+        "corner": 16,
+        "type": { "size": 14, "line": 20, "weight": 500 },
+        "words": "primitives-colors-foreground-0",
+        "mark": "primitives-colors-foreground-0",
+        "markSize": 16
+      },
+      "disabled": {
+        "height": 44,
+        "corner": 16,
+        "words": "semantics-disabled-foreground",
+        "mark": "semantics-disabled-foreground"
+      }
+    },
+    "Pagination more pages": {
+      "rest": { "mark": "primitives-colors-foreground-400", "markSize": 16 }
+    },
+    "Stepper line": {
+      "done": {
+        "height": 2,
+        "corner": "round",
+        "fill": "primitives-colors-theme-600",
+        "measures": { "level": 0 }
+      },
+      "rest": {
+        "height": 2,
+        "corner": "round",
+        "fill": "semantics-border-subtle",
+        "measures": { "level": 0 }
+      }
+    },
+    "Timeline": {
+      "rest": {
+        "measures": {
+          "dot": 14,
+          "words": 36,
+          "dotOffLine": 0,
+          "lineGap": 4,
+          "between": 4,
+          "under": 32
+        }
+      },
+      "compact": {
+        "measures": {
+          "dot": 14,
+          "words": 36,
+          "dotOffLine": 0,
+          "lineGap": 4,
+          "between": 2,
+          "under": 16
+        }
+      },
+      "no time": {
+        "measures": {
+          "dot": 14,
+          "words": 36,
+          "dotOffLine": 0,
+          "lineGap": 4,
+          "between": 4,
+          "under": 32
+        }
+      }
+    },
+    "Timeline dot": {
+      "rest": {
+        "width": 10,
+        "height": 10,
+        "corner": "round",
+        "fill": "primitives-colors-theme-600"
+      }
+    },
+    "Timeline line": {
+      "rest": {
+        "width": 2,
+        "corner": "round",
+        "fill": "semantics-border-subtle"
+      }
+    },
+    "Timeline time": {
+      "rest": {
+        "type": { "size": 14, "line": 20, "weight": 400 },
+        "words": "primitives-colors-foreground-400"
+      },
+      "compact": {
+        "type": { "size": 14, "line": 20, "weight": 400 },
+        "words": "primitives-colors-foreground-400"
+      }
+    },
+    "Timeline title": {
+      "rest": {
+        "type": { "size": 16, "line": 24, "weight": 600 },
+        "words": "primitives-colors-foreground-0"
+      },
+      "compact": {
+        "type": { "size": 16, "line": 24, "weight": 600 },
+        "words": "primitives-colors-foreground-0"
+      }
+    },
+    "Timeline description": {
+      "rest": {
+        "type": { "size": 14, "line": 20, "weight": 400 },
+        "words": "primitives-colors-foreground-400"
+      },
+      "compact": {
+        "type": { "size": 14, "line": 20, "weight": 400 },
+        "words": "primitives-colors-foreground-400"
+      }
+    },
+    "Tabs": {
+      "narrow": { "width": "room", "measures": { "widestLessNarrowest": 0 } }
+    },
+    "Toast": {
+      "narrow": { "measures": { "start": 16, "end": 16, "bottom": 16 } }
+    },
+    "Dialog footer": {
+      "narrow": { "measures": { "apart": 8, "end": 0, "rows": 1 } },
+      "long labels": { "measures": { "apart": 8, "end": 0, "rows": 2 } }
+    },
+    "Tree row": {
+      "rest": { "height": 44 },
+      "compact": { "height": 44 }
+    }
+  }
+}

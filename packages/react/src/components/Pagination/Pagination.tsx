@@ -18,6 +18,7 @@ import {
   PAGINATION_NEXT_CLASS,
   PAGINATION_PREVIOUS_CLASS,
   PAGINATION_STEP_SIZE,
+  paginationLinkClass,
   paginationLinkVariant,
 } from "../../recipes/pagination";
 
@@ -81,6 +82,7 @@ const PaginationLink = ({
       aria-current={isActive ? "page" : undefined}
       className={cn(
         buttonVariants({ variant: paginationLinkVariant(isActive), size }),
+        paginationLinkClass(isActive),
         className,
       )}
       onClick={(e) => {

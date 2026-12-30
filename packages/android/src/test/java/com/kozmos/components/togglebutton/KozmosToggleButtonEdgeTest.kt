@@ -10,9 +10,9 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * The toggle's line is on its own edge, at its own height: put on a Material
- * surface's modifier it ran round the 48 touch target, with the page showing
- * between it and the fill.
+ * The toggle's line is on its own edge, at its own height, a Button's 44 at
+ * every size: put on a Material surface's modifier it ran round the 48 touch
+ * target, with the page showing between it and the fill.
  */
 class KozmosToggleButtonEdgeTest {
     private val frames = KeptFrames()
@@ -27,11 +27,10 @@ class KozmosToggleButtonEdgeTest {
     )
 
     @Test fun theLineIsAsTallAsTheToggle() {
-        val heights = mapOf(KozmosToggleButtonSize.Small to 32f, KozmosToggleButtonSize.Default to 36f)
         val wrong = mutableListOf<String>()
-        for ((size, height) in heights) for ((name, toggle) in toggles) {
+        for (size in KozmosToggleButtonSize.entries) for ((name, toggle) in toggles) {
             val box = checkNotNull(paparazzi.drawPart(frames) { toggle(size) }.extent()) { "$name drew nothing" }
-            if (kotlin.math.abs(box.height - height) > 1f) wrong += "$size, $name: ${box.height} tall, not $height"
+            if (kotlin.math.abs(box.height - 44f) > 1f) wrong += "$size, $name: ${box.height} tall, not 44"
         }
         assertEquals(emptyList<String>(), wrong)
     }

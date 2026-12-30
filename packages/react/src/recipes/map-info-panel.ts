@@ -28,7 +28,6 @@ export const MAP_INFO_FOOTER_CLASS = "kozmos-map-info-footer";
 export const MAP_INFO_CREDITS_CLASS = "m-0 list-none p-0 text-sm";
 export const MAP_INFO_LINKS_CLASS =
   "m-0 flex flex-wrap gap-x-4 gap-y-2 list-none p-0 text-sm";
-export const MAP_INFO_LINK_CLASS = "underline";
 export const MAP_INFO_VERSION_CLASS = "m-0 text-xs text-muted-foreground";
 
 /**

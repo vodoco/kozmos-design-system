@@ -20,7 +20,6 @@ import {
   MAP_INFO_FOOTER_CLASS,
   MAP_INFO_HEADING_CLASS,
   MAP_INFO_INTRODUCTION_CLASS,
-  MAP_INFO_LINK_CLASS,
   MAP_INFO_LINKS_CLASS,
   MAP_INFO_PANEL_CLASS,
   MAP_INFO_QUESTION_CLASS,
@@ -128,11 +127,7 @@ export const KozmosMapInfoPanel = defineComponent({
       const href = mapInfoHref(item.href);
       return h("li", { key: item.id }, [
         href
-          ? h(
-              KozmosLink,
-              { href, class: MAP_INFO_LINK_CLASS },
-              () => item.label,
-            )
+          ? h(KozmosLink, { href }, () => item.label)
           : h("span", null, item.label),
       ]);
     };

@@ -134,8 +134,9 @@ read and never seen, says how many rows are selected: "No rows selected", "1 row
 product's own words from `selectionAnnouncement(count, total)`. The header's and rows' names are `label`s, "Select all
 rows" and "Select row" by default.
 
-On SwiftUI, `KozmosTable(data, selection:)` draws each row's checkbox and a first row with the select-all box; the
-count is that box's value and is announced when it changes. On Compose, `KozmosTableRow(selected:, onSelectedChange:)`
+On SwiftUI, `KozmosTable(data, selection:)` draws each row's checkbox, and the select-all box in its `header`, or in a
+first row of its own, with its words, where the table has none; the count is that box's value and is announced when it
+changes. On Compose, `KozmosTableRow(selected:, onSelectedChange:)`
 draws a row's checkbox and `KozmosTableSelectAllCell` the header's, with the count in a polite live region. Vue's
 `KozmosTable` is native, with React's parts: `v-model:selected-ids` holds the selected rows' `row-id`s, and
 `KozmosTableRowSelect` and `KozmosTableSelectAll` draw the boxes.
@@ -235,7 +236,7 @@ import SwiftUI
 import Kozmos
 
 // A selectable table starts each row with a checkbox named for its row, and
-// draws a first row whose checkbox selects every row, mixed while some are.
+// its header with one that selects every row, mixed while some are.
 // selection holds the selected rows' ids; VoiceOver hears how many.
 struct UserSelection: View {
     struct User: Identifiable {
@@ -252,6 +253,11 @@ struct UserSelection: View {
             KozmosTableRow {
                 KozmosTableCell(user.name)
                 KozmosTableCell(user.role)
+            }
+        } header: {
+            KozmosTableRow {
+                KozmosTableHeaderCell("Name")
+                KozmosTableHeaderCell("Role")
             }
         }
     }
@@ -542,9 +548,8 @@ import SwiftUI
 import Kozmos
 
 // The table draws a row for each element of your data, which is
-// Identifiable, and a cell takes a String. It has no header row, header
-// cell or caption: React's TableHeader, TableHead and TableCaption have no
-// counterpart here.
+// Identifiable, and a cell takes a String. header names the columns, with as
+// many cells as a row. React's TableCaption has no counterpart here.
 struct PlacesTable: View {
     struct Place: Identifiable {
         let name: String
@@ -559,6 +564,11 @@ struct PlacesTable: View {
             KozmosTableRow {
                 KozmosTableCell(place.name)
                 KozmosTableCell(place.floor)
+            }
+        } header: {
+            KozmosTableRow {
+                KozmosTableHeaderCell("Place")
+                KozmosTableHeaderCell("Floor")
             }
         }
     }

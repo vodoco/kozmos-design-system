@@ -130,10 +130,15 @@
     height: calc(var(--primitives-layout-spacing-50) * 1px);
     border-radius: 0;
   }
+  /* A bar is two fills, which forced colours repaint in the page's own: it
+     takes the system's, as the track above does. */
   @media (forced-colors: active) {
-    .kozmos-progress-sweep {
+    .kozmos-progress-bar {
       forced-color-adjust: none;
-      background: Highlight;
+      background: GrayText !important;
+    }
+    .kozmos-progress-bar > * {
+      background: Highlight !important;
     }
   }
   /* Progress's ring (decision 131): a dial 48, 96 or 128 across (spacing
@@ -359,23 +364,9 @@
     .kozmos-route-track-walk-strip {
     animation: none;
   }
-  /* A single Core footer recipe, not separate SDK button overrides. */
+  /* A stacked DialogFooter's actions fill its width, whatever their size. */
   .kozmos-dialog-footer[data-layout="stacked"] > .kozmos-button {
-    height: auto;
-    min-height: var(--density-control-height-md, 2.75rem);
     width: 100%;
-    white-space: normal;
-  }
-  /* Each size keeps its own height as its least (decision 82): 44 in touch;
-     32, 48 and the icon's 32 in compact. */
-  .kozmos-dialog-footer[data-layout="stacked"] > .kozmos-button-size-sm {
-    min-height: var(--density-control-height-sm, 2.75rem);
-  }
-  .kozmos-dialog-footer[data-layout="stacked"] > .kozmos-button-size-lg {
-    min-height: var(--density-control-height-lg, 2.75rem);
-  }
-  .kozmos-dialog-footer[data-layout="stacked"] > .kozmos-button-size-icon {
-    min-height: var(--density-icon-control-size-md, 2.75rem);
   }
   /* RouteSummary's actions (GAP-110, GAP-111): Previous and Next, or Go and
      Details, in equal columns in reading order, so they mirror in RTL. A
@@ -2386,10 +2377,26 @@
       transform: rotate(360deg);
     }
   }
+  @keyframes skeleton {
+    to {
+      background-position-x: -100%;
+    }
+  }
   /* Figma's Colors/background/200, as iOS and Android draw it: one grey on
-     every surface (Olcay, 2026-09-27). It was bg-muted, background/100. */
+     every surface (Olcay, 2026-09-27). While it loads, a band as wide as the
+     placeholder passes from its left to its right, in either direction, as
+     theirs does: surface/300 at its middle, 1.26:1 on the grey in light and
+     1.47:1 in dark. It is the first half of a background twice as wide, so
+     at rest, at 100%, it is outside: a still Skeleton is grey. */
   .kozmos-skeleton {
-    @apply animate-pulse bg-[var(--primitives-colors-background-200)];
+    background: linear-gradient(
+        90deg,
+        transparent,
+        var(--semantics-surface-300),
+        transparent 50%
+      )
+      100% / 200% var(--primitives-colors-background-200);
+    animation: skeleton 1.5s linear infinite;
   }
   /* AIMessage's three streaming dots pulse one after another (decision
      260). Owned, with the stagger, so the rule that rests every loop below
@@ -3336,19 +3343,6 @@
     top: auto;
     bottom: calc(-1 * min(0.5rem, var(--kozmos-tap-target, 2.75rem)));
   }
-  /* SplitButton's menu half: 32 wide beside the main half, which takes its
-     own presses. Its target grows away from the main half, past the
-     button's end. */
-  .kozmos-split-button-menu {
-    position: relative;
-  }
-  .kozmos-split-button-menu::after {
-    content: "";
-    position: absolute;
-    inset-block: 0;
-    inset-inline-start: 0;
-    width: max(100%, var(--kozmos-tap-target, 2.75rem));
-  }
   /* Where controls stand closer than 44 apart, no invisible target fits
      between them, and touch spaces them instead (GAP-313): a menu's rows and
      a Tree's rows are 44, and a ChipGroup's wrapped rows and a Tree row's
@@ -3375,7 +3369,7 @@
     block-size: 2.75rem;
   }
   .kozmos-tree-row {
-    min-block-size: 2.5rem;
+    min-block-size: var(--kozmos-tree-row, 2.5rem);
   }
   .kozmos-chip-group {
     row-gap: 0.5rem;
@@ -3388,7 +3382,10 @@
       min-block-size: var(--kozmos-tap-target, 2.75rem);
     }
     .kozmos-tree-row {
-      min-block-size: max(2.5rem, var(--kozmos-tap-target, 2.75rem));
+      min-block-size: max(
+        var(--kozmos-tree-row, 2.5rem),
+        var(--kozmos-tap-target, 2.75rem)
+      );
     }
     .kozmos-chip-group {
       row-gap: max(0.5rem, calc(var(--kozmos-tap-target, 2.75rem) - 1.75rem));
@@ -3531,12 +3528,19 @@
      and the icon are one unbreakable run, so the icon never starts a line
      alone. The icon is the text's size and colour (currentColor), centred on
      its capitals, and points to the inline end, as Compose's AutoMirrored
-     OpenInNew and SwiftUI's arrow.up.forward do. */
+     OpenInNew and SwiftUI's arrow.up.forward do. The space has no size, so
+     the underline stops at the last word however wide the font's own space
+     is, and the gap is the icon's margin. */
   .kozmos-link-external {
     white-space: nowrap;
   }
+  .kozmos-link-external-joiner {
+    font-size: 0;
+    line-height: 0;
+  }
   .kozmos-link-external-icon {
     display: inline-block;
+    margin-inline-start: 0.25em;
     width: 1em;
     height: 1em;
     vertical-align: -0.125em;
@@ -3821,7 +3825,11 @@
   /* ToggleButton (GAP-262): owned, so its pressed fill, its focus ring and
      its disabled look hold where no @scope rule applies, as
      the Button's do. GAP-75: eight between an icon and its label, the
-     spacing scale's 100, as SwiftUI and Compose draw it. Pressed is read
+     spacing scale's 100, as SwiftUI and Compose draw it. At rest it has the
+     muted fill (2026-12-29): with none it read as plain words where there
+     is no pointer to hover it. Hovered, the next grey: the hover fill is
+     the muted one in light. An outline keeps the page and the subtle edge,
+     and turns the theme fill's when pressed. Pressed is read
      from aria-pressed, which Radix Toggle sets and no trigger touches
      (GAP-261): TooltipTrigger asChild writes the tooltip's data-state
      (closed, delayed-open) over Toggle's "on", and a look keyed on it was
@@ -3835,33 +3843,31 @@
      holds over the outline's hover; a caller's aria-pressed: or
      data-[state=on]: utility outweighs it, as a plain one does the rest. */
   .kozmos-toggle-button {
-    @apply inline-flex items-center justify-center gap-2 rounded-control bg-transparent text-sm font-medium transition-colors hover:bg-hover-fill hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none;
+    @apply inline-flex items-center justify-center gap-2 rounded-control bg-muted text-sm font-medium text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none;
   }
   .kozmos-toggle-button.kozmos-toggle-button-outline {
-    @apply border border-input shadow-raised hover:bg-accent hover:text-accent-foreground;
+    @apply border border-border bg-background hover:bg-accent hover:text-accent-foreground;
   }
   .kozmos-toggle-button.kozmos-toggle-button[aria-pressed="true"] {
-    @apply bg-theme-fill text-theme-fill-foreground hover:bg-[var(--components-primary-buttons-themed-button-background-hover)];
+    @apply border-theme-fill bg-theme-fill text-theme-fill-foreground hover:bg-[var(--components-primary-buttons-themed-button-background-hover)];
   }
   /* Mixed (decision 190): the toggle stands for features that differ,
      aria-pressed="mixed". A dashed edge in the theme fill on the muted fill,
      under the page's ink, in either variant; a dash (Checkbox's minus)
-     before the label. Hovered, the fill is the hover fill (decision 173):
-     muted in light, background/200 in dark, where the edge still reads
-     3.74:1 on the page outside it. Weighs three, as pressed does, so it
-     holds over the outline's edge, its hover and the scoped preflight's
-     border reset. */
+     before the label. Hovered, the fill is a step deeper, as a toggle's at
+     rest is; in dark the edge still reads 3.74:1 on the page outside it.
+     Weighs three, as pressed does, so it holds over the outline's edge, its
+     hover and the scoped preflight's border reset. */
   .kozmos-toggle-button.kozmos-toggle-button[aria-pressed="mixed"] {
-    @apply border border-dashed border-theme-fill bg-muted text-foreground hover:bg-hover-fill hover:text-foreground;
+    @apply border border-dashed border-theme-fill bg-muted text-foreground hover:bg-secondary;
   }
   /* Disabled (decision 301): the palest grey, and pressed or mixed the
-     disabled fill; an outline keeps the page and its edge goes pale. */
+     disabled fill, its edge the subtle one; an outline keeps the page. */
   .kozmos-toggle-button.kozmos-toggle-button:disabled {
     background-color: var(--primitives-colors-background-50);
     color: var(--semantics-disabled-foreground);
   }
   .kozmos-toggle-button.kozmos-toggle-button-outline:disabled {
-    border-color: var(--semantics-border-subtle);
     background-color: var(--primitives-colors-background-0);
   }
   .kozmos-toggle-button.kozmos-toggle-button:is(
@@ -3870,7 +3876,41 @@
     ):disabled {
     border-color: var(--semantics-border-subtle);
     background-color: var(--semantics-disabled-fill);
-    color: var(--semantics-disabled-foreground);
+  }
+  /* Forced colours (Windows' high contrast) repaint a fill in the page's own.
+     What a fill alone draws takes a line there: a ToggleButton at rest, in
+     its words' colour, and a Skeleton. A pressed one, a chosen chip and a
+     chosen segment are the system's Highlight, and disabled a heavier edge
+     in its grey. !important: a scoped utility outweighs these. */
+  @media (forced-colors: active) {
+    .kozmos-toggle-button[aria-pressed="false"]:not(:focus-visible),
+    .kozmos-skeleton {
+      outline: 1px solid;
+      outline-offset: -1px;
+    }
+    .kozmos-skeleton {
+      color: GrayText;
+    }
+    :is(
+      .kozmos-toggle-button[aria-pressed="true"],
+      .kozmos-segment[data-state="on"],
+      .kozmos-chip-chosen
+    ) {
+      forced-color-adjust: none;
+      border-color: Highlight !important;
+      background: Highlight !important;
+      color: HighlightText !important;
+    }
+    :is(
+      .kozmos-toggle-button[aria-pressed="true"],
+      .kozmos-segment[data-state="on"],
+      .kozmos-chip-chosen
+    ):is(:disabled, [aria-disabled="true"]) {
+      outline: 2px solid;
+      outline-offset: -2px;
+      background: Canvas !important;
+      color: GrayText !important;
+    }
   }
   /* Backdrop's place and its scrim (GAP-262), owned so they hold where no
      @scope rule applies: fixed over the window, or absolute over its box
@@ -4130,28 +4170,36 @@
   nav.kozmos-bottom-navigation[data-inset] {
     padding-top: calc(var(--primitives-layout-spacing-100) * 1px);
   }
-  /* Timeline's rail (GAP-247), drawn per item from the item's marker to the
-     next item's, where the list's left border ran the full height of the
-     last item, under its dot, as if a step followed. The last item draws
-     none: the rail ends at its marker. The 1px line sits where the border
-     was, 25 left of the item (its 24 margin and the 1 the list keeps), and
-     runs on through the item's margin to the next, 40, or 24 compact. The
-     element in the selector outweighs the scoped preflight's ::before
-     reset. */
+  /* Timeline's line (GAP-247, decision 309), drawn per event from 4 under
+     its dot to 4 over the next one's, through the room between them, 32, or
+     16 compact. The last event draws none: the line ends at the last dot. It
+     is 2 wide with round ends, on the dots' middle, 14 in from the start
+     edge; a dot is 10, its middle 10 down, the middle of the time's line.
+     With no time the first line is the title's, 24, and both stand 2 lower.
+     The line is a border on the same fill: forced colours paint over a fill
+     alone. The element in the selector outweighs the scoped preflight's
+     ::before reset. */
   li[data-timeline-item]::before {
     content: "";
     position: absolute;
-    top: 0;
-    bottom: -2.5rem;
-    left: -25px;
-    border-left: 1px solid var(--semantics-border-subtle);
+    inset-block: calc(0.625rem + 9px) calc(9px - 2.625rem);
+    inset-inline-start: calc(0.875rem - 1px);
+    width: 2px;
+    border: 1px solid var(--semantics-border-subtle);
+    border-radius: calc(var(--semantics-radius-pill) * 1px);
+    background-color: var(--semantics-border-subtle);
     pointer-events: none;
   }
   ol[data-density="compact" i] > li[data-timeline-item]::before {
-    bottom: -1.5rem;
+    inset-block-end: calc(9px - 1.625rem);
   }
   li[data-timeline-item]:last-child::before {
     content: none;
+  }
+  li[data-timeline-item]:not(:has(> [data-timeline-time]))::before,
+  li[data-timeline-item]:not(:has(> [data-timeline-time]))
+    > [data-timeline-marker] {
+    translate: 0 0.125rem;
   }
 }
 /* GAP-216, decision 225: CodeBlock, a read-only block of code. The mono

@@ -48,6 +48,39 @@ final class KozmosDrawerCornerTests: XCTestCase {
         return round
     }
 
+    /// Fixed, a drawer has a line on the edge that faces the page and on no
+    /// other, as the web's: its other edges are the screen's.
+    @MainActor func testAFixedDrawerHasALineOnlyWhereItFacesThePage() async throws {
+        enum Edge: String, CaseIterable { case left, right, top, bottom }
+        let expected: [(KozmosDrawerSide, LayoutDirection, Edge)] = [
+            (.left, .leftToRight, .right), (.right, .leftToRight, .left), (.left, .rightToLeft, .left), (.right, .rightToLeft, .right),
+            (.top, .leftToRight, .bottom), (.bottom, .leftToRight, .top), (.bottom, .rightToLeft, .top),
+        ]
+        let line = try DrawnPixels.resolved(KozmosColors.semanticsBorderSubtle, in: .light)
+        for (side, direction, toPage) in expected {
+            let view = ZStack {
+                Color(red: 1, green: 0, blue: 0)
+                KozmosDrawer(isPresented: .constant(true), side: side, title: "Filters") { Color.clear.frame(height: 100) }
+            }
+            .ignoresSafeArea()
+            .environment(\.layoutDirection, direction)
+            .environment(\.colorScheme, .light)
+            let pixels = try await RenderedPixels.render(view, size: region)
+            let isLine = DrawnPixels.matches(line, tolerance: 6)
+            let box = try XCTUnwrap(pixels.boundingBox(in: CGRect(origin: .zero, size: region)) { Self.isWhite($0, $1, $2) || isLine($0, $1, $2, 255) }, "no drawer drawn")
+            // The outermost pixel at the middle of each edge.
+            let half = 0.5 / pixels.scale
+            let ends: [Edge: CGPoint] = [
+                .left: CGPoint(x: box.minX + half, y: box.midY), .right: CGPoint(x: box.maxX - half, y: box.midY),
+                .top: CGPoint(x: box.midX, y: box.minY + half), .bottom: CGPoint(x: box.midX, y: box.maxY - half),
+            ]
+            for edge in Edge.allCases {
+                let c = pixels.color(at: ends[edge]!)
+                XCTAssertEqual(isLine(c.r, c.g, c.b, 255), edge == toPage, "\(side), \(direction): the \(edge.rawValue) edge is \(c)")
+            }
+        }
+    }
+
     /// Fixed, at every side, left to right and right to left: the page-facing
     /// pair only. A left drawer is at the leading edge, so right to left it is
     /// on the right and rounds its left corners.

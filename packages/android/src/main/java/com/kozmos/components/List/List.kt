@@ -2,6 +2,7 @@ package com.kozmos.components.list
 
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.surface.KozmosInk
+import com.kozmos.components.surface.kozmosInsideEdge
 import com.kozmos.tokens.KozmosDimensions
 
 import androidx.compose.foundation.background
@@ -16,7 +17,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Divider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -31,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.HorizontalAlignmentLine
@@ -40,6 +44,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
@@ -50,18 +55,39 @@ import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosTypography
 import com.kozmos.tokens.kozmosLineToPx
 import com.kozmos.tokens.onItsLine
+import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
+/**
+ * Rows in a frame, React's `List`: background/0 on the control's corner with a
+ * subtle line round them. A [KozmosListItem] draws the line under itself; the
+ * last one's is the frame's own.
+ */
 @Composable
 fun KozmosList(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
-    Column(modifier = modifier) {
-        content()
+    val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
+    Layout(
+        content = { Column { content() } },
+        modifier = modifier
+            .clip(shape)
+            .background(KozmosThemeTokens.primitivesColorsBackground0)
+            .border(1.dp, KozmosThemeTokens.semanticsBorderSubtle, shape)
+            .kozmosInsideEdge()
+    ) { (rows), constraints ->
+        val placed = rows.measure(constraints.copy(minHeight = 0))
+        val divider = placed[RowDivider]
+        // The last row's line would double the frame's: the frame's lies on it.
+        val height = if (divider != AlignmentLine.Unspecified && divider + 1.dp.roundToPx() >= placed.height) divider else placed.height
+        layout(placed.width, constraints.constrainHeight(height)) { placed.place(0, 0) }
     }
 }
+
+/** Where the lowest line under a row is, for the list the row is in. */
+private val RowDivider = HorizontalAlignmentLine(::max)
 
 /**
  * A row of a [KozmosList]: its text alone, or, with any of its slots
@@ -120,6 +146,8 @@ internal fun KozmosListItemRow(
     // Selected with nothing beside its words, a row is the plain one, tinted, as React's.
     val slotted = description != null || meta != null || leading != null ||
         titleAddon != null || metaContent != null || trailing != null
+    // 48 with the line under it, as React's.
+    val leastHeight = if (showDivider) 47.dp else 48.dp
     Column(modifier = modifier.fillMaxWidth()) {
         if (slotted) {
             KozmosListItemSlots(
@@ -131,7 +159,8 @@ internal fun KozmosListItemRow(
                 leading = leading,
                 titleAddon = titleAddon,
                 metaContent = metaContent,
-                trailing = trailing
+                trailing = trailing,
+                leastHeight = leastHeight
             )
         } else {
             Text(
@@ -141,11 +170,22 @@ internal fun KozmosListItemRow(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(listItemTint(selected))
-                    .padding(KozmosDimensions.primitivesLayoutSpacing200)
+                    .heightIn(min = leastHeight)
+                    .padding(
+                        horizontal = KozmosDimensions.primitivesLayoutSpacing200,
+                        vertical = KozmosDimensions.primitivesLayoutSpacing150
+                    )
+                    .wrapContentHeight(Alignment.CenterVertically)
             )
         }
         if (showDivider) {
-            Divider(color = KozmosThemeTokens.semanticsBorderSubtle)
+            Divider(
+                color = KozmosThemeTokens.semanticsBorderSubtle,
+                modifier = Modifier.layout { measurable, constraints ->
+                    val line = measurable.measure(constraints)
+                    layout(line.width, line.height, mapOf(RowDivider to 0)) { line.place(0, 0) }
+                }
+            )
         }
     }
 }
@@ -198,14 +238,15 @@ private fun KozmosListItemSlots(
     leading: (@Composable () -> Unit)?,
     titleAddon: (@Composable () -> Unit)?,
     metaContent: (@Composable () -> Unit)?,
-    trailing: (@Composable () -> Unit)?
+    trailing: (@Composable () -> Unit)?,
+    leastHeight: Dp
 ) {
     val statusSink = remember { KozmosListItemStatusSink() }
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .background(listItemTint(selected))
-            .heightIn(min = 48.dp)
+            .heightIn(min = leastHeight)
             .padding(
                 horizontal = KozmosDimensions.primitivesLayoutSpacing200,
                 vertical = KozmosDimensions.primitivesLayoutSpacing150
@@ -241,14 +282,17 @@ private fun KozmosListItemSlots(
                         color = KozmosThemeTokens.primitivesColorsForeground400
                     )
                 }
-                if (metaContent != null) {
-                    metaContent()
-                } else if (meta != null) {
-                    Text(
-                        text = meta,
-                        style = metaStyle,
-                        color = KozmosThemeTokens.primitivesColorsForeground400
-                    )
+                // 4 under what is over it, twice what is between the others.
+                if (metaContent != null || meta != null) Box(Modifier.padding(top = KozmosDimensions.primitivesLayoutSpacing25)) {
+                    if (metaContent != null) {
+                        metaContent()
+                    } else if (meta != null) {
+                        Text(
+                            text = meta,
+                            style = metaStyle,
+                            color = KozmosThemeTokens.primitivesColorsForeground400
+                        )
+                    }
                 }
             }
         }

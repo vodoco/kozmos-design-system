@@ -85,8 +85,7 @@ Named exceptions. Each is listed in `pnpm tokens:elevation:check`, and a literal
 anywhere else fails:
 
 - **FloatingActionButton** in Figma: heavier than any step on purpose. The
-  web draws it with Tailwind's `shadow-lg`, whose value is `overlay`'s; iOS and
-  Android read `overlay`.
+  web, iOS and Android read `overlay`.
 - **BottomNavigation** in Figma: casts upward.
 - **The colour-picker handle**, web and iOS: a hard ring that must stay visible
   on any colour beneath it.

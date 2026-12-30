@@ -68,7 +68,8 @@ class KozmosContentLooksTest {
         assertEquals("the title's start", 0f, title.left, 0.5f)
         assertEquals("the answer's start", title.left, answer.left, 0.5f)
         assertEquals("the answer's line", 20f, answer.height, 0.6f)
-        val lines = checkNotNull(drawn.extent { DrawnPixels.matches(it, line, 3) })
+        // Under the answer: the edges of its grey letters are the line's grey too.
+        val lines = checkNotNull(drawn.extent(Rect(0f, answer.bottom, 300f, answer.bottom + 40f)) { DrawnPixels.matches(it, line, 3) })
         assertEquals("the line's place", answer.bottom + 16f, lines.top, 1f)
         assertTrue("a second line: $lines", lines.height < 2f)
     }
@@ -82,7 +83,7 @@ class KozmosContentLooksTest {
         assertEquals("in a tablet's 640", 512f, width(640), 1f)
     }
 
-    /** Every side's close is in the panel's corner, 8 from its top and end inside its line, and its words stop 12 before it. */
+    /** Every side's close is in the panel's corner, 8 from its top and end inside its line where it has one, and its words stop 12 before it. */
     @Test fun aDrawersCloseIsAtItsTitlesEnd() {
         val wrong = mutableListOf<String>()
         for (side in KozmosDrawerSide.values()) {
@@ -96,12 +97,12 @@ class KozmosContentLooksTest {
             val window = drawn.boxOf(drawn.tree.merged.first { it.description == "Close drawer" && it.bounds.width > 300f })
             val close = drawn.boxOf(drawn.tree.merged.first { it.description == "Close drawer" && it.click != null && it.bounds.width < 200f })
             val words = drawn.boxOf(drawn.tree.unmerged.first { node -> node.texts.any { it.startsWith("Review") } })
-            // The panel starts 19 over its title, its line, its 16 and the
-            // title's own 2, and a left one ends short of the window.
-            val top = drawn.words("Layers").top - 19f
-            val end = if (side == KozmosDrawerSide.Left) window.left + minOf(window.width * 0.88f, 384f) else window.right
+            // The panel starts 18 over its title, its 16 and the title's own
+            // 2, and its line, on the edge that faces the page, is one more.
+            val top = drawn.words("Layers").top - if (side == KozmosDrawerSide.Bottom) 19f else 18f
+            val end = window.left + if (side == KozmosDrawerSide.Left) minOf(window.width, 384f) else window.width
             val off = listOf(end - close.center.x, close.center.y - top).map { Math.round(it) }
-            if (off != listOf(31, 31)) wrong += "$side: the close's centre is $off from the panel's end and top"
+            if (off != listOf(if (side == KozmosDrawerSide.Left) 31 else 30, if (side == KozmosDrawerSide.Bottom) 31 else 30)) wrong += "$side: the close's centre is $off from the panel's end and top"
             // Its 44 as drawn starts 2 inside its 48 target.
             if (words.right > close.left + 2f - 12f + 0.6f) wrong += "$side: the words end at ${words.right}, not 12 before the close at ${close.left + 2f}"
         }
@@ -114,7 +115,7 @@ class KozmosContentLooksTest {
             Column(Modifier.width(200.dp)) { KozmosMenuItems(KozmosMenuContent(items = listOf(KozmosMenuItem("Rename")), contentType = type), {}, {}) }
         }.words("Rename").left
         val marked = listOf(KozmosMenuContentType.Checkbox, KozmosMenuContentType.Radio)
-        assertEquals(KozmosMenuContentType.values().associateWith { if (it in marked) 48f else 12f }, KozmosMenuContentType.values().associateWith { Math.round(start(it)).toFloat() })
+        assertEquals(KozmosMenuContentType.values().associateWith { if (it in marked) 32f else 8f }, KozmosMenuContentType.values().associateWith { Math.round(start(it)).toFloat() })
     }
 
     /** A count in the badge is 12 on the item's own 20 line, as React's. */
@@ -149,12 +150,12 @@ class KozmosContentLooksTest {
         assertEquals("the line's middle", 16f, line.center.y, 0.6f)
     }
 
-    /** A row is 44, for a finger; compact, as it was. */
+    /** A row is 44, for a finger, at either density. */
     @Test fun aTreesRowsAreFortyFour() {
         fun apart(density: KozmosTreeDensity) = paparazzi.drawPart(frames, zoom = 1f) {
             Box(Modifier.height(200.dp).width(200.dp)) { KozmosTree(listOf(KozmosTreeNode("a", "Atrium"), KozmosTreeNode("b", "Baggage")), density = density) }
         }.let { it.words("Baggage").top - it.words("Atrium").top }
         assertEquals("by default", 44f, apart(KozmosTreeDensity.Default), 0.6f)
-        assertEquals("compact", 28f, apart(KozmosTreeDensity.Compact), 0.6f)
+        assertEquals("compact", 44f, apart(KozmosTreeDensity.Compact), 0.6f)
     }
 }

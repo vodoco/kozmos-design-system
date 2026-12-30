@@ -48,6 +48,24 @@ final class KozmosToastAndRouteOptionTests: XCTestCase {
         XCTAssertEqual(texts.first { $0.words == "Undo" }?.weight, 500)
     }
 
+    /// A toast whose place is read once more as it goes does not hold a place
+    /// for ever: the next one would stand over nothing.
+    @MainActor func testAToastThatHasGoneKeepsNoPlace() {
+        let shown = KozmosShownToasts(), window = NSObject(), gone = UUID(), next = UUID()
+        func place(_ height: CGFloat) -> CGRect { CGRect(x: 0, y: 700 - height, width: 390, height: height) }
+        shown.join(next); shown.stand(next, at: place(80), in: window)
+        shown.join(gone); shown.stand(gone, at: place(60), in: window)
+        XCTAssertEqual(shown.lift(of: next), 68, "60 of the newer one, and 8")
+        XCTAssertEqual(shown.lift(of: gone), 0)
+        shown.leave(gone); shown.stand(gone, at: place(60), in: window)
+        XCTAssertEqual(shown.lift(of: next), 0)
+        // One in another window, or beside it, is not in its way.
+        shown.join(gone); shown.stand(gone, at: place(60), in: NSObject())
+        XCTAssertEqual(shown.lift(of: next), 0)
+        shown.stand(gone, at: place(60).offsetBy(dx: 390, dy: 0), in: window)
+        XCTAssertEqual(shown.lift(of: next), 0)
+    }
+
     /// 16 from the screen's sides, 24 over and under its words, and no taller
     /// for its action or its close.
     @MainActor func testAToastStandsAsTheWebs() async throws {

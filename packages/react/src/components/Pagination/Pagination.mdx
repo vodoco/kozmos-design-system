@@ -16,6 +16,17 @@ The host supplies destinations, the active page and pagination logic; the compon
 
 <Controls />
 
+## The look
+
+The row is centred in its space. Its words and chevrons are the default ink, 14 medium, and the
+current page is white with a blue edge and a blue number (decision 308). A page under the pointer
+turns grey; the current one keeps its edge and its number.
+
+## Where there is no page to go to
+
+On Compose, Previous, Next and a page take `enabled`, last: `false` at the first or the last page draws it in the
+disabled grey, takes no press, and TalkBack says it is disabled.
+
 ## Words in the product's language
 
 `PaginationPrevious` and `PaginationNext` draw `label`, "Previous" and "Next" by default, and are

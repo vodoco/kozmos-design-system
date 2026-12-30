@@ -344,8 +344,9 @@ public struct KozmosCardHeader<Content: View>: View {
         }
     }
 
+    /// The title and its description, 6 apart, as in Figma and on the web.
     private var text: some View {
-        VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing100) {
+        VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing75) {
             content
         }
     }

@@ -3,11 +3,13 @@ package com.kozmos.components.alert
 import androidx.compose.ui.unit.sp
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.surface.KozmosInk
+import com.kozmos.components.surface.kozmosInsideEdge
 import com.kozmos.tokens.KozmosDimensions
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -17,23 +19,31 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.kozmos.tokens.KozmosThemeTokens
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.kozmos.components.heading.KozmosHeadingLevel
+import com.kozmos.tokens.kozmosLineToPx
 import com.kozmos.tokens.kozmosTextStyle
-import com.kozmos.tokens.kozmosTightLine
+import kotlin.math.roundToInt
 
 enum class KozmosAlertStatus {
     Default, Info, Success, Warning, Error
@@ -46,16 +56,15 @@ fun KozmosAlert(
     content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit
 ) {
     val borderColor = alertBorderColor(status)
-    // One line of words with no title is centred on the icon; a title and
-    // its description, or a longer description, stay at the top. The words
-    // sat at the top of the icon's 24, so a title-less description had 16
-    // above it and 21 below (GAP-269).
-    val iconLine = with(LocalDensity.current) { KozmosDimensions.primitivesLayoutSpacing300.roundToPx() }
-    val alignment = remember(iconLine) { centredWithinLine(iconLine) }
+    // An app's own mark is centred on one line of words; a title and its
+    // description, or a longer description, stay at the top (GAP-269).
+    val line = alertLine()
+    val alignment = remember(line) { centredWithinLine(line) }
+    val parts = remember { AlertParts() }
 
     // The icon, title and description inside take the alert's status, as
     // React's inherit its colour and Figma binds them to it.
-    CompositionLocalProvider(LocalKozmosAlertStatus provides status) {
+    CompositionLocalProvider(LocalKozmosAlertStatus provides status, LocalAlertParts provides parts) {
         Row(
             modifier = modifier
                 .fillMaxWidth()
@@ -65,7 +74,8 @@ fun KozmosAlert(
                 // variants have none (decision 256).
                 .background(alertBackgroundColor(status), RoundedCornerShape(KozmosDimensions.semanticsRadiusContainer))
                 .border(1.dp, borderColor, RoundedCornerShape(KozmosDimensions.semanticsRadiusContainer))
-                .padding(KozmosDimensions.primitivesLayoutSpacing200),
+                .kozmosInsideEdge()
+                .padding(parts),
             verticalAlignment = alignment
         ) {
             content()
@@ -73,19 +83,42 @@ fun KozmosAlert(
     }
 }
 
+/** A line of an alert's words, a title's or a description's, in pixels: it grows with the reader's font size. */
+@Composable
+@ReadOnlyComposable
+private fun alertLine(): Int = with(LocalDensity.current) { kozmosLineToPx(14.sp, 20.sp).roundToInt() }
+
 /**
  * A child with less than half of [line] to spare beside the row's tallest is
  * centred; one with more is at the top, as [Alignment.Top]. A Row hands its
  * alignment only the room a child has to spare (`align(0, room)`), never the
- * row's height. So a line of words beside the 24 icon (4 to spare) is centred
- * on it, and so is the icon beside a line of larger words; the icon beside a
- * title and its description, or beside a longer description (14 or more to
- * spare), stays at the top, as before.
+ * row's height or the child's.
  */
-internal fun centredWithinLine(line: Int) = Alignment.Vertical { size, space ->
+private fun centredWithinLine(line: Int) = Alignment.Vertical { size, space ->
     val room = space - size
     if (room * 2 < line) room / 2 else 0
 }
+
+/**
+ * Which parts an alert holds, and so its padding: 16, but 14 over and under a
+ * description that stands alone beside the icon, whose 20 line would leave
+ * the 16 icon 18 of room (GAP-269), as React's margins do.
+ */
+private class AlertParts : PaddingValues {
+    var icons by mutableIntStateOf(0)
+    var titles by mutableIntStateOf(0)
+
+    private val aboveAndBelow
+        get() = if (icons > 0 && titles == 0) KozmosDimensions.primitivesLayoutSpacing200 - 2.dp else KozmosDimensions.primitivesLayoutSpacing200
+
+    override fun calculateLeftPadding(layoutDirection: LayoutDirection) = KozmosDimensions.primitivesLayoutSpacing200
+    override fun calculateRightPadding(layoutDirection: LayoutDirection) = KozmosDimensions.primitivesLayoutSpacing200
+    override fun calculateTopPadding() = aboveAndBelow
+    override fun calculateBottomPadding() = aboveAndBelow
+}
+
+/** The parts of the alert round this one: null outside one. */
+private val LocalAlertParts = staticCompositionLocalOf<AlertParts?> { null }
 
 /** The status of the alert a part is in: [KozmosAlertStatus.Default] outside one. */
 internal val LocalKozmosAlertStatus = staticCompositionLocalOf { KozmosAlertStatus.Default }
@@ -109,11 +142,23 @@ fun KozmosAlertIcon(
         KozmosAlertStatus.Warning -> KozmosPointrIcons.AlertTriangle
         KozmosAlertStatus.Error -> KozmosPointrIcons.AlertCircle
     }
+    val line = alertLine()
+    val parts = LocalAlertParts.current
+    DisposableEffect(parts) {
+        parts?.run { icons++ }
+        onDispose { parts?.run { icons-- } }
+    }
     Icon(
         imageVector = customIcon ?: icon,
         contentDescription = null,
         tint = alertForegroundColor(status),
-        modifier = modifier.padding(end = KozmosDimensions.primitivesLayoutSpacing150)
+        // 16 whatever the icon is, 8 before the words, in the middle of
+        // their first line.
+        modifier = modifier.padding(end = KozmosDimensions.primitivesLayoutSpacing100).layout { measurable, _ ->
+            val icon = measurable.measure(KozmosDimensions.primitivesLayoutSpacing200.roundToPx().let { Constraints.fixed(it, it) })
+            val height = maxOf(line, icon.height)
+            layout(icon.width, height) { icon.place(0, (height - icon.height) / 2) }
+        }
     )
 }
 
@@ -145,15 +190,18 @@ fun KozmosAlertTitle(
     // Last, so a call by position still compiles.
     level: KozmosHeadingLevel? = null
 ) {
+    val parts = LocalAlertParts.current
+    DisposableEffect(parts) {
+        parts?.run { titles++ }
+        onDispose { parts?.run { titles-- } }
+    }
     Text(
         text = title,
-        // As tall as it is large, React's `leading-none`.
-        style = kozmosTextStyle(16.sp, line = 16.sp, weight = FontWeight.Medium),
+        // The description's size, told from it by its weight (decision 300).
+        style = kozmosTextStyle(14.sp, weight = FontWeight.Medium),
         color = color.takeOrElse { alertForegroundColor(LocalKozmosAlertStatus.current) },
         modifier = (if (level != null) modifier.semantics { heading() } else modifier)
-            // React's 4 under the title, which the 24 line held before.
             .padding(bottom = KozmosDimensions.primitivesLayoutSpacing50)
-            .kozmosTightLine(16.sp)
     )
 }
 
@@ -198,12 +246,12 @@ internal fun alertForegroundColor(status: KozmosAlertStatus): Color = when (stat
  * The edge. A status's is its emotion's fill step at 50 %, as React's
  * `border-info/50`, `border-success/50`, `border-warning/50` and
  * `border-destructive/50` are (decisions 230 and 256): info 700, success 800,
- * alert 800 and danger 600. It was the words' colour at full strength.
+ * alert 800 and danger 600. The default's is the subtle line.
  */
 @Composable
 @ReadOnlyComposable
 private fun alertBorderColor(status: KozmosAlertStatus): Color = when (status) {
-    KozmosAlertStatus.Default -> KozmosThemeTokens.primitivesColorsForeground500
+    KozmosAlertStatus.Default -> KozmosThemeTokens.semanticsBorderSubtle
     KozmosAlertStatus.Info -> KozmosThemeTokens.primitivesColorsEmotionalInfo700.copy(alpha = 0.5f)
     KozmosAlertStatus.Success -> KozmosThemeTokens.primitivesColorsEmotionalSuccess800.copy(alpha = 0.5f)
     KozmosAlertStatus.Warning -> KozmosThemeTokens.primitivesColorsEmotionalAlert800.copy(alpha = 0.5f)

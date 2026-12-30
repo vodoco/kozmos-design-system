@@ -17,7 +17,6 @@ import {
   MAP_INFO_FOOTER_CLASS,
   MAP_INFO_HEADING_CLASS,
   MAP_INFO_INTRODUCTION_CLASS,
-  MAP_INFO_LINK_CLASS,
   MAP_INFO_LINKS_CLASS,
   MAP_INFO_PANEL_CLASS,
   MAP_INFO_QUESTION_CLASS,
@@ -108,9 +107,7 @@ export const MapInfoPanel = React.forwardRef<HTMLElement, MapInfoPanelProps>(
     const entry = (item: MapInfoEntry) => {
       const href = mapInfoHref(item.href);
       return href ? (
-        <Link href={href} className={MAP_INFO_LINK_CLASS}>
-          {item.label}
-        </Link>
+        <Link href={href}>{item.label}</Link>
       ) : (
         <span>{item.label}</span>
       );

@@ -100,10 +100,11 @@ export const MAP_ATTRIBUTION_ITEM_CLASS = "shrink-0 whitespace-nowrap";
 
 /**
  * A linked credit's link, after Link's own classes. Its underline is 1 below
- * the words: at Link's own 4 the credits' scroll box cut it off.
+ * the words: at Link's own 4 the credits' scroll box cut it off, as it would
+ * the heavier line a Link takes under the pointer, so this one keeps its own.
  */
 export const MAP_ATTRIBUTION_LINK_CLASS =
-  "inline-flex items-center justify-center whitespace-nowrap text-foreground underline underline-offset-1";
+  "inline-flex items-center justify-center whitespace-nowrap text-foreground underline underline-offset-1 hover:decoration-auto";
 
 /** An unlinked credit's text. */
 export const MAP_ATTRIBUTION_TEXT_CLASS =

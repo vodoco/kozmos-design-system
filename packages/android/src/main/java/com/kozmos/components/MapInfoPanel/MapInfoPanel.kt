@@ -20,7 +20,6 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.kozmos.components.accordion.*
@@ -71,7 +70,7 @@ fun KozmosMapInfoPanel(content: KozmosMapInfoContent, onClose: () -> Unit, modif
         content.introduction?.takeIf { it.isNotEmpty() }?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = KozmosThemeTokens.primitivesColorsForeground400) }
         if (content.faqs.isNotEmpty()) {
             Text(faqLabel, style = MaterialTheme.typography.bodyMedium, color = KozmosInk.Default, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
-            CompositionLocalProvider(LocalKozmosAccordionTitleSize provides 14.sp) { KozmosAccordion {
+            KozmosAccordion {
                 content.faqs.forEach { faq ->
                     key(faq.id) {
                         KozmosAccordionItem {
@@ -86,7 +85,7 @@ fun KozmosMapInfoPanel(content: KozmosMapInfoContent, onClose: () -> Unit, modif
                         }
                     }
                 }
-            } }
+            }
         }
         if (content.credits.isNotEmpty() || content.links.isNotEmpty() || content.versions.isNotEmpty()) {
             Spacer(Modifier.height(KozmosDimensions.primitivesLayoutSpacing400).weight(1f))

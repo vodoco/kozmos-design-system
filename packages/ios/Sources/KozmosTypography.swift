@@ -255,7 +255,7 @@ struct KozmosTextStep: Equatable {
     static let placeChip = KozmosTextStep("placeChip", 13, 16, .footnote)
     /// 13 on 17.5: the boxed Accordion's titles, and `KozmosText`'s footnote.
     static let footnote = KozmosTextStep("footnote", 13, 17.5, .footnote)
-    /// 14 on 14: a card's small title and a timeline's time.
+    /// 14 on 14: a card's small title.
     static let smallTight = KozmosTextStep("smallTight", 14, 14, .subheadline)
     /// 14 on 16: the level in the floor button's marker.
     static let marker = KozmosTextStep("marker", 14, 16, .subheadline)
@@ -265,7 +265,7 @@ struct KozmosTextStep: Equatable {
     static let relaxed = KozmosTextStep("relaxed", 14, 22.75, .subheadline)
     /// 15 on 22.5: a route's steps and times, a category field's label.
     static let route = KozmosTextStep("route", 15, 22.5, .subheadline)
-    /// 16 on 16: an alert's title and a map button's label.
+    /// 16 on 16: a map button's label.
     static let bodyTight = KozmosTextStep("bodyTight", 16, 16, .callout)
     /// 16 on 20: a place card's price.
     static let price = KozmosTextStep("price", 16, 20, .callout)

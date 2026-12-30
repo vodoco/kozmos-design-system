@@ -45,8 +45,8 @@ import org.junit.Test
  * variant, any emotion's fill, a ghost (the owner, round two: so it never
  * reads as an enabled grey ghost), a FloatingActionButton, both halves of a
  * SplitButton and every MapControlButton on the pair's fill (background/100:
- * #E3E4E8 light, #17191C dark); an outline or link on no fill, the outline's
- * edge in the foreground; glass on its own glass. A disabled IconButton's
+ * #E3E4E8 light, #17191C dark); an outline on the page's own, its edge in the
+ * foreground; a link on no fill; glass on its own glass. A disabled IconButton's
  * counter is the pair inverted: the foreground's pill under the fill's digits.
  *
  * Loading is busy, not unavailable (round two): a loading part keeps its
@@ -148,8 +148,10 @@ class KozmosButtonDisabledPairPixelsTest {
     }
 
     /**
-     * Each case on no fill: at least [inkAtLeast] pixels of the foreground,
-     * and the fill no more than a hundredth of them (edge anti-aliasing).
+     * Each case on no disabled fill: at least [inkAtLeast] pixels of the
+     * foreground, and fewer than a hundred of the fill, which is over a
+     * thousand where it is drawn ([onTheFill]). An edge smoothed into the
+     * outline's own white comes to that grey in a few dozen.
      */
     private fun onNoFill(cases: List<Pair<String, @Composable () -> Unit>>, inkAtLeast: Int = 40) {
         val wrong = mutableListOf<String>()
@@ -159,7 +161,7 @@ class KozmosButtonDisabledPairPixelsTest {
             val words = drawn.count(ink(dark))
             println("Decision 197 Android, ${mode(dark)}: $name: $words pixels of ${DrawnPixels.hex(ink(dark))}, $ground of ${DrawnPixels.hex(fill(dark))}")
             if (words < inkAtLeast) wrong += "${mode(dark)}: $name draws $words pixels of the disabled foreground ${DrawnPixels.hex(ink(dark))}"
-            if (ground * 100 > words) wrong += "${mode(dark)}: $name draws $ground pixels of the disabled fill, and has none"
+            if (ground >= 100) wrong += "${mode(dark)}: $name draws $ground pixels of the disabled fill, and has none"
         }
         assertTrue(wrong.joinToString("\n"), wrong.isEmpty())
     }

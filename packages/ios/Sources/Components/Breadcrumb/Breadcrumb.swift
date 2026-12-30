@@ -1,22 +1,22 @@
 import SwiftUI
 
+/// The way to a page: its titles in order, the last one the page itself. A
+/// trail wider than its room goes on to a new row, so the page the visitor is
+/// on is always there to read.
 public struct KozmosBreadcrumb: View {
     let items: [String]
     let onSelect: (Int) -> Void
-    
+    /// A row's height, at the reader's text size: a chevron stands on the
+    /// middle of the words beside it.
+    @ScaledMetric(wrappedValue: KozmosTextStep.small.line, relativeTo: KozmosTextStep.small.curve) private var line: CGFloat
+
     public init(items: [String], onSelect: @escaping (Int) -> Void) {
         self.items = items
         self.onSelect = onSelect
     }
     
     public var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) { trail }
-    }
-
-    /// The crumbs and their separators, as the scroll view holds them: on
-    /// their own for the tests, which cannot read inside a SwiftUI scroll view.
-    var trail: some View {
-        HStack(spacing: KozmosDimensions.primitivesLayoutSpacing50) {
+        FlowLayout(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
             ForEach(0..<items.count, id: \.self) { index in
                 Button(action: {
                     onSelect(index)
@@ -36,8 +36,10 @@ public struct KozmosBreadcrumb: View {
                     // Decoration, as React's aria-hidden separator.
                     KozmosPartMark("chevron-right", size: 14, growsWith: .caption, mirrored: true)
                         .foregroundColor(KozmosColors.primitivesColorsForeground400)
+                        .frame(height: line)
                 }
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

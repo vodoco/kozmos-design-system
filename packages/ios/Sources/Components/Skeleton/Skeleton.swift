@@ -12,9 +12,10 @@ public enum KozmosSkeletonShape: String, CaseIterable, Sendable {
     case circle
 }
 
-/// A placeholder while content loads: the surface's grey, with a sheen passing
-/// across it — held still when the visitor has asked for less motion (GAP-50,
-/// where the shimmer ran whatever the preference said, as React's pulse did).
+/// A placeholder while content loads: the surface's grey, with a paler band
+/// passing across it, and none when the visitor has asked for less motion
+/// (GAP-50, where the shimmer ran whatever the preference said, as React's
+/// pulse did).
 ///
 /// Give it a `shape` and the space it holds, and a loading row needs no frame
 /// of its own — which was the whole of row 56 (GAP-057): each loading state
@@ -35,7 +36,6 @@ public enum KozmosSkeletonShape: String, CaseIterable, Sendable {
 /// default is `line`; here a line is asked for by name.
 public struct KozmosSkeleton: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var phase: CGFloat = 0
 
     let shape: KozmosSkeletonShape?
     let width: CGFloat?
@@ -57,14 +57,11 @@ public struct KozmosSkeleton: View {
         case nil:
             surface(Rectangle())
                 .frame(width: width, height: height)
-        // The Control radius, circular as CSS and Figma draw it: on a line
-        // lower than twice the radius the corners meet in round ends, where
-        // continuous corners would flatten them.
         case .line?:
-            surface(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl, style: .circular))
+            surface(KozmosSkeletonOutline())
                 .frame(width: width, height: height ?? lineHeight)
         case .block?:
-            surface(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl, style: .circular))
+            surface(KozmosSkeletonOutline())
                 .frame(width: width, height: height)
         case .circle?:
             // A capsule is a circle in a square frame, and stays round-ended
@@ -76,37 +73,61 @@ public struct KozmosSkeleton: View {
         }
     }
 
-    /// The grey and its sheen, cut to the placeholder's outline. The unset
+    /// The grey and its band, cut to the placeholder's outline. The unset
     /// placeholder is cut to a plain rectangle, as it always was.
     private func surface<Outline: Shape>(_ outline: Outline) -> some View {
         Rectangle()
             // Figma's `Colors/background/200`, as React and Android draw it.
             // iOS drew 300 until 2026-09-27, React and Android 100.
             .fill(KozmosColors.primitivesColorsBackground200)
-            .overlay(
-                GeometryReader { geometry in
-                    Rectangle()
-                        .fill(
-                            LinearGradient(
-                                gradient: Gradient(colors: [.clear, .white.opacity(0.4), .clear]),
-                                startPoint: .leading,
-                                endPoint: .trailing
-                            )
-                        )
-                        .offset(x: -geometry.size.width + (geometry.size.width * 2 * phase))
-                        .animation(
-                            reduceMotion
-                                ? nil
-                                : Animation.linear(duration: 1.5)
-                                    .repeatForever(autoreverses: false),
-                            value: phase
-                        )
-                }
-            )
-            .mask(outline)
-            .onAppear {
-                guard !reduceMotion else { return }
-                phase = 1
+            .overlay {
+                if !reduceMotion { KozmosSkeletonPass() }
             }
+            .mask(outline)
     }
+}
+
+/// The band's way across, over and over, for as long as it is drawn: with
+/// less motion asked for it is not, and it starts again when that is undone.
+private struct KozmosSkeletonPass: View {
+    @State private var phase: CGFloat = 0
+
+    var body: some View {
+        KozmosSkeletonBand(phase: phase)
+            .animation(.linear(duration: KozmosSkeletonBand.seconds).repeatForever(autoreverses: false), value: phase)
+            .onAppear { phase = 1 }
+    }
+}
+
+/// The band: as wide as the placeholder, clear at both its ends, and one step
+/// from the grey at its middle, so it is fainter in the dark. It goes from
+/// before the left end to past the right one, whichever way the words read.
+struct KozmosSkeletonBand: View {
+    /// 0 before the placeholder, 1 past it.
+    let phase: CGFloat
+    static let seconds: Double = 1.5
+
+    var body: some View {
+        GeometryReader { room in
+            LinearGradient(colors: [Self.clear, KozmosColors.semanticsSurface300, Self.clear], startPoint: .leading, endPoint: .trailing)
+                .offset(x: room.size.width * (2 * phase - 1))
+        }
+        .environment(\.layoutDirection, .leftToRight)
+        .allowsHitTesting(false)
+    }
+
+    private static let clear = KozmosColors.semanticsSurface300.opacity(0)
+}
+
+/// The Control radius, smooth; on a placeholder lower than twice the radius
+/// the corners meet in round ends, which smooth corners would flatten.
+struct KozmosSkeletonOutline: Shape {
+    func path(in rect: CGRect) -> Path {
+        let radius = KozmosDimensions.semanticsRadiusControl
+        guard min(rect.width, rect.height) > 2 * radius else { return Capsule(style: .circular).path(in: rect) }
+        return RoundedRectangle(cornerRadius: radius, style: .continuous).path(in: rect)
+    }
+
+    @available(iOS 17.0, macOS 14.0, *)
+    var layoutDirectionBehavior: LayoutDirectionBehavior { .fixed }
 }

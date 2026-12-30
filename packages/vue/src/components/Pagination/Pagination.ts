@@ -24,6 +24,7 @@ import {
   PAGINATION_NEXT_CLASS,
   PAGINATION_PREVIOUS_CLASS,
   PAGINATION_STEP_SIZE,
+  paginationLinkClass,
   paginationLinkVariant,
 } from "#kozmos-recipes";
 import { useKozmosAnalytics } from "../AnalyticsProvider/AnalyticsProvider";
@@ -142,6 +143,7 @@ export const KozmosPaginationLink = defineComponent({
               variant: paginationLinkVariant(props.isActive),
               size: props.size,
             }),
+            paginationLinkClass(props.isActive),
             normalizeClass(className),
           ),
           onClick: (event: MouseEvent) => {

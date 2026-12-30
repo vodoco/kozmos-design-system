@@ -40,7 +40,9 @@ import {
   treeDocumentLocale as documentLocale,
   treeHiddenByCollapse,
   treeItemRowClasses,
+  treeDrawnRowHeight,
   treePageSize,
+  treeRowHeight,
   treeRangeIds,
   treeRowBoxClasses,
   treeRowIndent,
@@ -625,9 +627,10 @@ const Tree = React.forwardRef<HTMLDivElement, TreeProps>(
 
     // ---- Virtualisation (GAP-151) ----------------------------------------
     // Each row's height: measured once drawn, else estimated from what it
-    // shows. The offsets are their running sum, so a row out of view still
-    // has its place.
+    // shows and what a drawn row's least is. The offsets are their running
+    // sum, so a row out of view still has its place.
     const measuredHeights = React.useRef(new Map<string, number>());
+    const rowHeight = React.useRef(treeRowHeight(density === "compact"));
     const [measureVersion, bumpMeasureVersion] = React.useReducer(
       (version: number) => version + 1,
       0,
@@ -638,6 +641,7 @@ const Tree = React.forwardRef<HTMLDivElement, TreeProps>(
       if (!virtualized) return [];
       return treeVirtualOffsets(visibleItems, measuredHeights.current, {
         compact: density === "compact",
+        rowHeight: rowHeight.current,
         divided,
         metaBelow: metaPlacement === "below",
         renderMeta: renderMeta !== undefined,
@@ -838,8 +842,13 @@ const Tree = React.forwardRef<HTMLDivElement, TreeProps>(
               ? 400
               : window.innerHeight;
           // One rule on every platform: the rows that fit the view, less
-          // one, at the density's row height and a divided row's stroke.
-          const page = treePageSize(view, density === "compact", divided);
+          // one, at a row's height and a divided row's stroke.
+          const [row] = itemRefs.current.values();
+          const page = treePageSize(
+            view,
+            treeDrawnRowHeight(row, density === "compact"),
+            divided,
+          );
           const target =
             event.key === "PageDown"
               ? Math.min(enabledItems.length - 1, currentEnabledIndex + page)
@@ -974,7 +983,10 @@ const Tree = React.forwardRef<HTMLDivElement, TreeProps>(
       if (scroller && scroller.clientHeight !== viewportHeight) {
         setViewportHeight(scroller.clientHeight);
       }
-      let changed = false;
+      const [row] = itemRefs.current.values();
+      const least = treeDrawnRowHeight(row, density === "compact");
+      let changed = rowHeight.current !== least;
+      rowHeight.current = least;
       rowBoxes.current.forEach((box, id) => {
         const height = box.offsetHeight;
         // 0 is a box with no layout (hidden, or a test's DOM): keep the
