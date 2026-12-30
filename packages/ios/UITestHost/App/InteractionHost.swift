@@ -1110,6 +1110,14 @@ private struct InteractionFixture: View {
             Text(controlAccessibilityReport).accessibilityIdentifier("control-accessibility-report")
                 // One poll per appearance, cancelled when the fixture goes.
                 .task { await reportMenuWords() }
+        case "select-disabled":
+            // An option that is listed and cannot be chosen (GAP-451).
+            let choice = Binding(get: { selectCategory }, set: { selectCategory = $0; events.append($0) })
+            KozmosSelect(value: selectCategory, placeholder: "Choose", label: "Category") {
+                KozmosSelectItem(value: "gates", label: "Gates", selection: choice)
+                KozmosSelectItem(value: "cafes", label: "Cafes", count: 12, selection: choice, disabled: true)
+                KozmosSelectItem(value: "toilets", label: "Toilets", selection: choice)
+            }
         case "menu-external", "context-menu-external":
             // An item that leaves the app beside one that stays, in the
             // system's menu: SwiftUI's Menu, or a long press's context menu.

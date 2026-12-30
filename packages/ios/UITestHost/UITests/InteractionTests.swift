@@ -3266,6 +3266,22 @@ final class InteractionTests: XCTestCase {
         }
     }
 
+    /// GAP-451: a disabled option is listed in the system's menu, said to be
+    /// disabled, and takes no press; the others do.
+    func testADisabledSelectOptionTakesNoPress() {
+        launch("select-disabled")
+        app.buttons["Category"].tap()
+        let cafes = app.buttons["Cafes, \(12.formatted())"]
+        XCTAssertTrue(cafes.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertFalse(cafes.isEnabled)
+        XCTAssertTrue(app.buttons["Toilets"].isEnabled)
+        cafes.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        if !app.buttons["Toilets"].exists { app.buttons["Category"].tap() }
+        XCTAssertTrue(app.buttons["Toilets"].waitForExistence(timeout: 5))
+        app.buttons["Toilets"].tap()
+        received("toilets")
+    }
+
     /// `received` itself: a callback the app reports a second after the touch
     /// is waited for. Read once, it was "none".
     func testACallbackTheAppReportsLateIsWaitedFor() {

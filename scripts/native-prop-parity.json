@@ -5024,9 +5024,10 @@
       "part": "Select",
       "prop": "onOpenChange",
       "platform": "ios",
-      "kind": "gap",
+      "kind": "decided",
+      "decision": 263,
       "row": "GAP-451",
-      "why": "SwiftUI's Menu says nothing when it opens or closes, so KozmosSelect cannot tell a caller."
+      "why": "Decision 263, the owner's ruling of 19 Dec: on the natives this is the platform's own behaviour. SwiftUI's KozmosSelect is the system Menu, which says nothing as it opens or closes: its rows' onAppear comes once, the first time, and their onDisappear never."
     },
     {
       "part": "Select",
@@ -5064,9 +5065,10 @@
       "part": "Select",
       "prop": "open",
       "platform": "ios",
-      "kind": "gap",
+      "kind": "decided",
+      "decision": 263,
       "row": "GAP-451",
-      "why": "SwiftUI's KozmosSelect is a system Menu, which opens only from its trigger: a caller can neither open it nor hold it open."
+      "why": "Decision 263, the owner's ruling of 19 Dec: on the natives this is the platform's own behaviour. SwiftUI's KozmosSelect is the system Menu, which opens only from its trigger: code can neither open it nor hold it open."
     },
     {
       "part": "Select",
@@ -5354,15 +5356,6 @@
       "kind": "decided",
       "decision": 272,
       "why": "Decision 272, the owner's ruling of 20 Dec: a native overlay places itself the platform's way (SwiftUI's popover and tooltip, Compose's DropdownMenu, ExposedDropdownMenu and Popup), taking a side at most, so Radix's `updatePositionStrategy` is not taken."
-    },
-    {
-      "part": "SelectItem",
-      "prop": "disabled",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-451",
-      "why": "SwiftUI's KozmosSelectItem takes no disabled state of its own.",
-      "uncertain": "KozmosSelectItem is a Button in the system Menu and reads no isEnabled; a caller's `.disabled(true)` on it probably greys and blocks the menu row, as SwiftUI does for a menu's buttons, but nothing in the part says so and no test proves it."
     },
     {
       "part": "SelectItem",
