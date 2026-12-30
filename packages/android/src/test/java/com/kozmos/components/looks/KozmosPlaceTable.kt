@@ -17,7 +17,13 @@ internal data class PlaceLook(
     val mark: String?,
     val markSize: Float?,
     /** Distances in dp, by the names the table gives them. */
-    val measures: Map<String, Float>
+    val measures: Map<String, Float>,
+    /** The part of its room that words fill before they take a second line. */
+    val share: Float? = null,
+    /** A line of 0: none is drawn. */
+    val edgeless: Boolean = false,
+    /** The token's name, or `none`. */
+    val shadow: String? = null
 )
 
 /**
@@ -29,7 +35,7 @@ internal object KozmosPlaceTable {
 
     private val known = setOf("width", "height", "corner", "type", "edge", "fill", "words", "mark", "markSize", "measures")
 
-    private fun look(name: String, row: Map<*, *>): PlaceLook {
+    fun look(name: String, row: Map<*, *>): PlaceLook {
         check(row.keys.all { it in known }) { "$name says something this test does not read: ${row.keys - known}" }
         val type = row["type"] as Map<*, *>?
         val edge = row["edge"] as Map<*, *>?
@@ -49,11 +55,12 @@ internal object KozmosPlaceTable {
     }
 }
 
-/** [role] in a theme's [roles]: its colour, or a part of its strength over the page's. */
+/** [role] in a theme's [roles]: its colour, or a part of its strength over the page's, or over that of a role named after it. */
 internal fun roleIn(roles: Map<String, Int>, role: String): Int {
-    val colour = roles.getValue(role.substringBefore(" "))
-    val share = role.substringAfter(" ", "").removeSuffix("%").toFloatOrNull() ?: return colour
-    val page = roles.getValue("primitives-colors-background-0")
+    val said = role.split(" ")
+    val colour = roles.getValue(said[0])
+    val share = said.getOrNull(1)?.removeSuffix("%")?.toFloat() ?: return colour
+    val page = roles.getValue(said.getOrElse(2) { "primitives-colors-background-0" })
     return listOf(24, 16, 8, 0).fold(0) { argb, shift ->
         val (over, under) = (colour ushr shift and 0xFF) to (page ushr shift and 0xFF)
         argb or (Math.round(under + (over - under) * share / 100) shl shift)

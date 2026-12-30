@@ -102,6 +102,8 @@ internal class PlacePart(
     val mark: ListDrawing.() -> Rect? = { null },
     /** The icon its mark is, whose own drawing says how large it is drawn; null, the mark is all of its box. */
     val icon: ImageVector? = null,
+    /** The same, where it is another in another state. */
+    val iconIn: (String) -> ImageVector? = { icon },
     /** The distances the table names. */
     val measures: ListDrawing.() -> Map<String, Float> = { emptyMap() },
     /** What it is drawn on: the page, but under a part in the page's own colour that has no edge. */
@@ -112,6 +114,20 @@ internal class PlacePart(
     val later: (String) -> Boolean = { false },
     /** The part of its box its fill and its edges are read in, where a picture is in the rest. */
     val seen: ListDrawing.(Rect) -> Rect = { it },
+    /** Where its fill is read, where a mark takes more of its middle than its fill does. */
+    val fillAt: (ListDrawing.(Rect) -> Rect)? = null,
+    /** The one side its line is on, where it is a divider. */
+    val sideIn: (String) -> String? = { null },
+    /** The room it is given, where that is less than what it is drawn in. */
+    val roomIn: ListDrawing.() -> Float? = { null },
+    /** What the table says of it that is drawn under another part, or beside one, and cannot be read here: each with why. */
+    val unseen: Map<String, String> = emptyMap(),
+    /** Its theme is its own, the dark one, whatever the page's is. */
+    val alwaysDark: Boolean = false,
+    /** Whether its start alone is seen, and the rest is under another part. */
+    val atItsStart: Boolean = false,
+    /** How far under it nothing else stands: its shadow is read there. */
+    val clear: Float = 16f,
     /** How large it is drawn: less, where it needs more room than a phone's 328. */
     val zoom: Float = 1f,
     val draw: @Composable (String) -> Unit
@@ -120,7 +136,7 @@ internal class PlacePart(
 private const val Part = "part"
 
 /** Where a panel needs more room than a phone's 328: at two thirds, a dp is two pixels and nothing is rounded. */
-private const val PixelsWhole = 2f / 3
+internal const val PixelsWhole = 2f / 3
 private const val Subtle = "semantics-border-subtle"
 private const val Theme500 = "primitives-colors-theme-500"
 private const val Theme600 = "primitives-colors-theme-600"
@@ -137,16 +153,16 @@ private val tag = Modifier.testTag(Part)
 private val part: ListDrawing.() -> Rect? = { tagged(Part) }
 
 /** What stands between two things in a row, whichever way it is read. */
-private fun ListDrawing.beforeIn(box: Rect, words: Rect, inside: Float = 3f): Rect =
+internal fun ListDrawing.beforeIn(box: Rect, words: Rect, inside: Float = 3f): Rect =
     if (rtl) Rect(words.right + 1f, box.top + inside, box.right - inside, box.bottom - inside)
     else Rect(box.left + inside, box.top + inside, words.left - 1f, box.bottom - inside)
 
 /** What is drawn in [role]'s colour in [within], to the outer edge of its lines: the frame's own pixels are half in one. */
-private fun ListDrawing.edged(within: Rect, role: String = Subtle, page: Int = drawing.page): Rect? = role(role).let { line ->
+internal fun ListDrawing.edged(within: Rect, role: String = Subtle, page: Int = drawing.page): Rect? = role(role).let { line ->
     drawnIn(within, role)?.let { found -> drawing.extent(found.inflate(0.8f).intersect(within).intersect(drawing.sheet)) { apart(it, line) < apart(it, page) } }
 }
 
-private fun ListDrawing.pressable(name: String): Rect =
+internal fun ListDrawing.toPress(name: String): Rect =
     checkNotNull(node { it.click != null && (it.description == name || name in it.texts) } ?: node { it.role == androidx.compose.ui.semantics.Role.Button && (it.description == name || name in it.texts) }) {
         "nothing to press is called \"$name\" among ${drawing.tree.merged.filter { it.click != null }.map { it.words }}"
     }
@@ -156,9 +172,9 @@ private fun ListDrawing.pressable(name: String): Rect =
  * it stands on is read outside its round corner, and its line, or its fill
  * where it has none, half way down its side.
  */
-private fun ListDrawing.drawnButton(name: String): Rect? {
+internal fun ListDrawing.drawnButton(name: String): Rect? {
     // No further than half a pixel past it: a card's own corner passes there.
-    val within = pressable(name).inflate(0.4f)
+    val within = toPress(name).inflate(0.4f)
     val under = drawing.at(within.left + 1f, within.top + 1f)
     val drawn = drawnIn(within, under) ?: return null
     val side = Rect(drawn.left, drawn.center.y - 2f, drawn.left + 2f, drawn.center.y + 2f)
@@ -167,22 +183,22 @@ private fun ListDrawing.drawnButton(name: String): Rect? {
 }
 
 /** A button with nothing drawn but its mark: 44 about the middle of what takes its press. */
-private fun ListDrawing.bare(name: String): Rect = pressable(name).center.let { Rect(it.x - 22f, it.y - 22f, it.x + 22f, it.y + 22f) }
+internal fun ListDrawing.bare(name: String): Rect = toPress(name).center.let { Rect(it.x - 22f, it.y - 22f, it.x + 22f, it.y + 22f) }
 
-private fun ListDrawing.startOf(outer: Rect, inner: Rect) = if (rtl) outer.right - inner.right else inner.left - outer.left
-private fun ListDrawing.endOf(outer: Rect, inner: Rect) = if (rtl) inner.left - outer.left else outer.right - inner.right
+internal fun ListDrawing.startOf(outer: Rect, inner: Rect) = if (rtl) outer.right - inner.right else inner.left - outer.left
+internal fun ListDrawing.endOf(outer: Rect, inner: Rect) = if (rtl) inner.left - outer.left else outer.right - inner.right
 
 /** Inside an edge 1 wide, which a distance is read from. */
-private val Rect.inside: Rect get() = deflate(1f)
+internal val Rect.inside: Rect get() = deflate(1f)
 
 /** From each thing to the next; not a number where they do not agree. */
-private fun steps(all: List<Rect>, step: (Rect, Rect) -> Float): Float =
+internal fun steps(all: List<Rect>, step: (Rect, Rect) -> Float): Float =
     all.zipWithNext(step).let { each -> if (each.isNotEmpty() && each.max() - each.min() <= 0.6f) each.max() else Float.NaN }
 
 private val below: (Rect, Rect) -> Float = { one, other -> other.top - one.bottom }
 
 /** The middle of the first line of [words]. */
-private fun ListDrawing.firstLine(words: String): Float {
+internal fun ListDrawing.firstLine(words: String): Float {
     val (box, node) = checkNotNull(wordsOf(words)) { "no \"$words\"" }
     val layout = node.textLayout!!
     return box.top + box.height * ((layout.getLineTop(0) + layout.getLineBottom(0)) / 2 / layout.size.height)
@@ -201,7 +217,7 @@ private fun category(selected: Boolean = false, count: Int? = null) =
 
 /** The square, inside whatever ring it has. */
 private val tilesSquare: ListDrawing.() -> Rect? = {
-    val within = pressable("Shops").let { Rect(it.left, it.top, it.right, words("Shops").top - 1f) }
+    val within = toPress("Shops").let { Rect(it.left, it.top, it.right, words("Shops").top - 1f) }
     if (state == "chosen") drawnIn(within)?.let { it.deflate(tilesRing(it)) } else edged(within)
 }
 
@@ -210,7 +226,7 @@ private fun ListDrawing.tilesRing(all: Rect): Float =
     ((drawnIn(all, Theme600)?.left ?: Float.NaN) - all.left).let { if (it < 0.5f) 0f else it }
 
 /** The count, in its own fill alone: the square's line passes under it. */
-private val tilesCount: ListDrawing.() -> Rect? = { drawnIn(pressable("Shops").inflate(2f), Theme500) }
+private val tilesCount: ListDrawing.() -> Rect? = { drawnIn(toPress("Shops").inflate(2f), Theme500) }
 
 @Composable private fun Field() = KozmosCategoryField("Food & drink", {}, count = 12, icon = { Icon(WholeIcon, null) })
 
@@ -219,7 +235,7 @@ private val fieldsMark: ListDrawing.() -> Rect? = {
 }
 
 /** A panel's line, read where nothing but it is drawn. */
-private fun ListDrawing.lineAtTheStart(): Rect? =
+internal fun ListDrawing.lineAtTheStart(): Rect? =
     edged(if (rtl) Rect(room.right - 8f, room.top + 2f, room.right, room.bottom) else Rect(room.left, room.top + 2f, room.left + 8f, room.bottom))
 
 private val categories = listOf(
@@ -236,7 +252,7 @@ private val categories = listOf(
     PlacePart(
         "CategoryTile count", box = { tilesCount() }, words = { "12" },
         measures = {
-            val within = pressable("Shops").let { Rect(it.left - 2f, it.top - 2f, it.right + 2f, words("Shops").top - 1f) }
+            val within = toPress("Shops").let { Rect(it.left - 2f, it.top - 2f, it.right + 2f, words("Shops").top - 1f) }
             // The square's top is read clear of the count, and its end under it.
             val clear = edged(if (rtl) Rect(within.center.x, within.top, within.right, within.bottom) else Rect(within.left, within.top, within.center.x, within.bottom))!!
             val under = edged(Rect(within.left, within.center.y, within.right, within.bottom))!!
@@ -319,7 +335,7 @@ private fun markersRole(state: String) = when {
 
 /** The room a pin's name is in: under the marker, or at its side. */
 private fun ListDrawing.besideTheMarker(): Pair<Rect, Rect> {
-    val body = pressable("Quay Bakery" + if (state.startsWith("featured")) ", Featured" else "")
+    val body = toPress("Quay Bakery" + if (state.startsWith("featured")) ", Featured" else "")
     val around = Rect(body.left - 2f, body.top - 2f, body.right + 2f, body.bottom + 12f)
     // A featured marker's name is in its own black: the marker ends with its dot, 6 wide.
     val marker = (if (state.startsWith("disabled")) role(Subtle).let { grey ->
@@ -372,7 +388,7 @@ internal var NamesLead = Rect.Zero.let { NameLead(it, it, it, 0f) }
 
 /** A marker's body: its height is twice what is over the middle of its number, whatever hangs under it. */
 private fun ListDrawing.body(role: String, width: Float): Rect? {
-    val all = edged(pressable("4").inflate(8f), role) ?: return null
+    val all = edged(toPress("4").inflate(8f), role) ?: return null
     return Rect(all.left, all.top, all.right, all.top + width)
 }
 
@@ -387,9 +403,9 @@ private val pins = listOf(
     }) { Levels(if (it == "vertical") KozmosFloorSelectorVariant.VerticalList else KozmosFloorSelectorVariant.HorizontalList, "2") },
     PlacePart("FloorSelector level", box = level, words = ::levelOf) { Levels(KozmosFloorSelectorVariant.VerticalList, if (it == "disabled and chosen") "g" else "2") },
     PlacePart(
-        "FloorSelector tile", box = { pressable(if (state == "rest") "Level 2" else "Level 3") }, ground = Pink,
+        "FloorSelector tile", box = { toPress(if (state == "rest") "Level 2" else "Level 3") }, ground = Pink,
         words = { if (it == "rest") "2" else "3" },
-        measures = { mapOf("moved" to pressable(if (state == "rest") "Level 2" else "Level 3").top - part()!!.top) }
+        measures = { mapOf("moved" to toPress(if (state == "rest") "Level 2" else "Level 3").top - part()!!.top) }
     ) { Levels(KozmosFloorSelectorVariant.Collapsible, if (it == "rest") "2" else "3") },
     PlacePart(
         "FloorSelector column level", box = level, words = ::levelOf,
@@ -398,12 +414,12 @@ private val pins = listOf(
     PlacePart(
         "LocationPin", box = { body(Theme600, 32f) }, unheard = "LocationPin: number" to { body(Theme600, 32f)?.let { Rect(it.center.x - 6f, it.center.y - 7f, it.center.x + 6f, it.center.y + 7f) } }
     ) { Pinned { KozmosLocationPin(label = "4", number = 4, selected = it == "chosen", onClick = {}) } },
-    PlacePart("LocationPin featured", box = { pressable("4, Featured").center.x.let { x -> edged(pressable("4, Featured").inflate(4f), Black)?.let { Rect(it.left, it.top, it.right, it.top + it.width) } } }) {
+    PlacePart("LocationPin featured", box = { toPress("4, Featured").center.x.let { x -> edged(toPress("4, Featured").inflate(4f), Black)?.let { Rect(it.left, it.top, it.right, it.top + it.width) } } }) {
         Pinned { KozmosLocationPin(label = "4", featured = true, selected = it == "chosen", onClick = {}) }
     },
     PlacePart(
-        "LocationPin place", mark = { drawnIn(pressable("4").inflate(4f), "primitives-colors-emotional-success-800") },
-        measures = { mapOf("across" to (edged(pressable("4").inflate(4f), "primitives-colors-emotional-success-800")?.width ?: Float.NaN)) }
+        "LocationPin place", mark = { drawnIn(toPress("4").inflate(4f), "primitives-colors-emotional-success-800") },
+        measures = { mapOf("across" to (edged(toPress("4").inflate(4f), "primitives-colors-emotional-success-800")?.width ?: Float.NaN)) }
     ) { Pinned { KozmosLocationPin(label = "4", place = true, onClick = {}) } },
     PlacePart("LocationPin name", unheard = "LocationPin: name" to { nameDrawn() }, ground = Slate, measures = nameMeasures) { NamedPin(it) }
 )
@@ -427,7 +443,7 @@ private val controls: ListDrawing.() -> List<Rect> = {
     val group = part()!!
     val all = nodes { it.click != null }.filter { it.overlaps(group.inflate(1f)) }.sortedBy { it.top }
     // Zoom in and out are one control, a line between them.
-    val zoom = listOf("Zoom in", "Zoom out").map(::pressable)
+    val zoom = listOf("Zoom in", "Zoom out").map(::toPress)
     listOf(Rect(zoom[0].left, zoom[0].top, zoom[1].right, zoom[1].bottom)) + all.filter { it !in zoom }
 }
 
@@ -468,7 +484,7 @@ private val furniture = listOf(
         "MapInfoPanel question", words = { if (it == "open") "The north." else "Which door" },
         box = {
             if (state != "open") null else {
-                val (question, answer) = pressable("Which door is step-free?") to words("The north.")
+                val (question, answer) = toPress("Which door is step-free?") to words("The north.")
                 val line = edged(Rect(room.center.x - 4f, answer.bottom, room.center.x + 4f, answer.bottom + 30f))
                 line?.let { Rect(question.left, question.top, question.right, it.bottom) }
             }
