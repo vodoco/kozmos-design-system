@@ -1,0 +1,5 @@
+---
+"@kozmos-ds/react": patch
+---
+
+POIDetailPanel's, MapInfoPanel's, MapInfo's and ClientAppBanner's framework-free rules move into the package's shared `recipes` module, which `@kozmos-ds/vue` builds its own four parts from, so the two run one implementation (Vue SDK S5): the place card's classes, the Button each action wears and what it says as it waits or cannot go, what its body holds, which pictures it draws and how its strip shows a focused action; the information panel's classes and links, the width from which it sits beside the map, and who keeps the focus and the Escape; the banner's classes, its app's initial and its icon's name. Nothing changes for a product: every export is as before, `dist/index.d.ts`, `index.d.mts` and `index.d.cts`, `style.css` and `dashboard.css` are byte-identical to the build before the move (cmp), and the parts' tests pass unchanged. The published files gain `dist/esm/recipes/` modules for the three (`poi-detail-panel`, `map-info-panel` and `client-app-banner`).

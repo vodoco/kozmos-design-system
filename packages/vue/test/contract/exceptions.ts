@@ -368,4 +368,19 @@ export const EXCEPTIONS: Record<string, string> = {
     "collisionInsets is the app's minimum and onCollisionInsetsChange reports what the shell measured, so there is no v-model:collisionInsets: fed back, the padding could only grow. The bridge's VModel.spec.ts excused the same pair",
   "KozmosAdaptiveMapShell.collisionInsetsChange:duplicate-event":
     "collisionInsetsChange is React's onCollisionInsetsChange, a measurement and never collisionInsets' next value; adaptive-map-shell.parity.spec.ts hears it in both, in the same order with the same insets",
+  // Vue SDK S5, place detail and map information. The icons a place uses, by
+  // name (decision 290), as a result card's hostActionIcons are.
+  "KozmosPOIDetailPanel.icons:type":
+    "Vue's icons map names to @kozmos-ds/icons/vue's Vue components, where React's map them to the React entry's; the same <svg> is drawn (poidetail-panel.parity.spec.ts draws host actions, services, group items and tags with them in both)",
+  // The photos' words, one made of the place's name and one a function: neither
+  // is a literal the contract can compare.
+  "KozmosPOIDetailPanel.mediaLabel:default":
+    "React's default is `<name> photos`, from the poi, another prop; Vue's is unset and made of the poi's name as it draws (poidetail-panel.parity.spec.ts names the gallery in both)",
+  "KozmosPOIDetailPanel.mediaPositionLabel:default":
+    "each default is a function of its own, `Image 1 of 2`; poidetail-panel.parity.spec.ts draws a gallery's position in both",
+  // MapInfoPanel hands its close button to a React ref; Vue has none, so it
+  // takes a function, a Vue ref or a `{ current }` object, as FileUpload's
+  // inputRef does.
+  "KozmosMapInfoPanel.closeButtonRef:type":
+    "React's closeButtonRef is a React ref; Vue's takes a function, a Vue ref or React's `{ current }` object (KozmosMapInfoCloseButtonRef), and map-info-panel.parity.spec.ts presses the button each was handed",
 };

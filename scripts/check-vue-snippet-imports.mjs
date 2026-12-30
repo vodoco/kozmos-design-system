@@ -25,13 +25,15 @@
  *
  * A tab imports from nothing else. Every module its script names (an `import`
  * or `export … from`, an `import x = require(…)`, a dynamic `import(…)` or a
- * `require(…)`) must be `@kozmos-ds/vue` or `vue`: examples use only Kozmos
+ * `require(…)`) must be `@kozmos-ds/vue`, `@kozmos-ds/icons/vue` or `vue`: examples use only Kozmos
  * (AGENTS.md). On 17 Oct 2026 IconButton's tab took its icon from
  * `lucide-vue-next`, a library Kozmos does not use and the workspace does not
  * install, so the tab could not even mount, and this check passed it: it read
- * only the imports from `@kozmos-ds/vue`. There is no allow-list, since no tab
- * needs another module; add one to MODULES, with the reason beside it, only
- * when one does. Each module the tab's text names in an import is counted
+ * only the imports from `@kozmos-ds/vue`. The icons are Kozmos's own, and a
+ * place card is given components of theirs, by name, for what its data names
+ * (decision 290); a tab's imports from them are held to what they export too.
+ * No tab needs another module; add one, with the reason beside it, only when
+ * one does. Each module the tab's text names in an import is counted
  * against the imports the parser read, so an import the parse missed fails
  * instead of passing unread.
  *
@@ -45,13 +47,16 @@ import { extractSnippets } from "./lib/doc-snippets.mjs";
 
 const ROOT = process.cwd();
 const PACKAGE = "@kozmos-ds/vue";
-// The package's two entries, each held to its own exports: the Vue parts,
-// and the bridge that mounts the React parts not yet ported (Vue 3 Phase 0).
+// Each entry, held to its own exports: the Vue parts, the bridge that mounts
+// the React parts not yet ported (Vue 3 Phase 0), and the icons as Vue
+// components, built from the module React's are (packages/icons/vite.vue.config.mts),
+// which KozmosPOIDetailPanel's `icons` takes (decision 290).
 const ENTRIES = {
   [PACKAGE]: "packages/vue/src/index.ts",
   [`${PACKAGE}/react-bridge`]: "packages/vue/src/react-bridge/index.ts",
+  "@kozmos-ds/icons/vue": "packages/icons/src/index.ts",
 };
-// The only modules a Vue tab may import from: the Kozmos harness, and Vue for
+// The only modules a Vue tab may import from: Kozmos's entries, and Vue for
 // `ref` and the like. Nothing else is allowed today; see the header.
 const MODULES = [...Object.keys(ENTRIES), "vue"];
 // A module the tab's text names in an import, export … from, import(…) or
@@ -79,6 +84,8 @@ function resolveModule(fromFile, specifier) {
     `${base}.ts`,
     `${base}.tsx`,
     path.join(base, "index.ts"),
+    // The icons name their own files as they are built, `./registry.js`.
+    base.replace(/\.js$/, ".ts"),
   ]) {
     if (fs.existsSync(candidate) && fs.statSync(candidate).isFile())
       return candidate;

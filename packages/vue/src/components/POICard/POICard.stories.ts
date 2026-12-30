@@ -38,12 +38,12 @@ const actions = () => [
   ]),
   h(
     KozmosIconButton,
-    { variant: "outline", "aria-label": "Share location" },
+    { variant: "outline", emotion: "neutral", "aria-label": "Share location" },
     () => [h(Share2, { class: "w-4 h-4" })],
   ),
   h(
     KozmosIconButton,
-    { variant: "outline", "aria-label": "Save location" },
+    { variant: "outline", emotion: "neutral", "aria-label": "Save location" },
     () => [h(Star, { class: "w-4 h-4" })],
   ),
 ];

@@ -62,7 +62,7 @@ describe("CategoryTile", () => {
       "bg-theme-fill",
       "h-5",
       "absolute",
-      "-right-[5px]",
+      "-end-[5px]",
       "-top-[5px]",
     );
     expect(counter.parentElement).toHaveClass("relative", "h-16", "w-16");

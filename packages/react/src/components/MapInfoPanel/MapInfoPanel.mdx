@@ -8,7 +8,7 @@ import * as Stories from "./MapInfoPanel.stories";
 
 Information about a map: host-provided introduction, optional branding, FAQs,
 copyright/provider credits, support/legal links and explicitly labelled versions.
-Available as React MapInfoPanel, SwiftUI KozmosMapInfoPanel and Compose KozmosMapInfoPanel.
+Available as React MapInfoPanel, and KozmosMapInfoPanel in Vue, SwiftUI and Compose.
 MapInfo / KozmosMapInfo supplies the trigger and responsive presentation around a map shell.
 
 <Canvas of={Stories.Default} />
@@ -47,6 +47,26 @@ const [infoOpen, setInfoOpen] = React.useState(false);
 >
   <AdaptiveMapShell map={<VenueMap />} panel={<BrowsePlaces />} />
 </MapInfo>;
+```
+
+In Vue `open` is a `v-model`, the map is the default slot and the branding the `brand` slot:
+
+```vue
+<script setup lang="ts">
+import { ref } from "vue";
+import { KozmosAdaptiveMapShell, KozmosMapInfo } from "@kozmos-ds/vue";
+const infoOpen = ref(false);
+const content = { title: "About this map", introduction: "Explore Terminal 2." };
+</script>
+
+<template>
+  <KozmosMapInfo v-model:open="infoOpen" :content="content" style="width: 100%; height: 720px">
+    <KozmosAdaptiveMapShell>
+      <template #map><VenueMap /></template>
+      <template #panel><BrowsePlaces /></template>
+    </KozmosAdaptiveMapShell>
+  </KozmosMapInfo>
+</template>
 ```
 
 At a host width of at least 1104 logical units, the wrapper reserves a 384-unit pane at the

@@ -20,6 +20,7 @@ import {
   KozmosMapControlButton,
   KozmosMapControlsGroup,
   KozmosMapStatusPill,
+  KozmosPOIDetailPanel,
   KozmosPOIResultList,
   KozmosSearchBar,
   panelPeekAnchorProps,
@@ -34,9 +35,9 @@ import {
  * React's story of its name. React's node props are the shell's slots, so a
  * story's props are its args and its slots are given beside them.
  *
- * React's five stories that host a POIDetailPanel or a RoutePreviewPanel are
- * written with those parts (SDK S5 and S6): a native story draws no bridged
- * part. story-renders.parity.spec.ts's NOT_DRAWN names each.
+ * React's two stories that host a RoutePreviewPanel are written with that
+ * part (SDK S6): a native story draws no bridged part.
+ * story-renders.parity.spec.ts's NOT_DRAWN names each.
  */
 type Args = Record<string, unknown>;
 type Nodes = ReturnType<typeof h>;
@@ -255,6 +256,56 @@ export const SheetPanelHeader: Story = {
   }),
 };
 
+/** A place's details, as the shell's stories host them. */
+const placeDetails: Slots = {
+  panel: () =>
+    h(KozmosPOIDetailPanel, {
+      presentation: "sheet",
+      poi: {
+        id: "harbour-coffee",
+        name: "Harbour Coffee Co.",
+        floorId: "2",
+        floorLabel: "Level 2",
+        buildingLabel: "Terminal 2",
+        description: "Speciality coffee, pastries and breakfast to go.",
+        media: [],
+        services: [],
+        actions: ["favourite", "bookmark", "navigate", "share"],
+      },
+      actionLabels: {
+        favourite: "Favourite",
+        bookmark: "Save",
+        navigate: "Go",
+        share: "Share",
+        order: "Order",
+      },
+      onAction: () => {},
+      onClose: () => {},
+    }),
+};
+
+/**
+ * A place's details hosted in the sheet, as a product shows a tapped pin:
+ * the card paints no surface of its own (`presentation="sheet"`), so it sits
+ * on the sheet's, and its header tops its padding up to what the grip's row
+ * already leaves. The close button sits as far from the sheet's side as from
+ * its top, plus the 4px that keeps the grip's target clear (GAP-083).
+ */
+export const SheetWithPlaceDetails: Story = {
+  args: { ...phone, panelLabel: "Place details" },
+  render: hosting(placeDetails),
+};
+
+/** One fitted detent: no grip, but the shell still owns the top inset. */
+export const GriplessFittedPanel: Story = {
+  args: {
+    ...SheetWithPlaceDetails.args,
+    panelDetents: ["content"],
+    panelDetent: "content",
+  },
+  render: hosting(placeDetails),
+};
+
 const browseIcons = {
   accessible: Accessibility,
   dining: Utensils,
@@ -343,6 +394,15 @@ const mapUnderGlass = () =>
 export const GlassSheetWithBrowseCategories: Story = {
   args: { ...phone, panelLabel: "Places", panelSurface: "glass" },
   render: hosting({ ...browse, map: mapUnderGlass }),
+};
+
+/**
+ * A place's details on a glass sheet. The card's sheet presentation has
+ * painted no surface of its own since GAP-083; its inset blocks keep theirs.
+ */
+export const GlassSheetWithPlaceDetails: Story = {
+  args: { ...SheetWithPlaceDetails.args, panelSurface: "glass" },
+  render: hosting({ ...placeDetails, map: mapUnderGlass }),
 };
 
 const glassResults: KozmosPOIResultListItem[] = [
