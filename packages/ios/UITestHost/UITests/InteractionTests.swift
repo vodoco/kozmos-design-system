@@ -9,12 +9,20 @@ final class InteractionTests: XCTestCase {
 
     override func setUpWithError() throws { continueAfterFailure = false }
     override func tearDownWithError() throws {
+        if hasTurned {
+            // Turned back while the app is there to turn with it, or the next
+            // test starts on its side.
+            XCUIDevice.shared.orientation = .portrait
+            afterTouch { app.frame.width < app.frame.height }
+        }
         app?.terminate()
         if hasPasted { UIPasteboard.general.items = [] }
     }
 
     /// Whether the test left words on the pasteboard, for its end to clear.
     private var hasPasted = false
+    /// Whether the test turned the screen, for its end to turn back.
+    private var hasTurned = false
 
     func testSavedLocationActionsKeepSeparateCallbacksAndTelemetry() {
         launch("save-location-unsaved")
@@ -1327,7 +1335,6 @@ final class InteractionTests: XCTestCase {
     /// keyboard comes and goes, and through a turn of the screen.
     func testTheShellTellsOfEachLayoutOnceAndSettles() {
         launch("shell-layout")
-        defer { XCUIDevice.shared.orientation = .portrait }
         let log = app.staticTexts["told-layouts"]
         func told() -> [String] { log.label.split(separator: "|").map(String.init) }
         func panel(_ layout: String) -> Int { layout.split(separator: " ").last.flatMap { Int($0) } ?? -1 }
@@ -1367,6 +1374,7 @@ final class InteractionTests: XCTestCase {
         XCTAssertLessThanOrEqual(up.count, 3, "the keyboard: \(up)")
         count += up.count
 
+        hasTurned = true
         XCUIDevice.shared.orientation = .landscapeLeft
         let turned = settled(after: count, "a turn")
         XCTAssertLessThanOrEqual(turned.count, 4, "a turn: \(turned)")
