@@ -193,17 +193,16 @@ final class KozmosThemeFillPressTests: XCTestCase {
         drawn.count(in: CGRect(origin: .zero, size: drawn.size), where: DrawnPixels.matches(colour, tolerance: 3))
     }
 
-    /// SplitButton's action half, and its menu half after the seam: the
-    /// first point of the page between them, read 3 points under the
-    /// button's top, above its words, from 20 points into the action half.
-    private static func splitHalves(_ drawn: DrawnPixels, page: Pixel) -> (action: CGRect, menu: CGRect)? {
+    /// SplitButton's action half, and its menu half after the line between
+    /// them, 1 wide: the first point that is not the fill, read 3 points under
+    /// the button's top, above its words, from 20 points into the action half.
+    private static func splitHalves(_ drawn: DrawnPixels) -> (action: CGRect, menu: CGRect)? {
         let top: CGFloat = 12 + 3, end = drawn.size.width - 12
         var x: CGFloat = 12 + 20
         while x < end {
-            if near(drawn.pixel(at: CGPoint(x: x, y: top)), page) {
-                let seam = KozmosDimensions.primitivesLayoutSpacing25
+            if !near(drawn.pixel(at: CGPoint(x: x, y: top)), idle) {
                 return (CGRect(x: 0, y: 0, width: x, height: drawn.size.height),
-                        CGRect(x: x + seam, y: 0, width: drawn.size.width - x - seam, height: drawn.size.height))
+                        CGRect(x: x + 1, y: 0, width: drawn.size.width - x - 1, height: drawn.size.height))
             }
             x += 1 / drawn.scale
         }
@@ -220,13 +219,12 @@ final class KozmosThemeFillPressTests: XCTestCase {
     /// macOS 26's does.
     @MainActor func testEveryThemeFilledPartDrawsThePressedTokenUnderAPress() throws {
         for scheme in [ColorScheme.light, .dark] {
-            let page = try DrawnPixels.resolved(KozmosColors.primitivesColorsBackground0, in: scheme)
             for part in Self.parts {
                 let atRest = try draw(part.view, pressed: false, in: scheme)
                 let underAPress = try draw(part.view, pressed: true, in: scheme)
                 var pressed = CGRect(origin: .zero, size: underAPress.size)
                 if part.name == "SplitButton" {
-                    let halves = try XCTUnwrap(Self.splitHalves(atRest, page: page), "SplitButton, \(scheme): no seam between its halves")
+                    let halves = try XCTUnwrap(Self.splitHalves(atRest), "SplitButton, \(scheme): no line between its halves")
                     pressed = halves.action
                     let menuAtRest = atRest.cropped(to: halves.menu), menuUnderAPress = underAPress.cropped(to: halves.menu)
                     XCTAssertLessThanOrEqual(menuUnderAPress.largestDifference(from: menuAtRest) ?? 255, 2,
