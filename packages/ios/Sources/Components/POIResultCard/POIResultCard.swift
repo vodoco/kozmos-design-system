@@ -106,6 +106,7 @@ public struct KozmosPOIResultCard: View {
     let openLabel: String
     /// Tells the second of two quick taps from a new one.
     @State private var doubleTap = KozmosDoubleTapGate()
+    @State private var touchClock = KozmosTouchClock()
 
     public init(
         poi: KozmosPOIPresentation,
@@ -467,7 +468,7 @@ public struct KozmosPOIResultCard: View {
     private func handleTap() {
         guard available else { return }
         guard onOpen != nil else { return handleSelect() }
-        switch doubleTap.press(poi.id, at: ProcessInfo.processInfo.systemUptime) {
+        switch doubleTap.press(poi.id, at: touchClock.time()) {
         case .select: handleSelect()
         case .open: handleOpen()
         case .ignore: break
@@ -621,6 +622,7 @@ public struct KozmosPOIResultCard: View {
             // heard an unavailable result as an enabled button (measured
             // 2026-09-29).
             .disabled(!available)
+            .readsTouches(with: touchClock, when: onOpen != nil && available)
 
             if let languageDisclosure {
                 Text(languageDisclosure)

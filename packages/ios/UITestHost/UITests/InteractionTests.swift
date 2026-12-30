@@ -1538,6 +1538,28 @@ final class InteractionTests: XCTestCase {
         }
     }
 
+    /// GAP-569: a double tap is timed by its touches. An app busy for a second
+    /// after the first tap comes to the second a second late, and read it as a
+    /// new tap: it selected twice and never opened. Two taps apart still
+    /// select twice.
+    func testADoubleTapOnABusyAppOpensAResult() { doubleTapWhileBusy("list-open", id: " gate/12") }
+    func testADoubleTapOnABusyAppOpensAGroupsBranch() { doubleTapWhileBusy("group-open", id: " gate/12") }
+    func testADoubleTapOnABusyAppOpensAPin() { doubleTapWhileBusy("pin-open", id: "") }
+
+    private func doubleTapWhileBusy(_ scenario: String, id: String) {
+        launch(scenario, arguments: ["busy"])
+        let place = id.isEmpty ? app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Gate 12")).firstMatch
+            : app.buttons["poi-result-gate%2F12"]
+        XCTAssertTrue(place.waitForExistence(timeout: 3))
+        place.doubleTap()
+        received("select\(id)|open\(id)")
+        for taps in ["|select\(id)", "|select\(id)|select\(id)"] {
+            Thread.sleep(forTimeInterval: 0.6)
+            place.tap()
+            received("select\(id)|open\(id)" + taps)
+        }
+    }
+
     /// Without onOpen a double tap is two selections, as before.
     func testWithoutOnOpenADoubleTapSelectsTwice() {
         launch("list-short")

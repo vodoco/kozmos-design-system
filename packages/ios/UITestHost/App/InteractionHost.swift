@@ -94,7 +94,13 @@ private struct InteractionFixture: View {
     }
 
     private func action(_ action: KozmosPOIResultAction, _ id: String) { events.append("\(action.rawValue) \(id)") }
-    private func select(_ id: String) { events.append("select \(id)") }
+    private func select(_ id: String) { events.append("select \(id)"); hold() }
+
+    /// Keeps the app busy for a second in its answer to a selection, when the
+    /// test asks for it.
+    private func hold() {
+        if ProcessInfo.processInfo.arguments.contains("busy") { Thread.sleep(forTimeInterval: 1) }
+    }
 
     // XCUI's `exists` also includes visually present but accessibility-hidden
     // views. Read the public UIKit accessibility tree while XCUI activates it;
@@ -869,7 +875,7 @@ private struct InteractionFixture: View {
                               onOpen: { events.append("open") })
         case "pin-open":
             KozmosLocationPin(label: "Gate 12", number: 12, selected: selected,
-                              onSelect: { selected = true; events.append("select") },
+                              onSelect: { selected = true; events.append("select"); hold() },
                               onOpen: { events.append("open") })
         case "list-full":
             KozmosPOIResultList(items: items([go, .init(action: .details, label: "Details")]),
