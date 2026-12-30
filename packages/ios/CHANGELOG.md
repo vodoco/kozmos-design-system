@@ -22,6 +22,10 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **`KozmosColorPicker`** (GAP-416): `description`; `onFormatChange`, with which `format` is followed as you change it;
     `open`, a binding, and `onOpenChange`; `placeholder`, for an empty `value`; and `showPickerPanel`, which false leaves
     the swatch and a hex that is typed in the field.
+  - **`KozmosFileUpload`** (GAP-425): `value`, the files held by your app, or `defaultFiles` to start from, each a new
+    `KozmosFileUploadFile(url:name:size:)` whose name and size may be your own; `description`; `emptyDescription`, a
+    second line in the drop area, or `maxSizeLabel` to write `maxSize` there, for which
+    `KozmosFileUpload.defaultMaxSizeLabel` gives React's words; and `listLabel`, the list's name to VoiceOver.
 
 - **Changed look: every text is the size it is on the web (decision 300, GAP-567).** Kozmos drew Apple's text styles, 15
   and 17 where the web and Figma have 14 and 16. A control's label, a field's words and a description are now 14 on a

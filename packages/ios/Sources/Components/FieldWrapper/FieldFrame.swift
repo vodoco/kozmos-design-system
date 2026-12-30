@@ -21,6 +21,7 @@ import SwiftUI
 /// 265, GAP-469); the part says "Required" itself.
 struct KozmosFieldFrame<Content: View>: View {
     let label: String?
+    let description: String?
     let message: String?
     let status: KozmosInputStatus
     let required: Bool
@@ -28,12 +29,14 @@ struct KozmosFieldFrame<Content: View>: View {
 
     init(
         label: String?,
+        description: String? = nil,
         message: String?,
         status: KozmosInputStatus,
         required: Bool = false,
         @ViewBuilder content: () -> Content
     ) {
         self.label = label
+        self.description = description
         self.message = message
         self.status = status
         self.required = required
@@ -51,6 +54,7 @@ struct KozmosFieldFrame<Content: View>: View {
             if let shownLabel {
                 KozmosFieldLabel(text: shownLabel, required: required, color: Self.labelColor(status: status))
             }
+            KozmosFieldDescription(description)
             content
             if let shownMessage {
                 Text(shownMessage)

@@ -30,7 +30,6 @@ final class KozmosTextTableTests: XCTestCase {
         "BottomSheet / title": "the sheet has no title of its own here: what is in it is the app's",
         "BottomSheet / description": "as its title",
         "FileUpload / instruction": "a phone has no dragging of files, and says \"Tap to upload file\"",
-        "FileUpload / limits": "iPhone says the limits in the helper text",
         "Menu / label": "the system draws a menu's rows",
         "Menu / item": "the system draws a menu's rows",
         "Menu / shortcut": "the system draws a menu's rows",
@@ -253,6 +252,9 @@ extension KozmosTextTableTests {
         all.append(draw("ColorPicker", ["value": "#135BEC", "channel label": "Hue", "channel value": "220"]) { KozmosColorPicker(label: "Brand color", defaultOpen: true) })
         all.append(draw("DatePicker", ["value": "May 25, 2026"]) { KozmosDatePicker(selection: .constant(day(25)), label: "Visit date", locale: us) })
         // FieldWrapper's words, drawn by the parts that take them.
+        all.append(draw("FieldWrapper", ["description": "One for\neach floor"]) { KozmosFileUpload(description: "One for\neach floor") })
+        all.append(draw("FileUpload", ["limits": "PDF or PNG,\nup to 2 MB"]) { KozmosFileUpload(emptyDescription: "PDF or PNG,\nup to 2 MB") })
+        all.append(draw("FileUpload", ["limits": "Max 2.0 MB"]) { KozmosFileUpload(maxSizeLabel: KozmosFileUpload.defaultMaxSizeLabel, maxSize: 2_097_152) })
         all.append(draw("FieldWrapper", ["description": "Used on\nbuttons"]) { KozmosColorPicker(description: "Used on\nbuttons") })
         all.append(draw("ColorPicker", ["value": "#135BEC"]) { KozmosColorPicker(value: .constant("#135BEC"), showPickerPanel: false) })
         all.append(draw("FieldWrapper", ["description": "Shut on\nMondays"]) { KozmosDatePicker(selection: .constant(day(25)), description: "Shut on\nMondays") })

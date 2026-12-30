@@ -2363,51 +2363,11 @@
     },
     {
       "part": "FileUpload",
-      "prop": "defaultFiles",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-425",
-      "why": "Natives start empty: a product cannot show files already uploaded, as React's defaultFiles does."
-    },
-    {
-      "part": "FileUpload",
-      "prop": "description",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-425",
-      "why": "Natives take no description between the label and the drop area: only helperText, under it."
-    },
-    {
-      "part": "FileUpload",
       "prop": "dropLabel",
       "platform": ["ios", "android"],
       "kind": "decided",
       "row": "GAP-425",
       "why": "GAP-425 leaves it to the web: React's \"or drag and drop\" says a file can be dropped on the area, and the natives' field takes no dropped file, only the system's picker's, so there is nothing for the words to say."
-    },
-    {
-      "part": "FileUpload",
-      "prop": "emptyDescription",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-425",
-      "why": "Natives' drop area has no description line when it holds no file."
-    },
-    {
-      "part": "FileUpload",
-      "prop": "listLabel",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-425",
-      "why": "Natives' list of chosen files has no name: React's is \"Selected files\", in the product's words (GAP-307)."
-    },
-    {
-      "part": "FileUpload",
-      "prop": "maxSizeLabel",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-425",
-      "why": "Natives' drop area draws no size hint (React's \"Max 2 MB\"), though they refuse a file over maxSize."
     },
     {
       "part": "FileUpload",
@@ -2424,14 +2384,6 @@
       "kind": "idiom",
       "alias": "onFileSelected",
       "why": "The natives name it `onFileSelected`."
-    },
-    {
-      "part": "FileUpload",
-      "prop": "value",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-425",
-      "why": "Natives keep the chosen files to themselves and report them through onFilesChange: a caller cannot set which files are held."
     },
     {
       "part": "FloatingActionButton",
