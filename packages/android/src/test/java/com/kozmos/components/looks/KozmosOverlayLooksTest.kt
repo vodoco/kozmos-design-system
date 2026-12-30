@@ -23,9 +23,11 @@ import com.kozmos.components.LiveSemantics
 import com.kozmos.components.bottomnavigation.KozmosBottomNavigation
 import com.kozmos.components.bottomnavigation.KozmosBottomNavigationItem
 import com.kozmos.components.bottomsheet.KozmosBottomSheet
+import com.kozmos.components.combobox.KozmosCombobox
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.languageswitcher.KozmosLanguageOption
 import com.kozmos.components.languageswitcher.KozmosLanguageSwitcher
+import com.kozmos.components.listbox.KozmosListboxOption
 import com.kozmos.components.menu.KozmosMenu
 import com.kozmos.components.menu.KozmosMenuContent
 import com.kozmos.components.menu.KozmosMenuContentType
@@ -225,6 +227,19 @@ class KozmosOverlayLooksTest {
             assertEquals("$way: its words' lines", 2, wordsOf(long)!!.second.textLayout!!.lineCount)
             assertTrue("$way: its words are cut", !wordsOf(long)!!.second.textLayout!!.hasVisualOverflow)
         }
+    }
+
+    /** Opened by a press, at its fifteenth row: the row, its fill and its check are drawn, not only laid out. */
+    @Test fun aListThatOpensAtALaterRowIsDrawnThere() {
+        val names = (1..20).map { "Level $it" }
+        fun ListDrawing.isDrawn(way: String) {
+            val row = node { "Level 15" in it.texts && it.selected == true }!!
+            isChecked("$way: Level 15", row, chosen = true)
+            isChecked("$way: Level 14", node { "Level 14" in it.texts && it.selected == false }!!, chosen = false)
+            inked("$way: its words", "Level 15")
+        }
+        each({ Box(Modifier.padding(top = 40.dp)) { KozmosLanguageSwitcher(names.map { KozmosLanguageOption(it, it) }, "Level 15", {}) } }, { read().named("Language, Level 15").click!!() }) { isDrawn("languages, $it") }
+        each({ Box(Modifier.width(240.dp)) { KozmosCombobox("Level 15", { _, _ -> }, "", {}, names.map { KozmosListboxOption(it, it) }, label = "Level") } }, { read().named("Open options").click!!() }) { isDrawn("combobox, $it") }
     }
 
     @Test fun aLanguageSwitchersListIsTheSameOne() = each({

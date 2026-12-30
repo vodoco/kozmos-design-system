@@ -18,9 +18,13 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     least, so words that broke over lines may not. A row is 44 tall (48), 2 apart, its words regular (medium). A select's
     list is 384 tall at most, then it scrolls. It opens from the field, over an error's words, not from under them.
     **`selected`, new and last on `KozmosSelectItem`,** draws the option on the chosen row's fill with the check, and TalkBack
-    says whether it is selected; left out, the row says neither, as before. A press outside the list now only closes it,
+    says whether it is selected; left out, the row says neither, as before. **So your select shows its choice in the open
+    list once you pass it,** `selected = option == value`, and not before. A press outside the list now only closes it,
     where it also pressed what it fell on, and a press on the trigger closes it, where it did not. A `DropdownMenuItem` of
     Material's that you draw in it still works.
+  - **An open list starts with its chosen row in view,** `KozmosSelect`'s, `KozmosLanguageSwitcher`'s, `KozmosCombobox`'s and
+    `KozmosMultiSelect`'s (its first), as `KozmosTimePicker`'s did: each opened at its first row. It is there from the start,
+    with no movement, and a row that is seen already moves nothing.
   - **`KozmosContextMenuArea`'s menu opens where it was asked for right to left too,** where it opened as far again to the
     right as the press was from the area's left.
   - **`KozmosBottomSheet` is the page's own fill,** with top corners of 24 (28), a line along its top and a grip of 48 by 5

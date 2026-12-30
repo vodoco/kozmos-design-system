@@ -16,11 +16,23 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.layout.AlignmentLine
+import androidx.compose.ui.layout.HorizontalAlignmentLine
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.composed
 import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.button.KozmosButtonVariant
@@ -40,6 +52,7 @@ import com.kozmos.tokens.KozmosShadowRole
 import com.kozmos.components.surface.kozmosShadow
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
+import kotlinx.coroutines.flow.first
 
 /**
  * An option's leading Avatar (decision 215, GAP-282), as React's
@@ -107,7 +120,9 @@ fun KozmosListbox(
 ) = KozmosOptionList(
     options = options, selectedValues = selectedValues, onSelectionChange = onSelectionChange, modifier = modifier,
     multiple = multiple, enabled = enabled, maxHeight = maxHeight, actions = actions, emptyText = emptyText,
-    embedded = embedded, activeValue = activeValue, apart = KozmosDimensions.primitivesLayoutSpacing50
+    embedded = embedded, activeValue = activeValue, apart = KozmosDimensions.primitivesLayoutSpacing50,
+    // Always in view, it does not open.
+    startsAtChosen = false
 )
 
 /**
@@ -122,6 +137,55 @@ internal fun Modifier.kozmosOptionPanel(): Modifier = composed {
         .clip(shape)
         .background(KozmosThemeTokens.primitivesColorsBackground0)
         .border(1.dp, KozmosThemeTokens.semanticsBorderSubtle, shape)
+}
+
+/** Where a list's chosen row starts and ends, the first one's where there are more: a row says it, and [kozmosOptionScroll] asks. */
+private val ChosenTop = HorizontalAlignmentLine { one, other -> minOf(one, other) }
+private val ChosenFoot = HorizontalAlignmentLine { one, other -> minOf(one, other) }
+
+private fun Modifier.saysItIsChosen(): Modifier = layout { measurable, constraints ->
+    val row = measurable.measure(constraints)
+    layout(row.width, row.height, mapOf(ChosenTop to 0, ChosenFoot to row.height)) { row.place(0, 0) }
+}
+
+/** Where [kozmosOptionScroll] found its list's chosen row, among the rows; nowhere where none is. */
+private class ChosenRow(var top: Int = AlignmentLine.Unspecified, var foot: Int = AlignmentLine.Unspecified)
+
+/**
+ * How a panel's rows scroll, [inset] inside it. A list that opens starts with
+ * its chosen row in view, as the web's: moved the least that shows it, [inset]
+ * over the foot. Where the row is seen already nothing moves, and nothing does
+ * later: where the reader then is, is theirs.
+ *
+ * It moves once the list knows its height, which one open from the start does
+ * not at first; until then the rows are not drawn, so they are never seen
+ * anywhere else.
+ */
+internal fun Modifier.kozmosOptionScroll(inset: Dp = KozmosOptionPanelInset, startsAtChosen: Boolean = true): Modifier = composed {
+    val scroll = rememberScrollState()
+    val chosen = remember { ChosenRow() }
+    var started by remember { mutableStateOf(!startsAtChosen) }
+    val room = with(LocalDensity.current) { inset.roundToPx() }
+    LaunchedEffect(scroll) {
+        if (started) return@LaunchedEffect
+        val height = snapshotFlow { scroll.viewportSize }.first { it > 0 }
+        // Not at its first row: put back where it was, as after a rotation.
+        if (scroll.value == 0 && chosen.foot > height) scroll.scrollTo(minOf(chosen.foot + room - height, chosen.top - room))
+        started = true
+    }
+    drawWithContent { if (started || chosen.foot <= size.height) drawContent() }
+        .verticalScroll(scroll)
+        // Asked inside the scroller: outside it, the room Android's stretch
+        // takes round the rows moves the line by 30.
+        .layout { measurable, constraints ->
+            val rows = measurable.measure(constraints)
+            if (!started) {
+                chosen.top = rows[ChosenTop]
+                chosen.foot = rows[ChosenFoot]
+            }
+            layout(rows.width, rows.height) { rows.place(0, 0) }
+        }
+        .padding(inset)
 }
 
 internal val KozmosOptionPanelInset = KozmosDimensions.primitivesLayoutSpacing150
@@ -156,6 +220,7 @@ internal fun KozmosOptionRow(
     val press = { if (enabled) onClick() }
     Row(
         modifier = modifier
+            .then(if (chosen) Modifier.saysItIsChosen() else Modifier)
             .fillMaxWidth()
             .heightIn(min = 44.dp)
             .clip(KozmosOptionRowShape)
@@ -211,7 +276,8 @@ internal fun KozmosOptionList(
     emptyText: String? = null,
     embedded: Boolean = false,
     activeValue: String? = null,
-    apart: androidx.compose.ui.unit.Dp = KozmosOptionRowsApart
+    apart: androidx.compose.ui.unit.Dp = KozmosOptionRowsApart,
+    startsAtChosen: Boolean = true
 ) {
     Column(
         modifier = modifier
@@ -221,8 +287,7 @@ internal fun KozmosOptionList(
             // draws no box of its own: no surface, no edge, no inset; its rows
             // are as they are.
             .then(if (embedded) Modifier else Modifier.kozmosOptionPanel())
-            .verticalScroll(rememberScrollState())
-            .then(if (embedded) Modifier else Modifier.padding(KozmosOptionPanelInset)),
+            .kozmosOptionScroll(if (embedded) 0.dp else KozmosOptionPanelInset, startsAtChosen),
         verticalArrangement = Arrangement.spacedBy(apart)
     ) {
         if (options.isEmpty() && emptyText != null) {

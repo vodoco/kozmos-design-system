@@ -24,9 +24,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -64,11 +62,11 @@ import com.kozmos.components.counter.KozmosCounterTone
 import com.kozmos.components.counter.KozmosCounter
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.input.KozmosInputStatus
-import com.kozmos.components.listbox.KozmosOptionPanelInset
 import com.kozmos.components.listbox.KozmosOptionRow
 import com.kozmos.components.listbox.KozmosOptionRowsApart
 import com.kozmos.components.listbox.KozmosOptionWords
 import com.kozmos.components.listbox.kozmosOptionPanel
+import com.kozmos.components.listbox.kozmosOptionScroll
 import com.kozmos.components.menu.KozmosPanelMinWidth
 import com.kozmos.components.menu.KozmosPanelPopup
 import com.kozmos.components.menu.KozmosPanelWindowMargin
@@ -149,8 +147,9 @@ private val SelectListHeight = 384.dp
  * the control's corner with a subtle line and the overlay's shadow, 4 from the
  * trigger. It is at least as wide as the trigger, and 128, as wide as its
  * longest row, and never wider than the window, where words take another line;
- * and 384 tall at most, past which it scrolls. It opens under the trigger, and
- * over it where there is no room under it.
+ * and 384 tall at most, past which it scrolls, and starts with the row that is
+ * `selected` in view. It opens under the trigger, and over it where there is
+ * no room under it.
  *
  * It is a window of its own, which Back and a press outside close: each asks
  * [onExpandedChange] for it once, and presses nothing under it, the trigger
@@ -216,8 +215,7 @@ internal fun KozmosSelectBox(
                             .exposedDropdownSize(matchTextFieldWidth = false)
                             .heightIn(max = listHeight)
                             .kozmosOptionPanel()
-                            .verticalScroll(rememberScrollState())
-                            .padding(KozmosOptionPanelInset),
+                            .kozmosOptionScroll(),
                         verticalArrangement = Arrangement.spacedBy(KozmosOptionRowsApart),
                         content = content
                     )
