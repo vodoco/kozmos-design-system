@@ -2729,14 +2729,6 @@
       "why": "SwiftUI's `text` is a Binding the caller both sets and reads: React's value."
     },
     {
-      "part": "Link",
-      "prop": "variant",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-433",
-      "why": "SwiftUI draws a link in the one link colour: React's `subtle`, muted until hovered, has no counterpart."
-    },
-    {
       "part": "List",
       "prop": "density",
       "platform": ["ios", "android"],
