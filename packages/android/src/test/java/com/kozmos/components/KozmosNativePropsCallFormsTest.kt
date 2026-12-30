@@ -31,6 +31,7 @@ import com.kozmos.components.mapview.KozmosMapViewVariant
 import com.kozmos.components.navbar.KozmosNavbar
 import com.kozmos.components.navbar.KozmosNavbarNavigationAlign
 import com.kozmos.components.pagination.KozmosPagination
+import com.kozmos.components.poicard.KozmosPOICard
 import com.kozmos.components.poidetailpanel.KozmosPOIDetailPanel
 import com.kozmos.components.poidetailpanel.KozmosPOIDetailPanelPresentation
 import com.kozmos.components.popover.KozmosPopover
@@ -497,5 +498,11 @@ class KozmosNativePropsCallFormsTest {
         KozmosSplitButton("Save", {}, emptyList(), variant = KozmosButtonVariant.Outline, size = KozmosButtonSize.Lg)
         KozmosStepper(listOf("One", "Two"), 0, Modifier)
         KozmosStepper(listOf("One", "Two"), 0, variant = KozmosStepperVariant.Dots, positionLabel = { step, count -> "$step/$count" })
+    }
+
+    @Composable
+    private fun PlaceForms() {
+        KozmosPOICard("Cafe", Modifier, "Level 1", { Text("Bread") }, { Text("Picture") }, { Text("Go") }, {}, "Fermer")
+        KozmosPOICard("Cafe", badges = { Text("Open") }, onClick = {}, selectionLabel = "Choose Cafe")
     }
 }

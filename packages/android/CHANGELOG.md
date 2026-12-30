@@ -119,6 +119,12 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **A required field's mark stays by a long label.** A label that filled its line or broke over two left the "\*" no
     room and lost it, on every field that draws a label; it follows the last word now, as on the web. And
     `KozmosFieldWrapper`'s label keeps 12 from the words at its line's end, which it could touch.
+- **Places and the map take more of what React's do.** Every option is new, off until you pass it, and comes last or just
+  before a part's content: a call that compiled before draws and says what it did.
+  - **`KozmosPOICard`** (GAP-440): `badges`, your own, 12 under the subtitle, 8 apart, on as many lines as they need;
+    `onClick`, which makes everything but the close and the actions one press that chooses the place, told to analytics as
+    `poi_selected`; and `selectionLabel`, what TalkBack calls that press in place of the words in it. Under a pointer the
+    picture grows a little, and a keyboard's focus is a ring inside the press.
 - **Routes and the assistant look as React's do.** Sizes are at the default font size; what was is in brackets.
   - **`KozmosRouteLocationField`'s buttons are drawn on the label's line, over the field, which does not move when they
     appear (decision 321).** Clear, once something is typed, was a button as wide as the field under it, and Cancel was under
