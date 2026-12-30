@@ -24,6 +24,9 @@ between them. Its header and footer stay centred. See NavigationItem's Rail sect
 
 <Canvas of={SidebarStories.Rail} />
 
+Compose's `KozmosSidebar` takes `collapsible = true` as React's does: its width moves between 256 and 96 as you change `variant`,
+and changes at once where the phone's animations are off. What is in it takes its new form at once.
+
 ## Flush under a header
 
 `inset="flush"` starts the sidebar's first slot at its top edge (GAP-199): a rail under a fixed

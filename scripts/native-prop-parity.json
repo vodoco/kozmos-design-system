@@ -5216,7 +5216,7 @@
     {
       "part": "Sidebar",
       "prop": "collapsible",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-453",
       "why": "Neither native animates its width when the variant changes: the sidebar jumps between 256 and the 96 rail.",

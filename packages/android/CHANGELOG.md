@@ -161,6 +161,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **`KozmosBottomSheet`** (GAP-409): `title` is drawn at the sheet's top and is its name to TalkBack; `label` is the name alone, for a
     sheet whose own words show it. `showCloseButton` draws the web's close in the corner beside the grip, named by `closeLabel`; it closes
     a sheet that is not `dismissible` too. A sheet given none of them is what it was.
+  - **`KozmosSidebar`** (GAP-453): `collapsible = true` moves its width between 256 and the rail's 96 as `variant` changes, in 150 ms as
+    the web's does, and changes at once where the phone's animations are off.
 - **Routes and the assistant look as React's do.** Sizes are at the default font size; what was is in brackets.
   - **`KozmosRouteLocationField`'s buttons are drawn on the label's line, over the field, which does not move when they
     appear (decision 321).** Clear, once something is typed, was a button as wide as the field under it, and Cancel was under
