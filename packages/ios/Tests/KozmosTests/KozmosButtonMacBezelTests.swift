@@ -219,22 +219,23 @@ final class KozmosButtonMacBezelTests: XCTestCase {
     }
 
     /// A colour set on a button from outside wins on a Mac, as iOS's
-    /// borderless style lets it: NumberInput's steppers are foreground/0,
-    /// and foreground/500 while they wait (mixed) or are disabled, and
-    /// PasswordInput's eye is foreground/400, and foreground/500 read only.
+    /// borderless style lets it: NumberInput's steppers are foreground/0, and
+    /// the disabled grey while they wait (mixed) or are disabled, and
+    /// PasswordInput's eye is foreground/400, and that grey read only
+    /// (decision 301).
     /// Kozmos's borderless style put the tint over them on a Mac.
     @MainActor func testAColourSetRoundABorderlessButtonWinsOnAMac() async throws {
         var found: [String] = []
         found += try await markProblems("NumberInput's stepper", KozmosNumberInput(value: .constant(4)),
                                         ground: KozmosColors.primitivesColorsBackground0, mark: KozmosColors.primitivesColorsForeground0)
         found += try await markProblems("a mixed NumberInput's stepper", KozmosNumberInput(value: .constant(4), mixed: true),
-                                        ground: KozmosColors.primitivesColorsBackground0, mark: KozmosColors.primitivesColorsForeground500)
+                                        ground: KozmosColors.primitivesColorsBackground0, mark: KozmosDisabledLook.ink)
         found += try await markProblems("a disabled NumberInput's stepper", KozmosNumberInput(value: .constant(4), disabled: true),
-                                        ground: KozmosColors.primitivesColorsBackground100, mark: KozmosColors.primitivesColorsForeground500)
+                                        ground: KozmosColors.primitivesColorsBackground100, mark: KozmosDisabledLook.ink)
         found += try await markProblems("PasswordInput's eye", KozmosPasswordInput(text: .constant("secret")),
                                         ground: KozmosColors.primitivesColorsBackground0, mark: KozmosColors.primitivesColorsForeground400)
         found += try await markProblems("a read-only PasswordInput's eye", KozmosPasswordInput(text: .constant("secret"), readOnly: true),
-                                        ground: KozmosColors.primitivesColorsBackground100, mark: KozmosColors.primitivesColorsForeground500)
+                                        ground: KozmosColors.primitivesColorsBackground100, mark: KozmosDisabledLook.ink)
         XCTAssertTrue(found.isEmpty, found.joined(separator: "\n"))
     }
 

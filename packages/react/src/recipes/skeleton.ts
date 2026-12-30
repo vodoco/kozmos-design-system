@@ -15,10 +15,10 @@ export const skeletonLength = (value: number | string | undefined) =>
  * The placeholder's classes and the box it holds, by shape, before the
  * caller's own class and style. One call, so React's bundle pays for one.
  *
- * The pulse is `.kozmos-skeleton` rather than `animate-pulse` so one owned
- * rule can rest it under the reduced-motion preference and under the design
- * config's `motion: reduced`, together with the spinner and the assistant's
- * ring (GAP-50). The grey is in that rule too. A line stands in for text, so
+ * `.kozmos-skeleton` draws the grey and the band of light that passes over
+ * it, as SwiftUI's and Compose's do, and one owned rule rests the band under
+ * the reduced-motion preference and under the design config's `motion:
+ * reduced`, together with the spinner and the assistant's ring (GAP-50). A line stands in for text, so
  * it takes a text-sized height unless it is told otherwise. A block has no
  * such default: it is whatever it replaces, and guessing would be worse than
  * asking. A circle takes `width` as its diameter, 40 unless told, and needs

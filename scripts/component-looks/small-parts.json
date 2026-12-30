@@ -1,0 +1,655 @@
+{
+  "about": "What the small parts look like: the same on the web, iPhone and Android, one row for light and dark. It is read as controls.json beside it is, which has these parts disabled and in error, and it adds a few keys. `width` is a part's own where it has one, and `room` for a side that is all the room the part is given. `side` is the room between a part's edge, inside the line where it draws one, and the first thing in it, a mark or its words, and `end` the same after its words at its other edge; `gap` the room between a mark and the words, or from one chip of a ChipGroup to the next, which wrap when they do not fit, `rows` apart so that each keeps its 44 of touch; `markSize` a mark's side. `type` is the words' size, line height and weight; `text` for a size or a line is that of the text round the part. `underline` is a line under the words and never under an icon after them. `shadow` names the token, or is `none`. `line` is the line between a SplitButton's halves, drawn on the fill in the words' colour at a strength. `band` is what passes over a Skeleton while it loads: as wide as the part, clear at both of its ends and the token's colour at its middle, from before the part's left end to past its right end in `seconds` at an even speed, in either reading direction. It is not drawn while motion is reduced. A row leaves out what the platforms do not draw alike yet: a SplitButton's variants and sizes (GAP-455), a Badge's icon (GAP-407), a subtle Link (GAP-433), and a destructive Chip, whose tint is no token of its own. React's test draws each part and holds it to its row.",
+  "parts": {
+    "Badge": {
+      "rest": {
+        "height": 32,
+        "corner": 16,
+        "side": 16,
+        "type": {
+          "size": 14,
+          "line": 20,
+          "weight": 500
+        },
+        "fill": "primitives-colors-theme-500",
+        "words": "components-primary-buttons-themed-button-foreground-content-idle"
+      },
+      "small": {
+        "height": 28,
+        "corner": 16,
+        "side": 12,
+        "type": {
+          "size": 14,
+          "line": 20,
+          "weight": 500
+        }
+      },
+      "large": {
+        "height": 36,
+        "corner": 16,
+        "side": 32,
+        "type": {
+          "size": 14,
+          "line": 20,
+          "weight": 500
+        }
+      },
+      "secondary": {
+        "height": 32,
+        "corner": 16,
+        "side": 16,
+        "type": {
+          "size": 14,
+          "line": 20,
+          "weight": 500
+        },
+        "fill": "primitives-colors-background-200",
+        "words": "primitives-colors-foreground-0"
+      },
+      "destructive": {
+        "height": 32,
+        "corner": 16,
+        "side": 16,
+        "type": {
+          "size": 14,
+          "line": 20,
+          "weight": 500
+        },
+        "fill": "primitives-colors-emotional-danger-600",
+        "words": "primitives-colors-foreground-1000"
+      },
+      "outline": {
+        "height": 32,
+        "corner": 16,
+        "side": 16,
+        "type": {
+          "size": 14,
+          "line": 20,
+          "weight": 500
+        },
+        "edge": {
+          "width": 1,
+          "role": "semantics-border-input"
+        },
+        "fill": "primitives-colors-background-0",
+        "words": "primitives-colors-foreground-0"
+      },
+      "ghost": {
+        "height": 32,
+        "corner": 16,
+        "side": 16,
+        "type": {
+          "size": 14,
+          "line": 20,
+          "weight": 500
+        },
+        "fill": "primitives-colors-background-0",
+        "words": "primitives-colors-foreground-0"
+      },
+      "link": {
+        "height": 32,
+        "corner": 16,
+        "side": 16,
+        "type": {
+          "size": 14,
+          "line": 20,
+          "weight": 500
+        },
+        "fill": "primitives-colors-background-0",
+        "words": "primitives-colors-theme-600",
+        "underline": false
+      }
+    },
+    "Badge counter": {
+      "rest": {
+        "height": 20,
+        "corner": "round",
+        "type": {
+          "size": 12,
+          "weight": 600
+        },
+        "fill": "components-primary-buttons-themed-button-foreground-content-idle",
+        "words": "primitives-colors-theme-500"
+      },
+      "secondary": {
+        "height": 20,
+        "corner": "round",
+        "type": {
+          "size": 12,
+          "weight": 600
+        },
+        "fill": "primitives-colors-background-0",
+        "words": "primitives-colors-foreground-0"
+      },
+      "destructive": {
+        "height": 20,
+        "corner": "round",
+        "type": {
+          "size": 12,
+          "weight": 600
+        },
+        "fill": "primitives-colors-background-0",
+        "words": "primitives-colors-foreground-0"
+      },
+      "outline": {
+        "height": 20,
+        "corner": "round",
+        "type": {
+          "size": 12,
+          "weight": 600
+        },
+        "fill": "components-primary-buttons-neutral-button-background-idle",
+        "words": "components-primary-buttons-neutral-button-foreground-content-idle"
+      }
+    },
+    "Counter": {
+      "rest": {
+        "height": 20,
+        "corner": "round",
+        "type": {
+          "size": 12,
+          "weight": 600
+        },
+        "fill": "components-primary-buttons-neutral-button-background-idle",
+        "words": "components-primary-buttons-neutral-button-foreground-content-idle"
+      },
+      "brand": {
+        "height": 20,
+        "corner": "round",
+        "type": {
+          "size": 12,
+          "weight": 600
+        },
+        "fill": "primitives-colors-theme-500",
+        "words": "components-primary-buttons-themed-button-foreground-content-idle"
+      },
+      "destructive": {
+        "height": 20,
+        "corner": "round",
+        "type": {
+          "size": 12,
+          "weight": 600
+        },
+        "fill": "primitives-colors-emotional-danger-600",
+        "words": "primitives-colors-foreground-1000"
+      },
+      "inverse": {
+        "height": 20,
+        "corner": "round",
+        "type": {
+          "size": 12,
+          "weight": 600
+        },
+        "fill": "primitives-colors-background-0",
+        "words": "primitives-colors-foreground-0"
+      },
+      "small": {
+        "height": 18,
+        "corner": "round",
+        "type": {
+          "size": 11,
+          "weight": 600
+        },
+        "fill": "components-primary-buttons-neutral-button-background-idle",
+        "words": "components-primary-buttons-neutral-button-foreground-content-idle"
+      }
+    },
+    "Link": {
+      "rest": {
+        "words": "primitives-colors-theme-600",
+        "type": {
+          "size": "text",
+          "line": "text",
+          "weight": 500
+        },
+        "underline": true
+      },
+      "external": {
+        "words": "primitives-colors-theme-600",
+        "mark": "primitives-colors-theme-600",
+        "type": {
+          "size": "text",
+          "line": "text",
+          "weight": 500
+        },
+        "underline": true
+      }
+    },
+    "Avatar": {
+      "rest": {
+        "width": 40,
+        "height": 40,
+        "corner": "round",
+        "fill": "primitives-colors-background-200",
+        "words": "primitives-colors-foreground-0",
+        "type": {
+          "size": 14,
+          "line": 20,
+          "weight": 500
+        }
+      },
+      "small": {
+        "width": 24,
+        "height": 24,
+        "corner": "round",
+        "fill": "primitives-colors-background-200",
+        "words": "primitives-colors-foreground-0",
+        "type": {
+          "size": 12,
+          "line": 16,
+          "weight": 400
+        }
+      }
+    },
+    "Separator": {
+      "rest": {
+        "width": "room",
+        "height": 1,
+        "fill": "semantics-border-subtle"
+      },
+      "vertical": {
+        "width": 1,
+        "height": "room",
+        "fill": "semantics-border-subtle"
+      }
+    },
+    "ToggleButton": {
+      "rest": {
+        "height": 44,
+        "corner": 16,
+        "side": 16,
+        "fill": "primitives-colors-background-100",
+        "words": "primitives-colors-foreground-0",
+        "type": {
+          "size": 14,
+          "line": 20,
+          "weight": 500
+        },
+        "shadow": "none",
+        "gap": 8,
+        "mark": "primitives-colors-foreground-0",
+        "markSize": 16
+      },
+      "small": {
+        "height": 44,
+        "corner": 16,
+        "side": 12,
+        "fill": "primitives-colors-background-100",
+        "words": "primitives-colors-foreground-0",
+        "type": {
+          "size": 14,
+          "line": 20,
+          "weight": 500
+        },
+        "shadow": "none"
+      },
+      "large": {
+        "height": 44,
+        "corner": 16,
+        "side": 24,
+        "fill": "primitives-colors-background-100",
+        "words": "primitives-colors-foreground-0",
+        "type": {
+          "size": 14,
+          "line": 20,
+          "weight": 500
+        },
+        "shadow": "none"
+      },
+      "on": {
+        "height": 44,
+        "corner": 16,
+        "side": 16,
+        "fill": "primitives-colors-theme-500",
+        "words": "components-primary-buttons-themed-button-foreground-content-idle",
+        "type": {
+          "size": 14,
+          "line": 20,
+          "weight": 500
+        },
+        "shadow": "none",
+        "gap": 8,
+        "mark": "components-primary-buttons-themed-button-foreground-content-idle",
+        "markSize": 16
+      },
+      "outline": {
+        "height": 44,
+        "corner": 16,
+        "side": 16,
+        "fill": "primitives-colors-background-0",
+        "words": "primitives-colors-foreground-0",
+        "type": {
+          "size": 14,
+          "line": 20,
+          "weight": 500
+        },
+        "shadow": "none",
+        "edge": {
+          "width": 1,
+          "role": "semantics-border-subtle"
+        }
+      },
+      "outline-on": {
+        "height": 44,
+        "corner": 16,
+        "side": 16,
+        "fill": "primitives-colors-theme-500",
+        "words": "components-primary-buttons-themed-button-foreground-content-idle",
+        "type": {
+          "size": 14,
+          "line": 20,
+          "weight": 500
+        },
+        "shadow": "none",
+        "edge": {
+          "width": 1,
+          "role": "primitives-colors-theme-500"
+        }
+      },
+      "mixed": {
+        "height": 44,
+        "corner": 16,
+        "side": 16,
+        "fill": "primitives-colors-background-100",
+        "words": "primitives-colors-foreground-0",
+        "type": {
+          "size": 14,
+          "line": 20,
+          "weight": 500
+        },
+        "shadow": "none",
+        "gap": 8,
+        "edge": {
+          "width": 1,
+          "role": "primitives-colors-theme-500"
+        },
+        "mark": "primitives-colors-foreground-0",
+        "markSize": 16
+      }
+    },
+    "SplitButton": {
+      "rest": {
+        "height": 44,
+        "corner": 16,
+        "side": 16,
+        "fill": "primitives-colors-theme-500",
+        "words": "components-primary-buttons-themed-button-foreground-content-idle",
+        "type": {
+          "size": 14,
+          "line": 20,
+          "weight": 500
+        },
+        "shadow": "none"
+      },
+      "disabled": {
+        "height": 44,
+        "corner": 16,
+        "fill": "semantics-disabled-fill",
+        "words": "semantics-disabled-foreground",
+        "shadow": "none"
+      }
+    },
+    "SplitButton menu half": {
+      "rest": {
+        "width": 44,
+        "height": 44,
+        "corner": 16,
+        "fill": "primitives-colors-theme-500",
+        "mark": "components-primary-buttons-themed-button-foreground-content-idle",
+        "markSize": 16
+      },
+      "disabled": {
+        "width": 44,
+        "height": 44,
+        "corner": 16,
+        "fill": "semantics-disabled-fill",
+        "mark": "semantics-disabled-foreground"
+      }
+    },
+    "SplitButton line": {
+      "rest": {
+        "line": {
+          "width": 1,
+          "role": "components-primary-buttons-themed-button-foreground-content-idle",
+          "strength": 0.32
+        }
+      },
+      "disabled": {
+        "line": {
+          "width": 1,
+          "role": "semantics-disabled-foreground",
+          "strength": 0.32
+        }
+      }
+    },
+    "Chip": {
+      "rest": {
+        "height": 32,
+        "corner": "round",
+        "side": 16,
+        "end": 16,
+        "type": {
+          "size": 14,
+          "line": 20,
+          "weight": 500
+        },
+        "edge": {
+          "width": 1,
+          "role": "semantics-border-subtle"
+        },
+        "fill": "primitives-colors-background-0",
+        "words": "primitives-colors-foreground-0"
+      },
+      "icon": {
+        "height": 32,
+        "corner": "round",
+        "side": 7,
+        "end": 16,
+        "type": {
+          "size": 14,
+          "line": 20,
+          "weight": 500
+        },
+        "gap": 6,
+        "edge": {
+          "width": 1,
+          "role": "semantics-border-subtle"
+        },
+        "mark": "primitives-colors-foreground-0",
+        "markSize": 16
+      },
+      "small": {
+        "height": 28,
+        "corner": "round",
+        "side": 12,
+        "end": 12,
+        "type": {
+          "size": 12,
+          "line": 16,
+          "weight": 500
+        },
+        "edge": {
+          "width": 1,
+          "role": "semantics-border-subtle"
+        }
+      },
+      "large": {
+        "height": 36,
+        "corner": "round",
+        "side": 20,
+        "end": 20,
+        "type": {
+          "size": 14,
+          "line": 20,
+          "weight": 500
+        },
+        "edge": {
+          "width": 1,
+          "role": "semantics-border-subtle"
+        }
+      },
+      "brand": {
+        "height": 32,
+        "corner": "round",
+        "side": 16,
+        "end": 16,
+        "type": {
+          "size": 14,
+          "line": 20,
+          "weight": 500
+        },
+        "edge": {
+          "width": 1,
+          "role": "primitives-colors-theme-200"
+        },
+        "fill": "primitives-colors-theme-0",
+        "words": "primitives-colors-theme-700"
+      },
+      "on": {
+        "height": 32,
+        "corner": "round",
+        "side": 16,
+        "end": 16,
+        "type": {
+          "size": 14,
+          "line": 20,
+          "weight": 500
+        },
+        "edge": {
+          "width": 1,
+          "role": "primitives-colors-theme-500"
+        },
+        "fill": "primitives-colors-theme-500",
+        "words": "components-primary-buttons-themed-button-foreground-content-idle"
+      }
+    },
+    "ChipGroup": {
+      "rest": {
+        "gap": 8,
+        "rows": 16
+      }
+    },
+    "SegmentedControl": {
+      "small": {
+        "height": 52,
+        "corner": 16,
+        "edge": {
+          "width": 1,
+          "role": "semantics-border-subtle"
+        },
+        "type": {
+          "size": 12,
+          "line": 16,
+          "weight": 500
+        },
+        "shadow": "none"
+      },
+      "rest": {
+        "height": 52,
+        "corner": 16,
+        "edge": {
+          "width": 1,
+          "role": "semantics-border-subtle"
+        },
+        "type": {
+          "size": 14,
+          "line": 20,
+          "weight": 500
+        },
+        "shadow": "none"
+      },
+      "large": {
+        "height": 56,
+        "corner": 16,
+        "edge": {
+          "width": 1,
+          "role": "semantics-border-subtle"
+        },
+        "type": {
+          "size": 14,
+          "line": 20,
+          "weight": 500
+        },
+        "shadow": "none"
+      }
+    },
+    "SegmentedControl chosen": {
+      "rest": {
+        "corner": 12,
+        "fill": "primitives-colors-background-0",
+        "words": "primitives-colors-foreground-0",
+        "type": {
+          "size": 14,
+          "line": 20,
+          "weight": 500
+        },
+        "shadow": "none"
+      }
+    },
+    "Progress bar": {
+      "rest": {
+        "width": "room",
+        "height": 8,
+        "corner": "round",
+        "fill": "primitives-colors-background-200"
+      }
+    },
+    "Progress done": {
+      "rest": {
+        "height": 8,
+        "corner": "round",
+        "fill": "primitives-colors-theme-600"
+      }
+    },
+    "Skeleton": {
+      "rest": {
+        "height": 16,
+        "corner": 16,
+        "fill": "primitives-colors-background-200",
+        "band": {
+          "role": "semantics-surface-300",
+          "seconds": 1.5
+        }
+      },
+      "circle": {
+        "width": 40,
+        "height": 40,
+        "corner": "round",
+        "fill": "primitives-colors-background-200",
+        "band": {
+          "role": "semantics-surface-300",
+          "seconds": 1.5
+        }
+      }
+    },
+    "FloatingActionButton": {
+      "rest": {
+        "corner": "round",
+        "fill": "primitives-colors-theme-500",
+        "mark": "components-primary-buttons-themed-button-foreground-content-idle",
+        "markSize": 24,
+        "shadow": "semantics-elevation-overlay",
+        "width": 56,
+        "height": 56
+      },
+      "small": {
+        "corner": "round",
+        "fill": "primitives-colors-theme-500",
+        "mark": "components-primary-buttons-themed-button-foreground-content-idle",
+        "markSize": 24,
+        "shadow": "semantics-elevation-overlay",
+        "width": 48,
+        "height": 48
+      },
+      "large": {
+        "corner": "round",
+        "fill": "primitives-colors-theme-500",
+        "mark": "components-primary-buttons-themed-button-foreground-content-idle",
+        "markSize": 24,
+        "shadow": "semantics-elevation-overlay",
+        "width": 64,
+        "height": 64
+      }
+    }
+  }
+}

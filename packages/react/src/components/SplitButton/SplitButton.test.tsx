@@ -34,36 +34,29 @@ describe("SplitButton", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("tints the seam's side alone, so the outline keeps its edge (site GAP-73)", () => {
-    // A seam colour on all four sides outranked the outline variant's own,
-    // and its outline drew white at a fifth over white.
-    // scripts/check-site-gaps.mjs reads every side's colour in every engine.
-    render(<SplitButton variant="outline">Save</SplitButton>);
-    const main = screen.getByRole("button", { name: "Save" });
-    expect(main).toHaveClass("border-e", "border-e-theme-fill-foreground/20");
-    expect(main).not.toHaveClass("border-theme-fill-foreground/20");
-  });
+  // On all four sides the line outranked the outline variant's own edge
+  // (site GAP-73). In the words' colour it shows on a pale fill (GAP-200), a
+  // filled one and a disabled one: scripts/check-site-gaps.mjs and
+  // e2e/SmallPartLooks.spec.tsx read what is drawn.
+  it.each(["default", "outline", "subtle", "destructive"] as const)(
+    "draws a %s SplitButton's line in its words' colour, on the main half's end alone",
+    (variant) => {
+      render(<SplitButton variant={variant}>Save</SplitButton>);
+      const main = screen.getByRole("button", { name: "Save" });
+      expect(main).toHaveClass(
+        "border-e",
+        "border-e-[color-mix(in_srgb,currentColor_32%,transparent)]",
+      );
+      expect(screen.getByRole("button", { name: "More options" })).toHaveClass(
+        "border-s-0",
+      );
+    },
+  );
 
   it("names the menu half More options when a product passes no name", () => {
     render(<SplitButton>Publish</SplitButton>);
     expect(
       screen.getByRole("button", { name: "More options" }),
     ).toBeInTheDocument();
-  });
-
-  // GAP-200: on the subtle variant's pale fill the filled variants' seam,
-  // white at a fifth, does not show; its seam is the fill's pressed step.
-  it("draws a subtle SplitButton's seam in its fill's pressed step", () => {
-    render(<SplitButton variant="subtle">Add field</SplitButton>);
-    const main = screen.getByRole("button", { name: "Add field" });
-    expect(main).toHaveClass("border-e-[var(--kz-button-bg-pressed)]");
-    expect(main).not.toHaveClass("border-e-theme-fill-foreground/20");
-  });
-
-  it("keeps the white seam on a filled SplitButton", () => {
-    render(<SplitButton>Directions</SplitButton>);
-    expect(screen.getByRole("button", { name: "Directions" })).toHaveClass(
-      "border-e-theme-fill-foreground/20",
-    );
   });
 });

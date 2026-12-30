@@ -6,8 +6,8 @@
  */
 
 /**
- * `default`, 40, or `sm`, 24 (decision 221), its initials at 12/16: for a
- * row that keeps its own height, such as an option's media (decision 215).
+ * `default`, 40, its initials at 14/20 medium, or `sm`, 24 (decision 221),
+ * its initials at 12/16: for a row that keeps its own height, such as an option's media (decision 215).
  */
 export type AvatarSize = "default" | "sm";
 
@@ -21,7 +21,7 @@ export function avatarBox(
 ): [className: string, dataSize: "sm" | undefined] {
   const small = size === "sm";
   return [
-    `relative flex shrink-0 overflow-hidden rounded-pill ${small ? "h-6 w-6 text-xs" : "h-10 w-10"}`,
+    `relative flex shrink-0 overflow-hidden rounded-pill ${small ? "h-6 w-6 text-xs font-normal" : "h-10 w-10 text-sm font-medium"}`,
     small ? "sm" : undefined,
   ];
 }
@@ -29,6 +29,6 @@ export function avatarBox(
 /** The image, filling the box: cropped to it, never squashed into it. */
 export const AVATAR_IMAGE_CLASS = "aspect-square h-full w-full object-cover";
 
-/** The fallback, the initials centred on the muted fill. */
+/** The fallback, the initials centred on background/200, as in Figma. */
 export const AVATAR_FALLBACK_CLASS =
-  "flex h-full w-full items-center justify-center rounded-pill bg-muted";
+  "flex h-full w-full items-center justify-center rounded-pill bg-secondary text-secondary-foreground";

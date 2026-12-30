@@ -18,6 +18,9 @@ not run a custom button style's pressed state, and drawing the token there would
 system menu. This is a deliberate platform difference (decision 64); the action half draws the token
 on iOS too.
 
+On the web a line 1 wide parts the halves, on the fill, in the words' own colour at 32%, so it shows on every variant.
+The menu half is 44 wide on touch, and 32 under `ThemeProvider density="compact"`.
+
 <Canvas>
   <Story of={SplitButtonStories.Default} />
 </Canvas>

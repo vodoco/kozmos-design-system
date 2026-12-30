@@ -16,6 +16,14 @@ Use `pressed` and `onPressedChange` for controlled state, or `defaultPressed` fo
 
 <Controls />
 
+## Its look
+
+At rest it has the muted fill, so it reads as a control where there is no pointer to hover it. `variant="outline"`
+keeps the page's fill inside a subtle edge. On the web it is as tall as a Button of its size: 44 at every size on
+touch, and 32, 40 and 48 under `ThemeProvider density="compact"`. `size` sets the room beside its words, 12, 16 or 24.
+In forced colours (Windows' high contrast), where no fill shows, it is edged in its words' colour, and a pressed one
+is the system's Highlight.
+
 ## With a tooltip
 
 A ToggleButton can be a tooltip's trigger, `TooltipTrigger asChild`, and it keeps its pressed look:
