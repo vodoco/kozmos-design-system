@@ -54,6 +54,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     `KozmosHeading` takes `rank:`, the level VoiceOver hears where it is not the one the heading is drawn at.
   - **`KozmosAlert`** (GAP-405): `live`, `.polite` or `.assertive`, has VoiceOver say the alert as it appears and as its
     words change, after what it is saying or at once; and `KozmosAlertTitle` takes `level:`, which makes it a heading.
+  - **`KozmosAvatar`** (GAP-406): `delayMs`, how long the initials wait for the picture, so that one that comes at once
+    never flashes them; and `onLoadingStatusChange`, told `.loading`, then `.loaded` or `.error`, for each picture.
 
 - **Changed look: every text is the size it is on the web (decision 300, GAP-567).** Kozmos drew Apple's text styles, 15
   and 17 where the web and Figma have 14 and 16. A control's label, a field's words and a description are now 14 on a

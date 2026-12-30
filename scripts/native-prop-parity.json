@@ -539,22 +539,6 @@
       "why": "Compose names it `status: KozmosAlertStatus`: Default, Info, Success, Warning and Error, React's default, info, success, warning and destructive."
     },
     {
-      "part": "AvatarFallback",
-      "prop": "delayMs",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-406",
-      "why": "SwiftUI's avatar draws its fallback at once while the image loads: React's waits `delayMs` first, so a fast image never flashes the initials."
-    },
-    {
-      "part": "AvatarImage",
-      "prop": "onLoadingStatusChange",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-406",
-      "why": "SwiftUI's avatar tells its caller nothing as its image loads, loads or fails."
-    },
-    {
       "part": "Backdrop",
       "prop": "placement",
       "platform": "ios",
