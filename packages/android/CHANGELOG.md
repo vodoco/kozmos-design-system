@@ -26,13 +26,17 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **`KozmosChipInput`** (GAP-414): a second function takes `inputValue` and `onInputValueChange` after `onValuesChange`,
     for an app that holds the text being typed.
   - **`KozmosCombobox`** (GAP-417): `popupLayout`, `KozmosComboboxPopupLayout.Overlay` for a list that opens over the
-    page, in a window of its own, and moves nothing. `Inline` is the default and what it was.
+    page, in a window of its own, and moves nothing. It opens as the field takes the focus, and focus that leaves, a press
+    outside, Back and Escape close it. `Inline` is the default, in the page, where it was.
   - **`KozmosMultiSelect`** (GAP-439): `maxSelected`, at which every option not chosen is disabled, and
     `maxSelectedLabel`, what TalkBack hears then, "Limit of 3 reached"; and `filterOption`, your own rule for which
     options are listed for what is typed.
   - **`KozmosRadioGroup`** (GAP-446): `label`, drawn over the options and the group's name to TalkBack, with the
     required mark; and `error` or `errorMessage`, which draws the label in the danger text and its words under the group.
   - **`KozmosSelectItem`** (GAP-451): `enabled`, false for an option that is listed and cannot be chosen.
+  - **A press on `KozmosCombobox`'s field opens its list,** as on the web, TalkBack's too, and in
+    `KozmosRouteLocationField`, which has a Combobox. It took typing or the chevron. A field that is disabled or read only
+    still opens nothing.
   - **A required field's mark stays by a long label.** A label that filled its line or broke over two left the "\*" no
     room and lost it, on every field that draws a label; it follows the last word now, as on the web. And
     `KozmosFieldWrapper`'s label keeps 12 from the words at its line's end, which it could touch.
