@@ -125,6 +125,9 @@ class KozmosTitleAndCloseTest {
             assertEquals("under the description", 24f, toast.bottom - drawn.words("Find it in your saved places.").bottom, 0.75f)
             assertEquals("the close's middle", toast.center.y, drawn.cross("Dismiss notification").center.y, 0.75f)
             assertEquals("the action's middle", toast.center.y, drawn.button("Undo").center.y, 0.75f)
+            val cross = drawn.cross("Dismiss notification")
+            assertEquals("the cross's 16, 24 from the end as the words are from the start", 24f + 8f,
+                if (rtl) cross.center.x - toast.left else toast.right - cross.center.x, 0.75f)
         }
         val alone = draw { KozmosToast("Location saved", Modifier.testTag("part"), onDismiss = {}) }
         assertEquals("a title alone: 24, its 20, 24", 68f, alone.tagged("part").height, 0.75f)

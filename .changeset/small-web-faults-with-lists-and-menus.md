@@ -10,3 +10,5 @@ A side `NavigationItem`'s words start beside its icon right to left. They stood 
 A `Button` of `size="icon"` shows its spinner in its icon's place while `isLoading`, as `IconButton` does. The two stood side by side, both off the middle.
 
 A disabled row that would open another menu, `MenuSubTrigger` or `ContextMenuSubTrigger`, is drawn in the disabled grey, as every other disabled row is, and takes no pointer. It was drawn as a row that works.
+
+A `Toast` has 24 on every side of what it holds, its line of 1 in it, as in Figma and on the phones: it is 2 less tall, and its action and its cross stand 1 nearer its end. The cross of `ToastClose` is the muted grey of every other close, `foreground/400`; it was half of the ink. `disabled`, it takes no press.

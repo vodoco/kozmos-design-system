@@ -157,18 +157,19 @@ class KozmosToastOptionsTest {
         }
     }
 
-    @Test fun aDisabledClosesCrossIsTheDisabledGrey() {
+    /** The cross is the muted grey of every close, Foreground/400 as Figma's (decision 245), and the disabled grey is the same one. */
+    @Test fun theClosesCrossIsEveryClosesGreyDisabledToo() {
         for (dark in listOf(false, true)) {
             var grey = Color.Unspecified
             fun crosses(enabled: Boolean) = paparazzi.drawPart(frames, dark = dark) {
-                grey = KozmosThemeTokens.semanticsDisabledForeground
+                grey = if (enabled) KozmosThemeTokens.primitivesColorsForeground400 else KozmosThemeTokens.semanticsDisabledForeground
                 Box(Modifier.size(150.dp, 100.dp)) { KozmosToast("Off", onDismiss = {}, closeEnabled = enabled) }
             }.let { drawing ->
                 val cross = drawing.boxOf(drawing.tree.unmerged.single { it.description == "Dismiss notification" })
                 drawing.count(grey.toArgb(), cross, tolerance = 3)
             }
-            assertTrue("dark $dark", crosses(enabled = false) > 6)
-            assertEquals("one that can be pressed is not, dark $dark", 0, crosses(enabled = true))
+            assertTrue("disabled, dark $dark", crosses(enabled = false) > 6)
+            assertTrue("one that can be pressed, dark $dark", crosses(enabled = true) > 6)
         }
     }
 

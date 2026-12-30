@@ -257,11 +257,8 @@ internal fun KozmosToastSurface(
             modifier = Modifier.padding(
                 start = KozmosDimensions.primitivesLayoutSpacing300,
                 top = KozmosDimensions.primitivesLayoutSpacing300,
-                end = if (content.showCloseButton) {
-                    KozmosDimensions.primitivesLayoutSpacing100
-                } else {
-                    KozmosDimensions.primitivesLayoutSpacing300
-                },
+                // The cross ends 24 in, as the words start: the rest is its target's.
+                end = KozmosDimensions.primitivesLayoutSpacing300 - (if (close) (ToastCloseTarget - ToastCloseMark) / 2 else 0.dp),
                 bottom = KozmosDimensions.primitivesLayoutSpacing300
             ),
             verticalAlignment = Alignment.CenterVertically
@@ -321,7 +318,7 @@ internal fun KozmosToastSurface(
                     onClick = onDismiss,
                     enabled = content.closeEnabled,
                     colors = IconButtonDefaults.iconButtonColors(
-                        contentColor = KozmosThemeTokens.primitivesColorsForeground500,
+                        contentColor = KozmosThemeTokens.primitivesColorsForeground400,
                         disabledContentColor = KozmosDisabled.Ink
                     )
                 ) {

@@ -60,7 +60,8 @@ final class KozmosToastOptionsTests: XCTestCase {
     }
 
     /// The disabled grey for the action's words and for the cross, at full
-    /// strength; the action's edge is as it was.
+    /// strength; the action's edge is as it was. The cross is that grey at
+    /// rest too: Foreground/400, every close's and Figma's (decision 245).
     @MainActor func testEachIsDrawnInTheDisabledGrey() async throws {
         let size = CGSize(width: 390, height: 200)
         for scheme in [ColorScheme.light, .dark] {
@@ -78,7 +79,8 @@ final class KozmosToastOptionsTests: XCTestCase {
             XCTAssertEqual(greys(plain, before), 0, "\(scheme)")
             XCTAssertGreaterThan(greys(action, before), 40, "\(scheme): the action's words")
             XCTAssertEqual(greys(action, cross), greys(plain, cross), "\(scheme): the close is not the action's")
-            XCTAssertGreaterThan(greys(close, cross), greys(plain, cross) + 20, "\(scheme): the cross")
+            XCTAssertGreaterThan(greys(plain, cross), 20, "\(scheme): the cross")
+            XCTAssertEqual(greys(close, cross), greys(plain, cross), "\(scheme): the cross, disabled")
             XCTAssertEqual(greys(close, before), 0, "\(scheme): the action is not the close's")
         }
     }

@@ -161,7 +161,7 @@ public struct KozmosToast: View {
                 } label: {
                     // Pointr's x-close at 16, as the web's (decision 253).
                     KozmosCloseMark(size: 16)
-                        .foregroundColor(closeDisabled ? KozmosDisabledLook.ink : KozmosColors.primitivesColorsForeground500)
+                        .foregroundColor(closeDisabled ? KozmosDisabledLook.ink : KozmosColors.primitivesColorsForeground400)
                         .frame(width: 44, height: 44)
                 }
                 .kozmosBorderlessButtonStyle(hoverShape: Circle())
@@ -175,7 +175,8 @@ public struct KozmosToast: View {
             }
         }
         .padding(.leading, KozmosDimensions.primitivesLayoutSpacing300)
-        .padding(.trailing, showsCloseButton ? KozmosDimensions.primitivesLayoutSpacing100 : KozmosDimensions.primitivesLayoutSpacing300)
+        // The cross ends 24 in, as the words start: 14 of it is the target's.
+        .padding(.trailing, KozmosDimensions.primitivesLayoutSpacing300 - (showsCloseButton ? 14 : 0))
         .padding(.vertical, KozmosDimensions.primitivesLayoutSpacing300)
         .frame(maxWidth: 420)
         .background(KozmosColors.primitivesColorsBackground0)

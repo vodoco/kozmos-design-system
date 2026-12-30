@@ -8,6 +8,7 @@ import {
   ToastTitle,
 } from "./Toast";
 import { ThemeProvider } from "../ThemeProvider/ThemeProvider";
+import { TOAST_ICON_CLASS, TOAST_WITH_ICON_CLASS } from "../../recipes/toast";
 import { describe, it, expect } from "vitest";
 
 describe("Toast", () => {
@@ -204,13 +205,16 @@ describe("Toast", () => {
     );
     const toned = screen.getByText("Location is approximate").closest("li")!;
     expect(toned).toHaveAttribute("data-tone", "warning");
-    expect(toned).toHaveClass("ps-14");
+    expect(toned).toHaveClass(TOAST_WITH_ICON_CLASS);
     const icon = toned.querySelector("svg");
     expect(icon).toHaveAttribute("aria-hidden", "true");
-    expect(icon).toHaveClass("text-warning-text", "absolute", "start-6");
+    expect(icon).toHaveClass(
+      "text-warning-text",
+      ...TOAST_ICON_CLASS.split(" "),
+    );
     const plain = screen.getByText("Saved").closest("li")!;
     expect(plain).not.toHaveAttribute("data-tone");
-    expect(plain).not.toHaveClass("ps-14");
+    expect(plain).not.toHaveClass(TOAST_WITH_ICON_CLASS);
     expect(plain.querySelector("svg")).toBeNull();
   });
 
