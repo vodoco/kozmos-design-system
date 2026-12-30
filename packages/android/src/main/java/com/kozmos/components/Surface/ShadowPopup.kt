@@ -85,8 +85,8 @@ internal fun shadowPopupProperties(dismissible: Boolean) = PopupProperties(
  * GAP-417): 6 under the [field], which is what it is composed in, and as wide,
  * over the field where there is more room, 8 clear of the window, and no
  * taller than that leaves. The field keeps the focus and its keyboard, unless
- * [takesFocus]: then the focus goes to the first row, and Back and Escape are
- * this window's.
+ * [takesFocus]: then the focus goes to [firstRow], or to the first there is,
+ * and Back and Escape are this window's.
  *
  * A press outside asks to close it, once, and is the page's too, but for one
  * on its shadow, which is its window's. One on the
@@ -98,6 +98,7 @@ internal fun KozmosFieldPopup(
     field: () -> IntRect?,
     takesFocus: Boolean,
     onDismissRequest: () -> Unit,
+    firstRow: FocusRequester? = null,
     content: @Composable (Modifier) -> Unit
 ) {
     val host = LocalView.current
@@ -126,7 +127,8 @@ internal fun KozmosFieldPopup(
             onDispose { window?.setOnTouchListener(null) }
         }
         val rows = remember { FocusRequester() }
-        LaunchedEffect(takesFocus) { if (takesFocus) { withFrameNanos { }; rows.requestFocus() } }
+        val first by rememberUpdatedState(firstRow)
+        LaunchedEffect(takesFocus) { if (takesFocus) { withFrameNanos { }; (first ?: rows).requestFocus() } }
         // The window has a direction and a density of its own: the page's here.
         CompositionLocalProvider(LocalLayoutDirection provides direction, LocalDensity provides density) {
             Box(

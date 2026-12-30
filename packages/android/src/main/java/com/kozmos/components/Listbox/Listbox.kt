@@ -103,6 +103,9 @@ data class KozmosPickerAction(
     constructor(id: String, label: String, disabled: Boolean, onAction: () -> Unit) : this(id, label, disabled, null, onAction)
 }
 
+/** An action's row, told from an option's, which goes by its value. */
+internal val KozmosPickerAction.rowKey: String get() = "action:$id"
+
 internal fun validPickerActions(actions: List<KozmosPickerAction>): List<KozmosPickerAction> {
     val counts = actions.groupingBy { it.id }.eachCount()
     return actions.filter { it.id.isNotBlank() && counts[it.id] == 1 }
@@ -293,7 +296,9 @@ internal fun KozmosOptionList(
     embedded: Boolean = false,
     activeValue: String? = null,
     apart: androidx.compose.ui.unit.Dp = KozmosOptionRowsApart,
-    startsAtChosen: Boolean = true
+    startsAtChosen: Boolean = true,
+    /** On each row, given its option's value or its action's [rowKey]. */
+    rowModifier: (String) -> Modifier = { Modifier }
 ) {
     Column(
         modifier = modifier
@@ -328,6 +333,7 @@ internal fun KozmosOptionList(
                     }
                     onSelectionChange(nextValues, option)
                 },
+                modifier = rowModifier(option.value),
                 selected = selected,
                 enabled = !inert,
                 active = option.value == activeValue
@@ -380,7 +386,8 @@ internal fun KozmosOptionList(
             val active = enabled && !action.disabled
             KozmosOptionRow(
                 onClick = action.onAction,
-                modifier = if (index == 0) Modifier.kozmosHairline(KozmosThemeTokens.semanticsBorderSubtle, top = true) else Modifier,
+                modifier = rowModifier(action.rowKey)
+                    .then(if (index == 0) Modifier.kozmosHairline(KozmosThemeTokens.semanticsBorderSubtle, top = true) else Modifier),
                 enabled = active,
                 role = Role.Button
             ) {
