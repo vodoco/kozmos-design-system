@@ -3714,6 +3714,27 @@ final class InteractionTests: XCTestCase {
         XCTAssertTrue(within(3) { self.app.staticTexts["received-events"].label.hasSuffix("Copy gate") })
     }
 
+    /// GAP-409: a real sheet's title and close are in its corner, over what
+    /// scrolls under them, and the close closes a sheet nothing else does.
+    func testASheetsOwnCloseClosesIt() {
+        launch("sheet-header")
+        app.buttons["Open sheet"].tap()
+        let close = app.buttons["Close bottom sheet"], title = app.staticTexts["Reception"]
+        XCTAssertTrue(close.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(within(3) { close.isHittable })
+        XCTAssertEqual(close.frame.midY, title.frame.midY, accuracy: 1)
+        // 44, which the system draws a little smaller in a sheet that stands
+        // in from the screen's edges, with all the rest in it.
+        XCTAssertEqual(close.frame.width, close.frame.height, accuracy: 0.1)
+        XCTAssertGreaterThan(close.frame.width, 42)
+        let place = close.frame
+        app.staticTexts["Desk 5"].swipeUp()
+        XCTAssertTrue(close.isHittable && title.isHittable, "they scrolled away with the contents")
+        XCTAssertEqual(close.frame.minX, place.minX, accuracy: 1)
+        close.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 3), "the close did not close the sheet")
+    }
+
     /// `received` itself: a callback the app reports a second after the touch
     /// is waited for. Read once, it was "none".
     func testACallbackTheAppReportsLateIsWaitedFor() {

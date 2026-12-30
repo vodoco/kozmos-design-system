@@ -1208,6 +1208,13 @@ private struct InteractionFixture: View {
             Button("Gate A12") { events.append("gate") }.padding(24)
                 .kozmosContextMenu(content, disabled: !replaced) { events.append($0.text) }
             Button("Turn on") { replaced = true }
+        case "sheet-header":
+            Button("Open sheet") { replaced = true }
+                .kozmosBottomSheet(isPresented: $replaced, dismissible: false, title: "Reception", showsCloseButton: true) {
+                    ScrollView {
+                        VStack(alignment: .leading) { ForEach(1..<30) { KozmosText("Desk \($0)") } }.padding()
+                    }
+                }
         case "menu-checked", "menu-chosen":
             // A menu of items that are on or off, and one where one of several
             // is chosen: what VoiceOver is told, beside the mark drawn.

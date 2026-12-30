@@ -108,6 +108,10 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     nothing, and the view keeps its own presses, its look and its state.
   - **`KozmosDialog`** (GAP-422): `footerLayout: .stacked`, its two buttons one over the other at every width, each as wide
     as the contents, the primary one on top and read first.
+  - **`KozmosBottomSheet` and `.kozmosBottomSheet`** (GAP-409): `title`, drawn at the sheet's top beside the grip, a heading
+    and the sheet's name to VoiceOver; `label`, the name alone, for contents that draw their own title; and
+    `showsCloseButton`, the close in the sheet's corner, named by `closeLabel`. It closes a sheet that is not `dismissible`
+    too. The contents start where the title ends, and the room round them is still yours.
 
 - **Changed look: every text is the size it is on the web (decision 300, GAP-567).** Kozmos drew Apple's text styles, 15
   and 17 where the web and Figma have 14 and 16. A control's label, a field's words and a description are now 14 on a
