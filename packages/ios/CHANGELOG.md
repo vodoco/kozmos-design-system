@@ -101,6 +101,47 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   grey card, on glass or over a map they took its colour; on a plain page nothing changes.
 - **Every corner is smooth.** `KozmosPOIResultCard` and `KozmosPOIResultGroup`, `KozmosDrawer`,
   `KozmosPOIDetailPanel`, the map shell's panel and a day's focus ring drew a plain arc; they curve as the parts beside them.
+- **Changed look: notices, questions, pages, steps and events look as the web's do.** No API changes; some are shorter.
+
+  | part               | was                                                                       | is                                                                                                       |
+  | ------------------ | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+  | `KozmosAlert`      | a title of 16, an icon of 24 set 12 from it, a dark edge on the default   | a title of 14 on a line of 20, an icon of 16 on that line's middle, 8 from it, the pale edge             |
+  | `KozmosAccordion`  | titles of 16, answers in full ink                                         | titles of 14, medium, rows of 52, answers and chevrons in the muted grey                                 |
+  | `KozmosPagination` | at the start of its room, the current page on pale blue                   | in the middle of its room, words in full ink, the current page on the page's own colour with a blue edge |
+  | `KozmosStepper`    | a line of 1 with square ends, long labels broken in two                   | a line of 2 with round ends, 8 clear of the circles; a label takes its width before the lines do         |
+  | `KozmosTimeline`   | 16 of padding round it, a dot of 12 in a pale disc, titles of 18, text 16 | no padding, a dot of 10 on the first line's middle, words 36 in, titles of 16 and text of 14             |
+
+  What to check in an app that uses Kozmos: a `KozmosPagination` now takes the width it is given; for one as wide as its
+  pages, add `.fixedSize(horizontal: true, vertical: false)`. A `KozmosTimeline` starts where what is above it starts: add
+  `.padding()` where you counted on its own. An answer's words that name no colour are grey.
+
+- **`KozmosToast` stands 16 over the safe area, and two are never one on the other.** It stood 48 over the screen's own edge,
+  14 over the home indicator, so on a phone without one it is lower now. It is 16 over a tab bar or the keyboard, where it
+  could lie over them. Toasts that show together stand 8 apart, the newest the lowest; the older ones lay under it.
+- **`KozmosDialog`'s two actions are 8 apart,** where they were 12, and stack at the end, the main one on top, when their words do
+  not fit one row. They were squeezed into it, each on several lines.
+- **`KozmosDialog`'s main action is the ordinary Button,** 16 at its label's sides, as the other one and as the web's; it was the
+  large one, with 32.
+- **A fixed `KozmosDrawer` has a line only where it faces the page.** It had one along the screen's edges too, and its contents and
+  its close are 1 nearer those edges now: 16 and 8 from them. An inline one is outlined all round, as before.
+- **New: `KozmosTable` names its columns.** `header:`, last, is a `KozmosTableRow` of the new `KozmosTableHeaderCell`s, 48 tall in
+  12, medium, muted. In a table that selects, the select-all box is in it and its words are heard, not drawn; VoiceOver
+  hears each name as a heading. Without a header a table is as it was.
+- **New: `KozmosList(scrolls: false)`,** for a page that scrolls: as tall as its rows, in the web's frame, with a line between
+  two. A row there is at least 48 tall and 16 in. `KozmosList { }` is still the system's list.
+- **`KozmosBreadcrumb` wraps.** A long trail ran off the side, the page the reader is on with it; it goes on to a new row, so the
+  part is taller there. A word and its chevron are 8 apart, where they were 4.
+- **`KozmosBottomNavigation` is 64 tall,** where it was 72, and 72 with `inset`, where it was 76. Its tiles share its width, 4 apart, where the
+  chosen one was 64 wide, and its icons are 20, as the web's and Figma's, where they were 24. A screen that kept 72 for it has 8 more.
+- **A `KozmosTabsTrigger`'s icon is 20 whatever size it was given;** one of 16 stood small in its room.
+- **A `KozmosTabsList` that fits never cuts a tab's words.** A long one takes the width it needs and the others share the rest; it
+  was cut with an ellipsis while the short one beside it stood wide.
+- **A `KozmosListItem`'s title addon goes under a title it does not fit beside,** where both were squeezed, and its third line is 4
+  under the second, where it was 2.
+- **A `KozmosDescriptionListItem`'s action is on its value's line,** where it was between the label and the value, and makes the item
+  no taller. In a row the items are 24 apart, where they were 16.
+- **`KozmosTree`'s folders are grey, as its files are,** where they were blue, and a row with a note under its name is 48 tall, where
+  it was 54, or 44 when compact.
 - **An icon name Kozmos does not know is logged,** once, in a debug build. It still draws nothing.
 - **Fixed: a double tap on a busy app opens the place (GAP-569).** With `onOpen`, `KozmosPOIResultCard`, a group's branch
   and `KozmosLocationPin` time two taps by the touches. An app that took a second over the first tap read the second as a

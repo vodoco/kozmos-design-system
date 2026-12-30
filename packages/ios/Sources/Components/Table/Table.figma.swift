@@ -65,36 +65,40 @@ struct KozmosTableConnect: FigmaConnect {
     var selectable: Bool = false
 
     var body: some View {
-        VStack(spacing: KozmosDimensions.primitivesLayoutSpacing0) {
-            KozmosTableRow {
-                KozmosTableCell(self.header1)
-                KozmosTableCell(self.header2)
-                KozmosTableCell(self.header3)
-            }
-
-            if self.selectable {
-                KozmosTable(
-                    rows,
-                    selection: .constant(["row-3"]),
-                    rowSelectLabel: { row in "Select \(row.first)" }
-                ) { row in
-                    AnyView(
-                        KozmosTableRow {
-                            KozmosTableCell(row.first)
-                            KozmosTableCell(row.second)
-                            KozmosTableCell(row.third)
-                        }
-                    )
+        if self.selectable {
+            KozmosTable(
+                rows,
+                selection: .constant(["row-3"]),
+                rowSelectLabel: { row in "Select \(row.first)" }
+            ) { row in
+                AnyView(
+                    KozmosTableRow {
+                        KozmosTableCell(row.first)
+                        KozmosTableCell(row.second)
+                        KozmosTableCell(row.third)
+                    }
+                )
+            } header: {
+                KozmosTableRow {
+                    KozmosTableHeaderCell(self.header1)
+                    KozmosTableHeaderCell(self.header2)
+                    KozmosTableHeaderCell(self.header3)
                 }
-            } else {
-                KozmosTable(rows) { row in
-                    AnyView(
-                        KozmosTableRow {
-                            KozmosTableCell(row.first)
-                            KozmosTableCell(row.second)
-                            KozmosTableCell(row.third)
-                        }
-                    )
+            }
+        } else {
+            KozmosTable(rows) { row in
+                AnyView(
+                    KozmosTableRow {
+                        KozmosTableCell(row.first)
+                        KozmosTableCell(row.second)
+                        KozmosTableCell(row.third)
+                    }
+                )
+            } header: {
+                KozmosTableRow {
+                    KozmosTableHeaderCell(self.header1)
+                    KozmosTableHeaderCell(self.header2)
+                    KozmosTableHeaderCell(self.header3)
                 }
             }
         }

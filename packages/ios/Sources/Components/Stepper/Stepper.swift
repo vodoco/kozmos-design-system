@@ -14,7 +14,7 @@ public struct KozmosStepper: View {
         // between two is through their middles.
         HStack(alignment: .top, spacing: KozmosDimensions.primitivesLayoutSpacing0) {
             ForEach(0..<steps.count, id: \.self) { index in
-                VStack(spacing: KozmosDimensions.primitivesLayoutSpacing50) {
+                VStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
                     // A 32 circle, as Figma and React draw it, its ring inside
                     // the circle: 2 for the current and completed steps, 1 for
                     // a pending one, as the plugin paints them. It was 24 with
@@ -51,7 +51,11 @@ public struct KozmosStepper: View {
                     Text(steps[index])
                         .kozmosFont(.caption, weight: index == currentStep ? .medium : .regular)
                         .foregroundColor(index == currentStep ? KozmosInk.default : KozmosColors.primitivesColorsForeground400)
+                        .multilineTextAlignment(.center)
                 }
+                // The words first, and the lines what is left, as the web's:
+                // a label broke in two beside a line with room to give.
+                .layoutPriority(1)
                 // One element a step, its number and name together, and the
                 // current step selected, as React's is `aria-current="step"`:
                 // VoiceOver walked every number, then every name, and heard
@@ -60,11 +64,11 @@ public struct KozmosStepper: View {
                 .accessibilityAddTraits(index == currentStep ? .isSelected : [])
                 
                 if index < steps.count - 1 {
-                    Rectangle()
+                    Capsule()
                         .fill(index < currentStep ? KozmosColors.primitivesColorsTheme600 : KozmosColors.semanticsBorderSubtle)
-                        .frame(height: 1)
+                        .frame(height: 2)
                         .frame(height: KozmosDimensions.primitivesLayoutSizing400)
-                        .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing50)
+                        .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing100)
                 }
             }
         }
