@@ -79,7 +79,7 @@ public struct KozmosRouteLocationField: View {
            !currentPosition.value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             result.append(.init(id: "current-position", label: currentPositionLabel) { onSelect(currentPosition) })
         }
-        if let onChooseMap { result.append(.init(id: "choose-map", label: mapLabel, action: onChooseMap)) }
+        if let onChooseMap { result.append(.init(id: "choose-map", label: mapLabel, iconName: "marker-pin-01", action: onChooseMap)) }
         return result
     }
 
@@ -101,23 +101,39 @@ public struct KozmosRouteLocationField: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing100) {
             if let location {
-                HStack(alignment: .center, spacing: KozmosDimensions.primitivesLayoutSpacing150) {
-                    VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing100) {
-                        Text(label).kozmosFont(.small).kozmosMutedText()
-                        VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing25) {
-                            Text(location.label).kozmosFont(.body, weight: .semibold)
-                            if let description = location.description, !description.isEmpty {
-                                Text(description).kozmosFont(.small).kozmosMutedText()
+                Group {
+                    if let onEdit {
+                        // Change beside both, in their middle.
+                        KozmosSideButtonRow {
+                            VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing100) {
+                                caption
+                                name(location)
                             }
+                            KozmosButton(changeLabel, variant: .ghost, isDisabled: disabled, action: onEdit)
+                                .accessibilityLabel("\(changeLabel) \(label)")
                         }
-                    }.fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
-                    KozmosButton(onEdit == nil ? clearLabel : changeLabel, variant: .ghost,
-                        isDisabled: disabled, action: onEdit ?? onClear)
-                        .accessibilityLabel(onEdit == nil ? clearLabel : "\(changeLabel) \(label)")
+                    } else {
+                        VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing100) {
+                            KozmosSideButtonRow { caption; clear }
+                            name(location)
+                        }
+                    }
                 }
-                .padding(KozmosDimensions.primitivesLayoutSpacing150)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                // 12 inside its line, which is drawn inside its frame.
+                .padding(KozmosDimensions.primitivesLayoutSpacing150 + 1)
                 .overlay(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl).strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1))
             } else {
+                KozmosLabelRow {
+                    // The field carries this name; heard here too, it is said twice.
+                    caption.accessibilityHidden(true)
+                    if !query.isEmpty || onCancelEdit != nil {
+                        FlowLayout(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
+                            if !query.isEmpty { clear }
+                            if let onCancelEdit { KozmosButton(cancelEditLabel, variant: .ghost, isDisabled: disabled, action: onCancelEdit) }
+                        }
+                    }
+                }
                 KozmosCombobox(value: Binding(get: { "" }, set: { id in
                     if !disabled, let option = suggestions.first(where: { $0.value == id && !$0.disabled }) { onSelect(option) }
                 }), inputValue: Binding(get: { query }, set: onQueryChange), options: suggestions,
@@ -125,10 +141,85 @@ public struct KozmosRouteLocationField: View {
                     helperText: message, emptyText: message ?? emptyText, clearable: false,
                     openLabel: openLabel, closeLabel: closeLabel, filterLocally: filterMode == .local,
                     popupActions: popupActions)
-                    .labelled(weight: .regular)
-                if !query.isEmpty { KozmosButton(clearLabel, variant: .outline, isDisabled: disabled, fillsWidth: true, action: onClear) }
-                if let onCancelEdit { KozmosButton(cancelEditLabel, variant: .ghost, isDisabled: disabled, action: onCancelEdit) }
+                    .labelledByPart()
             }
         }.foregroundColor(KozmosInk.default).frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var caption: some View {
+        Text(label).kozmosFont(.small).kozmosMutedText().fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var clear: some View {
+        KozmosButton(clearLabel, variant: .ghost, isDisabled: disabled, action: onClear)
+    }
+
+    private func name(_ location: KozmosListboxOption) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(location.label).kozmosFont(.body, weight: .semibold)
+            if let description = location.description, !description.isEmpty {
+                Text(description).kozmosFont(.small).kozmosMutedText()
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// Words, and a button at their end, in their middle, 12 apart: the button is
+/// at most half the row, where its own words then take more lines.
+private struct KozmosSideButtonRow: Layout {
+    private var gap: CGFloat { KozmosDimensions.primitivesLayoutSpacing150 }
+
+    private func sizes(_ width: CGFloat?, _ subviews: Subviews) -> [CGSize] {
+        guard subviews.count == 2 else { return subviews.map { $0.sizeThatFits(.unspecified) } }
+        guard let width, width.isFinite else { return subviews.map { $0.sizeThatFits(.unspecified) } }
+        let whole = subviews[1].sizeThatFits(.unspecified)
+        let button = whole.width <= width / 2 ? whole : subviews[1].sizeThatFits(ProposedViewSize(width: width / 2, height: nil))
+        return [subviews[0].sizeThatFits(ProposedViewSize(width: max(0, width - gap - button.width), height: nil)), button]
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let sizes = sizes(proposal.width, subviews), own = sizes.map(\.width).reduce(0, +) + gap
+        let width = proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? own
+        return CGSize(width: width, height: sizes.map(\.height).max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let sizes = sizes(bounds.width, subviews)
+        guard sizes.count == 2 else { return }
+        subviews[0].place(at: CGPoint(x: bounds.minX, y: bounds.midY), anchor: .leading, proposal: ProposedViewSize(sizes[0]))
+        subviews[1].place(at: CGPoint(x: bounds.maxX, y: bounds.midY), anchor: .trailing, proposal: ProposedViewSize(sizes[1]))
+    }
+}
+
+/// A field's label and, at the end of the same line, its buttons. Where the
+/// two have no room there, the buttons are under it, from its start.
+private struct KozmosLabelRow: Layout {
+    private var gap: CGFloat { KozmosDimensions.primitivesLayoutSpacing100 }
+
+    private func sizes(_ width: CGFloat?, _ subviews: Subviews) -> (each: [CGSize], together: Bool) {
+        let whole = subviews.map { $0.sizeThatFits(.unspecified) }
+        let together = whole.map(\.width).reduce(0, +) + gap * CGFloat(max(0, whole.count - 1))
+        guard let width, together > width else { return (whole, true) }
+        return (subviews.map { $0.sizeThatFits(ProposedViewSize(width: width, height: nil)) }, subviews.count < 2)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let (each, together) = sizes(proposal.width, subviews), widths = each.map(\.width), heights = each.map(\.height)
+        let own = together ? widths.reduce(0, +) + gap : widths.max() ?? 0
+        return CGSize(width: proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? own,
+                      height: together ? heights.max() ?? 0 : heights.reduce(0, +) + gap)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let (each, together) = sizes(bounds.width, subviews)
+        guard let label = subviews.first else { return }
+        label.place(at: CGPoint(x: bounds.minX, y: together ? bounds.midY : bounds.minY), anchor: together ? .leading : .topLeading, proposal: ProposedViewSize(each[0]))
+        guard subviews.count > 1 else { return }
+        if together {
+            subviews[1].place(at: CGPoint(x: bounds.maxX, y: bounds.midY), anchor: .trailing, proposal: ProposedViewSize(each[1]))
+        } else {
+            subviews[1].place(at: CGPoint(x: bounds.minX, y: bounds.maxY), anchor: .bottomLeading, proposal: ProposedViewSize(each[1]))
+        }
     }
 }

@@ -37,8 +37,8 @@ public struct KozmosCombobox: View {
     public let onResetMixed: (() -> Void)?
     public let resetMixedLabel: String
     private let expanded: Binding<Bool>?
-    /// Internal: set by `labelled(weight:)`.
-    private var labelWeight: Font.Weight = .semibold
+    /// Internal: set by `labelledByPart()`.
+    private var drawsLabel = true
 
     @State private var internalOpen: Bool
     @FocusState private var inputFocused: Bool
@@ -111,19 +111,19 @@ public struct KozmosCombobox: View {
         self.onResetMixed = onResetMixed; self.resetMixedLabel = resetMixedLabel
     }
 
-    /// The field with its label at a part's own weight, as a route's end
-    /// labels its search.
-    func labelled(weight: Font.Weight) -> Self {
+    /// The field with no label drawn: a part draws it in a row of its own, as
+    /// a route's end does. The field still says it.
+    func labelledByPart() -> Self {
         var field = self
-        field.labelWeight = weight
+        field.drawsLabel = false
         return field
     }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing75) {
-            if let label = label {
+            if let label, drawsLabel {
                 // The field carries this name; heard here too, it is said twice.
-                KozmosFieldLabel(text: label, required: required, color: labelColor, weight: labelWeight)
+                KozmosFieldLabel(text: label, required: required, color: labelColor)
                     .accessibilityHidden(true)
             }
 
@@ -216,7 +216,7 @@ public struct KozmosCombobox: View {
                         disabled: disabled || readOnly,
                         maxHeight: 256,
                         actions: popupActions.map { action in
-                            KozmosPickerAction(id: action.id, label: action.label, disabled: action.disabled) {
+                            KozmosPickerAction(id: action.id, label: action.label, disabled: action.disabled, iconName: action.iconName) {
                                 guard !disabled, !readOnly, !action.disabled else { return }
                                 // Focusing a field that did not have focus raises the keyboard
                                 // over the map a command may be sending the visitor to.
