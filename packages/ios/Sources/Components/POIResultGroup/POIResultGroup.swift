@@ -191,8 +191,8 @@ public struct KozmosPOIResultGroup: View {
                     ? KozmosSpokenAction(name: hideLabel, perform: toggle) : nil)
             if hiddenCount > 0 { foot }
         }
-        // Inside its line.
-        .padding(1)
+        // Inside its edge, which its height counts.
+        .padding(KozmosPOIResultGroupScroll.edge)
         .background(KozmosColors.primitivesColorsBackground0)
         .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl, style: .continuous)

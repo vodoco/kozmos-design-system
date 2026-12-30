@@ -45,6 +45,8 @@ public struct KozmosMapInfoPanel: View {
     let faqLabel: String
     let copyrightLabel: String
     let minimumHeight: CGFloat
+    /// How far the close stands out of the words' 24, up and to the side: to 16.
+    private static let closeReach = KozmosDimensions.primitivesLayoutSpacing200 - KozmosDimensions.primitivesLayoutSpacing300
     @State private var localSelection: String?
     let expandedFAQ: Binding<String?>?
     let expandedLabel: String
@@ -70,9 +72,12 @@ public struct KozmosMapInfoPanel: View {
                     .accessibilityFocused($closeFocused)
                     .keyboardShortcut(.cancelAction)
                     // 16 from the panel's top and its side, where the words
-                    // are 24, as the web's; it takes no more of the row than
-                    // the title does.
-                    .padding([.vertical, .trailing], KozmosDimensions.primitivesLayoutSpacing200 - KozmosDimensions.primitivesLayoutSpacing300)
+                    // are 24, as the web's. That is on the title's line, which
+                    // it keeps to as the text grows; it takes no more of the
+                    // row than the title does.
+                    .kozmosOnFirstLine(of: brand == nil ? .title : nil)
+                    .padding(.vertical, brand == nil ? 0 : Self.closeReach)
+                    .padding(.trailing, Self.closeReach)
             }
             if let introduction = content.introduction, !introduction.isEmpty {
                 Text(verbatim: introduction).kozmosFont(.small).foregroundColor(KozmosColors.primitivesColorsForeground400)

@@ -71,7 +71,9 @@ private struct KozmosPanelOffer: Layout {
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         room.offer(proposal.height)
-        subviews.first?.place(at: bounds.origin, proposal: proposal)
+        // As tall as it was found to be, not as tall as it was offered: a
+        // scroll view takes all of that, and would run on under the panel.
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
     }
 }
 

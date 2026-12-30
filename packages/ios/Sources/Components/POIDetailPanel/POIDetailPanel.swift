@@ -516,7 +516,10 @@ public struct KozmosPOIDetailPanel: View {
                 }
             }
             .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing200)
+            // 2 for a focus ring, which the row would cut; it takes no room.
+            .padding(.vertical, 2)
         }
+        .padding(.vertical, -2)
         // One group named as React's is (decision 271).
         .kozmosNamedRegion(actionsLabel)
         .accessibilityIdentifier("poi-actions")
