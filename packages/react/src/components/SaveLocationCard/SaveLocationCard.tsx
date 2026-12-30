@@ -107,6 +107,7 @@ const SaveLocationCard = React.forwardRef<
               <Button
                 type="button"
                 variant={isSaved ? "outline" : "default"}
+                emotion={isSaved ? "neutral" : undefined}
                 className={SAVE_LOCATION_ACTION_CLASS}
                 onClick={() => {
                   trackEvent("SaveLocationCard", "save_toggled", {

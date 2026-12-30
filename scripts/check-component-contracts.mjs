@@ -2837,7 +2837,7 @@ if (categoryTile.content.iconDecorative) {
   assertContains(
     files.iosCategoryTile,
     source.iosCategoryTile,
-    /\.offset\(x: 4, y: -4\)\s*\}\s*\}\s*\.accessibilityHidden\(true\)/,
+    /\.padding\(\[\.top, \.trailing\], -KozmosDimensions\.primitivesLayoutSpacing50\)\s*\}\s*\}\s*\.accessibilityHidden\(true\)/,
     "iOS CategoryTile square hidden",
   );
   assertContains(
@@ -10748,7 +10748,8 @@ assertContains(
   assertContains(
     files.iosCategoryTile,
     source.iosCategoryTile,
-    `.offset(x: ${overhang}, y: -${overhang})`,
+    // By the spacing's name: 50 is 4. Padding, which follows the direction.
+    `.padding([.top, .trailing], -KozmosDimensions.primitivesLayoutSpacing${overhang * 12.5})`,
     `iOS CategoryTile counter ${overhang} beyond the square's edges`,
   );
   assertContains(
@@ -10802,8 +10803,14 @@ assertContains(
     assertContains(
       files.androidCategoryTile,
       source.androidCategoryTile,
-      "LocalContentColor provides if (isEnabled) (tint?.accent ?: KozmosThemeTokens.primitivesColorsTheme600) else KozmosDisabled.Ink",
-      "Android CategoryTile icon in the tint, theme 600 by default (decision 59)",
+      "val accent = tint?.accent ?: KozmosThemeTokens.primitivesColorsTheme600",
+      "Android CategoryTile accent the tint's, theme 600 by default (decision 59)",
+    );
+    assertContains(
+      files.androidCategoryTile,
+      source.androidCategoryTile,
+      "LocalContentColor provides if (isEnabled) accent else KozmosDisabled.Ink",
+      "Android CategoryTile icon in the accent, the disabled grey when disabled (decision 301)",
     );
     assertContains(
       files.androidCategoryTile,

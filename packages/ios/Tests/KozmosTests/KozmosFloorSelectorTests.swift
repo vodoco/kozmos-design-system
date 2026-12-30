@@ -230,11 +230,11 @@ final class KozmosFloorSelectorTests: XCTestCase {
     }
 
     /// Where Level 2's square is in a list drawn with nothing selected: the
-    /// control's 4pt padding, then 44pt squares 8pt apart.
+    /// control's line and 4pt inside it, then 44pt squares 4pt apart.
     private func secondSquare(_ variant: KozmosFloorSelectorVariant) -> CGRect {
-        let inset = KozmosDimensions.primitivesLayoutSpacing50
+        let inset = 1 + KozmosDimensions.primitivesLayoutSpacing50
         let side: CGFloat = 44
-        let step = side + KozmosDimensions.primitivesLayoutSpacing100
+        let step = side + KozmosDimensions.primitivesLayoutSpacing50
         return variant == .verticalList
             ? CGRect(x: inset, y: inset + step, width: side, height: side)
             : CGRect(x: inset + step, y: inset, width: side, height: side)
@@ -255,7 +255,7 @@ final class KozmosFloorSelectorTests: XCTestCase {
     }
 
     /// Drawn on Level 2 alone — not on the zero, not on the unknown — inside its
-    /// button, flush in its trailing top corner: inside rather than proud of
+    /// button, 2 from its trailing top corner: inside rather than proud of
     /// it, as React's is since c36a970d.
     @MainActor func testTheMarkerSitsInsideItsLevelsButtonAtTheTrailingTop() throws {
         let primary = try DrawnPixels.resolved(KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle, in: .light)
@@ -264,8 +264,8 @@ final class KozmosFloorSelectorTests: XCTestCase {
             let square = secondSquare(variant)
             let marker = try XCTUnwrap(drawn.boundingBox(where: DrawnPixels.matches(primary)), "\(variant): no marker drawn")
             XCTAssertTrue(square.contains(marker), "\(variant): the marker \(marker) is not inside Level 2's square \(square)")
-            XCTAssertEqual(marker.maxX, square.maxX, accuracy: 1, "\(variant): the marker is not at the trailing edge")
-            XCTAssertEqual(marker.minY, square.minY, accuracy: 1, "\(variant): the marker is not at the top")
+            XCTAssertEqual(marker.maxX, square.maxX - 2, accuracy: 1, "\(variant): the marker is not at the trailing edge")
+            XCTAssertEqual(marker.minY, square.minY + 2, accuracy: 1, "\(variant): the marker is not at the top")
             XCTAssertEqual(marker.height, 16, accuracy: 1, "\(variant): the marker is not React's 16")
         }
     }
@@ -277,8 +277,8 @@ final class KozmosFloorSelectorTests: XCTestCase {
         let square = secondSquare(.verticalList)
         let marker = try XCTUnwrap(drawn.boundingBox(where: DrawnPixels.matches(primary)), "no marker drawn")
         XCTAssertTrue(square.contains(marker), "the marker \(marker) is not inside Level 2's square \(square)")
-        XCTAssertEqual(marker.minX, square.minX, accuracy: 1, "the marker did not move to the leading edge in Arabic")
-        XCTAssertEqual(marker.minY, square.minY, accuracy: 1, "the marker is not at the top")
+        XCTAssertEqual(marker.minX, square.minX + 2, accuracy: 1, "the marker did not move to the leading edge in Arabic")
+        XCTAssertEqual(marker.minY, square.minY + 2, accuracy: 1, "the marker is not at the top")
     }
 
     /// The marker is a prominent fill (decision 59): in the dark too, the
@@ -360,8 +360,8 @@ final class KozmosFloorSelectorTests: XCTestCase {
         XCTAssertEqual(marker.height, 16, accuracy: 1)
         let level2 = slot(1, of: 3)
         XCTAssertTrue(level2.insetBy(dx: -1, dy: -1).contains(marker), "the marker \(marker) is not on Level 2 \(level2)")
-        XCTAssertEqual(marker.maxX, level2.maxX, accuracy: 1, "the marker is not at the trailing edge")
-        XCTAssertEqual(marker.maxY, level2.maxY, accuracy: 1, "the marker is not at the bottom")
+        XCTAssertEqual(marker.maxX, level2.maxX - 2, accuracy: 1, "the marker is not at the trailing edge")
+        XCTAssertEqual(marker.maxY, level2.maxY - 2, accuracy: 1, "the marker is not at the bottom")
 
         let closed = try await drawSwitcher(
             KozmosFloorSelector(floors: resultLevels, selectedFloor: .constant("2"), variant: .collapsible, showResultCounts: true)

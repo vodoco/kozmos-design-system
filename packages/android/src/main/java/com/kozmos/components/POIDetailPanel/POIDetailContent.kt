@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.kozmos.components.surface.kozmosDrawnHeight
 import com.kozmos.components.adaptivemapshell.LocalKozmosPanelSurface
 import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.button.KozmosButtonVariant
@@ -59,6 +60,7 @@ import com.kozmos.components.icon.KozmosIconSize
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.icon.knownIconVector
 import com.kozmos.components.surface.KozmosInk
+import com.kozmos.components.surface.kozmosInsideEdge
 import com.kozmos.components.surface.kozmosMutedForeground
 import com.kozmos.contracts.KozmosPOIDetailAttributeGroup
 import com.kozmos.contracts.KozmosPOIDetailDescription
@@ -174,7 +176,8 @@ internal fun POIDetailSummaryRow(items: List<KozmosPOIDetailSummary>, modifier: 
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = KozmosDimensions.primitivesLayoutSizing800)
+                // 64 with its two lines, as the web's.
+                .heightIn(min = KozmosDimensions.primitivesLayoutSizing800 - 2.dp)
                 .height(IntrinsicSize.Min)
         ) {
             items.forEachIndexed { index, item ->
@@ -312,8 +315,8 @@ internal fun POIDetailChips(items: List<KozmosPOIServicePresentation>, modifier:
         modifier = modifier
             .fillMaxWidth()
             .semantics { collectionInfo = CollectionInfo(rowCount = items.size, columnCount = 1) },
-        horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100),
-        verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)
+        horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing75),
+        verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing75)
     ) {
         items.forEach { item ->
             val glyph = item.iconName?.let(::knownIconVector)
@@ -422,11 +425,13 @@ private fun HoursDisclosure(hours: KozmosPOIOpeningHoursPresentation, poiId: Str
             .fillMaxWidth()
             .clip(shape)
             .border(1.dp, KozmosThemeTokens.semanticsBorderSubtle, shape)
+            .kozmosInsideEdge()
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = KozmosDimensions.primitivesLayoutSizing600)
+                // 44 and the box's two lines, as the web's; a finger has 48.
+                .heightIn(min = 44.dp)
                 .clickable(role = Role.Button) { expanded = !expanded }
                 .semantics {
                     if (expanded) {
@@ -443,9 +448,9 @@ private fun HoursDisclosure(hours: KozmosPOIOpeningHoursPresentation, poiId: Str
             Icon(
                 imageVector = KozmosPointrIcons.ChevronDown,
                 contentDescription = null,
-                tint = ink,
+                tint = KozmosThemeTokens.primitivesColorsForeground400,
                 modifier = Modifier
-                    .size(KozmosIconSize.Md.dp)
+                    .size(KozmosIconSize.Sm.dp)
                     .rotate(if (expanded) 180f else 0f)
             )
         }
@@ -499,10 +504,7 @@ private fun Description(
     val full = description.full
     val hasMore = !full.isNullOrEmpty() && full != description.preview
     var expanded by remember(poiId) { mutableStateOf(false) }
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing50)
-    ) {
+    Column(modifier = Modifier.fillMaxWidth()) {
         Text(
             text = if (expanded && hasMore) full.orEmpty() else description.preview,
             style = MaterialTheme.typography.bodyMedium,
@@ -511,7 +513,7 @@ private fun Description(
         if (hasMore) {
             KozmosButton(
                 onClick = { expanded = !expanded },
-                modifier = Modifier.semantics {
+                modifier = Modifier.kozmosDrawnHeight().semantics {
                     if (expanded) {
                         collapse { expanded = false; true }
                     } else {
@@ -522,7 +524,7 @@ private fun Description(
                 outlineEdge = null,
                 startsWithText = true
             ) {
-                Text(if (expanded) readLessLabel else readMoreLabel)
+                Text(if (expanded) readLessLabel else readMoreLabel, color = KozmosThemeTokens.primitivesColorsTheme700)
             }
         }
     }

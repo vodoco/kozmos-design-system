@@ -39,15 +39,15 @@ public struct KozmosMapView<Content: View>: View {
         variant == .framed ? KozmosDimensions.semanticsRadiusControl : 0
     }
 
-    /// The edge's colour: background 300, a hairline, framed; none filling.
-    var edgeColor: Color { variant == .framed ? KozmosColors.primitivesColorsBackground300 : .clear }
+    /// The edge's colour: the subtle border framed; none filling.
+    var edgeColor: Color { variant == .framed ? KozmosColors.semanticsBorderSubtle : .clear }
 
     /// The least height: 400 framed, as React's `min-h-[400px]`; none filling.
     var minHeight: CGFloat? { variant == .framed ? 400 : nil }
 
     public var body: some View {
         ZStack {
-            KozmosColors.primitivesColorsBackground200
+            KozmosColors.primitivesColorsBackground100
 
             content()
         }

@@ -50,6 +50,8 @@ import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosShadowRole
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.components.icon.KozmosPointrIcons
+import com.kozmos.components.surface.kozmosDrawnHeight
+import com.kozmos.components.surface.kozmosInsideEdge
 
 /**
  * What the words keep beside the icon before the action shares their line:
@@ -132,7 +134,7 @@ fun KozmosClientAppBanner(
     ) {
         // What the banner holds is drawn on its surface: its muted text reads it.
         CompositionLocalProvider(LocalKozmosSurfaceStyle provides style) {
-            Box(Modifier.fillMaxWidth()) {
+            Box(Modifier.fillMaxWidth().kozmosInsideEdge()) {
                 ClientAppBannerBody(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -150,7 +152,7 @@ fun KozmosClientAppBanner(
                     words = { ClientAppBannerWords(promotionText, appName, description) },
                     action = {
                         // Read after the words, wherever it is placed.
-                        KozmosButton(onClick = onAction, modifier = Modifier.semantics { traversalIndex = 1f }) {
+                        KozmosButton(onClick = onAction, modifier = Modifier.kozmosDrawnHeight().semantics { traversalIndex = 1f }) {
                             Text(actionLabel)
                         }
                     }

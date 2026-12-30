@@ -20,13 +20,6 @@
       "why": "The route form's next waypoint glyph: React's `.kozmos-route-track-waypoint` draws it in foreground/100 (owned-components.css), so decision 284 leaves it."
     },
     {
-      "platform": "ios",
-      "file": "packages/ios/Sources/Components/POIDetailPanel/POIDetailPanel.swift",
-      "use": ": KozmosColors.primitivesColorsForeground100",
-      "token": "foreground100",
-      "why": "An action that is not filled: React draws it as an outline Button in the neutral emotion, the Secondary Buttons neutral ink (#5d626f light, #a29d90 dark), as Compose's KozmosButton does; not foreground/0, so decision 284 leaves it (GAP-534)."
-    },
-    {
       "platform": "android",
       "file": "packages/android/src/main/java/com/kozmos/components/ThemeProvider/ThemeProvider.kt",
       "use": "inverseSurface = KozmosThemeTokens.primitivesColorsForeground100",

@@ -215,7 +215,10 @@ export const floorListClass = (vertical: boolean): string =>
     vertical ? "flex-col" : "max-w-full p-0",
   );
 
-/** A level of the two lists: black at rest, the chosen one its Button's. */
+/**
+ * A level of the two lists: black, on the hover grey under the pointer; the
+ * chosen one its Button's.
+ */
 export const floorListLevelClass = (
   horizontal: boolean,
   selected: boolean,
@@ -223,7 +226,9 @@ export const floorListLevelClass = (
   cn(
     "relative h-11 w-11 p-0 font-medium",
     horizontal && "w-auto min-w-11 px-3",
-    selected ? "shadow-raised" : "text-foreground hover:text-foreground",
+    selected
+      ? "shadow-raised"
+      : "text-foreground hover:bg-hover-fill hover:text-foreground",
   );
 
 /**

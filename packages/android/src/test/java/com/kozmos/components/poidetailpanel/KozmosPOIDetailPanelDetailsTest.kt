@@ -8,14 +8,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.kozmos.components.Press
 import com.kozmos.components.ReadNode
 import com.kozmos.components.ReadSemantics
 import com.kozmos.components.live
+import com.kozmos.components.press
 import com.kozmos.components.readSemantics
 import com.kozmos.components.semanticsPaparazzi
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
@@ -389,7 +392,8 @@ class KozmosPOIDetailPanelDetailsTest {
             val toggle = read().showing("Open · Closes 12:30 pm")
             assertEquals(Role.Button, toggle.role)
             assertTrue("the hours are not said to be collapsed", toggle.expand != null && toggle.collapse == null)
-            assertTrue("the hours' toggle is shorter than 48dp", toggle.frame.height / view.resources.displayMetrics.density >= 48f - 0.5f)
+            // 44 as drawn; a finger has 48, which the test of the press below holds.
+            assertEquals("the hours' toggle", 44f, toggle.frame.height / view.resources.displayMetrics.density, 0.5f)
             assertFalse("the rows show while closed", read().shows("Monday–Friday"))
 
             toggle.click!!.invoke()
@@ -400,6 +404,18 @@ class KozmosPOIDetailPanelDetailsTest {
             assertEquals(listOf("Monday–Friday", "8:00 am–12:30 pm"), read().showing("Monday–Friday").texts)
             assertEquals(listOf("Sunday", "Closed"), read().showing("Sunday").texts)
             assertTrue(read().shows("Venue-local hours."))
+        }
+    }
+
+    /** The hours' row is drawn 44 tall; a finger has 48, two past each edge. */
+    @Test
+    fun aFingerJustOutsideTheHoursRowOpensThem() {
+        for (top in listOf(true, false)) paparazzi.live(content = { Panel() }) {
+            val density = view.resources.displayMetrics.density
+            val row = read().showing("Open · Closes 12:30 pm").frame
+            press(Offset(row.center.x, if (top) row.top - 1.5f * density else row.bottom + 1.5f * density), Press.Finger)
+            frames(3)
+            assertTrue("a press 1.5 ${if (top) "over" else "under"} the row does not open the hours", read().shows("Monday–Friday"))
         }
     }
 
