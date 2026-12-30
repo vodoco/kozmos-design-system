@@ -163,6 +163,116 @@ final class InteractionTests: XCTestCase {
         XCTAssertTrue(hasKeyboardFocus(field), "The visitor was typing: the field keeps its focus")
     }
 
+    // MARK: GAP-417: Combobox's list over the page
+
+    /// Typed in with its list over the page, the field keeps the focus and
+    /// the keyboard; a row over the page's own button takes its press.
+    func testAnOverlaidListLeavesTheFieldItsKeyboard() {
+        launch("combobox-overlay")
+        let field = app.textFields["From"], under = app.buttons["Under"]
+        let at = under.frame
+        field.tap()
+        XCTAssertTrue(app.buttons["Lobby"].waitForExistence(timeout: 3), "a tap on the field opens it")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 3))
+        field.typeText("ga")
+        XCTAssertTrue(gone(app.buttons["Lobby"]), "the list narrows as it is typed")
+        XCTAssertEqual(field.value as? String, "ga")
+        XCTAssertTrue(hasKeyboardFocus(field))
+        XCTAssertEqual(under.frame, at, "the page is where it was")
+        let gate = app.buttons["Gate 12"]
+        XCTAssertTrue(gate.frame.intersects(at), "over the page's own: \(gate.frame), \(at)")
+        gate.tap()
+        received("select gate 12")
+        XCTAssertTrue(gone(gate))
+        XCTAssertEqual(field.value as? String, "Gate 12")
+        XCTAssertTrue(hasKeyboardFocus(field), "choosing leaves the field its focus")
+        XCTAssertTrue(app.keyboards.firstMatch.exists)
+    }
+
+    /// The list keeps off the keyboard, as tall as that leaves it.
+    func testAnOverlaidListIsAboveTheKeyboardAndScrolls() {
+        launch("combobox-overlay-low")
+        let field = app.textFields["From"]
+        field.tap()
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 3))
+        let last = app.buttons["Toilets"], first = app.buttons["Lobby"]
+        XCTAssertTrue(first.waitForExistence(timeout: 3))
+        XCTAssertTrue(within(3) { first.frame.maxY < keyboard.frame.minY && first.isHittable }, "\(first.frame), the keyboard \(keyboard.frame)")
+        XCTAssertFalse(first.frame.intersects(field.frame), "nor on its field")
+        for _ in 0..<4 where !last.isHittable { app.buttons["Gate 12"].swipeUp() }
+        XCTAssertTrue(within(3) { last.isHittable }, "it scrolls to its end")
+        XCTAssertLessThan(last.frame.maxY, keyboard.frame.minY)
+        last.tap()
+        received("select toilets")
+        XCTAssertTrue(hasKeyboardFocus(field))
+    }
+
+    /// A press on the page closes the list and is the page's; one on the
+    /// field's button closes it and does not open it again.
+    func testAPressOutsideAnOverlaidListClosesItAndIsThePages() {
+        launch("combobox-overlay")
+        app.buttons["Open options"].tap()
+        XCTAssertTrue(app.buttons["Lobby"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.keyboards.firstMatch.exists, "its button raises no keyboard")
+        app.buttons["Elsewhere"].tap()
+        received("elsewhere")
+        XCTAssertTrue(gone(app.buttons["Lobby"]))
+        app.buttons["Open options"].tap()
+        XCTAssertTrue(app.buttons["Lobby"].waitForExistence(timeout: 3))
+        app.buttons["Close options"].tap()
+        XCTAssertTrue(gone(app.buttons["Lobby"]))
+        XCTAssertTrue(app.buttons["Open options"].waitForExistence(timeout: 3))
+        received("elsewhere")
+    }
+
+    /// Another field that takes the focus closes it.
+    func testAnotherFieldClosesAnOverlaidList() {
+        launch("combobox-overlay")
+        let field = app.textFields["From"]
+        field.tap()
+        field.typeText("zz")
+        XCTAssertTrue(app.staticTexts["No results found"].waitForExistence(timeout: 3))
+        app.textFields["Note"].tap()
+        XCTAssertTrue(gone(app.staticTexts["No results found"]))
+        XCTAssertTrue(within(3) { self.hasKeyboardFocus(self.app.textFields["Note"]) })
+    }
+
+    /// In a sheet the list is the sheet's: over it, pressed, and typed for.
+    func testAnOverlaidListInASheet() {
+        launch("combobox-overlay-sheet")
+        app.buttons["Open"].tap()
+        let field = app.textFields["From"]
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        field.tap()
+        field.typeText("sec")
+        let row = app.buttons["Security"]
+        XCTAssertTrue(row.waitForExistence(timeout: 3))
+        row.tap()
+        XCTAssertTrue(within(3) { self.app.staticTexts["sheet-events"].label == "select security" }, app.staticTexts["sheet-events"].label)
+        XCTAssertTrue(hasKeyboardFocus(field), "in the sheet still")
+    }
+
+    /// A hardware keyboard's arrows go through the rows, past a disabled one,
+    /// with the focus in the field; Escape closes. XCUITest's Return never
+    /// reaches the app (see the calendar's), so it is not pressed here.
+    func testAKeyboardGoesThroughAnOverlaidList() {
+        launch("combobox-overlay-keys")
+        let field = app.textFields["From"]
+        field.tap()
+        XCTAssertTrue(app.buttons["Lobby"].waitForExistence(timeout: 3))
+        let last = app.buttons["Toilets"]
+        XCTAssertFalse(last.exists && last.isHittable, "the seventh of seven is out of sight")
+        for _ in 0..<6 { app.typeKey(XCUIKeyboardKey.downArrow, modifierFlags: []) }
+        XCTAssertTrue(within(3) { last.isHittable }, "six arrows go to it, and it comes into sight")
+        XCTAssertTrue(hasKeyboardFocus(field))
+        escape()
+        XCTAssertTrue(gone(app.buttons["Lobby"]), "Escape closes it")
+        XCTAssertTrue(hasKeyboardFocus(field))
+        app.typeKey(XCUIKeyboardKey.downArrow, modifierFlags: [])
+        XCTAssertTrue(app.buttons["Lobby"].waitForExistence(timeout: 3), "the arrow opens it again")
+    }
+
     /// XCUI's own snapshot attribute; XCUIElement has no public accessor for it.
     private func hasKeyboardFocus(_ element: XCUIElement) -> Bool {
         (element.value(forKey: "hasKeyboardFocus") as? Bool) ?? false

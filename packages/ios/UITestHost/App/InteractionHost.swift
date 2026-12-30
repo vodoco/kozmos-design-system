@@ -443,6 +443,8 @@ private struct InteractionFixture: View {
             KozmosCombobox(options: [.init(value: "lobby", label: "Lobby")], label: "From",
                 disabled: scenario == "combobox-locked-disabled", readOnly: scenario == "combobox-locked-readonly",
                 popupActions: [.init(id: "map", label: "Map") { events.append("map") }], expanded: .constant(true))
+        case "combobox-overlay", "combobox-overlay-keys", "combobox-overlay-sheet", "combobox-overlay-low":
+            OverlaidCombobox(mode: scenario) { events.append($0) }
         case "route-current", "route-current-missing", "route-current-disabled", "route-current-blank", "route-current-large-rtl":
             KozmosRouteLocationField(label: "From", location: routeLocation, query: "unmatched", options: [], status: .error,
                 currentPosition: scenario == "route-current-missing" ? nil : .init(
@@ -1386,6 +1388,54 @@ private struct SearchEscapeFixture: View {
         default:
             fields.onAppear { KeyEventLog.shared.install() }
         }
+    }
+}
+
+/// GAP-417: a Combobox whose list opens over the page, in a page that scrolls,
+/// with a button of the page's where the list goes. "-sheet", the page is in a
+/// sheet; "-low", the field is near the foot of the screen; "-keys", a
+/// hardware keyboard's keys are heard and the on-screen one kept down.
+private struct OverlaidCombobox: View {
+    let mode: String
+    let event: (String) -> Void
+    @State private var query = ""
+    @State private var note = ""
+    @State private var presented = false
+    @State private var heard: [String] = []
+
+    var body: some View {
+        if mode == "combobox-overlay-sheet" {
+            Button("Open") { presented = true }
+                .sheet(isPresented: $presented) {
+                    page
+                    Text(heard.joined(separator: "|")).accessibilityIdentifier("sheet-events")
+                }
+        } else {
+            page.onAppear { if mode == "combobox-overlay-keys" { KeyEventLog.shared.install() } }
+        }
+    }
+
+    private var page: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                if mode == "combobox-overlay-low" { Color.clear.frame(height: 480) }
+                KozmosCombobox(value: Binding(get: { "" }, set: { tell("select \($0)") }), inputValue: $query,
+                    options: ["Lobby", "Gate 12", "Gate 14", "Security", "Lost property", "Prayer room", "Toilets"].map {
+                        .init(value: $0.lowercased(), label: $0, disabled: $0 == "Gate 14")
+                    }, label: "From", clearable: false, popupLayout: .overlay)
+                Button("Under") { tell("under") }.frame(width: 320, height: 44)
+                TextField("Note", text: $note).textFieldStyle(.roundedBorder)
+                Color.clear.frame(height: 200)
+                Button("Elsewhere") { tell("elsewhere") }.frame(width: 320, height: 44)
+                Color.clear.frame(height: 400)
+            }
+            .padding(16)
+        }
+    }
+
+    private func tell(_ words: String) {
+        heard.append(words)
+        event(words)
     }
 }
 

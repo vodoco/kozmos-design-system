@@ -1102,14 +1102,6 @@
       "why": "Compose's takes its control names together, as `controlLabels: KozmosComboboxLabels(clear, open, close)`."
     },
     {
-      "part": "Combobox",
-      "prop": "popupLayout",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-417",
-      "why": "Natives' list always opens in the layout, pushing the fields below it down: React's inline form. React's default, the list over the fields, has no native form."
-    },
-    {
       "part": "Container",
       "prop": "centered",
       "platform": ["ios", "android"],

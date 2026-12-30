@@ -27,6 +27,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     second line in the drop area, or `maxSizeLabel` to write `maxSize` there, for which
     `KozmosFileUpload.defaultMaxSizeLabel` gives React's words; and `listLabel`, the list's name to VoiceOver.
   - **`KozmosChipInput`** (GAP-414): `inputValue`, a binding, for an app that holds the text being typed.
+  - **`KozmosCombobox`** (GAP-417): `popupLayout`, `.overlay` for a list that opens over the page as the field takes the
+    focus, and moves nothing; the field keeps its keyboard. `.inline` is the default and what it was.
 
 - **Changed look: every text is the size it is on the web (decision 300, GAP-567).** Kozmos drew Apple's text styles, 15
   and 17 where the web and Figma have 14 and 16. A control's label, a field's words and a description are now 14 on a
