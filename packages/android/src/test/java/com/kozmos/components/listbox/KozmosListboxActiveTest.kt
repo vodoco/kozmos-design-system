@@ -174,8 +174,10 @@ class KozmosListboxActiveTest {
             assertEquals("d", active)
             active = "a"
             frames(2)
+            mouse(row("Gate D").frame.center, MotionEvent.ACTION_HOVER_ENTER)
+            assertEquals("moved away from, it is a move again", listOf("d", "d"), told)
             key(KeyEvent.KEYCODE_DPAD_UP)
-            assertEquals(listOf("d", "c"), told)
+            assertEquals(listOf("d", "d", "c"), told)
         }
     }
 

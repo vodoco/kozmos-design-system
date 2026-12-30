@@ -4,6 +4,7 @@ import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
 import androidx.compose.foundation.ScrollState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -266,7 +267,7 @@ class KozmosPOIResultListRevealTest {
         val scene = Scene()
         run(scene) {
             val seen = mutableListOf<Int>()
-            scene.scope.launch { scene.column.animateScrollBy(300 * dp) }
+            scene.scope.launch { scene.column.animateScrollBy(300 * dp, tween(1000)) }
             frames(2)
             scene.selected = "0"
             repeat(60) { frames(1); seen += scene.column.value }
