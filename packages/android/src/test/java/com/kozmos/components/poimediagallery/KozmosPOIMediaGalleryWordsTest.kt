@@ -13,6 +13,7 @@ import com.kozmos.components.readSemantics
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
 import com.kozmos.contracts.KozmosPOIMediaPresentation
 import com.kozmos.tokens.KozmosThemeTokens
+import kotlinx.coroutines.awaitCancellation
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -63,6 +64,19 @@ class KozmosPOIMediaGalleryWordsTest {
     }
 
     /** The muted fill, its words in the middle of it in the muted ink. */
+    @Test fun aPhotoOnItsWayStandsOnTheMutedGround() {
+        StandInImages.answer(paparazzi) { awaitCancellation() }
+        for (dark in listOf(false, true)) {
+            var fill = 0
+            val drawn = paparazzi.drawPart(frames, dark, zoom = 1f) {
+                fill = KozmosThemeTokens.primitivesColorsBackground100.toArgb()
+                Gallery(media = photos.take(1))
+            }
+            val tile = drawn.boxOf(drawn.tree.unmerged.single { it.role == Role.Image })
+            assertTrue("dark $dark: ${DrawnPixels.hex(drawn.at(tile.center.x, tile.center.y))}", DrawnPixels.matches(drawn.at(tile.center.x, tile.center.y), fill))
+        }
+    }
+
     @Test fun theTileIsMutedAndItsWordsAreInItsMiddle() {
         imagesAnswer()
         for (dark in listOf(false, true)) {

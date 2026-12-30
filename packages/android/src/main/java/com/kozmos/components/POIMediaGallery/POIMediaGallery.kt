@@ -279,7 +279,8 @@ private fun GalleryTile(item: KozmosPOIMediaPresentation, unavailableLabel: Stri
             contentDescription = item.alt,
             contentScale = ContentScale.Crop,
             onError = { failed = true },
-            modifier = modifier
+            // Its ground until it comes, as the web's and SwiftUI's.
+            modifier = modifier.background(KozmosThemeTokens.primitivesColorsBackground100)
         )
     }
 }
