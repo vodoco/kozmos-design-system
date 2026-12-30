@@ -1215,7 +1215,8 @@ struct KozmosTreeCheckBox: View {
             RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusMarker)
                 .strokeBorder(disabled ? KozmosDisabledLook.edge
                         : checked ? KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle : KozmosColors.semanticsBorderInput, lineWidth: 1)
-                .background(!checked ? KozmosColors.primitivesColorsBackground0 : disabled ? KozmosDisabledLook.fill : KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle)
+                // Off, it has no fill: an open row's surface shows in it.
+                .background(!checked ? .clear : disabled ? KozmosDisabledLook.fill : KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle)
                 .frame(width: 20, height: 20)
                 .cornerRadius(KozmosDimensions.semanticsRadiusMarker)
             if state == .checked {
