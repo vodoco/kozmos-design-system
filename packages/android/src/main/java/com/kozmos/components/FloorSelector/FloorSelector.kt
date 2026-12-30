@@ -75,6 +75,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupPositionProvider
 import com.kozmos.components.mapcontrolbutton.KozmosMapControlButton
 import com.kozmos.components.mapcontrolbutton.KozmosMapControlSize
+import com.kozmos.components.surface.KozmosCorner
 import com.kozmos.components.surface.KozmosShadowPopup
 import com.kozmos.components.surface.kozmosShadow
 import com.kozmos.components.tooltip.KozmosTooltip
@@ -92,6 +93,10 @@ import com.kozmos.tokens.kozmosTextStyle
 enum class KozmosFloorSelectorVariant(val value: String) {
     VerticalList("vertical-list"),
     HorizontalList("horizontal-list"),
+    @Deprecated(
+        "The compact stepper is retired and will be removed (decision 304). Use Collapsible: one tile that opens into every level.",
+        ReplaceWith("Collapsible", "com.kozmos.components.floorselector.KozmosFloorSelectorVariant.Collapsible")
+    )
     CompactStepper("compact-stepper"),
 
     /**
@@ -391,10 +396,11 @@ fun KozmosFloorSelector(
         .clip(boxShape)
         .background(KozmosThemeTokens.primitivesColorsBackground0, boxShape)
         .then(if (listed) Modifier.border(1.dp, KozmosThemeTokens.semanticsBorderSubtle, boxShape) else Modifier)
-        .padding(KozmosDimensions.primitivesLayoutSpacing50)
+        // The lists' levels are 4 inside the edge and 4 apart, as React's.
+        .padding(KozmosDimensions.primitivesLayoutSpacing50 + if (listed) KozmosCorner.Edge else 0.dp)
         .semantics { contentDescription = label }
 
-    val spacing = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)
+    val spacing = Arrangement.spacedBy(if (listed) KozmosDimensions.primitivesLayoutSpacing50 else KozmosDimensions.primitivesLayoutSpacing100)
 
     when (variant) {
         KozmosFloorSelectorVariant.HorizontalList -> Row(
