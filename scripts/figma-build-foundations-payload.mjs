@@ -144,15 +144,16 @@ function collectionFor(pathSegments) {
 // scopes say. The fill is also the edge of a control it fills (Checkbox, Chip,
 // Stepper, ToggleButton, MapControlButton). The foreground is every mark on
 // the fill, not only its words: icon strokes, the Switch thumb, ManoeuvreCard's
-// grip. check-figma-painters holds what the painters bind to these scopes.
+// grip. A Badge's counter on the theme fill is the pair turned over: a frame in
+// the foreground, its digits in the fill. check-figma-painters holds what the painters bind to these scopes.
 const SCOPES_BY_PATH = new Map([
   [
     "Components/Primary Buttons/themed/button/background/idle",
-    ["FRAME_FILL", "SHAPE_FILL", "STROKE_COLOR"],
+    ["FRAME_FILL", "SHAPE_FILL", "STROKE_COLOR", "TEXT_FILL"],
   ],
   [
     "Components/Primary Buttons/themed/button/foreground/content/idle",
-    ["TEXT_FILL", "SHAPE_FILL", "STROKE_COLOR"],
+    ["TEXT_FILL", "SHAPE_FILL", "STROKE_COLOR", "FRAME_FILL"],
   ],
 ]);
 
@@ -173,6 +174,9 @@ const ADDED_SCOPES_BY_PATH = new Map([
   // The theme's 600 is a word, a mark, an edge or a focus ring on the
   // surface (decision 59).
   ["Primitives/Colors/theme/600", ["TEXT_FILL", "STROKE_COLOR"]],
+  // A brand Chip's edge is theme 200, and its words and its remove's cross 700.
+  ["Primitives/Colors/theme/200", ["STROKE_COLOR"]],
+  ["Primitives/Colors/theme/700", ["TEXT_FILL", "STROKE_COLOR"]],
   // Theme 300 is a word on theme 900: Accordion's boxed label (decision 149).
   ["Primitives/Colors/theme/300", ["TEXT_FILL"]],
   // Theme 900 is the edge an open boxed header keeps, in its fill's colour.
@@ -215,12 +219,30 @@ const ADDED_SCOPES_BY_PATH = new Map([
   // is also its icon, a toast's (GAP-167) and a complete small ring's check,
   // an icon's stroke, so all six tones carry both scopes: a Map keeps a key's
   // last row, and a row with only the ring's would take the stroke back.
-  ["Semantics/Emotion/neutral/text", ["STROKE_COLOR", "SHAPE_FILL", "FRAME_FILL"]],
-  ["Semantics/Emotion/themed/text", ["STROKE_COLOR", "SHAPE_FILL", "FRAME_FILL"]],
-  ["Semantics/Emotion/success/text", ["STROKE_COLOR", "SHAPE_FILL", "FRAME_FILL"]],
-  ["Semantics/Emotion/danger/text", ["STROKE_COLOR", "SHAPE_FILL", "FRAME_FILL"]],
-  ["Semantics/Emotion/informative/text", ["STROKE_COLOR", "SHAPE_FILL", "FRAME_FILL"]],
-  ["Semantics/Emotion/alert/text", ["STROKE_COLOR", "SHAPE_FILL", "FRAME_FILL"]],
+  [
+    "Semantics/Emotion/neutral/text",
+    ["STROKE_COLOR", "SHAPE_FILL", "FRAME_FILL"],
+  ],
+  [
+    "Semantics/Emotion/themed/text",
+    ["STROKE_COLOR", "SHAPE_FILL", "FRAME_FILL"],
+  ],
+  [
+    "Semantics/Emotion/success/text",
+    ["STROKE_COLOR", "SHAPE_FILL", "FRAME_FILL"],
+  ],
+  [
+    "Semantics/Emotion/danger/text",
+    ["STROKE_COLOR", "SHAPE_FILL", "FRAME_FILL"],
+  ],
+  [
+    "Semantics/Emotion/informative/text",
+    ["STROKE_COLOR", "SHAPE_FILL", "FRAME_FILL"],
+  ],
+  [
+    "Semantics/Emotion/alert/text",
+    ["STROKE_COLOR", "SHAPE_FILL", "FRAME_FILL"],
+  ],
   // The accent (decision 68): its fill is the Featured badge, a featured
   // pin, and a featured card's edge; its ink the badge's words and the pin's
   // star.

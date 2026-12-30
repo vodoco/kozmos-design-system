@@ -1631,6 +1631,10 @@ section("A set runs after the sets it reaches into");
       ["MapInfoPanel", "RouteSetupPanel", "RouteSummary"],
     ],
     hideRouteLocationComboboxLabel: ["Combobox", "RouteLocationField"],
+    // A Badge's counter on the theme fill, and a chip in a field that takes no
+    // change (decisions 301 and 310).
+    inkThemedBadgeCounter: ["Counter", "Badge"],
+    paintInertFieldChip: ["Chip", ["MultiSelect", "ChipInput"]],
   };
   ok(
     [...writersFound].sort().join(",") ===
@@ -1670,8 +1674,12 @@ section("A set runs after the sets it reaches into");
   if (typeof plugin.setsToUpdateAfter === "function") {
     ok(
       plugin.setsToUpdateAfter(["Counter"]).join(",") ===
-        "CategoryTile,BrowseCategoriesPanel",
-      "after Counter: CategoryTile, then BrowseCategoriesPanel",
+        "Badge,CategoryTile,BrowseCategoriesPanel",
+      "after Counter: Badge, CategoryTile, then BrowseCategoriesPanel",
+    );
+    ok(
+      plugin.setsToUpdateAfter(["Chip"]).join(",") === "MultiSelect,ChipInput",
+      "after Chip: MultiSelect, then ChipInput",
     );
     ok(
       plugin.setsToUpdateAfter(["CategoryTile"]).join(",") ===
@@ -1701,9 +1709,9 @@ section("A set runs after the sets it reaches into");
     ok(
       counter.warnings.length === 1 &&
         counter.warnings[0].startsWith(
-          "Next, update CategoryTile, then BrowseCategoriesPanel:",
+          "Next, update Badge, then CategoryTile, then BrowseCategoriesPanel:",
         ),
-      `Counter's Update names CategoryTile, then the panel (${counter.warnings.join(" | ")})`,
+      `Counter's Update names Badge, CategoryTile, then the panel (${counter.warnings.join(" | ")})`,
     );
     const missing = { updated: false, warnings: [] };
     plugin.noteSetsToUpdateNext("CategoryTile", missing);
@@ -3266,6 +3274,7 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
             detailRow.paddingLeft === indent &&
             detail &&
             detail.fontSize === 14 &&
+            detail.lineHeight.value === 19.25 &&
             detail.fontName.style === "Regular" &&
             boundVariableName(detail.fills[0]) === ink &&
             actionRow &&
@@ -3277,8 +3286,8 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
               "Variant=Outline, Size=Small, State=Default" &&
             detailRow.visible === false &&
             actionRow.visible === false &&
-            c.height === 8 + 20 + 8,
-          `${at}: the detail 6 under, the action an outline Small Button 12 under, both ${indent} in, both hidden until shown, so the notice is its 20 summary and 8 above and below, 36 (${c.height}; ${detailRow && [detailRow.paddingTop, detailRow.paddingLeft, detailRow.visible, actionRow.visible].join(", ")}; ${action && action.type}, ${action && action.mainComponent && action.mainComponent.name})`,
+            c.height === 8 + 19.25 + 8,
+          `${at}: the detail 6 under, the action an outline Small Button 12 under, both ${indent} in, both hidden until shown, so the notice is its 19.25 summary and 8 above and below, 35.25 (${c.height}; ${detailRow && [detailRow.paddingTop, detailRow.paddingLeft, detailRow.visible, actionRow.visible].join(", ")}; ${action && action.type}, ${action && action.mainComponent && action.mainComponent.name})`,
         );
       }
     }
@@ -3812,7 +3821,7 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
                     icon.width === 16 &&
                     vector &&
                     boundVariableName(vector.strokes[0]) ===
-                      "Colors/foreground/400"
+                      "Colors/foreground/0"
                   );
                 }) &&
                 buttons[0].findOne((n) => n.name === "Icon").mainComponent
@@ -3821,7 +3830,7 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
                   .name === "Icon / chevron-right"
             : !nav,
           last
-            ? `${where}: the month buttons, 32 squares 4 apart, a 16 chevron in Colors/foreground/400`
+            ? `${where}: the month buttons, 32 squares 4 apart, a 16 chevron in Colors/foreground/0`
             : `${where}: no month buttons; the last month carries them`,
         );
         const grid = named(month, "Calendar Grid");
@@ -9808,13 +9817,18 @@ section("Typography inference");
     // GAP-270: Content=Preview's Change button, Button's medium label.
     ["FileUpload", "Change Text", "buttonLabel"],
     ["Input", "Label Text", "fieldLabel"],
-    ["Input", "Optional Text", "fieldMeta"],
+    ["Input", "Optional Text", "fieldLimits"],
     ["Input", "Value Text", "fieldText"],
     // The 12/16 readouts, which the guess called field text until Apply Text
     // Styles restyled 656 of them at 14/20 in the live file (2026-09-21).
     ["DatePicker", "Weekday Text", "fieldMeta"],
     ["DateRangePicker", "Weekday Text", "fieldMeta"],
-    ["FileUpload", "Description Text", "fieldMeta"],
+    ["FileUpload", "Description Text", "fieldLimits"],
+    [
+      "FileUpload",
+      "File Name Text 2",
+      plugin.textStyleKeyForText("Small", "Medium"),
+    ],
     ["FileUpload", "File Meta Text", "fieldMeta"],
     ["FileUpload", "File Meta Text 2", "fieldMeta"],
     ["ColorPicker", "Hue Value Text", "fieldMeta"],
@@ -11210,7 +11224,7 @@ section("A navigation row keeps its tint through the icon swap");
     const selectedStats = freshStats();
     plugin.retintNavigationItemLeadingIcon(
       selected.row,
-      "Selected",
+      { placement: "Side", state: "Selected" },
       variableByName,
       selectedStats,
     );
@@ -11223,23 +11237,32 @@ section("A navigation row keeps its tint through the icon swap");
     const plainStats = freshStats();
     plugin.retintNavigationItemLeadingIcon(
       plain.row,
-      "Default",
+      { placement: "Side", state: "Default" },
       variableByName,
       plainStats,
     );
     ok(
-      boundVariableName(plain.glyph.fills[0]) === "Colors/foreground/400",
-      "a Default row's icon binds the foreground tint",
+      boundVariableName(plain.glyph.fills[0]) === "Colors/foreground/0",
+      "a Default row's icon binds the ink of its words",
+    );
+    const rail = makeRow("Item 3 Text Row");
+    plugin.retintNavigationItemLeadingIcon(
+      rail.row,
+      { placement: "Rail", state: "Default" },
+      variableByName,
+      freshStats(),
+    );
+    ok(
+      boundVariableName(rail.glyph.fills[0]) === "Colors/foreground/400",
+      "a rail's Default row's icon binds the muted ink of its words",
     );
 
     // The two paths of one function must agree about what Selected looks like:
     // a live row and the frame drawn when NavigationItem is missing.
     const source = fs.readFileSync(PLUGIN, "utf8");
     ok(
-      source.includes(
-        'state === "Selected" ? "Colors/theme/600" : "Colors/foreground/400"',
-      ),
-      "the fallback row paints the same two tokens the re-tint does",
+      source.includes("navigationItemTextColorToken({ placement, state })"),
+      "the fallback row paints the token the re-tint does",
     );
 
     // A row whose icon layer is gone must say so, not throw mid-update.
@@ -11247,7 +11270,7 @@ section("A navigation row keeps its tint through the icon swap");
     const bareStats = freshStats();
     plugin.retintNavigationItemLeadingIcon(
       bare,
-      "Selected",
+      { placement: "Side", state: "Selected" },
       variableByName,
       bareStats,
     );
@@ -11272,10 +11295,8 @@ section("A navigation row keeps its tint through the icon swap");
   ok(
     fs
       .readFileSync(PLUGIN, "utf8")
-      .includes(
-        'state === "Selected" ? "Colors/theme/600" : "Colors/foreground/0"',
-      ),
-    "the fallback row's label paints the theme's 600 too",
+      .split("navigationItemTextColorToken({ placement, state })").length === 3,
+    "the fallback row's icon and label both paint the set's own ink",
   );
 }
 
@@ -11385,8 +11406,8 @@ section("Rating");
 
     const readonly = (await paint("Thumbs", "2", "Readonly")).component;
     ok(
-      readonly.children.every((cell) => cell.opacity === 0.72),
-      "a read-only rating is drawn quieter, as the stars are",
+      readonly.children.every((cell) => cell.opacity === 1),
+      "a read-only rating is not faded, as the stars are not",
     );
   }
 
@@ -12353,10 +12374,12 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
           pill.paddingLeft === 6 &&
           boundTo(pill, "minWidth") === "Counter/min-width/default" &&
           pill.cornerRadius === 9999 &&
-          boundVariableName(pill.fills[0]) === "Colors/background/200" &&
-          boundVariableName(digits.fills[0]) === "Colors/foreground/0" &&
+          boundVariableName(pill.fills[0]) ===
+            "Primary Buttons/neutral/button/background/idle" &&
+          boundVariableName(digits.fills[0]) ===
+            "Primary Buttons/neutral/button/foreground/content/idle" &&
           digits.fontSize === 12,
-        `row ${n}'s count reads ${digits && digits.characters} in the neutral Counter's 20 pill, 6 at the sides, background/200 under foreground/0 12px (${pill && pill.height}, ${pill && pill.paddingLeft}, ${pill && boundVariableName(pill.fills[0])}, ${digits && boundVariableName(digits.fills[0])}, ${digits && digits.fontSize})`,
+        `row ${n}'s count reads ${digits && digits.characters} in the neutral Counter's 20 pill, 6 at the sides, the neutral button's fill under its words, 12px (${pill && pill.height}, ${pill && pill.paddingLeft}, ${pill && boundVariableName(pill.fills[0])}, ${digits && boundVariableName(digits.fills[0])}, ${digits && digits.fontSize})`,
       );
     }
 
@@ -14523,16 +14546,8 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
       "Colors/foreground/400",
     ],
     Open: ["Colors/theme/900", "Colors/foreground/1000", "Colors/theme/300"],
-    Disabled: [
-      "Colors/background/100",
-      "Colors/foreground/400",
-      "Colors/foreground/400",
-    ],
-    Loading: [
-      "Colors/background/100",
-      "Colors/foreground/400",
-      "Colors/foreground/400",
-    ],
+    Disabled: ["Disabled/fill", "Disabled/foreground", "Disabled/foreground"],
+    Loading: ["Disabled/fill", "Disabled/foreground", "Disabled/foreground"],
   };
   for (const state of Object.keys(paints)) {
     const trigger = part(state, "Accordion Trigger");
@@ -14674,7 +14689,7 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
   );
   ok(
     bound(part("Loading", "Loading Indicator")?.strokes[0]) ===
-      "Colors/foreground/400",
+      "Disabled/foreground",
     `Loading's spinner is the greyed ink (${bound(part("Loading", "Loading Indicator")?.strokes[0])})`,
   );
   ok(
@@ -15509,7 +15524,7 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
       "star-01",
       "Primary Buttons/themed/button/foreground/content/idle",
     ],
-    ["Disabled", "Default", "Toggle", "star-01", "Colors/foreground/500"],
+    ["Disabled", "Default", "Toggle", "star-01", "Disabled/foreground"],
   ];
   for (const [state, status, action, iconName, tint] of inputCases) {
     const node = await input(state, status, action);
@@ -15780,7 +15795,7 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
     for (const [state, tint] of [
       ["Readonly", "Colors/foreground/400"],
       ["Default", "Colors/foreground/400"],
-      ["Disabled", "Colors/foreground/500"],
+      ["Disabled", "Disabled/foreground"],
     ]) {
       const node = await edit(state, "Default");
       const field = named(node, "Input Field");
@@ -16007,9 +16022,9 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
           .map((child) => boundVariableName(child.strokes[0]));
       ok(
         tint(mixed).length > 0 &&
-          tint(mixed).every((name) => name === "Colors/foreground/500") &&
+          tint(mixed).every((name) => name === "Disabled/foreground") &&
           tint(plain).every((name) => name === "Colors/foreground/0"),
-        `NumberInput Mixed draws its steppers disabled, in foreground 500 (${[...new Set(tint(mixed))].join(" ")}; Default ${[...new Set(tint(plain))].join(" ")})`,
+        `NumberInput Mixed draws its steppers disabled, in the disabled foreground (${[...new Set(tint(mixed))].join(" ")}; Default ${[...new Set(tint(plain))].join(" ")})`,
       );
     }
     {
@@ -17433,9 +17448,9 @@ section("Figma draws React's values (the 4 Nov triage)");
         (preset) =>
           shown(preset, "width") === 32 &&
           shown(preset, "height") === 32 &&
-          shown(preset, "cornerRadius") === 16,
+          shown(preset, "cornerRadius") === 8,
       ),
-    `ColorPicker's presets are 32 squares at 16, React's h-8 rounded-control (${presets.length} presets, the first ${shown(presets[0], "width")}×${shown(presets[0], "height")} r${shown(presets[0], "cornerRadius")})`,
+    `ColorPicker's presets are 32 squares at 8 (decision 318) (${presets.length} presets, the first ${shown(presets[0], "width")}×${shown(presets[0], "height")} r${shown(presets[0], "cornerRadius")})`,
   );
   ok(
     perRow > 0 && perRow * 32 + (perRow - 1) * 8 <= 296,
@@ -19287,9 +19302,19 @@ section("GAP-158: Radio draws cards and tiles");
         boundVariableName(wrong.strokes[0]) === "Colors/emotional/danger/600",
       `${variant}: the edge is Border/Subtle at 1, theme 600 at 2 inside when chosen, danger 600 on error (${boundVariableName(open.strokes[0])} ${open.strokeWeight}; ${boundVariableName(chosen.strokes[0])} ${chosen.strokeWeight} ${chosen.strokeAlign}; ${boundVariableName(wrong.strokes[0])})`,
     );
+    const greyed = await drawRadio(variant, "Checked", "Disabled");
     ok(
-      off.opacity === 0.5 && chosen.opacity === 1,
-      `${variant}: disabled, the whole box is at half (${off.opacity})`,
+      [off, greyed].every(
+        (box) =>
+          box.opacity === 1 &&
+          boundVariableName(box.strokes[0]) === "Border/Subtle" &&
+          box.strokeWeight === 1 &&
+          boundVariableName(named(box, "Label Text").fills[0]) ===
+            "Disabled/foreground",
+      ) &&
+        boundVariableName(off.fills[0]) === "Colors/background/0" &&
+        boundVariableName(greyed.fills[0]) === "Disabled/fill",
+      `${variant}: disabled (decision 301), none of it faded: the subtle edge, chosen on the disabled fill, the words in the disabled foreground (${[off, greyed].map((box) => `${box.opacity} ${boundVariableName(box.strokes[0])} ${box.strokeWeight} ${boundVariableName(box.fills[0])}`).join("; ")})`,
     );
     // The edge takes no room, so the content is 12 in whether it is 1 or 2
     // wide, and a card's Media is concentric with the card: 20 - 12 = 8
@@ -19897,14 +19922,14 @@ section(
         row &&
         row.layoutMode === "HORIZONTAL" &&
         row.counterAxisAlignItems === "CENTER" &&
-        row.height === 44 &&
+        row.height === 20 &&
         row.layoutSizingHorizontal === "FILL" &&
         JSON.stringify(names) ===
           JSON.stringify(["Slider Control", "Value Text"]) &&
         !child(variant, "Slider Control") &&
         control.layoutSizingHorizontal === "FILL" &&
         control.layoutGrow === 1 &&
-        control.height === 44 &&
+        control.height === 20 &&
         boundFloat(control, "width") === null &&
         boundFloat(child(control, "Slider Track"), "width") === null,
     ),
@@ -20486,8 +20511,8 @@ section("GAP-151: TreeSection draws a section's heading");
     const expected = (node) =>
       node ? plugin.inferTextStyleKeyForComponentText(node, set) : null;
     ok(
-      expected(name) === "treeSection" && expected(pill) === "treeCount",
-      `the audit expects Tree / Section on the name and Tree / Count, medium as React's pill (GAP-374), in the pill (${expected(name)}, ${expected(pill)})`,
+      expected(name) === "treeSection" && expected(pill) === "treeSectionCount",
+      `the audit expects Tree / Section on the name and Tree / Section Count, medium as React's pill (GAP-374), in the pill (${expected(name)}, ${expected(pill)})`,
     );
     set.remove();
   }
@@ -21685,7 +21710,7 @@ section("GAP-222: ChipInput holds each entry as a chip inside the field");
           menusBound(field, "height") === "ChipInput/field/min-height" &&
           menusValueOf("ChipInput/field/min-height") === 44 &&
           field.paddingLeft === 8 &&
-          field.paddingTop === 4 &&
+          field.paddingTop === 8 &&
           field.itemSpacing === 6 &&
           menusBound(field, "itemSpacing") === "ChipInput/field/gap" &&
           menusValueOf("ChipInput/field/gap") === 6 &&
@@ -21697,10 +21722,12 @@ section("GAP-222: ChipInput holds each entry as a chip inside the field");
                 ? "Colors/theme/600"
                 : "Border/Input") &&
           boundVariableName(field.fills[0]) ===
-            (state === "Disabled" || state === "Readonly"
-              ? "Colors/background/100"
-              : "Colors/background/0"),
-        `${name}: the label, the field 44 tall padded 8 and 4 in the input's colours, then the ${error ? "error" : "helper"} (${component.children.map((child) => child.name)}, ${field && `${field.height} ${field.paddingLeft}/${field.paddingTop} gap ${field.itemSpacing} ${boundVariableName(field.strokes[0])} ${boundVariableName(field.fills[0])}`})`,
+            (state === "Disabled"
+              ? "Disabled/fill"
+              : state === "Readonly"
+                ? "Colors/background/100"
+                : "Colors/background/0"),
+        `${name}: the label, the field 44 tall padded 8 all round in the input's colours, then the ${error ? "error" : "helper"} (${component.children.map((child) => child.name)}, ${field && `${field.height} ${field.paddingLeft}/${field.paddingTop} gap ${field.itemSpacing} ${boundVariableName(field.strokes[0])} ${boundVariableName(field.fills[0])}`})`,
       );
       const chips = field
         ? field.children.filter((child) =>
@@ -21709,9 +21736,10 @@ section("GAP-222: ChipInput holds each entry as a chip inside the field");
         : [];
       const placeholder = field && named(field, "Placeholder Text");
       if (content === "Filled") {
+        const inert = state === "Disabled" || state === "Readonly";
         const wanted = {
-          State: state === "Disabled" ? "Disabled" : "Selected",
-          Removable: state === "Readonly" ? "False" : "True",
+          State: inert ? "Disabled" : "Selected",
+          Removable: "True",
         };
         ok(
           chips.length === 2 &&
@@ -21724,7 +21752,13 @@ section("GAP-222: ChipInput holds each entry as a chip inside the field");
                 chip.mainComponent.variantProperties.Size === "Small" &&
                 chip.mainComponent.variantProperties.State === wanted.State &&
                 chip.mainComponent.variantProperties.Removable ===
-                  wanted.Removable,
+                  wanted.Removable &&
+                chip.height === 28 &&
+                (!inert ||
+                  boundVariableName(chip.fills[0]) === "Disabled/fill") &&
+                (state !== "Readonly" ||
+                  boundVariableName(named(chip, "Label Text").fills[0]) ===
+                    "Colors/foreground/0"),
             ),
           `${name}: two Chip instances, Small, ${wanted.State}, Removable ${wanted.Removable}, and no placeholder (${chips.map((chip) => chip.mainComponent && chip.mainComponent.name).join(" | ")}${placeholder ? ", a placeholder" : ""})`,
         );
@@ -21735,8 +21769,10 @@ section("GAP-222: ChipInput holds each entry as a chip inside the field");
             placeholder.characters === "Add a keyword" &&
             boundVariableName(placeholder.fills[0]) ===
               (state === "Disabled"
-                ? "Colors/foreground/500"
-                : "Colors/foreground/400"),
+                ? "Disabled/foreground"
+                : state === "Readonly"
+                  ? "Colors/foreground/0"
+                  : "Colors/foreground/400"),
           `${name}: the placeholder alone (${chips.length} chips, ${placeholder && placeholder.characters})`,
         );
       }
@@ -23520,7 +23556,8 @@ section(
           fonts: FONTS,
           stats: freshStats(),
         });
-        const end = removable === "True" ? (height - 20) / 2 : padding;
+        // Inside the edge's 1, as every end is.
+        const end = removable === "True" ? (height - 20) / 2 - 1 : padding;
         const endToken =
           removable === "True"
             ? `Chip/padding/end/removable/${token}`
@@ -23628,17 +23665,31 @@ section(
         !added.some((name) => name.includes("Size=Icon")),
       `Badge: Update keeps its 24 variants and ids, renamed Counter=False, and adds the 18 Counter=True ones, none at the Icon size (${replay.liveSet.children.length}: ${added.slice(0, 4).join("; ")} …)`,
     );
-    // A frame the Update makes lays its stroke out by Figma's default, and one
-    // it keeps does not (8 Dec: the 3 new Outline, Counter=True badges were
-    // a pixel tighter inside, their counter a pixel off concentric). React
-    // measures the end from the outline's outer edge, so no variant's edge
-    // takes room, whichever build made it.
-    const laidOut = replay.liveSet.children
-      .filter((variant) => variant.strokesIncludedInLayout !== false)
-      .map((variant) => variant.name);
+    // The room at a badge's sides is inside its outline, as small-parts.json
+    // measures it, so the edge takes its 1 in every Outline badge, kept by an
+    // Update or added by it, and in no other. The counter's end alone is from
+    // the outer edge, so that its curve is concentric (decision 238).
+    const laidOut = replay.liveSet.children.filter(
+      (variant) => variant.strokesIncludedInLayout !== false,
+    );
+    const outlined = replay.liveSet.children.filter((variant) =>
+      variant.name.startsWith("Variant=Outline,"),
+    );
     ok(
-      laidOut.length === 0,
-      `Badge: no variant's edge takes room, kept or added, so every end is measured from the outer edge (${laidOut.length} do: ${laidOut.slice(0, 3).join("; ")})`,
+      outlined.length === 7 &&
+        laidOut.map((variant) => variant.name).join() ===
+          outlined.map((variant) => variant.name).join(),
+      `Badge: the edge takes room in every Outline badge and in no other (${laidOut.length} of ${outlined.length}: ${laidOut
+        .slice(0, 3)
+        .map((variant) => variant.name)
+        .join("; ")})`,
+    );
+    const ends = outlined
+      .filter((variant) => variant.name.endsWith("Counter=True"))
+      .map((variant) => variant.paddingRight + 1);
+    ok(
+      ends.join() === [4, 6, 8].join() || ends.join() === [6, 4, 8].join(),
+      `Badge: an outlined badge's counter ends 4, 6 and 8 from the outer edge (${ends.join(", ")})`,
     );
   }
 
@@ -23864,7 +23915,7 @@ section(
         twice.filter((name) => name === "Chip Edge").length === 1 &&
         !neutral.includes("Chip Fill") &&
         !neutral.includes("Chip Edge") &&
-        fill(chip) === "Surface/0" &&
+        fill(chip) === "Colors/background/0" &&
         stroke(chip) === "Border/Subtle",
       `Chip: painted twice a destructive chip keeps one fill and one edge layer, and repainted Neutral it drops both (${twice.join(", ")} → ${neutral.join(", ")}; ${fill(chip)}; ${stroke(chip)})`,
     );
@@ -23912,16 +23963,30 @@ section(
         overlapsIn(replay.liveSet).length === 0,
       `Chip: Update keeps its 54 variants and ids, renamed Emotion=None, and adds 24, none overlapping (${replay.liveSet.children.length}; overlaps ${overlapsIn(replay.liveSet).length})`,
     );
-    // The 24 the Emotion Update added laid their 1px edge out, and the 54 it
-    // kept did not (figma:verify, 8 Dec): an emotion chip's ends, its
-    // concentric remove included, sat a pixel further in. Every variant
-    // leaves its edge out, as React measures the end from the outer edge.
-    const laidOut = replay.liveSet.children
-      .filter((variant) => variant.strokesIncludedInLayout !== false)
-      .map((variant) => variant.name);
+    // Every end is measured inside the chip's edge, as small-parts.json has it,
+    // so the edge takes its 1 in every variant that draws one, kept or added
+    // (figma:verify, 8 Dec: the 24 an Update added and the 54 it kept did not
+    // agree). The destructive chip's edge at rest is a layer, which takes no
+    // room, so those six carry the 1 in their padding.
+    const layered = replay.liveSet.children.filter((variant) =>
+      variant.children.some((layer) => layer.name === "Chip Edge"),
+    );
+    const disagree = replay.liveSet.children.filter(
+      (variant) =>
+        (variant.strokesIncludedInLayout !== false) ===
+        layered.includes(variant),
+    );
     ok(
-      laidOut.length === 0,
-      `Chip: no variant's edge takes room, kept or added, so every end is measured from the outer edge (${laidOut.length} do: ${laidOut.slice(0, 3).join("; ")})`,
+      layered.length === 6 && disagree.length === 0,
+      `Chip: the edge takes room in every variant that draws one, kept or added, and in none whose edge is a layer (${disagree.length} do not: ${disagree
+        .slice(0, 3)
+        .map((variant) => variant.name)
+        .join("; ")})`,
+    );
+    const starts = layered.map((variant) => variant.paddingLeft);
+    ok(
+      starts.join() === [13, 13, 17, 17, 21, 21].join(),
+      `Chip: a destructive chip at rest starts 13, 17 and 21 in, an edge's 1 more than the padding (${starts.join(", ")})`,
     );
   }
 
@@ -23949,8 +24014,9 @@ section(
 
   // ToggleButton, Tooltip and Dialog: the variants Update kept left their 1px
   // edge out, and those it added laid it in (figma:verify, 11 Dec: 6 of 18,
-  // 4 of 8 and 2 of 5). Each painter now says out, as the kept ones do, so a
-  // variant drawn over a set from before matches one it adds.
+  // 4 of 8 and 2 of 5). Each painter now says which, so a variant drawn over a
+  // set from before matches one it adds: out in Tooltip and Dialog, and in
+  // where a ToggleButton draws an edge, whose sides are measured inside it.
   for (const setName of ["ToggleButton", "Tooltip", "Dialog"]) {
     const axesOf = plugin.expectedVariantAxesForComponentSetName(setName) || {};
     const firstName = Object.entries(axesOf)
@@ -23962,13 +24028,17 @@ section(
       `update${setName}Component`,
     );
     const laidOut = replay.liveSet.children
-      .filter((variant) => variant.strokesIncludedInLayout !== false)
+      .filter(
+        (variant) =>
+          variant.strokesIncludedInLayout !==
+          (setName === "ToggleButton" && variant.strokes.length > 0),
+      )
       .map((variant) => variant.name);
     ok(
       replay.liveSet.children.length > 1 &&
         replay.kept[0] &&
         laidOut.length === 0,
-      `${setName}: no variant's edge takes room, kept or added (${replay.liveSet.children.length} variants, ${replay.kept[0] ? "the old one kept" : "the old one lost"}; ${laidOut.length} laid out: ${laidOut.slice(0, 3).join("; ")})`,
+      `${setName}: ${setName === "ToggleButton" ? "the edge takes room where there is one, and nowhere else" : "no variant's edge takes room"}, kept or added (${replay.liveSet.children.length} variants, ${replay.kept[0] ? "the old one kept" : "the old one lost"}; ${laidOut.length} do not: ${laidOut.slice(0, 3).join("; ")})`,
     );
   }
 
@@ -24504,7 +24574,7 @@ section(
     FILLED.includes(variant)
       ? { fill, fallback: "#E3E4E8", stroke: null }
       : variant === "Outline"
-        ? { fill: "Surface/0", stroke: ink }
+        ? { fill: "Colors/background/0", stroke: ink }
         : { fill: null, stroke: null };
   // Glass's layers are translucent by design: their strength is the token's.
   const GLASS_LAYERS = new Set(["Glass Fill", "Glass Edge"]);
@@ -28086,8 +28156,8 @@ section("GAP-374: semibold draws Inter Semi Bold, code's 600");
     "buttonLabel",
     "Medium",
   );
-  // Notice's summary is font-semibold: Text / Small / Semibold, not Alert's
-  // medium title.
+  // Notice's summary is font-semibold on a line of 19.25: a style of its own,
+  // not Alert's medium title.
   const notice = await paint("updateNoticeVariant", {
     value: "Info",
     second: "None",
@@ -28095,7 +28165,7 @@ section("GAP-374: semibold draws Inter Semi Bold, code's 600");
   draws(
     "Notice's summary",
     textNamed(notice, "Summary"),
-    textKey("Small", "Semibold"),
+    "noticeSummary",
     "Semi Bold",
   );
   // FieldWrapper's label is font-semibold; the calendar's month, a range's
@@ -28228,14 +28298,34 @@ section("GAP-374: semibold draws Inter Semi Bold, code's 600");
   };
   const guesses = [
     ["TreeItem", "State=Default", "Count Text", "treeCount"],
-    ["TreeSection", "State=Default", "Count Text", "treeCount"],
+    ["TreeSection", "State=Default", "Count Text", "treeSectionCount"],
     ["Toast", "Content=Action, Tone=Neutral", "Title Text", "toastTitle"],
     ["Toast", "Content=Action, Tone=Neutral", "Action Text", "buttonLabel"],
+    ["Notice", "Tone=Info, Status=None", "Summary", "noticeSummary"],
+    ["Notice", "Tone=Info, Status=None", "Detail", "noticeDetail"],
     [
-      "Notice",
-      "Tone=Info, Status=None",
-      "Summary",
-      plugin.textStyleKeyForText("Small", "Semibold"),
+      "Kbd",
+      "Keys=Combination",
+      "Key Text",
+      plugin.textStyleKeyForText("XS", "Medium"),
+    ],
+    [
+      "Kbd",
+      "Keys=Combination",
+      "Plus",
+      plugin.textStyleKeyForText("XS", "Normal"),
+    ],
+    [
+      "Stepper",
+      "Variant=Numbered, Count=3, Current=2",
+      "Step 2 Text",
+      plugin.textStyleKeyForText("XS", "Medium"),
+    ],
+    [
+      "Stepper",
+      "Variant=Numbered, Count=3, Current=2",
+      "Step 1 Text",
+      plugin.textStyleKeyForText("XS", "Normal"),
     ],
     [
       "DatePicker",

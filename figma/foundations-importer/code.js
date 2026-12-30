@@ -19,7 +19,7 @@ const RUN_NAMESPACE = "kozmos_ds_importer";
  * Derived from a hash of this file by `pnpm figma:stamp`, and held current by
  * `pnpm figma:stamp --check`. Never edit it by hand.
  */
-const PLUGIN_BUILD = "1df9fda32a57";
+const PLUGIN_BUILD = "53d0754455e6";
 const EXAMPLE_CHILD_SIZING_DATA_KEY = "exampleChildSizing";
 // Inter, because Figma takes one real family and the System role is a stack.
 // `ui-sans-serif, system-ui, -apple-system, ... Roboto ...` resolves to SF Pro
@@ -331,7 +331,10 @@ const THEME_FILL_FOREGROUND = {
 // foreground is foreground/400 (#5D626F light, #A29D90 dark), every variant's
 // label, icon, spinner and an outline's edge: 4.80:1 on the fill in light and
 // 6.51:1 in dark. Import Foundations writes both; until it has, a painter
-// draws the fallbacks.
+// draws the fallbacks. Decision 301 (24 Dec 2026) gives every disabled part the
+// same pair and fades none: a control takes the fill where it was chosen, a
+// field and a track take it whole, the edge is Border/Subtle (a field keeps its
+// own), and every word and mark is the foreground.
 const DISABLED_FILL = { name: "Disabled/fill", fallback: "#E3E4E8" };
 const DISABLED_FOREGROUND = {
   name: "Disabled/foreground",
@@ -1819,6 +1822,9 @@ const KOZMOS_RADIUS = {
   panel: 24,
   pill: 9999,
 };
+
+// A colour preset's corner (decision 318): half a control's, 8 of its 32.
+const COLOR_PICKER_PRESET_RADIUS = KOZMOS_RADIUS.control / 2;
 
 /**
  * A button in a card's corner follows the card's curve (decision 313): as far
@@ -7562,7 +7568,8 @@ const COMPONENT_FLOAT_TOKENS = [
   },
   {
     name: "FloatingActionButton/icon/size/small",
-    value: 20,
+    value: 24,
+    alias: "Layout/sizing/300",
     scopes: ["WIDTH_HEIGHT"],
   },
   {
@@ -7573,7 +7580,8 @@ const COMPONENT_FLOAT_TOKENS = [
   },
   {
     name: "FloatingActionButton/icon/size/large",
-    value: 28,
+    value: 24,
+    alias: "Layout/sizing/300",
     scopes: ["WIDTH_HEIGHT"],
   },
   {
@@ -7799,23 +7807,21 @@ const COMPONENT_FLOAT_TOKENS = [
     scopes: ["GAP"],
   },
   // A removable chip's end (decision 238): its 20 remove concentric with
-  // the pill's round end, (height − 20) / 2 from the end.
+  // the pill's round end, (height − 20) / 2 from it, less the edge's 1, which
+  // every end is measured inside. No spacing step is 3, 5 or 7.
   {
     name: "Chip/padding/end/removable/small",
-    value: 4,
-    alias: "Layout/spacing/50",
+    value: 3,
     scopes: ["GAP"],
   },
   {
     name: "Chip/padding/end/removable/default",
-    value: 6,
-    alias: "Layout/spacing/75",
+    value: 5,
     scopes: ["GAP"],
   },
   {
     name: "Chip/padding/end/removable/large",
-    value: 8,
-    alias: "Layout/spacing/100",
+    value: 7,
     scopes: ["GAP"],
   },
   {
@@ -8573,6 +8579,17 @@ const COMPONENT_FLOAT_TOKENS = [
   { name: "Tree/section/height/default", value: 32, scopes: ["WIDTH_HEIGHT"] },
   { name: "Tree/section/height/compact", value: 24, scopes: ["WIDTH_HEIGHT"] },
   {
+    name: "Tree/section/count/font-size",
+    value: 12,
+    alias: "Text/font-size/xs",
+    scopes: ["FONT_SIZE"],
+  },
+  {
+    name: "Tree/section/count/line-height",
+    value: 12,
+    scopes: ["LINE_HEIGHT"],
+  },
+  {
     name: "Tree/section/gap",
     value: 6,
     alias: "Layout/spacing/75",
@@ -8655,14 +8672,12 @@ const COMPONENT_FLOAT_TOKENS = [
   },
   {
     name: "NavigationItem/rail/font-size",
-    value: 12,
-    alias: "Text/font-size/xs",
+    value: 11,
     scopes: ["FONT_SIZE"],
   },
   {
     name: "NavigationItem/rail/line-height",
-    value: 16,
-    alias: "Text/line-height/xs",
+    value: 14,
     scopes: ["LINE_HEIGHT"],
   },
   { name: "Table/width/default", value: 720, scopes: ["WIDTH_HEIGHT"] },
@@ -9277,8 +9292,8 @@ const COMPONENT_FLOAT_TOKENS = [
   },
   {
     name: "FormField/meta/line-height",
-    value: 16,
-    alias: "Text/line-height/xs",
+    value: 20,
+    alias: "Text/line-height/sm",
     scopes: ["LINE_HEIGHT"],
   },
   {
@@ -9426,6 +9441,19 @@ const COMPONENT_FLOAT_TOKENS = [
     alias: "Input/text/line-height",
     scopes: ["LINE_HEIGHT"],
   },
+  // A digit is larger than the words under it, so it has its own pair.
+  {
+    name: "OTPInput/digit/font-size",
+    value: 18,
+    alias: "Text/font-size/lg",
+    scopes: ["FONT_SIZE"],
+  },
+  {
+    name: "OTPInput/digit/line-height",
+    value: 28,
+    alias: "Text/line-height/lg",
+    scopes: ["LINE_HEIGHT"],
+  },
   {
     name: "Tooltip/padding/x",
     value: 12,
@@ -9562,20 +9590,19 @@ const COMPONENT_FLOAT_TOKENS = [
   },
   {
     name: "Dialog/description/line-height",
-    value: 20,
-    alias: "Input/text/line-height",
+    value: 22.75,
     scopes: ["LINE_HEIGHT"],
   },
   {
     name: "Dialog/body/font-size",
-    value: 14,
-    alias: "Input/text/font-size",
+    value: 16,
+    alias: "Text/font-size/base",
     scopes: ["FONT_SIZE"],
   },
   {
     name: "Dialog/body/line-height",
-    value: 20,
-    alias: "Input/text/line-height",
+    value: 24,
+    alias: "Text/line-height/base",
     scopes: ["LINE_HEIGHT"],
   },
   { name: "Drawer/width/default", value: 408, scopes: ["WIDTH_HEIGHT"] },
@@ -9729,18 +9756,18 @@ const COMPONENT_FLOAT_TOKENS = [
   {
     name: "Drawer/description/line-height",
     value: 20,
-    alias: "Dialog/description/line-height",
+    alias: "Input/text/line-height",
     scopes: ["LINE_HEIGHT"],
   },
   {
     name: "Drawer/body/font-size",
-    value: 14,
+    value: 16,
     alias: "Dialog/body/font-size",
     scopes: ["FONT_SIZE"],
   },
   {
     name: "Drawer/body/line-height",
-    value: 20,
+    value: 24,
     alias: "Dialog/body/line-height",
     scopes: ["LINE_HEIGHT"],
   },
@@ -10428,15 +10455,16 @@ const COMPONENT_FLOAT_TOKENS = [
     scopes: ["GAP"],
   },
   {
+    // 8 round a chip of 28 in the field's 44, the same as at its start.
     name: "MultiSelect/field/padding/y",
-    value: 4,
-    alias: "Layout/spacing/50",
+    value: 8,
+    alias: "Layout/spacing/100",
     scopes: ["GAP"],
   },
   {
     name: "MultiSelect/field/gap",
-    value: 8,
-    alias: "Layout/spacing/100",
+    value: 6,
+    alias: "Layout/spacing/75",
     scopes: ["GAP"],
   },
   {
@@ -10459,7 +10487,7 @@ const COMPONENT_FLOAT_TOKENS = [
   },
   {
     name: "MultiSelect/chip/height",
-    value: 24,
+    value: 28,
     scopes: ["WIDTH_HEIGHT"],
   },
   {
@@ -10575,8 +10603,8 @@ const COMPONENT_FLOAT_TOKENS = [
   },
   {
     name: "ChipInput/field/padding/y",
-    value: 4,
-    alias: "Layout/spacing/50",
+    value: 8,
+    alias: "Layout/spacing/100",
     scopes: ["GAP"],
   },
   {
@@ -11308,6 +11336,13 @@ const COMPONENT_FLOAT_TOKENS = [
   {
     name: "FileUpload/meta/line-height",
     value: 16,
+    alias: "Text/line-height/xs",
+    scopes: ["LINE_HEIGHT"],
+  },
+  // What a file may be, a line of the drop area: 12 on 20, as Optional is.
+  {
+    name: "FileUpload/limits/line-height",
+    value: 20,
     alias: "FormField/meta/line-height",
     scopes: ["LINE_HEIGHT"],
   },
@@ -11448,13 +11483,12 @@ const COMPONENT_FLOAT_TOKENS = [
     value: 32,
     scopes: ["WIDTH_HEIGHT"],
   },
-  // A preset is a React button, h-8 rounded-control (ColorPicker.tsx), not
-  // the field's swatch: it sits in the popover's grid, not inside the
-  // field, so the field's concentric 6 never applied to it.
+  // Decision 318: a preset is a rounded square as the field's is, its corner the
+  // same quarter of its side, 8 of 32. At the control's 16 it drew a circle. No
+  // role is 8, so it carries no alias.
   {
     name: "ColorPicker/preset/radius",
-    value: 16,
-    alias: "Radius/Control",
+    value: COLOR_PICKER_PRESET_RADIUS,
     scopes: ["CORNER_RADIUS"],
   },
   {
@@ -11500,9 +11534,11 @@ const COMPONENT_FLOAT_TOKENS = [
     scopes: ["WIDTH_HEIGHT"],
   },
   {
+    // The thumb's 20: the control starts 6 under its label (Slider/gap), as
+    // the code draws it. The 44 a finger needs is the code's hit area.
     name: "Slider/height/default",
-    value: 44,
-    alias: "Button/height/default",
+    value: 20,
+    alias: "Radio/control/size",
     scopes: ["WIDTH_HEIGHT"],
   },
   { name: "Slider/track/height", value: 8, scopes: ["WIDTH_HEIGHT"] },
@@ -11901,8 +11937,8 @@ const COMPONENT_FLOAT_TOKENS = [
   },
   {
     name: "EmptyState/title/line-height",
-    value: 20,
-    alias: "Button/label/line-height",
+    value: 24,
+    alias: "Text/line-height/base",
     scopes: ["LINE_HEIGHT"],
   },
   {
@@ -13766,7 +13802,8 @@ let lastSetProgressAt = 0;
  * leaves one of these behind says which to update next.
  */
 const SETS_THAT_OVERRIDE_INSIDE = {
-  Counter: ["CategoryTile"],
+  // Badge's own counter, on its theme fill: white under the theme's words.
+  Counter: ["CategoryTile", "Badge"],
   // TourStep's Close: x-close, and Card's header action: the pencil (GAP-169),
   // each tinted again after the swap.
   // PageHeader's Info: info-circle (GAP-036).
@@ -13788,6 +13825,8 @@ const SETS_THAT_OVERRIDE_INSIDE = {
   // GAP-206: RouteLocationField hides its search's own label.
   Combobox: ["RouteLocationField"],
   CategoryTile: ["BrowseCategoriesPanel"],
+  // A field that takes no change greys its chips and keeps their words black.
+  Chip: ["MultiSelect", "ChipInput"],
   NavigationItem: ["Navbar", "Sidebar"],
 };
 
@@ -24821,12 +24860,28 @@ function auditDialogFooterActionSizing(component, issues) {
       });
     }
 
-    const expectedSize = nodeName === "Primary Action" ? "Large" : "Default";
+    const expectedSize = "Default";
     const metrics = buttonMetrics(expectedSize);
     const minWidth = expectedDialogFooterActionWidth(
       nodeName === "Primary Action" ? "Save changes" : "Cancel",
       expectedSize,
     );
+
+    // The width below is a floor, so a larger Button would pass it.
+    const drawnSize =
+      action.componentProperties && action.componentProperties.Size;
+    if (drawnSize && drawnSize.value !== expectedSize) {
+      issues.push({
+        kind: "dialog-footer-action-size",
+        variant: component.name,
+        node: action.name,
+        nodeType: action.type,
+        nodeId: action.id,
+        urlNodeId: nodeIdForUrl(action.id),
+        expected: expectedSize,
+        actual: drawnSize.value,
+      });
+    }
 
     if (typeof action.width === "number" && action.width < minWidth) {
       issues.push({
@@ -25857,10 +25912,11 @@ function isGeneratedCardAction(node) {
   if (!node || !node.getSharedPluginData) return false;
 
   const kind = node.getSharedPluginData(RUN_NAMESPACE, "kind");
+  // A toast's action is not held to an edge of 3:1: it is known by its words,
+  // which are read at 4.5:1, and its edge is the subtle one (decision 306).
   return (
-    ((kind === "card-action" || kind === "dialog-action") &&
-      (node.name === "Primary Action" || node.name === "Secondary Action")) ||
-    (kind === "toast-action" && node.name === "Toast Action")
+    (kind === "card-action" || kind === "dialog-action") &&
+    (node.name === "Primary Action" || node.name === "Secondary Action")
   );
 }
 
@@ -28158,9 +28214,9 @@ function addComponentTextStyleSpecs(specs, fonts) {
     specs,
     "navigationItemRail",
     "NavigationItem / Rail Label",
-    fonts.medium,
-    12,
-    16,
+    fonts.regular,
+    11,
+    14,
   );
   addTextStyleSpec(specs, "navbarLogo", "Navbar / Logo", fonts.medium, 14, 20);
   addTextStyleSpec(specs, "navbarItem", "Navbar / Item", fonts.medium, 14, 20);
@@ -28228,9 +28284,19 @@ function addComponentTextStyleSpecs(specs, fonts) {
     "Dialog / Description",
     fonts.regular,
     14,
+    22.75,
+  );
+  addTextStyleSpec(specs, "dialogBody", "Dialog / Body", fonts.regular, 16, 24);
+  // A drawer's and a sheet's description keeps the field's 14/20; a dialog's
+  // is looser, on 22.75.
+  addTextStyleSpec(
+    specs,
+    "drawerDescription",
+    "Drawer / Description",
+    fonts.regular,
+    14,
     20,
   );
-  addTextStyleSpec(specs, "dialogBody", "Dialog / Body", fonts.regular, 14, 20);
   addTextStyleSpec(
     specs,
     "popoverTitle",
@@ -28260,7 +28326,7 @@ function addComponentTextStyleSpecs(specs, fonts) {
     specs,
     "menuShortcut",
     "Menu / Shortcut",
-    fonts.medium,
+    fonts.regular,
     12,
     16,
   );
@@ -28330,7 +28396,55 @@ function addComponentTextStyleSpecs(specs, fonts) {
     "EmptyState / Title",
     fonts.medium,
     16,
+    24,
+  );
+  addTextStyleSpec(
+    specs,
+    "noticeSummary",
+    "Notice / Summary",
+    semibold,
+    14,
+    19.25,
+  );
+  addTextStyleSpec(
+    specs,
+    "noticeDetail",
+    "Notice / Detail",
+    fonts.regular,
+    14,
+    19.25,
+  );
+  addTextStyleSpec(
+    specs,
+    "bottomNavigationLabel",
+    "BottomNavigation / Label",
+    fonts.medium,
+    11,
+    14,
+  );
+  addTextStyleSpec(
+    specs,
+    "otpDigit",
+    "OTPInput / Digit",
+    fonts.regular,
+    18,
+    28,
+  );
+  addTextStyleSpec(
+    specs,
+    "fieldLimits",
+    "Field / Limits",
+    fonts.regular,
+    12,
     20,
+  );
+  addTextStyleSpec(
+    specs,
+    "treeSectionCount",
+    "Tree / Section Count",
+    fonts.medium,
+    12,
+    12,
   );
   addTextStyleSpec(
     specs,
@@ -28406,7 +28520,7 @@ function addComponentTextStyleSpecs(specs, fonts) {
     specs,
     "accordionTrigger",
     "Accordion / Trigger",
-    fonts.regular,
+    fonts.medium,
     14,
     20,
   );
@@ -28822,7 +28936,19 @@ function inferTextStyleKeyForComponentText(text, componentSet) {
     if (paginationProps) return "paginationLabel";
   }
   if (setName === "Stepper") {
-    return textName === "Step Number" ? "fieldText" : "fieldMeta";
+    if (textName === "Step Number")
+      return textStyleKeyForText("Small", "Medium");
+    const stepperProps = component
+      ? parseStepperVariantName(component.name)
+      : null;
+    return textStyleKeyForText(
+      "XS",
+      stepperProps &&
+        textName ===
+          `Step ${stepperCurrentIndex(stepperProps.current) + 1} Text`
+        ? "Medium"
+        : "Normal",
+    );
   }
   if (setName === "Accordion") {
     const accordionProps = component
@@ -28836,7 +28962,7 @@ function inferTextStyleKeyForComponentText(text, componentSet) {
       ? "accordionTrigger"
       : "accordionContent";
   }
-  if (setName === "BottomNavigation") return "fieldMeta";
+  if (setName === "BottomNavigation") return "bottomNavigationLabel";
   if (setName === "Progress") return "fieldMeta";
   if (setName === "NavigationItem") {
     return textStyleKeyForNavigationItemText(component, textName);
@@ -28863,11 +28989,9 @@ function inferTextStyleKeyForComponentText(text, componentSet) {
   if (setName === "Alert") {
     return textName === "Title" ? "alertTitle" : "alertDescription";
   }
-  // Notice's summary is font-semibold, Text / Small / Semibold (GAP-374).
+  // Notice's two lines are on 19.25, its summary semibold (GAP-374).
   if (setName === "Notice") {
-    return textName === "Summary"
-      ? textStyleKeyForText("Small", "Semibold")
-      : "alertDescription";
+    return textName === "Summary" ? "noticeSummary" : "noticeDetail";
   }
   {
     const gap206 = gap206TextStyleKey(setName, textName);
@@ -28906,7 +29030,7 @@ function inferTextStyleKeyForComponentText(text, componentSet) {
     return "treeItem";
   }
   if (setName === "TreeSection") {
-    if (/Count Text$/.test(textName)) return "treeCount";
+    if (/Count Text$/.test(textName)) return "treeSectionCount";
     return "treeSection";
   }
   if (setName === "MapEditToolbar") {
@@ -28929,7 +29053,12 @@ function inferTextStyleKeyForComponentText(text, componentSet) {
     if (textName === "Title Text") return "popoverTitle";
     return "popoverDescription";
   }
-  if (setName === "Kbd") return textStyleKeyForText("XS", "Medium");
+  if (setName === "Kbd") {
+    return textStyleKeyForText(
+      "XS",
+      textName === KBD_PLUS_NAME ? "Normal" : "Medium",
+    );
+  }
   if (setName === "PageHeader") {
     if (textName === "Description Text")
       return textStyleKeyForText("Small", "Normal");
@@ -28988,7 +29117,12 @@ function inferTextStyleKeyForComponentText(text, componentSet) {
     setName === "ColorPicker" ||
     setName === "Slider"
   ) {
-    if (textName === "Optional Text") return "fieldMeta";
+    if (textName === "Optional Text") return "fieldLimits";
+    if (setName === "FileUpload") {
+      if (textName === "Description Text") return "fieldLimits";
+      if (/^File Name Text( \d+)?$/.test(textName))
+        return FIELD_MEDIUM_TEXT_STYLE_KEY;
+    }
     // The field painters draw the label, FieldWrapper's semibold, in Field /
     // Label with applyFieldLabelTypography, and the required mark inside it.
     // Beside it at 500 they draw the calendar's month titles, a range's
@@ -29030,9 +29164,7 @@ function inferTextStyleKeyForComponentText(text, componentSet) {
     // text, 656 of them were restyled at 14/20 in the live file (2026-09-21).
     if (
       textName === "Weekday Text" ||
-      (setName === "FileUpload" &&
-        (textName === "Description Text" ||
-          /^File Meta Text( \d+)?$/.test(textName))) ||
+      (setName === "FileUpload" && /^File Meta Text( \d+)?$/.test(textName)) ||
       (setName === "ColorPicker" &&
         (/ Value Text$/.test(textName) ||
           textName === "Alpha Unit Text" ||
@@ -29229,11 +29361,23 @@ async function applyCounterTypography(
   stats,
   styleKey,
 ) {
-  const metrics = counterMetrics(size);
+  // A section's count is 12 on 12 in the small pill (TREE_SECTION_COUNT_CLASS);
+  // every other count is its own size's.
+  const metrics =
+    styleKey === "treeSectionCount"
+      ? {
+          fontSize: 12,
+          lineHeight: 12,
+          fontSizeToken: "Tree/section/count/font-size",
+          lineHeightToken: "Tree/section/count/line-height",
+        }
+      : counterMetrics(size);
   const key =
     styleKey || (size === "Small" ? "counterSmall" : "counterDefault");
   label.fontName =
-    key === "treeCount" ? fonts.medium : textFontForWeight("Semibold", fonts);
+    key === "treeCount" || key === "treeSectionCount"
+      ? fonts.medium
+      : textFontForWeight("Semibold", fonts);
   label.fontSize = metrics.fontSize;
   label.lineHeight = { unit: "PIXELS", value: metrics.lineHeight };
   label.textAutoResize = "WIDTH_AND_HEIGHT";
@@ -29420,9 +29564,9 @@ async function applyNavigationItemTypography(
     text,
     fonts,
     {
-      fontWeight: "medium",
-      fontSize: rail ? 12 : 14,
-      lineHeight: rail ? 16 : 20,
+      fontWeight: rail ? "regular" : "medium",
+      fontSize: rail ? 11 : 14,
+      lineHeight: rail ? 14 : 20,
       textStyleKey: rail ? "navigationItemRail" : "navigationItem",
       fontSizeToken: rail
         ? "NavigationItem/rail/font-size"
@@ -29745,7 +29889,7 @@ async function applyDialogDescriptionTypography(
 ) {
   text.fontName = fonts.regular;
   text.fontSize = 14;
-  text.lineHeight = { unit: "PIXELS", value: 20 };
+  text.lineHeight = { unit: "PIXELS", value: 22.75 };
   text.textAutoResize = "HEIGHT";
   await applyTextStyleToNodeAsync(text, "dialogDescription", stats);
 
@@ -29767,8 +29911,8 @@ async function applyDialogDescriptionTypography(
 
 async function applyDialogBodyTypography(text, fonts, variableByName, stats) {
   text.fontName = fonts.regular;
-  text.fontSize = 14;
-  text.lineHeight = { unit: "PIXELS", value: 20 };
+  text.fontSize = 16;
+  text.lineHeight = { unit: "PIXELS", value: 24 };
   text.textAutoResize = "HEIGHT";
   await applyTextStyleToNodeAsync(text, "dialogBody", stats);
 
@@ -29821,7 +29965,7 @@ async function applyDrawerDescriptionTypography(
   text.fontSize = 14;
   text.lineHeight = { unit: "PIXELS", value: 20 };
   text.textAutoResize = "HEIGHT";
-  await applyTextStyleToNodeAsync(text, "dialogDescription", stats);
+  await applyTextStyleToNodeAsync(text, "drawerDescription", stats);
 
   bindFloatVariable(
     text,
@@ -29841,8 +29985,8 @@ async function applyDrawerDescriptionTypography(
 
 async function applyDrawerBodyTypography(text, fonts, variableByName, stats) {
   text.fontName = fonts.regular;
-  text.fontSize = 14;
-  text.lineHeight = { unit: "PIXELS", value: 20 };
+  text.fontSize = 16;
+  text.lineHeight = { unit: "PIXELS", value: 24 };
   text.textAutoResize = "HEIGHT";
   await applyTextStyleToNodeAsync(text, "dialogBody", stats);
 
@@ -29947,7 +30091,7 @@ async function applyMenuItemTypography(
 }
 
 async function applyMenuShortcutTypography(text, fonts, variableByName, stats) {
-  text.fontName = fonts.medium;
+  text.fontName = fonts.regular;
   text.fontSize = 12;
   text.lineHeight = { unit: "PIXELS", value: 16 };
   text.textAutoResize = "WIDTH_AND_HEIGHT";
@@ -30199,12 +30343,13 @@ async function applyFieldTextTypography(
   tokenPrefix,
   variableByName,
   stats,
+  styleKey = "fieldText",
 ) {
-  text.fontName = fonts.regular;
+  text.fontName = styleKey === "fieldText" ? fonts.regular : fonts.medium;
   text.fontSize = 14;
   text.lineHeight = { unit: "PIXELS", value: 20 };
   text.textAutoResize = "WIDTH_AND_HEIGHT";
-  await applyTextStyleToNodeAsync(text, "fieldText", stats);
+  await applyTextStyleToNodeAsync(text, styleKey, stats);
 
   bindFloatVariable(
     text,
@@ -30230,9 +30375,9 @@ async function applyFormFieldMetaTypography(
 ) {
   text.fontName = fonts.regular;
   text.fontSize = 12;
-  text.lineHeight = { unit: "PIXELS", value: 16 };
+  text.lineHeight = { unit: "PIXELS", value: 20 };
   text.textAutoResize = "WIDTH_AND_HEIGHT";
-  await applyTextStyleToNodeAsync(text, "fieldMeta", stats);
+  await applyTextStyleToNodeAsync(text, "fieldLimits", stats);
 
   bindFloatVariable(
     text,
@@ -30311,12 +30456,17 @@ async function applyFileUploadMetaTypography(
   fonts,
   variableByName,
   stats,
+  limits = false,
 ) {
   text.fontName = fonts.regular;
   text.fontSize = 12;
-  text.lineHeight = { unit: "PIXELS", value: 16 };
+  text.lineHeight = { unit: "PIXELS", value: limits ? 20 : 16 };
   text.textAutoResize = "WIDTH_AND_HEIGHT";
-  await applyTextStyleToNodeAsync(text, "fieldMeta", stats);
+  await applyTextStyleToNodeAsync(
+    text,
+    limits ? "fieldLimits" : "fieldMeta",
+    stats,
+  );
 
   bindFloatVariable(
     text,
@@ -30328,7 +30478,7 @@ async function applyFileUploadMetaTypography(
   bindFloatVariable(
     text,
     "lineHeight",
-    "FileUpload/meta/line-height",
+    limits ? "FileUpload/limits/line-height" : "FileUpload/meta/line-height",
     variableByName,
     stats,
   );
@@ -30469,7 +30619,7 @@ async function applyEmptyStateTitleTypography(
 ) {
   text.fontName = fonts.medium;
   text.fontSize = 16;
-  text.lineHeight = { unit: "PIXELS", value: 20 };
+  text.lineHeight = { unit: "PIXELS", value: 24 };
   text.textAutoResize = "HEIGHT";
   await applyTextStyleToNodeAsync(text, "emptyStateTitle", stats);
 
@@ -45430,7 +45580,14 @@ function createTreeItemSpacer(metrics) {
   return spacer;
 }
 
-async function createTreeCount({ name, value, variableByName, fonts, stats }) {
+async function createTreeCount({
+  name,
+  value,
+  section = false,
+  variableByName,
+  fonts,
+  stats,
+}) {
   const metrics = counterMetrics("Small");
   const count = figma.createFrame();
   count.name = "Count";
@@ -45469,7 +45626,7 @@ async function createTreeCount({ name, value, variableByName, fonts, stats }) {
     fonts,
     variableByName,
     stats,
-    "treeCount",
+    section ? "treeSectionCount" : "treeCount",
   );
   label.characters = value;
   label.fills = [
@@ -45815,6 +45972,7 @@ async function updateTreeSectionVariant(
   const count = await createTreeCount({
     name: "Count Text",
     value: TREE_SECTION_SAMPLE.count,
+    section: true,
     variableByName,
     fonts,
     stats,
@@ -46258,9 +46416,7 @@ async function updateNavigationItemVariant(
 
   if (hasIcon) {
     const iconSlot = await createNavigationItemLeadingIconFrame({
-      active: selected,
-      disabled,
-      rail,
+      props,
       variableByName,
       stats,
     });
@@ -46289,7 +46445,7 @@ async function updateNavigationItemVariant(
     ];
     label.textAlignHorizontal = rail ? "CENTER" : "LEFT";
     label.textAlignVertical = "CENTER";
-    label.resizeWithoutConstraints(metrics.labelWidth, rail ? 16 : 20);
+    label.resizeWithoutConstraints(metrics.labelWidth, rail ? 14 : 20);
     setTextAutoResize(label, "TRUNCATE");
     component.appendChild(label);
     if (rail || props.placement === "Top") {
@@ -46381,14 +46537,22 @@ function navigationItemDefaultLabel(props) {
 // The selected label is the theme as text, 600, as React, SwiftUI and Compose
 // draw it (decision 59; Olcay, 2026-10-07). It was theme/700.
 function navigationItemTextColorToken(props) {
-  if (props.state === "Disabled") return "Colors/foreground/400";
+  const rail = props.placement === "Rail";
+  // A rail item at rest is already the disabled foreground's grey, so disabled
+  // it is the next paler one (decision 301).
+  if (props.state === "Disabled")
+    return rail ? "Colors/foreground/500" : DISABLED_FOREGROUND.name;
   if (props.state === "Selected") return "Colors/theme/600";
+  if (rail && props.state !== "Hover") return "Colors/foreground/400";
   return "Colors/foreground/0";
 }
 
 function navigationItemTextColorFallback(props) {
-  if (props.state === "Disabled") return "#5E6575";
+  const rail = props.placement === "Rail";
+  if (props.state === "Disabled")
+    return rail ? "#747B8B" : DISABLED_FOREGROUND.fallback;
   if (props.state === "Selected") return "#1051E8";
+  if (rail && props.state !== "Hover") return "#5D626F";
   return "#000000";
 }
 
@@ -46491,12 +46655,11 @@ function bindNavigationItemGeometryVariables(
  * counts.
  */
 async function createNavigationItemLeadingIconFrame({
-  active,
-  disabled,
-  rail,
+  props,
   variableByName,
   stats,
 }) {
+  const rail = props.placement === "Rail";
   const frame = figma.createFrame();
   frame.name = "Leading Icon Frame";
   frame.layoutMode = "HORIZONTAL";
@@ -46517,12 +46680,8 @@ async function createNavigationItemLeadingIconFrame({
 
   const icon = await createFixedIconInstance(
     "home-line",
-    active
-      ? "Colors/theme/600"
-      : disabled
-        ? "Colors/foreground/400"
-        : "Colors/foreground/400",
-    active ? "#1051E8" : "#5E6575",
+    navigationItemTextColorToken(props),
+    navigationItemTextColorFallback(props),
     variableByName,
     stats,
     rail ? 20 : 18,
@@ -47106,7 +47265,7 @@ async function createNavbarNavigationItem({
 // The same move BrowseCategoriesPanel makes after swapping a tile's Icon.
 function retintNavigationItemLeadingIcon(
   instance,
-  state,
+  props,
   variableByName,
   stats,
 ) {
@@ -47134,8 +47293,8 @@ function retintNavigationItemLeadingIcon(
   // one cannot disagree about what Selected looks like.
   applyIconColorOverrides(
     icon,
-    state === "Selected" ? "Colors/theme/600" : "Colors/foreground/400",
-    state === "Selected" ? "#1051E8" : "#5E6575",
+    navigationItemTextColorToken(props),
+    navigationItemTextColorFallback(props),
     variableByName,
     stats,
   );
@@ -47186,7 +47345,12 @@ async function createNavigationItemNestedInstance({
         iconComponent ? iconComponent.id : null,
         stats,
       );
-      retintNavigationItemLeadingIcon(instance, state, variableByName, stats);
+      retintNavigationItemLeadingIcon(
+        instance,
+        { placement, state },
+        variableByName,
+        stats,
+      );
     }
     markNestedComponentInstance(instance, "NavigationItem", role);
     return instance;
@@ -47227,8 +47391,8 @@ async function createNavigationItemNestedInstance({
   if (content !== "Label") {
     const icon = await createFixedIconInstance(
       iconName || "home-line",
-      state === "Selected" ? "Colors/theme/600" : "Colors/foreground/400",
-      state === "Selected" ? "#1051E8" : "#5E6575",
+      navigationItemTextColorToken({ placement, state }),
+      navigationItemTextColorFallback({ placement, state }),
       variableByName,
       stats,
       placement === "Rail" ? 20 : 18,
@@ -47251,8 +47415,8 @@ async function createNavigationItemNestedInstance({
     text.characters = label;
     text.fills = [
       paintFromVariable(
-        state === "Selected" ? "Colors/theme/600" : "Colors/foreground/0",
-        state === "Selected" ? "#1051E8" : "#000000",
+        navigationItemTextColorToken({ placement, state }),
+        navigationItemTextColorFallback({ placement, state }),
         variableByName,
         stats,
       ),
@@ -48181,9 +48345,9 @@ async function updateSearchBarVariant(
   component.counterAxisSizingMode = "FIXED";
   component.primaryAxisAlignItems = "MIN";
   component.counterAxisAlignItems = "CENTER";
-  component.itemSpacing = 10;
-  component.paddingLeft = 16;
-  component.paddingRight = 14;
+  component.itemSpacing = 8;
+  component.paddingLeft = 12;
+  component.paddingRight = 12;
   component.paddingTop = 0;
   component.paddingBottom = 0;
   component.resizeWithoutConstraints(config.width, config.height);
@@ -48218,7 +48382,7 @@ async function updateSearchBarVariant(
     config.iconFallback,
     variableByName,
     stats,
-    20,
+    18,
   );
   icon.name = "Search Icon";
   component.appendChild(icon);
@@ -48244,17 +48408,34 @@ async function updateSearchBarVariant(
   setTextAutoResize(text, "TRUNCATE");
 
   if (filled) {
+    // The clear as the code draws it: a 24 grey disc round a 14 cross, in the
+    // middle of the 44 a finger needs.
+    const clear = searchBarClearFrame("Clear Button", 44);
+    const disc = searchBarClearFrame("Clear Mark", 24);
+    disc.cornerRadius = KOZMOS_RADIUS.pill;
+    disc.fills = [
+      paintFromVariable(
+        "Colors/background/100",
+        "#E3E4E8",
+        variableByName,
+        stats,
+      ),
+    ];
     const clearIcon = await createFixedIconInstance(
       "x-close",
       config.icon,
       config.iconFallback,
       variableByName,
       stats,
-      18,
+      14,
     );
     clearIcon.name = "Clear Icon";
-    component.appendChild(clearIcon);
-    setHugChildSizing(clearIcon);
+    disc.appendChild(clearIcon);
+    setFixedChildSizing(clearIcon);
+    clear.appendChild(disc);
+    setFixedChildSizing(disc);
+    component.appendChild(clear);
+    setFixedChildSizing(clear);
   }
 
   syncFocusRing(component, {
@@ -48267,6 +48448,26 @@ async function updateSearchBarVariant(
     variableByName,
     stats,
   });
+}
+
+function searchBarClearFrame(name, size) {
+  const frame = figma.createFrame();
+  frame.name = name;
+  frame.layoutMode = "HORIZONTAL";
+  frame.primaryAxisSizingMode = "FIXED";
+  frame.counterAxisSizingMode = "FIXED";
+  frame.primaryAxisAlignItems = "CENTER";
+  frame.counterAxisAlignItems = "CENTER";
+  frame.itemSpacing = 0;
+  frame.paddingLeft = 0;
+  frame.paddingRight = 0;
+  frame.paddingTop = 0;
+  frame.paddingBottom = 0;
+  frame.resizeWithoutConstraints(size, size);
+  frame.fills = [];
+  frame.strokes = [];
+  frame.clipsContent = false;
+  return frame;
 }
 
 function layoutTagVariants(componentSet) {
@@ -49498,12 +49699,16 @@ function timelineMetrics(props) {
   const detailed = props.content === "Detailed";
   // An event's words, 20 for its time, 24 for its title and 20 for its
   // description, and the room under them that sets the density.
-  const itemHeight = compact ? (detailed ? 84 : 68) : detailed ? 104 : 84;
+  // 32, or 16 compact, under the last of them, with a time and without.
+  const lines = detailed ? 3 : 2;
+  const words = (detailed ? 20 : 0) + 24 + 20;
+  const contentGap = compact ? 2 : 4;
+  const itemHeight = words + contentGap * (lines - 1) + (compact ? 16 : 32);
   return {
     width: 420,
     height: itemHeight * 3,
     itemHeight,
-    contentGap: compact ? 2 : 4,
+    contentGap,
     railWidth: 28,
     // The first line, whose middle the dot sits on: the time's, or the
     // title's where there is no time.
@@ -49755,10 +49960,10 @@ async function createBottomNavigationItem({
 
   const label = figma.createText();
   label.name = `Item ${index + 1} Text`;
-  label.fontName = active ? fonts.medium : fonts.regular;
-  label.fontSize = 12;
-  label.lineHeight = { unit: "PIXELS", value: 16 };
-  await applyTextStyleToNodeAsync(label, "fieldMeta", stats);
+  label.fontName = fonts.medium;
+  label.fontSize = 11;
+  label.lineHeight = { unit: "PIXELS", value: 14 };
+  await applyTextStyleToNodeAsync(label, "bottomNavigationLabel", stats);
   label.characters = bottomNavigationLabel(index);
   label.textAlignHorizontal = "CENTER";
   label.textAlignVertical = "CENTER";
@@ -49766,7 +49971,7 @@ async function createBottomNavigationItem({
     paintFromVariable(foreground, foregroundFallback, variableByName, stats),
   ];
   setTextAutoResize(label, "TRUNCATE");
-  label.resizeWithoutConstraints(width / itemCount - 16, 16);
+  label.resizeWithoutConstraints(width / itemCount - 16, 14);
   item.appendChild(label);
   setLayoutSizingHorizontal(label, "FILL");
   setLayoutSizingVertical(label, "HUG");
@@ -49781,19 +49986,22 @@ function searchBarConfig(variant, state) {
 
   return {
     width: floating ? 360 : 320,
-    height: floating ? 56 : 52,
-    radius: floating ? 18 : 16,
-    background: disabled ? "Colors/background/100" : "Colors/background/0",
+    // One bar in both variants, 44 with the control's corner and the floating
+    // shadow, as the code draws it; Floating is where it is put. Disabled it
+    // keeps the page's fill: it lies on a map.
+    height: 44,
+    radius: KOZMOS_RADIUS.control,
+    background: "Colors/background/0",
     stroke: focused ? "Colors/theme/600" : "Border/Input",
-    icon: disabled ? "Colors/foreground/500" : "Colors/foreground/400",
-    placeholder: disabled ? "Colors/foreground/500" : "Colors/foreground/400",
-    value: disabled ? "Colors/foreground/500" : "Colors/foreground/0",
-    backgroundFallback: disabled ? "#E3E4E8" : "#FFFFFF",
+    icon: disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/400",
+    placeholder: disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/400",
+    value: disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/0",
+    backgroundFallback: "#FFFFFF",
     strokeFallback: focused ? "#1051E8" : "#747B8B",
-    iconFallback: disabled ? "#747B8B" : "#5D626F",
-    placeholderFallback: disabled ? "#747B8B" : "#5D626F",
-    valueFallback: disabled ? "#747B8B" : "#000000",
-    effects: floating ? [elevationEffect("floating")] : [],
+    iconFallback: disabled ? DISABLED_FOREGROUND.fallback : "#5D626F",
+    placeholderFallback: disabled ? DISABLED_FOREGROUND.fallback : "#5D626F",
+    valueFallback: disabled ? DISABLED_FOREGROUND.fallback : "#000000",
+    effects: [elevationEffect("floating")],
   };
 }
 
@@ -57946,9 +58154,8 @@ async function updateAIInputBarVariant(
   });
   // React's rounded-pill on the send. The IconButton it is made of binds its
   // corner to the control radius, and a bound corner draws its variable, so
-  // the pill is bound here too; a circle has no room for the smoothing.
+  // the pill is bound here too.
   setNodePropertyIfSupported(send, "cornerRadius", KOZMOS_RADIUS.pill);
-  setNodePropertyIfSupported(send, "cornerSmoothing", 0);
   bindFloatVariable(send, "cornerRadius", "Radius/Pill", variableByName, stats);
   appendWithSizing(component, send, "FIXED", "FIXED");
 }
@@ -68275,17 +68482,11 @@ function parseIconButtonVariantName(name) {
   };
 }
 
-// Figma's own smooth corner, its "iOS" preset. Only Figma draws it: the web and
-// Android have no such corner, and an iPhone draws its own.
-const ICON_BUTTON_CORNER_SMOOTHING = 0.6;
-
 /**
  * An icon button's corner (decision 302): a rounded square on the control
- * radius. The smoothing is a field of its own beside the radius, which takes a
- * variable where the smoothing cannot. A 44 box has room for 37% of it at 16,
- * and Figma draws what fits. With `variableByName` the corner is bound to
- * IconButton's variable too; IconButton's own painter binds its corner with the
- * rest of its geometry.
+ * radius, smoothed with every other fixed corner (smoothFixedCorners). With
+ * `variableByName` the corner is bound to IconButton's variable too;
+ * IconButton's own painter binds its corner with the rest of its geometry.
  */
 function setIconButtonCorner(node, variableByName, stats) {
   if (!node) return;
@@ -68299,11 +68500,6 @@ function setIconButtonCorner(node, variableByName, stats) {
       stats,
     );
   }
-  setNodePropertyIfSupported(
-    node,
-    "cornerSmoothing",
-    ICON_BUTTON_CORNER_SMOOTHING,
-  );
 }
 
 async function updateIconButtonVariant(
@@ -68393,14 +68589,6 @@ async function updateIconButtonVariant(
     variableByName,
     stats,
   });
-  // The glass and the ring follow the button's outline.
-  for (const name of ["Glass Fill", "Glass Edge", "Focus Ring"]) {
-    setNodePropertyIfSupported(
-      directChildNamed(component, name),
-      "cornerSmoothing",
-      ICON_BUTTON_CORNER_SMOOTHING,
-    );
-  }
 
   await syncIconButtonCounter(component, {
     size,
@@ -68683,9 +68871,13 @@ async function updateToggleButtonVariant(
     component.strokes = [];
     component.strokeWeight = 0;
   }
-  // The edge takes no room, in every variant, as in every variant drawn
-  // before: the variants an Update added laid it out (figma:verify, 11 Dec).
-  keepStrokeOutOfLayout(component);
+  // The room at each side is inside the edge, so the edge takes its 1 where
+  // there is one, said on every variant.
+  setNodePropertyIfSupported(
+    component,
+    "strokesIncludedInLayout",
+    Boolean(config.stroke),
+  );
   // Mixed's edge is dashed, 3 and 3, as a 1px CSS dashed border draws it;
   // every other state's is solid. Written only when it changes.
   const dashPattern = config.dashed ? [3, 3] : [];
@@ -69134,19 +69326,9 @@ async function updateFloatingActionButtonVariant(
     component.strokeWeight = 0;
   }
 
-  // Disabled keeps its shadow, as React's shadow-lg stays on a disabled
-  // FloatingActionButton: decision 197 changes its paint, not its lift.
-  component.effects = [
-    {
-      type: "DROP_SHADOW",
-      color: { r: 0, g: 0, b: 0, a: 0.18 },
-      offset: { x: 0, y: 8 },
-      radius: 16,
-      spread: -8,
-      visible: true,
-      blendMode: "NORMAL",
-    },
-  ];
+  // The overlay elevation, as the code draws it. Disabled keeps it: decision
+  // 197 changes its paint, not its lift.
+  component.effects = [elevationEffect("overlay")];
 
   bindFloatingActionButtonGeometryVariables(
     component,
@@ -69777,8 +69959,8 @@ async function updateLabelVariant(
   text.characters = disabled ? "Disabled label" : "Label";
   text.fills = [
     paintFromVariable(
-      disabled ? "Colors/foreground/500" : "Colors/foreground/0",
-      disabled ? "#747B8B" : "#000000",
+      disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/0",
+      disabled ? DISABLED_FOREGROUND.fallback : "#000000",
       variableByName,
       stats,
     ),
@@ -71026,7 +71208,12 @@ async function appendPaginationControl({
 
   if (active) {
     frame.fills = [
-      paintFromVariable("Surface/0", "#FFFFFF", variableByName, stats),
+      paintFromVariable(
+        "Colors/background/0",
+        "#FFFFFF",
+        variableByName,
+        stats,
+      ),
     ];
     frame.strokes = [
       paintFromVariable("Colors/theme/600", "#1051E8", variableByName, stats),
@@ -71102,7 +71289,8 @@ function appendPaginationEllipsis(parent, metrics, variableByName, stats) {
   frame.counterAxisSizingMode = "FIXED";
   frame.primaryAxisAlignItems = "CENTER";
   frame.counterAxisAlignItems = "CENTER";
-  frame.itemSpacing = 3;
+  // The code's dots-horizontal at 16: each dot a sixth of it, 2 apart.
+  frame.itemSpacing = 2;
   frame.paddingLeft = 0;
   frame.paddingRight = 0;
   frame.paddingTop = 0;
@@ -71119,7 +71307,7 @@ function appendPaginationEllipsis(parent, metrics, variableByName, stats) {
   for (let index = 0; index < 3; index += 1) {
     const dot = figma.createEllipse();
     dot.name = "Ellipsis Dot";
-    dot.resizeWithoutConstraints(4, 4);
+    dot.resizeWithoutConstraints(16 / 6, 16 / 6);
     dot.fills = [
       paintFromVariable(
         "Colors/foreground/400",
@@ -71205,14 +71393,14 @@ function parseAccordionVariantName(name) {
 function accordionBoxedPaint(state) {
   if (state === "Disabled" || state === "Loading") {
     return {
-      fill: "Colors/background/100",
-      fillFallback: "#E3E4E8",
+      fill: DISABLED_FILL.name,
+      fillFallback: DISABLED_FILL.fallback,
       edge: "Border/Subtle",
       edgeFallback: "#C7CAD1",
-      ink: "Colors/foreground/400",
-      inkFallback: "#5D626F",
-      label: "Colors/foreground/400",
-      labelFallback: "#5D626F",
+      ink: DISABLED_FOREGROUND.name,
+      inkFallback: DISABLED_FOREGROUND.fallback,
+      label: DISABLED_FOREGROUND.name,
+      labelFallback: DISABLED_FOREGROUND.fallback,
     };
   }
   if (state === "Open") {
@@ -71688,7 +71876,8 @@ async function appendAccordionText({
 }) {
   const text = figma.createText();
   text.name = name;
-  text.fontName = fonts.regular;
+  text.fontName =
+    name === "Trigger Text" && !styleKey ? fonts.medium : fonts.regular;
   text.fontSize = 14;
   text.lineHeight = { unit: "PIXELS", value: 20 };
   await applyTextStyleToNodeAsync(
@@ -71873,7 +72062,8 @@ async function updateChipVariant(
   component.counterAxisAlignItems = "CENTER";
   component.itemSpacing = metrics.gap;
   component.paddingLeft = metrics.paddingX;
-  // A removable chip's remove sits concentric with its end (decision 238).
+  // A removable chip's remove sits concentric with its end (decision 238),
+  // measured inside the edge as every end is.
   component.paddingRight =
     removable === "True" ? metrics.removableEnd : metrics.paddingX;
   component.paddingTop = 0;
@@ -71905,11 +72095,15 @@ async function updateChipVariant(
       ]
     : [];
   component.strokeWeight = 1;
-  // The edge takes no room, in every variant: React measures each end from
-  // the pill's outer edge (decision 238). Figma lays a new frame's stroke
-  // out and leaves an old one's out, so the 24 emotion variants an Update
-  // added sat a pixel further in than the 54 it kept.
-  setNodePropertyIfSupported(component, "strokesIncludedInLayout", false);
+  // The room at each end is inside the edge, on every platform, so the edge
+  // takes its 1 in every variant that has it. Said on each: Figma lays a new
+  // frame's stroke out and leaves an old one's out. The two whose edge is a
+  // layer (decision 256) carry that 1 in their padding below.
+  setNodePropertyIfSupported(
+    component,
+    "strokesIncludedInLayout",
+    component.strokes.length > 0,
+  );
 
   bindChipGeometryVariables(
     component,
@@ -71918,6 +72112,13 @@ async function updateChipVariant(
     stats,
     removable === "True",
   );
+  if (config.edge) {
+    for (const side of ["paddingLeft", "paddingRight"]) {
+      const inside = component[side];
+      clearBoundVariable(component, side, stats);
+      component[side] = inside + 1;
+    }
+  }
 
   await syncChipVariantChildren({
     component,
@@ -72326,11 +72527,13 @@ async function updateBadgeVariant(
     component.strokes = [];
     component.strokeWeight = 0;
   }
-  // The outline takes no room, in every variant: React measures the
-  // concentric end from the outer edge (--kz-badge-edge, decision 238).
-  // Figma lays a new frame's stroke out and leaves an old one's out, so the
-  // Outline, Counter=True badges an Update added were a pixel off.
-  setNodePropertyIfSupported(component, "strokesIncludedInLayout", false);
+  // The room at each side is inside the outline's edge, so the edge takes its
+  // 1, said on every variant.
+  setNodePropertyIfSupported(
+    component,
+    "strokesIncludedInLayout",
+    Boolean(config.stroke),
+  );
 
   bindBadgeGeometryVariables(
     component,
@@ -72340,6 +72543,12 @@ async function updateBadgeVariant(
     stats,
     showsCounter ? "True" : "False",
   );
+  if (config.stroke && showsCounter) {
+    // The counter's end is measured from the outer edge (decision 238), so its
+    // curve and the badge's stay concentric: less the edge's 1 here.
+    clearBoundVariable(component, "paddingRight", stats);
+    component.paddingRight = metrics.counterEnd - component.strokeWeight;
+  }
 
   await syncBadgeVariantChildren({
     component,
@@ -72713,7 +72922,7 @@ async function updateTabsVariant(
   // React's h-10: a 32 trigger inside 4 all round; stacked, a 56 trigger
   // (6, the 20 icon, 4, the 20 line, 6) inside the same 4 is 64.
   component.resizeWithoutConstraints(width, stacked ? 64 : 40);
-  component.cornerRadius = KOZMOS_RADIUS.container;
+  component.cornerRadius = KOZMOS_RADIUS.control;
   component.clipsContent = false;
   component.fills = [
     paintFromVariable(
@@ -74383,7 +74592,7 @@ async function updateKbdVariant(
     );
     const plus = figma.createText();
     plus.name = KBD_PLUS_NAME;
-    await applyKbdTypography(plus, fonts, variableByName, stats);
+    await applyKbdTypography(plus, fonts, variableByName, stats, "Normal");
     plus.characters = "+";
     plus.fills = [
       paintFromVariable(
@@ -74493,14 +74702,20 @@ async function createKbdCap({
   return cap;
 }
 
-async function applyKbdTypography(text, fonts, variableByName, stats) {
-  text.fontName = fonts.medium;
+async function applyKbdTypography(
+  text,
+  fonts,
+  variableByName,
+  stats,
+  weight = "Medium",
+) {
+  text.fontName = weight === "Medium" ? fonts.medium : fonts.regular;
   text.fontSize = 12;
   text.lineHeight = { unit: "PIXELS", value: 16 };
   text.textAutoResize = "WIDTH_AND_HEIGHT";
   await applyTextStyleToNodeAsync(
     text,
-    textStyleKeyForText("XS", "Medium"),
+    textStyleKeyForText("XS", weight),
     stats,
   );
   bindFloatVariable(text, "fontSize", "Kbd/font-size", variableByName, stats);
@@ -74783,7 +74998,7 @@ const CHIP_INPUT_GEOMETRY = {
   gap: 6,
   fieldGap: 6,
   paddingX: 8,
-  paddingY: 4,
+  paddingY: 8,
 };
 const CHIP_INPUT_ENTRIES = ["coffee", "wifi"];
 
@@ -74822,14 +75037,21 @@ function chipInputEntryText(component, index) {
   );
 }
 
-async function createChipInputChip({ index, text, disabled, readonly, stats }) {
+async function createChipInputChip({
+  index,
+  text,
+  disabled,
+  readonly,
+  variableByName,
+  stats,
+}) {
   const nested = await createNestedComponentInstance({
     componentSetName: "Chip",
     variantProperties: {
       Variant: "Neutral",
       Size: "Small",
-      State: disabled ? "Disabled" : "Selected",
-      Removable: readonly ? "False" : "True",
+      State: disabled || readonly ? "Disabled" : "Selected",
+      Removable: "True",
     },
     name: `ChipInput Chip ${index + 1}`,
     role: "chip-input-chip",
@@ -74850,8 +75072,34 @@ async function createChipInputChip({ index, text, disabled, readonly, stats }) {
   } catch (_error) {
     // Older Figma runtimes may not support exposing nested instances.
   }
-  setHugChildSizing(chip);
+  setHugWidthChildSizing(chip, chipMetrics("Small").height);
+  if (disabled || readonly) {
+    paintInertFieldChip(chip, { readonly, variableByName, stats });
+  }
   return chip;
+}
+
+// A chip in a field that takes no change, disabled or read only: a chosen chip
+// that is disabled, so on the disabled fill, its remove drawn and grey. Read
+// only, its words stay black: they are there to be read (decision 310). Chip
+// has no State for it, so it is Chip's Disabled with these two set over it.
+function paintInertFieldChip(chip, { readonly, variableByName, stats }) {
+  chip.fills = [
+    paintFromVariable(
+      DISABLED_FILL.name,
+      DISABLED_FILL.fallback,
+      variableByName,
+      stats,
+    ),
+  ];
+  if (!readonly) return;
+  const words = chip.findOne(
+    (node) => node.type === "TEXT" && node.name === "Label Text",
+  );
+  if (!words) return;
+  words.fills = [
+    paintFromVariable("Colors/foreground/0", "#000000", variableByName, stats),
+  ];
 }
 
 async function updateChipInputVariant(
@@ -74961,6 +75209,7 @@ async function updateChipInputVariant(
     ),
   ];
   field.strokeWeight = 1;
+  keepStrokeOutOfLayout(field);
   for (const [property, token] of [
     ["height", "ChipInput/field/min-height"],
     ["paddingLeft", "ChipInput/field/padding/x"],
@@ -74983,6 +75232,7 @@ async function updateChipInputVariant(
         text: kept.entries[index],
         disabled,
         readonly,
+        variableByName,
         stats,
       });
       if (chip) field.appendChild(chip);
@@ -79538,7 +79788,7 @@ async function updateSliderVariant(
   component.paddingRight = 0;
   component.paddingTop = 0;
   component.paddingBottom = 0;
-  component.resizeWithoutConstraints(320, 70);
+  component.resizeWithoutConstraints(320, 46);
   component.cornerRadius = KOZMOS_RADIUS.none;
   component.clipsContent = false;
   component.fills = [];
@@ -79899,7 +80149,6 @@ async function syncRatingVariantChildren({
       const thumb = await createRatingThumb({
         index,
         chosen: index === valueNumber,
-        readonly,
         variableByName,
         stats,
       });
@@ -79928,13 +80177,7 @@ async function syncRatingVariantChildren({
  * Chosen is the theme's colour on its own wash with a 2 ring; unchosen is the
  * muted background with the foreground's quiet grey and no ring.
  */
-async function createRatingThumb({
-  index,
-  chosen,
-  readonly,
-  variableByName,
-  stats,
-}) {
+async function createRatingThumb({ index, chosen, variableByName, stats }) {
   const cell = figma.createFrame();
   cell.name = index === 1 ? "Rating Thumb Down" : "Rating Thumb Up";
   cell.layoutMode = "HORIZONTAL";
@@ -79947,7 +80190,7 @@ async function createRatingThumb({
   cell.clipsContent = false;
   cell.fills = [];
   cell.strokes = [];
-  cell.opacity = readonly ? 0.72 : 1;
+  cell.opacity = 1;
   cell.setSharedPluginData(RUN_NAMESPACE, "kind", "rating-thumb-hit-area");
   setFixedChildSizing(cell);
 
@@ -80036,12 +80279,15 @@ async function createRatingStar({
   cell.counterAxisSizingMode = "FIXED";
   cell.primaryAxisAlignItems = "CENTER";
   cell.counterAxisAlignItems = "CENTER";
-  cell.resizeWithoutConstraints(44, 44);
+  // A press each when a star is a control (decision 311); a score to read keeps
+  // its stars 28 apart, React's 24 star and the 4 between two.
+  cell.resizeWithoutConstraints(readonly ? 28 : 44, 44);
   cell.cornerRadius = KOZMOS_RADIUS.control;
   cell.clipsContent = false;
   cell.fills = [];
   cell.strokes = [];
-  cell.opacity = readonly ? 0.72 : 1;
+  // A score is read, not switched off: nothing of it fades.
+  cell.opacity = 1;
   cell.setSharedPluginData(RUN_NAMESPACE, "kind", "rating-star-hit-area");
   setFixedChildSizing(cell);
 
@@ -80255,7 +80501,11 @@ async function createStepperStepItem({
     number.fontSize = 14;
     number.lineHeight = { unit: "PIXELS", value: 20 };
     number.characters = String(index + 1);
-    await applyTextStyleToNodeAsync(number, "fieldText", stats);
+    await applyTextStyleToNodeAsync(
+      number,
+      textStyleKeyForText("Small", "Medium"),
+      stats,
+    );
     number.textAlignHorizontal = "CENTER";
     number.textAlignVertical = "CENTER";
     number.fills = [
@@ -80276,7 +80526,11 @@ async function createStepperStepItem({
   text.fontSize = 12;
   text.lineHeight = { unit: "PIXELS", value: 16 };
   text.characters = label;
-  await applyTextStyleToNodeAsync(text, "fieldMeta", stats);
+  await applyTextStyleToNodeAsync(
+    text,
+    textStyleKeyForText("XS", current ? "Medium" : "Normal"),
+    stats,
+  );
   text.textAlignHorizontal = "CENTER";
   text.textAlignVertical = "CENTER";
   text.resizeWithoutConstraints(88, 32);
@@ -80711,7 +80965,7 @@ async function noticeText({
   text.name = name;
   text.fontName = font;
   text.fontSize = 14;
-  text.lineHeight = { unit: "PIXELS", value: 20 };
+  text.lineHeight = { unit: "PIXELS", value: 19.25 };
   text.characters = characters;
   text.textAlignHorizontal = "LEFT";
   await applyTextStyleToNodeAsync(text, styleKey, stats);
@@ -80801,12 +81055,12 @@ async function updateNoticeVariant(
     slot.appendChild(icon);
     row.appendChild(slot);
   }
-  // The summary is font-semibold at 14 (NOTICE_SUMMARY_CLASS): Text / Small
-  // / Semibold, where Alert's title is medium (GAP-374).
+  // The summary is font-semibold at 14 on 19.25 (NOTICE_SUMMARY_CLASS), and
+  // the detail regular on the same line, where Alert's are on 20 (GAP-374).
   const summary = await noticeText({
     name: "Summary",
     characters: NOTICE_SAMPLE.summary,
-    styleKey: textStyleKeyForText("Small", "Semibold"),
+    styleKey: "noticeSummary",
     font: textFontForWeight("Semibold", fonts),
     ink: spec.ink,
     variableByName,
@@ -80871,7 +81125,7 @@ async function updateNoticeVariant(
   const detail = await noticeText({
     name: "Detail",
     characters: NOTICE_SAMPLE.detail,
-    styleKey: "alertDescription",
+    styleKey: "noticeDetail",
     font: fonts.regular,
     ink: spec.ink,
     variableByName,
@@ -81899,8 +82153,9 @@ async function calendarNavButton(name, iconName, variableByName, stats) {
   );
   const icon = await createFixedIconInstance(
     iconName,
-    GAP206_INK.muted.name,
-    GAP206_INK.muted.fallback,
+    // It works, so it is a button's own ink, not a muted mark.
+    GAP206_INK.foreground.name,
+    GAP206_INK.foreground.fallback,
     variableByName,
     stats,
     CALENDAR_ICON,
@@ -83488,17 +83743,23 @@ async function syncBadgeVariantChildren({
       stats,
     ),
   ];
-  label.textDecoration = variant === "Link" ? "UNDERLINE" : "NONE";
+  // A badge is not pressed, so its link look has no line under its words.
+  label.textDecoration = "NONE";
   label.textAlignHorizontal = "CENTER";
   label.textAlignVertical = "CENTER";
   component.appendChild(label);
   setHugChildSizing(label);
 
   if (counter !== "True") return;
-  await syncBadgeCounterChild(component, variant, stats);
+  await syncBadgeCounterChild(component, variant, variableByName, stats);
 }
 
-async function syncBadgeCounterChild(component, variant, stats) {
+async function syncBadgeCounterChild(
+  component,
+  variant,
+  variableByName,
+  stats,
+) {
   let counter = directChildNamed(component, "Counter");
   if (counter && !isNestedComponentInstance(counter, "Counter")) {
     counter.remove();
@@ -83567,11 +83828,40 @@ async function syncBadgeCounterChild(component, variant, stats) {
   }
   counter.visible = true;
   component.appendChild(counter);
-  setHugChildSizing(counter);
+  setHugWidthChildSizing(counter, counterMetrics("Default").height);
+  if (variant === "Default" && counter.type === "INSTANCE") {
+    inkThemedBadgeCounter(counter, variableByName, stats);
+  }
 
   if (counter.type === "INSTANCE" && counterSet) {
     exposeNestedCounterInstance(counter, stats);
   }
+}
+
+// On the theme fill the counter is the badge turned over: the theme's own
+// foreground, white in both modes, under the theme's words. Inverse, whose
+// place it takes, follows the page and turns black in the dark.
+function inkThemedBadgeCounter(counter, variableByName, stats) {
+  counter.fills = [
+    paintFromVariable(
+      THEME_FILL_FOREGROUND.name,
+      THEME_FILL_FOREGROUND.fallback,
+      variableByName,
+      stats,
+    ),
+  ];
+  const digits = counter.findOne(
+    (node) => node.type === "TEXT" && node.name === "Counter Text",
+  );
+  if (!digits) return;
+  digits.fills = [
+    paintFromVariable(
+      THEME_FILL.name,
+      THEME_FILL.fallback,
+      variableByName,
+      stats,
+    ),
+  ];
 }
 
 /**
@@ -83792,7 +84082,7 @@ async function syncSegmentedControlVariantChildren({
     item.fills = selected
       ? [
           paintFromVariable(
-            disabled ? "Colors/background/200" : "Surface/0",
+            disabled ? "Colors/background/200" : "Colors/background/0",
             disabled ? "#C7CAD1" : "#FFFFFF",
             variableByName,
             stats,
@@ -87332,7 +87622,8 @@ async function syncDialogInput({ body, name, label, placeholder, stats }) {
 }
 
 async function syncDialogFooterAction({ footer, name, label, primary, stats }) {
-  const size = primary ? "Large" : "Default";
+  // Both are the ordinary Button, as the web, iPhone and Android draw them.
+  const size = "Default";
   let action = directChildNamed(footer, name);
   if (action && !isNestedComponentInstance(action, "Button")) {
     action.remove();
@@ -88146,7 +88437,7 @@ async function syncToastVariantChildren({
     action.cornerRadius = KOZMOS_RADIUS.control;
     action.fills = [];
     action.strokes = [
-      paintFromVariable("Border/Input", "#747B8B", variableByName, stats),
+      paintFromVariable("Border/Subtle", "#C7CAD1", variableByName, stats),
     ];
     action.strokeWeight = 1;
     keepStrokeOutOfLayout(action);
@@ -89008,7 +89299,16 @@ async function syncRadioVariantChildren({
   control.cornerRadius = KOZMOS_RADIUS.pill;
   control.clipsContent = false;
   control.setSharedPluginData(RUN_NAMESPACE, "kind", "radio-control");
-  control.fills = [];
+  control.fills = config.controlFill
+    ? [
+        paintFromVariable(
+          config.controlFill,
+          config.controlFillFallback,
+          variableByName,
+          stats,
+        ),
+      ]
+    : [];
   control.strokes = [
     paintFromVariable(
       config.controlStroke,
@@ -89133,7 +89433,8 @@ async function syncSwitchVariantChildren({
       stats,
     ),
   ];
-  track.strokeWeight = 2;
+  const strokeWidth = config.trackStrokeWidth || 2;
+  track.strokeWeight = strokeWidth;
 
   let thumb = directChildNamed(track, "Switch Thumb");
   if (thumb && thumb.type !== "ELLIPSE") {
@@ -89170,8 +89471,8 @@ async function syncSwitchVariantChildren({
   if (checked === "Mixed") {
     const dash = await syncMixedDash(
       track,
-      config.thumbFill,
-      config.thumbFillFallback,
+      config.dash || config.thumbFill,
+      config.dashFallback || config.thumbFillFallback,
       variableByName,
       stats,
     );
@@ -89191,6 +89492,11 @@ async function syncSwitchVariantChildren({
   });
 
   bindSwitchGeometryVariables(component, track, thumb, variableByName, stats);
+  if (strokeWidth !== 2) {
+    // Switch/track/stroke/width is the working track's 2.
+    clearBoundVariable(track, "strokeWeight", stats);
+    track.strokeWeight = strokeWidth;
+  }
 
   let label = findControlRowPart(component, "Label Text");
   if (label && label.type !== "TEXT") {
@@ -89318,8 +89624,8 @@ async function applyControlMutedTypography(
   await applyTextStyleToNodeAsync(text, "fieldText", stats);
   text.fills = [
     paintFromVariable(
-      state === "Disabled" ? "Colors/foreground/500" : "Colors/foreground/400",
-      state === "Disabled" ? "#747B8B" : "#5D626F",
+      state === "Disabled" ? DISABLED_FOREGROUND.name : "Colors/foreground/400",
+      state === "Disabled" ? DISABLED_FOREGROUND.fallback : "#5D626F",
       variableByName,
       stats,
     ),
@@ -89475,12 +89781,33 @@ function configureControlDescriptionProperties(componentSet, stats) {
 // least 96 tall, everything centred: the Media (an icon), the title and the
 // description, 12/16; chosen, a check badge 8 in from its top-end corner.
 // The edge is Border/Subtle, theme 600 and 2 wide when chosen (React's 1px
-// border and the 1px outline inside it), danger 600 on error; disabled, the
-// whole box is at half, as React's disabled:opacity-50 draws it.
+// border and the 1px outline inside it), danger 600 on error. Disabled is drawn
+// as a chip is (decision 301): the subtle edge, 1 wide, chosen on the disabled
+// fill, and every word and icon in the disabled foreground, none of it faded.
 function radioBoxConfig(variant, checked, state) {
   const isChecked = checked === "Checked";
   const isError = state === "Error";
+  if (state === "Disabled") {
+    return {
+      fill: isChecked ? DISABLED_FILL.name : "Colors/background/0",
+      fillFallback: isChecked ? DISABLED_FILL.fallback : "#FFFFFF",
+      edge: "Border/Subtle",
+      edgeFallback: "#C7CAD1",
+      edgeWidth: 1,
+      badge: "Colors/background/200",
+      badgeFallback: "#C7CAD1",
+      mark: DISABLED_FOREGROUND.name,
+      markFallback: DISABLED_FOREGROUND.fallback,
+      words: DISABLED_FOREGROUND.name,
+      wordsFallback: DISABLED_FOREGROUND.fallback,
+      icon: DISABLED_FOREGROUND.name,
+      iconFallback: DISABLED_FOREGROUND.fallback,
+    };
+  }
+  const tile = variant === "Tile";
   return {
+    fill: "Colors/background/0",
+    fillFallback: "#FFFFFF",
     edge: isError
       ? "Colors/emotional/danger/600"
       : isChecked
@@ -89490,7 +89817,12 @@ function radioBoxConfig(variant, checked, state) {
     edgeWidth: isChecked ? 2 : 1,
     badge: isError ? "Colors/emotional/danger/600" : THEME_FILL.name,
     badgeFallback: isError ? "#D41C42" : THEME_FILL.fallback,
-    opacity: state === "Disabled" ? 0.5 : 1,
+    mark: THEME_FILL_FOREGROUND.name,
+    markFallback: THEME_FILL_FOREGROUND.fallback,
+    words: "Colors/foreground/0",
+    wordsFallback: "#000000",
+    icon: tile ? "Colors/foreground/0" : "Colors/foreground/400",
+    iconFallback: tile ? "#000000" : "#5D626F",
   };
 }
 
@@ -89524,9 +89856,9 @@ async function syncRadioBoxVariantChildren({
   component.minHeight = tile ? RADIO_TILE_MIN_HEIGHT : null;
   component.cornerRadius = KOZMOS_RADIUS.container;
   component.clipsContent = true;
-  component.opacity = box.opacity;
+  component.opacity = 1;
   component.fills = [
-    paintFromVariable("Colors/background/0", "#FFFFFF", variableByName, stats),
+    paintFromVariable(box.fill, box.fillFallback, variableByName, stats),
   ];
   component.strokes = [
     paintFromVariable(box.edge, box.edgeFallback, variableByName, stats),
@@ -89581,8 +89913,8 @@ async function syncRadioBoxVariantChildren({
     if (glyph.type === "INSTANCE") {
       applyIconColorOverrides(
         glyph,
-        tile ? "Colors/foreground/0" : "Colors/foreground/400",
-        tile ? "#000000" : "#5D626F",
+        box.icon,
+        box.iconFallback,
         variableByName,
         stats,
       );
@@ -89609,7 +89941,6 @@ async function syncRadioBoxVariantChildren({
     body.setSharedPluginData(RUN_NAMESPACE, "kind", "radio-card-body");
     const ring = await syncRadioRing(body, {
       checked,
-      state,
       config,
       variableByName,
       stats,
@@ -89630,7 +89961,7 @@ async function syncRadioBoxVariantChildren({
   await applyRadioLabelTypography(title, fonts, variableByName, stats);
   title.characters = "Radio";
   title.fills = [
-    paintFromVariable("Colors/foreground/0", "#000000", variableByName, stats),
+    paintFromVariable(box.words, box.wordsFallback, variableByName, stats),
   ];
   title.textAlignHorizontal = tile ? "CENTER" : "LEFT";
   if (tile) {
@@ -89648,10 +89979,11 @@ async function syncRadioBoxVariantChildren({
     description.fontSize = 12;
     description.lineHeight = { unit: "PIXELS", value: 16 };
     await applyTextStyleToNodeAsync(description, "fieldMeta", stats);
+    const off = state === "Disabled";
     description.fills = [
       paintFromVariable(
-        "Colors/foreground/400",
-        "#5D626F",
+        off ? DISABLED_FOREGROUND.name : "Colors/foreground/400",
+        off ? DISABLED_FOREGROUND.fallback : "#5D626F",
         variableByName,
         stats,
       ),
@@ -89663,7 +89995,7 @@ async function syncRadioBoxVariantChildren({
     await applyControlMutedTypography(
       description,
       fonts,
-      "Default",
+      state,
       variableByName,
       stats,
     );
@@ -89710,8 +90042,8 @@ async function syncRadioBoxVariantChildren({
         ? iconComponent.createInstance()
         : await createFallbackCheckboxMark(
             {
-              mark: THEME_FILL_FOREGROUND.name,
-              markFallback: THEME_FILL_FOREGROUND.fallback,
+              mark: box.mark,
+              markFallback: box.markFallback,
             },
             variableByName,
             stats,
@@ -89724,8 +90056,8 @@ async function syncRadioBoxVariantChildren({
     if (mark.type === "INSTANCE") {
       applyIconColorOverrides(
         mark,
-        THEME_FILL_FOREGROUND.name,
-        THEME_FILL_FOREGROUND.fallback,
+        box.mark,
+        box.markFallback,
         variableByName,
         stats,
       );
@@ -89747,7 +90079,7 @@ async function syncRadioBoxVariantChildren({
 // drawn in a card's Body.
 async function syncRadioRing(
   parent,
-  { checked, state, config, variableByName, stats },
+  { checked, config, variableByName, stats },
 ) {
   let control = directChildNamed(parent, "Radio Control");
   if (control && control.type !== "FRAME") {
@@ -89766,8 +90098,8 @@ async function syncRadioRing(
   control.fills = [];
   control.strokes = [
     paintFromVariable(
-      state === "Disabled" ? "Border/Input" : config.controlStroke,
-      state === "Disabled" ? "#747B8B" : config.controlStrokeFallback,
+      config.controlStroke,
+      config.controlStrokeFallback,
       variableByName,
       stats,
     ),
@@ -90121,7 +90453,7 @@ function inputActionIconTint(action, config) {
       fallback: THEME_FILL_FOREGROUND.fallback,
     };
   }
-  return { token: config.placeholder, fallback: config.placeholderFallback };
+  return { token: config.muted, fallback: config.mutedFallback };
 }
 
 /**
@@ -90177,8 +90509,8 @@ async function syncPasswordInputVariantChildren({
   }
 
   const isVisible = visibility === "Visible";
-  const iconToken = config.placeholder;
-  const iconFallback = config.placeholderFallback;
+  const iconToken = config.muted;
+  const iconFallback = config.mutedFallback;
 
   const label = figma.createText();
   label.name = "Label Text";
@@ -90663,6 +90995,11 @@ async function syncNumberInputVariantChildren({
 
   const showSteppers = steppers !== "False";
   const valueColor = numberInputValueColorConfig(state, config);
+  // A stepper that cannot step is grey: disabled, read only or mixed.
+  const stepperColor =
+    state === "Readonly"
+      ? { token: config.mark, fallback: config.markFallback }
+      : valueColor;
 
   const label = figma.createText();
   label.name = "Label Text";
@@ -90724,8 +91061,8 @@ async function syncNumberInputVariantChildren({
     const decrement = await createNumberInputStepper({
       name: "Decrement Stepper",
       iconName: "minus",
-      colorToken: valueColor.token,
-      colorFallback: valueColor.fallback,
+      colorToken: stepperColor.token,
+      colorFallback: stepperColor.fallback,
       variableByName,
       stats,
     });
@@ -90831,8 +91168,8 @@ async function syncNumberInputVariantChildren({
   unit.characters = preservedText["Unit Text"] || "m";
   unit.fills = [
     paintFromVariable(
-      config.placeholder,
-      config.placeholderFallback,
+      config.muted,
+      config.mutedFallback,
       variableByName,
       stats,
     ),
@@ -90850,8 +91187,8 @@ async function syncNumberInputVariantChildren({
     const increment = await createNumberInputStepper({
       name: "Increment Stepper",
       iconName: "plus",
-      colorToken: valueColor.token,
-      colorFallback: valueColor.fallback,
+      colorToken: stepperColor.token,
+      colorFallback: stepperColor.fallback,
       variableByName,
       stats,
     });
@@ -91125,10 +91462,22 @@ async function createOTPInputCell({
 
   const digit = figma.createText();
   digit.name = textName;
-  await applyFieldTextTypography(
+  digit.fontName = fonts.regular;
+  digit.fontSize = 18;
+  digit.lineHeight = { unit: "PIXELS", value: 28 };
+  digit.textAutoResize = "WIDTH_AND_HEIGHT";
+  await applyTextStyleToNodeAsync(digit, "otpDigit", stats);
+  bindFloatVariable(
     digit,
-    fonts,
-    "OTPInput",
+    "fontSize",
+    "OTPInput/digit/font-size",
+    variableByName,
+    stats,
+  );
+  bindFloatVariable(
+    digit,
+    "lineHeight",
+    "OTPInput/digit/line-height",
     variableByName,
     stats,
   );
@@ -91327,8 +91676,8 @@ async function syncComboboxVariantChildren({
 
   const leadingIcon = await createFixedIconInstance(
     "search-md",
-    config.placeholder,
-    config.placeholderFallback,
+    config.mark,
+    config.markFallback,
     variableByName,
     stats,
     16,
@@ -91602,8 +91951,8 @@ async function appendFieldActions(
     bindFloatVariable(button, "height", sizeToken, variableByName, stats);
     const icon = await createFixedIconInstance(
       action.icon,
-      config.placeholder,
-      config.placeholderFallback,
+      config.mark,
+      config.markFallback,
       variableByName,
       stats,
       16,
@@ -91763,8 +92112,8 @@ async function createComboboxOption({
   option.fills = selected
     ? [
         paintFromVariable(
-          disabled ? "Colors/background/200" : "Colors/background/100",
-          disabled ? "#C7CAD1" : "#E3E4E8",
+          disabled ? DISABLED_FILL.name : "Colors/background/100",
+          disabled ? DISABLED_FILL.fallback : "#E3E4E8",
           variableByName,
           stats,
         ),
@@ -91794,8 +92143,8 @@ async function createComboboxOption({
   setTextAutoResize(label, "TRUNCATE");
   label.fills = [
     paintFromVariable(
-      disabled ? "Colors/foreground/500" : "Colors/foreground/0",
-      disabled ? "#747B8B" : "#000000",
+      disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/0",
+      disabled ? DISABLED_FOREGROUND.fallback : "#000000",
       variableByName,
       stats,
     ),
@@ -91827,8 +92176,8 @@ async function createComboboxOption({
   if (selected) {
     const icon = await createFixedIconInstance(
       "check",
-      disabled ? "Colors/foreground/500" : "Colors/theme/600",
-      disabled ? "#747B8B" : "#1051E8",
+      disabled ? DISABLED_FOREGROUND.name : "Colors/theme/600",
+      disabled ? DISABLED_FOREGROUND.fallback : "#1051E8",
       variableByName,
       stats,
       16,
@@ -91942,8 +92291,8 @@ async function syncMultiSelectVariantChildren({
   field.itemSpacing = 6;
   field.paddingLeft = 8;
   field.paddingRight = 8;
-  field.paddingTop = 4;
-  field.paddingBottom = 4;
+  field.paddingTop = 8;
+  field.paddingBottom = 8;
   field.resizeWithoutConstraints(320, 44);
   field.cornerRadius = KOZMOS_RADIUS.control;
   field.setSharedPluginData(RUN_NAMESPACE, "kind", "input-field");
@@ -91964,6 +92313,7 @@ async function syncMultiSelectVariantChildren({
     ),
   ];
   field.strokeWeight = 1;
+  keepStrokeOutOfLayout(field);
   field.clipsContent = false;
 
   const chipNodes = [];
@@ -92019,8 +92369,8 @@ async function syncMultiSelectVariantChildren({
   setTextAutoResize(placeholder, "TRUNCATE");
   placeholder.fills = [
     paintFromVariable(
-      config.placeholder,
-      config.placeholderFallback,
+      filtering ? config.muted : config.placeholder,
+      filtering ? config.mutedFallback : config.placeholderFallback,
       variableByName,
       stats,
     ),
@@ -92195,8 +92545,8 @@ async function createMultiSelectChip({
     variantProperties: {
       Variant: "Neutral",
       Size: "Small",
-      State: disabled ? "Disabled" : "Selected",
-      Removable: readonly ? "False" : "True",
+      State: disabled || readonly ? "Disabled" : "Selected",
+      Removable: "True",
     },
     name: `MultiSelect Chip ${index + 1}`,
     role: "multiselect-chip",
@@ -92221,7 +92571,10 @@ async function createMultiSelectChip({
     } catch (_error) {
       // Keep the generated fallback resilient in older runtimes.
     }
-    setHugChildSizing(chip);
+    setHugWidthChildSizing(chip, chipMetrics("Small").height);
+    if (disabled || readonly) {
+      paintInertFieldChip(chip, { readonly, variableByName, stats });
+    }
     return chip;
   }
 
@@ -92234,17 +92587,17 @@ async function createMultiSelectChip({
   chip.counterAxisAlignItems = "CENTER";
   chip.itemSpacing = 4;
   chip.paddingLeft = 8;
-  chip.paddingRight = readonly ? 8 : 6;
+  chip.paddingRight = 6;
   chip.paddingTop = 0;
   chip.paddingBottom = 0;
-  chip.resizeWithoutConstraints(72, 24);
+  chip.resizeWithoutConstraints(72, 28);
   chip.cornerRadius = KOZMOS_RADIUS.pill;
   chip.clipsContent = false;
   chip.setSharedPluginData(RUN_NAMESPACE, "kind", "multiselect-chip");
   chip.fills = [
     paintFromVariable(
-      disabled ? "Colors/background/200" : "Colors/background/100",
-      disabled ? "#C7CAD1" : "#E3E4E8",
+      disabled || readonly ? DISABLED_FILL.name : "Colors/background/100",
+      disabled || readonly ? DISABLED_FILL.fallback : "#E3E4E8",
       variableByName,
       stats,
     ),
@@ -92265,8 +92618,8 @@ async function createMultiSelectChip({
   setTextAutoResize(label, "WIDTH_AND_HEIGHT");
   label.fills = [
     paintFromVariable(
-      disabled ? "Colors/foreground/500" : "Colors/foreground/0",
-      disabled ? "#747B8B" : "#000000",
+      disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/0",
+      disabled ? DISABLED_FOREGROUND.fallback : "#000000",
       variableByName,
       stats,
     ),
@@ -92274,18 +92627,16 @@ async function createMultiSelectChip({
   label.textAlignVertical = "CENTER";
   chip.appendChild(label);
 
-  if (!readonly) {
-    const icon = await createFixedIconInstance(
-      "x-close",
-      disabled ? "Colors/foreground/500" : "Colors/foreground/400",
-      disabled ? "#747B8B" : "#5D626F",
-      variableByName,
-      stats,
-      16,
-      "MultiSelect/icon/size",
-    );
-    chip.appendChild(icon);
-  }
+  const icon = await createFixedIconInstance(
+    "x-close",
+    disabled || readonly ? DISABLED_FOREGROUND.name : "Colors/foreground/400",
+    disabled || readonly ? DISABLED_FOREGROUND.fallback : "#5D626F",
+    variableByName,
+    stats,
+    16,
+    "MultiSelect/icon/size",
+  );
+  chip.appendChild(icon);
 
   return chip;
 }
@@ -92330,13 +92681,14 @@ async function createMultiSelectOption({
   // until background/25 and /50 existed — the ramp went straight from #FFFFFF
   // to #E3E4E8, which is why #F1F2F4 was already hardcoded elsewhere in this
   // file as a hover fallback against a token that was not it.
+  // Disabled (decision 301), only the chosen option keeps a fill.
   const optionSurface = disabled
-    ? { token: "Colors/background/200", fallback: "#C7CAD1" }
+    ? { token: DISABLED_FILL.name, fallback: DISABLED_FILL.fallback }
     : selected
       ? { token: "Colors/background/100", fallback: "#E3E4E8" }
       : { token: "Colors/background/50", fallback: "#F1F2F4" };
   option.fills =
-    selected || active || disabled
+    selected || (active && !disabled)
       ? [
           paintFromVariable(
             optionSurface.token,
@@ -92367,8 +92719,8 @@ async function createMultiSelectOption({
   setTextAutoResize(label, "TRUNCATE");
   label.fills = [
     paintFromVariable(
-      disabled ? "Colors/foreground/500" : "Colors/foreground/0",
-      disabled ? "#747B8B" : "#000000",
+      disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/0",
+      disabled ? DISABLED_FOREGROUND.fallback : "#000000",
       variableByName,
       stats,
     ),
@@ -92379,8 +92731,8 @@ async function createMultiSelectOption({
   if (selected) {
     const icon = await createFixedIconInstance(
       "check",
-      disabled ? "Colors/foreground/500" : "Colors/theme/600",
-      disabled ? "#747B8B" : "#1051E8",
+      disabled ? DISABLED_FOREGROUND.name : "Colors/theme/600",
+      disabled ? DISABLED_FOREGROUND.fallback : "#1051E8",
       variableByName,
       stats,
       16,
@@ -92579,8 +92931,8 @@ async function createOptionMedia({
   initials.textAlignHorizontal = "CENTER";
   initials.fills = [
     paintFromVariable(
-      disabled ? "Colors/foreground/500" : "Colors/foreground/0",
-      disabled ? "#747B8B" : "#000000",
+      disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/0",
+      disabled ? DISABLED_FOREGROUND.fallback : "#000000",
       variableByName,
       stats,
     ),
@@ -92611,8 +92963,8 @@ async function createOptionEndWords({
   endText.textAutoResize = "WIDTH_AND_HEIGHT";
   endText.fills = [
     paintFromVariable(
-      disabled ? "Colors/foreground/500" : "Colors/foreground/400",
-      disabled ? "#747B8B" : "#5D626F",
+      disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/400",
+      disabled ? DISABLED_FOREGROUND.fallback : "#5D626F",
       variableByName,
       stats,
     ),
@@ -92741,13 +93093,14 @@ async function createListboxOption({
   // until background/25 and /50 existed — the ramp went straight from #FFFFFF
   // to #E3E4E8, which is why #F1F2F4 was already hardcoded elsewhere in this
   // file as a hover fallback against a token that was not it.
+  // Disabled (decision 301), only the chosen option keeps a fill.
   const optionSurface = disabled
-    ? { token: "Colors/background/200", fallback: "#C7CAD1" }
+    ? { token: DISABLED_FILL.name, fallback: DISABLED_FILL.fallback }
     : selected
       ? { token: "Colors/background/100", fallback: "#E3E4E8" }
       : { token: "Colors/background/50", fallback: "#F1F2F4" };
   option.fills =
-    selected || active || disabled
+    selected || (active && !disabled)
       ? [
           paintFromVariable(
             optionSurface.token,
@@ -92794,8 +93147,8 @@ async function createListboxOption({
   setTextAutoResize(title, "TRUNCATE");
   title.fills = [
     paintFromVariable(
-      disabled ? "Colors/foreground/500" : "Colors/foreground/0",
-      disabled ? "#747B8B" : "#000000",
+      disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/0",
+      disabled ? DISABLED_FOREGROUND.fallback : "#000000",
       variableByName,
       stats,
     ),
@@ -92811,8 +93164,8 @@ async function createListboxOption({
   setTextAutoResize(detail, "TRUNCATE");
   detail.fills = [
     paintFromVariable(
-      disabled ? "Colors/foreground/500" : "Colors/foreground/400",
-      disabled ? "#747B8B" : "#5D626F",
+      disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/400",
+      disabled ? DISABLED_FOREGROUND.fallback : "#5D626F",
       variableByName,
       stats,
     ),
@@ -92824,8 +93177,8 @@ async function createListboxOption({
   if (selected) {
     const icon = await createFixedIconInstance(
       "check",
-      disabled ? "Colors/foreground/500" : "Colors/theme/600",
-      disabled ? "#747B8B" : "#1051E8",
+      disabled ? DISABLED_FOREGROUND.name : "Colors/theme/600",
+      disabled ? DISABLED_FOREGROUND.fallback : "#1051E8",
       variableByName,
       stats,
       16,
@@ -92957,8 +93310,8 @@ async function syncDatePickerVariantChildren({
 
   const leadingIcon = await createFixedIconInstance(
     "calendar",
-    config.placeholder,
-    config.placeholderFallback,
+    config.mark,
+    config.markFallback,
     variableByName,
     stats,
     16,
@@ -93018,8 +93371,8 @@ async function syncDatePickerVariantChildren({
 
   const trailingIcon = await createFixedIconInstance(
     isOpen ? "chevron-up" : "chevron-down",
-    config.placeholder,
-    config.placeholderFallback,
+    config.mark,
+    config.markFallback,
     variableByName,
     stats,
     16,
@@ -93229,8 +93582,8 @@ async function createDatePickerCalendar({
   setHorizontalFillTextSizing(month);
   month.fills = [
     paintFromVariable(
-      disabled ? "Colors/foreground/500" : "Colors/foreground/0",
-      disabled ? "#747B8B" : "#000000",
+      disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/0",
+      disabled ? DISABLED_FOREGROUND.fallback : "#000000",
       variableByName,
       stats,
     ),
@@ -93425,8 +93778,9 @@ async function createDatePickerCalendarNavButton({
 
   const icon = await createFixedIconInstance(
     iconName,
-    disabled ? "Colors/foreground/500" : "Colors/foreground/400",
-    disabled ? "#747B8B" : "#5D626F",
+    // A month arrow that works is a button's own ink, not a muted mark.
+    disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/0",
+    disabled ? DISABLED_FOREGROUND.fallback : "#000000",
     variableByName,
     stats,
     16,
@@ -93511,13 +93865,13 @@ async function createDatePickerCalendarDay({
         ? THEME_FILL_FOREGROUND.name
         : disabled || outsideMonth
           ? disabled
-            ? "Colors/foreground/500"
+            ? DISABLED_FOREGROUND.name
             : "Colors/foreground/400"
           : "Colors/foreground/0",
       selected
         ? "#FFFFFF"
         : disabled
-          ? "#747B8B"
+          ? DISABLED_FOREGROUND.fallback
           : outsideMonth
             ? "#5D626F"
             : "#000000",
@@ -93852,8 +94206,8 @@ async function createDateRangePickerField({
 
   const icon = await createFixedIconInstance(
     "calendar",
-    config.placeholder,
-    config.placeholderFallback,
+    config.mark,
+    config.markFallback,
     variableByName,
     stats,
     16,
@@ -94034,8 +94388,8 @@ async function createDateRangePickerMonth({
   heading.resizeWithoutConstraints(318, 32);
   heading.fills = [
     paintFromVariable(
-      disabled ? "Colors/foreground/500" : "Colors/foreground/0",
-      disabled ? "#747B8B" : "#000000",
+      disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/0",
+      disabled ? DISABLED_FOREGROUND.fallback : "#000000",
       variableByName,
       stats,
     ),
@@ -94232,13 +94586,13 @@ async function createDateRangePickerCalendarDay({
         ? THEME_FILL_FOREGROUND.name
         : disabled || outsideMonth
           ? disabled
-            ? "Colors/foreground/500"
+            ? DISABLED_FOREGROUND.name
             : "Colors/foreground/400"
           : "Colors/foreground/0",
       selected
         ? "#FFFFFF"
         : disabled
-          ? "#747B8B"
+          ? DISABLED_FOREGROUND.fallback
           : outsideMonth
             ? "#5D626F"
             : "#000000",
@@ -94334,8 +94688,8 @@ async function syncTimePickerVariantChildren({
 
   const leadingIcon = await createFixedIconInstance(
     "clock",
-    config.placeholder,
-    config.placeholderFallback,
+    config.mark,
+    config.markFallback,
     variableByName,
     stats,
     16,
@@ -94395,8 +94749,8 @@ async function syncTimePickerVariantChildren({
 
   const trailingIcon = await createFixedIconInstance(
     isOpen ? "chevron-up" : "chevron-down",
-    config.placeholder,
-    config.placeholderFallback,
+    config.mark,
+    config.markFallback,
     variableByName,
     stats,
     16,
@@ -94561,13 +94915,14 @@ async function createTimePickerOption({
   // until background/25 and /50 existed — the ramp went straight from #FFFFFF
   // to #E3E4E8, which is why #F1F2F4 was already hardcoded elsewhere in this
   // file as a hover fallback against a token that was not it.
+  // Disabled (decision 301), only the chosen option keeps a fill.
   const optionSurface = disabled
-    ? { token: "Colors/background/200", fallback: "#C7CAD1" }
+    ? { token: DISABLED_FILL.name, fallback: DISABLED_FILL.fallback }
     : selected
       ? { token: "Colors/background/100", fallback: "#E3E4E8" }
       : { token: "Colors/background/50", fallback: "#F1F2F4" };
   option.fills =
-    selected || active || disabled
+    selected || (active && !disabled)
       ? [
           paintFromVariable(
             optionSurface.token,
@@ -94598,8 +94953,8 @@ async function createTimePickerOption({
   setTextAutoResize(label, "TRUNCATE");
   label.fills = [
     paintFromVariable(
-      disabled ? "Colors/foreground/500" : "Colors/foreground/0",
-      disabled ? "#747B8B" : "#000000",
+      disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/0",
+      disabled ? DISABLED_FOREGROUND.fallback : "#000000",
       variableByName,
       stats,
     ),
@@ -94610,8 +94965,8 @@ async function createTimePickerOption({
   if (selected) {
     const icon = await createFixedIconInstance(
       "check",
-      disabled ? "Colors/foreground/500" : "Colors/theme/600",
-      disabled ? "#747B8B" : "#1051E8",
+      disabled ? DISABLED_FOREGROUND.name : "Colors/theme/600",
+      disabled ? DISABLED_FOREGROUND.fallback : "#1051E8",
       variableByName,
       stats,
       16,
@@ -94752,8 +95107,8 @@ async function syncFileUploadVariantChildren({
 
   const uploadIcon = await createFixedIconInstance(
     "upload-01",
-    disabled ? "Colors/foreground/500" : "Colors/foreground/400",
-    disabled ? "#747B8B" : "#5D626F",
+    disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/400",
+    disabled ? DISABLED_FOREGROUND.fallback : "#5D626F",
     variableByName,
     stats,
     28,
@@ -94791,8 +95146,8 @@ async function syncFileUploadVariantChildren({
   browse.characters = preservedText["Browse Text"] || "Click to upload";
   browse.fills = [
     paintFromVariable(
-      disabled ? "Colors/foreground/500" : "Colors/foreground/0",
-      disabled ? "#747B8B" : "#000000",
+      disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/0",
+      disabled ? DISABLED_FOREGROUND.fallback : "#000000",
       variableByName,
       stats,
     ),
@@ -94812,8 +95167,8 @@ async function syncFileUploadVariantChildren({
   drop.characters = preservedText["Drop Text"] || "or drag and drop";
   drop.fills = [
     paintFromVariable(
-      disabled ? "Colors/foreground/500" : "Colors/foreground/400",
-      disabled ? "#747B8B" : "#5D626F",
+      disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/400",
+      disabled ? DISABLED_FOREGROUND.fallback : "#5D626F",
       variableByName,
       stats,
     ),
@@ -94829,6 +95184,7 @@ async function syncFileUploadVariantChildren({
     fonts,
     variableByName,
     stats,
+    true,
   );
   description.characters =
     preservedText["Description Text"] || "Images and PDFs up to 8 MB.";
@@ -94836,14 +95192,14 @@ async function syncFileUploadVariantChildren({
   description.textAlignVertical = "CENTER";
   description.fills = [
     paintFromVariable(
-      disabled ? "Colors/foreground/500" : "Colors/foreground/400",
-      disabled ? "#747B8B" : "#5D626F",
+      disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/400",
+      disabled ? DISABLED_FOREGROUND.fallback : "#5D626F",
       variableByName,
       stats,
     ),
   ];
   setTextAutoResize(description, "HEIGHT");
-  description.resizeWithoutConstraints(320, 16);
+  description.resizeWithoutConstraints(320, 20);
   dropzone.appendChild(description);
   setLayoutSizingHorizontal(description, "FILL");
 
@@ -95160,8 +95516,8 @@ async function syncFileUploadPreviewChildren({
   thumbnail.setSharedPluginData(RUN_NAMESPACE, "role", "file-preview-image");
   const picture = await createFixedIconInstance(
     "building-01",
-    disabled ? "Colors/foreground/500" : "Colors/foreground/400",
-    disabled ? "#747B8B" : "#5D626F",
+    disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/400",
+    disabled ? DISABLED_FOREGROUND.fallback : "#5D626F",
     variableByName,
     stats,
     20,
@@ -95361,8 +95717,8 @@ async function createFileUploadFileRow({
 
   const fileIcon = await createFixedIconInstance(
     "upload-01",
-    disabled ? "Colors/foreground/500" : "Colors/theme/600",
-    disabled ? "#747B8B" : "#1051E8",
+    disabled ? DISABLED_FOREGROUND.name : "Colors/theme/600",
+    disabled ? DISABLED_FOREGROUND.fallback : "#1051E8",
     variableByName,
     stats,
     20,
@@ -95396,6 +95752,7 @@ async function createFileUploadFileRow({
     "FileUpload",
     variableByName,
     stats,
+    FIELD_MEDIUM_TEXT_STYLE_KEY,
   );
   nameText.characters = fileName;
   // The copy block is a VERTICAL stack, so horizontal is its counter axis.
@@ -95407,8 +95764,8 @@ async function createFileUploadFileRow({
   setTextAutoResize(nameText, "TRUNCATE");
   nameText.fills = [
     paintFromVariable(
-      disabled ? "Colors/foreground/500" : "Colors/foreground/0",
-      disabled ? "#747B8B" : "#000000",
+      disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/0",
+      disabled ? DISABLED_FOREGROUND.fallback : "#000000",
       variableByName,
       stats,
     ),
@@ -95439,8 +95796,8 @@ async function createFileUploadFileRow({
 
   const removeIcon = await createFixedIconInstance(
     "x-close",
-    disabled ? "Colors/foreground/500" : "Colors/foreground/400",
-    disabled ? "#747B8B" : "#5D626F",
+    disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/400",
+    disabled ? DISABLED_FOREGROUND.fallback : "#5D626F",
     variableByName,
     stats,
     20,
@@ -95547,7 +95904,6 @@ async function syncColorPickerVariantChildren({
   const fieldSwatch = createColorPickerSwatch({
     name: "Selected Color Swatch",
     value: valueText,
-    disabled,
     selected: false,
     size: 24,
     variableByName,
@@ -95580,8 +95936,8 @@ async function syncColorPickerVariantChildren({
 
   const trailingIcon = await createFixedIconInstance(
     isOpen ? "chevron-up" : "chevron-down",
-    config.placeholder,
-    config.placeholderFallback,
+    config.muted,
+    config.mutedFallback,
     variableByName,
     stats,
     16,
@@ -95691,7 +96047,6 @@ async function syncColorPickerVariantChildren({
 function createColorPickerSwatch({
   name,
   value,
-  disabled,
   selected,
   size,
   radius,
@@ -95715,19 +96070,56 @@ function createColorPickerSwatch({
   // own.
   swatch.cornerRadius = typeof radius === "number" ? radius : 6;
   swatch.clipsContent = false;
-  swatch.opacity = disabled ? 0.56 : 1;
+  // Never faded, disabled or not: a colour is there to be read.
+  swatch.opacity = 1;
   swatch.setSharedPluginData(RUN_NAMESPACE, "kind", "colorpicker-swatch");
   swatch.fills = [paintFromHex(colorPickerSafeHex(value))];
   swatch.strokes = [
-    paintFromVariable(
-      selected ? "Colors/theme/600" : "Border/Input",
-      selected ? "#1051E8" : "#747B8B",
+    paintFromVariable("Border/Input", "#747B8B", variableByName, stats),
+  ];
+  swatch.strokeWeight = 1;
+  if (selected) {
+    addColorPickerPresetRing(swatch, size, swatch.cornerRadius, {
       variableByName,
       stats,
-    ),
-  ];
-  swatch.strokeWeight = selected ? 2 : 1;
+    });
+  }
   return swatch;
+}
+
+// The chosen preset's ring (decision 318): a line of 2 round it, 2 clear of its
+// edge, so 40 round a preset of 32, its corner 12 round the preset's 8.
+function addColorPickerPresetRing(
+  swatch,
+  size,
+  radius,
+  { variableByName, stats },
+) {
+  const out = 4;
+  const presetRing = figma.createRectangle();
+  presetRing.name = "Preset Ring";
+  presetRing.resizeWithoutConstraints(size + out * 2, size + out * 2);
+  presetRing.cornerRadius = radius + out;
+  presetRing.fills = [];
+  presetRing.strokes = [
+    paintFromVariable("Colors/theme/600", "#1051E8", variableByName, stats),
+  ];
+  presetRing.strokeWeight = 2;
+  presetRing.strokeAlign = "INSIDE";
+  presetRing.setSharedPluginData(
+    RUN_NAMESPACE,
+    "kind",
+    "colorpicker-preset-ring",
+  );
+  swatch.appendChild(presetRing);
+  presetRing.layoutPositioning = "ABSOLUTE";
+  presetRing.x = -out;
+  presetRing.y = -out;
+  try {
+    presetRing.constraints = { horizontal: "STRETCH", vertical: "STRETCH" };
+  } catch (_error) {
+    // Older runtimes can refuse constraints on a child of auto layout.
+  }
 }
 
 function colorPickerSafeHex(value) {
@@ -95803,7 +96195,7 @@ async function createColorPickerPopover({
   popover.clipsContent = false;
   popover.setSharedPluginData(RUN_NAMESPACE, "kind", "colorpicker-popover");
   popover.fills = [
-    paintFromVariable("Surface/0", "#FFFFFF", variableByName, stats),
+    paintFromVariable("Colors/background/0", "#FFFFFF", variableByName, stats),
   ];
   popover.strokes = [
     paintFromVariable("Border/Subtle", "#C7CAD1", variableByName, stats),
@@ -95875,7 +96267,6 @@ async function createColorPickerPopover({
   popover.appendChild(paletteSelect);
 
   const paletteGrid = createColorPickerPresetGrid({
-    disabled,
     variableByName,
     stats,
   });
@@ -96040,8 +96431,8 @@ async function createColorPickerValueRow({
   alphaUnit.characters = "%";
   alphaUnit.fills = [
     paintFromVariable(
-      disabled ? "Colors/foreground/500" : "Colors/foreground/400",
-      disabled ? "#747B8B" : "#5D626F",
+      disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/400",
+      disabled ? DISABLED_FOREGROUND.fallback : "#5D626F",
       variableByName,
       stats,
     ),
@@ -96091,8 +96482,8 @@ async function createColorPickerMiniField({
   field.setSharedPluginData(RUN_NAMESPACE, "kind", "colorpicker-compact-field");
   field.fills = [
     paintFromVariable(
-      disabled ? "Colors/background/100" : "Colors/background/0",
-      disabled ? "#E3E4E8" : "#FFFFFF",
+      disabled ? DISABLED_FILL.name : "Colors/background/0",
+      disabled ? DISABLED_FILL.fallback : "#FFFFFF",
       variableByName,
       stats,
     ),
@@ -96110,8 +96501,8 @@ async function createColorPickerMiniField({
   setTextAutoResize(label, "TRUNCATE");
   label.fills = [
     paintFromVariable(
-      disabled ? "Colors/foreground/500" : "Colors/foreground/0",
-      disabled ? "#747B8B" : "#000000",
+      disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/0",
+      disabled ? DISABLED_FOREGROUND.fallback : "#000000",
       variableByName,
       stats,
     ),
@@ -96204,8 +96595,8 @@ async function createColorPickerPaletteSelect({
   select.setSharedPluginData(RUN_NAMESPACE, "kind", "colorpicker-select");
   select.fills = [
     paintFromVariable(
-      disabled ? "Colors/background/100" : "Colors/background/0",
-      disabled ? "#E3E4E8" : "#FFFFFF",
+      disabled ? DISABLED_FILL.name : "Colors/background/0",
+      disabled ? DISABLED_FILL.fallback : "#FFFFFF",
       variableByName,
       stats,
     ),
@@ -96229,8 +96620,8 @@ async function createColorPickerPaletteSelect({
   setTextAutoResize(label, "TRUNCATE");
   label.fills = [
     paintFromVariable(
-      disabled ? "Colors/foreground/500" : "Colors/foreground/0",
-      disabled ? "#747B8B" : "#000000",
+      disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/0",
+      disabled ? DISABLED_FOREGROUND.fallback : "#000000",
       variableByName,
       stats,
     ),
@@ -96240,8 +96631,8 @@ async function createColorPickerPaletteSelect({
 
   const icon = await createFixedIconInstance(
     "chevron-down",
-    disabled ? "Colors/foreground/500" : "Colors/foreground/400",
-    disabled ? "#747B8B" : "#5D626F",
+    disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/400",
+    disabled ? DISABLED_FOREGROUND.fallback : "#5D626F",
     variableByName,
     stats,
     16,
@@ -96251,7 +96642,7 @@ async function createColorPickerPaletteSelect({
   return select;
 }
 
-function createColorPickerPresetGrid({ disabled, variableByName, stats }) {
+function createColorPickerPresetGrid({ variableByName, stats }) {
   const grid = figma.createFrame();
   grid.name = "ColorPicker Presets";
   grid.layoutMode = "VERTICAL";
@@ -96331,10 +96722,9 @@ function createColorPickerPresetGrid({ disabled, variableByName, stats }) {
       const preset = createColorPickerSwatch({
         name: `Preset Swatch ${index + 1}`,
         value: presetValues[index],
-        disabled,
         selected: index === 0,
         size: swatchSize,
-        radius: KOZMOS_RADIUS.control,
+        radius: COLOR_PICKER_PRESET_RADIUS,
         variableByName,
         stats,
       });
@@ -96466,7 +96856,7 @@ async function createColorPickerSlider({
     resizeNodeWithoutConstraints(
       sliderInstance,
       296,
-      sliderInstance.height || 70,
+      sliderInstance.height || 46,
     );
     return { row: sliderInstance, rail: null, track: null, thumb: null };
   }
@@ -96495,8 +96885,8 @@ async function createColorPickerSlider({
   label.characters = labelText;
   label.fills = [
     paintFromVariable(
-      disabled ? "Colors/foreground/500" : "Colors/foreground/400",
-      disabled ? "#747B8B" : "#5D626F",
+      disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/400",
+      disabled ? DISABLED_FOREGROUND.fallback : "#5D626F",
       variableByName,
       stats,
     ),
@@ -96577,7 +96967,10 @@ function numberInputValueColorConfig(state, config) {
     return { token: config.placeholder, fallback: config.placeholderFallback };
   }
   if (state === MIXED_FIELD_STATE) {
-    return { token: "Colors/foreground/500", fallback: "#747B8B" };
+    return {
+      token: DISABLED_FOREGROUND.name,
+      fallback: DISABLED_FOREGROUND.fallback,
+    };
   }
 
   return { token: "Colors/foreground/0", fallback: "#000000" };
@@ -96836,8 +97229,8 @@ async function syncSearchVariantChildren({
   removeGeneratedButtonChild(field, "Icon", true);
   const icon = await createFixedIconInstance(
     "search-md",
-    config.placeholder,
-    config.placeholderFallback,
+    config.muted,
+    config.mutedFallback,
     variableByName,
     stats,
     16,
@@ -96948,8 +97341,8 @@ async function syncSearchClearButton(field, { config, variableByName, stats }) {
   );
   const icon = await createFixedIconInstance(
     "x-close",
-    config.placeholder,
-    config.placeholderFallback,
+    config.muted,
+    config.mutedFallback,
     variableByName,
     stats,
     16,
@@ -97092,8 +97485,8 @@ async function syncSelectVariantChildren({
   removeGeneratedButtonChild(trigger, "Icon", true);
   const icon = await createFixedIconInstance(
     "chevron-down",
-    config.placeholder,
-    config.placeholderFallback,
+    config.mark,
+    config.markFallback,
     variableByName,
     stats,
     16,
@@ -97271,8 +97664,8 @@ async function createOptionCount({
   digits.characters = text;
   digits.fills = [
     paintFromVariable(
-      disabled ? "Colors/foreground/500" : config.foreground,
-      disabled ? "#747B8B" : config.foregroundFallback,
+      disabled ? DISABLED_FOREGROUND.name : config.foreground,
+      disabled ? DISABLED_FOREGROUND.fallback : config.foregroundFallback,
       variableByName,
       stats,
     ),
@@ -97328,7 +97721,7 @@ async function syncSliderVariantChildren({
   row.paddingRight = 0;
   row.paddingTop = 0;
   row.paddingBottom = 0;
-  row.resizeWithoutConstraints(320, 44);
+  row.resizeWithoutConstraints(320, SLIDER_THUMB_SIZE);
   row.fills = [];
   row.strokes = [];
   row.clipsContent = false;
@@ -97346,7 +97739,7 @@ async function syncSliderVariantChildren({
   }
 
   root.layoutMode = "NONE";
-  root.resizeWithoutConstraints(320, 44);
+  root.resizeWithoutConstraints(320, SLIDER_THUMB_SIZE);
   root.fills = [];
   root.strokes = [];
   root.clipsContent = false;
@@ -97366,7 +97759,7 @@ async function syncSliderVariantChildren({
   track.layoutMode = "NONE";
   track.resizeWithoutConstraints(320, 8);
   track.x = 0;
-  track.y = 18;
+  track.y = (SLIDER_THUMB_SIZE - 8) / 2;
   try {
     track.constraints = { horizontal: "STRETCH", vertical: "CENTER" };
   } catch (_error) {
@@ -97484,7 +97877,7 @@ async function syncSliderVariantChildren({
 
     anchor.name = spec.anchorName;
     anchor.layoutMode = "NONE";
-    anchor.resizeWithoutConstraints(SLIDER_THUMB_SIZE, 44);
+    anchor.resizeWithoutConstraints(SLIDER_THUMB_SIZE, SLIDER_THUMB_SIZE);
     anchor.x = spec.centerX - SLIDER_THUMB_SIZE / 2;
     anchor.y = 0;
     try {
@@ -97517,7 +97910,7 @@ async function syncSliderVariantChildren({
     thumb.layoutMode = "NONE";
     thumb.resize(SLIDER_THUMB_SIZE, SLIDER_THUMB_SIZE);
     thumb.x = 0;
-    thumb.y = 12;
+    thumb.y = 0;
     try {
       thumb.constraints = { horizontal: "CENTER", vertical: "CENTER" };
     } catch (_error) {
@@ -97593,7 +97986,7 @@ async function syncSliderVariantChildren({
   readout.characters = readoutText || "50%";
   const readoutColor =
     state === "Disabled"
-      ? { token: config.label, fallback: config.labelFallback }
+      ? { token: config.value, fallback: config.valueFallback }
       : { token: "Colors/foreground/400", fallback: "#5D626F" };
   readout.fills = [
     paintFromVariable(
@@ -97622,7 +98015,7 @@ async function syncSliderVariantChildren({
 
 /**
  * The control in its row: as wide as the row leaves it (FILL along the row,
- * so a shown readout takes its room from the track), and its own 44 high.
+ * so a shown readout takes its room from the track), and its own 20 high.
  * Its width is not bound: a bound width is fixed, and would push the readout
  * out of the row.
  */
@@ -97899,7 +98292,12 @@ async function syncAlertVariantChildren({
   fonts,
   stats,
 }) {
+  // The mark is on the title's first line: 16 in its 20, so 2 lower than the
+  // words' top, in a frame of its own as Notice's is. The frame goes with each
+  // Update, and an icon an older one left at the top level with it.
   removeGeneratedButtonChild(component, "Icon", true);
+  const oldFrame = directChildNamed(component, "Icon Frame");
+  if (oldFrame) oldFrame.remove();
   const icon = await createFixedIconInstance(
     config.icon,
     config.foreground,
@@ -97909,7 +98307,22 @@ async function syncAlertVariantChildren({
     16,
     "Alert/icon/size",
   );
-  component.appendChild(icon);
+  const iconFrame = figma.createFrame();
+  iconFrame.name = "Icon Frame";
+  iconFrame.layoutMode = "VERTICAL";
+  iconFrame.primaryAxisSizingMode = "AUTO";
+  iconFrame.counterAxisSizingMode = "AUTO";
+  iconFrame.itemSpacing = 0;
+  iconFrame.paddingLeft = 0;
+  iconFrame.paddingRight = 0;
+  iconFrame.paddingTop = 2;
+  iconFrame.paddingBottom = 0;
+  iconFrame.fills = [];
+  iconFrame.strokes = [];
+  iconFrame.clipsContent = false;
+  iconFrame.setSharedPluginData(RUN_NAMESPACE, "kind", "alert-mark");
+  iconFrame.appendChild(icon);
+  component.appendChild(iconFrame);
 
   let content = directChildNamed(component, "Content");
   if (content && content.type !== "FRAME") {
@@ -99139,6 +99552,15 @@ function setHugChildSizing(node) {
   } catch (_error) {
     // layoutGrow is unavailable on older plugin runtimes.
   }
+}
+
+// A nested part that holds one line, a Chip or a Counter: as wide as its words
+// and as tall as it is drawn. Hugging both ways shrank a 28 chip to its words'
+// 16 and a 20 counter to 16.
+function setHugWidthChildSizing(node, height) {
+  setHugChildSizing(node);
+  setLayoutSizingVertical(node, "FIXED");
+  resizeNodeWithoutConstraints(node, node.width, height);
 }
 
 function setTextAutoResize(textNode, value) {
@@ -100533,11 +100955,53 @@ function safeComponentPropertyDefinitions(componentSet, stats, context) {
   }
 }
 
+// Figma's own smooth corner, its "iOS" preset. Only Figma draws it: the web and
+// Android have no such corner, and an iPhone draws its own.
+const CORNER_SMOOTHING = 0.6;
+const CORNER_FIELDS = [
+  "topLeftRadius",
+  "topRightRadius",
+  "bottomRightRadius",
+  "bottomLeftRadius",
+];
+
+/**
+ * Smooths every fixed corner under `node` and leaves a pill or a circle as it
+ * is: a corner of half the shorter side has no straight edge to run into, and
+ * smoothing one draws it out of round. The smoothing is a field of its own
+ * beside the radius, which takes a variable where the smoothing cannot, and
+ * Figma draws as much of it as the side has room for: a 44 box at 16, 37 %.
+ *
+ * A part inside takes its corners from its own set, so an instance is not
+ * walked; its own corner is, because a painter can give it another one.
+ */
+function smoothFixedCorners(node) {
+  if (node.type !== "COMPONENT_SET" && node.type !== "ELLIPSE") {
+    let radius = 0;
+    for (const field of ["cornerRadius"].concat(CORNER_FIELDS)) {
+      if (typeof node[field] === "number") {
+        radius = Math.max(radius, node[field]);
+      }
+    }
+    if (radius > 0) {
+      const round = radius >= Math.min(node.width, node.height) / 2;
+      const smoothing = round ? 0 : CORNER_SMOOTHING;
+      if ((node.cornerSmoothing || 0) !== smoothing) {
+        setNodePropertyIfSupported(node, "cornerSmoothing", smoothing);
+      }
+    }
+  }
+  if (node.type === "INSTANCE" || !node.children) return;
+  for (const child of node.children) smoothFixedCorners(child);
+}
+
 function normalizeComponentSetVariantProperties(
   componentSet,
   expectedAxes,
   stats,
 ) {
+  // Every Build and every Update comes here once its variants are painted.
+  smoothFixedCorners(componentSet);
   if (!expectedAxes) return;
 
   const read = safeComponentPropertyDefinitions(
@@ -101666,7 +102130,7 @@ function floatingActionButtonMetrics(size) {
   if (size === "Small") {
     return {
       size: 48,
-      iconSize: 20,
+      iconSize: 24,
       sizeToken: "FloatingActionButton/size/small",
       iconSizeToken: "FloatingActionButton/icon/size/small",
     };
@@ -101675,7 +102139,7 @@ function floatingActionButtonMetrics(size) {
   if (size === "Large") {
     return {
       size: 64,
-      iconSize: 28,
+      iconSize: 24,
       sizeToken: "FloatingActionButton/size/large",
       iconSizeToken: "FloatingActionButton/icon/size/large",
     };
@@ -101753,7 +102217,7 @@ function chipMetrics(size) {
       lineHeight: 16,
       heightToken: "Chip/height/small",
       paddingXToken: "Chip/padding/x/small",
-      removableEnd: 4,
+      removableEnd: 3,
       removableEndToken: "Chip/padding/end/removable/small",
       fontSizeToken: "Chip/label/font-size/small",
       lineHeightToken: "Chip/label/line-height/small",
@@ -101770,7 +102234,7 @@ function chipMetrics(size) {
       lineHeight: 20,
       heightToken: "Chip/height/large",
       paddingXToken: "Chip/padding/x/large",
-      removableEnd: 8,
+      removableEnd: 7,
       removableEndToken: "Chip/padding/end/removable/large",
       fontSizeToken: "Chip/label/font-size/large",
       lineHeightToken: "Chip/label/line-height/large",
@@ -101786,7 +102250,7 @@ function chipMetrics(size) {
     lineHeight: 20,
     heightToken: "Chip/height/default",
     paddingXToken: "Chip/padding/x/default",
-    removableEnd: 6,
+    removableEnd: 5,
     removableEndToken: "Chip/padding/end/removable/default",
     fontSizeToken: "Chip/label/font-size/default",
     lineHeightToken: "Chip/label/line-height/default",
@@ -101868,8 +102332,13 @@ function chipLabelText(variant) {
 }
 
 function counterToneForBadgeVariant(variant) {
-  if (variant === "Default" || variant === "Destructive") return "Inverse";
-  return "Neutral";
+  // Inverse on a fill, Neutral where the page shows through; Default's Inverse
+  // is inked for the theme fill (inkThemedBadgeCounter).
+  return variant === "Default" ||
+    variant === "Secondary" ||
+    variant === "Destructive"
+    ? "Inverse"
+    : "Neutral";
 }
 
 function cardTitleText(_content) {
@@ -102267,7 +102736,7 @@ function buttonConfig(variant, state) {
       foregroundFallback: "#000000",
     },
     Outline: {
-      background: "Surface/0",
+      background: "Colors/background/0",
       foreground: "Secondary Buttons/themed/button/foreground/content/idle",
       stroke: "Secondary Buttons/themed/button/foreground/content/idle",
       backgroundFallback: "#FFFFFF",
@@ -102310,7 +102779,7 @@ function disabledButtonConfig(variant) {
   if (variant === "Outline") {
     return Object.assign(
       {
-        background: "Surface/0",
+        background: "Colors/background/0",
         backgroundFallback: "#FFFFFF",
         stroke: DISABLED_FOREGROUND.name,
         strokeFallback: DISABLED_FOREGROUND.fallback,
@@ -102334,12 +102803,15 @@ function disabledButtonConfig(variant) {
 
 function toggleButtonConfig(variant, state) {
   if (state === "Disabled") {
+    // Decision 301: at rest a step paler than the toggle that works, and an
+    // outline keeps the page under it.
+    const outline = variant === "Outline";
     return {
-      background: "Colors/background/100",
-      foreground: "Colors/foreground/500",
-      stroke: variant === "Outline" ? "Border/Subtle" : null,
-      backgroundFallback: "#E4E6EA",
-      foregroundFallback: "#747B8B",
+      background: outline ? "Colors/background/0" : "Colors/background/50",
+      foreground: DISABLED_FOREGROUND.name,
+      stroke: outline ? "Border/Subtle" : null,
+      backgroundFallback: outline ? "#FFFFFF" : "#F1F2F4",
+      foregroundFallback: DISABLED_FOREGROUND.fallback,
       strokeFallback: "#C7CAD1",
     };
   }
@@ -102373,7 +102845,7 @@ function toggleButtonConfig(variant, state) {
 
   if (variant === "Outline") {
     return {
-      background: "Surface/0",
+      background: "Colors/background/0",
       foreground: "Colors/foreground/0",
       stroke: "Border/Subtle",
       backgroundFallback: "#FFFFFF",
@@ -102472,11 +102944,11 @@ function chipConfig(variant, state, emotion = "None") {
 
   if (state === "Disabled") {
     return {
-      background: "Colors/background/100",
-      foreground: "Colors/foreground/500",
+      background: "Colors/background/0",
+      foreground: DISABLED_FOREGROUND.name,
       stroke: "Border/Subtle",
-      backgroundFallback: "#E4E6EA",
-      foregroundFallback: "#747B8B",
+      backgroundFallback: "#FFFFFF",
+      foregroundFallback: DISABLED_FOREGROUND.fallback,
       strokeFallback: "#C7CAD1",
     };
   }
@@ -102506,13 +102978,14 @@ function chipConfig(variant, state, emotion = "None") {
   }
 
   if (variant === "Brand") {
+    // The theme's own steps, as the code's three draw it.
     return {
-      background: "Surface/0",
-      foreground: "Colors/theme/600",
-      stroke: "Colors/theme/600",
-      backgroundFallback: "#FFFFFF",
-      foregroundFallback: "#1051E8",
-      strokeFallback: "#1051E8",
+      background: "Colors/theme/0",
+      foreground: "Colors/theme/700",
+      stroke: "Colors/theme/200",
+      backgroundFallback: "#F1F5FE",
+      foregroundFallback: "#0D44C2",
+      strokeFallback: "#A4BEF9",
     };
   }
 
@@ -102541,7 +103014,7 @@ function chipConfig(variant, state, emotion = "None") {
   }
 
   return {
-    background: "Surface/0",
+    background: "Colors/background/0",
     foreground: "Colors/foreground/0",
     stroke: "Border/Subtle",
     backgroundFallback: "#FFFFFF",
@@ -102621,9 +103094,9 @@ function segmentedControlActiveIndex(active) {
 function segmentedControlConfig(state) {
   if (state === "Disabled") {
     return {
-      background: "Colors/background/100",
+      background: DISABLED_FILL.name,
       stroke: "Border/Subtle",
-      backgroundFallback: "#E4E6EA",
+      backgroundFallback: DISABLED_FILL.fallback,
       strokeFallback: "#C7CAD1",
     };
   }
@@ -102648,8 +103121,8 @@ function segmentedControlConfig(state) {
 function segmentedControlLabelColor({ disabled, error, selected }) {
   if (disabled) {
     return {
-      token: "Colors/foreground/500",
-      fallback: "#747B8B",
+      token: DISABLED_FOREGROUND.name,
+      fallback: DISABLED_FOREGROUND.fallback,
     };
   }
 
@@ -102678,8 +103151,8 @@ function segmentedControlLabelColor({ disabled, error, selected }) {
 function counterConfig(tone) {
   const configs = {
     Neutral: {
-      background: "Colors/background/200",
-      foreground: "Colors/foreground/0",
+      background: "Primary Buttons/neutral/button/background/idle",
+      foreground: "Primary Buttons/neutral/button/foreground/content/idle",
       backgroundFallback: "#C7CAD1",
       foregroundFallback: "#000000",
     },
@@ -102697,7 +103170,7 @@ function counterConfig(tone) {
       foregroundFallback: "#FFFFFF",
     },
     Inverse: {
-      background: "Surface/0",
+      background: "Colors/background/0",
       foreground: "Colors/foreground/0",
       backgroundFallback: "#FFFFFF",
       foregroundFallback: "#000000",
@@ -102715,14 +103188,14 @@ function checkboxConfig(checked, state) {
 
   if (isDisabled) {
     return {
-      controlFill: isChecked ? "Colors/background/200" : null,
-      controlStroke: "Border/Input",
-      mark: "Colors/foreground/500",
-      label: "Colors/foreground/500",
-      controlFillFallback: "#C7CAD1",
-      controlStrokeFallback: "#747B8B",
-      markFallback: "#747B8B",
-      labelFallback: "#747B8B",
+      controlFill: isChecked ? DISABLED_FILL.name : null,
+      controlStroke: "Border/Subtle",
+      mark: DISABLED_FOREGROUND.name,
+      label: DISABLED_FOREGROUND.name,
+      controlFillFallback: DISABLED_FILL.fallback,
+      controlStrokeFallback: "#C7CAD1",
+      markFallback: DISABLED_FOREGROUND.fallback,
+      labelFallback: DISABLED_FOREGROUND.fallback,
     };
   }
 
@@ -102760,12 +103233,14 @@ function radioConfig(checked, state) {
 
   if (isDisabled) {
     return {
-      controlStroke: "Border/Input",
+      controlFill: isChecked ? DISABLED_FILL.name : null,
+      controlStroke: "Border/Subtle",
       dot: "Colors/foreground/500",
-      label: "Colors/foreground/500",
-      controlStrokeFallback: "#747B8B",
+      label: DISABLED_FOREGROUND.name,
+      controlFillFallback: DISABLED_FILL.fallback,
+      controlStrokeFallback: "#C7CAD1",
       dotFallback: "#747B8B",
-      labelFallback: "#747B8B",
+      labelFallback: DISABLED_FOREGROUND.fallback,
     };
   }
 
@@ -102851,14 +103326,18 @@ function switchConfig(checked, state) {
 
   if (isDisabled) {
     return {
-      trackFill: "Colors/foreground/500",
-      trackStroke: "Border/Input",
+      trackFill: isChecked ? "Colors/background/200" : DISABLED_FILL.name,
+      trackStroke: "Border/Subtle",
+      // One line of the edge, not two: the subtle edge is a hairline.
+      trackStrokeWidth: 1,
       thumbFill: "Colors/background/0",
-      label: "Colors/foreground/500",
-      trackFillFallback: "#747B8B",
-      trackStrokeFallback: "#747B8B",
+      dash: DISABLED_FOREGROUND.name,
+      label: DISABLED_FOREGROUND.name,
+      trackFillFallback: isChecked ? "#C7CAD1" : DISABLED_FILL.fallback,
+      trackStrokeFallback: "#C7CAD1",
       thumbFillFallback: "#FFFFFF",
-      labelFallback: "#747B8B",
+      dashFallback: DISABLED_FOREGROUND.fallback,
+      labelFallback: DISABLED_FOREGROUND.fallback,
     };
   }
 
@@ -102866,12 +103345,12 @@ function switchConfig(checked, state) {
     return {
       trackFill: isChecked
         ? "Colors/emotional/danger/600"
-        : "Colors/foreground/500",
+        : "Colors/foreground/400",
       trackStroke: "Colors/emotional/danger/600",
       thumbFill: "Colors/background/0",
       // The danger text role, as the code's label in error is.
       label: "Emotion/danger/text",
-      trackFillFallback: isChecked ? "#D41C42" : "#747B8B",
+      trackFillFallback: isChecked ? "#D41C42" : "#5D626F",
       trackStrokeFallback: "#D41C42",
       thumbFillFallback: "#FFFFFF",
       labelFallback: "#B01736",
@@ -102881,13 +103360,14 @@ function switchConfig(checked, state) {
   // Checked, the track is a prominent fill, the theme fill, and the thumb on
   // it a mark, the theme foreground, white in both themes (decision 59).
   // background/0 turned the thumb black on the blue in the dark.
+  // Off, the track and its edge are the muted foreground, one shape.
   return {
-    trackFill: isChecked ? THEME_FILL.name : "Colors/foreground/500",
-    trackStroke: isChecked ? THEME_FILL.name : "Border/Input",
+    trackFill: isChecked ? THEME_FILL.name : "Colors/foreground/400",
+    trackStroke: isChecked ? THEME_FILL.name : "Colors/foreground/400",
     thumbFill: isChecked ? THEME_FILL_FOREGROUND.name : "Colors/background/0",
     label: "Colors/foreground/0",
-    trackFillFallback: isChecked ? THEME_FILL.fallback : "#747B8B",
-    trackStrokeFallback: isChecked ? THEME_FILL.fallback : "#747B8B",
+    trackFillFallback: isChecked ? THEME_FILL.fallback : "#5D626F",
+    trackStrokeFallback: isChecked ? THEME_FILL.fallback : "#5D626F",
     thumbFillFallback: "#FFFFFF",
     labelFallback: "#000000",
   };
@@ -102901,20 +103381,41 @@ function inputConfig(state, status) {
   const isWarning = status === "Warning";
   const isSuccess = status === "Success";
 
-  if (isDisabled) {
-    return {
-      fieldFill: "Colors/background/100",
-      fieldStroke: "Border/Input",
-      label: "Colors/foreground/500",
-      placeholder: "Colors/foreground/500",
-      helper: "Colors/foreground/500",
-      fieldFillFallback: "#E3E4E8",
-      fieldStrokeFallback: "#747B8B",
-      labelFallback: "#747B8B",
-      placeholderFallback: "#747B8B",
-      helperFallback: "#747B8B",
-    };
-  }
+  // Disabled (decision 301) the field takes the grey and what is in it the grey
+  // words; its edge, its label and its message stay what they are at rest, or
+  // in the status it is in. Read only (decision 310) it takes the same grey and
+  // keeps black words: they are there to be read.
+  //
+  // `placeholder` is the words in the field. `mark` is a sign of what the field
+  // opens, grey as soon as it opens nothing, disabled or read only; `muted` is
+  // a sign that still works on a read-only field, a unit, a copy, an eye.
+  const words = isDisabled
+    ? DISABLED_FOREGROUND
+    : isReadonly
+      ? { name: "Colors/foreground/0", fallback: "#000000" }
+      : { name: "Colors/foreground/400", fallback: "#5D626F" };
+  const mark =
+    isDisabled || isReadonly
+      ? DISABLED_FOREGROUND
+      : { name: "Colors/foreground/400", fallback: "#5D626F" };
+  const muted = isDisabled
+    ? DISABLED_FOREGROUND
+    : { name: "Colors/foreground/400", fallback: "#5D626F" };
+  const fill = isDisabled
+    ? DISABLED_FILL
+    : isReadonly
+      ? { name: "Colors/background/100", fallback: "#E3E4E8" }
+      : { name: "Colors/background/0", fallback: "#FFFFFF" };
+  const inside = {
+    fieldFill: fill.name,
+    fieldFillFallback: fill.fallback,
+    placeholder: words.name,
+    placeholderFallback: words.fallback,
+    mark: mark.name,
+    markFallback: mark.fallback,
+    muted: muted.name,
+    mutedFallback: muted.fallback,
+  };
 
   if (isError || isWarning || isSuccess) {
     // A status's words, the label and the message, are its emotion's text
@@ -102946,32 +103447,24 @@ function inputConfig(state, status) {
             edgeFallback: "#197F4C",
           };
 
-    return {
-      fieldFill: isReadonly ? "Colors/background/100" : "Colors/background/0",
+    return Object.assign(inside, {
       fieldStroke: tone.token,
       label: tone.words,
-      placeholder: "Colors/foreground/400",
       helper: tone.words,
-      fieldFillFallback: isReadonly ? "#E3E4E8" : "#FFFFFF",
       fieldStrokeFallback: tone.edgeFallback,
       labelFallback: tone.fallback,
-      placeholderFallback: "#5D626F",
       helperFallback: tone.fallback,
-    };
+    });
   }
 
-  return {
-    fieldFill: isReadonly ? "Colors/background/100" : "Colors/background/0",
+  return Object.assign(inside, {
     fieldStroke: isFocus ? "Colors/theme/600" : "Border/Input",
     label: "Colors/foreground/0",
-    placeholder: "Colors/foreground/400",
     helper: "Colors/foreground/400",
-    fieldFillFallback: isReadonly ? "#E3E4E8" : "#FFFFFF",
     fieldStrokeFallback: isFocus ? "#1051E8" : "#747B8B",
     labelFallback: "#000000",
-    placeholderFallback: "#5D626F",
     helperFallback: "#5D626F",
-  };
+  });
 }
 
 function sliderConfig(state, status) {
@@ -102980,18 +103473,21 @@ function sliderConfig(state, status) {
 
   if (isDisabled) {
     return {
-      trackFill: "Colors/background/200",
-      trackStroke: "Border/Input",
-      rangeFill: "Colors/foreground/500",
+      trackFill: DISABLED_FILL.name,
+      trackStroke: "Border/Subtle",
+      rangeFill: "Colors/background/200",
       thumbFill: "Colors/background/0",
       thumbStroke: "Border/Input",
-      label: "Colors/foreground/500",
-      trackFillFallback: "#C7CAD1",
-      trackStrokeFallback: "#747B8B",
-      rangeFillFallback: "#747B8B",
+      // The label stays, in error the error's; the readout goes grey.
+      label: isError ? "Emotion/danger/text" : "Colors/foreground/0",
+      value: DISABLED_FOREGROUND.name,
+      trackFillFallback: DISABLED_FILL.fallback,
+      trackStrokeFallback: "#C7CAD1",
+      rangeFillFallback: "#C7CAD1",
       thumbFillFallback: "#FFFFFF",
       thumbStrokeFallback: "#747B8B",
-      labelFallback: "#747B8B",
+      labelFallback: isError ? "#B01736" : "#000000",
+      valueFallback: DISABLED_FOREGROUND.fallback,
     };
   }
 

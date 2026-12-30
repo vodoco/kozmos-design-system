@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-13T15:41:04.579Z",
+  "generatedAt": "2026-12-30T04:35:39.331Z",
   "target": {
     "fileKey": null,
     "fileName": "Kozmos DS - Core Library",
@@ -1129,7 +1129,7 @@
         "ios": "primitivesColorsTheme200",
         "android": "primitivesColorsTheme200"
       },
-      "suggestedScopes": ["FRAME_FILL", "SHAPE_FILL"],
+      "suggestedScopes": ["FRAME_FILL", "SHAPE_FILL", "STROKE_COLOR"],
       "values": {
         "light": {
           "kind": "raw",
@@ -1254,7 +1254,12 @@
         "ios": "primitivesColorsTheme700",
         "android": "primitivesColorsTheme700"
       },
-      "suggestedScopes": ["FRAME_FILL", "SHAPE_FILL"],
+      "suggestedScopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL",
+        "TEXT_FILL",
+        "STROKE_COLOR"
+      ],
       "values": {
         "light": {
           "kind": "raw",
@@ -9217,7 +9222,12 @@
         "ios": "componentsPrimaryButtonsThemedButtonForegroundContentIdle",
         "android": "componentsPrimaryButtonsThemedButtonForegroundContentIdle"
       },
-      "suggestedScopes": ["TEXT_FILL", "SHAPE_FILL", "STROKE_COLOR"],
+      "suggestedScopes": [
+        "TEXT_FILL",
+        "SHAPE_FILL",
+        "STROKE_COLOR",
+        "FRAME_FILL"
+      ],
       "values": {
         "light": {
           "kind": "alias",
@@ -9337,7 +9347,12 @@
         "ios": "componentsPrimaryButtonsThemedButtonBackgroundIdle",
         "android": "componentsPrimaryButtonsThemedButtonBackgroundIdle"
       },
-      "suggestedScopes": ["FRAME_FILL", "SHAPE_FILL", "STROKE_COLOR"],
+      "suggestedScopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL",
+        "STROKE_COLOR",
+        "TEXT_FILL"
+      ],
       "values": {
         "light": {
           "kind": "alias",
