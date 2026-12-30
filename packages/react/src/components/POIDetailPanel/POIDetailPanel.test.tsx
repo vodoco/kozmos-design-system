@@ -1,3 +1,4 @@
+import * as React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { NavigationPointer01, Wifi } from "@kozmos-ds/icons";
 import type { POIAction, POIPresentation } from "@kozmos-ds/product-contracts";
@@ -917,6 +918,51 @@ describe("POIDetailPanel", () => {
       );
       expect(screen.getByTestId("qr").parentElement).toHaveClass(
         "kozmos-poi-body",
+      );
+    });
+
+    // What `condition && <Code />` leaves: an empty body kept its padding,
+    // so the panel stood taller than one given no child.
+    it.each([
+      ["false", false],
+      ["null", null],
+      ["an empty string", ""],
+      ["several that draw nothing", [false, null, ""]],
+      [
+        "a fragment of nothing",
+        <React.Fragment key="none">{false}</React.Fragment>,
+      ],
+    ])("draws what no child draws for %s (GAP-572)", (_name, child) => {
+      const html = (children?: React.ReactNode) => {
+        const { container, unmount } = render(
+          <POIDetailPanel
+            poi={{ ...poi, services: [], media: [] }}
+            actionLabels={labels}
+            onAction={vi.fn()}
+          >
+            {children}
+          </POIDetailPanel>,
+        );
+        const drawn = container.innerHTML.replace(/[«_:]r[^"]*"/g, '"');
+        unmount();
+        return drawn;
+      };
+      expect(html(child)).not.toContain("kozmos-poi-body");
+      expect(html(child)).toBe(html());
+    });
+
+    it("draws a body for 0, which is drawn", () => {
+      const { container } = render(
+        <POIDetailPanel
+          poi={{ ...poi, services: [], media: [] }}
+          actionLabels={labels}
+          onAction={vi.fn()}
+        >
+          {0}
+        </POIDetailPanel>,
+      );
+      expect(container.querySelector(".kozmos-poi-body")).toHaveTextContent(
+        "0",
       );
     });
 
