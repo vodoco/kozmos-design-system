@@ -2765,10 +2765,18 @@
     {
       "part": "Listbox",
       "prop": "onActiveValueChange",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-434",
-      "why": "Both natives draw the active option a product gives them (`activeValue`) but never report one: no move by arrows, Home, End or pointer is told.",
+      "why": "SwiftUI's list has nothing to tell: no row of it hears the arrows, Home or End, and it marks none by itself. Its rows are Buttons, which a hardware keyboard reaches only with Full Keyboard Access, whose own cursor marks them. The one active row is the product's, `activeValue`, moved by the field that has the keyboard, which knows it."
+    },
+    {
+      "part": "Listbox",
+      "prop": "onActiveValueChange",
+      "platform": "android",
+      "kind": "gap",
+      "row": "GAP-434",
+      "why": "Compose draws the active option a product gives it (`activeValue`) but never reports one: no move by arrows, Home, End or pointer is told.",
       "uncertain": "Mostly a hardware-keyboard behaviour, the arrows, Home and End moving the option a field points at with aria-activedescendant; it may belong with X:keyboard rather than be built."
     },
     {
