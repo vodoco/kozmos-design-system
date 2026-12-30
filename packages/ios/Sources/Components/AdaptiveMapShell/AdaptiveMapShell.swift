@@ -1735,6 +1735,8 @@ private struct KozmosShellPanelSurface<S: InsettableShape>: ViewModifier {
 /// row and 4 under that, and on the rest of the row while nothing else is there.
 private struct KozmosGrabberTarget: Shape {
     let wholeRow: Bool
+    @available(iOS 17.0, macOS 14.0, *)
+    var layoutDirectionBehavior: LayoutDirectionBehavior { .fixed }
 
     func path(in rect: CGRect) -> Path {
         let width = min(KozmosPanelCorner.target, rect.width)

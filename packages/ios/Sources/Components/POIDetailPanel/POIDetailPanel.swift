@@ -748,6 +748,8 @@ struct KozmosPanelShape: InsettableShape {
 struct KozmosReachingShape: Shape {
     let shape: KozmosPanelShape
     let reach: CGFloat
+    @available(iOS 17.0, macOS 14.0, *)
+    var layoutDirectionBehavior: LayoutDirectionBehavior { .fixed }
 
     func path(in rect: CGRect) -> Path {
         guard reach > 0 else { return shape.path(in: rect) }
