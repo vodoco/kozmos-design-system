@@ -42,6 +42,10 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **A press anywhere in `KozmosMultiSelect`'s field opens its list,** with the keyboard: on the line that is typed in,
     on a chosen chip's words and on the room round them. The line gave the keyboard and no list, and the rest nothing. A
     chip's remove still only removes.
+  - **What is typed stands at the right in an app that reads right to left,** whatever language it is in, as on the web and
+    as its hint does. An English name or a number in an Arabic app stood at the left. It is so in every field that is
+    typed in; `KozmosTextarea`'s from iOS 26. From iOS 26 too an Arabic value in an app that reads left to right stands at
+    the left, for the same reason.
 
 - **Changed look: every text is the size it is on the web (decision 300, GAP-567).** Kozmos drew Apple's text styles, 15
   and 17 where the web and Figma have 14 and 16. A control's label, a field's words and a description are now 14 on a

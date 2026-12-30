@@ -491,6 +491,7 @@ public struct KozmosColorPicker: View {
         return HStack(spacing: 0) {
             swatch
             TextField("", text: Binding(get: { shown }, set: type))
+                .kozmosWordsAtStart()
                 .autocorrectionDisabled()
                 #if os(iOS)
                 .textInputAutocapitalization(.characters)

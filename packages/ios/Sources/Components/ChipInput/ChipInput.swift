@@ -391,6 +391,8 @@ struct KozmosChipInputTextField: UIViewRepresentable {
         field.textColor = textColor
         // The size of the fields drawn in SwiftUI, at the reader's text size.
         field.font = .systemFont(ofSize: KozmosTextStep.small.size(at: context.environment.dynamicTypeSize))
+        // At its start edge whatever language it is in (`kozmosWordsAtStart`).
+        field.textAlignment = context.environment.layoutDirection == .rightToLeft ? .right : .left
         field.onDeleteInEmptyField = { [weak field] in
             guard field?.isReadOnly == false else { return }
             onDeleteInEmptyField()

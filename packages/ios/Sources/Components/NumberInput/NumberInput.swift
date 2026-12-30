@@ -162,7 +162,7 @@ public struct KozmosNumberInput: View {
                         .disabled(drawsDisabled || readOnly)
                         // Read only and in error, said on the field (GAP-235, GAP-236).
                         .accessibilityHint(fieldHint)
-                        .multilineTextAlignment(showSteppers ? .center : .leading)
+                        .kozmosWordsAtStart(centred: showSteppers)
                         .foregroundColor(textColor)
                         .modifier(KozmosSpokenValue(hasUnit: hasUnit, value: spokenValue ?? ""))
                     }

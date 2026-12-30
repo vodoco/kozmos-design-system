@@ -260,6 +260,7 @@ public struct KozmosMultiSelect: View {
         } else {
             TextField("", text: $searchValue,
                       prompt: .kozmosHint(mixed ? mixedLabel : (shownValues.isEmpty ? placeholder : ""), disabled: drawsDisabled))
+                .kozmosWordsAtStart()
                 .focused($fieldFocused)
                 .accessibilityFocused($fieldAccessibilityFocused)
                 .disabled(disabled || readOnly)

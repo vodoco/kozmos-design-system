@@ -179,6 +179,7 @@ public struct KozmosCombobox: View {
                     // At most `maxLength` characters (GAP-471).
                     KozmosLimitedText(text: editableInput, limit: maxLength) { (typed: Binding<String>) in
                         TextField("", text: typed, prompt: .kozmosHint(mixed ? mixedLabel : placeholder, disabled: drawsDisabled))
+                            .kozmosWordsAtStart()
                     }
                         .modifier(KozmosComboboxKeys(isOn: overlays, press: press))
                         .focused($inputFocused)
