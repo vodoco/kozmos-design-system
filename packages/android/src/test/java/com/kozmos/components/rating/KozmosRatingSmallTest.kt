@@ -104,6 +104,40 @@ class KozmosRatingSmallTest {
         }
     }
 
+    /** The row's height, and the room left between its two thumbs, as laid out: a thumb's disc is drawn in the middle of its room. */
+    private fun thumbsAre(readOnly: Boolean, room: (KozmosRatingSize) -> Float) {
+        val wrong = mutableListOf<String>()
+        for (size in KozmosRatingSize.entries) {
+            var ring = 0
+            var disc = 0
+            val drawing = paparazzi.drawPart(frames, zoom = 1f) {
+                ring = KozmosThemeTokens.primitivesColorsTheme600.toArgb()
+                disc = KozmosThemeTokens.primitivesColorsBackground100.toArgb()
+                KozmosRating(1, {}, Modifier.testTag("thumbs"), KozmosRatingVariant.Thumbs, readOnly = readOnly, size = size)
+            }
+            val row = drawing.boxOf(drawing.tree.unmerged.first { it.tag == "thumbs" })
+            val chosen = checkNotNull(drawing.extent(row) { DrawnPixels.matches(it, ring, 40) })
+            val other = checkNotNull(drawing.extent(row) { DrawnPixels.matches(it, disc, 4) })
+            val each = room(size)
+            fun expect(what: String, expected: Float, was: Float) {
+                if (kotlin.math.abs(expected - was) > 0.8f) wrong += "$size, $what: $was, not $expected"
+            }
+            expect("the row's height", each, row.height)
+            expect("the row's width", each * 2 + 4, row.width)
+            expect("between the two rooms", 4f, other.center.x - chosen.center.x - each)
+            expect("the first in the middle of its room", row.left + each / 2, chosen.center.x)
+            expect("and level", row.center.y, chosen.center.y)
+        }
+        assertEquals("read only $readOnly", emptyList<String>(), wrong)
+    }
+
+    /** React's `.kozmos-rating-option`, 44 square at both sizes: discs of 40 stand 8 apart, and the row is 44 tall. */
+    @Test fun aThumbToChooseHasARoomOf44And4ToTheNextAtBothSizes() = thumbsAre(readOnly = false) { 44f }
+
+    /** Nothing to press, so no more than its disc: discs of 40 stand 4 apart, as those of 28 do. */
+    @Test fun aThumbToReadIsItsDiscAnd4FromTheNextAtBothSizes() =
+        thumbsAre(readOnly = true) { if (it == KozmosRatingSize.Sm) 28f else 40f }
+
     /** By a pointer, which Compose does not widen: 21 from the middle, each way. */
     @Test fun everySmallMarkIsStill44ToTouch() {
         var stars by mutableIntStateOf(0)
@@ -167,7 +201,7 @@ class KozmosRatingSmallTest {
         assertEquals("the first star is the one filled", stars.left + 22, first.center.x, 1f)
     }
 
-    /** An old call: discs of 40, 48 apart, down before up. */
+    /** An old call: discs of 40, 48 from one to the next, down before up. */
     @Test fun aRatingWithNeitherIsAsItWas() {
         var disc = 0
         val drawing = paparazzi.drawPart(frames, zoom = 1f) {

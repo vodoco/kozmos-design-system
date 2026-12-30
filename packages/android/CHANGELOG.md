@@ -19,6 +19,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     undone. A tone leaves the buttons as they are.
   - **`KozmosRating`** (GAP-507): `size = KozmosRatingSize.Sm`, a star or a thumb of 16 and a thumb's disc of 28, each still 44 to
     touch; and `thumbsUpFirst`, which draws and reads thumbs up before thumbs down. The values keep their meaning.
+  - **For every app: a rating's thumbs take the room the web's do.** A thumb to choose is laid out 44 square round its disc (40),
+    so the row is 4 taller and 4 wider, its discs still 8 apart; thumbs only to read stand 4 apart (8). Stars are as they were.
+    Screenshot tests of thumbs change.
   - **For every app: opening a row's menu in a checkable tree leaves the checks as they are.** It checked that row and cleared
     the others.
   - **`KozmosTreeNode`** (GAP-533): `checkDisabled`, a row of a checkable tree whose check cannot be changed, but which opens:

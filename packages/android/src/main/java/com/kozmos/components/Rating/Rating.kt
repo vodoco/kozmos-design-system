@@ -98,13 +98,10 @@ fun KozmosRating(
 
     Row(
         modifier = rowModifier,
-        // The stars space themselves, each in its own box ([RatingStar]). The
-        // thumbs are two circles and need the gap: 4 between the web's small ones.
-        horizontalArrangement = when {
-            !thumbs -> Arrangement.Start
-            small -> Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing50)
-            else -> Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)
-        },
+        // The stars space themselves, each in its own box ([RatingStar]). Two
+        // thumbs' rooms stand 4 apart, as the web's.
+        horizontalArrangement = if (thumbs) Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing50)
+        else Arrangement.Start,
         verticalAlignment = Alignment.CenterVertically
     ) {
         options.forEach { item ->
@@ -122,17 +119,19 @@ fun KozmosRating(
             }
             // A star to choose is a target of 44, and the next one touches it
             // (decision 311); one to read is as wide as its glyph and a gap.
-            // A small thumb's 44 is round its disc, which is a target of 40 alone.
+            // A thumb to choose is the same 44 round its disc, and one to read
+            // its disc alone.
+            val disc = if (small) 28.dp else 40.dp
             val room = when {
-                !thumbs -> Modifier.size(if (readOnly) readStar(small) else ChosenStar)
-                small && !readOnly -> Modifier.size(ChosenStar)
-                else -> Modifier
+                !readOnly -> ChosenMark
+                thumbs -> disc
+                else -> readStar(small)
             }
-            Box(modifier = room.then(itemModifier), contentAlignment = Alignment.Center) {
+            Box(modifier = Modifier.size(room).then(itemModifier), contentAlignment = Alignment.Center) {
                 if (thumbs) {
                     Box(
                         modifier = Modifier
-                            .size(if (small) 28.dp else 40.dp)
+                            .size(disc)
                             .background(
                                 if (filled(item)) KozmosThemeTokens.primitivesColorsTheme0
                                 else KozmosThemeTokens.primitivesColorsBackground100,
@@ -226,8 +225,10 @@ fun KozmosRating(
 fun KozmosRating(rating: Float, modifier: Modifier, max: Int, valueLabel: (Float, Int) -> String) =
     KozmosRating(rating, modifier, max, size = KozmosRatingSize.Default, valueLabel = valueLabel)
 
-/** From one star's middle to the next: to choose, and only to read, its glyph and 4. */
-private val ChosenStar = 44.dp
+/** The room of a star or a thumb to choose, square. */
+private val ChosenMark = 44.dp
+
+/** From one star's middle to the next only to read: its glyph and 4. */
 private fun readStar(small: Boolean) = if (small) 20.dp else 28.dp
 
 private enum class RatingStarFill { Full, Half, Empty }
