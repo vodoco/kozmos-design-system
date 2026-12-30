@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { NavigationPointer01 } from "@kozmos-ds/icons";
+import { NavigationPointer01, Wifi } from "@kozmos-ds/icons";
 import type { POIAction, POIPresentation } from "@kozmos-ds/product-contracts";
 import { describe, expect, it, vi } from "vitest";
 import { POIDetailPanel } from "./POIDetailPanel";
@@ -234,6 +234,7 @@ describe("POIDetailPanel", () => {
         poi={poi}
         actionLabels={labels}
         onAction={vi.fn()}
+        icons={{ wifi: Wifi }}
         details={{
           groups: [
             {

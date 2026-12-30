@@ -4480,6 +4480,14 @@
     },
     {
       "part": "POIDetailPanel",
+      "prop": "icons",
+      "platform": ["ios", "android"],
+      "kind": "decided",
+      "row": "GAP-294",
+      "why": "Decision 290, as decision 140 for the results' `hostActionIcons`: on the web the panel takes `icons`, the icon components for its host actions' and tags' names. SwiftUI and Compose draw `iconName` by name and take no map."
+    },
+    {
+      "part": "POIDetailPanel",
       "prop": "mediaControlsLabel",
       "platform": "android",
       "kind": "gap",
@@ -5465,6 +5473,38 @@
       "kind": "idiom",
       "via": "KozmosSelectTrigger.value",
       "why": "The caller holds the choice and draws it with KozmosSelectTrigger's `value`, as Compose hoists state."
+    },
+    {
+      "part": "SaveLocationCard",
+      "prop": "saveLabel",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-540",
+      "why": "\"Save Location\" is written into the card on SwiftUI and Compose, so a product in another language shows it in English; React and Vue take it as `saveLabel`."
+    },
+    {
+      "part": "SaveLocationCard",
+      "prop": "removeLabel",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-540",
+      "why": "\"Remove Location\" is written into the card on SwiftUI and Compose, so a product in another language shows it in English; React and Vue take it as `removeLabel`."
+    },
+    {
+      "part": "SaveLocationCard",
+      "prop": "routeLabel",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-540",
+      "why": "\"Guide Me\" is written into the card on SwiftUI and Compose, so a product in another language shows it in English; React and Vue take it as `routeLabel`."
+    },
+    {
+      "part": "SaveLocationCard",
+      "prop": "editNoteLabel",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-540",
+      "why": "The note button's name, \"Edit location note\" is written into the card on SwiftUI and Compose, so a product in another language shows it in English; React and Vue take it as `editNoteLabel`."
     },
     {
       "part": "SelectContent",

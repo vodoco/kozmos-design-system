@@ -42,6 +42,22 @@ It forwards its ref to `HTMLDivElement`. Its props are `SaveLocationCardProps`, 
 - `title`: `string`, optional, default `"Mark My Car"`.
 - `description`: `string`, optional, default `"Remember where you parked"`.
 - `isSaved`: `boolean`, optional, default `false`.
+- `saveLabel`: `string`, optional, default `"Save Location"`.
+
+  The save button's words, "Save Location" unless the product passes its own.
+
+- `removeLabel`: `string`, optional, default `"Remove Location"`.
+
+  The same button's once saved, "Remove Location" by default.
+
+- `routeLabel`: `string`, optional, default `"Guide Me"`.
+
+  The route button's words, "Guide Me" by default.
+
+- `editNoteLabel`: `string`, optional, default `"Edit location note"`.
+
+  The note button's accessible name, "Edit location note" by default.
+
 - `onSaveToggle`: `() => void`, optional.
 - `onRouteToLocation`: `() => void`, optional.
 - `onEditNote`: `() => void`, optional.

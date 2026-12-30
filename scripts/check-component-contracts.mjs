@@ -2670,7 +2670,7 @@ for (const [folder, parts] of [
     assertContains(
       files.reactCategoryFieldRecipe,
       source.reactCategoryFieldRecipe,
-      "rounded-control border pl-3 pr-0.5 text-foreground",
+      "rounded-control border ps-3 pe-0.5 text-foreground",
       "React CategoryField label and clear in the foreground",
     );
     assertNotContains(
@@ -2757,7 +2757,7 @@ for (const [folder, parts] of [
     assertContains(
       files.reactCategoryFieldRecipe,
       source.reactCategoryFieldRecipe,
-      `pl-3 pr-${twips(8 - inset)} `,
+      `ps-3 pe-${twips(8 - inset)} `,
       `React CategoryField trailing padding ${8 - inset}`,
     );
     assertContains(
@@ -10720,7 +10720,7 @@ assertContains(
 );
 
 // CategoryTile: the count is the system's counter, brand tone, at the icon
-// square's top-right, the contract's overhang beyond its top and right edges.
+// square's top-end corner, the contract's overhang beyond its top and end edges.
 {
   const overhang = categoryTile.content.counterOverhang;
   const tone = categoryTile.content.counterTone;
@@ -10735,9 +10735,9 @@ assertContains(
     source.reactCategoryTileRecipe,
     // An absolute offset counts from inside the square's 1px border.
     new RegExp(
-      `CATEGORY_TILE_COUNTER_CLASS =\\s*"kozmos-category-tile-count absolute -right-\\[${overhang + 1}px\\] -top-\\[${overhang + 1}px\\]";\\s*export const CATEGORY_TILE_COUNTER_TONE = "${tone}"`,
+      `CATEGORY_TILE_COUNTER_CLASS =\\s*"kozmos-category-tile-count absolute -end-\\[${overhang + 1}px\\] -top-\\[${overhang + 1}px\\]";\\s*export const CATEGORY_TILE_COUNTER_TONE = "${tone}"`,
     ),
-    `React CategoryTile counter at the square's top-right, ${overhang} beyond its edges, ${tone} tone`,
+    `React CategoryTile counter at the square's top-end corner, ${overhang} beyond its edges, ${tone} tone`,
   );
   assertContains(
     files.iosCategoryTile,

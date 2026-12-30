@@ -1067,6 +1067,73 @@ describe("a reading the observer takes", () => {
     page.remove();
   });
 
+  describe("of a sheet fitted to its content, as it mounts", () => {
+    /** The first height, with both observers silent, in React and in Vue. */
+    const first = async (
+      own: (grip: boolean) => number,
+      panelDetents: PanelDetent[],
+    ) => {
+      onlySizesMeasure();
+      vi.restoreAllMocks();
+      layOut({
+        clientWidth: () => 390,
+        clientHeight: () => 800,
+        offsetHeight: (node) => (node.matches('[role="slider"]') ? 16 : 0),
+        // The content in the padding the shell draws round it.
+        scrollHeight: (node) =>
+          node.matches("[data-kozmos-scroller]")
+            ? (node.classList.contains("pt-4") ? 16 : 0) +
+              own($('[role="slider"]') !== null) +
+              parseFloat(node.style.paddingBottom)
+            : 0,
+      });
+      const props = {
+        panelPresentation: "bottom",
+        panelDetents,
+        panelDetent: "content",
+      } as const;
+      const seen: unknown[] = [];
+      const read = () => {
+        seen.push([height(), $('[role="slider"]') !== null]);
+        unmountAll();
+      };
+      await mountReact(() =>
+        e(KozmosReact.AdaptiveMapShell, {
+          map: e("div"),
+          panel: e("p", null, "Places"),
+          ...props,
+        }),
+      );
+      read();
+      await vueShell(props);
+      read();
+      return seen;
+    };
+
+    it("counts the grip in place of the padding it replaces", async () => {
+      // The grip's 16, the content, and 16 below it.
+      expect(await first(() => 320, ["content", "large"])).toEqual([
+        ["352px", true],
+        ["352px", true],
+      ]);
+    });
+
+    it("keeps its grip over a content just taller than collapsed", async () => {
+      expect(await first(() => 135, ["collapsed", "content"])).toEqual([
+        ["167px", true],
+        ["167px", true],
+      ]);
+    });
+
+    it("does not draw round for ever over a content the grip makes shorter", async () => {
+      const [react, vue] = await first(
+        (grip) => (grip ? 60 : 300),
+        ["collapsed", "content"],
+      );
+      expect(vue).toEqual(react);
+    });
+  });
+
   it("keeps the handle's row, measured while it waited", async () => {
     // A sheet fitted to its content counts its handle's 16.
     onlySizesMeasure();
