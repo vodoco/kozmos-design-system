@@ -131,6 +131,15 @@ for (const property of ["height", "width"])
       "FloorSelector's open column draws each level at its tile's measured size, the map control's 48 square, over Button's --density-icon-control-size-md (React's FloorSelector.tsx, tileSize, which Vue's measures alike), so the column's levels line up with the tile in every density",
   });
 
+// Vue SDK S6: what stands beside a field's label is as tall as the label.
+SIZED_OVER_DENSITY.push({
+  selector: ".kozmos-button.kozmos-label-action",
+  property: "min-height",
+  px: 28,
+  reason:
+    "RouteLocationField's Clear search and Cancel are drawn 28 round words of 20 in every density, so the field stays where it is when they appear (decision 321): their owned rule (packages/styles/src/styles/owned-components.css, `.kozmos-button.kozmos-label-action`) sets min-height 1.75rem over Button's --density-control-height-md, as React's draws them. Their target is 44 all the same, by the rule's ::after, which check-vue-interactions.mjs (route-search) and React's RouteLooks.spec.tsx hold",
+});
+
 /**
  * Stories that may scroll the page sideways on a phone, by id, with the
  * reason. Any other story that does fails; an exception for a story that
