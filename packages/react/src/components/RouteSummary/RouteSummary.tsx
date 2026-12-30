@@ -219,24 +219,36 @@ const RouteSummaryNavigation = React.forwardRef<
 );
 RouteSummaryNavigation.displayName = "RouteSummaryNavigation";
 
+/**
+ * The props as they can arrive: the types keep the layouts apart, and a caller
+ * in JavaScript, or one that spreads what it has, may give the navigation
+ * layout the estimate's as well.
+ */
+type ArrivingProps =
+  | RouteSummaryEstimateProps
+  | (RouteSummaryNavigationProps &
+      Partial<
+        Omit<RouteSummaryEstimateProps, keyof RouteSummaryNavigationProps>
+      >);
+
 const RouteSummary = React.forwardRef<HTMLDivElement, RouteSummaryProps>(
-  (props, ref) => {
-    if (props.destination !== undefined) {
-      return <RouteSummaryNavigation ref={ref} {...props} />;
-    }
+  (props: ArrivingProps, ref) => {
+    // The estimate's own, taken off before either layout puts the rest on its
+    // element: the navigation layout wrote them on the page (GAP-584).
     const {
-      className,
       etaText,
-      distanceText,
-      onEndRoute,
       onStartNavigation,
       transportModeIcon,
       state = "active",
       endRouteLabel = "End route",
       startNavigationLabel = "Start navigation",
       surface = "solid",
-      ...rest
+      ...shared
     } = props;
+    if (shared.destination !== undefined) {
+      return <RouteSummaryNavigation ref={ref} surface={surface} {...shared} />;
+    }
+    const { className, distanceText, onEndRoute, ...rest } = shared;
     const ends = state === "active" && Boolean(onEndRoute);
     return (
       // The SDK's touch geometry under any density (decision 89).

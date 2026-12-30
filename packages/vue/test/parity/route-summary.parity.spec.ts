@@ -108,6 +108,11 @@ const buttons = (html: string) =>
 describe("KozmosRouteSummary draws what React's RouteSummary draws", () => {
   /** Each drawing, with the buttons it draws. */
   const drawings: Record<string, [Props, Nodes, string[]]> = {
+    "Navigation, given the estimate's props too: none is on its element": [
+      { ...listened, ...estimate, state: "active", endRouteLabel: "End route" },
+      {},
+      ["End"],
+    ],
     "Active: the estimate, with no End nothing listens for": [
       { ...estimate, state: "active" },
       icon,
