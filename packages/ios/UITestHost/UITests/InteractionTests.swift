@@ -2085,6 +2085,20 @@ final class InteractionTests: XCTestCase {
         received("rating 2")
     }
 
+    /// A small thumb is a 44pt target round its 28pt disc (GAP-507), pressed
+    /// 19 from its middle, past the disc. Thumbs up is drawn first and is
+    /// still 2.
+    func testASmallRatingsThumbsAre44PointTargetsWithThumbsUpFirst() {
+        launch("rating-small-thumbs")
+        let up = app.buttons["Good"], down = app.buttons["Poor"]
+        for thumb in [up, down] { assertTouchTarget(thumb) }
+        XCTAssertLessThan(up.frame.maxX, down.frame.minX + 1, "thumbs up is not first")
+        tap(up, dx: -19, dy: 0)
+        received("rating 2")
+        tap(down, dx: 19, dy: 0)
+        received("rating 2|rating 1")
+    }
+
     /// The colour format box opens its menu from anywhere in it, as React's
     /// select does: 30pt before its middle, 6pt in from its end. Unfixed:
     /// 56 by 18pt, the word, in a 72 by 36pt box.

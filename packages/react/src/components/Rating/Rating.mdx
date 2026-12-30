@@ -30,6 +30,10 @@ large as a small IconButton: 44 on touch, and 28 in compact density.
 so what an app stores does not change, and the arrow keys, Home and End follow the order drawn. Stars take no
 notice of it.
 
+SwiftUI's `KozmosRating` takes `size: .sm` and `thumbsUpFirst`: the same marks, each a target of 44, so small stars to
+choose stand as far apart as large ones. Read only, small ones stand 4 apart. VoiceOver goes through the thumbs in the
+order drawn.
+
 <Canvas>
   <Story of={RatingStories.SmallThumbs} />
 </Canvas>
@@ -76,6 +80,25 @@ const value = ref(0)
     variant="thumbs"
   />
 </template>
+    `}
+    swift={`
+import SwiftUI
+import Kozmos
+
+// 0 unanswered, 1 down, 2 up, in either order.
+struct RateReply: View {
+    @State private var value = 0
+
+    var body: some View {
+        KozmosRating(
+            value: $value,
+            variant: .thumbs,
+            label: "Rate this reply",
+            size: .sm,
+            thumbsUpFirst: true
+        )
+    }
+}
     `}
 />
 
