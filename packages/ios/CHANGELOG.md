@@ -115,8 +115,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   could lie over them. Toasts that show together stand 8 apart, the newest the lowest; the older ones lay under it.
 - **`KozmosDialog`'s two actions are 8 apart,** where they were 12, and stack at the end, the main one on top, when their words do
   not fit one row. They were squeezed into it, each on several lines.
-- **A fixed `KozmosDrawer` has a line only where it faces the page.** It had one along the screen's edges too. An inline one
-  is as it was.
+- **A fixed `KozmosDrawer` has a line only where it faces the page.** It had one along the screen's edges too, and its contents and
+  its close are 1 nearer those edges now: 16 and 8 from them. An inline one is outlined all round, as before.
 - **New: `KozmosTable` names its columns.** `header:`, last, is a `KozmosTableRow` of the new `KozmosTableHeaderCell`s, 48 tall in
   12, medium, muted. In a table that selects, the select-all box is in it and its words are heard, not drawn; VoiceOver
   hears each name as a heading. Without a header a table is as it was.
