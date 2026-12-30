@@ -1161,7 +1161,10 @@ test("opening hours turn their chevron as they open, and rest it when motion is 
   expect(parseFloat((await read())[1])).toBe(0);
 });
 
-test("a chosen level keeps its colours under the pointer, and another stays black", async ({
+// A list's level answered the pointer by its words alone, from blue to a
+// darker blue, so black words left it with no answer. The open column's own
+// answer is the board's: a pale outline and the theme's words.
+test("a list's level keeps its words' colour under the pointer, and its fill answers", async ({
   mount,
   page,
 }) => {
@@ -1173,15 +1176,32 @@ test("a chosen level keeps its colours under the pointer, and another stays blac
       dir="ltr"
     />,
   );
-  for (const name of ["Level 3", "Level 2"]) {
-    const button = page.getByRole("button", { name });
-    const ink = () =>
-      button.evaluate((element) => getComputedStyle(element).color);
-    const rest = await ink();
+  const drawn = async (state: string, over: boolean) => {
+    const button = page.locator(listed(state)).first();
     const box = await boxOf(button);
-    await page.mouse.move(across(box), middle(box));
+    await page.mouse.move(
+      over ? across(box) : 1,
+      over ? middle(box) : box.bottom + 200,
+    );
     await settled(page);
-    expect(await ink(), name).toBe(rest);
+    return button.evaluate((element) => {
+      const probe = document.createElement("i");
+      probe.style.color = "var(--semantics-hover-fill)";
+      element.append(probe);
+      const answer = getComputedStyle(probe).color;
+      probe.remove();
+      const { color, backgroundColor } = getComputedStyle(element);
+      return { words: color, fill: backgroundColor, answer };
+    });
+  };
+  for (const state of ["rest", "chosen", "disabled"]) {
+    const rest = await drawn(state, false);
+    const over = await drawn(state, true);
+    expect.soft(over.words, `${state}: its words`).toBe(rest.words);
+    if (state === "disabled")
+      expect.soft(over.fill, `${state}: its fill`).toBe(rest.fill);
+    else expect.soft(over.fill, `${state}: its fill`).not.toBe(rest.fill);
+    if (state === "rest") expect.soft(over.fill).toBe(over.answer);
   }
 });
 

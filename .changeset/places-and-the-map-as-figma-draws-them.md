@@ -17,7 +17,7 @@ SaveLocationCard takes `saveLabel`, `removeLabel`, `routeLabel` and `editNoteLab
 
 The rest are smaller:
 
-- FloorSelector's lists draw their levels in black, not the theme's colour, 4 apart. The level tile no longer stands 2 lower than its box where it is a page's own child.
+- FloorSelector's lists draw their levels in black, not the theme's colour, 4 apart; under the pointer a level is on the hover grey, where its words turned a darker blue. The level tile no longer stands 2 lower than its box where it is a page's own child.
 - MapAttribution's credits are 11 on a line of 14, not 10 on 12.
 - MapControlsGroup keeps its controls at the end, whatever their widths.
 - Opening hours have a chevron of 16 at the end of their row, which turns as they open, not the browser's triangle at the start. In Safari the row is 44 tall, as elsewhere; it was 68.
