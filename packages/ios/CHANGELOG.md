@@ -120,6 +120,11 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     selected, `rowSelectDisabled` and `selectAllDisabled`. **The first words are 16 after a row's checkbox, where they were
     40,** as on the web and on Compose, so the columns beside the boxes begin further left and share 24 more; and a box
     takes its press from the row's edge to those words.
+  - **`KozmosTree`** (GAP-467): `expandedIds`, a binding, for an app that holds which rows are open: a press asks, and the
+    tree draws the answer; `indent`, a level's step, 20 as it was; `renderMeta`, what you draw where a node's `meta`
+    stands, a Tag say; `renderActions`, a row's own buttons at its end, each a stop for VoiceOver, with
+    `actionsVisibility: .auto` to show them only on the row in use; and `KozmosTreeNode(icon:)`, a Kozmos icon in the
+    folder's or the file's place.
 
 - **Changed look: every text is the size it is on the web (decision 300, GAP-567).** Kozmos drew Apple's text styles, 15
   and 17 where the web and Figma have 14 and 16. A control's label, a field's words and a description are now 14 on a

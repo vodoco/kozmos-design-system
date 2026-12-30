@@ -1219,6 +1219,10 @@ private struct InteractionFixture: View {
             SidebarMotionFixture(collapsible: scenario != "sidebar-still", reduced: scenario == "sidebar-reduced")
         case "table-sorting":
             TableSortingFixture { events.append($0) }
+        case "tree-held", "tree-refused":
+            TreeHeldFixture(refuses: scenario == "tree-refused") { events.append($0) }
+        case "tree-actions", "tree-actions-auto":
+            TreeActionsFixture(auto: scenario == "tree-actions-auto") { events.append($0) }
         case "menu-checked", "menu-chosen":
             // A menu of items that are on or off, and one where one of several
             // is chosen: what VoiceOver is told, beside the mark drawn.
@@ -1990,6 +1994,45 @@ private struct TableSortingFixture: View {
             }
         }
         .onChange(of: picked) { event("[" + $0.sorted().joined(separator: "+") + "]") }
+    }
+}
+
+/// GAP-467: a tree whose open rows the app holds, and one whose app says no.
+private struct TreeHeldFixture: View {
+    let refuses: Bool
+    let event: (String) -> Void
+    @State private var open: Set<String> = []
+    @State private var picked: Set<String> = ["cafe"]
+
+    var body: some View {
+        KozmosTree(nodes: [KozmosTreeNode(id: "west", value: "West Wing", children: [KozmosTreeNode(id: "cafe", value: "Cafe")]), KozmosTreeNode(id: "roof", value: "Roof")],
+                   selectionMode: .multiple, selection: $picked,
+                   expandedIds: Binding(get: { open }, set: { asked in event("asked " + (asked.isEmpty ? "none" : asked.sorted().joined(separator: "+"))); if !refuses { open = asked } }))
+            .frame(height: 200)
+        Text(picked.sorted().joined(separator: "+")).accessibilityIdentifier("tree-picked")
+    }
+}
+
+/// GAP-467: a row with a chevron at its end and three actions, the last one
+/// disabled, and, `auto`, one whose actions are hidden until it is selected.
+private struct TreeActionsFixture: View {
+    let auto: Bool
+    let event: (String) -> Void
+    @State private var picked: Set<String> = []
+
+    var body: some View {
+        KozmosTree(
+            nodes: [KozmosTreeNode(id: "west", value: "West Wing", children: [KozmosTreeNode(id: "cafe", value: "Cafe")])], selection: Binding(get: { picked }, set: { picked = $0; event("picked") }),
+            disclosurePosition: .end,
+            renderActions: { node in
+                node.id == "cafe" ? nil : AnyView(Group {
+                    KozmosIconButton(iconName: "eye") { event("show") }.accessibilityLabel("Show")
+                    KozmosIconButton(iconName: "trash-01", isDisabled: true) { event("delete") }.accessibilityLabel("Delete")
+                    KozmosButton("Lock", variant: .outline) { event("lock") }
+                })
+            },
+            actionsVisibility: auto ? .auto : .always)
+            .frame(height: 200)
     }
 }
 

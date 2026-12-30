@@ -6398,7 +6398,7 @@
     {
       "part": "Tree",
       "prop": "expandedIds",
-      "platform": ["ios", "android"],
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-467",
       "why": "Both natives keep their open rows to themselves (SwiftUI's `@State expanded`, Compose's `rememberSaveable`; Compose's `expandedIds` overload is internal, for tests): a caller cannot open a row or keep rows open."
@@ -6406,7 +6406,7 @@
     {
       "part": "Tree",
       "prop": "indent",
-      "platform": ["ios", "android"],
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-467",
       "why": "Both natives indent each level by a fixed amount (SwiftUI's `kozmosTreeIndent`, 20); a caller cannot set it, as React's `indent` does."
@@ -6430,7 +6430,15 @@
     {
       "part": "Tree",
       "prop": "onExpandedChange",
-      "platform": ["ios", "android"],
+      "platform": "ios",
+      "kind": "idiom",
+      "binding": "expandedIds",
+      "why": "SwiftUI's `expandedIds` is a binding: what a press asks for is written to it."
+    },
+    {
+      "part": "Tree",
+      "prop": "onExpandedChange",
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-467",
       "why": "Neither native tells its caller when a row opens or closes."
@@ -6470,7 +6478,7 @@
     {
       "part": "Tree",
       "prop": "renderActions",
-      "platform": ["ios", "android"],
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-467",
       "why": "Neither native draws actions at a row's end."
@@ -6478,7 +6486,15 @@
     {
       "part": "Tree",
       "prop": "renderIcon",
-      "platform": ["ios", "android"],
+      "platform": "ios",
+      "kind": "idiom",
+      "via": "KozmosTreeNode.icon",
+      "why": "One for each node, by the name of a Kozmos icon, as Compose's is, and not one function for the tree."
+    },
+    {
+      "part": "Tree",
+      "prop": "renderIcon",
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-467",
       "why": "SwiftUI draws a fixed folder or document icon by whether the node has children, and lets no caller draw a row's icon. Compose draws the same two unless a node gives its own `icon`: one for each node, not one function for the tree."
@@ -6486,7 +6502,7 @@
     {
       "part": "Tree",
       "prop": "renderMeta",
-      "platform": ["ios", "android"],
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-467",
       "why": "Both natives take a row's meta as words (`Node.meta`, `TreeNode.meta`); neither lets a caller draw it, as React's `renderMeta` does."
@@ -6534,7 +6550,15 @@
     {
       "part": "TreeChildItemRow",
       "prop": "actions",
-      "platform": ["ios", "android"],
+      "platform": "ios",
+      "kind": "idiom",
+      "alias": "renderActions",
+      "why": "SwiftUI has no row to compose with: KozmosTree draws every one, and asks for each one's actions."
+    },
+    {
+      "part": "TreeChildItemRow",
+      "prop": "actions",
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-467",
       "why": "Each native's tree draws no actions at a row's end, as Tree's row records."
@@ -6542,7 +6566,7 @@
     {
       "part": "TreeChildItemRow",
       "prop": "actionsVisibility",
-      "platform": ["ios", "android"],
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-467",
       "why": "Each native's tree draws no actions, so none to show on hover or always, as Tree's row records."
@@ -6582,23 +6606,24 @@
     {
       "part": "TreeChildItemRow",
       "prop": "focusVisible",
-      "platform": ["ios", "android"],
+      "platform": "ios",
+      "kind": "gap",
+      "row": "GAP-467",
+      "why": "SwiftUI's KozmosTree draws the ring on the row that has the keyboard's focus. React's row takes this to draw one on a row that has none, as a drawing of the state does.",
+      "uncertain": "Left to the web when the natives' options were planned (30 Dec 2026); no decision says so yet."
+    },
+    {
+      "part": "TreeChildItemRow",
+      "prop": "focusVisible",
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-467",
       "why": "Each native's tree draws no keyboard focus ring a caller can ask for, as Tree's row records."
     },
     {
       "part": "TreeChildItemRow",
-      "prop": "icon",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-467",
-      "why": "SwiftUI's tree draws a folder or a file, and no icon a caller gives a row, as Tree's row records. Compose's KozmosTreeNode takes one."
-    },
-    {
-      "part": "TreeChildItemRow",
       "prop": "indent",
-      "platform": ["ios", "android"],
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-467",
       "why": "Each native's tree indents each level by a fixed amount: React's row takes the step as `indent`, as Tree's row records."
@@ -6614,7 +6639,15 @@
     {
       "part": "TreeChildItemRow",
       "prop": "onDisclosureClick",
-      "platform": ["ios", "android"],
+      "platform": "ios",
+      "kind": "idiom",
+      "binding": "expandedIds",
+      "why": "SwiftUI has no row to compose with: KozmosTree draws every one, and a press on a chevron is written to `expandedIds`."
+    },
+    {
+      "part": "TreeChildItemRow",
+      "prop": "onDisclosureClick",
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-467",
       "why": "Each native's tree opens and closes a row itself, telling its caller nothing, as Tree's row records."
@@ -6638,7 +6671,15 @@
     {
       "part": "TreeItemRow",
       "prop": "actions",
-      "platform": ["ios", "android"],
+      "platform": "ios",
+      "kind": "idiom",
+      "alias": "renderActions",
+      "why": "SwiftUI has no row to compose with: KozmosTree draws every one, and asks for each one's actions."
+    },
+    {
+      "part": "TreeItemRow",
+      "prop": "actions",
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-467",
       "why": "Each native's tree draws no actions at a row's end, as Tree's row records."
@@ -6646,7 +6687,7 @@
     {
       "part": "TreeItemRow",
       "prop": "actionsVisibility",
-      "platform": ["ios", "android"],
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-467",
       "why": "Each native's tree draws no actions, so none to show on hover or always, as Tree's row records."
@@ -6686,7 +6727,15 @@
     {
       "part": "TreeItemRow",
       "prop": "expanded",
-      "platform": ["ios", "android"],
+      "platform": "ios",
+      "kind": "idiom",
+      "alias": "expandedIds",
+      "why": "SwiftUI has no row to compose with: KozmosTree draws every one, and `expandedIds` holds which are open."
+    },
+    {
+      "part": "TreeItemRow",
+      "prop": "expanded",
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-467",
       "why": "Each native's tree keeps its open rows to itself: a row's open state is not the caller's, as Tree's `expandedIds` records."
@@ -6694,7 +6743,16 @@
     {
       "part": "TreeItemRow",
       "prop": "focusVisible",
-      "platform": ["ios", "android"],
+      "platform": "ios",
+      "kind": "gap",
+      "row": "GAP-467",
+      "why": "SwiftUI's KozmosTree draws the ring on the row that has the keyboard's focus. React's row takes this to draw one on a row that has none, as a drawing of the state does.",
+      "uncertain": "Left to the web when the natives' options were planned (30 Dec 2026); no decision says so yet."
+    },
+    {
+      "part": "TreeItemRow",
+      "prop": "focusVisible",
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-467",
       "why": "Each native's tree draws no keyboard focus ring a caller can ask for, as Tree's row records."
@@ -6717,16 +6775,8 @@
     },
     {
       "part": "TreeItemRow",
-      "prop": "icon",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-467",
-      "why": "SwiftUI's tree draws a folder or a file, and no icon a caller gives a row, as Tree's row records. Compose's KozmosTreeNode takes one."
-    },
-    {
-      "part": "TreeItemRow",
       "prop": "indent",
-      "platform": ["ios", "android"],
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-467",
       "why": "Each native's tree indents each level by a fixed amount: React's row takes the step as `indent`, as Tree's row records."
@@ -6742,7 +6792,15 @@
     {
       "part": "TreeItemRow",
       "prop": "onDisclosureClick",
-      "platform": ["ios", "android"],
+      "platform": "ios",
+      "kind": "idiom",
+      "binding": "expandedIds",
+      "why": "SwiftUI has no row to compose with: KozmosTree draws every one, and a press on a chevron is written to `expandedIds`."
+    },
+    {
+      "part": "TreeItemRow",
+      "prop": "onDisclosureClick",
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-467",
       "why": "Each native's tree opens and closes a row itself, telling its caller nothing, as Tree's row records."
@@ -6766,7 +6824,15 @@
     {
       "part": "TreeParentItemRow",
       "prop": "actions",
-      "platform": ["ios", "android"],
+      "platform": "ios",
+      "kind": "idiom",
+      "alias": "renderActions",
+      "why": "SwiftUI has no row to compose with: KozmosTree draws every one, and asks for each one's actions."
+    },
+    {
+      "part": "TreeParentItemRow",
+      "prop": "actions",
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-467",
       "why": "Each native's tree draws no actions at a row's end, as Tree's row records."
@@ -6774,7 +6840,7 @@
     {
       "part": "TreeParentItemRow",
       "prop": "actionsVisibility",
-      "platform": ["ios", "android"],
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-467",
       "why": "Each native's tree draws no actions, so none to show on hover or always, as Tree's row records."
@@ -6814,7 +6880,15 @@
     {
       "part": "TreeParentItemRow",
       "prop": "expanded",
-      "platform": ["ios", "android"],
+      "platform": "ios",
+      "kind": "idiom",
+      "alias": "expandedIds",
+      "why": "SwiftUI has no row to compose with: KozmosTree draws every one, and `expandedIds` holds which are open."
+    },
+    {
+      "part": "TreeParentItemRow",
+      "prop": "expanded",
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-467",
       "why": "Each native's tree keeps its open rows to itself: a row's open state is not the caller's, as Tree's `expandedIds` records."
@@ -6822,23 +6896,24 @@
     {
       "part": "TreeParentItemRow",
       "prop": "focusVisible",
-      "platform": ["ios", "android"],
+      "platform": "ios",
+      "kind": "gap",
+      "row": "GAP-467",
+      "why": "SwiftUI's KozmosTree draws the ring on the row that has the keyboard's focus. React's row takes this to draw one on a row that has none, as a drawing of the state does.",
+      "uncertain": "Left to the web when the natives' options were planned (30 Dec 2026); no decision says so yet."
+    },
+    {
+      "part": "TreeParentItemRow",
+      "prop": "focusVisible",
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-467",
       "why": "Each native's tree draws no keyboard focus ring a caller can ask for, as Tree's row records."
     },
     {
       "part": "TreeParentItemRow",
-      "prop": "icon",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-467",
-      "why": "SwiftUI's tree draws a folder or a file, and no icon a caller gives a row, as Tree's row records. Compose's KozmosTreeNode takes one."
-    },
-    {
-      "part": "TreeParentItemRow",
       "prop": "indent",
-      "platform": ["ios", "android"],
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-467",
       "why": "Each native's tree indents each level by a fixed amount: React's row takes the step as `indent`, as Tree's row records."
@@ -6854,7 +6929,15 @@
     {
       "part": "TreeParentItemRow",
       "prop": "onDisclosureClick",
-      "platform": ["ios", "android"],
+      "platform": "ios",
+      "kind": "idiom",
+      "binding": "expandedIds",
+      "why": "SwiftUI has no row to compose with: KozmosTree draws every one, and a press on a chevron is written to `expandedIds`."
+    },
+    {
+      "part": "TreeParentItemRow",
+      "prop": "onDisclosureClick",
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-467",
       "why": "Each native's tree opens and closes a row itself, telling its caller nothing, as Tree's row records."
@@ -6886,7 +6969,7 @@
     {
       "part": "TreeSectionRow",
       "prop": "indent",
-      "platform": ["ios", "android"],
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-467",
       "why": "Each native's tree indents each level by a fixed amount: React's row takes the step as `indent`, as Tree's row records."

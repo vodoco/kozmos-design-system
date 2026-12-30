@@ -105,9 +105,35 @@ enum KozmosNativeOptionsCallForms {
         KozmosTable(floors, selection: picked, selectAllLabel: "All", rowSelectLabel: { $0.id }, selectionAnnouncement: { count, total in "\(count) of \(total)" }, density: .compact,
                     rowContent: { KozmosTableCell($0.id) }, header: { KozmosTableHeaderCell("Floor") })
     }
+
+    @ViewBuilder static func trees(picked: Binding<Set<String>>, asked: @escaping (KozmosTreeNode) -> Void) -> some View {
+        let leaf: KozmosTreeNode = KozmosTreeNode(id: "a", value: "Atrium", children: nil, meta: "Draft", count: "3", isSection: false, isDisabled: false, isCheckDisabled: true)
+        let nodes = [leaf, KozmosTreeNode(id: "b", value: "Bridge", children: [leaf], meta: "Draft", count: 3, isSection: false, isDisabled: true, isCheckDisabled: false), KozmosTreeNode(value: "Court")]
+        KozmosTree(nodes: nodes, density: .compact, divided: true, bleed: 16, selectionMode: .multiple, selection: picked, metaPlacement: .below, checkable: true, checkRule: .independent,
+                   disclosurePosition: .end, rowFill: .band, contextMenu: { _ in nil }, onContextMenuSelect: { _, _ in }, label: "Places")
+        KozmosTree(nodes: nodes)
+        // A lone trailing block is the row's menu, whatever it returns.
+        KozmosTree(nodes: nodes) { node in asked(node); return KozmosMenuContent(items: [KozmosMenuItem(text: "Move")]) }
+        KozmosTree(nodes: nodes) { node in asked(node); return nil }
+        KozmosTree(nodes: nodes) { _ in nil } onContextMenuSelect: { node, _ in asked(node) }
+    }
 }
 
 final class KozmosNativeOptionsCallFormsTests: XCTestCase {
     /// The forms above compiled, or this target would not have built.
     func testTheOldCallsCompile() {}
+
+    #if os(iOS)
+    /// A tree's lone trailing block was its rows' menu, and none of the blocks
+    /// that came after it takes it.
+    @MainActor func testATreesLoneTrailingBlockIsItsMenu() {
+        let nodes = [KozmosTreeNode(value: "Atrium")]
+        let trees: [KozmosTree] = [KozmosTree(nodes: nodes) { _ in KozmosMenuContent(items: []) }, KozmosTree(nodes: nodes) { _ in nil }]
+        for tree in trees {
+            XCTAssertNotNil(tree.contextMenu)
+            XCTAssertNil(tree.renderMeta)
+            XCTAssertNil(tree.renderActions)
+        }
+    }
+    #endif
 }

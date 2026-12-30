@@ -427,6 +427,15 @@ selection (`selection` / `selectedIds`), with the check rule and the disclosure 
 is a checkbox in TalkBack (`toggleableState`). A checkable leaf keeps the chevron's room on every platform, so its box
 lines up with its parent's, as a leaf's icon does in a tree that is not checkable.
 
+On SwiftUI a node's `icon` is the name of a Kozmos icon, as `KozmosIcon` takes it; an empty name draws none. `KozmosTree`
+takes the rest of what the app can hold and draw. With `expandedIds`, a binding, the rows that are open are the app's: a
+press, a key or VoiceOver only asks, and the rows of a parent the app closes leave a multiple tree's selection. `indent` is
+a level's step, 20. `renderMeta` draws what stands in a node's `meta`'s place where it has none of its own, a Tag say, and
+`renderActions` its buttons at the row's end: `AnyView(KozmosIconButton(…))`, or a `Group` of them, each 44 of the row,
+which grows no taller. A press between two of them is not the row's, and VoiceOver stops at each after its row. They
+always show, as nothing hovers over a phone; `actionsVisibility: .auto` keeps them for the row that is selected, has the
+keyboard's focus or is under a pointer.
+
 Compose's `KozmosTreeNode` takes an `icon`, an `ImageVector`, last: left out, a parent has a folder and a leaf a file, as
 on the web, and `null` draws none.
 

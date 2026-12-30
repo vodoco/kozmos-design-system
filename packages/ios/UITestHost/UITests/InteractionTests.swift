@@ -3782,6 +3782,74 @@ final class InteractionTests: XCTestCase {
         received("ascending|descending|[Hall]|[]|Hall|[Hall+Roof]")
     }
 
+    /// GAP-467: a press asks the app which rows are open. It answers, and what
+    /// it closed leaves the selection; it refuses, and nothing moves.
+    func testATreesPressAsksTheAppWhichRowsAreOpen() {
+        for scenario in ["tree-held", "tree-refused"] {
+            launch(scenario)
+            let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'West Wing'")).firstMatch, cafe = app.buttons["Cafe"], picked = app.staticTexts["tree-picked"]
+            XCTAssertTrue(row.waitForExistence(timeout: 5), app.debugDescription)
+            XCTAssertFalse(cafe.exists)
+            row.tap()
+            received("asked west")
+            if scenario == "tree-refused" {
+                XCTAssertFalse(cafe.waitForExistence(timeout: 1), "it opened by itself")
+                XCTAssertEqual(row.value as? String, "Collapsed")
+                XCTAssertEqual(picked.label, "cafe+west")
+            } else {
+                XCTAssertTrue(cafe.waitForExistence(timeout: 3))
+                XCTAssertEqual(row.value as? String, "Expanded")
+                XCTAssertEqual(picked.label, "cafe+west")
+                row.tap()
+                received("asked west|asked none")
+                XCTAssertTrue(within(3) { !cafe.exists })
+                XCTAssertTrue(within(3) { picked.label.isEmpty }, "a closed row's own are still selected: \(picked.label)")
+            }
+            app.terminate()
+        }
+    }
+
+    /// GAP-467: a press on an action is not the row's; nor is one between two of
+    /// them, or on one that is disabled. The chevron at the end is the row's.
+    func testATreesActionsTakeTheirOwnPress() {
+        launch("tree-actions")
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'West Wing'")).firstMatch
+        let show = app.buttons["Show"], delete = app.buttons["Delete"], lock = app.buttons["Lock"], cafe = app.buttons["Cafe"]
+        XCTAssertTrue(show.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertEqual(show.frame.width, 44, accuracy: 0.5)
+        XCTAssertEqual(delete.frame.minX, show.frame.maxX, accuracy: 0.5)
+        show.tap()
+        received("show")
+        delete.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        lock.tap()
+        received("show|lock")
+        // The system gives a press this near a button to the button.
+        tap(atX: (delete.frame.maxX + lock.frame.minX) / 2, y: lock.frame.midY)
+        XCTAssertFalse(cafe.waitForExistence(timeout: 1), "a press between two actions was the row's")
+        let before = app.staticTexts["received-events"].label
+        XCTAssertFalse(before.contains("picked"))
+        tap(atX: lock.frame.maxX + 16, y: lock.frame.midY)
+        received(before + "|picked")
+        XCTAssertTrue(cafe.waitForExistence(timeout: 3), "the chevron is not the row's")
+        row.tap()
+        XCTAssertTrue(within(3) { !cafe.exists }, "the row's own press did not close it")
+        received(before + "|picked")
+    }
+
+    /// Hidden, they are listed and a finger's press where they stand is the
+    /// row's, which selects it and shows them.
+    func testATreesHiddenActionsAreTheRowsUntilItIsSelected() {
+        launch("tree-actions-auto")
+        let show = app.buttons["Show"]
+        XCTAssertTrue(show.waitForExistence(timeout: 5), "hidden, they are not there for VoiceOver\n\(app.debugDescription)")
+        let place = show.frame
+        tap(atX: place.midX, y: place.midY)
+        received("picked")
+        XCTAssertTrue(app.buttons["Cafe"].waitForExistence(timeout: 3), "the press was not the row's")
+        tap(atX: place.midX, y: place.midY)
+        received("picked|show")
+    }
+
     /// `received` itself: a callback the app reports a second after the touch
     /// is waited for. Read once, it was "none".
     func testACallbackTheAppReportsLateIsWaitedFor() {
