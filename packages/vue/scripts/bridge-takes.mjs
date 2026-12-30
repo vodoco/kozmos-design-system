@@ -449,8 +449,13 @@ ${names.map((name) => `  ${name},`).join("\n")}
 } from "@kozmos-ds/react";
 import type { Booleans, Takes } from "./react-adapter";
 
-/** Every React DOM event, and nothing of its own: most parts. */
-const D: Takes = ${plain};
+${
+  // Not written once no part has it: tsc refuses a constant nothing reads.
+  uses.has(plain)
+    ? `/** Every React DOM event, and nothing of its own: most parts. */
+const D: Takes = ${plain};`
+    : ""
+}
 ${[...shared]
   .filter(([, constant]) => constant !== "D")
   .map(([entry, constant]) => `const ${constant}: Takes = ${entry};`)

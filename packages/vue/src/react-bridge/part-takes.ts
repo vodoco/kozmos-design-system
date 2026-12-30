@@ -26,9 +26,6 @@ import {
 } from "@kozmos-ds/react";
 import type { Booleans, Takes } from "./react-adapter";
 
-/** Every React DOM event, and nothing of its own: most parts. */
-const D: Takes = { dom: true, own: [] };
-
 /** By React part. */
 export const PART_TAKES: ReadonlyMap<unknown, Takes> = new Map<unknown, Takes>([
   [WayfindingCard, { dom: true, own: ["onClose"] }],
