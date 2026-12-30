@@ -33,24 +33,23 @@ interface ActionLook {
   emotion: "neutral" | "themed";
 }
 
-/** The panel, an `<article>`, before a caller's classes. */
-export const POI_DETAIL_CLASS = "kozmos-reset kozmos-poi-detail";
+/**
+ * The panel, an `<article>`, before a caller's classes. In a sheet the corner
+ * is the sheet's, and owned CSS says where its buttons follow it.
+ */
+export const poiDetailClass = (presentation: Presentation): string =>
+  cn(
+    "kozmos-reset kozmos-poi-detail",
+    presentation === "sheet" && "kozmos-corner-sheet",
+  );
 
 export const POI_DETAIL_HEADER_CLASS = "kozmos-poi-header";
 export const POI_DETAIL_IDENTITY_CLASS = "kozmos-poi-identity";
 export const POI_DETAIL_LOGO_CLASS = "kozmos-reset kozmos-poi-logo";
 export const POI_DETAIL_TITLE_CLASS = "kozmos-poi-title";
-/**
- * The toggles and the close. On a card of its own they are in its corner
- * (decision 313); in a sheet the corner is the sheet's.
- */
-export const poiDetailHeaderActionsClass = (
-  presentation: Presentation,
-): string =>
-  cn(
-    "kozmos-poi-header-actions",
-    presentation !== "sheet" && "kozmos-corner-end",
-  );
+/** The toggles and the close, in the card's corner or the sheet's (decisions 313, 316). */
+export const POI_DETAIL_HEADER_ACTIONS_CLASS =
+  "kozmos-poi-header-actions kozmos-corner-end";
 /** A header control's icon. */
 export const POI_DETAIL_HEADER_ICON_SIZE = 20;
 
@@ -93,6 +92,8 @@ export const POI_DETAIL_CHIP_CLASS = "kozmos-reset";
 export const POI_DETAIL_TAG_ICON_CLASS = "h-4 w-4 text-current";
 export const POI_DETAIL_TAG_ICON_SIZE = 16;
 export const POI_DETAIL_HOURS_CLASS = "kozmos-reset kozmos-poi-hours";
+/** Our own chevron at the row's end, not the browser's triangle (decision 299). */
+export const POI_DETAIL_HOURS_CHEVRON_CLASS = "kozmos-poi-hours-chevron";
 export const POI_DETAIL_HOURS_ROWS_CLASS = "kozmos-poi-hours-rows";
 export const POI_DETAIL_HOURS_NOTE_CLASS = "kozmos-poi-hours-note";
 export const POI_DETAIL_DESCRIPTION_CLASS = "kozmos-poi-description";

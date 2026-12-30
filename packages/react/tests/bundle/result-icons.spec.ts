@@ -37,13 +37,14 @@ const esbuild = requireFromVite("esbuild") as typeof import("esbuild");
 
 // The icons each part draws by its own import, never by a name. The panel's
 // are Go's arrow, its close, its two toggles', its summary facts' (three of
-// the names) and its gallery's two chevrons; ArrowLeft and ArrowRight are the
-// keys its strip and gallery read, which are icons' names too.
+// the names), its opening hours' chevron and its gallery's two; ArrowLeft and
+// ArrowRight are the keys its strip and gallery read, which are icons' names
+// too.
 const ALLOWED = {
   POIResultCard: 3,
   POIResultList: 3,
   POIResultGroup: 3,
-  POIDetailPanel: 11,
+  POIDetailPanel: 12,
 };
 
 type IconComponent = { displayName?: string; render?: unknown };
