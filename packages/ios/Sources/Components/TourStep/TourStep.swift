@@ -728,7 +728,6 @@ public struct KozmosTourStep<Content: View>: View {
             if let onClose {
                 // Pointr's x-close at 16, as React's XClose (decision 253).
                 KozmosIconButton(closeMarkSize: 16, variant: .ghost, action: onClose)
-                    .followingCardCorner()
                     .accessibilityLabel(closeLabel)
                     .keyboardShortcut(.cancelAction)
                     // Beside the title, or the eyebrow over it.

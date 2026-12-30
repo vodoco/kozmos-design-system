@@ -24,9 +24,6 @@ final class KozmosControlsTableTests: KozmosLooksTableTestCase {
              "the system draws the menu's rows, in a window of its own")
         name(["SegmentedControl one segment / disabled"], "a segmented control's items are words: none is disabled alone")
         name(["SegmentedControl / error / edge"], "2 wide where the web has an edge of 1 and a ring of 1 round it: the same line")
-        name(["ToggleButton / rest / height", "ToggleButton / disabled / height", "ToggleButton / disabled-on / height"],
-             "44 on a phone, 36 under a mouse")
-        name(["ToggleButton / rest / corner"], "the plate it rests on on a phone is not in the row; its corner is read disabled")
         name(["Listbox option / rest / height", "Listbox option / rest / corner", "Listbox option / disabled / height",
               "Listbox option / disabled / corner"], "a row at rest is its list's own ground: the chosen one shows both")
         name(["Tabs tab / rest / corner", "Tabs tab / disabled / corner"],
@@ -225,7 +222,7 @@ extension KozmosControlsTableTests {
             }
         }
         for (state, on, off) in [("rest", false, false), ("disabled", false, true), ("disabled-on", true, true)] {
-            all.append(draw("ToggleButton", state, within: CGRect(x: 0, y: 0, width: 200, height: 48), mark: .leading(20), also: ["primitives-colors-background-100"]) {
+            all.append(draw("ToggleButton", state, mark: .leading(24)) {
                 KozmosToggleButton(isOn: .constant(on), label: "Labels", iconName: "marker-pin-01").disabled(off)
             })
         }
