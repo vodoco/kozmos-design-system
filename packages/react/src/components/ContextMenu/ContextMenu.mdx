@@ -33,6 +33,9 @@ at the item that has focus. Its parts are Menu's, named `ContextMenu…`, and dr
   element's action and opens the menu at it. With nothing marked, the area is one stop named by its `label` ("More
   options" by default; pass the product's words) that offers the menu. The menu is Kozmos's own panel, the one
   KozmosMenu and a SplitButton open, with rows 48 tall (decision 307).
+  `enabled = false` turns the menu off on its area, to TalkBack too, and disables nothing in it. `onOpenChange` tells
+  you as the menu opens and closes. Give `expanded` as well and you hold it: a press asks in `onOpenChange`, and once
+  you say true the menu opens where the press was; opened with no press, it stands where the Menu key opens it.
 
 Touch has no right click, so a long press is the context menu everywhere: don't give a long press another meaning in
 the same place.

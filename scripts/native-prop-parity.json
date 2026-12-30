@@ -119,7 +119,7 @@
       "ContextMenuRadioItem": ["KozmosContextMenuArea", "KozmosMenuItem"],
       "ContextMenuSeparator": "KozmosContextMenuArea",
       "ContextMenuShortcut": "KozmosContextMenuArea",
-      "ContextMenuSub": "KozmosContextMenuArea",
+      "ContextMenuSub": "KozmosMenuItem",
       "ContextMenuSubContent": "KozmosContextMenuArea",
       "ContextMenuSubTrigger": ["KozmosContextMenuArea", "KozmosMenuItem"],
       "ContextMenuTrigger": "KozmosContextMenuArea",
@@ -1028,7 +1028,7 @@
     {
       "part": "ContextMenu",
       "prop": "onOpenChange",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-419",
       "why": "Each native's context menu tells its caller nothing when it opens or closes."
@@ -1036,10 +1036,18 @@
     {
       "part": "ContextMenu",
       "prop": "open",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-419",
       "why": "Each native's context menu opens only from the visitor's long press (or secondary click): the caller cannot open it or read that it is open."
+    },
+    {
+      "part": "ContextMenu",
+      "prop": "open",
+      "platform": "android",
+      "kind": "idiom",
+      "alias": "expanded",
+      "why": "Compose's KozmosContextMenuArea takes `expanded`, KozmosMenu's word for it: null, the area holds it, and given, the app does."
     },
     {
       "part": "ContextMenuCheckboxItem",
@@ -1764,7 +1772,7 @@
     {
       "part": "ContextMenuTrigger",
       "prop": "disabled",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-419",
       "why": "Each native's context menu cannot be turned off on its area: a long press always opens it."

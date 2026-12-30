@@ -585,5 +585,10 @@ class KozmosNativePropsCallFormsTest {
         KozmosMenuItem("Rename", enabled = false, inset = true)
         KozmosMenuContent("Place", listOf(rename), KozmosMenuContentType.Basic)
         KozmosMenuContent("Place", listOf(rename), labelInset = true)
+        val placeMenu = KozmosMenuContent(items = listOf(rename))
+        KozmosContextMenuArea(placeMenu, { }) { }
+        KozmosContextMenuArea(placeMenu, { }, Modifier, "Show menu", "More options") { }
+        KozmosContextMenuArea(placeMenu, { }, Modifier, "Show menu", "More options", { }, "Actions") { }
+        KozmosContextMenuArea(placeMenu, { }, enabled = false, expanded = null, onOpenChange = { }) { }
     }
 }
