@@ -269,7 +269,7 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     `KozmosWayfindingCard`, which had no edge and a smaller mark, and `KozmosRoutePreviewPanel`'s Back, which was blue.
   - **`KozmosRoutingInputGroup`'s marks stand level with their fields** at every text size, with a line 8 clear of the two it joins
     (decision 320). They ran down from the card's top, so the pin was 14 under the middle of its field, and with a stop more. A
-    card with stops is as tall as its fields: 12 shorter with one stop.
+    card with stops is as tall as its fields: 10 shorter with one stop.
   - **A press over or under the words of `KozmosCombobox`'s field opens it,** with the keyboard. Only the words took it.
   - **The commands in an open list are rows,** as its options are, 44 tall, the first under a line; they were ghost buttons with
     their words in the middle. It is so in `KozmosListbox`, `KozmosCombobox` and `KozmosRouteLocationField`.
