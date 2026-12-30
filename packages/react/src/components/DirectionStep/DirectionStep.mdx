@@ -60,12 +60,16 @@ export function Example() {
 }
     `}
     vue={`
-<script setup>
-import { KozmosDirectionStep } from "@kozmos-ds/vue/react-bridge"
+<script setup lang="ts">
+import { KozmosDirectionStep } from "@kozmos-ds/vue";
 </script>
 
 <template>
-  <KozmosDirectionStep />
+  <KozmosDirectionStep
+    type="right"
+    instruction="Turn right towards reception"
+    distance="20 m"
+  />
 </template>
     `}
     swift={`

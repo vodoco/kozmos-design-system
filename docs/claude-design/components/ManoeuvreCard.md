@@ -216,7 +216,3 @@ From `@kozmos-ds/product-contracts`.
 /** A side qualifier is secondary, never a second turn. */
 type InstructionPartRole = "secondary";
 ```
-
-## Also exported
-
-- `manoeuvreDescription`: `(instruction: Instruction, detail?: string) => string`. What assistive technology hears for the closed card: the instruction, then the detail.
