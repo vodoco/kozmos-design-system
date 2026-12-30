@@ -6,6 +6,7 @@ import { Button } from "../src/components/Button";
 import { Chip, ChipGroup } from "../src/components/Chip";
 import { Counter } from "../src/components/Counter";
 import { FloatingActionButton } from "../src/components/FloatingActionButton";
+import { IconButton } from "../src/components/IconButton";
 import { Link } from "../src/components/Link";
 import { MapAttribution } from "../src/components/MapAttribution";
 import { Progress } from "../src/components/Progress";
@@ -152,6 +153,24 @@ const DRAW: Record<string, (state: string) => React.ReactNode> = {
       size={state === "rest" ? "icon" : sizeOf(state)}
     />
   ),
+  // `rest`, `large`, or a variant's name, each alone or `-disabled`.
+  IconButton: (state) => {
+    const [look] = state.split("-");
+    return (
+      <IconButton
+        aria-label="Directions"
+        size={look === "large" ? "lg" : undefined}
+        variant={
+          ["rest", "large", "disabled"].includes(look)
+            ? undefined
+            : (look as "outline")
+        }
+        disabled={state.endsWith("disabled")}
+      >
+        {icon}
+      </IconButton>
+    );
+  },
 };
 
 /** One part of `scripts/component-looks/small-parts.json` in one state. */
