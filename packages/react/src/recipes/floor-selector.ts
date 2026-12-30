@@ -17,6 +17,7 @@ export type FloorOptionValue = FloorPresentation | string;
 export type FloorSelectorVariantName =
   | "vertical-list"
   | "horizontal-list"
+  /** @deprecated Use `collapsible` (decision 304). */
   | "compact-stepper"
   | "collapsible";
 
@@ -205,14 +206,14 @@ export const floorStepperLabel = (
   selectedOption: FloorPresentation | undefined,
 ): string => (selectedOption ? `${label}: ${selectedOption.label}` : label);
 
-/** The two lists' surface: opaque, as the stepper's is (GAP-301). */
+/** The two lists' surface: opaque (GAP-301), its levels 4 apart. */
 export const floorListClass = (vertical: boolean): string =>
   cn(
-    "flex w-fit rounded-container border border-border bg-background p-1 shadow-floating",
+    "flex w-fit gap-1 rounded-container border border-border bg-background p-1 shadow-floating",
     vertical ? "flex-col" : "max-w-full p-0",
   );
 
-/** A level of the two lists. */
+/** A level of the two lists: black at rest, the chosen one its Button's. */
 export const floorListLevelClass = (
   horizontal: boolean,
   selected: boolean,
@@ -220,7 +221,7 @@ export const floorListLevelClass = (
   cn(
     "relative h-11 w-11 p-0 font-medium",
     horizontal && "w-auto min-w-11 px-3",
-    selected && "shadow-raised",
+    selected ? "shadow-raised" : "text-foreground hover:text-foreground",
   );
 
 /**

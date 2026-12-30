@@ -46,9 +46,3 @@ export const SAVE_LOCATION_ACTIONS_CLASS =
   "flex flex-wrap items-center gap-3 w-full mt-2";
 export const SAVE_LOCATION_ACTION_CLASS = "flex-1 font-medium";
 export const SAVE_LOCATION_ACTION_ICON_CLASS = "w-4 h-4";
-
-/** The words its controls say, in English: the part takes no other (React's). */
-export const SAVE_LOCATION_EDIT_LABEL = "Edit location note";
-export const SAVE_LOCATION_ROUTE_LABEL = "Guide Me";
-export const saveLocationToggleLabel = (isSaved: boolean): string =>
-  isSaved ? "Remove Location" : "Save Location";

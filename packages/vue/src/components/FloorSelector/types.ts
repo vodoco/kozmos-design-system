@@ -7,5 +7,6 @@ export type KozmosFloorSelectorOption = FloorPresentation | string;
 export type KozmosFloorSelectorVariant =
   | "vertical-list"
   | "horizontal-list"
+  /** @deprecated Use `collapsible` (decision 304). */
   | "compact-stepper"
   | "collapsible";

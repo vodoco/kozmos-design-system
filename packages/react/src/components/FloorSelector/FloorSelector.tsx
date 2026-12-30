@@ -60,6 +60,7 @@ export type FloorSelectorOption = FloorPresentation | string;
 export type FloorSelectorVariant =
   | "vertical-list"
   | "horizontal-list"
+  /** @deprecated Use `collapsible` (decision 304). */
   | "compact-stepper"
   | "collapsible";
 
@@ -77,9 +78,15 @@ export interface FloorSelectorProps extends React.HTMLAttributes<HTMLDivElement>
    * Japanese device heard English whatever else the product had translated.
    * Only the stepper draws them; the two list variants name each floor by its
    * own label.
+   *
+   * @deprecated With the stepper: use `variant="collapsible"` (decision 304).
    */
   previousFloorLabel?: string;
-  /** The down chevron's name, "Floor down" unless the product passes its own. */
+  /**
+   * The down chevron's name, "Floor down" unless the product passes its own.
+   *
+   * @deprecated With the stepper: use `variant="collapsible"` (decision 304).
+   */
   nextFloorLabel?: string;
   /**
    * Opt in to per-floor result badges and their accessible descriptions.

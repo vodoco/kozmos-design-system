@@ -48,9 +48,9 @@ export const CATEGORY_FIELD_CLEAR_MARK_CLASS =
   "flex h-8 w-8 shrink-0 items-center justify-center rounded-pill";
 export const CATEGORY_FIELD_CLEAR_ICON_CLASS = "h-4 w-4";
 
-/** What a count is said as, unless the product says it: "2 places". */
+/** What a count is said as, unless the product says it: "1 place", "2 places". */
 export const defaultCategoryFieldCountLabel = (count: number): string =>
-  `${count} places`;
+  count === 1 ? "1 place" : `${count} places`;
 
 /** The group's name: the category's, and its count's words when it has one. */
 export const categoryFieldName = (

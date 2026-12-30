@@ -8,14 +8,11 @@ import {
   SAVE_LOCATION_DESCRIPTION_CLASS,
   SAVE_LOCATION_DISC_ICON_CLASS,
   SAVE_LOCATION_EDIT_CLASS,
-  SAVE_LOCATION_EDIT_LABEL,
   SAVE_LOCATION_HEADER_CLASS,
-  SAVE_LOCATION_ROUTE_LABEL,
   SAVE_LOCATION_TITLE_CLASS,
   SAVE_LOCATION_TITLES_CLASS,
   saveLocationCardClass,
   saveLocationDiscClass,
-  saveLocationToggleLabel,
 } from "../../recipes/save-location-card";
 import { Button } from "../Button";
 import {
@@ -34,6 +31,14 @@ export interface SaveLocationCardProps extends React.HTMLAttributes<HTMLDivEleme
   title?: string;
   description?: string;
   isSaved?: boolean;
+  /** The save button's words, "Save Location" unless the product passes its own. */
+  saveLabel?: string;
+  /** The same button's once saved, "Remove Location" by default. */
+  removeLabel?: string;
+  /** The route button's words, "Guide Me" by default. */
+  routeLabel?: string;
+  /** The note button's accessible name, "Edit location note" by default. */
+  editNoteLabel?: string;
   onSaveToggle?: () => void;
   onRouteToLocation?: () => void;
   onEditNote?: () => void;
@@ -50,6 +55,10 @@ const SaveLocationCard = React.forwardRef<
       title = "Mark My Car",
       description = "Remember where you parked",
       isSaved = false,
+      saveLabel = "Save Location",
+      removeLabel = "Remove Location",
+      routeLabel = "Guide Me",
+      editNoteLabel = "Edit location note",
       onSaveToggle,
       onRouteToLocation,
       onEditNote,
@@ -85,7 +94,7 @@ const SaveLocationCard = React.forwardRef<
                 onClick={onEditNote}
                 type="button"
                 className={SAVE_LOCATION_EDIT_CLASS}
-                aria-label={SAVE_LOCATION_EDIT_LABEL}
+                aria-label={editNoteLabel}
               >
                 <Edit3 className={SAVE_LOCATION_ACTION_ICON_CLASS} />
               </Button>
@@ -107,7 +116,7 @@ const SaveLocationCard = React.forwardRef<
                 }}
               >
                 <MapPin className={SAVE_LOCATION_ACTION_ICON_CLASS} />
-                {saveLocationToggleLabel(isSaved)}
+                {isSaved ? removeLabel : saveLabel}
               </Button>
             </WithoutGenericClick>
 
@@ -124,7 +133,7 @@ const SaveLocationCard = React.forwardRef<
                   }}
                 >
                   <Navigation className={SAVE_LOCATION_ACTION_ICON_CLASS} />
-                  {SAVE_LOCATION_ROUTE_LABEL}
+                  {routeLabel}
                 </Button>
               </WithoutGenericClick>
             )}

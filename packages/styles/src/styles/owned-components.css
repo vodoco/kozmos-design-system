@@ -406,8 +406,10 @@
     overflow-wrap: break-word;
   }
   .kozmos-map-attribution {
-    font-size: calc(var(--primitives-typography-font-size-50) * 1rem / 16);
-    line-height: 1.2;
+    font-size: calc(
+      var(--primitives-typography-font-size-paragraph-xsmall) * 1rem / 16
+    );
+    line-height: calc(var(--primitives-typography-line-height-50) * 1rem / 16);
   }
   /* One line, which scrolls sideways only. Firefox lays it out a pixel taller
      than its box, and overflow-x alone makes overflow-y auto too: a scroller
@@ -1034,8 +1036,9 @@
      map, is the credits, whose links come first, and the controls and the
      status, which are over both (decision 296). The sheet lets
      what it holds past its edge for it: its content is a scroller with an
-     edge of its own, square, that starts 16 down corners of radius 20, so
-     what can show past their curve is under half a pixel wide. */
+     edge of its own, square, that starts 16 down corners of radius 24, so
+     what can show past their curve is a pixel and a half wide at most. One
+     that starts at the top is rounded as they are (owned-corner.css). */
   @media (pointer: coarse) {
     .kozmos-map-sheet[data-detent]:has(> .kozmos-map-sheet-handle) {
       overflow: visible;
@@ -1649,6 +1652,7 @@
   .kozmos-floor-list-scroller {
     display: flex;
     flex-direction: row;
+    gap: 0.25rem;
     min-width: 0;
     overflow-x: auto;
     border-radius: calc(var(--semantics-radius-container) * 1px - 1px);
@@ -3610,8 +3614,38 @@
   .kozmos-location-pin[data-kind="place"] {
     --kozmos-location-pin-centre: 20px;
   }
+  /* The words, as the map writes its own names (decision 305): 12, medium,
+     black, with an outline 1 wide of the ground at 80%, white by day and near
+     black at night. The outline is offset shadows, as the credits' is: a
+     stroke behind the letters (paint-order) needs Chrome 123. */
   .kozmos-location-pin-label {
+    --kozmos-pin-halo: color-mix(
+      in srgb,
+      var(--primitives-colors-background-0) 80%,
+      transparent
+    );
     position: absolute;
+    max-width: 12rem;
+    white-space: nowrap;
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1rem;
+    color: var(--primitives-colors-foreground-0);
+    text-shadow:
+      1px 0 var(--kozmos-pin-halo),
+      -1px 0 var(--kozmos-pin-halo),
+      0 1px var(--kozmos-pin-halo),
+      0 -1px var(--kozmos-pin-halo),
+      1px 1px var(--kozmos-pin-halo),
+      1px -1px var(--kozmos-pin-halo),
+      -1px 1px var(--kozmos-pin-halo),
+      -1px -1px var(--kozmos-pin-halo);
+  }
+  @media (forced-colors: active) {
+    .kozmos-location-pin-label {
+      background: Canvas;
+      text-shadow: none;
+    }
   }
   .kozmos-location-pin-label[data-placement="top"] {
     bottom: 100%;
