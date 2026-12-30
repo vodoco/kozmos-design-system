@@ -214,6 +214,16 @@ final class KozmosFieldWrapperOptionsTests: XCTestCase {
         XCTAssertEqual(resets, 1)
     }
 
+    /// A word shorter than 44 has the rest of it at both sides, so it is the
+    /// same place right to left.
+    @MainActor func testAShortResetTakesAPressAsMuchAtEachSide() {
+        let target = KozmosMixedResetTarget()
+        XCTAssertEqual(target.path(in: CGRect(x: 0, y: 0, width: 30, height: 20)).boundingRect, CGRect(x: -7, y: -4, width: 44, height: 44))
+        XCTAssertEqual(target.path(in: CGRect(x: 0, y: 0, width: 150, height: 20)).boundingRect, CGRect(x: 0, y: -4, width: 150, height: 44))
+        guard #available(iOS 17.0, *) else { return }
+        XCTAssertEqual(target.layoutDirectionBehavior, .fixed)
+    }
+
     /// What each call drew before these came: a label, a description, the
     /// optional text and the message at the places they had.
     @MainActor func testACallWithNoneOfTheseIsAsItWas() async throws {
