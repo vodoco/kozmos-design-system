@@ -48,6 +48,22 @@ the steps name each with the interaction the Vue suites drove it with, and any
 `<Name>.spec.ts` beside it, for you to carry over. It prints the steps left, with the bridge
 line to take out.
 
+**A Dashboard module** (`packages/react/src/dashboard/<Name>`) is found by its folder, and goes to its
+own entry, `@kozmos-ds/vue/dashboard`. The steps are these, with five differences:
+
+- its files are in `src/dashboard/<Name>`, its export in `src/dashboard/index.ts` and its story titled
+  `Vue/Dashboard/<Name>`; its `PORTS` entry says `entry: "dashboard"`, and it leaves `NOT_IN_VUE`;
+- what it shares with React goes beside React's modules, in `packages/react/src/dashboard/recipes`
+  (`#kozmos-dashboard-recipes`), not in `src/recipes`: React's Dashboard build turns an import that
+  leaves `src/dashboard` into an import of `@kozmos-ds/react`, so the main entry would have to export
+  it. That folder's framework-free check is its own;
+- the core parts it draws are imported by path from `src/components`, and stay one copy with the main
+  entry's. Nothing in the main entry may import from `src/dashboard`: the analyser, `tree-shaking.spec.ts`
+  and `react-free.spec.ts` fail if it does;
+- it writes no `@scope` rule and no utility class: its classes are `dashboard.css`'s, unchanged. The Vue
+  Storybook loads that sheet after `style.css`;
+- its cost is the `./dashboard` line of `scripts/performance/bundle-analyzer.ts`, with a cap of its own.
+
 A compound part (Tabs: `Tabs`, `TabsList`, `TabsTrigger`, `TabsContent`) is one port per
 export, in one pull request: scaffold each. The parts after the first have no stories file
 of their own; give them `drawnIn` the first part's parity spec.

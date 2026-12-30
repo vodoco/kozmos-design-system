@@ -41,6 +41,8 @@ A field in `mixed` differs across the selection (GAP-153): it shows "Multiple va
 
 ## Implementation
 
+In Vue it is `KozmosRatingEditor`, from `@kozmos-ds/vue/dashboard`, with `@kozmos-ds/styles/dashboard.css` loaded after that package's `style.css`. The rating is its `v-model`, and `:on-reset-mixed` takes React's `onResetMixed`: a function per field, not an event. `validateRating` and `ratingStars` are the same functions.
+
 <div className="subheading">Code</div>
 
 <PlatformSnippets
@@ -68,5 +70,22 @@ export function Example() {
     </PropertyField>
   );
 }
+    `}
+    vue={`
+<script setup>
+import { KozmosText } from "@kozmos-ds/vue"
+import { KozmosPropertyField, KozmosRatingEditor, validateRating } from "@kozmos-ds/vue/dashboard"
+import { computed, ref } from "vue"
+
+const rating = ref({ rating: 4.3, max: 5, count: 120 })
+const valid = computed(() => Object.keys(validateRating(rating.value)).length === 0)
+</script>
+
+<template>
+  <KozmosPropertyField name="Rating">
+    <KozmosRatingEditor v-model="rating" />
+    <KozmosText v-if="!valid" size="sm">Fix the rating to save.</KozmosText>
+  </KozmosPropertyField>
+</template>
     `}
 />

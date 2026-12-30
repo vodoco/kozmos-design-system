@@ -112,6 +112,13 @@ And so is the map shell, `KozmosAdaptiveMapShell`, with its detent helpers and
 `panelPeekAnchorProps`: it tells the Vue parts in its slots what React's tells React's. A bridged
 part in one of its slots is not told: a navigation `KozmosRouteSummary` there takes
 `presentation="hosted"` from you, until it is native.
+Pointr Cloud's Dashboard modules are an entry of their own, `@kozmos-ds/vue/dashboard`, as
+they are in React, so an app that imports only `@kozmos-ds/vue` carries none of them:
+`KozmosBrandLoader`, `KozmosPropertyField`, `KozmosOpeningHoursEditor` (with
+`DEFAULT_OPENING_HOURS` and `WEEKDAYS`), `KozmosRatingEditor` (with `ratingStars` and
+`validateRating`) and `KozmosKeyValueList`, each native. Import
+`@kozmos-ds/styles/dashboard.css` once, after `@kozmos-ds/styles/style.css`. PropertyPicker,
+MapEditToolbar and ImageField are not in Vue yet, nor in the bridge.
 The parts not yet ported are in `@kozmos-ds/vue/react-bridge`, whose adapters mount
 the React parts inside Vue wrappers: they need React and React DOM as well as Vue,
 and do not render on the server.
@@ -174,8 +181,8 @@ where a file in a native test target claims it
 file, and the same check holds the tab to it word for word. A tab no file claims is
 not compiled.
 `pnpm docs:snippets:vue:check` holds every name a Vue tab imports from
-`@kozmos-ds/vue`, `@kozmos-ds/vue/react-bridge` or `@kozmos-ds/icons/vue` to what that
-entry exports, and every `Kozmos*` tag it draws to its imports, and fails a tab that imports
+`@kozmos-ds/vue`, `@kozmos-ds/vue/dashboard`, `@kozmos-ds/vue/react-bridge` or
+`@kozmos-ds/icons/vue` to what that entry exports, and every `Kozmos*` tag it draws to its imports, and fails a tab that imports
 from any other module but `vue`; it does not run the tab.
 
 Missing example text means **not documented**, not automatically unsupported.

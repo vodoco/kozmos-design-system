@@ -35,6 +35,8 @@ A row's `mixed` value differs across the selection (GAP-153): a text, JSON or nu
 
 ## Implementation
 
+In Vue it is `KozmosKeyValueList`, from `@kozmos-ds/vue/dashboard`, with `@kozmos-ds/styles/dashboard.css` loaded after that package's `style.css`. The rows are its `v-model`, and `:on-reset-mixed` takes React's `onResetMixed`: a function per row's id, not an event.
+
 <div className="subheading">Code</div>
 
 <PlatformSnippets
@@ -56,5 +58,19 @@ export function Example() {
     </PropertyField>
   );
 }
+    `}
+    vue={`
+<script setup>
+import { KozmosKeyValueList, KozmosPropertyField } from "@kozmos-ds/vue/dashboard"
+import { ref } from "vue"
+
+const rows = ref([{ id: "vendor", name: "vendor", type: "text", value: "Acme" }])
+</script>
+
+<template>
+  <KozmosPropertyField name="Extra Data">
+    <KozmosKeyValueList v-model="rows" />
+  </KozmosPropertyField>
+</template>
     `}
 />

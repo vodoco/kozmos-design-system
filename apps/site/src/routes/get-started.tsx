@@ -223,6 +223,17 @@ export default function GetStarted() {
           </ListItem>
           <ListItem>
             <Text as="span" weight="medium">
+              @kozmos-ds/vue/dashboard
+            </Text>
+            <Text as="span" color="muted">
+              {" "}
+              · Pointr Cloud’s Dashboard modules ported so far, for an app that
+              draws them. They need @kozmos-ds/styles/dashboard.css after the
+              stylesheet.
+            </Text>
+          </ListItem>
+          <ListItem>
+            <Text as="span" weight="medium">
               @kozmos-ds/vue/react-bridge
             </Text>
             <Text as="span" color="muted">

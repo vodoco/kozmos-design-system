@@ -10,13 +10,17 @@ npm install @kozmos-ds/vue@next vue
 A version reads `<styles version>-next.<n>`: `0.17.0-next.2` is the third built on `@kozmos-ds/styles`
 and `@kozmos-ds/react` 0.17.0, which it pins exactly (it installs that stylesheet itself). React is needed only for the bridge, below.
 
-## Two entries
+## Three entries
 
 - **`@kozmos-ds/vue`**: the Vue parts, with `useTheme` and `useDesignConfig`. Each draws the element its
   React counterpart draws, from the same recipes, imports no React and renders on the server. The
   [Platform support guide](https://vodoco.github.io/kozmos-design-system/storybook/?path=/docs/guides-platform-support--docs)
   lists every part ported so far. `KozmosIcon` and `KozmosCodeBlock` draw their glyphs from
   `@kozmos-ds/icons/vue`, which it installs; `KozmosIcon`'s `icon` takes a component from that entry.
+- **`@kozmos-ds/vue/dashboard`**: Pointr Cloud's Dashboard modules (decision 183), native too:
+  `KozmosBrandLoader`, `KozmosPropertyField`, `KozmosOpeningHoursEditor`, `KozmosRatingEditor` and
+  `KozmosKeyValueList` so far. An app that imports only `@kozmos-ds/vue` carries none of them. Their
+  stylesheet is React's, loaded after the main one: `import "@kozmos-ds/styles/dashboard.css"`.
 - **`@kozmos-ds/vue/react-bridge`**: every part not ported yet, each a Vue wrapper that mounts the React
   part. It needs `react`, `react-dom` and `@kozmos-ds/react`. A part leaves the bridge when its Vue port
   lands in the main entry, so one name is never two components.
