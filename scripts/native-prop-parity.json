@@ -3719,14 +3719,6 @@
       "uncertain": "SwiftUI's own Menu honours a caller's `.disabled(true)`, so the trigger may already be disabled that way: a test would make it an idiom."
     },
     {
-      "part": "MetaStripItem",
-      "prop": "icon",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-438",
-      "why": "SwiftUI's `systemImage` draws an SF Symbol by its name, and only that: a Kozmos glyph, which React's `icon` draws, cannot be given (decision 263 rules Kozmos glyphs by name, not SF Symbols)."
-    },
-    {
       "part": "MultiSelect",
       "prop": "onSearchValueChange",
       "platform": "ios",
