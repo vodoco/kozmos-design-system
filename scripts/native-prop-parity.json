@@ -7166,10 +7166,18 @@
     {
       "part": "TreeChildItemRow",
       "prop": "checkDisabled",
-      "platform": ["ios", "android"],
+      "platform": "ios",
+      "kind": "idiom",
+      "alias": "isCheckDisabled",
+      "why": "SwiftUI's KozmosTreeNode takes `isCheckDisabled`, as it takes `isDisabled`."
+    },
+    {
+      "part": "TreeChildItemRow",
+      "prop": "checkDisabled",
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-533",
-      "why": "React's `checkDisabled` turns off a checkable row's check alone, on a row that still opens and takes focus (GAP-533). Neither native's row has it: `disabled` closes the whole row."
+      "why": "React's `checkDisabled` turns off a checkable row's check alone, on a row that still opens and takes focus (GAP-533). Compose's row has no such thing: `disabled` closes the whole row."
     },
     {
       "part": "TreeChildItemRow",
@@ -7270,10 +7278,18 @@
     {
       "part": "TreeItemRow",
       "prop": "checkDisabled",
-      "platform": ["ios", "android"],
+      "platform": "ios",
+      "kind": "idiom",
+      "alias": "isCheckDisabled",
+      "why": "SwiftUI's KozmosTreeNode takes `isCheckDisabled`, as it takes `isDisabled`."
+    },
+    {
+      "part": "TreeItemRow",
+      "prop": "checkDisabled",
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-533",
-      "why": "React's `checkDisabled` turns off a checkable row's check alone, on a row that still opens and takes focus (GAP-533). Neither native's row has it: `disabled` closes the whole row."
+      "why": "React's `checkDisabled` turns off a checkable row's check alone, on a row that still opens and takes focus (GAP-533). Compose's row has no such thing: `disabled` closes the whole row."
     },
     {
       "part": "TreeItemRow",
@@ -7398,10 +7414,18 @@
     {
       "part": "TreeParentItemRow",
       "prop": "checkDisabled",
-      "platform": ["ios", "android"],
+      "platform": "ios",
+      "kind": "idiom",
+      "alias": "isCheckDisabled",
+      "why": "SwiftUI's KozmosTreeNode takes `isCheckDisabled`, as it takes `isDisabled`."
+    },
+    {
+      "part": "TreeParentItemRow",
+      "prop": "checkDisabled",
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-533",
-      "why": "React's `checkDisabled` turns off a checkable row's check alone, on a row that still opens and takes focus (GAP-533). Neither native's row has it: `disabled` closes the whole row."
+      "why": "React's `checkDisabled` turns off a checkable row's check alone, on a row that still opens and takes focus (GAP-533). Compose's row has no such thing: `disabled` closes the whole row."
     },
     {
       "part": "TreeParentItemRow",

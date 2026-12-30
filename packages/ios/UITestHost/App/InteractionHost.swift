@@ -46,6 +46,7 @@ private struct InteractionFixture: View {
     @State private var accordionOpen: String?
     @State private var shownFloor = "1"
     @State private var thumbs = 0
+    @State private var treeChecked: Set<String> = ["initech"]
     @State private var colour = "#135BEC"
     @State private var multiLocked = false
     /// A field that starts disabled or read-only becomes usable on "Make usable".
@@ -1093,6 +1094,15 @@ private struct InteractionFixture: View {
         case "rating-small-thumbs":
             KozmosRating(value: Binding(get: { thumbs }, set: { thumbs = $0; events.append("rating \($0)") }), variant: .thumbs,
                          size: .sm, thumbsUpFirst: true)
+        case "tree-check-off":
+            // Acme and Initech already have a role: their checks are off, and
+            // Acme still opens (GAP-533).
+            KozmosTree(nodes: [
+                KozmosTreeNode(id: "acme", value: "Acme", children: [KozmosTreeNode(id: "acme-hq", value: "Acme HQ")], isCheckDisabled: true),
+                KozmosTreeNode(id: "initech", value: "Initech", isCheckDisabled: true),
+            ], selection: Binding(get: { treeChecked }, set: { treeChecked = $0; events.append("checked \($0.sorted().joined(separator: ","))") }),
+                checkable: true)
+                .frame(height: 180)
         case "color-format", "color-format-disabled", "color-format-readonly":
             KozmosColorPicker(value: $colour, format: .hex, defaultOpen: true,
                 disabled: scenario == "color-format-disabled", readOnly: scenario == "color-format-readonly")

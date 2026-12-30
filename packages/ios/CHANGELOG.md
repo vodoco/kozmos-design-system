@@ -140,8 +140,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   under the second, where it was 2.
 - **A `KozmosDescriptionListItem`'s action is on its value's line,** where it was between the label and the value, and makes the item
   no taller. In a row the items are 24 apart, where they were 16.
-- **`KozmosTree`'s folders are grey, as its files are,** where they were blue, and a row with a note under its name is 48 tall, where
-  it was 54, or 44 when compact.
+- **`KozmosTree`'s folders are grey, as its files are,** where they were blue, and a row with a note under its name is 52 tall, where
+  it was 54, or 48 when compact: the note stands 4 under the name (GAP-505), as on the web.
 - **An icon name Kozmos does not know is logged,** once, in a debug build. It still draws nothing.
 - **Fixed: a double tap on a busy app opens the place (GAP-569).** With `onOpen`, `KozmosPOIResultCard`, a group's branch
   and `KozmosLocationPin` time two taps by the touches. An app that took a second over the first tap read the second as a
@@ -264,6 +264,10 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 - **New: `KozmosRating` for a line of small controls (GAP-507).** `size: .sm` draws a star or a thumb at 16, a thumb's disc at
   28, each still 44 to press, and `thumbsUpFirst: true` draws thumbs up before thumbs down. The values keep their meaning, 1
   down and 2 up.
+- **New: a `KozmosTree` row that opens but cannot be checked (GAP-533).** `isCheckDisabled: true` on a `KozmosTreeNode` turns
+  off its check alone, in a checkable tree: a client that already has a role, whose sites can still be chosen. Its box is
+  grey with the check you gave it, a tap opens the row, and no parent counts it. Say why in its `meta`. `isDisabled` closes
+  the whole row, as before.
 - **Changed look: routes, guidance and the assistant look as the web's do.** Your calls compile as they are. What moves most:
   - **`KozmosRouteLocationField` has its buttons in its label's row.** Clear, Cancel and a chosen place's Clear are words at the
     end of the label's line, where Clear was an outlined button as wide as the field, under it, and Cancel another under that.

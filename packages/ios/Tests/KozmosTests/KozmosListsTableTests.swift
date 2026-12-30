@@ -484,7 +484,7 @@ extension KozmosListsTableTests {
             XCTAssertNil(drawn.pixels.boundingBox(in: CGRect(x: 0, y: 0, width: 320, height: 60), where: DrawnPixels.matches(blue, tolerance: 40)), "\(scheme): nothing blue")
         }
         let noted = [KozmosTreeNode(id: "a", value: "Terminal", meta: "Changes awaiting publish"), KozmosTreeNode(id: "b", value: "Annexe", meta: "Draft")]
-        for (density, height) in [(KozmosTreeDensity.default, CGFloat(48)), (.compact, 44)] {
+        for (density, height) in [(KozmosTreeDensity.default, CGFloat(52)), (.compact, 48)] {
             let drawn = try await scene(KozmosTree(nodes: noted, density: density, divided: true, metaPlacement: .below), width: 320, height: 200)
             let rules = try drawn.bands(of: "semantics-border-subtle", in: CGRect(x: 280, y: 0, width: 20, height: 200))
             XCTAssertEqual(rules.count, 2, "\(density)")
