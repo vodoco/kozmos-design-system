@@ -2,6 +2,7 @@ package com.kozmos.components.poidetailpanel
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -24,6 +25,7 @@ import androidx.compose.material3.Divider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.ui.unit.sp
+import com.kozmos.components.adaptivemapshell.LocalKozmosPanelSurface
 import com.kozmos.components.icon.KozmosIcon
 import com.kozmos.components.icon.KozmosIconSize
 import com.kozmos.components.icon.knownIconVector
@@ -58,8 +60,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.SubcomposeAsyncImage
 import com.kozmos.components.adaptivemapshell.LocalKozmosPanelClearanceTop
+import com.kozmos.components.adaptivemapshell.LocalKozmosPanelCorner
 import com.kozmos.components.adaptivemapshell.LocalKozmosPanelInsetBottom
 import com.kozmos.components.adaptivemapshell.LocalKozmosPanelInsetTop
+import com.kozmos.components.adaptivemapshell.kozmosClaimPanelCorner
+import com.kozmos.components.adaptivemapshell.kozmosPanelCornerPlace
 import com.kozmos.components.adaptivemapshell.kozmosPanelScrollEndPadding
 import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.button.KozmosButtonEmotion
@@ -72,6 +77,7 @@ import com.kozmos.components.surface.KozmosPlaceButtons
 import com.kozmos.components.surface.KozmosSurfaceStyle
 import com.kozmos.components.surface.LocalKozmosSurfaceStyle
 import com.kozmos.components.surface.kozmosCornerEnd
+import com.kozmos.components.surface.kozmosDrawnHeight
 import com.kozmos.components.surface.kozmosInsideEdge
 import com.kozmos.components.surface.kozmosMutedForeground
 import com.kozmos.contracts.KozmosPOIAccessRestrictions
@@ -85,10 +91,9 @@ import com.kozmos.contracts.KozmosTravelEstimatePresentation
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.kozmosTextStyle
-import kotlin.math.ceil
-import kotlin.math.sqrt
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.kozmosNamedRegion
+import com.kozmos.components.surface.kozmosCornerTitle
 
 /**
  * Controlled state for a single POI action button.
@@ -151,14 +156,14 @@ enum class KozmosPOIDetailPanelPresentation {
  * as on iOS and the web, and the name starts at its edge.
  *
  * In its sheet presentation, which paints no surface of its own, the card is
- * the top of the map shell's panel: its header tops its top padding up to what
- * the panel already leaves above it ([LocalKozmosPanelInsetTop]) rather than
- * adding to it, so its close button sits as far from the panel's top as from
- * its side (GAP-083), 16 and 16 under a handle. Where its buttons would then
- * meet the handle's target — three of them on a card under 338dp wide — it
- * keeps the handle's clearance ([LocalKozmosPanelClearanceTop]) too, 20 and
- * 16 (decision 51, [sheetHeaderTop]). The panel and inline presentations draw
- * their own bordered card and keep their padding inside it.
+ * the top of the map shell's panel: its buttons are in the panel's corner,
+ * beside the handle, 8 from the panel's top and its side, and its name is 16
+ * down, level with them (decision 316). Where they and the handle would share
+ * a press, three of them on a card under 356dp wide, they are under it: 20
+ * down and 16 in, the name level with them ([besideHandle]). Under a panel
+ * header, or something of the product's own, they keep 16. In a sheet that is
+ * not the shell's they are in the card's own corner. The panel and inline
+ * presentations draw their own bordered card, with their buttons in its corner.
  *
  * The web component's `titleLevel` prop has no counterpart here: Compose
  * semantics expose `heading()` as a boolean with no rank, so TalkBack cannot
@@ -237,10 +242,11 @@ fun KozmosPOIDetailPanel(
     }
 
     // What the shell's panel leaves above the card, and the clearance it asks
-    // for below that (GAP-083): read here, for the header's top padding,
-    // which also needs the card's width (sheetHeaderTop).
+    // for below that (GAP-083); and the panel's corner, where the card is at
+    // its very top (decision 316). Claimed here, as the end is below.
     val panelInsetTop = LocalKozmosPanelInsetTop.current
     val panelClearanceTop = LocalKozmosPanelClearanceTop.current
+    val corner = if (presentation == KozmosPOIDetailPanelPresentation.Sheet) kozmosClaimPanelCorner() else null
     // And what it leaves below the card (GAP-085). In the sheet presentation
     // the body, which scrolls and ends the panel, claims that space: the
     // panel stops padding below the card, the body runs to the panel's edge
@@ -284,6 +290,7 @@ fun KozmosPOIDetailPanel(
 
     Surface(
         modifier = modifier
+            .kozmosPanelCornerPlace(corner)
             .fillMaxWidth()
             .semantics { contentDescription = poi.name },
         shape = shape,
@@ -299,7 +306,9 @@ fun KozmosPOIDetailPanel(
         // What the card holds is on the panel's surface in the sheet
         // presentation, and on the card's own in the others: its muted text
         // takes the foreground colour only on glass (decision 48).
-        CompositionLocalProvider(LocalKozmosSurfaceStyle provides textSurface) {
+        // The panel's corner is the card's, not that of a part the product
+        // puts in it.
+        CompositionLocalProvider(LocalKozmosSurfaceStyle provides textSurface, LocalKozmosPanelCorner provides null) {
         // The body scrolls under a pinned header, which requires a bounded
         // height. When the caller nests the panel somewhere unbounded (another
         // scroll container, wrapContentSize) Compose would throw, so fall back
@@ -308,18 +317,16 @@ fun KozmosPOIDetailPanel(
         BoxWithConstraints(modifier = Modifier.fillMaxWidth().then(if (onSheet) Modifier else Modifier.kozmosInsideEdge())) {
         val bodyScrolls = constraints.hasBoundedHeight
         val bodyScrollState = rememberScrollState()
-        // The panel and inline presentations draw their own bordered card,
-        // and the space the panel leaves lies outside the border: they keep
-        // their 16 inside it, or the header meets the card's own top edge.
-        val headerTop = if (presentation == KozmosPOIDetailPanelPresentation.Sheet) {
-            sheetHeaderTop(
-                inset = panelInsetTop,
-                clearance = panelClearanceTop,
-                cardWidth = maxWidth,
-                buttons = headerToggles.size + if (onClose != null) 1 else 0
-            )
-        } else {
-            KozmosDimensions.primitivesLayoutSpacing200
+        val buttons = headerToggles.size + if (onClose != null) 1 else 0
+        val place = when {
+            !onSheet -> HeaderPlace.Corner
+            // In a sheet of the product's own the corner is the card's, whose
+            // 16 is the space over it.
+            corner == null -> if (LocalKozmosPanelSurface.current == null) HeaderPlace.Corner else HeaderPlace.Under
+            // The product's own is above the card.
+            !corner.held -> HeaderPlace.Below
+            panelClearanceTop <= 0.dp || besideHandle(maxWidth, buttons) -> HeaderPlace.Corner
+            else -> HeaderPlace.UnderHandle
         }
 
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -333,10 +340,13 @@ fun KozmosPOIDetailPanel(
                 closeLabel = closeLabel,
                 loadingLabel = loadingLabel,
                 surface = insetSurface,
-                top = headerTop,
-                // On a card of its own they are in its corner (decision
-                // 313); in a sheet the corner is the sheet's.
-                inCorner = !onSheet,
+                place = place,
+                top = when (place) {
+                    HeaderPlace.Corner, HeaderPlace.Below -> KozmosCorner.Pad
+                    HeaderPlace.UnderHandle -> panelInsetTop + panelClearanceTop
+                    // Topped up to what is above it (GAP-083).
+                    HeaderPlace.Under -> maxOf(if (buttons > 0) panelClearanceTop else 0.dp, KozmosCorner.Pad - panelInsetTop)
+                },
                 // The body's own top is the space under the header.
                 bottom = if (hasBody) 0.dp else bodyBottom
             )
@@ -354,27 +364,28 @@ fun KozmosPOIDetailPanel(
                             Modifier
                         }
                     )
-                    .padding(
-                        start = KozmosDimensions.primitivesLayoutSpacing200,
-                        // The description is the header's last line, 12 under
-                        // where the place is, as iOS's and the web's.
-                        top = if (poi.description != null) KozmosDimensions.primitivesLayoutSpacing150 else KozmosDimensions.primitivesLayoutSpacing200,
-                        end = KozmosDimensions.primitivesLayoutSpacing200,
-                        bottom = bodyBottom
-                    ),
-                verticalArrangement = Arrangement.spacedBy(
-                    KozmosDimensions.primitivesLayoutSpacing200
-                )
+                    .padding(horizontal = KozmosCorner.Pad)
+                    .padding(bottom = bodyBottom)
             ) {
+                // What is over each is the web's: 12 for the description, the
+                // header's last line, as iOS's; 16 for the strip, and 16 under
+                // it; and 16 again over what the card then says of the place.
+                val hasStrip = rowActions.isNotEmpty() || supplementaryActions.isNotEmpty() || hostActions.isNotEmpty()
+                val messages = poi.actions.mapNotNull { actionStates[it] } +
+                    supplementaryActions.mapNotNull { supplementaryActionStates[it.action] } +
+                    hostActions.mapNotNull { hostActionStates[it.id] }
+                val says = messages.any { it.message != null }
+                val summary = details.visibleSummary
                 poi.description?.let { description ->
                     Text(
                         text = description,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = KozmosInk.Default
+                        color = KozmosInk.Default,
+                        modifier = Modifier.padding(top = KozmosDimensions.primitivesLayoutSpacing150)
                     )
                 }
 
-                if (rowActions.isNotEmpty() || supplementaryActions.isNotEmpty() || hostActions.isNotEmpty()) {
+                if (hasStrip) {
                     // One strip that scrolls sideways, as on iOS and the web,
                     // however many actions and however long their words: a
                     // FlowRow wrapped them onto a second row and grew the
@@ -385,7 +396,9 @@ fun KozmosPOIDetailPanel(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .padding(top = KozmosCorner.Pad)
                             .bleedHorizontally(KozmosDimensions.primitivesLayoutSpacing200)
+                            .kozmosDrawnHeight()
                             // One group named as React's is (decision 271).
                             .kozmosNamedRegion(actionsLabel)
                             // A new place's strip starts at its first action,
@@ -440,7 +453,7 @@ fun KozmosPOIDetailPanel(
                 // so left out of semantics around its text rather than heard
                 // twice.
                 estimateBreakdown?.let { line ->
-                    Box(Modifier.fillMaxWidth().clearAndSetSemantics { }) {
+                    Box(Modifier.fillMaxWidth().padding(top = KozmosDimensions.primitivesLayoutSpacing100).clearAndSetSemantics { }) {
                         Text(
                             text = line,
                             style = MaterialTheme.typography.bodyMedium,
@@ -451,70 +464,82 @@ fun KozmosPOIDetailPanel(
 
                 // The POI's own actions' messages, then the supplementary
                 // ones', as on iOS and the web.
-                poi.actions.forEach { action ->
-                    actionStates[action]?.let { ActionMessage(state = it, surface = insetSurface) }
-                }
-                supplementaryActions.forEach { item ->
-                    supplementaryActionStates[item.action]?.let { ActionMessage(state = it, surface = insetSurface) }
-                }
-                hostActions.forEach { item ->
-                    hostActionStates[item.id]?.let { ActionMessage(state = it, surface = insetSurface) }
+                if (says) Column(
+                    modifier = Modifier.padding(top = if (hasStrip) KozmosDimensions.primitivesLayoutSpacing300 else KozmosCorner.Pad),
+                    verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)
+                ) {
+                    messages.forEach { ActionMessage(state = it, surface = insetSurface) }
                 }
 
                 // Under the strip, the card's whole width, as iOS's and the
                 // web's are: it reaches into the body's padding to the card's
                 // edges.
                 POIDetailSummaryRow(
-                    items = details.visibleSummary,
+                    items = summary,
                     modifier = Modifier
                         .fillMaxWidth()
+                        .padding(top = if (says) KozmosDimensions.primitivesLayoutSpacing100 else KozmosCorner.Pad)
                         .bleedHorizontally(KozmosDimensions.primitivesLayoutSpacing200)
                 )
 
-                if (showsAccessRestrictions) {
-                    val accessRestrictionsLabel = poi.accessRestrictionsLabel.orEmpty()
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .semantics {
-                                contentDescription =
-                                    "$accessRestrictionsHeading, $accessRestrictionsLabel"
-                            },
-                        shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl),
-                        color = if (presentation == KozmosPOIDetailPanelPresentation.Sheet) insetSurface else insetSurface.copy(alpha = 0.4f),
-                        border = BorderStroke(1.dp, KozmosThemeTokens.semanticsBorderSubtle)
-                    ) {
-                        Text(
-                            text = accessRestrictionsLabel,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = KozmosInk.Default,
-                            modifier = Modifier.padding(KozmosDimensions.primitivesLayoutSpacing150)
-                        )
+                if (showsAccessRestrictions || poi.media.isNotEmpty() || !poi.services.isNullOrEmpty() || details.hasSections || content != null) Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(
+                            top = when {
+                                summary.isNotEmpty() -> KozmosCorner.Pad
+                                says -> KozmosDimensions.primitivesLayoutSpacing300
+                                hasStrip -> KozmosCorner.Pad * 2
+                                else -> KozmosCorner.Pad
+                            }
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(SectionSpacing)
+                ) {
+                    if (showsAccessRestrictions) {
+                        val accessRestrictionsLabel = poi.accessRestrictionsLabel.orEmpty()
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .semantics {
+                                    contentDescription =
+                                        "$accessRestrictionsHeading, $accessRestrictionsLabel"
+                                },
+                            shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl),
+                            color = insetSurface,
+                            border = BorderStroke(1.dp, KozmosThemeTokens.semanticsBorderSubtle)
+                        ) {
+                            Text(
+                                text = accessRestrictionsLabel,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = KozmosInk.Default,
+                                modifier = Modifier.kozmosInsideEdge().padding(KozmosDimensions.primitivesLayoutSpacing150)
+                            )
+                        }
                     }
+
+                    KozmosPOIMediaGallery(
+                        media = poi.media,
+                        label = mediaLabel ?: "${poi.name} photos",
+                        positionLabel = mediaPositionLabel
+                    )
+
+                    val services = poi.services
+                    if (!services.isNullOrEmpty()) {
+                        POIDetailSection(heading = servicesHeading, items = services)
+                    }
+
+                    POIDetailSections(
+                        details = details,
+                        poiId = poi.id,
+                        readMoreLabel = readMoreLabel,
+                        readLessLabel = readLessLabel,
+                        tagsLabel = tagsLabel
+                    )
+
+                    // The product's own content (GAP-131), a place's QR code:
+                    // last in the body, inside its padding and its scroll.
+                    content?.invoke(this)
                 }
-
-                KozmosPOIMediaGallery(
-                    media = poi.media,
-                    label = mediaLabel ?: "${poi.name} photos",
-                    positionLabel = mediaPositionLabel
-                )
-
-                val services = poi.services
-                if (!services.isNullOrEmpty()) {
-                    POIDetailSection(heading = servicesHeading, items = services)
-                }
-
-                POIDetailSections(
-                    details = details,
-                    poiId = poi.id,
-                    readMoreLabel = readMoreLabel,
-                    readLessLabel = readLessLabel,
-                    tagsLabel = tagsLabel
-                )
-
-                // The product's own content (GAP-131), a place's QR code:
-                // last in the body, inside its padding and its scroll.
-                content?.invoke(this)
             }
         }
         }
@@ -587,40 +612,35 @@ private val HeaderToggleActions = setOf(KozmosPOIAction.Favourite, KozmosPOIActi
 private val HeaderButtonSize = 44.dp
 private val HeaderButtonSpacing = KozmosDimensions.primitivesLayoutSpacing75
 
+/** From one thing the card says of the place to the next, the web's 1.25rem. */
+private val SectionSpacing = 20.dp
+
+/** Where the header's buttons are. */
+private enum class HeaderPlace {
+    /** In the card's corner, or the panel's that it is at the top of: 8 and 8. */
+    Corner,
+
+    /** At the top of a sheet too narrow for them and its handle: under the handle, the name level with them. */
+    UnderHandle,
+
+    /** Under what the panel has above the card, its header, 16 from it. */
+    Under,
+
+    /** Under something of the product's own in the panel, 16 from it. */
+    Below
+}
+
 /**
- * The sheet presentation's header top padding, in a card [cardWidth] wide
- * whose header holds [buttons] buttons (GAP-083, decision 51).
- *
- * The card paints no surface of its own, so the space the shell's panel
- * leaves above it ([inset]) is the card's own top: the header tops its 16 up
- * to it rather than adding 16, and under a handle sits flush under the
- * handle's row — the close button as far from the sheet's top as from its
- * side, 16 and 16. It sat 32 and 16 (GAP-083), then 20 and 16.
- *
- * Unless its buttons would then meet the handle's target. The handle's row
- * is an undersized target, and WCAG 2.5.8 keeps a 24dp circle on its centre
- * clear of every other target: the shell's [clearance] is how far below the
- * row that circle reaches, so its radius is half the row and the clearance.
- * Flush, the buttons' top edge is half the row under the centre, and the
- * button nearest the middle must start √(12² − 8²) ≈ 8.9 past it, rounded up
- * to 9 as the web rounds it. Where it would not — three buttons, favourite,
- * save and close, on a card under 338 wide; two under 238; close alone under
- * 138 — the header keeps the clearance: 20 and 16, as every other part at
- * the panel's top does (decision 14). With no handle the clearance is 0, and
- * the header keeps its 16 under whatever is above it.
+ * Whether [buttons] in the corner of a sheet [cardWidth] wide are clear of its
+ * handle (decision 316). The handle is in the sheet's middle and its target
+ * reaches 24 from there; the buttons start 8 from the sheet's end, and the
+ * first one's own target reaches 2 past it. So three fit from 356 wide, two
+ * from 256 and one from 156.
  */
-internal fun sheetHeaderTop(inset: Dp, clearance: Dp, cardWidth: Dp, buttons: Int): Dp {
-    val padding = KozmosDimensions.primitivesLayoutSpacing200
-    val flush = maxOf(0.dp, padding - inset)
-    if (clearance <= 0.dp || buttons == 0) return flush
-    val radius = inset / 2 + clearance
-    val depth = inset / 2 + flush
-    if (depth >= radius) return flush
-    val reach = ceil(sqrt(radius.value * radius.value - depth.value * depth.value)).dp
+internal fun besideHandle(cardWidth: Dp, buttons: Int): Boolean {
     val run = HeaderButtonSize * buttons + HeaderButtonSpacing * (buttons - 1)
-    // From the card's middle, under the handle's centre, to the nearest
-    // button's edge: the buttons stand at the header's end, 16 in.
-    return if (cardWidth / 2 - padding - run >= reach) flush else maxOf(clearance, padding - inset)
+    val past = (KozmosCorner.Target - KozmosCorner.Button) / 2
+    return buttons == 0 || cardWidth / 2 >= KozmosCorner.Gap + run + past + KozmosCorner.Target / 2
 }
 
 // The outline glyphs, as the web's Heart and Bookmark and iOS's "heart" and
@@ -663,7 +683,7 @@ private fun Header(
     surface: Color = KozmosThemeTokens.primitivesColorsBackground100,
     top: Dp = KozmosDimensions.primitivesLayoutSpacing200,
     bottom: Dp = KozmosDimensions.primitivesLayoutSpacing200,
-    inCorner: Boolean = false
+    place: HeaderPlace = HeaderPlace.Under
 ) {
     Column(
         modifier = Modifier
@@ -690,9 +710,10 @@ private fun Header(
                 POILogo(logo = logo, initial = poi.logoFallbackInitial, surface = surface)
             }
 
+            val nameStyle = MaterialTheme.typography.titleLarge
             Text(
                 text = poi.name,
-                style = MaterialTheme.typography.titleLarge,
+                style = nameStyle,
                 fontWeight = FontWeight.SemiBold,
                 color = KozmosInk.Default,
                 // Three lines at most, beside the buttons, as on iOS and the web.
@@ -700,6 +721,13 @@ private fun Header(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .weight(1f)
+                    .then(
+                        when (place) {
+                            HeaderPlace.Corner -> Modifier.kozmosCornerTitle(nameStyle)
+                            HeaderPlace.UnderHandle -> Modifier.kozmosCornerTitle(nameStyle, middle = HeaderButtonSize / 2)
+                            else -> Modifier
+                        }
+                    )
                     .semantics { heading() }
             )
 
@@ -707,7 +735,7 @@ private fun Header(
                 // 6 apart, the web's 0.375rem and iOS's HStack spacing:
                 // the toggles in the POI's order, then close.
                 Row(
-                    modifier = if (inCorner) Modifier.kozmosCornerEnd() else Modifier,
+                    modifier = if (place == HeaderPlace.Corner) Modifier.kozmosCornerEnd() else Modifier,
                     horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing75)
                 ) {
                     toggles.forEach { action ->
@@ -922,8 +950,9 @@ private fun waitFor(state: KozmosPOIActionState?): String? =
     state?.loadingLabel?.takeIf { state.loading && it.isNotBlank() }
 
 /**
- * An action's message, under the strip on the inset surface, said politely
- * when it changes: a status in ink, an error in the danger colour.
+ * An action's message, under the strip, said politely when it changes: a
+ * status in ink on the inset [surface], an error in the danger colour on the
+ * page's own, as React's.
  */
 @Composable
 private fun ActionMessage(state: KozmosPOIActionState, surface: Color) {
@@ -939,14 +968,11 @@ private fun ActionMessage(state: KozmosPOIActionState, surface: Color) {
             KozmosInk.Default
         },
         modifier = Modifier
+            .semantics { liveRegion = LiveRegionMode.Polite }
             .fillMaxWidth()
             .clip(RoundedCornerShape(KozmosDimensions.semanticsRadiusControl))
-            .background(surface)
-            .padding(
-                horizontal = KozmosDimensions.primitivesLayoutSpacing150,
-                vertical = KozmosDimensions.primitivesLayoutSpacing100
-            )
-            .semantics { liveRegion = LiveRegionMode.Polite }
+            .background(if (state.messageTone == KozmosPOIActionState.MessageTone.Error) KozmosThemeTokens.primitivesColorsBackground0 else surface)
+            .padding(KozmosDimensions.primitivesLayoutSpacing150)
     )
 }
 
@@ -965,6 +991,7 @@ private fun POILogo(logo: KozmosPOILogoPresentation, initial: String, surface: C
         contentScale = ContentScale.Fit,
         modifier = Modifier
             .size(48.dp)
+            .border(1.dp, KozmosThemeTokens.semanticsBorderSubtle, RoundedCornerShape(KozmosDimensions.semanticsRadiusControl))
             .clip(RoundedCornerShape(KozmosDimensions.semanticsRadiusControl))
             .clearAndSetSemantics {
                 contentDescription = logo.alt

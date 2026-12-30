@@ -2,6 +2,7 @@ package com.kozmos.components.adaptivemapshell
 
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.wrapContentHeight
@@ -18,6 +19,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -47,6 +50,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -54,6 +58,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -82,6 +87,8 @@ import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.traversalIndex
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.zIndex
 import kotlin.math.abs
@@ -91,10 +98,12 @@ import kotlin.math.roundToInt
 import com.kozmos.contracts.KozmosMapCollisionInsets
 import com.kozmos.contracts.KozmosMapReadiness
 import com.kozmos.components.motion.KozmosTransitions
+import com.kozmos.components.surface.KozmosCorner
 import com.kozmos.components.surface.KozmosShadowedSurface
 import com.kozmos.components.surface.KozmosSurfaceDefaults
 import com.kozmos.components.surface.KozmosSurfaceStyle
 import com.kozmos.components.surface.LocalKozmosSurfaceStyle
+import com.kozmos.components.surface.kozmosInsideEdge
 import com.kozmos.tokens.KozmosShadowRole
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosDimensions
@@ -133,10 +142,13 @@ val KozmosDefaultPanelDetents: List<KozmosMapPanelDetent> =
  * handle's 16dp row, the 16dp gap below a `panelHeader`, or the shell's
  * 16dp top inset when neither is present (including beside the map).
  * A part with its own top padding and no surface of its own tops
- * it up to what it needs rather than adding to it, as `KozmosPOIDetailPanel`
- * does in its sheet presentation and `KozmosBrowseCategoriesPanel` and
- * `KozmosRoutePreviewPanel` do; a part that draws its own bordered surface
- * keeps its padding inside the border, since this space lies outside it. 0
+ * it up to what it needs rather than adding to it, as
+ * `KozmosBrowseCategoriesPanel` and `KozmosRoutePreviewPanel` do; a part that
+ * draws its own bordered surface keeps its padding inside the border, since
+ * this space lies outside it. `KozmosPOIDetailPanel` in its sheet
+ * presentation, a hosted `KozmosRouteSetupPanel` and a hosted
+ * `KozmosRouteSummary`, first in the panel, take the space itself: they start
+ * at the panel's very top, their button in its corner (decision 316). 0
  * outside a shell. It describes the panel's top: a product that puts such a
  * part under a row of its own provides 0 for this and
  * [LocalKozmosPanelClearanceTop] to it, or the part tops up to a space that
@@ -148,10 +160,8 @@ val LocalKozmosPanelInsetTop = compositionLocalOf { 0.dp }
  * How far the panel content's first control must still sit below
  * [LocalKozmosPanelInsetTop] (GAP-083): 4dp under a handle — half of what its
  * 16dp row falls short of 24 — so the handle's target keeps its WCAG 2.5.8
- * spacing; 0 everywhere else. It is also how far below the row the 24dp
- * circle on the handle's centre reaches, so a part that knows where its
- * controls sit across the panel may keep it only where they would meet that
- * circle: `KozmosPOIDetailPanel`'s header does (decision 51).
+ * spacing; 0 everywhere else, which is how a part in the panel's corner
+ * knows that no handle is beside it.
  */
 val LocalKozmosPanelClearanceTop = compositionLocalOf { 0.dp }
 
@@ -259,9 +269,11 @@ private val HandleClearance = (MinimumTargetSpacing - SheetHandleRowHeight) / 2
  * The [panel]'s content is told what the panel leaves empty above it, and how
  * far its first control must keep below that — [LocalKozmosPanelInsetTop] and
  * [LocalKozmosPanelClearanceTop] — so a part with its own top padding and no
- * surface of its own, as `KozmosPOIDetailPanel` is in its sheet presentation
- * and `KozmosBrowseCategoriesPanel` and `KozmosRoutePreviewPanel` are, tops it
- * up rather than adding to it (GAP-083, decision 14). The panel keeps 16 below
+ * surface of its own, as `KozmosBrowseCategoriesPanel` and
+ * `KozmosRoutePreviewPanel` are, tops it up rather than adding to it (GAP-083,
+ * decision 14). A place's card, a route's setup and a route's summary at the
+ * panel's very top stand in its corner instead, beside a sheet's handle
+ * (decision 316). All of it is inside the panel's own line. The panel keeps 16 below
  * its content too, above a side panel's edge and above a sheet's safe inset,
  * and says so in [LocalKozmosPanelInsetBottom], which those parts top their
  * own bottom padding up to (GAP-085). A scroller that ends the panel claims
@@ -458,7 +470,7 @@ fun KozmosAdaptiveMapShell(
         val bottomBand = (band - (if (controls != null) controlsHeight + gap else 0.dp)).coerceAtLeast(0.dp)
         val cornersFit = bottomControlsHeight > 0.dp && bottomControlsHeight <= bottomBand
         val maximumPanelHeight = if (reservedFooterHeight > 0.dp)
-            (availableHeight - topInset - safeTop - reservedFooterHeight - gap * 3).coerceAtLeast(0.dp) else availableHeight
+            (availableHeight - topInset - safeTop - reservedFooterHeight - gap * 2).coerceAtLeast(0.dp) else availableHeight
         // With less room than its full height under the top bar, the
         // attribution gives way: for want of height alone, never for a control
         // or a status over it. Beside a side panel, and with
@@ -522,6 +534,9 @@ fun KozmosAdaptiveMapShell(
         // The controls and the status are drawn over the logo and credits,
         // composed after them: the order here is a keyboard's.
         val controlsLayer = if (attribution != null) ControlsLayer else 0f
+        // What stands on the sheet's edge keeps its presses where the
+        // handle's target reaches over the map (GAP-543).
+        val edgeLayer = if (panel != null && !isRegularWidth) ControlsLayer else controlsLayer
         // The map runs to every edge; the chrome keeps the window's safe
         // insets — the status bar, a cutout, the navigation bar — so an
         // edge-to-edge activity (enableEdgeToEdge) shows the prototype's
@@ -604,7 +619,7 @@ fun KozmosAdaptiveMapShell(
         if (controlsBottomStart != null || controlsBottomEnd != null) {
             Box(
                 Modifier
-                    .zIndex(controlsLayer)
+                    .zIndex(edgeLayer)
                     .align(Alignment.BottomCenter)
                     .padding(start = if (direction == LayoutDirection.Ltr) safeLeft else safeRight,
                              end = if (direction == LayoutDirection.Ltr) safeRight else safeLeft)
@@ -703,7 +718,7 @@ fun KozmosAdaptiveMapShell(
             // slot or without room, and still in the semantics, so a pill's
             // live region still announces.
             Box(
-                Modifier.zIndex(controlsLayer).align(Alignment.BottomCenter)
+                Modifier.zIndex(edgeLayer).align(Alignment.BottomCenter)
                     .padding(start = if (direction == LayoutDirection.Ltr) safeLeft else safeRight,
                              end = if (direction == LayoutDirection.Ltr) safeRight else safeLeft)
                     .width(footerWidth)
@@ -740,6 +755,8 @@ fun KozmosAdaptiveMapShell(
                 // A part that fills the panel (the assistant) takes the whole
                 // cap, not its content's height (GAP-124).
                 val panelFill = remember { KozmosPanelFill() }
+                // A part at the very top has the panel's corner (decision 316).
+                val panelCorner = remember { KozmosPanelCorner() }
                 KozmosShadowedSurface(
                     style = panelSurface,
                     modifier = Modifier
@@ -767,7 +784,7 @@ fun KozmosAdaptiveMapShell(
                         LocalKozmosPanelSurface provides panelSurface,
                         LocalKozmosSurfaceStyle provides panelSurface
                     ) {
-                        Column {
+                        Column(Modifier.kozmosInsideEdge()) {
                             if (panelHeader != null) {
                                 Box(modifier = Modifier.fillMaxWidth().padding(vertical = gap)) { panelHeader() }
                             }
@@ -780,10 +797,11 @@ fun KozmosAdaptiveMapShell(
                             val offered = remember { mutableIntStateOf(0) }
                             val panelRoom = remember { KozmosPanelRoom().apply { shows = offered } }
                             Box(modifier = Modifier.fillMaxWidth().weight(1f, fill = false)
-                                .padding(top = if (panelHeader == null) gap else 0.dp)
+                                .then(if (panelHeader == null) Modifier.kozmosPanelCornerTop(panelCorner, gap) else Modifier)
                                 .kozmosPanelEndPadding(scrollEnd, PanelContentSpacing, panelFill)
                                 .kozmosPanelRoomOffer(offered)
-                                .kozmosPanelRoomPlace(panelRoom)) {
+                                .kozmosPanelRoomPlace(panelRoom)
+                                .kozmosPanelCornerContent(panelCorner)) {
                                 // The shell supplied top padding or the header's
                                 // bottom gap, and the 16 below the content
                                 // (GAP-085). Hosted parts must not add them again.
@@ -796,6 +814,7 @@ fun KozmosAdaptiveMapShell(
                                     LocalKozmosPanelScrollEnd provides scrollEnd,
                                     LocalKozmosPanelFill provides panelFill,
                                     LocalKozmosPanelRoom provides panelRoom,
+                                    LocalKozmosPanelCorner provides if (panelHeader == null) panelCorner else null,
                                     content = panel
                                 )
                             }
@@ -966,6 +985,9 @@ private fun BottomSheet(
     // A part that fills the sheet (the assistant): the content is the sheet's
     // height at every detent, its input above the navigation bar (GAP-124).
     val panelFill = remember { KozmosPanelFill() }
+    // A part at the sheet's very top has its corner, beside the handle, which
+    // is drawn over it (decision 316).
+    val panelCorner = remember { KozmosPanelCorner() }
     // The open result groups in the content, and what shows of it to fill
     // (decision 293); and what the sheet spends around the content.
     val panelRoom = remember { KozmosPanelRoom() }
@@ -996,11 +1018,15 @@ private fun BottomSheet(
     // that motion itself.
     val fitted = active == KozmosMapPanelDetent.Content
     val follows = fitted && panelRoom.moves
-    val animatedSettled by animateDpAsState(
-        targetValue = settled,
-        animationSpec = if (follows) snap() else KozmosTransitions.standard(),
-        label = "kozmos-sheet-detent"
-    )
+    // What the first measure finds is where the sheet starts, not somewhere
+    // for it to go: a fitted one stood at medium for a moment and shrank.
+    val animatedSettled by key(measures == KozmosPanelMeasures()) {
+        animateDpAsState(
+            targetValue = settled,
+            animationSpec = if (follows) snap() else KozmosTransitions.standard(),
+            label = "kozmos-sheet-detent"
+        )
+    }
     // What shows of the content. Fitted, the most that can; and collapsed,
     // where the list is not read, what the next detent shows.
     val tallest = minOf(shellHeight * KozmosMapPanelDetent.LARGE_FRACTION, maximumHeight)
@@ -1059,208 +1085,232 @@ private fun BottomSheet(
         }
     }
 
-    KozmosShadowedSurface(
-        style = panelSurface,
-        modifier = modifier
-            .fillMaxWidth()
-            .nestedScroll(connection)
-            // The whole sheet drags, not only its handle: the prototype's rule.
-            .draggable(
-                orientation = Orientation.Vertical,
-                state = rememberDraggableState { delta -> dragOffset += delta },
-                onDragStopped = { velocity -> snap(velocity) }
+    // By the detents on offer, as the iOS shell decides, not by their
+    // measured heights: those count the handle, so a handle that came and
+    // went with them measured again every frame — a sheet fitted to
+    // content within 16 of the largest detent folded the two, lost its
+    // handle, unfolded and drew it again.
+    val showsHandle = offered.distinct().size > 1
+    val drag = rememberDraggableState { delta -> dragOffset += delta }
+    Box(modifier = modifier.fillMaxWidth().semantics { contentDescription = panelLabel; isTraversalGroup = true }) {
+        if (showsHandle) {
+            SheetHandle(
+                description = active.description,
+                index = index,
+                count = ordered.size,
+                onCycle = { setDetent(ordered[(index + 1) % ordered.size]) },
+                onStep = { step -> setDetent(ordered[(index + step).coerceIn(0, ordered.size - 1)]) },
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    // Over the sheet and what it holds, and read first, as it
+                    // is seen, whatever stands beside it.
+                    .zIndex(1f)
+                    .semantics { traversalIndex = -1f }
+                    // Its own, for a finger that comes down over the map.
+                    .draggable(orientation = Orientation.Vertical, state = drag, onDragStopped = { velocity -> snap(velocity) })
             )
-            .semantics { contentDescription = panelLabel },
-        shape = RoundedCornerShape(topStart = radius, topEnd = radius),
-        shadow = KozmosShadowRole.Overlay
-    ) {
-        // By the detents on offer, as the iOS shell decides, not by their
-        // measured heights: those count the handle, so a handle that came and
-        // went with them measured again every frame — a sheet fitted to
-        // content within 16 of the largest detent folded the two, lost its
-        // handle, unfolded and drew it again.
-        val showsHandle = offered.distinct().size > 1
-        // What the sheet leaves above its content, for a part with its own
-        // top padding to top up rather than add to (GAP-083): the handle's
-        // row, and its target's clearance — unless a header sits there.
-        val underHandle = showsHandle && panelHeader == null
-        val insetTop = if (underHandle) SheetHandleRowHeight else PanelContentSpacing
-        val clearanceTop = if (underHandle) HandleClearance else 0.dp
-        Layout(
-            content = {
-                // What the sheet hosts sits on its surface (decisions 43 and
-                // 48). Not a layout of its own: the parts below are still the
-                // Layout's.
-                CompositionLocalProvider(
-                    LocalKozmosPanelSurface provides panelSurface,
-                    LocalKozmosSurfaceStyle provides panelSurface
-                ) {
-                    if (showsHandle) {
-                        SheetHandle(
-                            description = active.description,
-                            index = index,
-                            count = ordered.size,
-                            onCycle = { setDetent(ordered[(index + 1) % ordered.size]) },
-                            onStep = { step -> setDetent(ordered[(index + step).coerceIn(0, ordered.size - 1)]) },
-                            modifier = Modifier.layoutId(SheetPart.Handle)
-                        )
-                    }
-                    if (panelHeader != null) {
-                        // Outside whatever the panel scrolls: a vertical drag on
-                        // it reaches the sheet's own drag, however far the list
-                        // under it has scrolled.
+        }
+        KozmosShadowedSurface(
+            style = panelSurface,
+            modifier = Modifier
+                .fillMaxWidth()
+                .nestedScroll(connection)
+                // The whole sheet drags, not only its handle: the prototype's rule.
+                .draggable(orientation = Orientation.Vertical, state = drag, onDragStopped = { velocity -> snap(velocity) }),
+            shape = RoundedCornerShape(topStart = radius, topEnd = radius),
+            shadow = KozmosShadowRole.Overlay
+        ) {
+            // What the sheet leaves above its content, for a part with its own
+            // top padding to top up rather than add to (GAP-083): the handle's
+            // row, and its target's clearance — unless a header sits there.
+            val underHandle = showsHandle && panelHeader == null
+            val insetTop = if (underHandle) SheetHandleRowHeight else PanelContentSpacing
+            val clearanceTop = if (underHandle) HandleClearance else 0.dp
+            Layout(
+                content = {
+                    // What the sheet hosts sits on its surface (decisions 43 and
+                    // 48). Not a layout of its own: the parts below are still the
+                    // Layout's.
+                    CompositionLocalProvider(
+                        LocalKozmosPanelSurface provides panelSurface,
+                        LocalKozmosSurfaceStyle provides panelSurface
+                    ) {
+                        if (panelHeader != null) {
+                            // Outside whatever the panel scrolls: a vertical drag on
+                            // it reaches the sheet's own drag, however far the list
+                            // under it has scrolled.
+                            Box(
+                                modifier = Modifier
+                                    .layoutId(SheetPart.Header)
+                                    .fillMaxWidth()
+                                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                                    .padding(top = if (showsHandle) 0.dp else PanelContentSpacing,
+                                        bottom = PanelContentSpacing)
+                            ) { panelHeader() }
+                        }
+                        // The bottom safe area, as far as nothing above the
+                        // shell has taken it: measured, never placed.
+                        Spacer(Modifier.layoutId(SheetPart.SafeBottom).windowInsetsBottomHeight(WindowInsets.safeDrawing))
                         Box(
                             modifier = Modifier
-                                .layoutId(SheetPart.Header)
+                                .layoutId(SheetPart.Content)
                                 .fillMaxWidth()
+                                // The sheet's surface reaches the bottom edge. What
+                                // it holds keeps above the navigation bar, and 16
+                                // above that (GAP-085), by the Layout's padding
+                                // below — unless a scroller claims that space and
+                                // runs under it to the edge. Taken here either
+                                // way, so nothing inside adds the bar again.
                                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                                .padding(top = if (showsHandle) 0.dp else PanelContentSpacing,
-                                    bottom = PanelContentSpacing)
-                        ) { panelHeader() }
-                    }
-                    // The bottom safe area, as far as nothing above the
-                    // shell has taken it: measured, never placed.
-                    Spacer(Modifier.layoutId(SheetPart.SafeBottom).windowInsetsBottomHeight(WindowInsets.safeDrawing))
-                    Box(
-                        modifier = Modifier
-                            .layoutId(SheetPart.Content)
-                            .fillMaxWidth()
-                            // The sheet's surface reaches the bottom edge. What
-                            // it holds keeps above the navigation bar, and 16
-                            // above that (GAP-085), by the Layout's padding
-                            // below — unless a scroller claims that space and
-                            // runs under it to the edge. Taken here either
-                            // way, so nothing inside adds the bar again.
-                            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                            .consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
-                            .padding(top = if (!showsHandle && panelHeader == null) PanelContentSpacing else 0.dp)
-                            .kozmosPanelRoomPlace(panelRoom)
-                    ) {
-                        CompositionLocalProvider(
-                            LocalKozmosPanelInsetTop provides insetTop,
-                            LocalKozmosPanelClearanceTop provides clearanceTop,
-                            // Nothing below a part that fills the sheet,
-                            // which ends itself: React's 0px.
-                            LocalKozmosPanelInsetBottom provides if (panelFill.fills) 0.dp else PanelContentSpacing,
-                            LocalKozmosPanelScrollEnd provides scrollEnd,
-                            LocalKozmosPanelFill provides panelFill,
-                            LocalKozmosPanelRoom provides panelRoom,
-                            content = panel
-                        )
+                                .consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+                                .kozmosPanelRoomPlace(panelRoom)
+                                .kozmosPanelCornerContent(panelCorner)
+                        ) {
+                            CompositionLocalProvider(
+                                LocalKozmosPanelInsetTop provides insetTop,
+                                LocalKozmosPanelClearanceTop provides clearanceTop,
+                                // Nothing below a part that fills the sheet,
+                                // which ends itself: React's 0px.
+                                LocalKozmosPanelInsetBottom provides if (panelFill.fills) 0.dp else PanelContentSpacing,
+                                LocalKozmosPanelScrollEnd provides scrollEnd,
+                                LocalKozmosPanelFill provides panelFill,
+                                LocalKozmosPanelRoom provides panelRoom,
+                                LocalKozmosPanelCorner provides if (panelHeader == null) panelCorner else null,
+                                content = panel
+                            )
+                        }
                     }
                 }
-            }
-        ) { measurables, constraints ->
-            // The content keeps its own size at every detent: measured as tall
-            // as the largest detent allows and clipped to the sheet, so a peek
-            // anchor row is never squashed by a collapsed sheet and a list
-            // inside has a bounded height. The header keeps its own height as
-            // well, and the content is measured in what it leaves.
-            val handleHeight = SheetHandleRowHeight.roundToPx()
-            val loose = constraints.copy(minWidth = 0, minHeight = 0)
-            fun part(id: SheetPart) = measurables.firstOrNull { it.layoutId == id }
-            val handle = part(SheetPart.Handle)?.measure(loose.copy(maxHeight = handleHeight))
-            // Under the handle the header starts the handle's clearance below
-            // its row (decision 14): its first control — the search field a
-            // header usually starts with — sat flush under the row, 8 from
-            // the handle's centre, inside the 24dp circle its target keeps
-            // clear (WCAG 2.5.8). As the web's header has since #109.
-            val headerClearance = if (handle != null && part(SheetPart.Header) != null) HandleClearance.roundToPx() else 0
-            val largestNow = minOf(orderPanelDetents(offered, shellHeight, measures).last().height(shellHeight, measures), maximumHeight).roundToPx()
-            val header = part(SheetPart.Header)?.measure(loose.copy(maxHeight = largestNow))
-            // Below the content: the safe area and 16 (GAP-085). Padding,
-            // unless a scroller has claimed it, which then takes it as its
-            // own end and runs to the sheet's edge, as on iOS.
-            val safeBottom = part(SheetPart.SafeBottom)?.measure(loose)?.height ?: 0
-            val endInset = safeBottom + PanelContentSpacing.roundToPx()
-            if (scrollEnd.inset != endInset.toDp()) scrollEnd.inset = endInset.toDp()
-            // A part that fills the sheet ends itself: the safe area, and no
-            // 16 (React's `panelFills`).
-            val fills = panelFill.fills
-            val endPad = when {
-                scrollEnd.claims > 0 -> 0
-                fills -> safeBottom
-                else -> endInset
-            }
-            val above = (handle?.height ?: 0) + (header?.height ?: 0) + headerClearance
-            // Filled, the sheet's height now, from the detents and the last
-            // measures, decides the content's: a sheet fitted to its content
-            // has none to fit to, and rests where it is (medium until then).
-            val filledHeight = if (fills) {
-                val (lastSmallest, lastLargest, lastSettled) = heights(measures)
-                with(density) {
-                    ((if (animatedSettled == settled) lastSettled else animatedSettled) - dragOffset.toDp())
-                        .coerceIn(lastSmallest, lastLargest)
-                }.roundToPx()
-            } else {
-                null
-            }
-            // An open result group ends above the screen's edge, with Hide in
-            // view, so the content comes to end there as it opens, and runs
-            // on again as it closes (decision 293).
-            val overContent = if (handle == null && header == null) PanelContentSpacing.roundToPx() else 0
-            val spent = above + endPad + overContent
-            if (aroundContent != spent) aroundContent = spent
-            val turned = panelRoom.turned
-            val open = turned > 0f
-            val canFit = open && offered.contains(KozmosMapPanelDetent.Content)
-            val full = ((if (canFit) maxOf(largestNow, tallest.roundToPx()) else largestNow) - above - endPad).coerceAtLeast(0)
-            val most = if (open) full + ((minOf(shows.value + overContent, full) - full) * turned).roundToInt() else full
-            // What the largest detent leaves under the handle and the header:
-            // the handle's row was not counted, so content that filled it ran
-            // 16 past the sheet's edge, where the old end padding hid it.
-            val content = part(SheetPart.Content)!!.measure(
-                if (filledHeight != null) {
-                    val room = (filledHeight - above - endPad).coerceAtLeast(0)
-                    loose.copy(minHeight = room, maxHeight = room)
+            ) { measurables, constraints ->
+                // The content keeps its own size at every detent: measured as tall
+                // as the largest detent allows and clipped to the sheet, so a peek
+                // anchor row is never squashed by a collapsed sheet and a list
+                // inside has a bounded height. The header keeps its own height as
+                // well, and the content is measured in what it leaves.
+                // The handle is drawn over the sheet, below. Its row is kept above
+                // what the sheet holds, but for a part in the sheet's corner,
+                // which starts at the top and has its button beside the handle
+                // (decision 316). With no handle the first thing is 16 down.
+                val first = panelHeader == null
+                // All of it stands inside the sheet's own line.
+                val line = KozmosCorner.Edge.roundToPx()
+                val handleRow = when {
+                    first && panelCorner.held -> 0
+                    showsHandle -> SheetHandleRowHeight.roundToPx()
+                    first -> PanelContentSpacing.roundToPx()
+                    else -> 0
+                }
+                val loose = constraints.copy(minWidth = 0, maxWidth = (constraints.maxWidth - 2 * line).coerceAtLeast(0), minHeight = 0)
+                fun part(id: SheetPart) = measurables.firstOrNull { it.layoutId == id }
+                // Under the handle the header starts the handle's clearance below
+                // its row (decision 14): its first control — the search field a
+                // header usually starts with — sat flush under the row, 8 from
+                // the handle's centre, inside the 24dp circle its target keeps
+                // clear (WCAG 2.5.8). As the web's header has since #109.
+                val headerClearance = if (showsHandle && !first) HandleClearance.roundToPx() else 0
+                val largestNow = minOf(orderPanelDetents(offered, shellHeight, measures).last().height(shellHeight, measures), maximumHeight).roundToPx()
+                val header = part(SheetPart.Header)?.measure(loose.copy(maxHeight = largestNow))
+                // Below the content: the safe area and 16 (GAP-085). Padding,
+                // unless a scroller has claimed it, which then takes it as its
+                // own end and runs to the sheet's edge, as on iOS.
+                val safeBottom = part(SheetPart.SafeBottom)?.measure(loose)?.height ?: 0
+                val endInset = safeBottom + PanelContentSpacing.roundToPx()
+                if (scrollEnd.inset != endInset.toDp()) scrollEnd.inset = endInset.toDp()
+                // A part that fills the sheet ends itself: the safe area, and no
+                // 16 (React's `panelFills`).
+                val fills = panelFill.fills
+                val endPad = line + when {
+                    scrollEnd.claims > 0 -> 0
+                    fills -> safeBottom
+                    else -> endInset
+                }
+                val above = line + handleRow + (header?.height ?: 0) + headerClearance
+                // Filled, the sheet's height now, from the detents and the last
+                // measures, decides the content's: a sheet fitted to its content
+                // has none to fit to, and rests where it is (medium until then).
+                val filledHeight = if (fills) {
+                    val (lastSmallest, lastLargest, lastSettled) = heights(measures)
+                    with(density) {
+                        ((if (animatedSettled == settled) lastSettled else animatedSettled) - dragOffset.toDp())
+                            .coerceIn(lastSmallest, lastLargest)
+                    }.roundToPx()
                 } else {
-                    loose.copy(maxHeight = most)
+                    null
                 }
-            )
-            val headerTop = (handle?.height ?: 0) + headerClearance
-            val contentTop = headerTop + (header?.height ?: 0)
-            // An anchor in the header outranks one in the content, as React's
-            // `measurePeekBottom` has it. The header's own bottom edge is not
-            // an anchor: it sets the least the collapsed detent may be
-            // (`headerCollapsedHeight`); a header that draws nothing is none.
-            val headerLine = header?.get(KozmosPanelPeekAnchorLine) ?: AlignmentLine.Unspecified
-            val contentLine = content[KozmosPanelPeekAnchorLine]
-            val headerGap = PanelContentSpacing.roundToPx()
-            val headerPadding = headerGap + if (handle == null) headerGap else 0
-            val fresh = KozmosPanelMeasures(
-                // Held to what shows, it would be as tall as it may be.
-                contentHeight = (contentTop + (if (open && content.height >= most) full else content.height) + endPad).toDp(),
-                peekBottom = when {
-                    headerLine != AlignmentLine.Unspecified -> (headerTop + headerLine).toDp()
-                    contentLine != AlignmentLine.Unspecified -> (contentTop + contentLine).toDp()
-                    else -> 0.dp
-                },
-                // Exclude shell padding: an empty header is still empty,
-                // and the collapsed peek margin already supplies its gap.
-                headerBottom = if (header != null && header.height > headerPadding)
-                    (contentTop - headerGap).toDp() else 0.dp
-            )
-            if (fresh != measures) measures = fresh
-            val (freshSmallest, freshLargest, freshSettled) = heights(fresh)
-            // Between detents the animated height leads; otherwise the fresh
-            // measurement decides at once, so the first frame is right.
-            val resting = animatedSettled == settled || follows
-            val height = filledHeight ?: with(density) {
-                ((if (resting) freshSettled else animatedSettled) - dragOffset.toDp()).coerceIn(freshSmallest, freshLargest)
-            }.roundToPx()
-            layout(constraints.maxWidth, height.coerceIn(constraints.minHeight, constraints.maxHeight)) {
-                handle?.place(0, 0)
-                header?.place(0, headerTop)
-                content.place(0, contentTop)
+                // An open result group ends above the screen's edge, with Hide in
+                // view, so the content comes to end there as it opens, and runs
+                // on again as it closes (decision 293).
+                val spent = above + endPad
+                if (aroundContent != spent) aroundContent = spent
+                val turned = panelRoom.turned
+                val open = turned > 0f
+                // A detent as tall as the content has the most room there is to be
+                // that in: held to the tallest of the others, or to medium with
+                // none, it never grew past it (GAP-545).
+                val canFit = offered.contains(KozmosMapPanelDetent.Content)
+                val full = ((if (canFit) maxOf(largestNow, tallest.roundToPx()) else largestNow) - above - endPad).coerceAtLeast(0)
+                val most = if (open) full + ((minOf(shows.value, full) - full) * turned).roundToInt() else full
+                // What the largest detent leaves under the handle and the header:
+                // the handle's row was not counted, so content that filled it ran
+                // 16 past the sheet's edge, where the old end padding hid it.
+                val content = part(SheetPart.Content)!!.measure(
+                    if (filledHeight != null) {
+                        val room = (filledHeight - above - endPad).coerceAtLeast(0)
+                        loose.copy(minHeight = room, maxHeight = room)
+                    } else {
+                        loose.copy(maxHeight = most)
+                    }
+                )
+                val headerTop = line + handleRow + headerClearance
+                val contentTop = headerTop + (header?.height ?: 0)
+                // An anchor in the header outranks one in the content, as React's
+                // `measurePeekBottom` has it. The header's own bottom edge is not
+                // an anchor: it sets the least the collapsed detent may be
+                // (`headerCollapsedHeight`); a header that draws nothing is none.
+                val headerLine = header?.get(KozmosPanelPeekAnchorLine) ?: AlignmentLine.Unspecified
+                val contentLine = content[KozmosPanelPeekAnchorLine]
+                val headerGap = PanelContentSpacing.roundToPx()
+                val headerPadding = headerGap + if (showsHandle) 0 else headerGap
+                val fresh = KozmosPanelMeasures(
+                    // Held to what shows, it would be as tall as it may be.
+                    contentHeight = (contentTop + (if (open && content.height >= most) full else content.height) + endPad).toDp(),
+                    peekBottom = when {
+                        headerLine != AlignmentLine.Unspecified -> (headerTop + headerLine).toDp()
+                        contentLine != AlignmentLine.Unspecified -> (contentTop + contentLine).toDp()
+                        else -> 0.dp
+                    },
+                    // Exclude shell padding: an empty header is still empty,
+                    // and the collapsed peek margin already supplies its gap.
+                    headerBottom = if (header != null && header.height > headerPadding)
+                        (contentTop - headerGap).toDp() else 0.dp
+                )
+                if (fresh != measures) measures = fresh
+                val (freshSmallest, freshLargest, freshSettled) = heights(fresh)
+                // Between detents the animated height leads; otherwise the fresh
+                // measurement decides at once, so the first frame is right.
+                val resting = animatedSettled == settled || follows
+                val height = filledHeight ?: with(density) {
+                    ((if (resting) freshSettled else animatedSettled) - dragOffset.toDp()).coerceIn(freshSmallest, freshLargest)
+                }.roundToPx()
+                layout(constraints.maxWidth, height.coerceIn(constraints.minHeight, constraints.maxHeight)) {
+                    header?.place(line, headerTop)
+                    content.place(line, contentTop)
+                }
             }
         }
     }
 }
 
 /** The sheet's parts, in the order they stack, and the safe area it measures. */
-private enum class SheetPart { Handle, Header, Content, SafeBottom }
+private enum class SheetPart { Header, Content, SafeBottom }
 
-/** The grab handle's row: 16 tall, a 40 x 4 capsule; a tap cycles the detents, accessibility adjusts them. */
+/**
+ * The grab handle: a 40 x 4 capsule 6 under the sheet's edge, as it was, and a
+ * target of 48 round it (GAP-543), from 29 above the sheet, over the map, to
+ * 19 under its edge, where the target of a button in the row below begins. It
+ * takes no room, so what the sheet holds may stand beside it. A tap cycles
+ * the detents, accessibility adjusts them.
+ */
 @Composable
 private fun SheetHandle(
     description: String,
@@ -1270,11 +1320,19 @@ private fun SheetHandle(
     onStep: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val presses = remember { MutableInteractionSource() }
+    val over = KozmosCorner.Target - SheetHandleRowHeight - HandleClearance + KozmosCorner.Edge
     Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(SheetHandleRowHeight)
-            .clickable(onClick = onCycle)
+        modifier = Modifier
+            // As wide as the target, and no taller than the sheet's edge.
+            .layout { measurable, constraints ->
+                val target = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0, maxHeight = Constraints.Infinity))
+                layout(target.width, 0) { target.place(0, -over.roundToPx()) }
+            }
+            .then(modifier)
+            .size(KozmosCorner.Target)
+            // The press is shown on the capsule, not on the map.
+            .clickable(interactionSource = presses, indication = null, onClick = onCycle)
             .semantics {
                 contentDescription = "Panel height"
                 stateDescription = description
@@ -1285,9 +1343,11 @@ private fun SheetHandle(
     ) {
         Box(
             modifier = Modifier
-                .padding(top = KozmosDimensions.primitivesLayoutSpacing75)
+                .padding(top = over + KozmosDimensions.primitivesLayoutSpacing75)
                 .size(width = KozmosDimensions.primitivesLayoutSizing500, height = 4.dp)
-                .background(KozmosThemeTokens.primitivesColorsBackground300, RoundedCornerShape(999.dp))
+                .clip(RoundedCornerShape(999.dp))
+                .background(KozmosThemeTokens.primitivesColorsBackground300)
+                .indication(presses, LocalIndication.current)
         )
     }
 }

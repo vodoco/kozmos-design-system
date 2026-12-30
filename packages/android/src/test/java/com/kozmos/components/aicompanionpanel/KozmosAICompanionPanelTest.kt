@@ -539,7 +539,8 @@ class KozmosAICompanionPanelTest {
         }
         val panel = one.named("Map details").bounds
         assertTrue("not the side panel", panel.width < one.merged.first().bounds.width - 1f)
-        assertEquals("the input ends the panel: the shell keeps no 16 under it", panel.bottom, one.named("Input probe").bounds.bottom, 0.5f * density)
+        // Inside the panel's own line.
+        assertEquals("the input ends the panel: the shell keeps no 16 under it", panel.bottom - density, one.named("Input probe").bounds.bottom, 0.5f * density)
         assertEquals("as tall with one turn as with three: it fills, not hugs", panel.height, three.named("Map details").bounds.height, 0.5f * density)
         assertTrue("taller than the same parts the panel hugs", panel.height > hug.named("Map details").bounds.height + density)
     }
@@ -595,7 +596,8 @@ class KozmosAICompanionPanelTest {
             val (tree, safeBottom) = shell(detent) { Companion(1) }
             val sheet = tree.named("Map details").bounds
             val input = tree.named("Input probe").bounds
-            assertEquals("$detent: the input ends on the safe inset, no 16 above it", safeBottom, (sheet.bottom - input.bottom) / density, 0.5f)
+            // Inside the sheet's own line.
+            assertEquals("$detent: the input ends on the safe inset, no 16 above it", safeBottom + 1f, (sheet.bottom - input.bottom) / density, 0.5f)
         }
     }
 
