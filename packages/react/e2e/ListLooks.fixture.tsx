@@ -52,6 +52,7 @@ import {
   PaginationLink,
   PaginationPrevious,
 } from "../src/components/Pagination";
+import { IconButton } from "../src/components/IconButton";
 import { Stepper } from "../src/components/Stepper";
 import {
   Tabs,
@@ -361,6 +362,57 @@ export function LongTree({ density }: { density: "default" | "compact" }) {
           id: `room-${index}`,
           name: `Room ${index + 1}`,
         }))}
+      />
+    </ThemeProvider>
+  );
+}
+
+/**
+ * Two rows, the first with two actions: Kozmos's own small icon buttons, or an
+ * app's own of 28 (GAP-607).
+ */
+export function TreeWithActions({
+  density,
+  compactPage,
+  own,
+  dir,
+}: {
+  density: "default" | "compact";
+  compactPage?: boolean;
+  own?: boolean;
+  dir?: Dir;
+}) {
+  return (
+    <ThemeProvider
+      theme="light"
+      density={compactPage ? "compact" : undefined}
+      dir={dir}
+    >
+      <Tree
+        ariaLabel="Levels"
+        density={density}
+        actionsVisibility="always"
+        data={[
+          { id: "a", name: "Level 1" },
+          { id: "b", name: "Level 2" },
+        ]}
+        renderActions={({ item }) =>
+          item.id === "a" &&
+          ["Edit", "Delete"].map((name) =>
+            own ? (
+              <button
+                key={name}
+                type="button"
+                aria-label={name}
+                style={{ width: 28, height: 28 }}
+              />
+            ) : (
+              <IconButton key={name} aria-label={name} size="sm">
+                <InfoCircle aria-hidden />
+              </IconButton>
+            ),
+          )
+        }
       />
     </ThemeProvider>
   );

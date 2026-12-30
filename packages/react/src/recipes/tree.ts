@@ -167,9 +167,17 @@ export const TREE_META_BELOW_TEXT_CLASS =
   "min-w-0 truncate text-xs text-muted-foreground";
 export const TREE_META_INLINE_CLASS = "shrink-0 text-xs text-muted-foreground";
 
-/** A row's actions: shown on hover, focus and selection, or always. */
-export const treeActionsClasses = (visibility: "auto" | "always") => [
+/**
+ * A row's actions: shown on hover, focus and selection, or always. They reach
+ * over the row's own padding (`treeItemRowClasses`), so a small IconButton, 44,
+ * leaves the row as tall as the ones beside it (GAP-607).
+ */
+export const treeActionsClasses = (
+  visibility: "auto" | "always",
+  compact: boolean,
+) => [
   "kozmos-tree-actions ms-auto flex shrink-0 items-center transition-opacity",
+  compact ? "-my-1" : "-my-1.5",
   visibility === "auto" &&
     "opacity-0 group-hover/treeitem:opacity-100 group-focus-within/treeitem:opacity-100 group-data-[focus-visible=true]/treeitem:opacity-100 group-data-[selected=true]/treeitem:opacity-100 motion-reduce:transition-none",
   visibility === "always" && "opacity-100",

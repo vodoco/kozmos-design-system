@@ -3533,15 +3533,40 @@
         calc((1.25rem - var(--kozmos-tap-target, 2.75rem)) / 2)
       );
     }
-    /* A Tree row's actions, the app's own buttons in its action slot (28 in
-       Kozmos's stories): each a 44 target, 16 apart, so two 28 actions'
-       targets meet and do not cross. Only here: 4 apart under a fine
-       pointer, their targets would cover each other's drawn boxes. */
+    /* A Tree row's actions stand 44 apart, and the last one's target ends
+       where the row does, as the phones draw them (GAP-607): an app's own, 28
+       in Kozmos's stories, has 8 at each side, and an IconButton what its own
+       size leaves of 44, none at 44. So two targets meet and do not cross.
+       Under the compact mark, where a target is the button's own box, they
+       stand 4 apart. Only here: under a fine pointer, 4 apart, a target of 44
+       would cover the next one's drawn box. */
     .kozmos-tree-actions {
-      column-gap: max(
-        0.25rem,
-        calc(var(--kozmos-tap-target, 2.75rem) - 1.75rem)
+      column-gap: 0;
+      margin-inline-end: calc(
+        -1 * max(0.125rem, (var(--kozmos-tap-target, 2.75rem) - 1.75rem) / 2)
       );
+    }
+    .kozmos-tree-actions > * {
+      margin-inline: max(
+        0px,
+        (
+            var(--kozmos-tap-target, 2.75rem) -
+              var(--kozmos-tree-action, 1.75rem)
+          ) /
+          2,
+        0.125rem - var(--kozmos-tap-target, 2.75rem)
+      );
+    }
+    .kozmos-tree-actions > :first-child {
+      margin-inline-start: 0;
+    }
+    /* By the attribute: Tailwind never ends a build that has its own class
+       here as a selector. */
+    .kozmos-tree-actions > [class~="w-icon-control-sm"] {
+      --kozmos-tree-action: var(--density-icon-control-size-sm, 2.75rem);
+    }
+    .kozmos-tree-actions > [class~="w-icon-control"] {
+      --kozmos-tree-action: var(--density-icon-control-size-md, 2.75rem);
     }
     .kozmos-tree-actions > :is(button, a[href]) {
       position: relative;
