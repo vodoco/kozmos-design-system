@@ -27,7 +27,7 @@ export interface SkeletonProps extends React.HTMLAttributes<HTMLDivElement> {
 
 const SkeletonComponent = React.forwardRef<HTMLDivElement, SkeletonProps>(
   ({ className, shape = "line", width, height, style, ...props }, ref) => {
-    // The pulse, the grey and each shape's box: recipes/skeleton.ts.
+    // The band, the grey and each shape's box: recipes/skeleton.ts.
     const [shapeClassName, box] = skeleton(shape, width, height);
     return (
       <div

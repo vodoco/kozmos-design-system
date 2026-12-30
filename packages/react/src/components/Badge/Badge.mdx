@@ -39,6 +39,8 @@ at every size and density, inside the outline's edge too. The words keep the siz
 end with neither. Right to left, the ends swap. SwiftUI and Compose draw no icon on a text Badge;
 their counter sits the same way.
 
+On a filled Badge, `secondary` among them, the counter takes Counter's `inverse` tone, so its pill shows on the fill.
+
 <Canvas>
   <Story of={BadgeStories.ConcentricEnds} />
 </Canvas>
