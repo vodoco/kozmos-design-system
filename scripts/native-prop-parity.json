@@ -80,7 +80,7 @@
       "TableBody": "KozmosTable",
       "TableCaption": "KozmosTable",
       "TableFooter": "KozmosTable",
-      "TableHead": "KozmosTable",
+      "TableHead": "KozmosTableHeaderCell",
       "TableHeader": "KozmosTable",
       "TableRowSelect": "KozmosTable",
       "TableSelectAll": "KozmosTable",
