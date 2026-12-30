@@ -124,23 +124,6 @@ export const poiDetailAssetIsSafe = (src: string): boolean =>
 export const poiDetailAssetMask = (src: string): string =>
   `url(${JSON.stringify(src)})`;
 
-/** The words the panel says unless the product gives its own. */
-export const POI_DETAIL_ACTIONS_LABEL = "Place actions";
-export const POI_DETAIL_CLOSE_LABEL = "Close details";
-export const POI_DETAIL_MEDIA_PREVIOUS_LABEL = "Previous image";
-export const POI_DETAIL_MEDIA_NEXT_LABEL = "Next image";
-export const POI_DETAIL_MEDIA_UNAVAILABLE_LABEL = "Image unavailable";
-export const POI_DETAIL_RESTRICTIONS_HEADING = "Access restrictions";
-export const POI_DETAIL_SERVICES_HEADING = "Service options";
-export const POI_DETAIL_READ_MORE_LABEL = "Read more";
-export const POI_DETAIL_READ_LESS_LABEL = "Read less";
-export const POI_DETAIL_TAGS_LABEL = "Tags";
-export const poiDetailMediaLabel = (name: string): string => `${name} photos`;
-export const poiDetailMediaPositionLabel = (
-  current: number,
-  total: number,
-): string => `Image ${current} of ${total}`;
-
 /** Drawn in the header, where it toggles, not in the strip. */
 export const isPOIDetailToggle = (
   action: POIAction,

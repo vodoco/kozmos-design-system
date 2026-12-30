@@ -10,7 +10,6 @@ import {
   CLIENT_APP_BANNER_DESCRIPTION_CLASS,
   CLIENT_APP_BANNER_DISMISS_CLASS,
   CLIENT_APP_BANNER_DISMISS_ICON_SIZE,
-  CLIENT_APP_BANNER_DISMISS_LABEL,
   CLIENT_APP_BANNER_HEAD_CLASS,
   CLIENT_APP_BANNER_ICON_CLASS,
   CLIENT_APP_BANNER_INITIAL_CLASS,
@@ -92,7 +91,7 @@ const ClientAppBanner = React.forwardRef<HTMLElement, ClientAppBannerProps>(
       actionLabel,
       onAction,
       onDismiss,
-      dismissLabel = CLIENT_APP_BANNER_DISMISS_LABEL,
+      dismissLabel = "Dismiss",
       ...props
     },
     ref,

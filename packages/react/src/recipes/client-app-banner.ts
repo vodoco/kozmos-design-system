@@ -31,8 +31,6 @@ export const CLIENT_APP_BANNER_INITIAL_CLASS =
 export const CLIENT_APP_BANNER_DISMISS_CLASS =
   "kozmos-client-app-banner-dismiss h-[44px] w-[44px]";
 export const CLIENT_APP_BANNER_DISMISS_ICON_SIZE = 20;
-/** What the dismiss button says unless the product gives its own word. */
-export const CLIENT_APP_BANNER_DISMISS_LABEL = "Dismiss";
 
 /** The app's first letter, whole even when it is two code units. */
 export const clientAppInitial = (appName: string): string =>

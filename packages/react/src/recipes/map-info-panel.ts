@@ -31,12 +31,6 @@ export const MAP_INFO_LINKS_CLASS =
 export const MAP_INFO_LINK_CLASS = "underline";
 export const MAP_INFO_VERSION_CLASS = "m-0 text-xs text-muted-foreground";
 
-/** The words the panel and its trigger say unless the product gives its own. */
-export const MAP_INFO_CLOSE_LABEL = "Close information";
-export const MAP_INFO_FAQ_LABEL = "Frequently asked questions";
-export const MAP_INFO_COPYRIGHT_LABEL = "Copyright";
-export const MAP_INFO_TRIGGER_LABEL = "Information";
-
 /**
  * Where an entry's words lead, or nowhere: a web, mail or phone link that is
  * safe to draw. Any other destination leaves the words as text.
