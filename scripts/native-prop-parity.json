@@ -5843,18 +5843,18 @@
     {
       "part": "Stepper",
       "prop": "positionLabel",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-457",
-      "why": "With no dots, the natives have no \"Step 2 of 5\" group name to set."
+      "why": "With no dots, SwiftUI has no \"Step 2 of 5\" group name to set."
     },
     {
       "part": "Stepper",
       "prop": "variant",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-457",
-      "why": "Both natives draw the numbered stepper alone; React's `dots` (GAP-191, built for React with \"SwiftUI and Compose to come\", decision 116) is not drawn natively."
+      "why": "SwiftUI draws the numbered stepper alone; React's `dots` (GAP-191, built for React with \"SwiftUI and Compose to come\", decision 116) is not drawn there."
     },
     {
       "part": "Surface",

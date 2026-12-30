@@ -106,6 +106,8 @@ import com.kozmos.components.segmentedcontrol.KozmosSegmentedControlSize
 import com.kozmos.components.splitbutton.KozmosSplitButton
 import com.kozmos.components.button.KozmosButtonSize
 import com.kozmos.components.button.KozmosButtonVariant
+import com.kozmos.components.stepper.KozmosStepper
+import com.kozmos.components.stepper.KozmosStepperVariant
 import org.junit.Test
 
 /**
@@ -429,5 +431,7 @@ class KozmosNativePropsCallFormsTest {
         KozmosSplitButton("Save", {}, emptyList(), Modifier, null, null, "More", true, { close -> close() })
         KozmosSplitButton("Save", {}, emptyList()) { close -> close() }
         KozmosSplitButton("Save", {}, emptyList(), variant = KozmosButtonVariant.Outline, size = KozmosButtonSize.Lg)
+        KozmosStepper(listOf("One", "Two"), 0, Modifier)
+        KozmosStepper(listOf("One", "Two"), 0, variant = KozmosStepperVariant.Dots, positionLabel = { step, count -> "$step/$count" })
     }
 }

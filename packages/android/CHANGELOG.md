@@ -48,6 +48,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     pair. The size is the room beside the words, and every size is 44 tall; `Icon` is drawn as the default.
     disabled)`, with `value`and`onValueChange` for the chosen item's value, so its words may change and one option may be
     disabled alone. The one that takes a list of words is as it was.
+  - **`KozmosStepper`** (GAP-457): `variant = KozmosStepperVariant.Dots`, one dot a step and no names, as a tour's progress is,
+    the current dot the long one. `positionLabel` writes what TalkBack hears it as, "Step 2 of 5" by default.
 - **Fields take more of what React's do.** Every option is new, comes after those that were there and before a part's
   content, and is off until you pass it: a call that compiled before draws and says what it did.
   - **`KozmosFieldWrapper` and `KozmosFormField`** (GAP-424): `labelAction`, a link or a button at the end of the label's
