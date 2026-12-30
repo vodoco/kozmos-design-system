@@ -35,11 +35,11 @@ export const categoryTileSquareClass = (
 
 /**
  * The count: the system's counter, brand tone, four beyond the square's top
- * and right edges so the icon stays clear. An absolute offset counts from
+ * and end edges so the icon stays clear. An absolute offset counts from
  * inside the 1px border, so five here is four past the visible edge.
  */
 export const CATEGORY_TILE_COUNTER_CLASS =
-  "kozmos-category-tile-count absolute -right-[5px] -top-[5px]";
+  "kozmos-category-tile-count absolute -end-[5px] -top-[5px]";
 export const CATEGORY_TILE_COUNTER_TONE = "brand";
 
 /** Han, kana, Hangul and their punctuation: scripts that break between characters. */

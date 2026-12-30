@@ -121,8 +121,10 @@ const RouteSummaryNavigation = React.forwardRef<
     // A line under the name: the destination's live status, its place, or both.
     const underName = Boolean(locationText || destinationStatus?.label);
     // On its own the summary is the card, and End is in its corner, level with
-    // the name (decision 313). Hosted, the corner is the host's.
-    const corner = Boolean(onEndRoute) && presentation !== "hosted";
+    // the name (decision 313); at the top of the map shell's panel, in that
+    // panel's (decision 316, .kozmos-corner-sheet).
+    const hosted = presentation === "hosted";
+    const corner = Boolean(onEndRoute) && !hosted;
     const heading = (
       <h2
         className={cn(
@@ -140,8 +142,11 @@ const RouteSummaryNavigation = React.forwardRef<
         <div
           ref={ref}
           className={cn(
-            presentation === "hosted"
-              ? "kozmos-reset flex w-full flex-col text-foreground"
+            hosted
+              ? cn(
+                  "kozmos-reset flex w-full flex-col text-foreground",
+                  onEndRoute && "kozmos-corner-sheet",
+                )
               : cn(surfaceClass(surface), LAYOUT, PADDING),
             "gap-3",
             className,
@@ -154,6 +159,7 @@ const RouteSummaryNavigation = React.forwardRef<
               "flex flex-wrap justify-between gap-3",
               // Wrapped under a long name, End keeps the row's 12 under it.
               corner ? "kozmos-corner-row items-start gap-y-5" : "items-center",
+              hosted && "kozmos-route-summary-head",
             )}
           >
             {destinationImage && (
@@ -185,10 +191,7 @@ const RouteSummaryNavigation = React.forwardRef<
                 variant="outline"
                 emotion="danger"
                 size="sm"
-                className={cn(
-                  corner && "kozmos-corner-end",
-                  "h-auto min-h-11 max-w-full shrink-0 whitespace-normal [overflow-wrap:anywhere]",
-                )}
+                className="kozmos-corner-end h-auto min-h-11 max-w-full shrink-0 whitespace-normal [overflow-wrap:anywhere]"
                 onClick={onEndRoute}
               >
                 {endLabel}

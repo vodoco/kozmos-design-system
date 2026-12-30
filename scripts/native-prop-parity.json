@@ -5475,6 +5475,38 @@
       "why": "The caller holds the choice and draws it with KozmosSelectTrigger's `value`, as Compose hoists state."
     },
     {
+      "part": "SaveLocationCard",
+      "prop": "saveLabel",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-540",
+      "why": "\"Save Location\" is written into the card on SwiftUI and Compose, so a product in another language shows it in English; React and Vue take it as `saveLabel`."
+    },
+    {
+      "part": "SaveLocationCard",
+      "prop": "removeLabel",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-540",
+      "why": "\"Remove Location\" is written into the card on SwiftUI and Compose, so a product in another language shows it in English; React and Vue take it as `removeLabel`."
+    },
+    {
+      "part": "SaveLocationCard",
+      "prop": "routeLabel",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-540",
+      "why": "\"Guide Me\" is written into the card on SwiftUI and Compose, so a product in another language shows it in English; React and Vue take it as `routeLabel`."
+    },
+    {
+      "part": "SaveLocationCard",
+      "prop": "editNoteLabel",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-540",
+      "why": "The note button's name, \"Edit location note\" is written into the card on SwiftUI and Compose, so a product in another language shows it in English; React and Vue take it as `editNoteLabel`."
+    },
+    {
       "part": "SelectContent",
       "prop": "align",
       "platform": "ios",

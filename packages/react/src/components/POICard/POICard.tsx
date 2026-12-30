@@ -9,9 +9,10 @@ import {
   POI_CARD_ACTIONS_CLASS,
   POI_CARD_BADGES_CLASS,
   POI_CARD_CLASS,
-  POI_CARD_DESCRIPTION_CLASS,
+  poiCardDescriptionClass,
   POI_CARD_IMAGE_CLASS,
   POI_CARD_IMAGE_FRAME_CLASS,
+  POI_CARD_PADDING,
   POI_CARD_SELECT_CLASS,
   POI_CARD_SUBTITLE_CLASS,
   POI_CARD_TITLE_CLASS,
@@ -65,7 +66,7 @@ export const POICard = forwardRef<HTMLDivElement, POICardProps>(
           </div>
         )}
 
-        <CardHeader className={poiCardHeaderClass(!!imageUrl)}>
+        <CardHeader className={poiCardHeaderClass(!!(description || actions))}>
           <div className={POI_CARD_TITLES_CLASS}>
             <Heading className={POI_CARD_TITLE_CLASS} level={3}>
               {title}
@@ -78,7 +79,7 @@ export const POICard = forwardRef<HTMLDivElement, POICardProps>(
         </CardHeader>
 
         {description && (
-          <CardContent className={POI_CARD_DESCRIPTION_CLASS}>
+          <CardContent className={poiCardDescriptionClass(!!actions)}>
             {description}
           </CardContent>
         )}
@@ -91,6 +92,7 @@ export const POICard = forwardRef<HTMLDivElement, POICardProps>(
         <Card
           ref={ref}
           className={cn(POI_CARD_CLASS, className)}
+          padding={POI_CARD_PADDING}
           role="article"
           {...props}
         >

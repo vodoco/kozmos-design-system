@@ -1151,7 +1151,7 @@ keep the table's four columns and its statuses as they are.
 
 - **What:** `AdaptiveMapShell` draws its bottom sheet with rounded top
   corners, square bottom corners and the solid surface's border on all four
-  sides (`kozmos-map-sheet rounded-t-container`,
+  sides (`kozmos-map-sheet rounded-t-panel`,
   `AdaptiveMapShell/AdaptiveMapShell.tsx:1343–1351`). On a phone, the shell
   fills a screen whose corners are round: the screen cuts the sheet's bottom
   corners, and the sheet's side and bottom borders stop short of the curve.

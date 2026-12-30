@@ -5,6 +5,7 @@ import type {
 } from "@kozmos-ds/product-contracts";
 import {
   Accessibility,
+  ChevronDown,
   ClockPlus,
   Feather,
   Star01 as Star,
@@ -18,6 +19,7 @@ import {
   POI_DETAIL_CHIPS_CLASS,
   POI_DETAIL_DESCRIPTION_CLASS,
   POI_DETAIL_DESCRIPTION_MORE_CLASS,
+  POI_DETAIL_HOURS_CHEVRON_CLASS,
   POI_DETAIL_HOURS_CLASS,
   POI_DETAIL_HOURS_NOTE_CLASS,
   POI_DETAIL_HOURS_ROWS_CLASS,
@@ -242,7 +244,13 @@ export function POIDetailContent({
           </Heading>
           {details.openingHours.rows.length > 0 ? (
             <details className={POI_DETAIL_HOURS_CLASS}>
-              <summary>{details.openingHours.summary}</summary>
+              <summary>
+                <span>{details.openingHours.summary}</span>
+                <ChevronDown
+                  aria-hidden="true"
+                  className={POI_DETAIL_HOURS_CHEVRON_CLASS}
+                />
+              </summary>
               <dl className={POI_DETAIL_HOURS_ROWS_CLASS}>
                 {details.openingHours.rows.map((row) => (
                   <div key={row.id}>

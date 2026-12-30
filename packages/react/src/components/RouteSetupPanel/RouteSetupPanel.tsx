@@ -61,7 +61,7 @@ export const RouteSetupPanel = React.forwardRef<
                   surfaceClass(surface),
                   "kozmos-corner-card kozmos-corner-pad rounded-panel p-4 shadow-overlay",
                 )
-              : "kozmos-reset",
+              : "kozmos-reset kozmos-corner-sheet",
             className,
           )}
         >
@@ -83,11 +83,9 @@ export const RouteSetupPanel = React.forwardRef<
             <IconButton
               type="button"
               // On its own the panel is the card, and Close is in its corner
-              // (decision 313). Hosted, the corner is the host's.
-              className={cn(
-                "shrink-0",
-                presentation === "standalone" && "kozmos-corner-end",
-              )}
+              // (decision 313); at the top of the map shell's panel, in that
+              // panel's (decision 316).
+              className="kozmos-corner-end shrink-0"
               variant="outline"
               aria-label={closeLabel}
               onClick={onClose}
