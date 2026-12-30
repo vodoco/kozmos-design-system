@@ -1,7 +1,16 @@
 package com.kozmos.components.splitbutton
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.minimumInteractiveComponentSize
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.surface.KozmosDisabled
 import com.kozmos.tokens.KozmosDimensions
@@ -12,8 +21,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Divider
 import com.kozmos.tokens.KozmosThemeTokens
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -24,10 +31,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import com.kozmos.components.KozmosFillButton
+import androidx.compose.ui.unit.sp
 import com.kozmos.components.KozmosFillStates
+import com.kozmos.components.KozmosFillSurface
 
 /** An entry in a split button's menu (GAP-168): an item or a separator. */
 sealed interface KozmosSplitContextMenuEntry
@@ -119,42 +135,93 @@ fun KozmosSplitButton(
     val mainSource = mainInteractionSource ?: remember { MutableInteractionSource() }
     val menuSource = menuInteractionSource ?: remember { MutableInteractionSource() }
 
-    // Each half is Material's filled Button drawn on Kozmos's own surface:
-    // pressed, focused or hovered it is the tokens' own step with no ripple
-    // over the fill, on any Material version, React's ring shows focus, and a
-    // quick tap is still drawn pressed.
+    // Each half is Kozmos's own filled surface, as Button's fill is: pressed,
+    // focused or hovered it is the tokens' own step with no ripple over the
+    // fill, on any Material version, React's ring shows focus, and a quick tap
+    // is still drawn pressed.
     // The outer corners are the control radius, 16, as React's
-    // rounded-control halves and SwiftUI's are; they were the panel's 24,
-    // which a 40dp-high half draws as a half circle.
-    Row(modifier = modifier) {
-        KozmosFillButton(
+    // rounded-control halves and SwiftUI's are.
+    val corner = KozmosDimensions.semanticsRadiusControl
+    val square = KozmosDimensions.semanticsRadiusNone
+    // The two halves meet, and are as tall as each other whatever the
+    // reader's font size makes the words. Android's 48 is kept round them
+    // both: round each, it would part them.
+    Row(modifier = modifier.minimumInteractiveComponentSize().height(IntrinsicSize.Min)) {
+        KozmosFillSurface(
             onClick = onMainClick,
-            modifier = Modifier,
+            // Words too long for the row wrap: the menu's half keeps its place.
+            modifier = Modifier.weight(1f, fill = false).fillMaxHeight(),
             enabled = enabled,
-            shape = RoundedCornerShape(topStart = KozmosDimensions.semanticsRadiusControl, bottomStart = KozmosDimensions.semanticsRadiusControl, topEnd = KozmosDimensions.semanticsRadiusNone, bottomEnd = KozmosDimensions.semanticsRadiusNone),
+            shape = RoundedCornerShape(topStart = corner, bottomStart = corner, topEnd = square, bottomEnd = square),
             fill = KozmosFillStates.themed,
-            interactionSource = mainSource
+            interactionSource = mainSource,
+            reservesTarget = false
         ) {
-            Text(label)
-        }
-        Spacer(modifier = Modifier.width(1.dp))
-        KozmosFillButton(
-            onClick = { expanded = true },
-            modifier = Modifier,
-            enabled = enabled,
-            shape = RoundedCornerShape(topStart = KozmosDimensions.semanticsRadiusNone, bottomStart = KozmosDimensions.semanticsRadiusNone, topEnd = KozmosDimensions.semanticsRadiusControl, bottomEnd = KozmosDimensions.semanticsRadiusControl),
-            fill = KozmosFillStates.themed,
-            interactionSource = menuSource
-        ) {
-            Icon(KozmosPointrIcons.ChevronDown, contentDescription = menuLabel, modifier = Modifier.size(16.dp))
-            DropdownMenu(
-                expanded = expanded,
-                onDismissRequest = { expanded = false }
+            Row(
+                // Button's height and its room round its words; the line is
+                // the half's own, after that room.
+                modifier = Modifier
+                    .splitLine(LocalContentColor.current)
+                    .defaultMinSize(minHeight = SplitSide)
+                    .padding(horizontal = KozmosDimensions.primitivesLayoutSpacing200, vertical = KozmosDimensions.primitivesLayoutSpacing100)
+                    .padding(end = SplitLineWidth),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                KozmosSplitButtonMenuRows(menuItems, close = { expanded = false }, menuContent = menuContent)
+                Text(label, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+            }
+        }
+        KozmosFillSurface(
+            onClick = { expanded = true },
+            modifier = Modifier.fillMaxHeight(),
+            enabled = enabled,
+            shape = RoundedCornerShape(topStart = square, bottomStart = square, topEnd = corner, bottomEnd = corner),
+            fill = KozmosFillStates.themed,
+            interactionSource = menuSource,
+            reservesTarget = false
+        ) {
+            Box(
+                Modifier.defaultMinSize(minWidth = SplitSide, minHeight = SplitSide).padding(horizontal = SplitCaretRoom),
+                contentAlignment = Alignment.Center
+            ) {
+                // 16, and larger with the reader's font size as the words
+                // are, its half growing round it as theirs does.
+                Icon(
+                    KozmosPointrIcons.ChevronDown,
+                    contentDescription = menuLabel,
+                    modifier = Modifier.size(with(LocalDensity.current) { 16.sp.toDp() })
+                )
+                DropdownMenu(
+                    expanded = expanded,
+                    onDismissRequest = { expanded = false }
+                ) {
+                    KozmosSplitButtonMenuRows(menuItems, close = { expanded = false }, menuContent = menuContent)
+                }
             }
         }
     }
+}
+
+/** How tall both halves are, and how wide the menu's is: Button's height, a square target. */
+private val SplitSide = 44.dp
+
+/** Either side of the caret: 44 less its 16. */
+private val SplitCaretRoom = 14.dp
+
+private val SplitLineWidth = 1.dp
+
+/**
+ * The line between the halves: the main half's last dp, on its fill, in the
+ * colour of its words at .32, so it follows the fill it is on, pressed or
+ * disabled. A gap there showed the page.
+ */
+private fun Modifier.splitLine(ink: Color): Modifier = drawBehind {
+    val width = SplitLineWidth.toPx()
+    drawRect(
+        color = ink.copy(alpha = 0.32f),
+        topLeft = Offset(if (layoutDirection == LayoutDirection.Rtl) 0f else size.width - width, 0f),
+        size = Size(width, size.height)
+    )
 }
 
 // The names before decision 274 (the owner's ruling of 20 Dec 2026): every
