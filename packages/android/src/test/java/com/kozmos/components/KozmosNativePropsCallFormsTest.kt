@@ -22,6 +22,12 @@ import com.kozmos.components.poidetailpanel.KozmosPOIDetailPanelPresentation
 import com.kozmos.components.popover.KozmosPopover
 import com.kozmos.components.dialog.KozmosDialogContent
 import com.kozmos.components.dialog.KozmosDialogTone
+import com.kozmos.components.navigationitem.KozmosNavigationItem
+import com.kozmos.components.navigationitem.KozmosNavigationItemBadgeVariant
+import com.kozmos.components.navigationitem.KozmosNavigationItemContent
+import com.kozmos.components.navigationitem.KozmosNavigationItemDensity
+import com.kozmos.components.navigationitem.KozmosNavigationItemPlacement
+import com.kozmos.components.navigationitem.KozmosNavigationItemState
 import com.kozmos.components.rating.KozmosRating
 import com.kozmos.components.rating.KozmosRatingSize
 import com.kozmos.components.rating.KozmosRatingVariant
@@ -135,6 +141,16 @@ class KozmosNativePropsCallFormsTest {
         KozmosTable(Modifier, null) { Text("Rows") }
         KozmosTable(Modifier) { Text("Rows") }
         KozmosTable { Text("Rows") }
+        KozmosNavigationItem(
+            "Home", Modifier, KozmosNavigationItemPlacement.Side, KozmosNavigationItemDensity.Default, KozmosNavigationItemContent.Trailing,
+            KozmosNavigationItemState.Default, false, true, false, {}, { Text("Icon") }, { Text("3") }, { Text("End") }
+        )
+        KozmosNavigationItem(
+            "Home", Modifier, KozmosNavigationItemPlacement.Side, KozmosNavigationItemDensity.Default, KozmosNavigationItemContent.Trailing,
+            KozmosNavigationItemState.Default, false, true, false, {}, { Text("Icon") }, { Text("3") }
+        ) { Text("End") }
+        KozmosNavigationItem("Home", content = KozmosNavigationItemContent.Trailing) { Text("End") }
+        KozmosNavigationItem()
         // The new ones.
         KozmosDialog({}, "Title", tone = KozmosDialogTone.Warning, toneLabel = "Attention")
         KozmosDialog({}, KozmosDialogContent("Title", tone = KozmosDialogTone.Info))
@@ -144,6 +160,7 @@ class KozmosNativePropsCallFormsTest {
         KozmosTreeNode("a", "A", checkDisabled = true)
         KozmosTable(density = KozmosTableDensity.Compact) { Text("Rows") }
         KozmosTable(Modifier, null, KozmosTableDensity.Compact) { Text("Rows") }
+        KozmosNavigationItem("Home", badge = { Text("3") }, badgeVariant = KozmosNavigationItemBadgeVariant.Count) { Text("End") }
     }
 
     /**

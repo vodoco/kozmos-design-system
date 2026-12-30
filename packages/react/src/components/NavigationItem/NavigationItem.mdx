@@ -110,6 +110,10 @@ badge when there is nothing to show.
 
 Off a rail, and on an item with no icon, the badge is the pill whatever `badgeVariant` is.
 
+Compose's `KozmosNavigationItem` takes `badgeVariant = KozmosNavigationItemBadgeVariant.Count` or `Dot` and draws and reads
+the same. Its item shows the icon it is told to, so give it a `content` other than `Label`, its default. The `Pill` is not
+drawn on Compose's rail. SwiftUI's item has no `badgeVariant` yet.
+
 <Canvas of={NavigationItemStories.RailBadges} />
 
 <PlatformSnippets
@@ -143,6 +147,28 @@ defineProps({ unread: Number })
     AI Assistant
   </KozmosNavigationItem>
 </template>
+    `}
+    kotlin={`
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import com.kozmos.components.icon.KozmosIcon
+import com.kozmos.components.icon.KozmosIconSize
+import com.kozmos.components.navigationitem.KozmosNavigationItem
+import com.kozmos.components.navigationitem.KozmosNavigationItemBadgeVariant
+import com.kozmos.components.navigationitem.KozmosNavigationItemContent
+import com.kozmos.components.navigationitem.KozmosNavigationItemPlacement
+
+@Composable
+fun AssistantItem(unread: Int) {
+    KozmosNavigationItem(
+        label = "AI Assistant",
+        placement = KozmosNavigationItemPlacement.Rail,
+        content = KozmosNavigationItemContent.IconLabel,
+        icon = { KozmosIcon(name = "stars-01", size = KozmosIconSize.Lg) },
+        badge = if (unread > 0) ({ Text("$unread") }) else null,
+        badgeVariant = KozmosNavigationItemBadgeVariant.Count
+    )
+}
     `}
 />
 

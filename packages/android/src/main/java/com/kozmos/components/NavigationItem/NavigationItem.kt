@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
@@ -18,6 +19,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -26,6 +31,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.selected
@@ -33,9 +40,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kozmos.components.counter.kozmosCountPill
+import com.kozmos.components.iconbutton.iconButtonCounterStyle
 import com.kozmos.components.surface.KozmosDisabled
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
@@ -74,6 +85,29 @@ enum class KozmosNavigationItemState {
     Disabled
 }
 
+/** How an item draws its badge, as React's `badgeVariant` (GAP-504). */
+enum class KozmosNavigationItemBadgeVariant {
+    /** A pill after the label, where `content` is Badge. A rail draws none. */
+    Pill,
+
+    /**
+     * In a rail, a Counter on the icon's top end corner: "3" or "99+". It
+     * grows away from the icon, never over it.
+     */
+    Count,
+
+    /** In a rail, a dot on the icon's top end corner, which stands for the badge's words. */
+    Dot
+}
+
+/**
+ * @param badgeVariant How [badge] is drawn (GAP-504). Count and Dot draw it on
+ *   the icon's corner of a rail item that shows its icon, whatever else
+ *   [content] says; elsewhere the badge is the pill. TalkBack reads the badge
+ *   after the item's name, "Notifications, 3": a dot is not drawn with words,
+ *   so give it what it means, `badge = { Text("New reply") }`. Pass no badge
+ *   when there is nothing to show.
+ */
 @Composable
 fun KozmosNavigationItem(
     label: String? = null,
@@ -88,6 +122,7 @@ fun KozmosNavigationItem(
     onClick: () -> Unit = {},
     icon: (@Composable () -> Unit)? = null,
     badge: (@Composable () -> Unit)? = null,
+    badgeVariant: KozmosNavigationItemBadgeVariant = KozmosNavigationItemBadgeVariant.Pill,
     trailing: (@Composable () -> Unit)? = null
 ) {
     val isSelected = selected || state == KozmosNavigationItemState.Selected
@@ -135,13 +170,13 @@ fun KozmosNavigationItem(
         else -> KozmosInk.Default
     }
     val horizontalPadding = when {
-        isRail -> 8.dp
+        isRail -> RailSidePadding
         // Half of what 44 leaves round a 20 icon, in either density.
         isSideIcon -> 12.dp
         density == KozmosNavigationItemDensity.Compact -> 10.dp
         else -> 12.dp
     }
-    val verticalPadding = if (isRail) 16.dp else 8.dp
+    val verticalPadding = if (isRail) RailPadding else 8.dp
     val barColor = KozmosThemeTokens.primitivesColorsTheme600
 
     val rootModifier = modifier
@@ -189,6 +224,9 @@ fun KozmosNavigationItem(
                 label = label,
                 content = content,
                 icon = icon,
+                mark = badge?.takeIf { badgeVariant != KozmosNavigationItemBadgeVariant.Pill },
+                dot = badgeVariant == KozmosNavigationItemBadgeVariant.Dot,
+                disabled = isDisabled,
                 modifier = rootModifier
             )
         } else {
@@ -204,6 +242,27 @@ fun KozmosNavigationItem(
         }
     }
 }
+
+/** The signature before `badgeVariant` (GAP-504), kept for a call that passes everything by position. */
+@Composable
+fun KozmosNavigationItem(
+    label: String?,
+    modifier: Modifier,
+    placement: KozmosNavigationItemPlacement,
+    density: KozmosNavigationItemDensity,
+    content: KozmosNavigationItemContent,
+    state: KozmosNavigationItemState,
+    selected: Boolean,
+    enabled: Boolean,
+    focusVisible: Boolean,
+    onClick: () -> Unit,
+    icon: (@Composable () -> Unit)?,
+    badge: (@Composable () -> Unit)?,
+    trailing: (@Composable () -> Unit)?
+) = KozmosNavigationItem(
+    label, modifier, placement, density, content, state, selected, enabled, focusVisible, onClick, icon, badge,
+    badgeVariant = KozmosNavigationItemBadgeVariant.Pill, trailing = trailing
+)
 
 @Composable
 private fun RowNavigationItemContent(
@@ -274,44 +333,119 @@ private fun RailNavigationItemContent(
     label: String?,
     content: KozmosNavigationItemContent,
     icon: (@Composable () -> Unit)?,
+    mark: (@Composable () -> Unit)?,
+    dot: Boolean,
+    disabled: Boolean,
     modifier: Modifier = Modifier
 ) {
+    val drawnIcon = icon.takeIf { shouldRenderIcon(content) }
+    val drawnLabel = label.takeIf { shouldRenderLabel(content) }
+    val drawnMark = mark.takeIf { drawnIcon != null }
     // A 24dp icon 6dp above the label, centred both ways, as React and iOS
     // centre theirs: given more height than they need, they sit in the middle
     // rather than at the top.
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)
+        verticalArrangement = Arrangement.spacedBy(RailIconGap, Alignment.CenterVertically)
     ) {
-        if (shouldRenderIcon(content) && icon != null) {
-            Box(
-                modifier = Modifier.size(24.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                icon()
+        if (drawnIcon != null) {
+            RailMarked(drawnMark.takeIf { drawnLabel == null }, dot, disabled, iconUp = 0.dp) {
+                Box(
+                    modifier = Modifier.size(RailIconSize),
+                    contentAlignment = Alignment.Center
+                ) {
+                    drawnIcon()
+                }
             }
         }
 
-        if (shouldRenderLabel(content) && label != null) {
+        if (drawnLabel != null) {
             // Every rail item's label is labelSmall at regular weight, 11sp,
             // on 14sp lines and up to two of them, as React's is 11px on 14px;
             // a third line is cut at the end of the second. The lines are set
             // as CSS sets them, the leading split evenly above and below each
             // (onItsLine), under any theme's scale: two lines are 28.
-            Text(
-                text = label,
-                color = LocalContentColor.current,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
-                lineHeight = 14.sp,
-                style = MaterialTheme.typography.labelSmall.onItsLine(),
-                fontWeight = FontWeight.Normal
-            )
+            RailMarked(drawnMark, dot, disabled, iconUp = RailIconSize + RailIconGap) {
+                Text(
+                    text = drawnLabel,
+                    color = LocalContentColor.current,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
+                    lineHeight = 14.sp,
+                    style = MaterialTheme.typography.labelSmall.onItsLine(),
+                    fontWeight = FontWeight.Normal
+                )
+            }
         }
     }
 }
+
+/**
+ * The last of a rail item's icon and label, and with it the badge on the
+ * icon's corner (GAP-504), the icon's top being [iconUp] over this one's. The
+ * badge is laid out under it and drawn up on the icon, so that TalkBack, which
+ * reads an item's words from the top down, reads the badge after the name.
+ */
+@Composable
+private fun RailMarked(
+    mark: (@Composable () -> Unit)?,
+    dot: Boolean,
+    disabled: Boolean,
+    iconUp: Dp,
+    content: @Composable () -> Unit
+) {
+    if (mark == null) return content()
+    var up by remember { mutableIntStateOf(0) }
+    Layout(content = {
+        content()
+        Box(Modifier.drawWithContent { translate(top = -up.toFloat()) { this@drawWithContent.drawContent() } }) {
+            if (dot) RailDot(disabled, mark) else RailCount(disabled, mark)
+        }
+    }) { measurables, constraints ->
+        val held = measurables[0].measure(constraints)
+        val hung = measurables[1].measure(Constraints())
+        // A count hangs from its start edge, 16 across the icon and 8 down it,
+        // and one grown by a large font size goes up, to the item's own top,
+        // before it goes further down, and one too wide for what is left of the
+        // item comes in from its end. A dot is 2 past the corner.
+        val fromTop = if (dot) (-2).dp.roundToPx() else maxOf(8.dp.roundToPx() - hung.height, -RailPadding.roundToPx())
+        val room = if (constraints.hasBoundedWidth) constraints.maxWidth / 2 + RailSidePadding.roundToPx() else Constraints.Infinity
+        val fromCentre = minOf((if (dot) 6.dp else 4.dp).roundToPx(), room - hung.width)
+        up = held.height + iconUp.roundToPx() - fromTop
+        layout(held.width, held.height) {
+            held.place(0, 0)
+            hung.placeRelative(held.width / 2 + fromCentre, held.height)
+        }
+    }
+}
+
+/** Counter's Brand pill at Sm, as IconButton's count is; disabled, the disabled grey. */
+@Composable
+private fun RailCount(disabled: Boolean, badge: @Composable () -> Unit) {
+    val fill = if (disabled) KozmosDisabled.Fill else KozmosThemeTokens.componentsPrimaryButtonsThemedButtonBackgroundIdle
+    val ink = if (disabled) KozmosDisabled.Ink else KozmosThemeTokens.componentsPrimaryButtonsThemedButtonForegroundContentIdle
+    Box(
+        modifier = Modifier.kozmosCountPill(18.dp).background(fill, CircleShape).padding(horizontal = 5.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        CompositionLocalProvider(LocalContentColor provides ink, LocalTextStyle provides iconButtonCounterStyle(), content = badge)
+    }
+}
+
+/** A dot of 8. The words it stands for are there for TalkBack, and not drawn. */
+@Composable
+private fun RailDot(disabled: Boolean, badge: @Composable () -> Unit) {
+    val fill = if (disabled) LocalContentColor.current else KozmosThemeTokens.componentsPrimaryButtonsThemedButtonBackgroundIdle
+    Box(Modifier.size(8.dp).background(fill, CircleShape).drawWithContent { }) { badge() }
+}
+
+/** A rail item's icon, what stands between it and the label, and over it. */
+private val RailIconSize = 24.dp
+private val RailIconGap = 6.dp
+private val RailPadding = 16.dp
+private val RailSidePadding = 8.dp
 
 private fun shouldRenderIcon(content: KozmosNavigationItemContent): Boolean {
     return content != KozmosNavigationItemContent.Label

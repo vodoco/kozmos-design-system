@@ -26,6 +26,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     4 taller (GAP-505). Screenshot tests of such a tree change.
   - **`KozmosTable`** (GAP-503): `density = KozmosTableDensity.Compact`, 8 over a row's words and under them (16). A row with a
     checkbox and the header are 44.
+  - **`KozmosNavigationItem`** (GAP-504): `badgeVariant`, `Count` or `Dot`, which draws a rail item's badge on its icon's top end
+    corner. It is read after the name. The default, `Pill`, is what was: after a side or a top item's label, and none in a rail.
 - **Routes and the assistant look as React's do.** Sizes are at the default font size; what was is in brackets.
   - **`KozmosRouteLocationField`'s buttons are drawn on the label's line, over the field, which does not move when they
     appear (decision 321).** Clear, once something is typed, was a button as wide as the field under it, and Cancel was under
