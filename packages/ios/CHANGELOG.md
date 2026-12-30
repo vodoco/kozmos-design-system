@@ -232,8 +232,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   under the second, where it was 2.
 - **A `KozmosDescriptionListItem`'s action is on its value's line,** where it was between the label and the value, and makes the item
   no taller. In a row the items are 24 apart, where they were 16.
-- **`KozmosTree`'s folders are grey, as its files are,** where they were blue, and a row with a note under its name is 48 tall, where
-  it was 54, or 44 when compact.
+- **`KozmosTree`'s folders are grey, as its files are,** where they were blue, and a row with a note under its name is 52 tall, where
+  it was 54, or 48 when compact: the note stands 4 under the name (GAP-505), as on the web.
 - **An icon name Kozmos does not know is logged,** once, in a debug build. It still draws nothing.
 - **Fixed: a double tap on a busy app opens the place (GAP-569).** With `onOpen`, `KozmosPOIResultCard`, a group's branch
   and `KozmosLocationPin` time two taps by the touches. An app that took a second over the first tap read the second as a
@@ -347,6 +347,30 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   A `Text` of your own in `KozmosPOICard`'s `description` that names no colour is muted now. A `KozmosMapOverlay` at the
   bottom that stood over a tab bar of your own by its 48 needs its own room.
 
+- **New: `KozmosIcon` takes `color: .warning` (GAP-531),** the ink `KozmosAlert`'s and `KozmosDialog`'s warnings are in, light
+  and dark. A `switch` of your own over every `KozmosIconColor` has one more case to write.
+- **New: `KozmosDialog` says what it is about (GAP-531).** `tone:` is `.warning`, for what may be lost, `.critical`, for what
+  cannot be undone, `.success` or `.info`: the status's mark stands before the title and a tint of its colour fades out
+  behind it, in the title's area alone. VoiceOver hears "Warning", "Critical", "Success" or "Information" before the title;
+  give the word in your language with `toneLabel:`. Under `.media` there is no tint. A dialog with no `tone` is as it was.
+- **New: `KozmosDialog`'s first button can be red.** `primaryActionVariant: .destructive` is for what cannot be undone, such as
+  Delete, as the web's destructive Button is. It is the brand's button until you say, whatever the `tone`.
+- **New: `KozmosRating` for a line of small controls (GAP-507).** `size: .sm` draws a star or a thumb at 16, a thumb's disc at
+  28, each still 44 to press, and `thumbsUpFirst: true` draws thumbs up before thumbs down. The values keep their meaning, 1
+  down and 2 up.
+- **Changed look: thumbs only to read are as tall as their discs.** `KozmosRating(variant: .thumbs, readOnly: true)` is 40 tall and
+  its discs stand 4 apart, as the web's; it was 44 tall and they stood 8 apart. Thumbs to choose keep their targets of 44.
+- **New: a `KozmosTree` row that opens but cannot be checked (GAP-533).** `isCheckDisabled: true` on a `KozmosTreeNode` turns
+  off its check alone, in a checkable tree: a client that already has a role, whose sites can still be chosen. Its box is
+  grey with the check you gave it, a tap opens the row, and no parent counts it. Say why in its `meta`. `isDisabled` closes
+  the whole row, as before.
+- **A checkable `KozmosTree`'s box that is off has no fill,** so on an open row it shows the row's surface, as the web's does. It was
+  the page's colour there, a white square on the grey.
+- **New: `KozmosTable(density: .compact)` (GAP-503)** pads a cell by 8 above and below its words, not 16, so a row of one line is
+  36, not 52. The row of the columns' names, and a row with a checkbox, are 44.
+- **New: a badge on a rail item's icon (GAP-504).** `KozmosNavigationItem(placement: .rail, badgeVariant: .count)` draws its
+  `badge` on the icon's corner, "3" or "99+", and never covers the icon; `.dot` draws a dot, for the words you give in
+  `badge`. VoiceOver hears both after the label, "Alerts, 12". The default is as it was: a rail draws no badge.
 - **Changed look: routes, guidance and the assistant look as the web's do.** Your calls compile as they are. What moves most:
   - **`KozmosRouteLocationField` has its buttons in its label's row.** Clear, Cancel and a chosen place's Clear are words at the
     end of the label's line, where Clear was an outlined button as wide as the field, under it, and Cancel another under that.

@@ -10,6 +10,55 @@ public enum KozmosDialogSize: String, CaseIterable, Sendable {
     case full
 }
 
+/// The status a dialog is about, as React's `DialogHeader tone` (GAP-531).
+public enum KozmosDialogTone: String, CaseIterable, Sendable {
+    /// No status: the plain dialog.
+    case `default`
+    /// What may be lost, such as changes that are not saved.
+    case warning
+    /// What cannot be undone.
+    case critical
+    case success
+    case info
+
+    /// Notice's tone of the same name, whose mark and ink the title takes, as
+    /// Toast does; nil for a dialog with no status.
+    var notice: KozmosNoticeTone? {
+        switch self {
+        case .default: return nil
+        case .warning: return .warning
+        case .critical: return .critical
+        case .success: return .success
+        case .info: return .info
+        }
+    }
+
+    /// What VoiceOver hears before the title, until the app gives its own.
+    var word: String {
+        switch self {
+        case .default: return ""
+        case .warning: return "Warning"
+        case .critical: return "Critical"
+        case .success: return "Success"
+        case .info: return "Information"
+        }
+    }
+
+    /// The colour of the tint behind the title: the emotion's surface.
+    var surface: Color {
+        switch self {
+        case .default: return .clear
+        case .warning: return KozmosColors.semanticsEmotionAlertSurface
+        case .critical: return KozmosColors.semanticsEmotionDangerSurface
+        case .success: return KozmosColors.semanticsEmotionSuccessSurface
+        case .info: return KozmosColors.semanticsEmotionInformativeSurface
+        }
+    }
+
+    /// How much of `surface` is laid on at the dialog's top edge (decision 323).
+    static let tintStrength = 0.35
+}
+
 public struct KozmosDialog<Content: View>: View {
     @Binding var isPresented: Bool
     let title: String?
@@ -28,6 +77,15 @@ public struct KozmosDialog<Content: View>: View {
     /// scrim and VoiceOver's escape leave it open, and its close and the
     /// caller's `isPresented` still close it (decision 273).
     let dismissible: Bool
+    /// The status the dialog is about (GAP-531): its mark stands before the
+    /// title and a tint of its colour fades out behind it, in the title's area
+    /// alone (decision 323). Nothing else moves.
+    let tone: KozmosDialogTone
+    /// The status in words, read before the title: "Warning, Delete the
+    /// map?". Nil is the tone's own word, in English.
+    let toneLabel: String?
+    /// The first button's look (GAP-531). `tone` never sets it.
+    let primaryActionVariant: KozmosButtonVariant
     let content: () -> Content
     /// Above the title (decision 195, GAP-214): set by `media(label:bleeds:_:)`.
     var media: AnyView?
@@ -54,9 +112,25 @@ public struct KozmosDialog<Content: View>: View {
         self.onSecondaryAction = nil
         self.size = size
         self.dismissible = dismissible
+        // Its content draws its own title, so there is nothing to mark.
+        self.tone = .default
+        self.toneLabel = nil
+        self.primaryActionVariant = .default
         self.content = content
     }
 
+    /// - Parameters:
+    ///   - tone: The status the dialog is about (GAP-531): `.warning` for what
+    ///     may be lost, `.critical` for what cannot be undone, `.success` and
+    ///     `.info`. It draws the title's area and nothing else: name what each
+    ///     action does. Under `media` there is no tint, and the mark and the
+    ///     word say it.
+    ///   - toneLabel: The status in words, which VoiceOver hears before the
+    ///     title: "Warning", "Critical", "Success" or "Information" by
+    ///     default. Localize it here.
+    ///   - primaryActionVariant: The first button's look: `.destructive`, red,
+    ///     for what cannot be undone. `tone` never changes a button, so a
+    ///     critical dialog's is the brand's until you say.
     public init(
         isPresented: Binding<Bool>,
         title: String,
@@ -69,7 +143,10 @@ public struct KozmosDialog<Content: View>: View {
         onPrimaryAction: (() -> Void)? = nil,
         onSecondaryAction: (() -> Void)? = nil,
         size: KozmosDialogSize = .default,
-        dismissible: Bool = true
+        dismissible: Bool = true,
+        tone: KozmosDialogTone = .default,
+        toneLabel: String? = nil,
+        primaryActionVariant: KozmosButtonVariant = .default
     ) where Content == EmptyView {
         self._isPresented = isPresented
         self.title = title
@@ -83,6 +160,9 @@ public struct KozmosDialog<Content: View>: View {
         self.onSecondaryAction = onSecondaryAction
         self.size = size
         self.dismissible = dismissible
+        self.tone = tone
+        self.toneLabel = toneLabel
+        self.primaryActionVariant = primaryActionVariant
         self.content = { EmptyView() }
     }
 
@@ -149,15 +229,14 @@ public struct KozmosDialog<Content: View>: View {
                         // a description under one line starts where the
                         // close's target ends, 52 from the dialog's top, and
                         // with no close the words stay where they are.
-                        Text(title)
-                            .kozmosFont(.overlayTitle, weight: .semibold)
-                            .foregroundColor(KozmosInk.default)
+                        titleWords(title)
                             .kozmosCornerTitle(.overlayTitle)
                             .frame(minHeight: Self.titleHeight, alignment: .top)
                             // Whole, and never offered as less: with a least
                             // height alone a text is cut to it, and the words
                             // under it are cut to what it was thought to take.
                             .fixedSize(horizontal: false, vertical: true)
+                            .anchorPreference(key: KozmosDialogTitlePlace.self, value: .bounds) { $0 }
                     }
 
                     if let description {
@@ -195,6 +274,9 @@ public struct KozmosDialog<Content: View>: View {
             maxHeight: size == .full ? .infinity : nil,
             alignment: .topLeading
         )
+        .backgroundPreferenceValue(KozmosDialogTitlePlace.self) { title in
+            if let title, tone != .default, media == nil { tint(behind: title) }
+        }
         .background(KozmosColors.semanticsSurface0)
         .cornerRadius(KozmosCorner.card)
         .overlay(
@@ -212,6 +294,39 @@ public struct KozmosDialog<Content: View>: View {
             }
         }
         .kozmosElevation(KozmosShadows.semanticsElevationOverlay)
+    }
+
+    /// The title, and with a status its mark before it: 20 on the middle of
+    /// the title's first line, 8 from the words, which wrap beside it. The
+    /// words say the status to VoiceOver.
+    @ViewBuilder private func titleWords(_ title: String) -> some View {
+        let words = Text(title)
+            .kozmosFont(.overlayTitle, weight: .semibold)
+            .foregroundColor(KozmosInk.default)
+        if let status = tone.notice {
+            HStack(alignment: .top, spacing: KozmosDimensions.primitivesLayoutSpacing100) {
+                KozmosDialogMark(status: status)
+                words.accessibilityLabel(Text(verbatim: "\(toneLabel ?? tone.word), \(title)"))
+            }
+        } else {
+            words
+        }
+    }
+
+    /// The status's tint, over the dialog's surface and under its words: from
+    /// inside the edge at the top, gone where the title's area ends, at the
+    /// description, 8 under the title, or 16 under it where there is none.
+    private func tint(behind title: Anchor<CGRect>) -> some View {
+        GeometryReader { dialog in
+            LinearGradient(
+                colors: [tone.surface.opacity(KozmosDialogTone.tintStrength), tone.surface.opacity(0)],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .frame(height: max(0, dialog[title].maxY - KozmosCorner.edge + (
+                description == nil ? KozmosCorner.inset : KozmosDimensions.primitivesLayoutSpacing100)))
+            .padding(.top, KozmosCorner.edge)
+        }
     }
 
     /// The least a title takes, so what is 8 under one line of it is under the
@@ -262,11 +377,6 @@ public struct KozmosDialog<Content: View>: View {
         }
     }
 
-    private enum DialogActionVariant {
-        case primary
-        case secondary
-    }
-
     /// The actions in a row at the contents' end, 8 apart, the main one last;
     /// where the two do not fit one row, the main one on top, as the web's.
     private var actions: some View {
@@ -285,25 +395,44 @@ public struct KozmosDialog<Content: View>: View {
 
     @ViewBuilder private var primaryAction: some View {
         if let primaryActionTitle, let onPrimaryAction {
-            dialogActionButton(title: primaryActionTitle, variant: .primary, action: onPrimaryAction)
+            dialogActionButton(title: primaryActionTitle, variant: primaryActionVariant, action: onPrimaryAction)
         }
     }
 
     @ViewBuilder private var secondaryAction: some View {
         if let secondaryActionTitle, let onSecondaryAction {
-            dialogActionButton(title: secondaryActionTitle, variant: .secondary, action: onSecondaryAction)
+            dialogActionButton(title: secondaryActionTitle, variant: .outline, action: onSecondaryAction)
         }
     }
 
     private func dialogActionButton(
         title: String,
-        variant: DialogActionVariant,
+        variant: KozmosButtonVariant,
         action: @escaping () -> Void
     ) -> some View {
         KozmosButton(
             title,
-            variant: variant == .primary ? .default : .outline,
+            variant: variant,
             action: action
         )
+    }
+}
+
+/// Where the title's box is, for the tint behind it.
+private struct KozmosDialogTitlePlace: PreferenceKey {
+    static let defaultValue: Anchor<CGRect>? = nil
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) { value = value ?? nextValue() }
+}
+
+/// A status's mark before a dialog's title: Toast's for it, 20 and growing
+/// with the title, in a box as tall as the title's line, so the two are level.
+private struct KozmosDialogMark: View {
+    let status: KozmosNoticeTone
+    @ScaledMetric(relativeTo: KozmosTextStep.overlayTitle.curve) private var line = KozmosTextStep.overlayTitle.line
+
+    var body: some View {
+        KozmosPartMark(status.markName, size: 20, growsWith: KozmosTextStep.overlayTitle.curve)
+            .foregroundColor(status.ink)
+            .frame(height: line)
     }
 }

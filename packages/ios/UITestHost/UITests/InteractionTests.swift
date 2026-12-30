@@ -2412,6 +2412,43 @@ final class InteractionTests: XCTestCase {
         received("rating 2")
     }
 
+    /// A small thumb is a 44pt target round its 28pt disc (GAP-507), pressed
+    /// 19 from its middle, past the disc. Thumbs up is drawn first and is
+    /// still 2.
+    func testASmallRatingsThumbsAre44PointTargetsWithThumbsUpFirst() {
+        launch("rating-small-thumbs")
+        let up = app.buttons["Good"], down = app.buttons["Poor"]
+        for thumb in [up, down] { assertTouchTarget(thumb) }
+        XCTAssertLessThan(up.frame.maxX, down.frame.minX + 1, "thumbs up is not first")
+        tap(up, dx: -19, dy: 0)
+        received("rating 2")
+        tap(down, dx: 19, dy: 0)
+        received("rating 2|rating 1")
+    }
+
+    /// A tree's row whose check is off opens and closes at a tap, and is never
+    /// checked; one with nothing under it does nothing; the rows under it are
+    /// checked as ever (GAP-533).
+    func testATreeRowWhoseCheckIsOffOpensAtATap() {
+        launch("tree-check-off")
+        // A row that can be checked is a switch; one whose check is off opens.
+        let acme = app.buttons["Acme"], site = app.switches["Acme HQ"], initech = app.buttons["Initech"]
+        XCTAssertTrue(acme.waitForExistence(timeout: 3))
+        XCTAssertEqual(acme.value as? String, "Unchecked, Cannot be changed, Collapsed")
+        XCTAssertTrue(acme.isEnabled, "VoiceOver could not open it")
+        acme.tap()
+        XCTAssertTrue(site.waitForExistence(timeout: 3), "a tap did not open it")
+        XCTAssertEqual(acme.value as? String, "Unchecked, Cannot be changed, Expanded")
+        initech.tap()
+        site.tap()
+        received("checked acme-hq,initech")
+        XCTAssertEqual(initech.value as? String, "Checked, Cannot be changed")
+        acme.tap()
+        afterTouch { !site.exists }
+        XCTAssertFalse(site.exists, "a tap did not close it")
+        received("checked acme-hq,initech")
+    }
+
     /// The colour format box opens its menu from anywhere in it, as React's
     /// select does: 30pt before its middle, 6pt in from its end. Unfixed:
     /// 56 by 18pt, the word, in a 72 by 36pt box.

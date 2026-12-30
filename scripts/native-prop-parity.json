@@ -2075,22 +2075,6 @@
       "why": "Compose's KozmosDialogMedia takes `label`, the media's name for TalkBack, given to KozmosDialog's `media`."
     },
     {
-      "part": "DialogHeader",
-      "prop": "tone",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-531",
-      "why": "React's `tone` puts a status's mark before the dialog's title and a tint of its colour behind it (GAP-531). SwiftUI's dialog has no tone: its header is always the plain one."
-    },
-    {
-      "part": "DialogHeader",
-      "prop": "toneLabel",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-531",
-      "why": "React's `toneLabel` localizes the status read before the title (GAP-531). SwiftUI's dialog has no tone, so nothing to say."
-    },
-    {
       "part": "Drawer",
       "prop": "modal",
       "platform": ["ios", "android"],
@@ -3786,14 +3770,6 @@
     },
     {
       "part": "NavigationItem",
-      "prop": "badgeVariant",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-504",
-      "why": "The web's rail item stands its badge on the icon's corner, as a count or a dot; SwiftUI's rail item draws no badge."
-    },
-    {
-      "part": "NavigationItem",
       "prop": "href",
       "platform": "ios",
       "kind": "idiom",
@@ -4492,22 +4468,6 @@
       "kind": "idiom",
       "alias": "onValueChange",
       "why": "Compose's `onValueChange` is called with each rating."
-    },
-    {
-      "part": "Rating",
-      "prop": "size",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-507",
-      "why": "The web's Rating has a small size, 16 marks in a small icon button's box; SwiftUI's draws one size."
-    },
-    {
-      "part": "Rating",
-      "prop": "thumbsUpFirst",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-507",
-      "why": "The web's Rating can draw thumbs up before thumbs down; SwiftUI's draws down first."
     },
     {
       "part": "RouteOptionCard",
@@ -5379,14 +5339,6 @@
       "kind": "idiom",
       "binding": "checked",
       "why": "SwiftUI's KozmosSwitch writes each flip to its `checked: Binding<Bool>`."
-    },
-    {
-      "part": "Table",
-      "prop": "density",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-503",
-      "why": "A web Table has a compact density, its own or the one it is in; SwiftUI's table has one, the roomy. Compose's takes its own, with none around it to follow."
     },
     {
       "part": "Table",
@@ -6469,9 +6421,9 @@
       "part": "TreeChildItemRow",
       "prop": "checkDisabled",
       "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-533",
-      "why": "React's `checkDisabled` turns off a checkable row's check alone, on a row that still opens and takes focus (GAP-533). SwiftUI's row does not have it: `isDisabled` closes the whole row."
+      "kind": "idiom",
+      "alias": "isCheckDisabled",
+      "why": "SwiftUI's KozmosTreeNode takes `isCheckDisabled`, as it takes `isDisabled`."
     },
     {
       "part": "TreeChildItemRow",
@@ -6573,9 +6525,9 @@
       "part": "TreeItemRow",
       "prop": "checkDisabled",
       "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-533",
-      "why": "React's `checkDisabled` turns off a checkable row's check alone, on a row that still opens and takes focus (GAP-533). SwiftUI's row does not have it: `isDisabled` closes the whole row."
+      "kind": "idiom",
+      "alias": "isCheckDisabled",
+      "why": "SwiftUI's KozmosTreeNode takes `isCheckDisabled`, as it takes `isDisabled`."
     },
     {
       "part": "TreeItemRow",
@@ -6701,9 +6653,9 @@
       "part": "TreeParentItemRow",
       "prop": "checkDisabled",
       "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-533",
-      "why": "React's `checkDisabled` turns off a checkable row's check alone, on a row that still opens and takes focus (GAP-533). SwiftUI's row does not have it: `isDisabled` closes the whole row."
+      "kind": "idiom",
+      "alias": "isCheckDisabled",
+      "why": "SwiftUI's KozmosTreeNode takes `isCheckDisabled`, as it takes `isDisabled`."
     },
     {
       "part": "TreeParentItemRow",

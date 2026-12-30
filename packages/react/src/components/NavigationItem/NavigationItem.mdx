@@ -110,9 +110,11 @@ badge when there is nothing to show.
 
 Off a rail, and on an item with no icon, the badge is the pill whatever `badgeVariant` is.
 
-Compose's `KozmosNavigationItem` takes `badgeVariant = KozmosNavigationItemBadgeVariant.Count` or `Dot` and draws and reads
-the same. Its item shows the icon it is told to, so give it a `content` other than `Label`, its default. The `Pill` is not
-drawn on Compose's rail. SwiftUI's item has no `badgeVariant` yet.
+SwiftUI's `KozmosNavigationItem` takes `badgeVariant: .count` and `.dot`, and Compose's takes
+`badgeVariant = KozmosNavigationItemBadgeVariant.Count` and `Dot`, drawn and read the same. Neither rail draws a pill, so
+the default, `.pill` and `Pill`, shows none there. In SwiftUI a badge whose `@ViewBuilder` gives nothing draws no mark, and
+the count grows with the reader's text up to two sizes, as an IconButton's does, so it never covers the icon. Compose's item
+shows the icon it is told to, so give it a `content` other than `Label`, its default.
 
 <Canvas of={NavigationItemStories.RailBadges} />
 
@@ -147,6 +149,22 @@ defineProps({ unread: Number })
     AI Assistant
   </KozmosNavigationItem>
 </template>
+    `}
+    swift={`
+import SwiftUI
+import Kozmos
+
+struct AssistantItem: View {
+    let unread: Int
+
+    var body: some View {
+        KozmosNavigationItem(label: "AI Assistant", placement: .rail, badgeVariant: .count) {
+            KozmosIcon("stars-01", size: .lg)
+        } badge: {
+            if unread > 0 { Text(unread, format: .number) }
+        }
+    }
+}
     `}
     kotlin={`
 import androidx.compose.material3.Text

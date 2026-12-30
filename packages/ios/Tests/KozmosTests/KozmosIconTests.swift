@@ -46,6 +46,19 @@ final class KozmosIconTests: XCTestCase {
         }
     }
 
+    /// The warning colour (GAP-531) is the alert emotion's text, light and
+    /// dark, and no other colour's place in the type moved for it.
+    @MainActor func testTheWarningColourIsTheAlertInk() throws {
+        for scheme in [ColorScheme.light, .dark] {
+            let ink = DrawnPixels.matches(try DrawnPixels.resolved(KozmosColors.semanticsEmotionAlertText, in: scheme), tolerance: 2)
+            let drawn = try DrawnPixels.draw(KozmosIcon("alert-triangle", size: .xl, color: .warning)
+                .environment(\.colorScheme, scheme), scale: 3)
+            XCTAssertNotNil(drawn.boundingBox(where: ink), "\(scheme): no pixel is the alert ink")
+            // Every whole pixel of the mark is that ink.
+            XCTAssertNil(drawn.boundingBox { r, g, b, a in a == 255 && !ink(r, g, b, a) }, "\(scheme): another ink is drawn")
+        }
+    }
+
     /// Pointr's outlines are stroked at 2 on the 24 grid, so a line is
     /// 2 × size / 24 across at any size, as React draws it: 2.67 at 32.
     @MainActor func testBluetoothOffIsStrokedAtTwoOnTheGridAtAnySize() throws {

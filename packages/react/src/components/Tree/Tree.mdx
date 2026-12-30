@@ -445,9 +445,10 @@ check alone.
   `"independent"` a parent's mixed state does not count it, nor does checking that parent check it.
 - **Composing:** `TreeItemRow`, `TreeParentItemRow` and `TreeChildItemRow` take `checkDisabled` beside `checked`.
 
-Compose's `KozmosTreeNode(checkDisabled = true)` is the same row, in a `KozmosTree` and as a `KozmosTreeItem` of its own.
-TalkBack hears "Not checked, Disabled, Collapsed" and can still open it. SwiftUI's tree has no such row yet: `disabled`
-closes the row there.
+SwiftUI's `KozmosTreeNode` takes `isCheckDisabled` and Compose's `checkDisabled`, and the row is the same, in a tree and
+as an item of its own: a tap, Space and Return open and close it. VoiceOver hears "Unchecked, Cannot be changed,
+Collapsed" after its name and TalkBack "Not checked, Disabled, Collapsed", and both can still open it. VoiceOver does not
+say it is dimmed, as the web's is: on iOS a dimmed row takes no double tap, and this one opens at it.
 
 <Canvas>
   <Story of={TreeStories.CheckDisabled} />
@@ -513,6 +514,32 @@ const checked = ref([])
     v-model:selected-ids="checked"
   />
 </template>
+    `}
+    swift={`
+import SwiftUI
+import Kozmos
+
+struct AccessScope: View {
+    @State private var checked: Set<String> = []
+
+    private let clients = [
+        KozmosTreeNode(
+            id: "acme",
+            value: "Acme Airports",
+            children: [
+                KozmosTreeNode(id: "acme-ist", value: "Istanbul Terminal 1"),
+                KozmosTreeNode(id: "acme-saw", value: "Sabiha Gökçen"),
+            ],
+            meta: "Has a role",
+            isCheckDisabled: true // it opens, and cannot be checked
+        ),
+        KozmosTreeNode(id: "contoso", value: "Contoso Retail"),
+    ]
+
+    var body: some View {
+        KozmosTree(nodes: clients, selection: $checked, checkable: true, label: "Access scope")
+    }
+}
     `}
     kotlin={`
 import androidx.compose.runtime.Composable
