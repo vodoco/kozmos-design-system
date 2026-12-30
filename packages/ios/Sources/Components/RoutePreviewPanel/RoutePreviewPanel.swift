@@ -22,6 +22,9 @@ public struct KozmosRoutePreviewPanel<StatusContent: View, AlertContent: View>: 
     @Environment(\.kozmosPanelClearanceTop) private var panelClearanceTop
     @Environment(\.kozmosPanelInsetBottom) private var panelInsetBottom
     @Environment(\.kozmosPanelSurface) private var panelSurface
+    @Environment(\.kozmosPanelFitsContent) private var panelFitsContent
+    /// The room the options have, once drawn.
+    @State private var room: CGFloat?
 
     private let destinationName: String
     private let destinationLabel: String
@@ -109,6 +112,13 @@ public struct KozmosRoutePreviewPanel<StatusContent: View, AlertContent: View>: 
         return max(0, padding - panelInsetBottom)
     }
 
+    /// An option is 224 wide, or 78 % of the room where that is less, so the
+    /// next one shows beside it.
+    private var optionWidth: CGFloat {
+        guard let room, room > 0 else { return 224 }
+        return min(224, max(0, room - 2 * KozmosDimensions.primitivesLayoutSpacing200) * 0.78)
+    }
+
     public var body: some View {
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing50) {
@@ -127,7 +137,9 @@ public struct KozmosRoutePreviewPanel<StatusContent: View, AlertContent: View>: 
 
             KozmosSeparator()
 
-            ScrollView {
+            // In a taller panel the buttons stay under the content, as the
+            // web's do, and in a shorter one the content scrolls.
+            KozmosRoutePreviewBody { ScrollView {
                 VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing150) {
                     if let selectedRouteAnnouncement {
                         Color.clear
@@ -139,12 +151,15 @@ public struct KozmosRoutePreviewPanel<StatusContent: View, AlertContent: View>: 
 
                     if status != .ready, hasStatusContent {
                         statusContent
+                            .kozmosFont(.small)
+                            .kozmosMutedText()
                             .frame(maxWidth: .infinity)
-                            .padding(KozmosDimensions.primitivesLayoutSpacing300)
+                            // 24 inside its line, which is drawn inside its frame.
+                            .padding(KozmosDimensions.primitivesLayoutSpacing300 + 1)
                             .background(KozmosColors.primitivesColorsBackground100.opacity(0.4))
-                            .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusPanel, style: .continuous))
+                            .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusContainer, style: .continuous))
                             .overlay(
-                                RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusPanel, style: .continuous)
+                                RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusContainer, style: .continuous)
                                     .strokeBorder(
                                         KozmosColors.semanticsBorderSubtle,
                                         style: StrokeStyle(lineWidth: 1, dash: [4, 4])
@@ -155,9 +170,11 @@ public struct KozmosRoutePreviewPanel<StatusContent: View, AlertContent: View>: 
                             HStack(alignment: .top, spacing: KozmosDimensions.primitivesLayoutSpacing150) {
                                 ForEach(identifiedOptions, id: \.key) { entry in
                                     KozmosRouteOptionCard(option: entry.option, isDisabled: !ready, onSelect: onOptionSelect)
-                                        .frame(width: 208)
+                                        .asTallAsItsRow()
+                                        .frame(width: optionWidth)
                                 }
                             }
+                            .fixedSize(horizontal: false, vertical: true)
                         }
                         .accessibilityElement(children: .contain)
                         .accessibilityLabel(optionsLabel)
@@ -174,7 +191,11 @@ public struct KozmosRoutePreviewPanel<StatusContent: View, AlertContent: View>: 
                     }
                 }
                 .padding(KozmosDimensions.primitivesLayoutSpacing200)
-            }
+                .background(GeometryReader { proxy in
+                    Color.clear.preference(key: KozmosRoutePreviewRoomKey.self, value: proxy.size.width)
+                })
+            } }
+            .onPreferenceChange(KozmosRoutePreviewRoomKey.self) { room = $0 }
 
             KozmosSeparator()
 
@@ -195,7 +216,9 @@ public struct KozmosRoutePreviewPanel<StatusContent: View, AlertContent: View>: 
             .padding([.horizontal, .top], KozmosDimensions.primitivesLayoutSpacing200)
             .padding(.bottom, lastRowBottomPadding)
         }
-        .frame(maxWidth: .infinity)
+        // It fills the room it is given and starts at its top, but for a
+        // panel that is itself fitted to what it holds.
+        .frame(maxWidth: .infinity, maxHeight: panelFitsContent ? nil : .infinity, alignment: .top)
         // The background colour standing alone, and no fill on the shell's
         // panel, whose surface is the one surface (decision 43). On a glass
         // sheet it was an opaque block, and a square one: it covered the
@@ -272,6 +295,26 @@ public extension KozmosRoutePreviewPanel where StatusContent == EmptyView, Alert
             statusContent: { EmptyView() },
             alert: { EmptyView() }
         )
+    }
+}
+
+private struct KozmosRoutePreviewRoomKey: PreferenceKey {
+    static var defaultValue: CGFloat?
+    static func reduce(value: inout CGFloat?, nextValue: () -> CGFloat?) { value = nextValue() ?? value }
+}
+
+/// Its one scroll view, as tall as what it holds and no taller than the room.
+/// Asked in the same layout pass: a sheet fitted to the preview would open
+/// over the whole map first, were it measured and told afterwards.
+private struct KozmosRoutePreviewBody: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let scroller = subviews.first else { return .zero }
+        let own = scroller.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
+        return CGSize(width: proposal.width ?? own.width, height: min(own.height, proposal.height ?? .infinity))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
     }
 }
 

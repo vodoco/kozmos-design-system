@@ -20,7 +20,8 @@ final class KozmosRoutePreviewPanelTests: XCTestCase {
             backLabel: "Back", continueLabel: "Start",
             onOptionSelect: { _ in }, onBack: {}, onContinue: { _ in }
         )
-        .frame(width: size.width, height: size.height)
+        .frame(width: size.width)
+        .frame(maxHeight: size.height)
         .environment(\.layoutDirection, direction)
         .environment(\.colorScheme, .light)
     }
@@ -35,7 +36,7 @@ final class KozmosRoutePreviewPanelTests: XCTestCase {
         let ink = DrawnPixels.matches(try DrawnPixels.resolved(KozmosColors.componentsSecondaryButtonsThemedButtonForegroundContentIdle, in: .light))
         // Inside the back button, which is 44 round, 16 in from the footer's
         // start and its foot: its edge is in the arrow's colour (GAP-561).
-        let start = CGRect(x: direction == .leftToRight ? 26 : size.width - 50, y: size.height - 50, width: 24, height: 24)
+        let start = CGRect(x: direction == .leftToRight ? 26 : size.width - 50, y: CGFloat(drawn.height) / drawn.scale - 50, width: 24, height: 24)
         let arrow = try XCTUnwrap(drawn.boundingBox(in: start, where: ink), "no arrow at the footer's start, \(direction)")
         let quarter = arrow.width / 4
         func height(from x: CGFloat) -> CGFloat {
