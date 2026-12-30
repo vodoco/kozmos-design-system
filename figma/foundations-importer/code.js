@@ -19,7 +19,7 @@ const RUN_NAMESPACE = "kozmos_ds_importer";
  * Derived from a hash of this file by `pnpm figma:stamp`, and held current by
  * `pnpm figma:stamp --check`. Never edit it by hand.
  */
-const PLUGIN_BUILD = "1e0aad06779e";
+const PLUGIN_BUILD = "364d382a0206";
 const EXAMPLE_CHILD_SIZING_DATA_KEY = "exampleChildSizing";
 // Inter, because Figma takes one real family and the System role is a stack.
 // `ui-sans-serif, system-ui, -apple-system, ... Roboto ...` resolves to SF Pro
@@ -63980,8 +63980,8 @@ async function updateSaveLocationCardVariant(
   disc.strokeAlign = "OUTSIDE";
   disc.effects = [elevationEffect("raised")];
   const car = await productSdkIconInstance({
+    // Not on the Icons page, the run says so: never another icon in its place.
     iconName: "car-01",
-    fallbackToDefault: true,
     token: saved
       ? THEME_FILL_FOREGROUND
       : { name: "Colors/foreground/0", fallback: "#000000" },

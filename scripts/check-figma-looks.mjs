@@ -4810,6 +4810,15 @@ section("What no table says");
     lines.length > 0 && lines.every((line) => line === "24: 2"),
     `MapControlButton: the icon is 24 with a line of 2 (${[...new Set(lines)].join("; ")})`,
   );
+  const cars = setOf("SaveLocationCard").children.map((variant) =>
+    layersAt(variant, ["Location Disc", "Location Disc Icon"])
+      .map((icon) => (icon.mainComponent ? icon.mainComponent.name : icon.type))
+      .join("+"),
+  );
+  ok(
+    cars.length === 2 && cars.every((name) => name === "Icon / car-01"),
+    `SaveLocationCard: the disc holds the car (${cars.join("; ")})`,
+  );
 }
 
 // packages/react/src/recipes/bottom-navigation.ts, compact, which no table
