@@ -25,6 +25,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     which `kozmosFileUploadMaxSize` gives React's words; and `listLabel`, the list's name to TalkBack.
   - **`KozmosChipInput`** (GAP-414): a second function takes `inputValue` and `onInputValueChange` after `onValuesChange`,
     for an app that holds the text being typed.
+  - **`KozmosCombobox`** (GAP-417): `popupLayout`, `KozmosComboboxPopupLayout.Overlay` for a list that opens over the
+    page, in a window of its own, and moves nothing. `Inline` is the default and what it was.
 - **Lists, notices, ways about and what opens over a page look as React's do.** Sizes are at the default font size; what was
   is in brackets.
   - **`KozmosMenu`, `KozmosContextMenuArea` and `KozmosSplitButton` open one Kozmos panel (decision 307),** where it was

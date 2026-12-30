@@ -10,6 +10,9 @@ import com.kozmos.components.bottomsheet.KozmosBottomSheet
 import com.kozmos.components.chipinput.KozmosChipInput
 import com.kozmos.components.colorpicker.KozmosColorPicker
 import com.kozmos.components.colorpicker.KozmosColorPickerFormat
+import com.kozmos.components.combobox.KozmosCombobox
+import com.kozmos.components.combobox.KozmosComboboxLabels
+import com.kozmos.components.combobox.KozmosComboboxPopupLayout
 import com.kozmos.components.datepicker.KozmosDatePicker
 import com.kozmos.components.daterangepicker.KozmosDateRangePicker
 import com.kozmos.components.daterangepicker.KozmosDateRangeValue
@@ -152,6 +155,11 @@ class KozmosNativePropsCallFormsTest {
         // The typed text the app's (GAP-414), beside the call that leaves it to the field.
         KozmosChipInput(emptyList(), {}) { "$it is there" }
         KozmosChipInput(emptyList(), {}, "tag", {}) { "$it is there" }
+        // Where the list goes (GAP-417), by each of the four.
+        KozmosCombobox("", { _, _ -> }, "", {}, emptyList(), popupLayout = KozmosComboboxPopupLayout.Overlay)
+        KozmosCombobox("", { _, _ -> }, "", {}, emptyList(), KozmosComboboxLabels(), popupLayout = KozmosComboboxPopupLayout.Inline)
+        KozmosCombobox("", { _, _ -> }, "", {}, emptyList(), KozmosComboboxLabels(), true, popupLayout = KozmosComboboxPopupLayout.Overlay)
+        KozmosCombobox("", { _, _ -> }, "", {}, emptyList(), KozmosComboboxLabels(), true, emptyList(), popupLayout = KozmosComboboxPopupLayout.Overlay)
     }
 
     /**

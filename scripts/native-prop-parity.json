@@ -1113,10 +1113,9 @@
       "part": "Combobox",
       "prop": "includeValueInAnalytics",
       "platform": ["ios", "android"],
-      "kind": "gap",
+      "kind": "decided",
       "row": "GAP-417",
-      "why": "Natives send no Combobox analytics at all, so there is no value to keep in or out.",
-      "uncertain": "Neither native's Combobox calls the analytics provider; whether that is a gap in analytics (React sends combobox events) or the privacy-safe form for a sensitive picker is the owner's call."
+      "why": "GAP-417 leaves it to the web: React's says whether the chosen value goes with the events its Combobox sends, and the natives' Combobox sends none, so there is no value to leave out."
     },
     {
       "part": "Combobox",
@@ -1161,7 +1160,7 @@
     {
       "part": "Combobox",
       "prop": "popupLayout",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-417",
       "why": "Natives' list always opens in the layout, pushing the fields below it down: React's inline form. React's default, the list over the fields, has no native form."

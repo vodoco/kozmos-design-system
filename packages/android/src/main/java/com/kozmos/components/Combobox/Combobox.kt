@@ -1,5 +1,19 @@
 package com.kozmos.components.combobox
 
+import com.kozmos.components.tourstep.rememberTouchExploration
+import com.kozmos.components.surface.KozmosFieldPopup
+import androidx.compose.ui.unit.round
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.Key
+import androidx.compose.runtime.SideEffect
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.activity.compose.BackHandler
 import com.kozmos.components.fieldwrapper.kozmosFieldButton
 import com.kozmos.components.fieldwrapper.kozmosFieldLabelColor
 import com.kozmos.components.fieldwrapper.kozmosFieldMessageColor
@@ -57,6 +71,21 @@ import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.components.icon.KozmosPointrIcons
 
+/** Where Combobox's open list goes, as React's `popupLayout` (GAP-417). */
+enum class KozmosComboboxPopupLayout {
+    /**
+     * In a window of its own under the field, over the page, as wide as the
+     * field; over the field where there is more room. The field keeps the
+     * focus and its keyboard. A press outside, Back, Escape and focus that
+     * leaves the field close it; the down arrow goes into its rows, and so
+     * does TalkBack when the list is opened by the field's button.
+     */
+    Overlay,
+
+    /** In the page under the field, which it moves down; today's, and the default. */
+    Inline
+}
+
 data class KozmosComboboxLabels(
     val clear: String = "Clear selection",
     val open: String = "Open options",
@@ -107,13 +136,15 @@ fun KozmosCombobox(
      * `autoCapitalize` its `capitalization`, `enterKeyHint` its `imeAction`.
      */
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    keyboardActions: KeyboardActions = KeyboardActions.Default
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    /** [KozmosComboboxPopupLayout.Overlay] opens the list over what is under the field; see there. */
+    popupLayout: KozmosComboboxPopupLayout = KozmosComboboxPopupLayout.Inline
 ) = KozmosCombobox(value, onValueChange, inputValue, onInputValueChange, options,
     KozmosComboboxLabels(), modifier, label, placeholder, enabled, readOnly, status, error,
     helperText, errorMessage, emptyText, clearable, expanded, defaultExpanded, onExpandedChange,
     mixed = mixed, mixedLabel = mixedLabel, onResetMixed = onResetMixed, resetMixedLabel = resetMixedLabel,
     readOnlyLabel = readOnlyLabel, required = required, requiredLabel = requiredLabel, maxLength = maxLength,
-    keyboardOptions = keyboardOptions, keyboardActions = keyboardActions)
+    keyboardOptions = keyboardOptions, keyboardActions = keyboardActions, popupLayout = popupLayout)
 
 @Composable
 fun KozmosCombobox(
@@ -153,13 +184,15 @@ fun KozmosCombobox(
      * `autoCapitalize` its `capitalization`, `enterKeyHint` its `imeAction`.
      */
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    keyboardActions: KeyboardActions = KeyboardActions.Default
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    /** [KozmosComboboxPopupLayout.Overlay] opens the list over what is under the field; see there. */
+    popupLayout: KozmosComboboxPopupLayout = KozmosComboboxPopupLayout.Inline
 ) = KozmosCombobox(value, onValueChange, inputValue, onInputValueChange, options,
     controlLabels, true, modifier, label, placeholder, enabled, readOnly, status, error,
     helperText, errorMessage, emptyText, clearable, expanded, defaultExpanded, onExpandedChange,
     mixed = mixed, mixedLabel = mixedLabel, onResetMixed = onResetMixed, resetMixedLabel = resetMixedLabel,
     readOnlyLabel = readOnlyLabel, required = required, requiredLabel = requiredLabel, maxLength = maxLength,
-    keyboardOptions = keyboardOptions, keyboardActions = keyboardActions)
+    keyboardOptions = keyboardOptions, keyboardActions = keyboardActions, popupLayout = popupLayout)
 
 /** Explicit host filtering without changing either existing positional/trailing-lambda overload. */
 @Composable
@@ -201,13 +234,15 @@ fun KozmosCombobox(
      * `autoCapitalize` its `capitalization`, `enterKeyHint` its `imeAction`.
      */
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    keyboardActions: KeyboardActions = KeyboardActions.Default
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    /** [KozmosComboboxPopupLayout.Overlay] opens the list over what is under the field; see there. */
+    popupLayout: KozmosComboboxPopupLayout = KozmosComboboxPopupLayout.Inline
 ) = KozmosCombobox(value, onValueChange, inputValue, onInputValueChange, options,
     controlLabels, filterLocally, emptyList(), modifier, label, placeholder, enabled, readOnly, status, error,
     helperText, errorMessage, emptyText, clearable, expanded, defaultExpanded, onExpandedChange,
     mixed = mixed, mixedLabel = mixedLabel, onResetMixed = onResetMixed, resetMixedLabel = resetMixedLabel,
     readOnlyLabel = readOnlyLabel, required = required, requiredLabel = requiredLabel, maxLength = maxLength,
-    keyboardOptions = keyboardOptions, keyboardActions = keyboardActions)
+    keyboardOptions = keyboardOptions, keyboardActions = keyboardActions, popupLayout = popupLayout)
 
 /** Commands are unfiltered, do not change query/selection, and request dismissal before activation. */
 @Composable
@@ -240,7 +275,9 @@ fun KozmosCombobox(
      * `autoCapitalize` its `capitalization`, `enterKeyHint` its `imeAction`.
      */
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    keyboardActions: KeyboardActions = KeyboardActions.Default
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    /** [KozmosComboboxPopupLayout.Overlay] opens the list over what is under the field; see there. */
+    popupLayout: KozmosComboboxPopupLayout = KozmosComboboxPopupLayout.Inline
 ) {
     var internalExpanded by rememberSaveable { mutableStateOf(defaultExpanded) }
     val isExpanded = (expanded ?: internalExpanded) && enabled && !readOnly
@@ -252,6 +289,21 @@ fun KozmosCombobox(
     val setExpanded: (Boolean) -> Unit = { next ->
         if (expanded == null) internalExpanded = next
         onExpandedChange?.invoke(next)
+    }
+    val overlaid = popupLayout == KozmosComboboxPopupLayout.Overlay && isExpanded
+    // The field, in the window: what an overlaid list opens from.
+    var fieldBounds by remember { mutableStateOf<IntRect?>(null) }
+    // An overlaid list's window takes the focus only for who asks to go in.
+    var listTakesFocus by remember { mutableStateOf(false) }
+    if (!overlaid && listTakesFocus) SideEffect { listTakesFocus = false }
+    val exploring = rememberTouchExploration()
+    // Focus that leaves the field and its buttons closes it. Asked once it has
+    // settled: on its way from one to another it is nowhere for a moment.
+    var rowHasFocus by remember { mutableStateOf(false) }
+    var rowHadFocus by remember { mutableStateOf(false) }
+    LaunchedEffect(rowHasFocus) {
+        if (rowHadFocus && !rowHasFocus && overlaid && !listTakesFocus) setExpanded(false)
+        rowHadFocus = rowHasFocus
     }
     // Turning mixed (GAP-153), the field's text goes with its choice, as on
     // the web; a query typed while mixed is the visitor's and stays. Only on
@@ -282,9 +334,56 @@ fun KozmosCombobox(
             )
         }
 
+        val hasRows = filteredOptions.isNotEmpty() || popupActions.isNotEmpty()
+        val list: @Composable (Modifier) -> Unit = { listModifier ->
+            KozmosOptionList(
+                options = filteredOptions,
+                modifier = listModifier,
+                // Mixed, no option is the choice: none is checked.
+                selectedValues = if (mixed || value.isEmpty()) emptyList() else listOf(value),
+                onSelectionChange = { nextValues, option ->
+                    if (enabled && !readOnly && !option.disabled) {
+                        // From a list its keys are in, back to the field.
+                        if (listTakesFocus && restoresInputFocus) inputFocus.requestFocus()
+                        setExpanded(false)
+                        onValueChange(nextValues.firstOrNull().orEmpty(), option)
+                        onInputValueChange(option.label)
+                    }
+                },
+                enabled = enabled && !readOnly,
+                multiple = false,
+                emptyText = emptyText.takeUnless { it == supportingText },
+                actions = popupActions.map { action -> action.copy(onAction = {
+                    if (enabled && !readOnly && !action.disabled) {
+                        // Focusing a field that did not have focus raises the keyboard
+                        // over the map a command may be sending the visitor to.
+                        if (restoresInputFocus) inputFocus.requestFocus()
+                        setExpanded(false)
+                        action.onAction()
+                    }
+                }) }
+            )
+        }
+
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .then(
+                    if (popupLayout == KozmosComboboxPopupLayout.Inline) Modifier
+                    else Modifier
+                        .onGloballyPositioned { fieldBounds = IntRect(it.positionInWindow().round(), it.size) }
+                        // From the field and from its buttons.
+                        .onPreviewKeyEvent { event ->
+                            if (!overlaid || event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                            when (event.key) {
+                                Key.Escape -> setExpanded(false)
+                                Key.DirectionDown -> listTakesFocus = hasRows
+                                else -> return@onPreviewKeyEvent false
+                            }
+                            true
+                        }
+                        .onFocusChanged { rowHasFocus = it.hasFocus }
+                )
                 .height(44.dp)
                 .background(colors.background, fieldShape)
                 .border(1.dp, colors.border, fieldShape),
@@ -371,7 +470,13 @@ fun KozmosCombobox(
             }
 
             IconButton(
-                onClick = { if (enabled && !readOnly) setExpanded(!isExpanded) },
+                onClick = {
+                    if (enabled && !readOnly) {
+                        // TalkBack is told of a window that takes the focus, and goes in.
+                        listTakesFocus = !isExpanded && popupLayout == KozmosComboboxPopupLayout.Overlay && exploring()
+                        setExpanded(!isExpanded)
+                    }
+                },
                 enabled = enabled && !readOnly,
                 modifier = Modifier.kozmosFieldButton(),
                 colors = IconButtonDefaults.iconButtonColors(
@@ -387,10 +492,25 @@ fun KozmosCombobox(
                         .rotate(if (isExpanded) 180f else 0f)
                 )
             }
-        }
 
-        if (isExpanded) {
-            if (filteredOptions.isEmpty() && popupActions.isEmpty()) {
+            // In the row, which it is anchored to; it takes no room there.
+            // With nothing in it, there is no list, as on the web.
+            if (overlaid && (hasRows || emptyText != supportingText)) {
+                KozmosFieldPopup(
+                    field = { fieldBounds },
+                    takesFocus = listTakesFocus,
+                    onDismissRequest = {
+                        if (listTakesFocus && restoresInputFocus) inputFocus.requestFocus()
+                        setExpanded(false)
+                    },
+                    content = list
+                )
+            }
+        }
+        if (overlaid && LocalOnBackPressedDispatcherOwner.current != null) BackHandler { setExpanded(false) }
+
+        if (isExpanded && !overlaid) {
+            if (!hasRows) {
                 if (emptyText != supportingText) Text(
                     text = emptyText,
                     style = MaterialTheme.typography.bodyMedium,
@@ -402,30 +522,7 @@ fun KozmosCombobox(
                         .padding(KozmosDimensions.primitivesLayoutSpacing150)
                 )
             } else {
-                KozmosOptionList(
-                    options = filteredOptions,
-                    // Mixed, no option is the choice: none is checked.
-                    selectedValues = if (mixed || value.isEmpty()) emptyList() else listOf(value),
-                    onSelectionChange = { nextValues, option ->
-                        if (enabled && !readOnly && !option.disabled) {
-                            setExpanded(false)
-                            onValueChange(nextValues.firstOrNull().orEmpty(), option)
-                            onInputValueChange(option.label)
-                        }
-                    },
-                    enabled = enabled && !readOnly,
-                    multiple = false,
-                    emptyText = emptyText.takeUnless { it == supportingText },
-                    actions = popupActions.map { action -> action.copy(onAction = {
-                        if (enabled && !readOnly && !action.disabled) {
-                            // Focusing a field that did not have focus raises the keyboard
-                            // over the map a command may be sending the visitor to.
-                            if (restoresInputFocus) inputFocus.requestFocus()
-                            setExpanded(false)
-                            action.onAction()
-                        }
-                    }) }
-                )
+                list(Modifier)
             }
         }
 

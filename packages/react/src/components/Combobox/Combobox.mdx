@@ -164,6 +164,13 @@ Native keyboard/assistive-technology behavior uses native controls; the React ar
 and overlay-layer implementation is not a claim of identical native behavior. Verify
 VoiceOver/TalkBack, keyboard insets and focus transfer in the integrating application.
 
+Compose's `popupLayout` says where the open list goes. `KozmosComboboxPopupLayout.Inline`, its
+default, is in the layout under the field; `Overlay` is React's default: a window under the field,
+as wide, over the page, and over the field where there is more room. The field keeps the focus and
+its keyboard. A press outside, Back, Escape and focus that leaves the field close it; the down
+arrow goes into its rows, and so does TalkBack from the field's button. Compose's Combobox sends no
+analytics, so it takes no `includeValueInAnalytics`.
+
 Compose's new action overload requires `controlLabels`, `filterLocally` and `popupActions`;
 all three older overloads retain positional and trailing-lambda compatibility. Swift's
 new parameters default to no commands and uncontrolled expansion.
