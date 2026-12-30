@@ -62,9 +62,9 @@ fun KozmosMetaStrip(
         Divider(border)
         Row(
             modifier = Modifier
-                // Taller than the board's 64 only where the reader's font
+                // 64 with its two lines, and taller only where the reader's font
                 // size needs it: at the largest a drawn label was cut.
-                .heightIn(min = STRIP_HEIGHT.dp)
+                .heightIn(min = STRIP_HEIGHT.dp - 2.dp)
                 .height(IntrinsicSize.Min)
                 .horizontalScroll(rememberScrollState()),
             verticalAlignment = Alignment.CenterVertically
@@ -104,7 +104,7 @@ private fun Tile(item: KozmosMetaStripItem) {
             .padding(horizontal = 16.dp, vertical = KozmosDimensions.primitivesLayoutSpacing50)
             .clearAndSetSemantics { contentDescription = "${item.label}: ${item.value}" },
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing25, Alignment.CenterVertically)
     ) {
         Text(
             text = item.value,

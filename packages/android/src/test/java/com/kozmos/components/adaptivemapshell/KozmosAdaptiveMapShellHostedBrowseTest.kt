@@ -71,7 +71,8 @@ class KozmosAdaptiveMapShellHostedBrowseTest {
                 val tree = read(direction = direction,
                     header = if (hasHeader) ({ Field("Header probe") }) else null,
                     panel = { Field("Content probe") })
-                val panel = tree.named("Map details").bounds
+                // Inside the panel's own line, as the web measures.
+                val panel = tree.named("Map details").bounds.deflate(density)
                 val content = tree.named("Content probe").bounds
                 val first = if (hasHeader) tree.named("Header probe").bounds else content
                 assertEquals(16f, (first.top - panel.top) / density, 0.5f)
@@ -127,7 +128,8 @@ class KozmosAdaptiveMapShellHostedBrowseTest {
     private data class Placed(val down: Float, val inward: Float)
 
     private fun ReadSemantics.placed(node: Rect, direction: LayoutDirection = LayoutDirection.Ltr): Placed {
-        val panel = named("Map details").bounds
+        // Inside the panel's own line, as the web measures.
+        val panel = named("Map details").bounds.deflate(density)
         return Placed(
             down = (node.top - panel.top) / density,
             inward = (if (direction == LayoutDirection.Rtl) panel.right - node.right else node.left - panel.left) / density

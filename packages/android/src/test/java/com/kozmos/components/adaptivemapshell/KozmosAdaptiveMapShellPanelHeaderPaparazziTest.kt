@@ -38,6 +38,9 @@ import org.junit.Assert.assertNotNull
 import org.junit.Rule
 import org.junit.Test
 
+/** The panel's own line, which all it holds stands inside. */
+private const val LINE = 1f
+
 /**
  * The panel header (row 73): drawn under the sheet's handle and above the
  * content, outside what the content scrolls, so a search field or a chosen
@@ -115,7 +118,7 @@ class KozmosAdaptiveMapShellPanelHeaderPaparazziTest {
         )
         val header = part("header")
         val sheetTop = shellBottom - KozmosMapPanelDetent.Large.height(shellHeight).value
-        assertEquals("the header is not under the handle's row", sheetTop + 16f + 4f, dp(header.top), 0.5f)
+        assertEquals("the header is not under the handle's row", sheetTop + LINE + 16f + 4f, dp(header.top), 0.5f)
         assertEquals("the header is not its own height", 72f, dp(header.height), 0.5f)
         assertEquals("the content does not keep the header gap", dp(header.bottom) + 16f, dp(part("content").top), 0.5f)
     }
@@ -154,7 +157,7 @@ class KozmosAdaptiveMapShellPanelHeaderPaparazziTest {
             )
         )
         val fifth = KozmosMapPanelDetent.Collapsed.height(shellHeight).value
-        assertEquals("the collapsed sheet is not a fifth of the shell", shellBottom - fifth + 16f + 4f, dp(part("header").top), 0.5f)
+        assertEquals("the collapsed sheet is not a fifth of the shell", shellBottom - fifth + LINE + 16f + 4f, dp(part("header").top), 0.5f)
     }
 
     /**
@@ -182,14 +185,14 @@ class KozmosAdaptiveMapShellPanelHeaderPaparazziTest {
                 }
             )
         )
-        val anchored = KozmosMapPanelDetent.anchoredCollapsedHeight((16 + 4 + 60).dp, shellHeight).value
-        assertEquals("the sheet does not rest on the header's anchor", shellBottom - anchored + 16f + 4f, dp(part("row").top), 0.5f)
+        val anchored = KozmosMapPanelDetent.anchoredCollapsedHeight((LINE + 16 + 4 + 60).dp, shellHeight).value
+        assertEquals("the sheet does not rest on the header's anchor", shellBottom - anchored + LINE + 16f + 4f, dp(part("row").top), 0.5f)
     }
 
     /**
      * Fitted to its content, the sheet counts the handle and its 4 of
      * clearance, the 80 header, 16 gap, the 300 panel and the 16 below it
-     * (GAP-085): 432. Offered with large
+     * (GAP-085), inside its own line: 434. Offered with large
      * only: with a shorter detent on offer the sheet eases from its
      * unmeasured medium to the measured height after the first frame, and a
      * snapshot draws the start of that ease.
@@ -205,9 +208,9 @@ class KozmosAdaptiveMapShellPanelHeaderPaparazziTest {
             )
         )
         val header = part("header")
-        assertEquals("the fitted sheet does not count the header and gap", shellBottom - 432f + 16f + 4f, dp(header.top), 0.5f)
+        assertEquals("the fitted sheet does not count the header and gap", shellBottom - 434f + LINE + 16f + 4f, dp(header.top), 0.5f)
         assertEquals("the content does not keep the header gap", dp(header.bottom) + 16f, dp(part("content").top), 0.5f)
-        assertEquals("the content is cut, or does not end 16 above the edge", shellBottom - 16f, dp(part("content").bottom), 0.5f)
+        assertEquals("the content is cut, or does not end 16 above the edge", shellBottom - LINE - 16f, dp(part("content").bottom), 0.5f)
     }
 
     /** Beside the map the header is the panel's first row, and the content takes the rest but the 16 below it (GAP-085). */
@@ -223,10 +226,10 @@ class KozmosAdaptiveMapShellPanelHeaderPaparazziTest {
         )
         val header = part("header")
         val content = part("content")
-        // The panel floats 16 in from the map's edges.
-        assertEquals("the header does not keep the panel's top inset", 32f, dp(header.top), 0.5f)
+        // The panel floats 16 in from the map's edges, and has a line of its own.
+        assertEquals("the header does not keep the panel's top inset", 32f + LINE, dp(header.top), 0.5f)
         assertEquals("the content does not keep the header gap", dp(header.bottom) + 16f, dp(content.top), 0.5f)
-        assertEquals("the content does not fill the panel under the header to 16 above its edge", shellBottom - 32f, dp(content.bottom), 0.5f)
+        assertEquals("the content does not fill the panel under the header to 16 above its edge", shellBottom - 32f - LINE, dp(content.bottom), 0.5f)
         assertEquals("the header is not as wide as the panel", dp(content.width), dp(header.width), 0.5f)
     }
 

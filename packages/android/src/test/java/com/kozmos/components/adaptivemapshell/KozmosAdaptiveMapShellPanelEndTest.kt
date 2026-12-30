@@ -91,7 +91,8 @@ class KozmosAdaptiveMapShellPanelEndTest {
 
     /** In dp: from [node]'s bottom edge to the panel's. */
     private fun ReadSemantics.endGap(node: androidx.compose.ui.geometry.Rect): Float =
-        (named("Map details").bounds.bottom - node.bottom) / density
+        // From inside the panel's own line, as the web measures.
+        (named("Map details").bounds.deflate(density).bottom - node.bottom) / density
 
     private fun ReadSemantics.isSidePanel() = named("Map details").bounds.width / density < merged.first().bounds.width / density - 1f
 

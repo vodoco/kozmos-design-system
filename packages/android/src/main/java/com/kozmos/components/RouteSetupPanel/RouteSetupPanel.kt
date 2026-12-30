@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import com.kozmos.components.adaptivemapshell.kozmosClaimPanelCorner
 import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.iconbutton.KozmosIconButton
 import com.kozmos.components.iconbutton.KozmosIconButtonVariant
@@ -41,9 +42,12 @@ fun KozmosRouteSetupPanel(
     content: @Composable ColumnScope.() -> Unit
 ) {
     // On its own the panel is the card, and Close is in its corner, level with
-    // the title (decision 313). Hosted, the corner is the host's.
-    val corner = presentation == KozmosRoutePresentation.Standalone
-    KozmosRoutePanelSurface(presentation, surface, modifier) {
+    // the title (decision 313). Hosted, the corner is the host's: the map
+    // shell's, where the panel is at the very top of it (decision 316).
+    val claim = if (presentation == KozmosRoutePresentation.Hosted) kozmosClaimPanelCorner() else null
+    val alone = presentation == KozmosRoutePresentation.Standalone
+    val corner = alone || claim?.held == true
+    KozmosRoutePanelSurface(presentation, surface, modifier, claim) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing200)) {
             Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(KozmosCorner.Before)) {
                 val titleStyle = MaterialTheme.typography.titleLarge
@@ -58,7 +62,7 @@ fun KozmosRouteSetupPanel(
             if (!description.isNullOrEmpty()) Text(description, style = MaterialTheme.typography.bodyMedium, color = kozmosMutedForeground())
             content()
             KozmosButton(onClick = { if (ready && !pending) onContinue() }, enabled = ready && !pending,
-                modifier = Modifier.fillMaxWidth().then(if (corner) Modifier.kozmosDrawnHeight() else Modifier)) { Text(continueLabel) }
+                modifier = Modifier.fillMaxWidth().then(if (alone) Modifier.kozmosDrawnHeight() else Modifier)) { Text(continueLabel) }
         }
     }
 }
