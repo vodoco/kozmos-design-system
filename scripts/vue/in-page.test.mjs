@@ -109,6 +109,51 @@ test("a tap target the viewport cuts says so, and is read whole in view", async 
   }
 });
 
+// RouteLocationField's Clear search, at the top of a phone's page: its target
+// goes 12 over it and 4 under (decision 321), and only 8 of the 12 are on the
+// screen. No scroll brings the rest, so the page makes room over it.
+test("a tap target the page's own top cuts is read whole, with room over it", async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 600 } });
+  try {
+    await page.setContent(
+      `<!doctype html><html><body style="margin:0;padding:8px">
+        <style>
+          div { display: flex; gap: 8px }
+          button { position: relative; width: 100px; height: 28px; border: 0; padding: 0 }
+          .target::after { content: ""; position: absolute; inset: -12px 0 -4px }
+        </style>
+        <div>
+          <button class="target">Clear search</button>
+          <button>No target</button>
+        </div>
+      </body></html>`,
+    );
+    await page.evaluate(installVueProbes);
+    const { first, again, body } = await page.evaluate(() => {
+      const { tapTargets, tapTargetsInView } = window.__kozmosVue;
+      const first = tapTargets();
+      return {
+        first,
+        again: tapTargetsInView(first.map(({ element }) => element)),
+        body: document.body.style.cssText,
+      };
+    });
+    assert.deepEqual(
+      first.map(({ height, cut }) => [height < 43, cut]),
+      [
+        [true, true],
+        [true, false],
+      ],
+      "both read short, and the one whose target the page cuts says so",
+    );
+    assert(again[0].height >= 43, `whole, it is 44 (${again[0].height})`);
+    assert(again[1].height < 30, "and one with no target is still found small");
+    assert.equal(body, "margin: 0px; padding: 8px;", "the page is put back");
+  } finally {
+    await page.close();
+  }
+});
+
 const drawnIds = () =>
   page.evaluate(() =>
     window.__kozmosVue

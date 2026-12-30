@@ -101,17 +101,30 @@ function noteTargets(read) {
 
 /**
  * Reads again, whole, each target the viewport cut when it was first read
- * (`cut`), scrolled to its middle. It runs last, since it scrolls the story.
+ * (`cut`), scrolled to its middle. It runs last, since it scrolls the story,
+ * and one the interaction has taken away by then (Clear search, once a place
+ * is chosen) is read on the story drawn again.
  */
-async function rereadCutTargets(page) {
-  const cut = [...targets.values()].filter((target) => target.cut);
-  if (!cut.length) return;
-  const read = await page.evaluate(
-    ([names, selectors]) =>
-      window.__kozmosVue.tapTargetsInView(names, selectors),
-    [cut.map(({ element }) => element), exceptionSelectors],
+async function rereadCutTargets(page, id) {
+  const cut = new Set(
+    [...targets.values()].filter(({ cut }) => cut).map((t) => t.element),
   );
-  for (const target of read) targets.set(target.element, target);
+  const read = async () => {
+    const whole = await page.evaluate(
+      ([names, selectors]) =>
+        window.__kozmosVue.tapTargetsInView(names, selectors),
+      [[...cut], exceptionSelectors],
+    );
+    for (const target of whole) {
+      targets.set(target.element, target);
+      cut.delete(target.element);
+    }
+  };
+  if (cut.size) await read();
+  if (!cut.size) return;
+  await openStory(page, base, id, { theme: "light" });
+  await settle(page);
+  await read();
 }
 
 const exceptionSelectors = TAP_TARGET_EXCEPTIONS.map(
@@ -487,6 +500,92 @@ async function pastRouteScroller(page, control) {
 async function listRests(list, act) {
   const rest = await readingSettled(list, (el) => el.scrollLeft, { act });
   assert(rest.settled, `the options ${rest.why}: ${rest.timeline}`);
+}
+
+/**
+ * A button drawn as a place's buttons are (decisions 303 and 319): 44 square,
+ * its corner 16, its icon 20 and black in the pale edge, so the one button in
+ * colour is the one that goes on.
+ */
+async function drawnAsAPlaces(button) {
+  const [drawn, held] = await button.evaluate((el) => {
+    const role = (name) => {
+      const probe = document.createElement("i");
+      probe.style.color = `var(${name})`;
+      el.parentElement.append(probe);
+      const { color } = getComputedStyle(probe);
+      probe.remove();
+      return color;
+    };
+    const style = getComputedStyle(el);
+    const box = el.getBoundingClientRect();
+    const icon = el.querySelector("svg").getBoundingClientRect();
+    return [
+      {
+        size: [box.width, box.height],
+        corner: style.borderTopLeftRadius,
+        edge: `${style.borderTopWidth} ${style.borderTopColor}`,
+        ink: style.color,
+        icon: [icon.width, icon.height],
+      },
+      {
+        size: [44, 44],
+        corner: "16px",
+        edge: `1px ${role("--semantics-border-subtle")}`,
+        ink: role("--primitives-colors-foreground-0"),
+        icon: [20, 20],
+      },
+    ];
+  });
+  assert.deepEqual(
+    drawn,
+    held,
+    "the button is black in the pale edge, as a place's are",
+  );
+}
+
+/**
+ * A route's marks (RoutingInputGroup, decision 320): each stands level with
+ * its own field, and the line from one to the next, drawn in halves, runs
+ * from 8 under the first to 8 over the second with no gap in it.
+ */
+async function marksStandLevel(page) {
+  const rows = await controls(page, "input").evaluateAll((fields) =>
+    fields.map((field) => {
+      const { top, bottom } = field.getBoundingClientRect();
+      const rail = field.closest("label").previousElementSibling;
+      const mark = rail?.querySelector("svg, .border-2");
+      if (!mark) return { field: [top, bottom], mark: null, lines: [] };
+      const box = mark.getBoundingClientRect();
+      return {
+        field: [top, bottom],
+        mark: [box.top, box.bottom],
+        lines: [...rail.querySelectorAll(".bg-border")].map((line) => {
+          const own = line.getBoundingClientRect();
+          return [own.top, own.bottom];
+        }),
+      };
+    }),
+  );
+  const near = (a, b) => Math.abs(a - b) <= 0.5;
+  for (const [index, { field, mark, lines }] of rows.entries()) {
+    const at = `point ${index + 1} of ${rows.length} (${JSON.stringify(rows)})`;
+    assert(mark, `a mark stands in its field's row: ${at}`);
+    assert(
+      near(mark[0] + mark[1], field[0] + field[1]),
+      `the mark is level with its field: ${at}`,
+    );
+    if (index === 0) continue;
+    const from = rows[index - 1];
+    const under = from.lines.at(-1);
+    assert(
+      near(under[0], from.mark[1] + 8) &&
+        near(under[1], lines[0][0]) &&
+        near(lines[0][1], mark[0] - 8),
+      `a whole line comes down to it, 8 clear of both marks: ${at}`,
+    );
+  }
+  return rows.length;
 }
 
 /** The element focus is on, as the probes name it. */
@@ -2931,10 +3030,16 @@ const INTERACTIONS = {
     return "a click on the label moved focus into the field it names";
   },
 
-  /** WayfindingCard's swap, in Vue's state through @swap and v-model. */
+  /**
+   * WayfindingCard's close, black in the pale edge (decision 319), and its
+   * swap, in Vue's state through @swap and v-model.
+   */
   async "wayfinding-swap"(page) {
     const [origin, destination] = await values(page);
     assert(origin && destination, "the card shows an origin and a destination");
+    await drawnAsAPlaces(
+      page.getByRole("button", { name: "Close navigation" }),
+    );
     const swap = page.getByRole("button", { name: /swap/i });
     await press(swap);
     await settle(page);
@@ -2977,20 +3082,22 @@ const INTERACTIONS = {
       ["Lounge", destination],
       "and the other end is Vue's too (v-model:destinationValue)",
     );
-    return "swapped by pointer and by Enter, and what was typed at either end swapped from Vue's state";
+    return "the close drawn as a place's; swapped by pointer and by Enter, and what was typed at either end swapped from Vue's state";
   },
 
   /**
    * A route's two points (RoutingInputGroup, SDK S6): Tab reaches each
    * field, then the swap, then the add; the swap turns them round by a press
    * and by Enter; what is typed is the product's; a stop is added between
-   * them, which takes the swap away, and typed in.
+   * them, which takes the swap away, and typed in. Each point's mark is level
+   * with its field, before the stop and after (decision 320).
    */
   async "routing-points"(page) {
     const swap = page.getByRole("button", { name: "Swap route points" });
     const add = page.getByRole("button", { name: "Add route point" });
     const fields = controls(page, "input");
     const [origin, destination] = await values(page);
+    await marksStandLevel(page);
     await tabThrough(page, [fields.nth(0), fields.nth(1), swap, add]);
     await press(swap);
     await settle(page);
@@ -3017,6 +3124,7 @@ const INTERACTIONS = {
       "a stop is added between what was typed and the destination",
     );
     assert.equal(await swap.count(), 0, "three points draw no swap");
+    assert.equal(await marksStandLevel(page), 3, "three points, three marks");
     await fields.nth(1).pressSequentially("Coffee bar");
     await settle(page);
     assert.deepEqual(
@@ -3024,19 +3132,21 @@ const INTERACTIONS = {
       ["Lobby", "Coffee bar", destination],
       "the stop holds what is typed in it",
     );
-    return "Tab to both fields, the swap and the add; swapped by a press and by Enter; typed; a stop added and typed in";
+    return "the marks level with their fields, two and three; Tab to both fields, the swap and the add; swapped by a press and by Enter; typed; a stop added and typed in";
   },
 
   /**
    * A route with a stop (RoutingInputGroup, SDK S6): Tab reaches the stop's
    * remove between its field and the next, and Enter on it takes the stop
-   * away, its field and its remove with it.
+   * away, its field and its remove with it. Each point's mark is level with
+   * its field, with the stop and without (decision 320).
    */
   async "routing-stop"(page) {
     const remove = page.getByRole("button", { name: /^Remove/ });
     const fields = controls(page, "input");
     const [origin, stop, destination] = await values(page);
     assert(stop, "the story draws a stop");
+    await marksStandLevel(page);
     assert.equal(await remove.count(), 1, "the stop alone has a remove");
     await tabThrough(page, [
       fields.nth(0),
@@ -3056,7 +3166,8 @@ const INTERACTIONS = {
       "the stop is gone, and the ends are kept",
     );
     assert.equal(await remove.count(), 0, "and its remove with it");
-    return `Tab over the stop's remove, and ${PHONE ? "a tap" : "Enter"} on it took the stop away`;
+    assert.equal(await marksStandLevel(page), 2, "two points, two marks");
+    return `the marks level with their fields, with the stop and without; Tab over the stop's remove, and ${PHONE ? "a tap" : "Enter"} on it took the stop away`;
   },
 
   /**
@@ -3067,6 +3178,8 @@ const INTERACTIONS = {
    * search's place; its clear gives the empty search back, and the keyboard
    * alone chooses it again. A phone's keyboard then covers the foot of the
    * page (phoneKeyboard): the field and its first option stay in view above it.
+   * Clear search comes with the first letter, on the label's line: the field
+   * stays where it was, and a press on the clear reaches 44 (decision 321).
    */
   async "route-search"(page) {
     const field = controls(page, "input[role=combobox]");
@@ -3079,6 +3192,16 @@ const INTERACTIONS = {
             ?.textContent?.trim() ?? "nothing",
       );
     const map = "Select from the map";
+    const clearSearch = page.getByRole("button", { name: "Clear search" });
+    // From the top of its label's line: what is typed may scroll the page.
+    const top = () =>
+      field.evaluate(
+        (el) =>
+          el.getBoundingClientRect().top -
+          el.labels[0].parentElement.getBoundingClientRect().top,
+      );
+    assert.equal(await clearSearch.count(), 0, "nothing typed, no clear");
+    const before = await top();
     await tabThrough(page, [field]);
     await field.focus();
     await page.keyboard.press("Escape");
@@ -3098,6 +3221,17 @@ const INTERACTIONS = {
         (words) => !words.includes("lobby"),
       ) && (await options.allTextContents()).includes(map),
       "what matches no place leaves the map, and no place",
+    );
+    assert.equal(await clearSearch.count(), 1, "what is typed has a clear");
+    assert.equal(await top(), before, "the clear does not move the field");
+    // Its target goes 12 over it, past the top of a phone's page.
+    const target = await clearSearch.evaluate((el) => {
+      const { describe, tapTargetsInView } = window.__kozmosVue;
+      return tapTargetsInView([describe(el)])[0];
+    });
+    assert(
+      target.width >= TAP_TARGET_PX && target.height >= TAP_TARGET_PX,
+      `the clear takes a press over 44 (${target.width}×${target.height}, ${target.from})`,
     );
     await field.fill("");
     await page.keyboard.type("North");
@@ -3141,7 +3275,7 @@ const INTERACTIONS = {
       0,
       `Enter chooses the first option (${first})`,
     );
-    return `Tab to the field, ${all} options opened by ArrowDown, End on the map, filtered by what was typed, a place chosen by a press${PHONE ? " over the phone's keyboard" : ""}, cleared, and the first chosen by Enter`;
+    return `the field still under its clear, which takes ${target.width}×${target.height}; Tab to the field, ${all} options opened by ArrowDown, End on the map, filtered by what was typed, a place chosen by a press${PHONE ? " over the phone's keyboard" : ""}, cleared, and the first chosen by Enter`;
   },
 
   /**
@@ -3265,7 +3399,8 @@ const INTERACTIONS = {
 
   /**
    * The ways to a place (RoutePreviewPanel, SDK S6): Tab reaches each
-   * option, Back and Continue, each pressed. The options are the browser's
+   * option, Back and Continue, each pressed. Back is black in the pale edge
+   * (decision 319). The options are the browser's
    * own scroller: with focus in it the arrow that reads forward moves to
    * the last option and the other back to the first, and a scroll that stops
    * between two rests on one of them, where it snaps, left to right and
@@ -3277,6 +3412,7 @@ const INTERACTIONS = {
     const back = page.getByRole("button", { name: "Back" });
     const go = page.getByRole("button", { name: "Continue" });
     assert(options.length > 1, "the story draws more than one option");
+    await drawnAsAPlaces(back);
     await focusStart(page);
     let stops = 0;
     for (const button of [...options, back, go]) {
@@ -8324,7 +8460,7 @@ try {
             `  not checked on a phone, ${at}: ${what.join("; ")} (${why})`,
           );
         if (targets) {
-          await rereadCutTargets(page).catch(() => {});
+          await rereadCutTargets(page, id).catch(() => {});
           holdTargets(id);
         }
       }
