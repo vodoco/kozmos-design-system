@@ -96,6 +96,20 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 - **`KozmosCardHeader`'s description is 6 under its title,** where it was 8.
 - **Every corner is smooth.** `KozmosPOIResultCard` and `KozmosPOIResultGroup`, a card's corner button, `KozmosDrawer`,
   `KozmosPOIDetailPanel`, the map shell's panel and a day's focus ring drew a plain arc; they curve as the parts beside them.
+- **Changed look: notices, questions, pages, steps and events look as the web's do.** No API changes; some are shorter.
+
+  | part               | was                                                                       | is                                                                                                       |
+  | ------------------ | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+  | `KozmosAlert`      | a title of 16, an icon of 24 set 12 from it, a dark edge on the default   | a title of 14 on a line of 20, an icon of 16 on that line's middle, 8 from it, the pale edge             |
+  | `KozmosAccordion`  | titles of 16, answers in full ink                                         | titles of 14, medium, rows of 52, answers and chevrons in the muted grey                                 |
+  | `KozmosPagination` | at the start of its room, the current page on pale blue                   | in the middle of its room, words in full ink, the current page on the page's own colour with a blue edge |
+  | `KozmosStepper`    | a line of 1 with square ends, long labels broken in two                   | a line of 2 with round ends, 8 clear of the circles; a label takes its width before the lines do         |
+  | `KozmosTimeline`   | 16 of padding round it, a dot of 12 in a pale disc, titles of 18, text 16 | no padding, a dot of 10 on the first line's middle, words 36 in, titles of 16 and text of 14             |
+
+  What to check in an app that uses Kozmos: a `KozmosPagination` now takes the width it is given; for one as wide as its
+  pages, add `.fixedSize(horizontal: true, vertical: false)`. A `KozmosTimeline` starts where what is above it starts: add
+  `.padding()` where you counted on its own. An answer's words that name no colour are grey.
+
 - **An icon name Kozmos does not know is logged,** once, in a debug build. It still draws nothing.
 - **Fixed: a double tap on a busy app opens the place (GAP-569).** With `onOpen`, `KozmosPOIResultCard`, a group's branch
   and `KozmosLocationPin` time two taps by the touches. An app that took a second over the first tap read the second as a

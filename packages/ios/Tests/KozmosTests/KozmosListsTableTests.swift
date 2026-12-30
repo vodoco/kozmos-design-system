@@ -1,0 +1,334 @@
+#if os(iOS)
+import SwiftUI
+import XCTest
+@testable import Kozmos
+
+/// How lists, notices and navigation look, held to the one table the web,
+/// iPhone and Android share: `scripts/component-looks/lists.json`.
+///
+/// `KozmosLooksTableTestCase` draws each part and reads its colours, its type
+/// and its mark. The table's `measures`, how far one thing stands from another,
+/// are read here from the drawing. A new row or a new measure fails until it is
+/// read or named.
+final class KozmosListsTableTests: KozmosLooksTableTestCase {
+    override class var file: String { "lists.json" }
+    override class var notDrawn: [String: String] { reasons }
+    private static let reasons: [String: String] = {
+        var why: [String: String] = [:]
+        func name(_ rows: [String], _ reason: String) { for row in rows { why[row] = reason } }
+
+        name(["rest", "disabled", "loading"].map { "Accordion / \($0) / height" }, "a row has no fill: testAnAccordionsRowsAreTheTables reads it")
+        name(["width", "height", "corner"].map { "Pagination page / rest / \($0)" }, "a page has no fill: testPagesStandAsTheTableSays reads its size")
+        name(["height", "corner"].map { "Pagination previous / rest / \($0)" }, "as a page")
+        name(["Timeline / rest", "Timeline / compact", "Timeline / no time"], "testAnEventsPartsStandAsTheTableSays reads them")
+        return why
+    }()
+
+    @MainActor func testNoticesAndQuestionsAreTheTables() async throws { try await check(Self.notices) }
+    @MainActor func testPagesAreTheTables() async throws { try await check(Self.pages) }
+    @MainActor func testStepsAndEventsAreTheTables() async throws { try await check(Self.steps) }
+
+    // MARK: Reading
+
+    /// What the table says of a part, in points.
+    private func measure(_ name: String, _ part: String, _ state: String = "rest") throws -> CGFloat {
+        try XCTUnwrap(Self.table()[part]?[state]?.measures?[name], "\(part) / \(state) says no \(name)")
+    }
+
+    /// The middle of a text's line, up from its baseline by the font's own
+    /// measures, and half its line over and under it.
+    private struct Words {
+        let text: DrawnText
+        let line: CGFloat
+        private var lift: CGFloat {
+            let font = UIFont.systemFont(ofSize: text.size)
+            return (font.ascender + font.descender) / 2
+        }
+        var middle: CGFloat { text.baselines[0] - lift }
+        var top: CGFloat { middle - line / 2 }
+        var bottom: CGFloat { text.baselines[text.baselines.count - 1] - lift + line / 2 }
+    }
+
+    /// A drawing with its texts and its pixels in the same place, on the page's
+    /// own ground.
+    private struct Scene {
+        let texts: [DrawnText]
+        let pixels: DrawnPixels
+        let scheme: ColorScheme
+        func words(_ said: String, line: CGFloat) throws -> Words {
+            Words(text: try XCTUnwrap(texts.first { $0.words == said }, "\"\(said)\" is not drawn: \(texts)"), line: line)
+        }
+        /// More of the role's colour than of the page's.
+        @MainActor private func isInk(_ role: String) throws -> (UInt8, UInt8, UInt8, UInt8) -> Bool {
+            let ink = try DrawnPixels.resolved(XCTUnwrap(KozmosLooksTableTestCase.roles[role]), in: scheme)
+            let page = try DrawnPixels.resolved(KozmosColors.primitivesColorsBackground0, in: scheme)
+            let far = max(abs(Int(ink.r) - Int(page.r)), abs(Int(ink.g) - Int(page.g)), abs(Int(ink.b) - Int(page.b)))
+            return DrawnPixels.matches(ink, tolerance: min(60, far / 2))
+        }
+        @MainActor func bands(of role: String, in area: CGRect) throws -> [CGRect] {
+            try pixels.cropped(to: area).bands(where: isInk(role)).map { $0.offsetBy(dx: area.minX, dy: area.minY) }
+        }
+        @MainActor func box(of role: String, in area: CGRect) throws -> CGRect? {
+            try pixels.boundingBox(in: area, where: isInk(role))
+        }
+    }
+
+    @MainActor private func scene<V: View>(_ view: V, width: CGFloat, height: CGFloat, scheme: ColorScheme = .light) async throws -> Scene {
+        let page = view.frame(width: width, height: height, alignment: .topLeading)
+            .background(KozmosColors.primitivesColorsBackground0).ignoresSafeArea().environment(\.colorScheme, scheme)
+        let drawn = try await RenderedPixels.render(page, size: CGSize(width: width, height: height))
+        return Scene(texts: DrawnTexts.read(page, width: width, height: height),
+                     pixels: try DrawnPixels(XCTUnwrap(drawn.image.cgImage), scale: drawn.scale), scheme: scheme)
+    }
+
+    // MARK: Notices
+
+    @MainActor func testAnAlertsMarkAndWordsStandAsTheTableSays() async throws {
+        for status in [KozmosAlert<AnyView>.KozmosAlertVariant.default, .success, .warning, .destructive] {
+            let alert = KozmosAlert(variant: status) { AnyView(Group {
+                KozmosAlertIcon()
+                KozmosAlertContent { KozmosAlertTitle("Heads up"); KozmosAlertDescription("The venue closes at six.") }
+            }) }
+            let drawn = try await scene(alert, width: 320, height: 120)
+            let title = try drawn.words("Heads up", line: 20), description = try drawn.words("The venue closes at six.", line: 20)
+            // The icon's box is 16, and starts 16 in.
+            let alone = try DrawnPixels.draw(KozmosAlertIcon(variant: status).frame(width: 16, height: 20).background(Color.white)
+                .environment(\.colorScheme, .light), scale: 3)
+            let isInk: (UInt8, UInt8, UInt8, UInt8) -> Bool = { r, g, b, _ in Int(r) + Int(g) + Int(b) < 560 }
+            let own = try XCTUnwrap(alone.boundingBox(where: isInk))
+            let mark = try XCTUnwrap(drawn.pixels.boundingBox(in: CGRect(x: 4, y: 12, width: 34, height: 32), where: isInk), "no icon")
+            let box = CGRect(x: mark.minX - own.minX, y: mark.minY - own.minY, width: 16, height: 20)
+            XCTAssertEqual(mark.width, own.width, accuracy: 0.4, "\(status): the icon's size")
+            XCTAssertEqual(title.text.x - box.maxX, try measure("markToWords", "Alert"), accuracy: 0.7, "\(status): from the icon to the words")
+            XCTAssertEqual(box.midY - title.middle, try measure("level", "Alert"), accuracy: 0.5, "\(status): the icon is level with the title")
+            XCTAssertEqual(description.top - title.bottom, try measure("between", "Alert"), accuracy: 0.4, "\(status): title to description")
+        }
+    }
+
+    @MainActor func testAnAccordionsRowsAreTheTables() async throws {
+        let questions = KozmosAccordion {
+            KozmosAccordionItem { Self.question("a", "Where are the lifts?", open: "a"); Self.answer("a", "By the north entrance.") }
+            KozmosAccordionItem(disabled: true) { Self.question("b", "Is it free?", open: "a") }
+            KozmosAccordionItem { KozmosAccordionTrigger(value: "c", title: "Is it open?", selection: .constant("a"), loading: true) }
+        }
+        let drawn = try await scene(questions, width: 320, height: 320)
+        let rules = try drawn.bands(of: "semantics-border-subtle", in: CGRect(x: 100, y: 0, width: 100, height: 320)).filter { $0.width > 90 }
+        XCTAssertEqual(rules.count, 3, "a rule under each question")
+        guard rules.count == 3 else { return }
+        let answer = try drawn.words("By the north entrance.", line: 20)
+        XCTAssertEqual(rules[0].minY - answer.bottom, try measure("under", "Accordion answer"), accuracy: 0.4, "under the answer")
+        // A row is as far over its title's middle as under it.
+        for (title, state, top) in [("Where are the lifts?", "rest", 0), ("Is it free?", "disabled", rules[0].maxY), ("Is it open?", "loading", rules[1].maxY)] {
+            let height = try XCTUnwrap(Self.table()["Accordion"]?[state]?.height?.points)
+            XCTAssertEqual(2 * (try drawn.words(title, line: 20).middle - top), height, accuracy: 0.8, "\(state): a row's height")
+        }
+        XCTAssertEqual(rules[1].minY - rules[0].maxY, 52, accuracy: 0.4, "a closed row")
+    }
+
+    /// An answer's grey is for words that name no colour of their own.
+    @MainActor func testAnAnswersOwnColourIsKept() async throws {
+        let answer = KozmosAccordionContent(value: "a", selection: .constant("a")) {
+            Text("Closed today").foregroundColor(KozmosColors.primitivesColorsEmotionalDanger600)
+        }
+        let drawn = try await scene(answer, width: 320, height: 60)
+        XCTAssertNotNil(try drawn.box(of: "primitives-colors-emotional-danger-600", in: CGRect(x: 0, y: 0, width: 320, height: 40)))
+    }
+
+    // MARK: Pages
+
+    @MainActor func testPagesStandAsTheTableSays() async throws {
+        let row = try XCTUnwrap(Self.table()["Pagination page"]?["rest"])
+        let side = try XCTUnwrap(row.width?.points), tall = try XCTUnwrap(row.height?.points)
+        let page = UIHostingController(rootView: KozmosPaginationLink(text: "2") {}).sizeThatFits(in: CGSize(width: 320, height: 200))
+        XCTAssertEqual(page.width, side, accuracy: 0.1, "a page")
+        XCTAssertEqual(page.height, tall, accuracy: 0.1, "a page")
+        let previous = try XCTUnwrap(Self.table()["Pagination previous"]?["rest"]?.height?.points)
+        for step in [AnyView(KozmosPaginationPrevious {}), AnyView(KozmosPaginationNext {})] {
+            XCTAssertEqual(UIHostingController(rootView: step).sizeThatFits(in: CGSize(width: 320, height: 200)).height, previous, accuracy: 0.1)
+        }
+        for direction in [LayoutDirection.leftToRight, .rightToLeft] {
+            // Three pages of 44: the current one's edge is in the middle one.
+            let pages = KozmosPagination {
+                KozmosPaginationLink(text: "1") {}
+                KozmosPaginationLink(text: "2", isActive: true) {}
+                KozmosPaginationLink(text: "3") {}
+            }.environment(\.layoutDirection, direction)
+            let drawn = try await scene(pages, width: 360, height: 60)
+            let edge = try XCTUnwrap(drawn.box(of: "primitives-colors-theme-600", in: CGRect(x: 0, y: 0, width: 360, height: 60)))
+            XCTAssertEqual(edge.midX - 180, try measure("offCentre", "Pagination page"), accuracy: 0.4, "\(direction): in the middle of its room")
+            // A digit is in the middle of its page.
+            let apart = try measure("apart", "Pagination page")
+            let one = try XCTUnwrap(drawn.texts.first { $0.words == "1" }), three = try XCTUnwrap(drawn.texts.first { $0.words == "3" })
+            XCTAssertEqual(abs(three.x - one.x), 2 * (side + apart), accuracy: 1, "\(direction): from one page to the next")
+        }
+    }
+
+    // MARK: Steps
+
+    @MainActor func testAStepsLineIsLevelWithTheCirclesAndRound() async throws {
+        let steps = KozmosStepper(steps: ["A", "B\nand so on", "C"], currentStep: 1)
+        for scheme in [ColorScheme.light, .dark] {
+            let drawn = try await scene(steps, width: 320, height: 100, scheme: scheme)
+            // The first circle is a fill, 32 tall.
+            let circle = try XCTUnwrap(drawn.box(of: "primitives-colors-theme-600", in: CGRect(x: 0, y: 0, width: 32, height: 40)))
+            for (state, role, from) in [("done", "primitives-colors-theme-600", CGFloat(36)), ("rest", "semantics-border-subtle", 184)] {
+                let line = try XCTUnwrap(drawn.box(of: role, in: CGRect(x: from, y: 0, width: 100, height: 40)), "\(scheme), \(state): no line")
+                XCTAssertEqual(line.midY - 16, try measure("level", "Stepper line", state), accuracy: 0.4, "\(scheme), \(state): level with the circles")
+                XCTAssertEqual(circle.midY, 16, accuracy: 0.6, "\(scheme): the circle")
+                // A square end is as strong at its corner as at its middle.
+                let ink = try DrawnPixels.resolved(XCTUnwrap(Self.roles[role]), in: scheme)
+                let corner = drawn.pixels.pixel(at: CGPoint(x: line.minX + 0.1, y: line.minY + 0.1))
+                XCTAssertFalse(DrawnPixels.matches(ink, tolerance: 12)(corner.r, corner.g, corner.b, corner.a), "\(scheme), \(state): a square end")
+            }
+        }
+    }
+
+    /// A label keeps to one line while there is a line to shorten beside it.
+    @MainActor func testAStepsLabelTakesItsWidthBeforeTheLines() throws {
+        let texts = DrawnTexts.read(KozmosStepper(steps: ["Choose destination", "Review route", "Navigate"], currentStep: 1), width: 370, height: 100)
+        for label in ["Choose destination", "Review route", "Navigate"] {
+            XCTAssertEqual(texts.first { $0.words == label }?.baselines.count, 1, "\"\(label)\": \(texts)")
+        }
+    }
+
+    @MainActor private static func events(_ density: KozmosTimelineDensity, time: Bool) -> some View {
+        KozmosTimeline(density: density) {
+            ForEach(0..<3) { index in
+                KozmosTimelineItem(isLast: index == 2) {
+                    if time { KozmosTimelineTime("0\(index):00") }
+                    KozmosTimelineTitle("Site \(index)")
+                    KozmosTimelineDescription("Drawn \(index)")
+                }
+            }
+        }
+    }
+
+    @MainActor func testAnEventsPartsStandAsTheTableSays() async throws {
+        for (state, density, time) in [("rest", KozmosTimelineDensity.default, true), ("compact", .compact, true), ("no time", .default, false)] {
+            for direction in [LayoutDirection.leftToRight, .rightToLeft] {
+                let name = "\(state), \(direction)"
+                let drawn = try await scene(Self.events(density, time: time).frame(maxWidth: .infinity, alignment: .leading).environment(\.layoutDirection, direction),
+                                            width: 320, height: 420)
+                // Read as if left to right: a drawing right to left is turned round.
+                func fromStart(_ x: CGFloat) -> CGFloat { direction == .leftToRight ? x : 320 - x }
+                let marks = direction == .leftToRight ? CGRect(x: 0, y: 0, width: 34, height: 420) : CGRect(x: 286, y: 0, width: 34, height: 420)
+                let dots = try drawn.bands(of: "primitives-colors-theme-600", in: marks), lines = try drawn.bands(of: "semantics-border-subtle", in: marks)
+                XCTAssertEqual(dots.count, 3, "\(name): a dot an event")
+                XCTAssertEqual(lines.count, 2, "\(name): the last event has no line")
+                guard dots.count == 3, lines.count == 2 else { continue }
+                XCTAssertEqual(dots[0].width, 10, accuracy: 0.4, "\(name): a dot, and nothing round it")
+                let first = try (0..<3).map { try time ? drawn.words("0\($0):00", line: 20) : drawn.words("Site \($0)", line: 24) }
+                let title = try (0..<3).map { try drawn.words("Site \($0)", line: 24) }, last = try (0..<3).map { try drawn.words("Drawn \($0)", line: 20) }
+                for index in 0..<3 {
+                    XCTAssertEqual(fromStart(dots[index].midX), try measure("dot", "Timeline", state), accuracy: 0.4, "\(name): a dot's middle")
+                    XCTAssertEqual(dots[index].midY - first[index].middle, try measure("dotOffLine", "Timeline", state), accuracy: 0.6, "\(name): on the first line")
+                    if direction == .leftToRight {
+                        XCTAssertEqual(first[index].text.x, try measure("words", "Timeline", state), accuracy: 0.7, "\(name): the words")
+                    }
+                    let between = try measure("between", "Timeline", state)
+                    if time { XCTAssertEqual(title[index].top - first[index].bottom, between, accuracy: 0.4, "\(name): time to title") }
+                    XCTAssertEqual(last[index].top - title[index].bottom, between, accuracy: 0.4, "\(name): title to words")
+                    guard index < 2 else { continue }
+                    let gap = try measure("lineGap", "Timeline", state)
+                    XCTAssertEqual(lines[index].minY - dots[index].maxY, gap, accuracy: 0.7, "\(name): a dot to its line")
+                    XCTAssertEqual(dots[index + 1].minY - lines[index].maxY, gap, accuracy: 0.7, "\(name): the line to the next dot")
+                    XCTAssertEqual(first[index + 1].top - last[index].bottom, try measure("under", "Timeline", state), accuracy: 0.4, "\(name): to the next event")
+                }
+            }
+        }
+    }
+
+    /// The dot stays on its first line's middle when the reader's text grows.
+    @MainActor func testADotStaysOnItsLineAtTwiceTheTextSize() async throws {
+        let size = DynamicTypeSize.accessibility3
+        let view = Self.events(.default, time: true).frame(maxWidth: .infinity, alignment: .leading)
+        let page = view.frame(width: 320, height: 900, alignment: .topLeading).background(Color.white).ignoresSafeArea().environment(\.colorScheme, .light)
+        let texts = DrawnTexts.read(page, width: 320, height: 900, at: size)
+        let drawn = try await RenderedPixels.render(page.dynamicTypeSize(size), size: CGSize(width: 320, height: 900))
+        let isBlue: (UInt8, UInt8, UInt8, UInt8) -> Bool = { r, _, b, _ in Int(b) > Int(r) + 90 }
+        let dots = try DrawnPixels(XCTUnwrap(drawn.image.cgImage), scale: drawn.scale).cropped(to: CGRect(x: 0, y: 0, width: 30, height: 900)).bands(where: isBlue)
+        XCTAssertEqual(dots.count, 3)
+        for (index, dot) in dots.enumerated() {
+            let time = try XCTUnwrap(texts.first { $0.words == "0\(index):00" })
+            XCTAssertGreaterThan(time.size, 25, "the text has grown")
+            XCTAssertEqual(dot.midY, Words(text: time, line: 0).middle, accuracy: 0.8, "the dot of event \(index)")
+        }
+    }
+}
+
+// MARK: - The parts
+
+extension KozmosListsTableTests {
+    private static let page = "primitives-colors-background-0", ink = "primitives-colors-foreground-0", quiet = "primitives-colors-foreground-400"
+
+    @MainActor fileprivate static func question(_ value: String, _ title: String, open: String? = nil) -> KozmosAccordionTrigger {
+        KozmosAccordionTrigger(value: value, title: title, selection: .constant(open))
+    }
+    @MainActor fileprivate static func answer(_ value: String, _ words: String) -> KozmosAccordionContent<Text> {
+        KozmosAccordionContent(value: value, selection: .constant(value)) { Text(words) }
+    }
+
+    @MainActor static var notices: [Drawing] {
+        var all: [Drawing] = []
+        let alert = {
+            KozmosAlert { KozmosAlertIcon(); KozmosAlertContent { KozmosAlertTitle("Heads up"); KozmosAlertDescription("The venue closes at six.") } }
+        }
+        all.append(draw("Alert", "rest", width: 300, height: 130, within: CGRect(x: 10, y: 10, width: 25, height: 34), on: page, words: .after,
+                        also: ["semantics-border-subtle"], said: "Heads up", glyph: AnyView(KozmosPartMark("info-circle", size: 16)), alert))
+        all.append(draw("Alert description", "rest", width: 300, height: 130, within: CGRect(x: 36, y: 38, width: 240, height: 22), on: page,
+                        said: "The venue closes at six.", alert))
+        // The mark at the end, the words before it.
+        let chevron = CGRect(x: 280, y: 8, width: 20, height: 36), glyph = AnyView(KozmosPartMark("chevron-down", size: 16))
+        all.append(draw("Accordion", "rest", width: 300, within: chevron, on: page, words: .before, also: ["semantics-border-subtle"], said: "Where are the lifts?",
+                        glyph: glyph) { KozmosAccordion { KozmosAccordionItem { question("a", "Where are the lifts?") } } })
+        all.append(draw("Accordion", "disabled", width: 300, within: chevron, on: page, words: .before, also: ["semantics-border-subtle"], said: "Where are the lifts?",
+                        glyph: glyph) { KozmosAccordion { KozmosAccordionItem(disabled: true) { question("a", "Where are the lifts?") } } })
+        all.append(draw("Accordion", "loading", width: 300, within: chevron, on: page, words: .before, also: ["semantics-border-subtle"], said: "Where are the lifts?") {
+            KozmosAccordion { KozmosAccordionItem { KozmosAccordionTrigger(value: "a", title: "Where are the lifts?", selection: .constant(nil), loading: true) } }
+        })
+        all.append(draw("Accordion answer", "rest", width: 300, height: 140, within: CGRect(x: 0, y: 52, width: 300, height: 30), on: page, said: "By the north entrance.") {
+            KozmosAccordion { KozmosAccordionItem { question("a", "Where are the lifts?", open: "a"); answer("a", "By the north entrance.") } }
+        })
+        return all
+    }
+
+    @MainActor static var pages: [Drawing] {
+        var all: [Drawing] = []
+        all.append(draw("Pagination page", "rest", width: 44, within: CGRect(x: 2, y: 2, width: 40, height: 40), on: page, said: "2") { KozmosPaginationLink(text: "2") {} })
+        all.append(draw("Pagination page", "current", width: 44, said: "2") { KozmosPaginationLink(text: "2", isActive: true) {} })
+        all.append(draw("Pagination page", "disabled", width: 44, filled: "semantics-disabled-fill", said: "2") { KozmosPaginationLink(text: "2") {}.disabled(true) })
+        let chevron = CGRect(x: 6, y: 6, width: 22, height: 32), glyph = AnyView(KozmosPartMark("chevron-left", size: 16))
+        all.append(draw("Pagination previous", "rest", width: 140, within: chevron, on: page, words: .after, said: "Previous", glyph: glyph) {
+            HStack { KozmosPaginationPrevious {}; Spacer(minLength: 0) }
+        })
+        all.append(draw("Pagination previous", "disabled", width: 140, filled: "semantics-disabled-fill", said: "Previous") {
+            HStack { KozmosPaginationPrevious {}.disabled(true); Spacer(minLength: 0) }
+        })
+        all.append(draw("Pagination more pages", "rest", width: 36, within: CGRect(x: 0, y: 0, width: 36, height: 36), on: page,
+                        glyph: AnyView(KozmosPartMark(part: "DotsHorizontal", size: 16))) { KozmosPaginationEllipsis() })
+        return all
+    }
+
+    @MainActor static var steps: [Drawing] {
+        var all: [Drawing] = []
+        // Between two circles of 32: A's ends at 32 and B's starts at 104.
+        let line = CGRect(x: 33, y: 0, width: 70, height: 32)
+        all.append(draw("Stepper line", "done", within: line, on: page) { KozmosStepper(steps: ["A", "B", "C"], currentStep: 1) })
+        all.append(draw("Stepper line", "rest", within: line, on: page) { KozmosStepper(steps: ["A", "B", "C"], currentStep: 0) })
+        for (state, density) in [("rest", KozmosTimelineDensity.default), ("compact", .compact)] {
+            let gap: CGFloat = density == .compact ? 2 : 4
+            let event = { KozmosTimeline(density: density) {
+                KozmosTimelineItem { KozmosTimelineTime("09:00"); KozmosTimelineTitle("Site created"); KozmosTimelineDescription("Boston was added") }
+                KozmosTimelineItem(isLast: true) { KozmosTimelineTime("10:00"); KozmosTimelineTitle("Published"); KozmosTimelineDescription("Now live") }
+            } }
+            all.append(draw("Timeline time", state, height: 200, within: CGRect(x: 32, y: 0, width: 200, height: 20), on: page, said: "09:00", event))
+            all.append(draw("Timeline title", state, height: 200, within: CGRect(x: 32, y: 20 + gap, width: 200, height: 24), on: page, said: "Site created", event))
+            all.append(draw("Timeline description", state, height: 200, within: CGRect(x: 32, y: 44 + 2 * gap, width: 200, height: 20), on: page, said: "Boston was added", event))
+            guard density == .default else { continue }
+            all.append(draw("Timeline dot", state, height: 200, within: CGRect(x: 0, y: 0, width: 30, height: 18), on: page, event))
+            all.append(draw("Timeline line", state, height: 200, within: CGRect(x: 0, y: 17, width: 30, height: 70), on: page, event))
+        }
+        return all
+    }
+}
+#endif
