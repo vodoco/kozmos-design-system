@@ -108,6 +108,11 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     as the shell is laid out and once for each change, each step of a sheet under a finger among them. And
     `panelHandleLabel`, `panelDetentLabel` and `panelHandleHint`, the grip's words to VoiceOver, which were in English
     whatever the reader's language.
+  - **A `controls` column too tall for its room is not drawn in a shell with no attribution** (GAP-548), as in one with it. It
+    ran past the 16 at the map's edge, and under what stands there. It keeps its state and comes back with the room. One
+    that must show on a short map can hold a `ViewThatFits`.
+  - **A menu in the shell's bottom corner opens clear of a side panel above it.** The panel was taken for 0 tall, so the menu
+    could run up behind it.
 
 - **Changed look: every text is the size it is on the web (decision 300, GAP-567).** Kozmos drew Apple's text styles, 15
   and 17 where the web and Figma have 14 and 16. A control's label, a field's words and a description are now 14 on a

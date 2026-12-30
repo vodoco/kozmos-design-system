@@ -9,7 +9,7 @@ private struct KozmosContainerSafeAreaKey: PreferenceKey {
 
 private struct KozmosSidePanelHeightKey: PreferenceKey {
     static var defaultValue: CGFloat = 0
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
 }
 
 /// How much of the shell a docked panel takes up.
@@ -1041,7 +1041,7 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
                     // A column too tall for its band is not drawn, with an
                     // attribution or without: it ran past the 16 at the map's
                     // edge, and over what stands there (GAP-548).
-                    let controlsFit = attribution == nil || (controlBand > 0 && controlsSize.height <= controlBand)
+                    let controlsFit = controlsMeasure.fits(in: controlBand)
                     controls
                         .accessibilityElement(children: .contain)
                         .accessibilityLabel(controlsLabel)

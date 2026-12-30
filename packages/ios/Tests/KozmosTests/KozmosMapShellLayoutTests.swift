@@ -296,7 +296,63 @@ final class KozmosMapShellLayoutTests: XCTestCase {
         XCTAssertEqual(model.told.last?.mapBounds, CGRect(x: 0, y: 0, width: 844, height: 390))
     }
 
+    /// A corner's popup beside a side panel is told the room under the panel,
+    /// where there is enough, and else the room beside it. The panel was read
+    /// as 0 tall, so the room under it ran up behind it.
+    @MainActor func testACornersPopupIsToldTheRoomUnderThePanel() async throws {
+        struct Region: View {
+            let read: (CGRect) -> Void
+            @Environment(\.kozmosMapPopupRegion) private var region
+            var body: some View {
+                Color.clear.frame(width: 44, height: 44)
+                    .onAppear { if let region { read(region.bounds) } }
+                    .onChange(of: region?.bounds) { if let bounds = $0 { read(bounds) } }
+            }
+        }
+        for (height, below) in [(CGFloat(200), true), (600, false)] {
+            var bounds = CGRect.zero
+            let window = try await show(KozmosAdaptiveMapShell(
+                controlsBottomStart: { Region { bounds = $0 } },
+                map: { Color.clear }, panel: { Color.clear.frame(height: height) })
+                .environment(\.horizontalSizeClass, .regular), size: Self.tablet)
+            window.isHidden = true
+            if below {
+                XCTAssertEqual(bounds.minY, 16 + 16 + height + 16 + 16, accuracy: 0.5, "the popup's room is behind the panel")
+                XCTAssertEqual(bounds.minX, 16, accuracy: 0.5)
+            } else {
+                XCTAssertGreaterThanOrEqual(bounds.minX, 16 + 416 + 16, "the popup's room is behind the panel: \(bounds)")
+            }
+        }
+    }
+
     // MARK: A column too tall for its room (GAP-548)
+
+    /// Never past the 16 at the map's edge: whole while it fits, and else not
+    /// drawn, with a logo or without. One that fills its room is drawn in it.
+    @MainActor func testAColumnTooTallForItsRoomIsNotDrawn() async throws {
+        let size = CGSize(width: 844, height: 390)
+        for logo in [false, true] {
+            for bottom in [false, true] {
+                for (height, drawn) in [(CGFloat(358), true), (359, false), (700, false), (0, true)] {
+                    let view = KozmosAdaptiveMapShell(
+                        controlsPlacement: bottom ? .bottom : .top,
+                        attribution: logo ? AnyView(Color.clear.frame(width: 100, height: 20)) : nil,
+                        map: { Color.red }, mapStatusContent: { EmptyView() },
+                        controls: { Color(red: 0, green: 1, blue: 0).frame(width: 44).frame(height: height > 0 ? height : nil) },
+                        panel: { EmptyView() })
+                        .environment(\.horizontalSizeClass, .compact).environment(\.colorScheme, .light)
+                    let pixels = try await RenderedPixels.render(view, size: size)
+                    let column = pixels.boundingBox(in: CGRect(origin: .zero, size: size)) { r, g, b in r < 60 && g > 200 && b < 60 }
+                    let state = "\(height) tall, logo \(logo), at the bottom \(bottom)"
+                    XCTAssertEqual(column != nil, drawn, state)
+                    if let column {
+                        XCTAssertGreaterThanOrEqual(column.minY, 16 - 0.5, state)
+                        XCTAssertLessThanOrEqual(column.maxY, size.height - 16 + 0.5, state)
+                    }
+                }
+            }
+        }
+    }
 
     // MARK: - Fixtures
 
