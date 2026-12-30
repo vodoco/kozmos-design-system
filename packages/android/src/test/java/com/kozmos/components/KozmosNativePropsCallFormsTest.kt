@@ -99,6 +99,7 @@ import com.kozmos.components.iconbutton.KozmosIconButtonSize
 import com.kozmos.components.iconbutton.KozmosIconButtonVariant
 import com.kozmos.components.link.KozmosLink
 import com.kozmos.components.link.KozmosLinkVariant
+import com.kozmos.components.metastrip.KozmosMetaStripItem
 import org.junit.Test
 
 /**
@@ -413,5 +414,7 @@ class KozmosNativePropsCallFormsTest {
         KozmosIconButton(Icons.Default.Star, {}, "Save", emotion = KozmosButtonEmotion.Danger)
         KozmosLink("Terms", {}, Modifier, true, "open")
         KozmosLink("Terms", {}, variant = KozmosLinkVariant.Subtle)
+        KozmosMetaStripItem("Rating", "4.5", true)
+        KozmosMetaStripItem("Rating", "4.5") { Text("*") }
     }
 }

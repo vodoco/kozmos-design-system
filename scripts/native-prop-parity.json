@@ -4163,14 +4163,6 @@
       "why": "SwiftUI's `systemImage` draws an SF Symbol by its name, and only that: a Kozmos glyph, which React's `icon` draws, cannot be given (decision 263 rules Kozmos glyphs by name, not SF Symbols)."
     },
     {
-      "part": "MetaStripItem",
-      "prop": "icon",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-438",
-      "why": "Compose's KozmosMetaStripItem takes a label and a value alone: no glyph in front of the value, as React's `icon` draws."
-    },
-    {
       "part": "MultiSelect",
       "prop": "filterOption",
       "platform": "ios",

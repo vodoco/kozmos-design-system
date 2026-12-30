@@ -14,8 +14,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -34,11 +36,15 @@ import com.kozmos.tokens.kozmosTextStyle
  * The label is required even when it is not drawn. A tile reading "$$$$" or
  * "4.5" is clear to someone looking at it and meaningless to someone listening,
  * so the label always reaches TalkBack.
+ *
+ * [icon], React's (GAP-438), is drawn before the value in its colour, and is
+ * decoration: the label says what it shows.
  */
 data class KozmosMetaStripItem(
     val label: String,
     val value: String,
-    val showLabel: Boolean = false
+    val showLabel: Boolean = false,
+    val icon: (@Composable () -> Unit)? = null
 )
 
 /**
@@ -106,12 +112,20 @@ private fun Tile(item: KozmosMetaStripItem) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing25, Alignment.CenterVertically)
     ) {
-        Text(
-            text = item.value,
-            style = kozmosTextStyle(16.sp),
-            fontWeight = FontWeight.Medium,
-            color = KozmosInk.Default
-        )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing50),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            item.icon?.let { icon ->
+                CompositionLocalProvider(LocalContentColor provides KozmosInk.Default) { icon() }
+            }
+            Text(
+                text = item.value,
+                style = kozmosTextStyle(16.sp),
+                fontWeight = FontWeight.Medium,
+                color = KozmosInk.Default
+            )
+        }
         if (item.showLabel) {
             Text(
                 text = item.label,
