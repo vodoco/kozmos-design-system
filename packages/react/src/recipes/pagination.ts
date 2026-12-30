@@ -24,12 +24,13 @@ export const paginationLinkVariant = (isActive: boolean | undefined) =>
 
 /**
  * A page link's inks, over its variant's (decision 308): the default ink,
- * greyed under the pointer, and the current page white with a blue edge and
- * number, which the pointer leaves as it is.
+ * and the current page white with a blue edge and number. Both grey under the
+ * pointer, the current one a step less in dark, where its blue would fall
+ * under 4.5:1 on the hover fill.
  */
 export const paginationLinkClass = (isActive: boolean | undefined) =>
   isActive
-    ? "border-primary text-primary hover:border-primary hover:text-primary"
+    ? "border-primary text-primary hover:bg-muted"
     : "text-foreground hover:bg-hover-fill hover:text-foreground";
 
 /**

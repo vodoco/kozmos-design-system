@@ -420,7 +420,7 @@ for (const dir of ["ltr", "rtl"] as const)
       expect(apart(clear, [...white]), "clear").toBeLessThan(6);
   });
 
-test("a page is black words, greyed under the pointer, and the current one stays white and blue", async ({
+test("a page is black words, greyed under the pointer, and the current one keeps its blue there", async ({
   mount,
   page,
 }) => {
@@ -440,9 +440,11 @@ test("a page is black words, greyed under the pointer, and the current one stays
   const [inkHovered, fill] = await read(other);
   expect(inkHovered).toBe(ink);
   expect(fill).not.toBe(clear);
-  const rest = await read(current);
+  const [number, white, edge] = await read(current);
   await current.hover();
-  expect(await read(current)).toEqual(rest);
+  const [numberHovered, grey, edgeHovered] = await read(current);
+  expect([numberHovered, edgeHovered]).toEqual([number, edge]);
+  expect(grey).not.toBe(white);
 });
 
 test("compact pages are 32, with the same look", async ({ mount, page }) => {
