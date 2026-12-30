@@ -108,8 +108,8 @@ const DRAW: Record<string, (state: string) => React.ReactNode> = {
   ToggleButton: (state) => (
     <ToggleButton
       size={sizeOf(state)}
-      variant={state === "outline" ? "outline" : "default"}
-      pressed={state === "on"}
+      variant={state.startsWith("outline") ? "outline" : "default"}
+      pressed={state === "on" || state === "outline-on"}
       mixed={state === "mixed"}
     >
       {(state === "rest" || state === "on") && icon}
