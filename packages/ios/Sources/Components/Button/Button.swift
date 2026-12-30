@@ -54,9 +54,6 @@ public struct KozmosButton: View {
     private var leadingMark: (glyph: KozmosPointrGlyph, size: CGFloat)?
     /// Internal: set by `startsWithText()`.
     private var linesUpWithText = false
-    /// Internal: set by `labelled(_:weight:)`.
-    private var labelStep: KozmosTextStep = .small
-    private var labelWeight: Font.Weight = .medium
     @Environment(\.kozmosButtonFillsCell) private var fillsCell
     @Environment(\.kozmosPlaceButtons) private var placeButtons
     /// False under a `.disabled` set round the button, as SwiftUI disables
@@ -113,7 +110,7 @@ public struct KozmosButton: View {
                             .accessibilityHidden(true)
                     }
                     Text(label)
-                        .kozmosFont(labelStep, weight: labelWeight)
+                        .kozmosFont(.small, weight: .medium)
                         .multilineTextAlignment(linesUpWithText ? .leading : .center)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -151,15 +148,6 @@ public struct KozmosButton: View {
     func startsWithText() -> Self {
         var button = self
         button.linesUpWithText = true
-        return button
-    }
-
-    /// The button with its label at a part's own step, as a route summary's
-    /// start.
-    func labelled(_ step: KozmosTextStep, weight: Font.Weight) -> Self {
-        var button = self
-        button.labelStep = step
-        button.labelWeight = weight
         return button
     }
 

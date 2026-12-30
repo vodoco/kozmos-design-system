@@ -168,7 +168,7 @@ public struct KozmosRouteSummary<TransportModeIcon: View>: View {
               HStack(alignment: onEndRoute != nil && (isCard || isAtPanelTop) ? .top : .center, spacing: KozmosDimensions.primitivesLayoutSpacing150) {
                 if let destinationImage, !destinationImage.isEmpty { KozmosDestinationImage(source: destinationImage) }
                 if !(locationText ?? "").isEmpty || destinationStatus?.text != nil {
-                    VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing25) {
+                    VStack(alignment: .leading, spacing: 0) {
                         title(destination)
                         if let destinationStatus, destinationStatus.text != nil {
                             KozmosLiveStatusText(status: destinationStatus, step: .small)
@@ -218,7 +218,7 @@ public struct KozmosRouteSummary<TransportModeIcon: View>: View {
                 actions
             }
         }
-        .modifier(KozmosRoutePanelSurface(presentation: resolvedPresentation, surface: surface, cornerButton: isCard && onEndRoute != nil))
+        .modifier(KozmosRoutePanelSurface(presentation: resolvedPresentation, surface: surface))
     }
 
     private func title(_ destination: String) -> some View {
@@ -281,8 +281,7 @@ public struct KozmosRouteSummary<TransportModeIcon: View>: View {
             }
 
             if state == .preview, let onStartNavigation {
-                KozmosButton(startNavigationLabel, size: .lg, fillsWidth: true, leadingIconName: "navigation-pointer-01", action: onStartNavigation)
-                    .labelled(.body, weight: .semibold)
+                KozmosButton(startNavigationLabel, fillsWidth: true, leadingIconName: "navigation-pointer-01", action: onStartNavigation)
             }
         }
         .padding(.leading, endsInRow ? rowStart - KozmosCorner.gap : 0)
