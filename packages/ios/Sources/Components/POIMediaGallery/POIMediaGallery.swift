@@ -140,12 +140,14 @@ public struct KozmosPOIMediaGallery: View {
                     KozmosIconButton(mark: KozmosPartMark("chevron-left", size: 20, mirrored: true), variant: .outline, isDisabled: currentIndex == 0) {
                         select(currentIndex - 1, proxy, native: false)
                     }
+                    .forPlace()
                     .accessibilityLabel(previousLabel)
 
                     KozmosIconButton(mark: KozmosPartMark("chevron-right", size: 20, mirrored: true), variant: .outline,
                                      isDisabled: currentIndex == media.count - 1) {
                         select(currentIndex + 1, proxy, native: false)
                     }
+                    .forPlace()
                     .accessibilityLabel(nextLabel)
                 }
                 .accessibilityElement(children: .contain)

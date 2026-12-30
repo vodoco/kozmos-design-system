@@ -38,6 +38,7 @@ import {
   poiDetailAssetIsSafe,
   poiDetailAssetMask,
   poiDetailHasMore,
+  poiDetailHasSections,
   poiDetailPriceSigns,
   poiDetailSectionTag,
 } from "../../recipes/poi-detail-panel";
@@ -219,6 +220,7 @@ export function POIDetailContent({
   const Heading = poiDetailSectionTag(titleLevel);
   const description = details.description;
   const hasMore = poiDetailHasMore(description);
+  if (!poiDetailHasSections(details)) return null;
   return (
     <div className={POI_DETAIL_SECTIONS_CLASS}>
       {details.groups

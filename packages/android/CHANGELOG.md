@@ -6,6 +6,56 @@ Kozmos is consumed from this repository's `packages/android` source as an Androi
 
 Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is tagged yet.
 
+- **Places and the map look as React's do.** Sizes are at the default font size; what was is in brackets.
+  - **At the top of `KozmosAdaptiveMapShell`'s panel, `KozmosPOIDetailPanel` in its sheet presentation, a hosted
+    `KozmosRouteSetupPanel` and a hosted `KozmosRouteSummary` stand in the panel's corner (decision 316).** They start at its
+    very top, with the sheet's handle drawn over them, and their button is 8 from the top and the side (16 from the side,
+    under the handle's row). A place's card too narrow to hold its buttons beside the handle has them under it, 20 down and
+    16 in: under 356 with three buttons, 256 with two and 156 with one. Under a `panelHeader`, or a row of your own, each
+    keeps its own 16. In a sheet that is not the shell's, a place's card has its buttons in its own corner.
+  - **A `KozmosRouteSummary`'s End is whole on its line.** Where it would leave the name under 160, or reach a sheet's handle,
+    it is under the name.
+  - **A sheet's handle has a target of 48 (GAP-543),** from 29 over the sheet, on the map, to 19 under its edge; it was its row
+    alone, 16 tall. It never lies over a button, and what stands on the sheet's edge, a credit or a status, keeps its press.
+  - **A sheet fitted to its content is as tall as it from its first frame:** one opened at medium and shrank to it. With no
+    detent but `Content` it grows with what it holds up to the largest (GAP-545); it stopped at medium.
+  - **Over a map with an attribution the tallest sheet may be 16 taller:** it leaves the logo's height and 32 over it (48).
+  - **What the shell's panel holds is inside its line,** so all of it is 1 further in from each edge, and a fitted sheet is 2
+    taller. So are the contents of a place's own card, a result card, a result group, a `KozmosPOICard` and a
+    `KozmosClientAppBanner`, and the start of a `KozmosCategoryField`.
+  - **A place's buttons are black in the subtle edge, and Go is the one in colour (decision 303):** save, favourite and close in
+    the header, the strip's actions, a result's, the gallery's arrows and a quick card's outlined button. They were theme
+    blue. A button of a quick card you colour yourself keeps its colour. **`KozmosRouteSetupPanel`'s close is one of them,**
+    its X 20 (24), and so is `KozmosSaveLocationCard`'s Remove Location; Save Location and Guide Me keep their colours.
+  - **A `KozmosLocationPin`'s name has a thin line of the ground's colour round it (decision 305),** as the map's own names
+    have, and is medium (semibold). It is read over any map, by day and by night.
+  - **`KozmosFloorSelectorVariant.CompactStepper` is deprecated (decision 304)** and looks as it did. Use `Collapsible`: one
+    tile that opens into every level. The lists' levels are 4 apart (8), and a level's number of results is 2 in from its corner
+    (0).
+  - **A chosen `KozmosCategoryTile`** has an edge of 1 (2) and a faint line round that. The icon you pass is 24 whatever size
+    it asks for. **`KozmosCategoryField` says "1 place"** (1 places); pass `countLabel` in another language, as before.
+  - **`KozmosSaveLocationCard`: `saveLabel`, `removeLabel`, `routeLabel` and `editNoteLabel`** take your words for its buttons
+    and for the note's button, whose names were English in every language. They are before `onEditNote`, which is still last,
+    and a call that passes everything by position still compiles. The disc is 48 inside its line, and casts the raised
+    shadow, and the buttons are 24 under it (16).
+  - **`KozmosUserLocationMarker`: `offFloor` and `offFloorLabel`,** new and last, for a visitor on another level than the map
+    shows. The dot turns inside out, with no halo, pulse or heading, and TalkBack says "User location, on another level".
+  - **`KozmosPOIResultCard`'s actions have 12 over and under them (8),** a status is 4 under the line over it (2), and a logo has
+    the subtle line. A `KozmosPOIResultGroup`'s Show more is 44 tall (48). `KozmosPOIResultList` with no results is a box of
+    80 from its first frame, its corner 20 (24).
+  - **`KozmosPOIDetailPanel`'s opening hours** are in a box of 46 with a grey chevron of 16 (48, and 20 in the ink), services are
+    6 apart (8), and Read more is theme/700 and 44 under its words. What went wrong is said in red words with no grey behind
+    them, a restriction's box is the whole grey (40 %), sections are 20 apart (16) and start 32 under the actions (16).
+  - **`KozmosPOICard`'s description is grey,** foreground/400, where words of yours name no colour (the ink); it is 12 under
+    the titles (8) and the actions 12 under it (16).
+  - **`KozmosMapAttribution`'s credits are black on a surface** (grey). **`KozmosMapInfoPanel`'s** headings are grey, its
+    first question is 8 under its heading (16), and its cross is 16 from the end (24). **`KozmosMapView`** has the subtle
+    line and no veil of grey over your map. **`KozmosMapOverlay`** keeps 16 under what it holds (48). **`KozmosMetaStrip`**
+    is 64 with its lines (66). **`KozmosMapControlsGroup`'s** controls stand on one edge, the end's, when one of them has
+    words, and its zoom pair is 96 tall (97). **`KozmosClientAppBanner`'s** action is 12 under its words (14).
+  - **What to check.** Screenshot tests of anything in the shell's panel; a panel whose first part drew a space of its own for
+    the handle; a place's buttons you found by their colour; a map you darkened to make up for the veil; and warnings where
+    you use the stepper.
 - **Lists, notices, ways about and what opens over a page look as React's do.** Sizes are at the default font size; what was
   is in brackets.
   - **`KozmosMenu`, `KozmosContextMenuArea` and `KozmosSplitButton` open one Kozmos panel (decision 307),** where it was
@@ -164,8 +214,7 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     semibold (16 medium), a WayfindingCard's 14 on 20 (16), an Accordion's is medium (regular), and an Alert's 14
     on 20 medium (16 bold on 24).
   - **The rest.** A Dialog's and a Drawer's body text is 16 on 24 (14), a Dialog's description 14 on 22.75, a table's
-    header 12 on 16 (14), an itinerary's stops 15 on 22.5 (16), a route option's time 20 on 20 (22), and a map's credits
-    10 on 12 (11 on 14).
+    header 12 on 16 (14), an itinerary's stops 15 on 22.5 (16), and a route option's time 20 on 20 (22).
   - **Type scale.** `KozmosTypography.titleLarge` is 20 on 28, the web's step, where it was Material's 22. A text an app
     draws with `MaterialTheme.typography` inside `KozmosMaterialTheme` changes with it, and stands on its whole line. An
     app that sets its own `typography` keeps its own sizes where a part draws in one of Material's roles.

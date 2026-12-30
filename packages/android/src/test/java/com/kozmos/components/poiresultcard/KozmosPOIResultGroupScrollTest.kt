@@ -375,7 +375,7 @@ class KozmosPOIResultGroupScrollTest {
                     assertEquals("$selected: the group", 0f, group(1).top, 1f)
                     val row = member(selected) ?: error("$selected is not in view, animated $animated: ${members(1).map { it.words }}")
                     val at = inDp(row.frame).translate(0f, -list().top)
-                    assertTrue("$selected at $at, animated $animated", at.top >= -1f && at.bottom <= 500f - 48f)
+                    assertTrue("$selected at $at, animated $animated", at.top >= -1f && at.bottom <= 500f - 46f)
                 }
             }
         }
@@ -468,6 +468,9 @@ class KozmosPOIResultGroupScrollTest {
 
     private val LiveSemantics.screen get() = view.height / dp
 
+    /** Where Hide ends in a sheet: 16 above the screen's edge, inside the sheet's line and the group's. */
+    private val LiveSemantics.sheetFoot get() = screen - 16 - 2
+
     /**
      * In the shell's sheet: open at medium, Hide is in view above the screen's
      * edge and the group's top at the list's. A drag up is the sheet's below
@@ -482,12 +485,12 @@ class KozmosPOIResultGroupScrollTest {
             frames(20)
             assertEquals("its top is not at the list's", top, group(1, 0f).top, 1f)
             val foot = inDp(hide()!!.frame).bottom
-            assertEquals("Hide is not 16 above the screen's edge at medium", screen - 16, foot, 1f)
+            assertEquals("Hide is not 16 above the screen's edge at medium", sheetFoot, foot, 1f)
 
             drag(from = foot - 120, by = -300f)
             assertEquals("a drag up below the largest detent is the sheet's", KozmosMapPanelDetent.Large, scene.detent)
             assertNotNull("it scrolled the group too", member("1-0"))
-            assertEquals(screen - 16, inDp(hide()!!.frame).bottom, 1f)
+            assertEquals(sheetFoot, inDp(hide()!!.frame).bottom, 1f)
             val grown = group(1, 0f)
             assertTrue("the group did not grow with the sheet: $grown", grown.height > 480)
 
@@ -561,7 +564,7 @@ class KozmosPOIResultGroupScrollTest {
                 frames(1)
                 inDp(read().merged.single { node -> node.expand != null || node.collapse != null }.frame).bottom to group(0, 0f)
             }
-            for ((foot, group) in drawn) assertEquals("Hide left the screen's edge, the group at $group", screen - 16, foot, 2f)
+            for ((foot, group) in drawn) assertEquals("Hide left the screen's edge, the group at $group", sheetFoot, foot, 2f)
             assertTrue("$closed", drawn.count { it.second.height > closed.height + 1 && it.second.height < 500 } >= 4)
             assertTrue("${drawn.last()}", drawn.last().second.height > 520)
             assertEquals(drawn.last().second, group(0, 0f))
@@ -603,7 +606,7 @@ class KozmosPOIResultGroupScrollTest {
                 assertEquals("$kind: its top is not at the list's", 0f, group(1).top, 1f)
                 val foot = inDp(hide()!!.frame).bottom
                 if (kind == In.Sheet) {
-                    assertEquals("$kind: Hide is not 16 above the screen's edge", screen - 16, foot, 1f)
+                    assertEquals("$kind: Hide is not 16 above the screen's edge", sheetFoot, foot, 1f)
                 } else {
                     assertTrue("$kind: Hide ends at $foot in ${list()}", foot in list().bottom - 9..list().bottom)
                 }

@@ -58,6 +58,7 @@ public struct KozmosButton: View {
     private var labelStep: KozmosTextStep = .small
     private var labelWeight: Font.Weight = .medium
     @Environment(\.kozmosButtonFillsCell) private var fillsCell
+    @Environment(\.kozmosPlaceButtons) private var placeButtons
     /// False under a `.disabled` set round the button, as SwiftUI disables
     /// any control: drawn as `isDisabled` is.
     @Environment(\.isEnabled) private var isEnabled
@@ -254,7 +255,12 @@ public struct KozmosButton: View {
     /// the words' colour. Disabled and loading, it draws the pair.
     var drawsDisabled: Bool { isDisabled || !isEnabled }
 
+    /// A neutral outline among a place's actions, which has a look of its own
+    /// (decision 303).
+    private var isPlaceButton: Bool { placeButtons && variant == .outline && emotion == .neutral }
+
     private func backgroundColor(isPressed: Bool, isFocused: Bool) -> Color {
+        if isPlaceButton { return KozmosPlaceButtonLook.fill(disabled: drawsDisabled) }
         // A filled variant, an emotion's fill included, takes the pair's
         // fill, and so does ghost, so it never reads as an enabled grey
         // ghost. Outline keeps the page's fill; link gains no fill (its
@@ -275,6 +281,7 @@ public struct KozmosButton: View {
     /// and white in dark, as React and Compose do (decision 61; Olcay,
     /// 2026-10-08). It drew foreground/100, #17191C and #E8E6E3.
     private func foregroundColor(isPressed: Bool, isFocused: Bool) -> Color {
+        if isPlaceButton { return KozmosPlaceButtonLook.ink(disabled: drawsDisabled) }
         // Every variant and emotion: the words, the icon and the spinner.
         if drawsDisabled { return KozmosDisabledLook.ink }
         guard let fillEmotion else { return foregroundColor }
@@ -325,6 +332,7 @@ public struct KozmosButton: View {
     }
     
     private var borderColor: Color {
+        if isPlaceButton { return KozmosPlaceButtonLook.edge(disabled: drawsDisabled) }
         // The outline's edge takes the foreground too, so the shape stays.
         if drawsDisabled, variant == .outline { return KozmosDisabledLook.ink }
         if let emotion, let tier, variant == .outline {
