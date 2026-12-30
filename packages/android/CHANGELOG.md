@@ -48,7 +48,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     `value`, its `label` and `disabled`, and `value` and `onValueChange` for the chosen item's value: so its words may
     change, and one option may be disabled alone. The one that takes a list of words is as it was.
   - **`KozmosSplitButton`** (GAP-455): `variant` and `size`, Button's own, for both halves: an outline has one edge round the
-    pair. The size is the room beside the words, and every size is 44 tall; `Icon` is drawn as the default.
+    pair, and `Ghost` and `Link` a thin pale one, so the halves read as one button. The size is the room beside the words,
+    and every size is 44 tall; `Icon` is drawn as the default.
   - **`KozmosStepper`** (GAP-457): `variant = KozmosStepperVariant.Dots`, one dot a step and no names, as a tour's progress is,
     the current dot the long one. `positionLabel` writes what TalkBack hears it as, "Step 2 of 5" by default.
 - **Fields take more of what React's do.** Every option is new, comes after those that were there and before a part's

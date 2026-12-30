@@ -37,8 +37,10 @@ class KozmosSplitButtonVariantTest {
         val greyFill = KozmosThemeTokens.semanticsDisabledFill
         return when (variant) {
             KozmosButtonVariant.Outline -> if (enabled) Look(page, bare, bare) else Look(page, grey, grey)
-            KozmosButtonVariant.Link -> Look(page, if (enabled) bare else grey, null)
-            KozmosButtonVariant.Ghost -> if (enabled) Look(page, bare, null) else Look(greyFill, grey, null)
+            // No fill: one thin pale edge round the pair, but for a disabled
+            // ghost, which has the disabled fill (decision 327).
+            KozmosButtonVariant.Link -> Look(page, if (enabled) bare else grey, KozmosThemeTokens.semanticsBorderSubtle)
+            KozmosButtonVariant.Ghost -> if (enabled) Look(page, bare, KozmosThemeTokens.semanticsBorderSubtle) else Look(greyFill, grey, null)
             else -> if (!enabled) Look(greyFill, grey, null) else when (variant) {
                 KozmosButtonVariant.Destructive -> Look(KozmosThemeTokens.componentsPrimaryButtonsDangerButtonBackgroundIdle, KozmosThemeTokens.componentsPrimaryButtonsDangerButtonForegroundContentIdle, null)
                 KozmosButtonVariant.Secondary -> Look(KozmosThemeTokens.componentsPrimaryButtonsNeutralButtonBackgroundIdle, KozmosThemeTokens.componentsPrimaryButtonsNeutralButtonForegroundContentIdle, null)
@@ -80,6 +82,10 @@ class KozmosSplitButtonVariantTest {
             // One edge round the pair, and none where the menu's half starts.
             val edge = want.edge ?: want.fill
             assertColour("$at: the top edge", drawn.at(words.center.x, words.top + 0.4f), edge)
+            assertColour("$at: under the words", drawn.at(words.center.x, words.bottom - 0.4f), edge)
+            assertColour("$at: over the caret", drawn.at(menu.center.x, menu.top + 0.4f), edge)
+            assertColour("$at: under the caret", drawn.at(menu.center.x, menu.bottom - 0.4f), edge)
+            assertColour("$at: the near edge", drawn.at(if (rtl) words.right - 0.4f else words.left + 0.4f, words.center.y), edge)
             assertColour("$at: the far edge", drawn.at(if (rtl) menu.left + 0.4f else menu.right - 0.4f, menu.center.y), edge)
             assertColour("$at: no second line", drawn.at(if (rtl) menu.right - 0.6f else menu.left + 0.6f, menu.center.y), want.fill)
         }

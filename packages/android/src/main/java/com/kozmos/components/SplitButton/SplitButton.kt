@@ -112,6 +112,8 @@ internal fun ColumnScope.KozmosSplitButtonMenuRows(
  * [variant] and [size] are Button's (GAP-455), and dress both halves: the
  * size is the room beside the words, 16, 12 or 32, and every size is 44 tall.
  * [KozmosButtonSize.Icon] is drawn as the default, since the pair has words.
+ * Ghost and Link have no fill, so a thin pale edge goes round the pair
+ * (decision 327); Glass is for over a map or a picture.
  */
 @Composable
 fun KozmosSplitButton(
@@ -271,6 +273,11 @@ private fun SplitHalf(
     val edge = when (variant) {
         KozmosButtonVariant.Outline -> BorderStroke(1.dp, ink)
         KozmosButtonVariant.Glass -> KozmosSurfaceDefaults.border(KozmosSurfaceStyle.Glass)
+        // Neither has a fill, so the line between the halves stood alone: one
+        // thin pale edge round the pair, but for a disabled ghost, which has
+        // the disabled fill (decision 327).
+        KozmosButtonVariant.Ghost, KozmosButtonVariant.Link ->
+            if (variant == KozmosButtonVariant.Ghost && !enabled) null else BorderStroke(1.dp, KozmosThemeTokens.semanticsBorderSubtle)
         else -> null
     }
     KozmosClickableSurface(
