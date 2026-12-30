@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { h, type Component } from "vue";
 import React from "react";
 import * as KozmosReact from "@kozmos-ds/react";
-import * as Bridge from "./index";
+import { KozmosRouteOptionCard } from "../../test/bridged-parts";
 import { createVueWrapper, withPropNames } from "./react-adapter";
 import path from "node:path";
 import {
@@ -154,10 +154,9 @@ describe("every prop React's types name reaches React by its name, in either cas
 
 describe("the names the bridge keeps", () => {
   it("passes aria-* and data-* as they are", async () => {
-    // A bridged button (FloatingActionButton, MapControlButton, then
-    // CategoryTile, the cases before, are native).
+    // A button, the specs' own since its port (Vue SDK S6).
     const given = await givenTo(
-      Bridge.KozmosRouteOptionCard,
+      KozmosRouteOptionCard,
       KozmosReact.RouteOptionCard,
       {
         option: { id: "quickest", label: "Quickest" },

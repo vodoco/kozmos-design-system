@@ -7,10 +7,15 @@ import React from "react";
 import * as KozmosReact from "@kozmos-ds/react";
 import { KozmosButton } from "../index";
 import * as Bridge from "./index";
-// React's Search and SaveLocationCard through the bridge's adapter, as the
-// bridge mounted them before their native ports: the specs' text field and
-// their card with a boolean of its own (test/bridged-parts.ts).
-import { KozmosSaveLocationCard, KozmosSearch } from "../../test/bridged-parts";
+// React's Search, SaveLocationCard and RouteOptionCard through the bridge's
+// adapter, as the bridge mounted them before their native ports: the specs'
+// text field, their card with a boolean of its own and their button
+// (test/bridged-parts.ts).
+import {
+  KozmosRouteOptionCard,
+  KozmosSaveLocationCard,
+  KozmosSearch,
+} from "../../test/bridged-parts";
 import { ADAPTER_BOOLEANS, PART_BOOLEANS } from "./part-takes";
 import {
   bridgeOf,
@@ -71,6 +76,7 @@ const page = (template: string, own: Record<string, Component> = {}) =>
     components: {
       ...(Bridge as Record<string, Component>),
       KozmosButton,
+      KozmosRouteOptionCard,
       KozmosSaveLocationCard,
       KozmosSearch,
       ...own,
@@ -121,9 +127,8 @@ interface Case {
 }
 
 const CASES: Case[] = [
-  // A bridged button: NavigationItem was the example until its port (wave
-  // V3), LocationPin until its (Vue SDK S1), MapControlButton until its
-  // (Vue SDK S2), and CategoryTile until its (Vue SDK S3).
+  // A button, the specs' own since RouteOptionCard's port (Vue SDK S6): the
+  // bridge has none left.
   {
     name: "KozmosRouteOptionCard",
     part: KozmosReact.RouteOptionCard,
@@ -429,8 +434,7 @@ describe("a union, read Boolean first as Vue reads a [Boolean, String] prop", ()
     ["aria-hidden", true, "true"],
     ['aria-hidden="false"', "false", "false"],
   ] as const)(
-    // A bridged button (FloatingActionButton, MapControlButton, then
-    // CategoryTile, the cases before, are native).
+    // A button, the specs' own since its port (Vue SDK S6).
     "KozmosRouteOptionCard %s: React is given %s, the DOM aria-hidden=%s",
     async (attribute, expected, dom) => {
       const given = await propsOf(KozmosReact.RouteOptionCard, () =>
@@ -516,7 +520,7 @@ describe("which props of each part are booleans", () => {
   it("part-takes.ts's booleans are what React's types say (else run pnpm --filter @kozmos-ds/vue bridge:takes)", () => {
     // It read exactly the bridge's parts, as its index declares them:
     // none missed, and not nothing, however few the bridge has left
-    // (bridgeIndexParts: 7 wrappers after the Vue SDK's S5 place details).
+    // (bridgeIndexParts: 2 wrappers after the Vue SDK's S6 routing).
     expect(Object.keys(table.booleans.parts).sort()).toEqual(
       bridgeIndexParts().react,
     );
@@ -607,7 +611,7 @@ describe("which props of each part are booleans", () => {
     }
     // It read exactly the bridge's parts, as its index declares them:
     // none missed, and not nothing, however few the bridge has left
-    // (bridgeIndexParts: 7 wrappers after the Vue SDK's S5 place details).
+    // (bridgeIndexParts: 2 wrappers after the Vue SDK's S6 routing).
     expect(
       entries
         .map(([name]) => name)
@@ -621,7 +625,7 @@ describe("which props of each part are booleans", () => {
     const parts = bridgedParts();
     // It read exactly the bridge's parts, as its index declares them:
     // none missed, and not nothing, however few the bridge has left
-    // (bridgeIndexParts: 7 wrappers after the Vue SDK's S5 place details).
+    // (bridgeIndexParts: 2 wrappers after the Vue SDK's S6 routing).
     expect(parts.map((part) => part.name).sort()).toEqual(
       bridgeIndexParts().vue,
     );

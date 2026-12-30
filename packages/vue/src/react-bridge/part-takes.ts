@@ -17,15 +17,7 @@
 // `[Boolean, String]` one; a text's "" and name are its strings, as Vue
 // reads a `[String, Boolean]` one. Every spelling is React's prop. A prop
 // that takes any ReactNode is a slot, and none of them.
-import {
-  WayfindingCard,
-  WayfindingInputRow,
-  DirectionStep,
-  RouteSummary,
-  RoutingInputGroup,
-  RouteOptionCard,
-  RoutePreviewPanel,
-} from "@kozmos-ds/react";
+import { DirectionStep, RouteSummary } from "@kozmos-ds/react";
 import type { Booleans, Takes } from "./react-adapter";
 
 /** Every React DOM event, and nothing of its own: most parts. */
@@ -33,25 +25,8 @@ const D: Takes = { dom: true, own: [] };
 
 /** By React part. */
 export const PART_TAKES: ReadonlyMap<unknown, Takes> = new Map<unknown, Takes>([
-  [WayfindingCard, { dom: true, own: ["onClose"] }],
-  [
-    WayfindingInputRow,
-    { dom: true, own: ["onDestinationChange", "onOriginChange", "onSwap"] },
-  ],
   [DirectionStep, D],
   [RouteSummary, { dom: true, own: ["onEndRoute", "onStartNavigation"] }],
-  [
-    RoutingInputGroup,
-    {
-      dom: true,
-      own: ["onAddPoint", "onPointChange", "onRemovePoint", "onSwap"],
-    },
-  ],
-  [RouteOptionCard, { dom: true, except: ["onClick"], own: [] }],
-  [
-    RoutePreviewPanel,
-    { dom: true, own: ["onBack", "onContinue", "onOptionSelect"] },
-  ],
 ]);
 
 /** By the adapter in index.ts that hands its props on to React parts. */
@@ -114,13 +89,8 @@ export const PART_BOOLEANS: ReadonlyMap<unknown, Booleans> = new Map<
   unknown,
   Booleans
 >([
-  [WayfindingCard, H],
-  [WayfindingInputRow, H],
   [DirectionStep, H],
   [RouteSummary, H],
-  [RoutingInputGroup, H],
-  [RouteOptionCard, html(["disabled", "formNoValidate"])],
-  [RoutePreviewPanel, H],
 ]);
 
 /** By the adapter in index.ts that hands its props on to React parts. */

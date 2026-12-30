@@ -1,8 +1,8 @@
 /**
  * `@kozmos-ds/vue/react-bridge`: the Kozmos parts that have no Vue port yet,
  * each mounting its React component. A wrapper in no other wrapper's slot
- * is a React root; one in another's slot is drawn in that one's React tree,
- * so a wayfinding card and the rows in its slot are one React tree, and the
+ * is a React root; one in another's slot is drawn in that one's React tree
+ * (an app's own compound, wrapped with `createVueWrapper`), and the
  * Vue providers around it (KozmosThemeProvider, KozmosDensityScope,
  * KozmosAnalyticsProvider) reach every part it draws (GAP-230, decision
  * 172; react-adapter.ts). It needs `react`, `react-dom` and
@@ -18,15 +18,7 @@ import {
   describeParts,
 } from "./react-adapter";
 import { PART_BOOLEANS, PART_TAKES } from "./part-takes";
-import {
-  WayfindingCard,
-  WayfindingInputRow,
-  DirectionStep,
-  RouteSummary,
-  RoutingInputGroup,
-  RouteOptionCard,
-  RoutePreviewPanel,
-} from "@kozmos-ds/react";
+import { DirectionStep, RouteSummary } from "@kozmos-ds/react";
 
 // Which `on…` props each React part takes, read from React's types
 // (part-takes.ts): a listener whose prop the part takes is the part's, and
@@ -58,21 +50,5 @@ export type {
 // ----------------------------------------------------------------------
 // Universal Kozmos Vue 3 Component Exports (The Armada)
 // ----------------------------------------------------------------------
-export const KozmosWayfindingCard = createVueWrapper(WayfindingCard);
-export const KozmosWayfindingInputRow = createVueWrapper(WayfindingInputRow, {
-  originValue: { prop: "originValue", callback: "onOriginChange", empty: "" },
-  destinationValue: {
-    prop: "destinationValue",
-    callback: "onDestinationChange",
-    empty: "",
-  },
-});
 export const KozmosDirectionStep = createVueWrapper(DirectionStep);
 export const KozmosRouteSummary = createVueWrapper(RouteSummary);
-export const KozmosRoutingInputGroup = createVueWrapper(RoutingInputGroup);
-
-// ----------------------------------------------------------------------
-// Components added after the original adapter list was written.
-// ----------------------------------------------------------------------
-export const KozmosRouteOptionCard = createVueWrapper(RouteOptionCard);
-export const KozmosRoutePreviewPanel = createVueWrapper(RoutePreviewPanel);

@@ -11,9 +11,12 @@ import * as KozmosReact from "@kozmos-ds/react";
 import * as Bridge from "./index";
 import {
   KozmosMenu,
+  KozmosRouteOptionCard,
   KozmosSearch,
   KozmosSearchBar,
   KozmosToggleButton,
+  KozmosWayfindingCard,
+  KozmosWayfindingInputRow,
 } from "../../test/bridged-parts";
 import { ADAPTER_TAKES, PART_TAKES } from "./part-takes";
 import {
@@ -24,6 +27,7 @@ import {
   REACT_DOM_EVENTS,
   REACT_DOM_PROPS,
   REACT_UNTYPED_EVENTS,
+  bridgeOf,
   createVueWrapper,
   routeListener,
   takesProp,
@@ -75,7 +79,9 @@ const page = (template: string, state: Record<string, unknown> = {}) =>
  * through its adapter as it mounted them before their native ports
  * (test/bridged-parts.ts): the specs' text field, its field whose `onChange`
  * reports its text, its element-less part that opens in a portal, and its
- * Radix part that takes its own onClick.
+ * Radix part that takes its own onClick; and WayfindingCard, its input row
+ * and RouteOptionCard, until theirs (Vue SDK S6): a compound, a part of
+ * fields, and a button whose props omit onClick.
  */
 const Specs = {
   ...Bridge,
@@ -83,6 +89,9 @@ const Specs = {
   KozmosSearchBar,
   KozmosMenu,
   KozmosToggleButton,
+  KozmosWayfindingCard,
+  KozmosWayfindingInputRow,
+  KozmosRouteOptionCard,
 };
 const e = React.createElement;
 const noop = () => {};
@@ -292,7 +301,7 @@ describe("which on… props each part takes", () => {
     }
     // It read exactly the bridge's parts, as its index declares them:
     // none missed, and not nothing, however few the bridge has left
-    // (bridgeIndexParts: 7 wrappers after the Vue SDK's S5 place details).
+    // (bridgeIndexParts: 2 wrappers after the Vue SDK's S6 routing).
     expect(
       entries
         .map(([name]) => name)
@@ -306,7 +315,7 @@ describe("which on… props each part takes", () => {
     const parts = bridgedParts();
     // It read exactly the bridge's parts, as its index declares them:
     // none missed, and not nothing, however few the bridge has left
-    // (bridgeIndexParts: 7 wrappers after the Vue SDK's S5 place details).
+    // (bridgeIndexParts: 2 wrappers after the Vue SDK's S6 routing).
     expect(parts.map((part) => part.name).sort()).toEqual(
       bridgeIndexParts().vue,
     );
@@ -328,13 +337,11 @@ describe("which on… props each part takes", () => {
       .filter(({ bridge }) => !takesProp(bridge!.takes!, "onClick"))
       .map(({ name }) => name)
       .sort();
-    expect(none).toEqual(
-      [
-        ...ELEMENTLESS,
-        // Its props omit onClick: it draws a button whose click is its
-        // onSelect.
-        "KozmosRouteOptionCard",
-      ].sort(),
+    expect(none).toEqual([...ELEMENTLESS].sort());
+    // Its props omit onClick: it draws a button whose click is its onSelect.
+    // The specs' own since its port (Vue SDK S6).
+    expect(takesProp(bridgeOf(KozmosRouteOptionCard)!.takes!, "onClick")).toBe(
+      false,
     );
   });
 
@@ -759,33 +766,19 @@ interface InPlace {
  * another, until its port: Vue SDK S3.)
  */
 const IN_PLACE: Record<string, InPlace> = {
-  // A table cannot hold the slot's box.
-  KozmosWayfindingCard: { slot: true },
-  KozmosWayfindingInputRow: {},
   KozmosDirectionStep: { props: { type: "left", instruction: "Turn left" } },
   KozmosRouteSummary: {},
-  KozmosRoutingInputGroup: {
-    props: {
-      points: [
-        { id: "origin", value: "Gate 4" },
-        { id: "destination", value: "Lounge" },
-      ],
-      onPointChange: noop,
-    },
-  },
+};
+
+/**
+ * The specs' own parts, heard as an export is (test/bridged-parts.ts): a
+ * card that draws its slot in place, a part of fields, and a button, which
+ * no export is since their ports (Vue SDK S6).
+ */
+const OWN_IN_PLACE: Record<string, InPlace> = {
+  KozmosWayfindingCard: { slot: true },
+  KozmosWayfindingInputRow: {},
   KozmosRouteOptionCard: { props: { option: route, onSelect: noop } },
-  KozmosRoutePreviewPanel: {
-    props: {
-      destinationName: "Gate 4",
-      options: [route],
-      status: "ready",
-      onOptionSelect: noop,
-      onBack: noop,
-      onContinue: noop,
-      backLabel: "Back",
-      continueLabel: "Continue",
-    },
-  },
 };
 
 /**
@@ -819,14 +812,14 @@ describe("every Kozmos* export hears its listeners where it should", () => {
     for (const name of ELEMENTLESS) expect(IN_PLACE).toHaveProperty(name);
   });
 
-  it.each(Object.entries(IN_PLACE))(
+  it.each(Object.entries({ ...IN_PLACE, ...OWN_IN_PLACE }))(
     "%s: @click and @keydown each run once, given the native event",
     async (name, { props, slot }) => {
       const onClick = vi.fn();
       const onKeydown = vi.fn();
       const host = mount(() =>
         h(
-          Bridge[name as keyof typeof Bridge] as Component,
+          Specs[name as keyof typeof Specs] as Component,
           { ...props, onClick, onKeydown },
           slot
             ? {
@@ -1335,7 +1328,7 @@ describe("a part's callback named like a DOM event", () => {
     const selected = vi.fn();
     const clicked = vi.fn();
     mount(() =>
-      h(Bridge.KozmosRouteOptionCard, {
+      h(KozmosRouteOptionCard, {
         option: route,
         onSelect: selected,
         onClick: clicked,

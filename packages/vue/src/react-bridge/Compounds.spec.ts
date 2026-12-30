@@ -1,7 +1,11 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
 import { h, nextTick, ref } from "vue";
-import * as Bridge from "./index";
+import {
+  KozmosRouteOptionCard,
+  KozmosWayfindingCard,
+  KozmosWayfindingInputRow,
+} from "../../test/bridged-parts";
 import {
   $,
   $$,
@@ -20,9 +24,12 @@ import {
 // KozmosRadioGroupItem in its KozmosRadioGroup, since ported to Vue) threw:
 // it could not find its group. Every part that drew only inside its
 // compound (Accordion's, Tabs' and Toast's) is native now: the bridge
-// exports none, and Listeners.spec.ts mounts every export alone.
+// exports none, and Listeners.spec.ts mounts every export alone. The compound
+// here is the specs' own since its port (Vue SDK S6): the wayfinding card,
+// its input row and a route option, through the bridge's adapter
+// (test/bridged-parts.ts).
 
-/** A bridged button: CategoryTile was the example until its port (Vue SDK S3). */
+/** A button, mounted as the bridge mounted it until its port (Vue SDK S6). */
 const desk = (id: string) => ({
   option: {
     id,
@@ -45,8 +52,8 @@ describe("a compound is one React tree", () => {
   it("v-model of a part in another's tree: the part's own model", async () => {
     const origin = ref("Gat");
     mount(() =>
-      h(Bridge.KozmosWayfindingCard, null, () => [
-        h(Bridge.KozmosWayfindingInputRow, {
+      h(KozmosWayfindingCard, null, () => [
+        h(KozmosWayfindingInputRow, {
           originValue: origin.value,
           "onUpdate:originValue": (value: string) => (origin.value = value),
         }),
@@ -68,8 +75,8 @@ describe("a compound is one React tree", () => {
   it("a listener on a part of a compound runs once, given the native event", async () => {
     const click = vi.fn();
     mount(() =>
-      h(Bridge.KozmosWayfindingCard, null, () => [
-        h(Bridge.KozmosRouteOptionCard, { ...desk("4"), onClick: click }),
+      h(KozmosWayfindingCard, null, () => [
+        h(KozmosRouteOptionCard, { ...desk("4"), onClick: click }),
       ]),
     );
     const pin = await until(() => $('[data-route-id="4"]'));
@@ -81,9 +88,9 @@ describe("a compound is one React tree", () => {
 
   it("a part leaves its compound's tree when Vue takes it away", async () => {
     const shown = ref(true);
-    const pin = (value: string) => h(Bridge.KozmosRouteOptionCard, desk(value));
+    const pin = (value: string) => h(KozmosRouteOptionCard, desk(value));
     mount(() =>
-      h(Bridge.KozmosWayfindingCard, null, () => [
+      h(KozmosWayfindingCard, null, () => [
         pin("1"),
         shown.value ? pin("2") : null,
         pin("3"),

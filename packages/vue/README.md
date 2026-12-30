@@ -27,32 +27,30 @@ Import the stylesheet once: `import "@kozmos-ds/styles/style.css"`.
 
 **One React tree per compound (GAP-230).** A bridged part in no other bridged part's slot is a React
 root. One in another's slot is drawn in that part's React tree, by a portal into its own box where the
-React part draws the slot, so it finds the context its compound gives it:
+React part draws the slot, so it finds the context its compound gives it. No part still bridged is
+made of others, so this is for React parts of your own, wrapped with `createVueWrapper`:
 
 ```vue
 <script setup>
-import { ref } from "vue";
-import {
-  KozmosWayfindingCard,
-  KozmosWayfindingInputRow,
-} from "@kozmos-ds/vue/react-bridge";
-const origin = ref("");
-const destination = ref("Desk 4");
+import { createContext, createElement, useContext } from "react";
+import { createVueWrapper } from "@kozmos-ds/vue/react-bridge";
+const Level = createContext("no level");
+const Floor = createVueWrapper(({ name, children }) =>
+  createElement(Level.Provider, { value: name }, children),
+);
+const Sign = createVueWrapper(() =>
+  createElement("p", null, useContext(Level)),
+);
 </script>
 
 <template>
-  <KozmosWayfindingCard title="Directions">
-    <KozmosWayfindingInputRow
-      v-model:origin-value="origin"
-      v-model:destination-value="destination"
-    />
-  </KozmosWayfindingCard>
+  <Floor name="Level 2"><Sign /></Floor>
 </template>
 ```
 
 The compounds that were bridged are native now, in the main entry: Accordion and Tabs with their
-parts, and Toast with its parts, `KozmosToaster` and `toast()` (Vue's `toast()` is a queue of its
-own, which a `KozmosToaster` draws). A slot the React part does not draw shows nothing. Table and
+parts, WayfindingCard with its input row, and Toast with its parts, `KozmosToaster` and `toast()`
+(Vue's `toast()` is a queue of its own, which a `KozmosToaster` draws). A slot the React part does not draw shows nothing. Table and
 its rows and cells, and Tree and its rows, are native too.
 
 **Vue's providers reach the React parts (decision 172).** Every React root the bridge mounts is drawn
@@ -78,17 +76,17 @@ import {
   KozmosThemeProvider,
   type KozmosAnalyticsEvent,
 } from "@kozmos-ds/vue";
-import { KozmosWayfindingCard } from "@kozmos-ds/vue/react-bridge";
+import { KozmosRouteSummary } from "@kozmos-ds/vue/react-bridge";
 const send = (events: KozmosAnalyticsEvent[]) => console.log(events);
-const close = () => {};
+const end = () => {};
 </script>
 
 <template>
   <KozmosThemeProvider theme="dark" density="compact">
     <KozmosAnalyticsProvider @dispatch="send">
-      <!-- a bridged part: reports wayfinding_card_closed -->
-      <KozmosWayfindingCard @close="close">To Gate 4</KozmosWayfindingCard>
-      <!-- reports button_clicked -->
+      <!-- a bridged part: its button reports button_clicked, in the same batch -->
+      <KozmosRouteSummary @end-route="end" />
+      <!-- a native part: reports button_clicked -->
       <KozmosButton>Save</KozmosButton>
     </KozmosAnalyticsProvider>
   </KozmosThemeProvider>

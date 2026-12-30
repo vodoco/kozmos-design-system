@@ -11,8 +11,9 @@ import { PART_BOOLEANS } from "../src/react-bridge/part-takes";
 /**
  * React's Search, Menu and ToggleButton, mounted through the bridge's adapter as
  * `@kozmos-ds/vue`'s bridge mounted them until their native ports (wave
- * V3), SearchBar and SaveLocationCard until theirs (Vue SDK S3), and
- * AdaptiveMapShell until its own (S9), for the
+ * V3), SearchBar and SaveLocationCard until theirs (Vue SDK S3),
+ * AdaptiveMapShell until its own (S9), and WayfindingCard, its input row
+ * and RouteOptionCard until theirs (S6), for the
  * bridge's specs: Search a plain text field with a DOM-event
  * `v-model`, which they drive to hold the adapter's text-field model,
  * listeners and booleans to React's; Menu a part that draws no element and
@@ -32,6 +33,11 @@ import { PART_BOOLEANS } from "../src/react-bridge/part-takes";
  * AdaptiveMapShell's `v-model:panelDetent` has a nothing that depends on the
  * part's own props (`empty` a function, which the adapter gives an app's
  * wrapper too): the detent it is told to start at, else medium.
+ * WayfindingCard is a compound that draws its slot in place, and whose
+ * `onClose` is named like an event React knows; its input row a part with two
+ * named models, its callbacks its own; and RouteOptionCard a button whose
+ * props omit onClick, so a click on it is the box's. Each is described as
+ * bridge-takes.mjs described it.
  */
 const html = PART_BOOLEANS.get(KozmosReact.DirectionStep)!;
 const bar: Booleans = {
@@ -80,10 +86,24 @@ describeBooleans([
   ],
 ]);
 
-// A plain button's booleans (RouteOptionCard's, as CategoryTile's and
-// FloatingActionButton's, the parts read before they went native), and
-// ToggleButton's own.
-const button = PART_BOOLEANS.get(KozmosReact.RouteOptionCard)!;
+describeParts([
+  [KozmosReact.WayfindingCard, { dom: true, own: ["onClose"] }],
+  [
+    KozmosReact.WayfindingInputRow,
+    { dom: true, own: ["onDestinationChange", "onOriginChange", "onSwap"] },
+  ],
+  [KozmosReact.RouteOptionCard, { dom: true, except: ["onClick"], own: [] }],
+]);
+// A plain button's booleans, RouteOptionCard's, and ToggleButton's own.
+const button: Booleans = {
+  ...html,
+  flags: [...html.flags, "disabled", "formNoValidate"],
+};
+describeBooleans([
+  [KozmosReact.WayfindingCard, html],
+  [KozmosReact.WayfindingInputRow, html],
+  [KozmosReact.RouteOptionCard, button],
+]);
 describeParts([
   [
     KozmosReact.ToggleButton,
@@ -157,4 +177,24 @@ export const KozmosSearchBar = createVueWrapper(KozmosReact.SearchBar, {
 
 export const KozmosSaveLocationCard = createVueWrapper(
   KozmosReact.SaveLocationCard,
+);
+
+export const KozmosWayfindingCard = createVueWrapper(
+  KozmosReact.WayfindingCard,
+);
+
+export const KozmosWayfindingInputRow = createVueWrapper(
+  KozmosReact.WayfindingInputRow,
+  {
+    originValue: { prop: "originValue", callback: "onOriginChange", empty: "" },
+    destinationValue: {
+      prop: "destinationValue",
+      callback: "onDestinationChange",
+      empty: "",
+    },
+  },
+);
+
+export const KozmosRouteOptionCard = createVueWrapper(
+  KozmosReact.RouteOptionCard,
 );

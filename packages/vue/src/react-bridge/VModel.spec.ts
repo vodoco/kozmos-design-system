@@ -15,6 +15,7 @@ import {
   KozmosAdaptiveMapShell,
   KozmosSearch,
   KozmosSearchBar,
+  KozmosWayfindingInputRow,
 } from "../../test/bridged-parts";
 import { bridgeOf, createVueWrapper, RADIX_MODELS } from "./react-adapter";
 import {
@@ -89,13 +90,15 @@ function stub(property: "clientWidth" | "clientHeight", value: number) {
  * TimePicker's was until their ports (wave V5), on a field words can be
  * typed into; and a field whose `onChange` reports its text. And React's
  * AdaptiveMapShell, until its port (Vue SDK S9), whose model's nothing is
- * read from its props.
+ * read from its props; and WayfindingInputRow, until its (S6), with two named
+ * models whose callbacks are its own.
  */
 const Specs = {
   ...Bridge,
   KozmosSearch,
   KozmosSearchBar,
   KozmosAdaptiveMapShell,
+  KozmosWayfindingInputRow,
 };
 
 interface Part {
@@ -177,6 +180,8 @@ const PARTS: Part[] = [
     implicit: true,
   },
   {
+    // The specs' own, as Search is.
+    implicit: true,
     name: "KozmosWayfindingInputRow",
     model: "originValue",
     start: "Entrance A",
@@ -191,6 +196,8 @@ const PARTS: Part[] = [
     alone: "Gate 42",
   },
   {
+    // The specs' own, as Search is.
+    implicit: true,
     name: "KozmosWayfindingInputRow",
     model: "destinationValue",
     start: "Apple Store",
@@ -429,7 +436,7 @@ describe("every controlled pair is a model", () => {
   it("has a model for each pair each React part has", () => {
     // It read exactly the bridge's parts, as its index declares them:
     // none missed, and not nothing, however few the bridge has left
-    // (bridgeIndexParts: 7 wrappers after the Vue SDK's S5 place details).
+    // (bridgeIndexParts: 2 wrappers after the Vue SDK's S6 routing).
     expect(parts.map((part) => part.name).sort()).toEqual(
       bridgeIndexParts().vue,
     );
@@ -1093,10 +1100,8 @@ describe("handlers given as an array", () => {
     await eventually(() => expect(input.value).toBe("Ada L"));
   });
 
-  // A bridged part whose model's callback is its own, not the DOM's:
-  // Combobox, then MultiSelect (wave V2), then DateRangePicker (wave V5),
-  // then FloorSelector (Vue SDK S2) and POIMediaGallery (S4) were the
-  // example until their ports.
+  // A part whose model's callback is its own, not the DOM's: the specs' own
+  // since its port (Vue SDK S6).
   it("KozmosWayfindingInputRow's @origin-change as an array, beside v-model:origin-value", async () => {
     const inner = vi.fn();
     const outer = vi.fn();
@@ -1127,9 +1132,8 @@ describe("handlers given as an array", () => {
 describe("a listener that comes and goes after mount", () => {
   /**
    * A route's start bound to "Entrance A", with the listener `listeners`
-   * gives it now. A bridged part with a model of its own name: Listbox was
-   * the example until its port (wave V2), then Tree until its (wave V4),
-   * then POIMediaGallery until its (SDK S4).
+   * gives it now. A part with a model of its own name, the specs' own since
+   * its port (Vue SDK S6).
    */
   const origin = (
     listeners: (listen: (next: string) => void) => Record<string, unknown>,
@@ -1141,7 +1145,7 @@ describe("a listener that comes and goes after mount", () => {
       value.value = next;
     };
     mount(() =>
-      h(Bridge.KozmosWayfindingInputRow, {
+      h(KozmosWayfindingInputRow, {
         originValue: value.value,
         ...listeners(listen),
       }),
@@ -1206,9 +1210,7 @@ describe("a listener that comes and goes after mount", () => {
       };
       mount(
         defineComponent({
-          components: {
-            KozmosWayfindingInputRow: Bridge.KozmosWayfindingInputRow,
-          },
+          components: { KozmosWayfindingInputRow },
           setup: () => ({
             ...state,
             listen: (next: string) => {
