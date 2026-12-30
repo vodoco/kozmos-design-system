@@ -63,9 +63,9 @@ trigger keeps keyboard focus and is announced as unavailable (`aria-disabled`): 
 `onLocaleRequest`, `disabled`, `pending`, `error`, `onRetry` and the four labels. The rules are
 React's: a choice is a request, made only for an enabled language that is not the committed one,
 while a change can be made; the control never changes the language itself. It is a map control 48
-high and at least 128 wide on each platform's own menu, through `KozmosSelect`: SwiftUI's `Menu`
-and Material's exposed menu, which place the list themselves, where React's opens above the
-control. The control hugs its name and narrows to its room, the name cut short, as React's
+high and at least 128 wide, and opens the list `KozmosSelect` does: SwiftUI's own `Menu`, which
+places itself, and on Compose the panel React's is, below the control when there is room and else
+above it, where React's opens above. The control hugs its name and narrows to its room, the name cut short, as React's
 `max-w-full`. The committed language is checked, and VoiceOver and TalkBack read it as selected.
 Compose tags each row's name with its language, as React's `lang`, so TalkBack says it in that
 language. On iOS each name in the list is marked with its language too (`AttributedString`'s

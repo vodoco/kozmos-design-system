@@ -310,7 +310,8 @@ internal val controlTableParts: List<ControlPart> = listOf(
         androidx.compose.foundation.layout.Column { KozmosMenuItems(KozmosMenuContent(items = listOf(KozmosMenuItem(text = "Rename"))), {}, {}) }
     },
     ControlPart("Tree row", box = { node { "Gate 1" in it.texts } ?: drawing.extent() }, words = { text("Gate 1") }, mark = { text("3") }) { Places(it) },
-    ControlPart("Tree check", box = { text("Gate 1")?.let { drawnIn(Rect(it.left - 34, it.top - 12, it.left - 4, it.bottom + 12)) } }, mark = { it.deflate(3f) }) { Places(it) },
+    // Before the row's icon, which is 16 with 8 at either side of it.
+    ControlPart("Tree check", box = { text("Gate 1")?.let { drawnIn(Rect(it.left - 58, it.top - 12, it.left - 28, it.bottom + 12)) } }, mark = { it.deflate(3f) }) { Places(it) },
     ControlPart("Calendar month button", box = { monthButton("Next month") }, mark = { it.deflate(6f) }, zoom = 1f) { KozmosCalendar(LocalDate.of(2026, 12, 10), {}, locale = us, disabled = !it.enabled) },
     ControlPart("Calendar month button at its limit", box = { monthButton("Previous month") }, mark = { it.deflate(6f) }, zoom = 1f) {
         KozmosCalendar(LocalDate.of(2026, 12, 10), {}, min = LocalDate.of(2026, 12, 3), locale = us)

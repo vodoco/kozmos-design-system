@@ -17,6 +17,8 @@ The rest are smaller:
 - An Accordion's title is 14, not the size of the page's text, over an answer in the muted ink. Its chevron is muted too. A disabled or loading title is grey; a disabled one looked like the others.
 - A compact Tree's rows are 44 on touch, as the default's are. Under a mouse they are 32, as they were. PageUp and PageDown, and a virtualised tree's room, go by the rows' real height; on touch they counted rows of 44 as 40.
 - A Stepper's lines are 2 thick with round ends.
+- A Breadcrumb's names stand 8 from the chevrons at every width; it was 6 under 640 and 10 from there.
+- The chevron of a menu row that opens another menu stands 8 clear of the words. In the widest row it touched them.
 - Toasts shown together stand 8 apart; they touched. What shows round a toast takes a press.
 
 In Windows' high contrast mode a Timeline's dots and line and a Stepper's lines are drawn; they were lost with their fill.

@@ -421,6 +421,9 @@ selection (`selection` / `selectedIds`), with the check rule and the disclosure 
 is a checkbox in TalkBack (`toggleableState`). A checkable leaf keeps the chevron's room on every platform, so its box
 lines up with its parent's, as a leaf's icon does in a tree that is not checkable.
 
+Compose's `KozmosTreeNode` takes an `icon`, an `ImageVector`, last: left out, a parent has a folder and a leaf a file, as
+on the web, and `null` draws none.
+
 ## Band rows
 
 Pointr Cloud's Map Content tree draws its selected and hovered rows as bands across the panel, not as pills inside the

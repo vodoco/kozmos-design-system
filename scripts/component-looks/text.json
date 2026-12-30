@@ -182,7 +182,7 @@
       "message": { "size": 14, "line": 20, "weight": 400 }
     },
     "Alert": {
-      "title": { "size": 16, "line": 16, "weight": 500 },
+      "title": { "size": 14, "line": 20, "weight": 500 },
       "description": { "size": 14, "line": 20, "weight": 400 }
     },
     "Notice": {
@@ -197,7 +197,7 @@
       "progress label": { "size": 14, "line": 20, "weight": 400 }
     },
     "Accordion": {
-      "title": { "size": 16, "line": 24, "weight": 500 },
+      "title": { "size": 14, "line": 20, "weight": 500 },
       "answer": { "size": 14, "line": 20, "weight": 400 },
       "boxed label": { "size": 11, "line": 14, "weight": 400 },
       "boxed title": { "size": 13, "line": 17.5, "weight": 400 }
@@ -233,9 +233,9 @@
       "current label": { "size": 12, "line": 16, "weight": 500 }
     },
     "Timeline": {
-      "time": { "size": 14, "line": 14, "weight": 400 },
-      "title": { "size": 18, "line": 28, "weight": 600 },
-      "description": { "size": 16, "line": 24, "weight": 400 },
+      "time": { "size": 14, "line": 20, "weight": 400 },
+      "title": { "size": 16, "line": 24, "weight": 600 },
+      "description": { "size": 14, "line": 20, "weight": 400 },
       "compact title": { "size": 16, "line": 24, "weight": 600 },
       "compact description": { "size": 14, "line": 20, "weight": 400 }
     },

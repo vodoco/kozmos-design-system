@@ -160,18 +160,18 @@ class KozmosDrawerInlineTest {
     }
 
     /**
-     * The fixed side drawer is 88% of its window, at most 384: in an 800 one
-     * its body, inside its line and the 16 of padding, is 350. `fillMaxWidth(0.88f)` before
-     * `widthIn(max = 384)` never capped it: it was 704.
+     * The fixed side drawer is its window's width, at most 384, as React's
+     * `min(100vw, 24rem)`: in an 800 one its body, inside the line on the one
+     * edge that faces the page and the 16 of padding, is 351.
      */
     @Test fun aFixedSideDrawerIsAtMost384Wide() {
         val body = read(placement = KozmosDrawerPlacement.Fixed).named("Body").dp()
-        assertEquals(384f - 34f, body.width, 1f)
+        assertEquals(384f - 33f, body.width, 1f)
     }
 
-    /** On a phone it is still 88% of the window. */
-    @Test fun aFixedSideDrawerOnAPhoneIs88Percent() {
+    /** On a phone narrower than that it is the whole of it: it was 88%. */
+    @Test fun aFixedSideDrawerOnAPhoneIsAsWideAsIt() {
         val body = read(width = 360, placement = KozmosDrawerPlacement.Fixed).named("Body").dp()
-        assertEquals(360f * 0.88f - 34f, body.width, 1.5f)
+        assertEquals(360f - 33f, body.width, 1f)
     }
 }

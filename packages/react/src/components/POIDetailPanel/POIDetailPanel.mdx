@@ -123,6 +123,32 @@ export function DetailsWhileGoWaits({
   );
 }
     `}
+    vue={`
+<script setup lang="ts">
+import { computed, ref } from "vue";
+import { KozmosPOIDetailPanel } from "@kozmos-ds/vue";
+const poi = { id: "pret", name: "Pret A Manger", floorLabel: "Departures", media: [], actions: ["navigate", "share"] };
+const actionLabels = { navigate: "Go", share: "Share", favourite: "Favourite", bookmark: "Save" };
+// What the SDK is waiting for after a tap on Go: a position, then the route.
+// Unset when it waits for nothing.
+const wait = ref<"location" | "route">();
+// In the visitor's language.
+const waitLabels = { location: "Finding your location…", route: "Finding your route…" };
+// Go draws the words under its label, in its estimate's place.
+const actionStates = computed(() =>
+  wait.value ? { navigate: { loading: true, loadingLabel: waitLabels[wait.value] } } : {},
+);
+</script>
+
+<template>
+  <KozmosPOIDetailPanel
+    :poi="poi"
+    :action-labels="actionLabels"
+    :action-states="actionStates"
+    @action="(action) => action === 'navigate' && (wait = 'location')"
+  />
+</template>
+    `}
     swift={`
 import SwiftUI
 import Kozmos
@@ -203,7 +229,8 @@ supplementary action has, and its message follows theirs.
 
 The words are the product's, already translated, and are the button's accessible name; the icon,
 a name in the Kozmos icon registry, is drawn before them, 24 pixels, and hidden from screen readers,
-and a name Kozmos does not know draws none. Each is a button in the strip's tab order, and the strip
+and a name Kozmos does not know draws none. On the web the card draws it from `icons`, the
+components you give by name (below). Each is a button in the strip's tab order, and the strip
 scrolls to it for the keyboard, VoiceOver and TalkBack. The card sends no analytics for its actions,
 the product's included. The same names on iOS (`hostActionStates:` and `onHostAction:`, the last
 parameters) and Android.
@@ -212,6 +239,7 @@ parameters) and Android.
 
 <PlatformSnippets
     react={`
+import { Map01 } from "@kozmos-ds/icons";
 import { POIDetailPanel } from "@kozmos-ds/react";
 import type { POIAction, POIPresentation } from "@kozmos-ds/product-contracts";
 
@@ -240,6 +268,8 @@ export function DetailsWithHandOff({
           { id: "open-in-app", label: handOffLabel, iconName: "map-01" },
         ],
       }}
+      // The icon for each name the place's data uses: only these are bundled.
+      icons={{ "map-01": Map01 }}
       // Told which of the product's actions was pressed, and the POI's ID.
       onHostAction={(actionId, poiId) => {
         if (actionId === "open-in-app") onHandOff(poiId);
@@ -247,6 +277,35 @@ export function DetailsWithHandOff({
     />
   );
 }
+    `}
+    vue={`
+<script setup lang="ts">
+import { Map01 } from "@kozmos-ds/icons/vue";
+import { KozmosPOIDetailPanel } from "@kozmos-ds/vue";
+const poi = { id: "pret", name: "Pret A Manger", floorLabel: "Departures", media: [], actions: ["navigate"] };
+const actionLabels = { navigate: "Go", share: "Share", favourite: "Favourite", bookmark: "Save" };
+// The product's own action, last in the card's strip, in the visitor's language.
+const details = {
+  hostActions: [
+    { id: "open-in-app", label: "Get live directions in Pointr Express", iconName: "map-01" },
+  ],
+};
+// The icon for each name the place's data uses: only these are bundled.
+const icons = { "map-01": Map01 };
+const emit = defineEmits<{ go: [poiId: string]; handOff: [poiId: string] }>();
+</script>
+
+<template>
+  <!-- @host-action is told which of the product's actions was pressed, and the POI's ID. -->
+  <KozmosPOIDetailPanel
+    :poi="poi"
+    :action-labels="actionLabels"
+    :details="details"
+    :icons="icons"
+    @action="(action, poiId) => action === 'navigate' && emit('go', poiId)"
+    @host-action="(actionId, poiId) => actionId === 'open-in-app' && emit('handOff', poiId)"
+  />
+</template>
     `}
     swift={`
 import SwiftUI
@@ -317,6 +376,28 @@ fun DetailsWithHandOff(
 `}
 />
 
+## The icons, on the web
+
+The product's own actions, and the place's services, group items and tags, name their icon by
+`iconName`. On the web the card draws it from `icons`, the components from `@kozmos-ds/icons` (`@kozmos-ds/icons/vue` in Vue) for the
+names your places use, `{ "map-01": Map01, wifi: Wifi }`. It is web only (decisions 140 and 290), as
+`POIResultCard`'s `hostActionIcons` is: on the web a UI icon is a named import (decision 121), and a
+lookup by name would put every icon a name reaches into your app, about 20 KB gzip, more than the
+card itself. A name you give no component for draws no icon on the web, and the label stands alone;
+SwiftUI and Compose draw every registry name by its `iconName` and take no such map. A summary fact's
+glyph comes from its `kind` and needs no entry.
+
+Until decision 290 the card looked each name up by itself. An app that relied on that passes the icons
+its places use:
+
+```tsx
+// Before: every name drew its icon.
+<POIDetailPanel details={details} {...rest} />
+
+// After: the names your places use, and only those.
+<POIDetailPanel details={details} icons={{ wifi: Wifi, "elevator-up": ElevatorUp }} {...rest} />
+```
+
 ## SDK reference examples
 
 The **Product SDK / POI Detail Examples** stories rebuild the supplied restaurant,
@@ -341,7 +422,9 @@ then truncates, and never pushes the buttons under it — the same rule on iOS a
 `LongContent` example carries a name that wraps, and the browser check measures it.
 
 Selected favourites/bookmarks use the themed filled Button treatment with an
-outline Pointr icon; unselected controls remain outlined. Navigation uses a
+outline Pointr icon; unselected controls remain outlined. A place's other buttons, the header's and
+the strip's, are black on a subtle edge, in dark white, so Go is the one coloured button (decision
+303). Navigation uses a
 24px icon and 16px/24px semibold label, with the existing ~11px/14px token for
 the estimate, and is 56px tall with or without it (decision 249). Information chips/tags are non-interactive, with a 32px minimum
 height, ~13px/16px type, 16px corners and room to grow for wrapped/zoomed text.
@@ -360,13 +443,15 @@ Kozmos icon registry, a wayfinding glyph by the kebab case of its export name
 (`elevator-up`, `security-control`, `shuttle`: all 23 in DirectionStep's Glyph Atlas),
 `log-in-01`, `log-out-01`, `arrow-up-right` and `arrow-down-right`, or the map controls'
 `layers-three-01` and `walking`. These are the names `KozmosIcon` draws on iOS and Android,
-so a tag draws the same artwork on all three. Icons are decorative, 16px, and explicitly assigned by the adapter;
-the component does not infer them from translated text. Unknown icons leave
+so a tag draws the same artwork on all three, once `icons` gives the web's card the component for the
+name. Icons are decorative, 16px, and explicitly assigned by the adapter;
+the component does not infer them from translated text. Unknown icons, and on the web a name `icons`
+has no component for, leave
 the full label visible, with no icon. No external image URL or raw SVG is accepted by this field.
 An item may also carry an `iconUrl`, decorative artwork drawn in its `iconName`'s place: HTTPS or a
 root-relative path on the web, HTTPS on iOS and Android. Where the address is unsafe, or the artwork
 fails to load, the item draws its `iconName`'s icon instead, on all three platforms (GAP-178), and with
-no name Kozmos draws, the label stands alone. A summary fact falls back to its kind's glyph the same way.
+no name Kozmos draws, or none in `icons` on the web, the label stands alone. A summary fact falls back to its kind's glyph the same way.
 
 Summary facts use the shared `MetaStrip`: exactly one row of cells, with local
 horizontal scrolling when the host is too narrow. Facts never move to a second
@@ -487,36 +572,32 @@ fun PlaceDetails(
 
 The card takes the product's own content and draws it last in its body, inside the body's padding
 and the card's scroll, after everything Kozmos draws (GAP-131): a place's QR code on a desktop or
-kiosk, opening Express with directions to it. Pass it as `children` on React and Vue, as the
+kiosk, opening Express with directions to it. Pass it as `children` on React, in the default slot on Vue, as the
 trailing `content` view builder on SwiftUI (`KozmosPOIDetailPanel(poi:…) { PlaceQRCode(…) }`), and
 as `content = { … }` on Compose, whose block is a `ColumnScope`. With none, the card draws as it did.
 
 ## Hosted in the map shell
 
 In `AdaptiveMapShell`'s panel, sheet or side panel alike, use `presentation="sheet"`: the card paints
-no surface of its own and sits on the panel's. The panel already leaves space above its content —
-the grip's 16px row on a sheet, 16px at the top of a side panel — and the header tops its top padding
-up to 16 instead of adding another 16, so the close button sits as far from the panel's top as from
-its side: 17px and 17px, the panel's 1px border counted (GAP-083: it sat 33px down and 17px in).
+no surface of its own and sits on the panel's. First in the panel, the card starts at the panel's
+very top and its buttons stand in the panel's corner, 8px from the top and the side inside the
+panel's 1px border, as in a card of its own (decisions 313 and 316). The name starts 16px down and
+in, level with them.
 
-Under a grip that holds while the header's buttons stay clear of the grip's target (decision 51).
-The grip's 16px row is an undersized target, and WCAG 2.5.8 keeps a 24px circle on its centre clear
-of every other target. Flush under the row, the buttons' top edge is 8px below that centre, so the
-button nearest the middle must start about 9px past it. Where it would not, the header keeps the
-grip's 4px clearance, as every other part at the top of the panel does (decision 14): 21px and 17px.
-With favourite, save and close that is a panel under 340px wide (a 320px phone); with one toggle and
-close, under 240px; with close alone, under 140px. The header decides by a container query on the
-card's own width: hosted in the shell's panel, the card is an inline-size container and fills the
-panel's content box, so it follows the panel, not the viewport. iOS and Android draw the
-same rule, 16 and 16 or 20 and 16 with no border; on iOS the header measures its buttons, which grow
-with the text size, so at the largest sizes it keeps the clearance on wider phones too.
+On a sheet they stand beside the grip, which is drawn over the card and takes no row of its own. The
+grip's target is 44px wide on the panel's middle and nothing else of the grip takes a press. With
+favourite, save and close the three buttons fit beside it on a card 352px wide, a 360px phone's;
+two need 252px and close alone 152px. On a narrower card, a 320px phone's with all three, they stand
+under the grip as every other part's first control does (decision 14): 20px down and 16px in. The
+header decides by a container query on the card's own width: hosted in the shell's panel, the card
+is an inline-size container and fills the panel's content box, so it follows the panel, not the
+viewport. iOS and Android still keep the grip's row over the card, 16 and 16 or 20 and 16.
 
-With a single detent there is no grip, and under a `panelHeader` the header sits above the card; in
-both the card keeps its own 16.
+With a single detent there is no grip, and the buttons stand in the corner the same way. Under a
+`panelHeader`, or under content of your own, the corner is not the card's, and it keeps its own 16.
 
 In the `sheet` presentation the header's buttons draw their keyboard focus ring inside their edge,
-as the actions strip draws its own: flush against the card's top, in a side panel and under a grip,
-a ring drawn outside lost its top edge to the card's and the panel's scrolling boxes.
+as the actions strip draws its own, so the card's and the panel's scrolling boxes never cut it.
 
 `presentation="panel"` and `"inline"` draw a bordered card of their own; the space above that border
 is not the card's, so the header keeps its 16 inside it, and its buttons sit in the card's corner. A card placed lower in the panel than its

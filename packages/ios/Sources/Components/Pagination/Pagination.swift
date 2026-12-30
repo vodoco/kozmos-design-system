@@ -20,6 +20,8 @@ public struct KozmosPagination<Content: View>: View {
         KozmosPaginationRowLayout(spacing: KozmosDimensions.primitivesLayoutSpacing50) {
             content
         }
+        // In the middle of the room it is given, as React's.
+        .frame(maxWidth: .infinity)
         .kozmosNamedRegion(label)
     }
 }
@@ -117,7 +119,9 @@ public struct KozmosPaginationLink: View {
         self.isActive = isActive
         self.action = action
     }
-    
+
+    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl) }
+
     public var body: some View {
         Button(action: {
             trackEvent(KozmosAnalyticsEvent(eventName: "page_changed", component: "Pagination"))
@@ -130,18 +134,26 @@ public struct KozmosPaginationLink: View {
             Text(text)
                 .kozmosFont(.small, weight: .medium)
                 .frame(minWidth: 44, minHeight: 44)
-                // The active page's words, edge and tint are theme 600, as
-                // React's (decision 59).
-                .background(!isEnabled ? KozmosDisabledLook.fill : isActive ? KozmosColors.primitivesColorsTheme600.opacity(0.1) : Color.clear)
-                .foregroundColor(!isEnabled ? KozmosDisabledLook.ink : isActive ? KozmosColors.primitivesColorsTheme600 : KozmosColors.primitivesColorsForeground100)
-                .cornerRadius(KozmosDimensions.semanticsRadiusControl)
+                // A page's words are black, and the current one's theme 600,
+                // with a line of it round the page's own ground (decision 308).
+                .foregroundColor(!isEnabled ? KozmosDisabledLook.ink : isActive ? KozmosColors.primitivesColorsTheme600 : KozmosInk.default)
+                .background(shape.fill(!isEnabled ? KozmosDisabledLook.fill : isActive ? KozmosColors.primitivesColorsBackground0 : Color.clear))
                 .overlay(
-                    RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                        .stroke(!isActive ? Color.clear : isEnabled ? KozmosColors.primitivesColorsTheme600 : KozmosDisabledLook.edge, lineWidth: 1)
+                    shape.strokeBorder(!isActive ? Color.clear : isEnabled ? KozmosColors.primitivesColorsTheme600 : KozmosDisabledLook.edge, lineWidth: 1)
                 )
-                .contentShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
+                .contentShape(shape)
         }
-        .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)))
+        .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: shape))
+    }
+}
+
+private extension View {
+    /// The room at the ends of Previous and Next, as React's: 10 beside the
+    /// chevron, which has clear room of its own in its box, and 16 beside the
+    /// word.
+    func kozmosPageStepRoom(chevronAt edge: HorizontalEdge) -> some View {
+        padding(.leading, edge == .leading ? 10 : KozmosDimensions.primitivesLayoutSpacing200)
+            .padding(.trailing, edge == .trailing ? 10 : KozmosDimensions.primitivesLayoutSpacing200)
     }
 }
 
@@ -165,11 +177,11 @@ public struct KozmosPaginationPrevious: View {
                 Text(label)
                     .kozmosFont(.small, weight: .medium)
             }
-            .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing100)
+            .kozmosPageStepRoom(chevronAt: .leading)
             // As tall as the page links, 44pt, as React's are (decision 82).
             // The borderless style takes a tap across the whole label.
             .frame(minHeight: 44)
-            .foregroundColor(isEnabled ? KozmosColors.primitivesColorsForeground100 : KozmosDisabledLook.ink)
+            .foregroundColor(isEnabled ? KozmosInk.default : KozmosDisabledLook.ink)
             // Disabled, on the disabled fill, as a ghost Button is.
             .background(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl).fill(isEnabled ? Color.clear : KozmosDisabledLook.fill))
         }
@@ -197,9 +209,9 @@ public struct KozmosPaginationNext: View {
                     .kozmosFont(.small, weight: .medium)
                 KozmosPartMark("chevron-right", size: 16, growsWith: .caption, mirrored: true)
             }
-            .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing100)
+            .kozmosPageStepRoom(chevronAt: .trailing)
             .frame(minHeight: 44)
-            .foregroundColor(isEnabled ? KozmosColors.primitivesColorsForeground100 : KozmosDisabledLook.ink)
+            .foregroundColor(isEnabled ? KozmosInk.default : KozmosDisabledLook.ink)
             // Disabled, on the disabled fill, as a ghost Button is.
             .background(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl).fill(isEnabled ? Color.clear : KozmosDisabledLook.fill))
         }
@@ -215,7 +227,7 @@ public struct KozmosPaginationEllipsis: View {
             // Never drawn: VoiceOver reads the system's word for it, "More",
             // in the phone's language, as it did when the dots were a symbol.
             .accessibilityRepresentation { Image(systemName: "ellipsis") }
-            .foregroundColor(KozmosColors.primitivesColorsForeground500)
+            .foregroundColor(KozmosColors.primitivesColorsForeground400)
             .frame(width: 36, height: 36)
     }
 }

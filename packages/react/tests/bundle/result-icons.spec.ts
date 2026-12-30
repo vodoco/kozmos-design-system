@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * What an app pays in icons for the search results.
+ * What an app pays in icons for the search results and a place's details.
  *
  * A lookup by name (`getIconComponent`, `isKozmosIconKey`, `<Icon name>`) keeps
  * every icon a name can reach: 86 of them, about 20 KB gzip, measured on
@@ -12,7 +12,9 @@
  * bundles each result part alone from the built package, as an app's build
  * does (esbuild as Vite ships it, `sideEffects` honoured, React left to the
  * app, everything else bundled), and fails if the icons a name reaches come
- * back with it.
+ * back with it. POIDetailPanel looked its host actions' and tags' names up
+ * until decision 290 (GAP-294): it was 41.6 KB gzip with its dependencies and
+ * is 19.6 with the components the product hands it, `icons`.
  *
  * It reads the built packages: `pnpm test` builds them first, through turbo.
  */
@@ -33,8 +35,17 @@ const requireFromVite = createRequire(
 );
 const esbuild = requireFromVite("esbuild") as typeof import("esbuild");
 
-// The icons a result card draws by its own import, never by a name.
-const ALLOWED = 3;
+// The icons each part draws by its own import, never by a name. The panel's
+// are Go's arrow, its close, its two toggles', its summary facts' (three of
+// the names), its opening hours' chevron and its gallery's two; ArrowLeft and
+// ArrowRight are the keys its strip and gallery read, which are icons' names
+// too.
+const ALLOWED = {
+  POIResultCard: 3,
+  POIResultList: 3,
+  POIResultGroup: 3,
+  POIDetailPanel: 12,
+};
 
 type IconComponent = { displayName?: string; render?: unknown };
 let nameable: string[] = [];
@@ -88,15 +99,15 @@ async function bundle(exported: string) {
   return { reached, gzipKB: gzipSync(code).length / 1024 };
 }
 
-describe("the search results' icons", () => {
-  it.each(["POIResultCard", "POIResultList", "POIResultGroup"])(
+describe("the icons of the search results and a place's details", () => {
+  it.each(Object.entries(ALLOWED))(
     "%s alone keeps out the icons only a name reaches",
-    async (exported) => {
+    async (exported, allowed) => {
       const { reached, gzipKB } = await bundle(exported);
       expect(
         reached.length,
         `${exported} alone bundles ${reached.length} of the ${nameable.length} icons a name reaches (${gzipKB.toFixed(2)} KB gzip with its dependencies)`,
-      ).toBeLessThanOrEqual(ALLOWED);
+      ).toBeLessThanOrEqual(allowed);
     },
     30_000,
   );

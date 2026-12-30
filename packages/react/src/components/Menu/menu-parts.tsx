@@ -18,6 +18,7 @@ export {
   menuLabelClass,
   menuSeparatorClass,
   menuShortcutClass,
+  menuSubEndClass,
   menuSubIconClass,
   menuSubTriggerClass,
 } from "../../recipes/menu";

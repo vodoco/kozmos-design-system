@@ -463,12 +463,14 @@ export const KozmosAdaptiveMapShell = defineComponent({
     );
 
     let unobserve: (() => void) | undefined;
+    let reread = () => {};
     // What an observer reads is drawn in a task of its own, where React draws
     // it. Vue's own draw would come before the browser has told every
     // observer its sizes, and one that moves an observed box there is a
     // ResizeObserver loop, which WebKit reports: a stylesheet that arrives
     // or goes after the shell has mounted moves them all at once. A reading
-    // the shell takes itself, as it mounts or as a slot comes or goes, and
+    // the shell takes itself, as it mounts, as a slot comes or goes or as
+    // it draws the content in another frame (`reread`), and
     // the window's own resize are drawn at once, as React's are.
     let atOnce = false;
     let waiting: typeof measured.value | undefined;
@@ -483,7 +485,7 @@ export const KozmosAdaptiveMapShell = defineComponent({
     const observe = () => {
       unobserve?.();
       atOnce = true;
-      const stop = observeMapShell(
+      const observing = observeMapShell(
         () => [
           root.value,
           safeArea.value,
@@ -508,10 +510,15 @@ export const KozmosAdaptiveMapShell = defineComponent({
         },
       );
       atOnce = false;
+      reread = () => {
+        atOnce = true;
+        observing.reread();
+        atOnce = false;
+      };
       // After the observing's own listener, which has just read the window.
       window.addEventListener("resize", takeWaiting);
       unobserve = () => {
-        stop();
+        observing.stop();
         window.removeEventListener("resize", takeWaiting);
       };
     };
@@ -548,20 +555,14 @@ export const KozmosAdaptiveMapShell = defineComponent({
         observe,
         post,
       );
-      // The handle is drawn only once the shell knows it is a sheet, a draw
-      // after its first measurement, so its row is measured when it appears
-      // rather than whenever something else happens to resize.
+      // The handle is drawn, and the content's padding known, only once the
+      // shell knows it is a sheet and what fills it, a draw after its first
+      // measurement, so both are measured then, before the paint, rather
+      // than whenever something else happens to resize. A reading still
+      // waiting was taken before that draw, and `take` drops it.
       watch(
-        () => !!shell.value.handle,
-        () => {
-          const handleHeight = handle.value?.offsetHeight ?? 0;
-          // A reading still waiting was taken before the handle came or went.
-          if (waiting) waiting = { ...waiting, handleHeight };
-          measured.value = keepMapShellMeasures(measured.value, {
-            ...measured.value,
-            handleHeight,
-          });
-        },
+        () => shell.value.contentFrame,
+        () => reread(),
         post,
       );
       watch(

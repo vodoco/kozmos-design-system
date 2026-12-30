@@ -20,8 +20,10 @@ public struct KozmosDescriptionList<Content: View>: View {
     let layout: KozmosDescriptionListLayout
     let content: Content
 
-    /// 16 between items, down a stack and across and down a row.
+    /// 16 between items, one over the other.
     static var itemSpacing: CGFloat { KozmosDimensions.primitivesLayoutSpacing200 }
+    /// 24 between two side by side, as the web's.
+    static var columnSpacing: CGFloat { KozmosDimensions.primitivesLayoutSpacing300 }
     /// The narrowest an item sits beside another in `.row`.
     static var minimumColumnWidth: CGFloat { 160 }
 
@@ -37,7 +39,7 @@ public struct KozmosDescriptionList<Content: View>: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
         case .row:
             LazyVGrid(
-                columns: [GridItem(.adaptive(minimum: Self.minimumColumnWidth), spacing: Self.itemSpacing, alignment: .topLeading)],
+                columns: [GridItem(.adaptive(minimum: Self.minimumColumnWidth), spacing: Self.columnSpacing, alignment: .topLeading)],
                 alignment: .leading,
                 spacing: Self.itemSpacing
             ) { content }
@@ -47,7 +49,8 @@ public struct KozmosDescriptionList<Content: View>: View {
 
 /// One item of a `KozmosDescriptionList`: a label, 12/16 in foreground 400,
 /// over its value, 14/20 in the default ink (decision 284), 4 apart, with no border and no
-/// fill; an action, if any, at the trailing end, centred on the value.
+/// fill; an action, if any, at the trailing end, on the value's line. A taller
+/// one stands out of the line above and below, and makes the item no taller.
 public struct KozmosDescriptionListItem<Value: View, Action: View>: View {
     let label: String
     /// The value as words, for VoiceOver; nil for a value drawn as a view,
@@ -58,9 +61,11 @@ public struct KozmosDescriptionListItem<Value: View, Action: View>: View {
 
     /// 4 between the label and its value.
     static var labelSpacing: CGFloat { KozmosDimensions.primitivesLayoutSpacing50 }
+    /// The value's line, at the reader's text size.
+    @ScaledMetric(wrappedValue: KozmosTextStep.small.line, relativeTo: KozmosTextStep.small.curve) private var valueLine: CGFloat
 
     public var body: some View {
-        HStack(alignment: .center, spacing: KozmosDimensions.primitivesLayoutSpacing100) {
+        HStack(alignment: .kozmosItemValue, spacing: KozmosDimensions.primitivesLayoutSpacing100) {
             VStack(alignment: .leading, spacing: Self.labelSpacing) {
                 Text(label)
                     .kozmosFont(.caption)
@@ -68,12 +73,22 @@ public struct KozmosDescriptionListItem<Value: View, Action: View>: View {
                 value
                     .kozmosFont(.small)
                     .foregroundColor(KozmosInk.default)
+                    .alignmentGuide(.kozmosItemValue) { $0[VerticalAlignment.center] }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .modifier(KozmosDescriptionListSpeech(label: label, valueWords: valueWords))
-            if let action { action }
+            if let action { action.frame(height: valueLine) }
         }
     }
+}
+
+private extension VerticalAlignment {
+    private enum KozmosItemValue: AlignmentID {
+        static func defaultValue(in context: ViewDimensions) -> CGFloat { context[VerticalAlignment.center] }
+    }
+
+    /// The middle of an item's value, under its label.
+    static let kozmosItemValue = VerticalAlignment(KozmosItemValue.self)
 }
 
 /// One element, heard as the label, then the value: the words given, or,

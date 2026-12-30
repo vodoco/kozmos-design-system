@@ -47,13 +47,9 @@ final class KozmosButtonMacBezelTests: XCTestCase {
 
     private static let white: (r: UInt8, g: UInt8, b: UInt8, a: UInt8) = (255, 255, 255, 255)
 
-    /// Where an IconButton's circle and a Button's rounded rectangle draw
-    /// their edge, in the part's frame.
-    private static let onTheCircle: (CGRect, CGPoint) -> Bool = { frame, p in
-        let distance = frame.width / 2 - hypot(p.x - frame.midX, p.y - frame.midY)
-        return distance > -1 && distance < 2.5
-    }
-    private static let onTheRoundedRectangle: (CGRect, CGPoint) -> Bool = { frame, p in
+    /// Where a Button's and an IconButton's rounded rectangle draws its edge,
+    /// in the part's frame.
+    private static func isOnEdge(_ frame: CGRect, _ p: CGPoint) -> Bool {
         let radius = KozmosDimensions.semanticsRadiusControl
         let across = p.x < frame.minX + radius || p.x > frame.maxX - radius
         let down = p.y < frame.minY + radius || p.y > frame.maxY - radius
@@ -66,10 +62,9 @@ final class KozmosButtonMacBezelTests: XCTestCase {
     }
 
     /// What is wrong with a part drawn in a window: its size, and anything in
-    /// it but its ink, and its edge where `onEdge` says its outline is.
+    /// it but its ink, and its edge where its outline is.
     @MainActor private func problems<V: View>(_ name: String, _ part: V, size want: CGSize?, height: CGFloat,
-                                              edge: Color? = nil,
-                                              onEdge: (CGRect, CGPoint) -> Bool = KozmosButtonMacBezelTests.onTheRoundedRectangle) async throws -> [String] {
+                                              edge: Color? = nil) async throws -> [String] {
         let (drawn, frame) = try await host(part)
         var found: [String] = []
         if let want, frame.size != want {
@@ -84,7 +79,7 @@ final class KozmosButtonMacBezelTests: XCTestCase {
             // What is not ink may be the outline's edge, where its outline is.
             let edgeColour = try DrawnPixels.resolved(edge, in: .light)
             let notEdge = Set(drawn.strays(in: frame, ground: Self.white, inks: [ink, edgeColour]).map { "\($0.point)" })
-            inside = inside.filter { !onEdge(frame, $0.point) || notEdge.contains("\($0.point)") }
+            inside = inside.filter { !Self.isOnEdge(frame, $0.point) || notEdge.contains("\($0.point)") }
         }
         if !inside.isEmpty {
             let first = inside[0]
@@ -102,8 +97,7 @@ final class KozmosButtonMacBezelTests: XCTestCase {
         found += try await problems("a link IconButton", KozmosIconButton(iconName: "plus", variant: .link, action: {}),
                                     size: side, height: 44)
         found += try await problems("an outline IconButton", KozmosIconButton(iconName: "plus", variant: .outline, action: {}),
-                                    size: side, height: 44, edge: KozmosColors.componentsSecondaryButtonsThemedButtonForegroundContentIdle,
-                                    onEdge: Self.onTheCircle)
+                                    size: side, height: 44, edge: KozmosColors.componentsSecondaryButtonsThemedButtonForegroundContentIdle)
         found += try await problems("a close IconButton", KozmosIconButton(closeMarkSize: 16, variant: .ghost, action: {}),
                                     size: side, height: 44)
         XCTAssertTrue(found.isEmpty, found.joined(separator: "\n"))

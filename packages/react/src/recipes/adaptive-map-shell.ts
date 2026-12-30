@@ -446,18 +446,31 @@ export const MAP_SHELL_CORNER_END = {
 /**
  * Measures the shell now, and again whenever something in it or around it
  * moves what it measures, telling `report` each reading; returns what stops
- * it. Called once the shell is drawn, and again when a slot starts or stops
- * drawing: the elements observed are those there are at the call.
- * `fillRoots` are the parts that fill its panel (AICompanionPanel).
+ * it, and what reads it again at once. Called once the shell is drawn, and
+ * again when a slot starts or stops drawing: the elements observed are those
+ * there are at the call. `fillRoots` are the parts that fill its panel
+ * (AICompanionPanel).
+ *
+ * `reread` is for a draw that changed `contentFrame`, before the browser
+ * paints it. An observer's own reading is drawn a task later, often after a
+ * paint: a sheet fitted to its content mounted 28 too tall, at the height
+ * read in its first layout's padding, then settled. It reads twice at most
+ * until something observed moves: a content whose height followed the grip
+ * would otherwise have the two draw each other without end in one task.
  */
 export function observeMapShell(
   nodes: () => MapShellNodes,
   fillRoots: ReadonlySet<HTMLElement>,
   report: (measures: MapShellMeasures) => void,
-): () => void {
-  const observer = new ResizeObserver(() => measure());
+): { stop: () => void; reread: () => void } {
+  let rereads = 0;
+  const observed = () => {
+    rereads = 0;
+    measure();
+  };
+  const observer = new ResizeObserver(observed);
   // The peek anchor moves when the sheet's content changes shape.
-  const contentObserver = new MutationObserver(() => measure());
+  const contentObserver = new MutationObserver(observed);
   const measure = () => {
     const [
       root,
@@ -507,7 +520,11 @@ export function observeMapShell(
         : 0,
       panelHeight: panel?.offsetHeight ?? 0,
       headerBottom: measureHeaderBottom(panelHeader),
-      handleHeight: handle?.offsetHeight ?? 0,
+      // The room it takes: none where it is drawn over the content (owned CSS,
+      // decision 316).
+      handleHeight: handle
+        ? handle.offsetHeight + px(getComputedStyle(handle).marginBottom)
+        : 0,
       peekBottom: measurePeekBottom(panelContent, panelHeader),
       safe: {
         top: px(safeStyle.paddingTop),
@@ -537,19 +554,24 @@ export function observeMapShell(
       });
   observer.observe(safeArea!, { box: "border-box" });
   // Inherited direction can change without a resize (including a host locale switch).
-  const directionObserver = new MutationObserver(measure);
+  const directionObserver = new MutationObserver(observed);
   for (let ancestor = root; ancestor; ancestor = ancestor.parentElement) {
     directionObserver.observe(ancestor, {
       attributes: true,
       attributeFilter: ["dir", "class", "style"],
     });
   }
-  window.addEventListener("resize", measure);
-  return () => {
-    observer.disconnect();
-    contentObserver.disconnect();
-    directionObserver.disconnect();
-    window.removeEventListener("resize", measure);
+  window.addEventListener("resize", observed);
+  return {
+    stop: () => {
+      observer.disconnect();
+      contentObserver.disconnect();
+      directionObserver.disconnect();
+      window.removeEventListener("resize", observed);
+    },
+    reread: () => {
+      if (rereads++ < 2) measure();
+    },
   };
 }
 
@@ -689,17 +711,23 @@ export function resolveMapShell(input: MapShellInput) {
         : DEFAULT_PANEL_DETENTS);
   // What the sheet holds, the header included. Whether it draws a handle is
   // decided on this, without the handle, so the handle's own height can
-  // never fold two detents into one and take the handle away again.
+  // never fold two detents into one and take the handle away again. Once it
+  // is drawn, two heights with it count as two as well: it stands in the
+  // place of the shell's top padding, so a content just taller than the
+  // collapsed sheet folds without either, and the padding that came back
+  // with the handle gone would draw the handle again, for ever.
   const held =
     measured.panelHeaderHeight +
     measured.panelContentHeight +
     measured.panelBorderHeight;
-  const showsHandle =
-    orderPanelDetents(detents, sheetHeight, {
-      contentHeight: held,
-      peekBottom: measured.peekBottom,
-      headerBottom: measured.headerBottom,
-    }).length > 1;
+  const showsHandle = [held, held + measured.handleHeight].some(
+    (contentHeight) =>
+      orderPanelDetents(detents, sheetHeight, {
+        contentHeight,
+        peekBottom: measured.peekBottom,
+        headerBottom: measured.headerBottom,
+      }).length > 1,
+  );
   const measures = {
     // A sheet fitted to its content holds its handle too, when it draws one:
     // iOS measures its fitted sheet with the grabber in it, and without it
@@ -1080,6 +1108,21 @@ export function resolveMapShell(input: MapShellInput) {
     isSheet,
     activeDetent,
     /**
+     * What the panel gives its content that decides how tall it reads: the
+     * padding round it, its width, and whether it is stretched. A draw that
+     * changes this has the shell read it again (`observeMapShell`).
+     */
+    contentFrame: [
+      layout.presentation,
+      layout.panelBounds?.width,
+      drawsHandle,
+      panelFills,
+      activeDetent === "content",
+      chrome.left,
+      chrome.right,
+      chrome.bottom,
+    ].join(),
+    /**
      * The detent a key on the handle asks for: the arrows step one, Home and
      * End go to either end, and any other key asks for none. A tap, with no
      * key, walks up the detents and wraps back to the shortest.
@@ -1283,7 +1326,7 @@ export function resolveMapShell(input: MapShellInput) {
         // Its own display would outrank the hidden attribute and keep a
         // panel with no room drawn and in the accessibility tree.
         panelHidden ? undefined : "flex",
-        isSheet ? "kozmos-map-sheet rounded-t-container" : "rounded-container",
+        isSheet ? "kozmos-map-sheet rounded-t-panel" : "rounded-panel",
       ),
       // What names the panel to a check that reads axe's snippet of it (the
       // website's GAP-17 exclusion): a value of 20 characters or fewer,

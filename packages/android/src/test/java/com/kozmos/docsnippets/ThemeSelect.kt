@@ -14,9 +14,9 @@ import com.kozmos.components.select.KozmosSelectItem
 import com.kozmos.components.select.KozmosSelectTrigger
 
 // KozmosSelectTrigger is the closed field: the choice, or the placeholder
-// until there is one, beside a caret. It anchors the menu, which
-// KozmosSelect draws. An item hands on its value, then asks for the menu to
-// close.
+// until there is one, beside a caret. It anchors the list, which
+// KozmosSelect draws. An item hands on its value, then asks for the list to
+// close; the one that is selected has the check.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ThemeSelect(theme: String, onThemeChange: (String) -> Unit) {
@@ -34,7 +34,8 @@ fun ThemeSelect(theme: String, onThemeChange: (String) -> Unit) {
                 value = value,
                 label = label,
                 onValueChange = onThemeChange,
-                onDismissRequest = { expanded = false }
+                onDismissRequest = { expanded = false },
+                selected = value == theme
             )
         }
     }

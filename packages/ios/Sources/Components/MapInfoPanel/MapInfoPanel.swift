@@ -82,11 +82,9 @@ public struct KozmosMapInfoPanel: View {
                     ForEach(content.faqs) { faq in
                         KozmosAccordionItem {
                             KozmosAccordionTrigger(value: faq.id, title: faq.question, selection: selection)
-                                .titled(.small)
                                 .accessibilityValue(Text(verbatim: selection.wrappedValue == faq.id ? expandedLabel : collapsedLabel))
                             KozmosAccordionContent(value: faq.id, selection: selection) {
                                 Text(verbatim: faq.answer)
-                                    .foregroundColor(KozmosColors.primitivesColorsForeground400)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
                         }

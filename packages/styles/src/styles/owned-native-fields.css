@@ -365,7 +365,7 @@
   /* AIInputBar: the bare field inside its pill, which draws the edge, the
      fill and the focus ring. */
   .kozmos-ai-input {
-    @apply min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:text-disabled-foreground;
+    @apply min-w-0 flex-1 bg-transparent text-sm text-foreground focus-visible:outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:text-disabled-foreground disabled:placeholder:text-disabled-foreground;
   }
   /* RoutingInputGroup's and FeedbackCard's fields: no edge, on the field
      wash, black at 5 % on light and white at 10 % on dark, 10 and 20

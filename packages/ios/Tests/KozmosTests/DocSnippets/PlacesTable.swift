@@ -5,9 +5,8 @@ import SwiftUI
 import Kozmos
 
 // The table draws a row for each element of your data, which is
-// Identifiable, and a cell takes a String. It has no header row, header
-// cell or caption: React's TableHeader, TableHead and TableCaption have no
-// counterpart here.
+// Identifiable, and a cell takes a String. header names the columns, with as
+// many cells as a row. React's TableCaption has no counterpart here.
 struct PlacesTable: View {
     struct Place: Identifiable {
         let name: String
@@ -22,6 +21,11 @@ struct PlacesTable: View {
             KozmosTableRow {
                 KozmosTableCell(place.name)
                 KozmosTableCell(place.floor)
+            }
+        } header: {
+            KozmosTableRow {
+                KozmosTableHeaderCell("Place")
+                KozmosTableHeaderCell("Floor")
             }
         }
     }

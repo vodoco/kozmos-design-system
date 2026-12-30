@@ -6,21 +6,15 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
 import com.kozmos.components.icon.KozmosPointrIcons
-import com.kozmos.components.surface.KozmosDisabled
 import com.kozmos.tokens.KozmosDimensions
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Divider
-import com.kozmos.tokens.KozmosThemeTokens
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,6 +39,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kozmos.components.KozmosFillStates
 import com.kozmos.components.KozmosFillSurface
+import com.kozmos.components.menu.KozmosMenuPopup
+import com.kozmos.components.menu.KozmosMenuRow
+import com.kozmos.components.menu.KozmosMenuSeparator
 
 /** An entry in a split button's menu (GAP-168): an item or a separator. */
 sealed interface KozmosSplitContextMenuEntry
@@ -69,9 +66,9 @@ data class KozmosSplitContextMenuItem(
 data object KozmosSplitContextMenuSeparator : KozmosSplitContextMenuEntry
 
 /**
- * A split button's menu rows (GAP-168): each item Material's
- * DropdownMenuItem, its icon as the leading icon, each separator a divider,
- * then the custom content. [close] closes the menu, after an item runs.
+ * A split button's menu rows (GAP-168), Menu's own: each item with its icon
+ * before its words, each separator a line, then the custom content. [close]
+ * closes the menu, after an item runs.
  */
 @Composable
 internal fun ColumnScope.KozmosSplitButtonMenuRows(
@@ -81,23 +78,16 @@ internal fun ColumnScope.KozmosSplitButtonMenuRows(
 ) {
     menuItems.forEach { entry ->
         when (entry) {
-            is KozmosSplitContextMenuItem -> DropdownMenuItem(
-                text = { Text(entry.label) },
-                leadingIcon = entry.icon,
-                enabled = entry.enabled,
-                colors = MenuDefaults.itemColors(
-                    disabledTextColor = KozmosDisabled.Ink,
-                    disabledLeadingIconColor = KozmosDisabled.Ink
-                ),
+            is KozmosSplitContextMenuItem -> KozmosMenuRow(
+                text = entry.label,
                 onClick = {
                     entry.onClick()
                     close()
-                }
+                },
+                enabled = entry.enabled,
+                icon = entry.icon
             )
-            KozmosSplitContextMenuSeparator -> Divider(
-                modifier = Modifier.padding(vertical = KozmosDimensions.primitivesLayoutSpacing50),
-                color = KozmosThemeTokens.semanticsBorderSubtle
-            )
+            KozmosSplitContextMenuSeparator -> KozmosMenuSeparator()
         }
     }
     menuContent?.invoke(this, close)
@@ -169,32 +159,32 @@ fun KozmosSplitButton(
                 Text(label, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
             }
         }
-        KozmosFillSurface(
-            onClick = { expanded = true },
-            modifier = Modifier,
-            enabled = enabled,
-            shape = RoundedCornerShape(topStart = square, bottomStart = square, topEnd = corner, bottomEnd = corner),
-            fill = KozmosFillStates.themed,
-            interactionSource = menuSource,
-            reservesTarget = false
-        ) {
-            Box(
-                Modifier.defaultMinSize(minWidth = SplitSide, minHeight = SplitSide).padding(horizontal = SplitCaretRoom),
-                contentAlignment = Alignment.Center
+        // Its menu opens under the half that opens it, from its end, as React's.
+        Box(propagateMinConstraints = true) {
+            KozmosFillSurface(
+                onClick = { expanded = true },
+                modifier = Modifier,
+                enabled = enabled,
+                shape = RoundedCornerShape(topStart = square, bottomStart = square, topEnd = corner, bottomEnd = corner),
+                fill = KozmosFillStates.themed,
+                interactionSource = menuSource,
+                reservesTarget = false
             ) {
-                // 16, and larger with the reader's font size as the words
-                // are, its half growing round it as theirs does.
-                Icon(
-                    KozmosPointrIcons.ChevronDown,
-                    contentDescription = menuLabel,
-                    modifier = Modifier.size(with(LocalDensity.current) { 16.sp.toDp() })
-                )
-                DropdownMenu(
-                    expanded = expanded,
-                    onDismissRequest = { expanded = false }
+                Box(
+                    Modifier.defaultMinSize(minWidth = SplitSide, minHeight = SplitSide).padding(horizontal = SplitCaretRoom),
+                    contentAlignment = Alignment.Center
                 ) {
-                    KozmosSplitButtonMenuRows(menuItems, close = { expanded = false }, menuContent = menuContent)
+                    // 16, and larger with the reader's font size as the words
+                    // are, its half growing round it as theirs does.
+                    Icon(
+                        KozmosPointrIcons.ChevronDown,
+                        contentDescription = menuLabel,
+                        modifier = Modifier.size(with(LocalDensity.current) { 16.sp.toDp() })
+                    )
                 }
+            }
+            KozmosMenuPopup(expanded, onDismissRequest = { expanded = false }, fromEnd = true) {
+                KozmosSplitButtonMenuRows(menuItems, close = { expanded = false }, menuContent = menuContent)
             }
         }
     }

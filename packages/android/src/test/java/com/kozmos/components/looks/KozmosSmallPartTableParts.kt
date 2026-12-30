@@ -104,7 +104,9 @@ internal fun ControlDrawing.wordsOf(words: String): Pair<Rect, ReadNode>? {
     val layout = node.textLayout!!
     val box = drawing.boxOf(node)
     val dp = box.width / node.frame.width
-    return Rect(box.left + layout.getHorizontalPosition(0, true) * dp, box.top, box.left + layout.getHorizontalPosition(words.length, true) * dp, box.bottom) to node
+    // Letter by letter: right to left, a line of Latin words begins at its right end.
+    val letters = words.indices.map(layout::getBoundingBox)
+    return Rect(box.left + letters.minOf { it.left } * dp, box.top, box.left + letters.maxOf { it.right } * dp, box.bottom) to node
 }
 
 /** What is drawn on [fill] between the part's edge and the first of [words]. */

@@ -12,9 +12,9 @@ public enum KozmosTreeDensity {
     var verticalPadding: CGFloat {
         switch self {
         case .default:
-            return 8
+            return KozmosDimensions.primitivesLayoutSpacing75
         case .compact:
-            return 4
+            return KozmosDimensions.primitivesLayoutSpacing50
         }
     }
 
@@ -990,16 +990,8 @@ struct KozmosTreeDividedRow: View {
     }
 
     private var icon: some View {
-        Group {
-            if node.children != nil {
-                // A theme-coloured icon: theme 600 (decision 59).
-                KozmosPartMark(part: "Folder", size: 16, growsWith: .body)
-                    .foregroundColor(drawsDisabled ? KozmosDisabledLook.ink : KozmosColors.primitivesColorsTheme600)
-            } else {
-                KozmosPartMark(part: "File01", size: 16, growsWith: .body)
-                    .foregroundColor(KozmosFieldLook.muted(disabled: drawsDisabled))
-            }
-        }
+        KozmosPartMark(part: node.children == nil ? "File01" : "Folder", size: 16, growsWith: .body)
+            .foregroundColor(KozmosFieldLook.muted(disabled: drawsDisabled))
     }
 
     @ViewBuilder
@@ -1022,7 +1014,7 @@ struct KozmosTreeDividedRow: View {
                 words.lineLimit(1).fixedSize()
             case .below:
                 // A second line, so the name is never cut short for it (GAP-107).
-                VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing25) {
+                VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing0) {
                     name
                     words.fixedSize(horizontal: false, vertical: true)
                 }

@@ -313,7 +313,7 @@ const AICompanionPanel = React.forwardRef<
           className={cn(
             // Focused as it opens so a screen reader announces it, but it is a
             // region, not a control: no ring round the whole frame.
-            "flex h-full min-h-0 w-full flex-col bg-background text-foreground outline-none",
+            "flex h-full min-h-0 w-full flex-col bg-background text-foreground focus-visible:outline-none",
             className,
           )}
           onKeyDown={handleKeyDown}

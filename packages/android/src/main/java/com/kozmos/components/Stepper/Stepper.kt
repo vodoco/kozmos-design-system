@@ -23,6 +23,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.selected
@@ -51,7 +53,7 @@ fun KozmosStepper(
                 // nothing of which step was current.
                 modifier = Modifier.semantics(mergeDescendants = true) { if (isCurrent) selected = true },
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing50)
+                verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)
             ) {
                 Box(
                     modifier = Modifier
@@ -110,18 +112,26 @@ fun KozmosStepper(
             
             if (index < steps.size - 1) {
                 // The connector is a line, as Progress is: theme/600. Through
-                // the middle of the circles, not of the circles and names.
+                // the middle of the circles, not of the circles and names, its
+                // ends round and clear of the steps.
+                val line = if (index < currentStep) KozmosThemeTokens.primitivesColorsTheme600 else KozmosThemeTokens.semanticsBorderSubtle
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = (KozmosDimensions.primitivesLayoutSizing400 - KozmosDimensions.primitivesLayoutSpacing25) / 2)
+                        .padding(horizontal = BesideTheLine)
                         .height(KozmosDimensions.primitivesLayoutSpacing25)
-                        .background(if (index < currentStep) KozmosThemeTokens.primitivesColorsTheme600 else KozmosThemeTokens.semanticsBorderSubtle)
+                        // Where the names leave it less room than it is thick,
+                        // as at a large font size, it was a speck.
+                        .drawBehind { if (size.width > size.height) drawRoundRect(line, cornerRadius = CornerRadius(size.height / 2)) }
                 )
             }
         }
     }
 }
+
+/** Between a step and the line at either side of it, as React's on a phone. */
+private val BesideTheLine = KozmosDimensions.primitivesLayoutSpacing100
 
 /**
  * The steps and the connectors between them, one after the other, their tops
@@ -136,9 +146,12 @@ private fun StepperRow(modifier: Modifier, content: @Composable () -> Unit) {
     Layout(content = content, modifier = modifier) { measurables, constraints ->
         val steps = measurables.filterIndexed { index, _ -> index % 2 == 0 }
         val wanted = steps.map { it.maxIntrinsicWidth(Constraints.Infinity) }
-        val widths = if (constraints.hasBoundedWidth) stepWidths(wanted, steps.map { it.minIntrinsicWidth(Constraints.Infinity) }, constraints.maxWidth) else wanted
         val gaps = measurables.size - steps.size
-        val width = constraints.constrainWidth(widths.sum())
+        val words = steps.map { it.minIntrinsicWidth(Constraints.Infinity) }
+        // The room beside the lines gives way before a word of a name breaks.
+        val clear = (gaps * 2 * BesideTheLine.roundToPx()).let { if (constraints.hasBoundedWidth) it.coerceIn(0, (constraints.maxWidth - words.sum()).coerceAtLeast(0)) else it }
+        val widths = if (constraints.hasBoundedWidth) stepWidths(wanted, words, constraints.maxWidth - clear) else wanted
+        val width = constraints.constrainWidth(widths.sum() + clear)
         val spare = (width - widths.sum()).coerceAtLeast(0)
         val placeables = measurables.mapIndexed { index, measurable ->
             // The connectors' widths add up to the spare exactly, so the last

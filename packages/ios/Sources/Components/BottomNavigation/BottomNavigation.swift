@@ -6,9 +6,9 @@ public struct KozmosBottomNavigation: View {
     let onSelect: (Int) -> Void
     let inset: Bool
 
-    /// - Parameter inset: 8 between the bar's top line and its tiles, where
-    ///   it is 4, so a selected tile's fill clears the line (GAP-245), as
-    ///   React's `inset`. Off by default: the bar is drawn as it was.
+    /// - Parameter inset: 8 between the bar's top line and its tiles, so a
+    ///   selected tile's fill clears the line (GAP-245), as React's `inset`.
+    ///   Off by default: the tiles meet the line.
     public init(
         selection: Binding<Int>,
         items: [(icon: String, title: String)],
@@ -22,7 +22,7 @@ public struct KozmosBottomNavigation: View {
     }
 
     public var body: some View {
-        HStack(spacing: KozmosDimensions.primitivesLayoutSpacing0) {
+        HStack(spacing: KozmosDimensions.primitivesLayoutSpacing50) {
             ForEach(items.indices, id: \.self) { index in
                 KozmosBottomNavigationTile(
                     title: items[index].title,
@@ -33,13 +33,13 @@ public struct KozmosBottomNavigation: View {
                         onSelect(index)
                     }
                 )
-                .frame(maxWidth: .infinity)
                 .accessibilityAddTraits(selection == index ? .isSelected : [])
             }
         }
+        // As tall as the tallest, so every tile fills the bar.
+        .fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing100)
-        .padding(.top, inset ? KozmosDimensions.primitivesLayoutSpacing100 : KozmosDimensions.primitivesLayoutSpacing50)
-        .padding(.bottom, KozmosDimensions.primitivesLayoutSpacing50)
+        .padding(.top, inset ? KozmosDimensions.primitivesLayoutSpacing100 : 0)
         .background(KozmosColors.primitivesColorsBackground0)
         .overlay(
             KozmosSeparator(),
@@ -50,19 +50,18 @@ public struct KozmosBottomNavigation: View {
 
 /// The bar's own tile (decision 42). It was KozmosNavigationItem's compact
 /// rail tile until the rail took the dashboard side menu's design; the bar
-/// keeps the tile it had: 64pt by 64, an icon 4pt above a caption2 label on
-/// 14pt lines, a selected one on the muted fill.
+/// keeps a tile of its own: its share of the bar's width and 64 tall, an icon
+/// of 20 over a caption2 label on 14pt lines, a selected one on the muted fill.
 private struct KozmosBottomNavigationTile: View {
     let title: String
     let icon: String
     let selected: Bool
     let action: () -> Void
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         Button(action: action) {
             VStack(spacing: KozmosDimensions.primitivesLayoutSpacing50) {
-                KozmosGivenMark(icon, size: 24)
+                KozmosGivenMark(icon, size: 20)
                     .frame(width: 24, height: 24)
 
                 Text(title)
@@ -71,12 +70,8 @@ private struct KozmosBottomNavigationTile: View {
                     .truncationMode(.tail)
                     .multilineTextAlignment(.center)
             }
-            .frame(maxWidth: .infinity)
-            .padding(8)
-            // At the accessibility text sizes as wide as its share of the
-            // bar: 64 holds a letter or two of a label there.
-            .frame(minWidth: 64, maxWidth: dynamicTypeSize.isAccessibilitySize ? .infinity : 64)
-            .frame(minHeight: 64)
+            .padding(KozmosDimensions.primitivesLayoutSpacing75)
+            .frame(maxWidth: .infinity, minHeight: 64, maxHeight: .infinity)
             .background(selected ? KozmosColors.primitivesColorsBackground100 : Color.clear)
             // Selected, theme 600, the theme's text role (decision 59).
             .kozmosInk(selected ? KozmosColors.primitivesColorsTheme600 : KozmosInk.default)

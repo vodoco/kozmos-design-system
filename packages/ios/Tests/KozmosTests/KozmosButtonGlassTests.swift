@@ -31,7 +31,7 @@ final class KozmosButtonGlassTests: XCTestCase {
 
     @MainActor func testTheGlassIconButtonIsTheGlassSurface() async throws {
         let pixels = try await render(KozmosIconButton(iconName: "plus", variant: .glass, action: {}))
-        // Inside the circle, off the glyph: 8 points in from its top.
+        // Inside the button, off the glyph: 8 points in from its top.
         assertGlass(pixels, at: CGPoint(x: 100, y: 60 - 22 + 8), "the icon button")
     }
     #endif

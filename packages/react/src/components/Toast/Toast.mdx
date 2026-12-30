@@ -99,8 +99,9 @@ action is the web's small outline button, in a 48 target. One thing differs from
 Dialog or bottom sheet is a window of its own, so it draws over the toasts, where the web's toasts
 cover an open Dialog or Drawer.
 
-SwiftUI has no `toast()` yet: its `KozmosToast` shows one toast from a binding, with a `tone`. Its tab
-under Implementation shows it.
+SwiftUI has no `toast()` yet: its `KozmosToast` shows one toast from a binding, with a `tone`. It stands
+16 from the sides and the foot of the safe area, over a tab bar or the keyboard, and two that show
+together stand 8 apart, the newest the lowest. Its tab under Implementation shows it.
 
 <PlatformSnippets
     react={`
