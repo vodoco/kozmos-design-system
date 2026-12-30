@@ -117,6 +117,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     its credits, added to the 16 at each physical edge.
   - **`KozmosCategoryField`** (GAP-412): `trailing: { }`, before `icon`, what ends the search row while a category is chosen, the
     assistant's button, in `KozmosSearchBar`'s own row: the field takes what is left, 8 before it.
+  - **`KozmosPOICard`** (GAP-440): `onClick`, a press on the card that chooses its place, from its picture to its description
+    and to its edges, with `selectionLabel` for its name; its actions and its close keep their own. And `badgesContent`, tags
+    under the names, on as many rows as they take. The press is reported to analytics as the web's is: `poi_selected`.
   - **`KozmosUserLocationMarker`** (GAP-468): `offFloor`, for a visitor on another level than the one the map shows: a hollow dot
     in a ring of the marker's blue, with no halo, pulse or heading; and `offFloorLabel`, what VoiceOver calls it then, "User
     location, on another level" unless you say otherwise.

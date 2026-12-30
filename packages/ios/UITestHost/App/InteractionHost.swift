@@ -580,6 +580,14 @@ private struct InteractionFixture: View {
             // buttons beside the grip, under a credit that runs over the
             // sheet's middle and a map that says when it is pressed.
             SheetCornerFixture { events.append($0) }
+        case "poi-card-press":
+            // GAP-440: a card that is pressed, its close and its actions each
+            // with a press of their own.
+            KozmosPOICard(title: "Harbour Coffee", category: "Level 2", onClick: { events.append("card") }, selectionLabel: "Choose Harbour Coffee",
+                          imageContent: { Color.teal }, badgesContent: { KozmosBadge("Open") },
+                          descriptionContent: { Text("Coffee and refreshments.") },
+                          actionsContent: { KozmosButton("Share", variant: .outline, emotion: .neutral) { events.append("share") } },
+                          closeLabel: "Close card", onClose: { events.append("close") })
         case "shell-layout":
             // GAP-404: what the shell tells the app of its layout, counted.
             ShellLayoutFixture()

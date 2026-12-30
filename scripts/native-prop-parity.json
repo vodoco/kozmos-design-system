@@ -3876,10 +3876,18 @@
     {
       "part": "POICard",
       "prop": "badges",
-      "platform": ["ios", "android"],
+      "platform": "ios",
+      "kind": "idiom",
+      "alias": "badgesContent",
+      "why": "SwiftUI's `badgesContent` is the card's badges, a view."
+    },
+    {
+      "part": "POICard",
+      "prop": "badges",
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-440",
-      "why": "Neither native has a place for badges under the title."
+      "why": "Compose's card has no place for badges under the title."
     },
     {
       "part": "POICard",
@@ -3908,18 +3916,18 @@
     {
       "part": "POICard",
       "prop": "onClick",
-      "platform": ["ios", "android"],
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-440",
-      "why": "Neither native card can be pressed to choose its place: only its actions and its close respond."
+      "why": "Compose's card cannot be pressed to choose its place: only its actions and its close respond."
     },
     {
       "part": "POICard",
       "prop": "selectionLabel",
-      "platform": ["ios", "android"],
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-440",
-      "why": "With no press to choose the place, neither native has a name for it."
+      "why": "With no press to choose the place, Compose has no name for it."
     },
     {
       "part": "POICard",

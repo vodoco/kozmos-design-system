@@ -1330,6 +1330,31 @@ final class InteractionTests: XCTestCase {
         received("large|medium|large|map")
     }
 
+    /// GAP-440: a card takes a press from its picture's corner to under its
+    /// description, edge to edge; its close and its actions keep their own, and
+    /// the rest of the actions' row is nobody's.
+    func testAPlacesCardIsPressedAnywhereButOnItsCloseAndItsActions() {
+        launch("poi-card-press")
+        let card = app.buttons["Choose Harbour Coffee"], close = app.buttons["Close card"], share = app.buttons["Share"]
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        assertTouchTarget(close)
+        assertTouchTarget(share)
+        let box = card.frame
+        XCTAssertEqual(box.width, app.frame.width - 32, accuracy: 1)
+        press(box.minX + 24, box.minY + 4)
+        received("card")
+        press(box.maxX - 3, box.midY + 40)
+        received("card|card")
+        press(box.midX, box.maxY - 2)
+        received("card|card|card")
+        press(close.frame.minX + 2, close.frame.midY)
+        received("card|card|card|close")
+        share.tap()
+        received("card|card|card|close|share")
+        press(box.maxX - 20, share.frame.midY)
+        received("card|card|card|close|share")
+    }
+
     /// GAP-404: the shell tells the app of its layout once for each change and
     /// then falls silent: as it opens, through a drag of its sheet, as a
     /// keyboard comes and goes, and through a turn of the screen.
