@@ -806,7 +806,7 @@ export const VUE_STORIES = {
   "vue-core-inputs-numberinput--read-only": {
     interaction: "controls-in-order",
   },
-  "vue-core-inputs-numberinput--default": { interaction: "controls-in-order" },
+  "vue-core-inputs-numberinput--default": { interaction: "number-input" },
   "vue-core-inputs-numberinput--with-helper-text": {
     interaction: "controls-in-order",
   },
@@ -816,15 +816,11 @@ export const VUE_STORIES = {
   "vue-core-inputs-numberinput--without-steppers": {
     interaction: "controls-in-order",
   },
-  "vue-core-inputs-numberinput--with-unit": {
-    interaction: "controls-in-order",
-  },
+  "vue-core-inputs-numberinput--with-unit": { interaction: "number-input" },
   "vue-core-inputs-numberinput--with-unit-right-to-left": {
     interaction: "controls-in-order",
   },
-  "vue-core-inputs-numberinput--right-to-left": {
-    interaction: "controls-in-order",
-  },
+  "vue-core-inputs-numberinput--right-to-left": { interaction: "number-input" },
   "vue-core-inputs-numberinput--mixed-value": { interaction: "mixed-field" },
   "vue-core-inputs-otpinput--default": { interaction: "controls-in-order" },
   "vue-core-inputs-otpinput--with-error": { interaction: "controls-in-order" },

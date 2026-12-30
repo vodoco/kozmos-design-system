@@ -974,6 +974,40 @@ async function inkOfItsValue(field) {
 }
 
 /**
+ * A focused control's ring is drawn at both its sides, 2 to 4 out from it,
+ * over the controls beside it (GAP-592). Read from the picture: the computed
+ * shadow is whole however much of it a neighbour covers.
+ */
+async function ringAtBothSides(control, what) {
+  const { x, y, width, height } = await control.boundingBox();
+  const png = await control.page().screenshot({
+    clip: { x: x - 8, y: y + height / 2, width: width + 16, height: 1 },
+  });
+  const cut = await control.evaluate(async (element, png) => {
+    const ring = getComputedStyle(element).boxShadow.match(
+      /rgb\((\d+), (\d+), (\d+)\) 0px 0px 0px 4px/,
+    );
+    if (!ring) return ["no ring"];
+    const image = new Image();
+    image.src = `data:image/png;base64,${png}`;
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = image.width;
+    canvas.height = 1;
+    const context = canvas.getContext("2d");
+    context.drawImage(image, 0, 0);
+    const scale = image.width / (element.getBoundingClientRect().width + 16);
+    return Object.entries({ left: 5, right: image.width / scale - 5 })
+      .filter(([, at]) => {
+        const drawn = context.getImageData(at * scale, 0, 1, 1).data;
+        return ring.slice(1).some((value, i) => Math.abs(value - drawn[i]) > 8);
+      })
+      .map(([side]) => side);
+  }, png.toString("base64"));
+  assert.deepEqual(cut, [], `${what}'s focus ring is cut: ${cut.join(", ")}`);
+}
+
+/**
  * The browser's own date field, where its picker button cannot give way
  * (Firefox 146): no button of Kozmos's is drawn, and Tab reaches the field.
  */
@@ -1416,6 +1450,19 @@ const INTERACTIONS = {
       await control.focus();
     }
     return `${done.link} link(s), ${done.button} button(s) and ${done.field} field(s), Tab after Tab in reading order`;
+  },
+
+  /**
+   * A NumberInput with its steppers: every control as `controls-in-order`
+   * reads it, and the number's focus ring whole between the two steppers.
+   */
+  async "number-input"(page) {
+    const done = await INTERACTIONS["controls-in-order"](page);
+    const number = controls(page, "input[type=number]").first();
+    await number.focus();
+    await settle(page);
+    await ringAtBothSides(number, "the number");
+    return `${done}; the number's ring is whole`;
   },
 
   /**
