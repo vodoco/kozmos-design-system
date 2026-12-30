@@ -27,10 +27,10 @@ public struct KozmosAlert<Content: View>: View {
         /// React's `border-info/50`, `border-success/50`, `border-warning/50`
         /// and `border-destructive/50` are (decisions 230 and 256): info 700,
         /// success 800, alert 800 and danger 600. It was the words' colour at
-        /// full strength.
+        /// full strength. The default's is the border role, as every card's.
         var borderColor: Color {
             switch self {
-            case .default: return KozmosColors.primitivesColorsForeground500
+            case .default: return KozmosColors.semanticsBorderSubtle
             case .info: return KozmosColors.primitivesColorsEmotionalInfo700.opacity(0.5)
             case .success: return KozmosColors.primitivesColorsEmotionalSuccess800.opacity(0.5)
             case .warning: return KozmosColors.primitivesColorsEmotionalAlert800.opacity(0.5)
@@ -48,15 +48,15 @@ public struct KozmosAlert<Content: View>: View {
             }
         }
 
-        /// The mark, 24 and growing with the title: those the web's Notice
+        /// The mark, 16 and growing with the title: those the web's Notice
         /// and Toast draw for the same tones.
         var mark: KozmosPartMark {
-            let size = kozmosAlertIconLine
+            let size: CGFloat = 16, style = kozmosAlertTitle.curve
             switch self {
-            case .default, .info: return KozmosPartMark("info-circle", size: size, growsWith: .title3)
-            case .success: return KozmosPartMark(part: "CheckCircle", size: size, growsWith: .title3)
-            case .warning: return KozmosPartMark("alert-triangle", size: size, growsWith: .title3)
-            case .destructive: return KozmosPartMark("alert-circle", size: size, growsWith: .title3)
+            case .default, .info: return KozmosPartMark("info-circle", size: size, growsWith: style)
+            case .success: return KozmosPartMark(part: "CheckCircle", size: size, growsWith: style)
+            case .warning: return KozmosPartMark("alert-triangle", size: size, growsWith: style)
+            case .destructive: return KozmosPartMark("alert-circle", size: size, growsWith: style)
             }
         }
     }
@@ -67,7 +67,7 @@ public struct KozmosAlert<Content: View>: View {
     }
 
     public var body: some View {
-        HStack(alignment: .top, spacing: KozmosDimensions.primitivesLayoutSpacing150) {
+        HStack(alignment: .top, spacing: KozmosDimensions.primitivesLayoutSpacing100) {
             content
         }
         // The icon, title and description inside take the alert's variant,
@@ -125,16 +125,15 @@ extension EnvironmentValues {
     }
 }
 
-/// The icon's line: 24 at the default text size, as Figma's and Compose's
-/// alert icon, growing as Dynamic Type grows the icon's title3.
-private let kozmosAlertIconLine = KozmosDimensions.primitivesLayoutSpacing300
+/// The title's step, 14 on 20 (decision 300). The icon stands on the middle of
+/// a line as tall as the title's, so the two are level at every text size.
+private let kozmosAlertTitle = KozmosTextStep.small
 
 extension View {
     /// Words shorter than the icon's `line` sit centred on it, in the
-    /// alert's row: one line of description with no title, which sat at the
-    /// icon's top with the icon's extra height below it, 16 above the words
-    /// and 20.7 below (GAP-269). Words as tall as the icon or taller, a
-    /// title and its description or a longer description, stay at the top.
+    /// alert's row, so an alert has as much space below its words as above
+    /// (GAP-269): a caption of the app's own. A line of description is as tall
+    /// as the icon's, and it, a title and anything taller stay at the top.
     func kozmosAlertCentredOnIcon(line: CGFloat, in alert: Bool) -> some View {
         alignmentGuide(.top) { d in
             alert ? -max(0, line - d.height) / 2 : d[.top]
@@ -145,7 +144,7 @@ extension View {
 public struct KozmosAlertIcon: View {
     let variant: KozmosAlert<AnyView>.KozmosAlertVariant?
     @Environment(\.kozmosAlertVariant) private var alertVariant
-    @ScaledMetric(relativeTo: .title3) private var line: CGFloat = kozmosAlertIconLine
+    @ScaledMetric(relativeTo: kozmosAlertTitle.curve) private var line = kozmosAlertTitle.line
 
     /// `variant` nil, the default, draws the mark and colour of the alert
     /// the icon is in. It drew the default's info symbol in foreground/0
@@ -158,8 +157,7 @@ public struct KozmosAlertIcon: View {
         let shown = variant ?? alertVariant
         shown.mark
             .foregroundColor(shown.foregroundColor)
-            // On a line of its own, as tall as it is: a line of words shorter
-            // than it is centred on it.
+            // On the middle of the first line of words beside it.
             .frame(height: line)
     }
 }
@@ -167,7 +165,7 @@ public struct KozmosAlertIcon: View {
 public struct KozmosAlertContent<Content: View>: View {
     let content: Content
     @Environment(\.isInKozmosAlert) private var inAlert
-    @ScaledMetric(relativeTo: .title3) private var line: CGFloat = kozmosAlertIconLine
+    @ScaledMetric(relativeTo: kozmosAlertTitle.curve) private var line = kozmosAlertTitle.line
 
     public init(@ViewBuilder content: () -> Content) {
         self.content = content()
@@ -196,7 +194,7 @@ public struct KozmosAlertTitle: View {
 
     public var body: some View {
         Text(title)
-            .kozmosFont(.bodyTight, weight: .medium)
+            .kozmosFont(kozmosAlertTitle, weight: .medium)
             .foregroundColor(color ?? alertVariant.foregroundColor)
     }
 }
@@ -206,7 +204,7 @@ public struct KozmosAlertDescription: View {
     let color: Color?
     @Environment(\.kozmosAlertVariant) private var alertVariant
     @Environment(\.isInKozmosAlert) private var inAlert
-    @ScaledMetric(relativeTo: .title3) private var line: CGFloat = kozmosAlertIconLine
+    @ScaledMetric(relativeTo: kozmosAlertTitle.curve) private var line = kozmosAlertTitle.line
 
     /// `color` nil, the default, is the colour of the alert the description
     /// is in, as Figma draws it and React's inherits it: foreground/0 in a

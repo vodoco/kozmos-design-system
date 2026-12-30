@@ -42,7 +42,8 @@ after(async () => {
 
 /**
  * A page a phone's height, a link at its foot and one past it, each 17 tall
- * with a 44 target of its own under it, and one 17 tall with none.
+ * with a 44 target of its own under it, one 17 tall with none, and one with
+ * none that shares a name.
  */
 async function footerLinks() {
   const page = await browser.newPage({ viewport: { width: 390, height: 600 } });
@@ -56,6 +57,7 @@ async function footerLinks() {
       <a id="past" class="target" href="#b" style="top:900px">Past it</a>
       <a id="small" href="#c" style="top:1000px">No target</a>
       <a id="shown" class="target" href="#d" style="top:100px">In view</a>
+      <a id="again" href="#e" style="top:1200px">Past it</a>
       <div style="height:1500px"></div>
     </body></html>`,
   );
@@ -76,7 +78,12 @@ test("a tap target the viewport cuts says so, and is read whole in view", async 
       const first = tapTargets();
       const names = first.filter(({ cut }) => cut).map((t) => t.element);
       return {
-        first: first.map(short),
+        first: first
+          .map(short)
+          .filter(
+            ({ element }, at, all) =>
+              all.findIndex((other) => other.element === element) === at,
+          ),
         again: tapTargetsInView(names).map(short),
       };
     });
@@ -87,7 +94,8 @@ test("a tap target the viewport cuts says so, and is read whole in view", async 
       assert.equal(by(first)[name].cut, true, `${name} is cut`);
       assert(by(first)[name].height < 43, `${name} reads short`);
     }
-    assert.deepEqual(Object.keys(by(again)).sort(), [
+    // Each name once: the first control of it, which is the one the suite read.
+    assert.deepEqual(again.map(({ element }) => element).sort(), [
       "At the foot",
       "No target",
       "Past it",

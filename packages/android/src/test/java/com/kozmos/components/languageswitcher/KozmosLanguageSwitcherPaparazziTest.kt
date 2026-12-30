@@ -23,7 +23,7 @@ import org.junit.Test
 /**
  * React's LanguageSwitcher stories, drawn by Compose: at rest, pending,
  * failed with Retry and disabled, in each theme, and right to left at twice
- * the text size. Material's menu is a popup, which Paparazzi does not draw,
+ * the text size. The list is a popup, which Paparazzi does not draw,
  * so only the closed switcher is drawn.
  */
 class KozmosLanguageSwitcherPaparazziTest {

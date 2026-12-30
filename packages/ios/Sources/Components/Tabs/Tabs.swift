@@ -33,8 +33,9 @@ enum KozmosTabsMetrics {
 /// `TabsList` (`bg-muted p-1 rounded-control`). Each trigger draws its own
 /// segment 4pt inside it, so the track pads only its ends here.
 ///
-/// A list that fits its space is drawn as it always was: its tabs share the
-/// track's width. One wider than its space (GAP-254, decision 182) scrolls
+/// In a list that fits its space the tabs are one width and fill the track,
+/// and a tab whose words need more takes what they need (`KozmosTabsRow`).
+/// One wider than its space (GAP-254, decision 182) scrolls
 /// sideways inside its own track, with no scroll indicator (decision 75):
 /// the track keeps the width of the space and is the scroll view, its 4pt
 /// ends inside the scrolled content, and each tab keeps its natural width,
@@ -71,9 +72,7 @@ public struct KozmosTabsList<Content: View>: View {
     /// in a list fills its row; one standing alone keeps its own height, as
     /// Compose's `LocalTabsFillTrack`.
     private var row: some View {
-        HStack(spacing: KozmosDimensions.primitivesLayoutSpacing0) {
-            content
-        }
+        KozmosTabsRow { content }
         .environment(\.kozmosTabsFillTrack, true)
         .fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, KozmosTabsMetrics.inset)
@@ -115,6 +114,42 @@ public struct KozmosTabsList<Content: View>: View {
         let animation = revealed && !reduceMotion ? KozmosMotion.standard : nil
         revealed = true
         withAnimation(animation) { proxy.scrollTo(value, anchor: nil) }
+    }
+}
+
+/// Tabs side by side, one width each, as the web's on a phone: none is narrower
+/// than its words, and the others share what a wider one leaves. Given no
+/// width, as in a scroll view, each is as wide as its words.
+struct KozmosTabsRow: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let widths = widths(in: proposal.width, subviews)
+        let heights = zip(subviews, widths).map { $0.sizeThatFits(ProposedViewSize(width: $1, height: nil)).height }
+        return CGSize(width: widths.reduce(0, +), height: heights.max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var x = bounds.minX
+        for (tab, width) in zip(subviews, widths(in: bounds.width, subviews)) {
+            tab.place(at: CGPoint(x: x, y: bounds.minY), proposal: ProposedViewSize(width: width, height: bounds.height))
+            x += width
+        }
+    }
+
+    private func widths(in room: CGFloat?, _ subviews: Subviews) -> [CGFloat] {
+        let words = subviews.map { $0.sizeThatFits(.unspecified).width }
+        guard let room, room.isFinite, room >= words.reduce(0, +) else { return words }
+        return Self.shares(of: room, words: words)
+    }
+
+    /// `room` shared out evenly, but for the tabs whose words need more.
+    static func shares(of room: CGFloat, words: [CGFloat]) -> [CGFloat] {
+        var wide: Set<Int> = [], share = room / CGFloat(max(words.count, 1))
+        while let next = words.indices.first(where: { !wide.contains($0) && words[$0] > share }) {
+            wide.insert(next)
+            let left = room - wide.reduce(0) { $0 + words[$1] }
+            share = left / CGFloat(max(words.count - wide.count, 1))
+        }
+        return words.indices.map { wide.contains($0) ? words[$0] : share }
     }
 }
 
@@ -213,6 +248,9 @@ public struct KozmosTabsTrigger: View {
             VStack(spacing: KozmosDimensions.primitivesLayoutSpacing50) {
                 if let icon {
                     icon
+                        // The slot's size, whatever the icon's own is, as
+                        // React's and Figma's.
+                        .environment(\.kozmosIconHostSize, KozmosIconSize.md.pointSize)
                         .frame(width: KozmosIconSize.md.pointSize, height: KozmosIconSize.md.pointSize)
                         // The title names the tab; an icon's own name would
                         // be read before it.

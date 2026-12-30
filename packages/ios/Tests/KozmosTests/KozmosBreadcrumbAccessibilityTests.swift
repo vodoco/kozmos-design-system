@@ -14,17 +14,14 @@ import Darwin
 /// (as the bottom navigation's current tab is), and the separators are
 /// decoration.
 ///
-/// The trail is read on its own: an in-process walk cannot read the elements
-/// inside a SwiftUI scroll view (see KozmosManoeuvreCardTests), and the
-/// breadcrumb holds its trail in one. The tree is read with accessibility
-/// automation on: without it, SwiftUI builds no accessibility tree in a unit
-/// test.
+/// The tree is read with accessibility automation on: without it, SwiftUI
+/// builds no accessibility tree in a unit test.
 final class KozmosBreadcrumbAccessibilityTests: XCTestCase {
     #if os(iOS)
     private static let items = ["Home", "Terminal 2", "Gate 14"]
 
     @MainActor func testOnlyTheCurrentPageIsSelectedAndTheSeparatorsAreSilent() async throws {
-        try await inspect(KozmosBreadcrumb(items: Self.items, onSelect: { _ in }).trail) { window in
+        try await inspect(KozmosBreadcrumb(items: Self.items, onSelect: { _ in })) { window in
             let crumbs = self.elements(window)
             XCTAssertEqual(crumbs.map { $0.accessibilityLabel ?? "-" }, Self.items, "what VoiceOver walks; the tree:\n\(self.describe(window))")
             XCTAssertEqual(crumbs.map { $0.accessibilityTraits.contains(.selected) }, [false, false, true], "the selected trait")
@@ -36,7 +33,7 @@ final class KozmosBreadcrumbAccessibilityTests: XCTestCase {
     /// VoiceOver's double tap on an earlier crumb still goes there.
     @MainActor func testActivatingAnEarlierCrumbSelectsIt() async throws {
         var chosen: [Int] = []
-        try await inspect(KozmosBreadcrumb(items: Self.items, onSelect: { chosen.append($0) }).trail) { window in
+        try await inspect(KozmosBreadcrumb(items: Self.items, onSelect: { chosen.append($0) })) { window in
             let terminal = try XCTUnwrap(self.elements(window).first { $0.accessibilityLabel == "Terminal 2" })
             XCTAssertTrue(terminal.accessibilityActivate(), "VoiceOver cannot activate the crumb")
             try await Task.sleep(nanoseconds: 200_000_000)

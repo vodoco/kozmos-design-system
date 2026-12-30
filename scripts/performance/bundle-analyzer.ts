@@ -160,7 +160,9 @@ const MAX_BUTTON_GZIP_KB = 2;
 // Decisions 300, 301, 310, 311 and 313 to 315 (one disabled grey, read-only fields, rating
 // stars of 44 and the corner buttons, #734 and #736) measured 134.53 KB in CI's bundle
 // job, 0.69 over #729's 133.84, so 135.03.
-const MAX_TOTAL_GZIP_KB = 135.03;
+// SDK S5 (the place, the map's information and the app banner drawn from recipes Vue's ports
+// share, #740) measured 135.16 KB in CI's bundle job, 0.62 over main's 134.54, so 135.66.
+const MAX_TOTAL_GZIP_KB = 135.66;
 // Olcay approved 30.5 KB on 2026-10-02 for the SDK result presentation.
 // The candidate measured 30.12 KB CSS gzip; a lossless selector simplification
 // saved only 14 bytes. JavaScript total/per-export/Button limits stay unchanged.
@@ -251,7 +253,9 @@ const MIN_ESM_MODULES = 50;
 // CI's job, against S9's 148.02, so 150.82.
 // Decisions 300, 301, 310, 311 and 313 to 315 (the same recipes as React's, #734 and
 // #736) measured 150.78 KB in CI's job, against #729's 150.32, so 151.28.
-const MAX_VUE_GZIP_KB = 151.28;
+// SDK S5 (POIDetailPanel, MapInfoPanel, MapInfo and ClientAppBanner, native, #740)
+// measured 156.47 KB in CI's job, against main's 150.82, so 156.97.
+const MAX_VUE_GZIP_KB = 156.97;
 // KozmosButton alone, the canary for Vue's per-module output, as Button is
 // React's (MAX_BUTTON_GZIP_KB). While Vue's ES build was one file, with no
 // sideEffects declared and its top-level calls unmarked, every export alone
@@ -288,7 +292,8 @@ const MAX_VUE_BUTTON_GZIP_KB = 2;
 // The SDK's S2, S3 and S4 took twelve more parts off it, from 21 to 9 (#721,
 // #727): 6.18 KB in CI's job, so 6.68. Eight are left after S9 (#728): 5.86 KB
 // in CI's job, so 6.36.
-const MAX_VUE_BRIDGE_GZIP_KB = 6.36;
+// Seven are left after S5 (#740): 5.81 KB in CI's job, so 6.31.
+const MAX_VUE_BRIDGE_GZIP_KB = 6.31;
 // @kozmos-ds/react/dashboard, on lines of its own (decision 183, owner, 13 Nov
 // 2026): Pointr Cloud's Dashboard modules ship from that entry and its sheet,
 // dashboard.css, so an SDK or Core product pays nothing for them; the main

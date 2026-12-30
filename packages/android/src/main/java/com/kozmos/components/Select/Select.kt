@@ -17,10 +17,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -31,6 +34,8 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.Role
@@ -46,13 +51,26 @@ import com.kozmos.components.fieldwrapper.kozmosFieldState
 import com.kozmos.components.fieldwrapper.KozmosFieldState
 import com.kozmos.components.fieldwrapper.KozmosUnseenWords
 import com.kozmos.components.fieldwrapper.kozmosInError
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.round
 import com.kozmos.components.combobox.selectionFieldColors
 import com.kozmos.components.counter.KozmosCounterTone
 import com.kozmos.components.counter.KozmosCounter
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.input.KozmosInputStatus
+import com.kozmos.components.listbox.KozmosOptionRow
+import com.kozmos.components.listbox.KozmosOptionRowsApart
+import com.kozmos.components.listbox.KozmosOptionWords
+import com.kozmos.components.listbox.kozmosOptionPanel
+import com.kozmos.components.listbox.kozmosOptionScroll
+import com.kozmos.components.menu.KozmosPanelMinWidth
+import com.kozmos.components.menu.KozmosPanelPopup
+import com.kozmos.components.menu.KozmosPanelWindowMargin
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import java.text.NumberFormat
@@ -60,10 +78,16 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
 
 /**
- * How a trigger inside [KozmosSelect] opens and closes the menu from a
- * keyboard: Material's menu anchor answers taps and TalkBack, not keys.
+ * What a trigger and the [KozmosSelect] it is in tell each other. [toggle]
+ * opens and closes the list from a keyboard: Material's menu anchor answers
+ * taps and TalkBack, not keys. [field] is what the list opens from, in the
+ * window: the trigger's field alone, without the message under it.
  */
-private val LocalKozmosSelectToggle = compositionLocalOf<(() -> Unit)?> { null }
+private class KozmosSelectLink(val toggle: () -> Unit) {
+    var field: IntRect? by mutableStateOf(null)
+}
+
+private val LocalKozmosSelectLink = compositionLocalOf<KozmosSelectLink?> { null }
 
 /**
  * How [KozmosSelectTrigger] draws its closed field, as React's
@@ -114,6 +138,26 @@ internal fun selectTriggerLook(
     }
 }
 
+/** The web's `max-h-96`: eight rows. */
+private val SelectListHeight = 384.dp
+
+/**
+ * A [trigger] and the list of options it opens, as React's `Select` and
+ * `SelectContent`. The list is the panel Combobox opens: 12 round its rows on
+ * the control's corner with a subtle line and the overlay's shadow, 4 from the
+ * trigger. It is at least as wide as the trigger, and 128, as wide as its
+ * longest row, and never nearer the window's sides than 16, where words take
+ * another line; and 384 tall at most, past which it scrolls, and starts with
+ * the row that is `selected` in view. It opens under the trigger, and over it
+ * where there is no room under it.
+ *
+ * It is a window of its own, which Back and a press outside close: each asks
+ * [onExpandedChange] for it once, and presses nothing under it, the trigger
+ * included. A keyboard's arrows walk its rows.
+ *
+ * [content] is [KozmosSelectItem]s, 2 apart, and whatever else you draw among
+ * them, a `DropdownMenuItem` of Material's say.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun KozmosSelect(
@@ -122,20 +166,61 @@ fun KozmosSelect(
     trigger: @Composable ExposedDropdownMenuBoxScope.(Boolean) -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit
+) = KozmosSelectBox(expanded, onExpandedChange, trigger, modifier, SelectListHeight, content)
+
+/** [KozmosSelect], its list no taller than [listHeight]: LanguageSwitcher's takes the room there is. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun KozmosSelectBox(
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    trigger: @Composable ExposedDropdownMenuBoxScope.(Boolean) -> Unit,
+    modifier: Modifier,
+    listHeight: Dp,
+    content: @Composable ColumnScope.() -> Unit
 ) {
+    // Material's anchor keeps the first handler it is given, with what it knew
+    // then: drawn open, it asked to close for good. So this one never changes,
+    // and reads what is so when it is pressed.
+    val isOpen by rememberUpdatedState(expanded)
+    val ask by rememberUpdatedState(onExpandedChange)
+    val link = remember { KozmosSelectLink { ask(!isOpen) } }
+    val gap = KozmosDimensions.primitivesLayoutSpacing50
     ExposedDropdownMenuBox(
         expanded = expanded,
-        onExpandedChange = onExpandedChange,
+        onExpandedChange = { link.toggle() },
         modifier = modifier
     ) {
-        CompositionLocalProvider(LocalKozmosSelectToggle provides { onExpandedChange(!expanded) }) {
-            trigger(expanded)
-        }
-        ExposedDropdownMenu(
+        CompositionLocalProvider(LocalKozmosSelectLink provides link) { trigger(expanded) }
+        // The box and its anchor are Material's, for what they tell TalkBack,
+        // the trigger's focus and the room beside it. The window is not: its
+        // menu takes no shadow, corner or line.
+        KozmosPanelPopup(
             expanded = expanded,
             onDismissRequest = { onExpandedChange(false) },
-        ) {
-            content()
+            gap = gap,
+            // The room Material gives a list is 48 less than there is: the
+            // gap is out of that.
+            margin = KozmosPanelWindowMargin - gap,
+            anchor = remember(link) { { link.field } }
+        ) { surface ->
+            Column(Modifier.widthIn(min = KozmosPanelMinWidth).width(IntrinsicSize.Max)) {
+                // The trigger's width, which Material gives only as a size to
+                // be: on a line with no height it is the least the list is.
+                Spacer(Modifier.exposedDropdownSize().height(0.dp))
+                CompositionLocalProvider(LocalContentColor provides KozmosInk.Default) {
+                    Column(
+                        modifier = surface
+                            .fillMaxWidth()
+                            .exposedDropdownSize(matchTextFieldWidth = false)
+                            .heightIn(max = listHeight)
+                            .kozmosOptionPanel()
+                            .kozmosOptionScroll(),
+                        verticalArrangement = Arrangement.spacedBy(KozmosOptionRowsApart),
+                        content = content
+                    )
+                }
+            }
         }
     }
 }
@@ -213,7 +298,7 @@ fun ExposedDropdownMenuBoxScope.KozmosSelectTrigger(
         enabled = enabled,
         readOnly = false
     )
-    val toggle = LocalKozmosSelectToggle.current
+    val link = LocalKozmosSelectLink.current
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val hovered by interaction.collectIsHoveredAsState()
@@ -231,6 +316,7 @@ fun ExposedDropdownMenuBoxScope.KozmosSelectTrigger(
         modifier = modifier
             // Disabled, it is no anchor: Material's would still open on a tap.
             .then(if (enabled) Modifier.menuAnchor() else Modifier)
+            .onGloballyPositioned { link?.field = IntRect(it.positionInWindow().round(), it.size) }
             .then(if (look.hugs) Modifier.width(IntrinsicSize.Max) else Modifier.fillMaxWidth())
             .height(44.dp)
             .background(look.fill, shape)
@@ -246,7 +332,7 @@ fun ExposedDropdownMenuBoxScope.KozmosSelectTrigger(
             .onKeyEvent { event ->
                 val opens = enabled && event.type == KeyEventType.KeyUp &&
                     event.key in setOf(Key.Enter, Key.NumPadEnter, Key.Spacebar, Key.DirectionCenter)
-                if (opens) toggle?.invoke()
+                if (opens) link?.toggle?.invoke()
                 opens
             }
             .focusRequester(fieldFocus)
@@ -294,22 +380,26 @@ fun ExposedDropdownMenuBoxScope.KozmosSelectTrigger(
 }
 
 /**
- * One option in a [KozmosSelect]'s menu: its [label], and, with [count], the
- * neutral Counter at the row's end, outside the label (GAP-164). The count
- * is written in the current locale's grouping, "1,234" in English, and
- * TalkBack hears that same text: the row is one stop, named "Cafés, 1,234",
- * the label, a comma and a space, and the count (decision 5b).
+ * One option in a [KozmosSelect]'s list, drawn as Combobox's: its [label], and,
+ * with [count], the neutral Counter at the row's end, outside the label
+ * (GAP-164). The count is written in the current locale's grouping, "1,234" in
+ * English, and TalkBack hears that same text: the row is one stop, named
+ * "Cafés, 1,234", the label, a comma and a space, and the count (decision 5b).
  *
- * The counters form one column (decision 1): each sits at its row's end,
- * past the label, and an option draws no mark of its own selection, so a
- * counter's end edge is the same on every row and stays put as the
+ * [selected] says whether the option is the select's value: true, it is drawn
+ * on the chosen row's fill with a check at its end, and TalkBack says
+ * "Selected"; false, TalkBack says "Not selected". Left out, the row is drawn
+ * plain and says neither, as before there was a way to tell it: were `false`
+ * the default, the chosen option of a select that does not pass it would be
+ * read as not selected.
+ *
+ * The counters form one column (decision 1): the check's place is kept on
+ * every row, so a counter's end edge is the same on each and stays put as the
  * selection changes.
  *
  * The count belongs to the open list only: pass [KozmosSelectTrigger] the
- * label alone as its value, so the closed select never repeats it. Unset,
- * the option is drawn as it always was.
+ * label alone as its value, so the closed select never repeats it.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun KozmosSelectItem(
     value: String,
@@ -317,25 +407,28 @@ fun KozmosSelectItem(
     onValueChange: (String) -> Unit,
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
-    count: Int? = null
+    count: Int? = null,
+    selected: Boolean? = null
 ) {
     val trackEvent = com.kozmos.providers.LocalKozmosAnalytics.current
     val locale = LocalConfiguration.current.locales[0]
     val countText = remember(count, locale) { count?.let { NumberFormat.getIntegerInstance(locale).format(it.toLong()) } }
-    DropdownMenuItem(
-        text = { Text(label) },
-        trailingIcon = countText?.let { { KozmosCounter(text = it, tone = KozmosCounterTone.Neutral) } },
+    KozmosOptionRow(
         onClick = {
             trackEvent(com.kozmos.providers.KozmosAnalyticsEvent(component = "Select", eventName = "select_value_changed", properties = mapOf("value" to value.toString())))
             onValueChange(value)
             onDismissRequest()
         },
-        contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
         // The item merges its children into one stop; naming it says the
         // label and the drawn count in one fixed form, which TalkBack reads
         // in place of the two texts.
-        modifier = if (countText == null) modifier else modifier.semantics { contentDescription = "$label, $countText" }
-    )
+        modifier = if (countText == null) modifier else modifier.semantics { contentDescription = "$label, $countText" },
+        selected = selected,
+        keepsCheck = true
+    ) {
+        KozmosOptionWords(AnnotatedString(label), Modifier.weight(1f))
+        if (countText != null) KozmosCounter(text = countText, tone = KozmosCounterTone.Neutral)
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

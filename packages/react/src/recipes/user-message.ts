@@ -13,7 +13,7 @@ export const USER_MESSAGE_ROW_CLASS = "flex w-full justify-end";
  * foreground on it, the same in both themes (decision 59).
  */
 export const USER_MESSAGE_BUBBLE_CLASS =
-  "max-w-[85%] rounded-container bg-theme-fill px-4 py-3 text-sm text-theme-fill-foreground";
+  "kozmos-user-bubble max-w-[85%] rounded-container bg-theme-fill px-4 py-3 text-sm text-theme-fill-foreground";
 
 /** Who is speaking, read before the words and never drawn. */
 export const USER_MESSAGE_SPEAKER_CLASS = "sr-only";

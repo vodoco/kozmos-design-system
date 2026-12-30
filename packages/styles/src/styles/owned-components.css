@@ -2377,6 +2377,12 @@
       #0000 100%
     );
   }
+  /* Disabled, the whole button is one grey (decision 301): a ring still in
+     colour, and still turning, said it could be pressed. */
+  .kozmos-ai-search:disabled > .kozmos-ai-search-ring {
+    background: var(--semantics-border-subtle);
+    animation: none;
+  }
   /* The build prefixes keyframe names with kozmos-: this becomes kozmos-ai-search-spin. */
   @keyframes ai-search-spin {
     to {
@@ -2419,6 +2425,25 @@
   }
   .kozmos-ai-message-dot + .kozmos-ai-message-dot + .kozmos-ai-message-dot {
     animation-delay: 300ms;
+  }
+  /* Forced colours repaint every fill in the page's own, and these parts,
+     what stands on a plain rail and a coming answer's dots are drawn by a
+     fill alone: each takes a line in its words' colour. */
+  @media (forced-colors: active) {
+    .kozmos-route-rail > span,
+    .kozmos-manoeuvre-card,
+    .kozmos-wayfinding-input,
+    .kozmos-dynamic-island,
+    .kozmos-user-bubble,
+    .kozmos-ai-message-dot,
+    .kozmos-ai-search {
+      outline: 1px solid;
+      outline-offset: -1px;
+    }
+    /* In the page's own colour it would stand over that line. */
+    .kozmos-ai-search-ring {
+      display: none;
+    }
   }
   .kozmos-button {
     @apply inline-flex items-center justify-center gap-2 rounded-control bg-transparent text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none active:scale-[0.98];
@@ -3534,11 +3559,15 @@
      and the icon are one unbreakable run, so the icon never starts a line
      alone. The icon is the text's size and colour (currentColor), centred on
      its capitals, and points to the inline end, as Compose's AutoMirrored
-     OpenInNew and SwiftUI's arrow.up.forward do. The space gives its width
-     to the icon's margin, so the underline stops at the last word. */
+     OpenInNew and SwiftUI's arrow.up.forward do. The space has no size, so
+     the underline stops at the last word however wide the font's own space
+     is, and the gap is the icon's margin. */
   .kozmos-link-external {
     white-space: nowrap;
-    word-spacing: -0.25em;
+  }
+  .kozmos-link-external-joiner {
+    font-size: 0;
+    line-height: 0;
   }
   .kozmos-link-external-icon {
     display: inline-block;

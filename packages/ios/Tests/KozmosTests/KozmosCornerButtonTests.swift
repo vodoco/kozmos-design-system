@@ -27,6 +27,9 @@ final class KozmosCornerButtonTests: XCTestCase {
         var foot = true
         /// The corner's button has an edge of its own: it is no bare cross.
         var outlined = false
+        /// The card's line round the corner that is read. A fixed drawer has
+        /// one only on the edge that faces the page.
+        var line: CGFloat = 1
         let view: (_ title: String, _ closes: Bool) -> AnyView
     }
 
@@ -80,10 +83,10 @@ final class KozmosCornerButtonTests: XCTestCase {
                 AnyView(KozmosDialog(isPresented: .constant(true), title: title, primaryActionTitle: "Delete",
                                      showsCloseButton: closes, onPrimaryAction: {}))
             },
-            Part(name: "drawer, top", curve: .bottomEnd) { drawer(.top, .fixed, $0, $1) },
-            Part(name: "drawer, bottom") { drawer(.bottom, .fixed, $0, $1) },
-            Part(name: "drawer, left", foot: false) { drawer(.left, .fixed, $0, $1) },
-            Part(name: "drawer, right", curve: .topStart, foot: false) { drawer(.right, .fixed, $0, $1) },
+            Part(name: "drawer, top", curve: .bottomEnd, line: 0) { drawer(.top, .fixed, $0, $1) },
+            Part(name: "drawer, bottom", line: 0) { drawer(.bottom, .fixed, $0, $1) },
+            Part(name: "drawer, left", foot: false, line: 0) { drawer(.left, .fixed, $0, $1) },
+            Part(name: "drawer, right", curve: .topStart, foot: false, line: 0) { drawer(.right, .fixed, $0, $1) },
             Part(name: "drawer, inline") { drawer(.right, .inline, $0, $1) },
             Part(name: "tour") { title, closes in
                 card(KozmosTourStep(title: "Open a site", tourLabel: title, body: "Each site in this client is listed here.",
@@ -151,12 +154,12 @@ final class KozmosCornerButtonTests: XCTestCase {
         return at / (1 - 0.5.squareRoot())
     }
 
-    /// The card's corner, its 1 edge counted.
-    static func cardRadius(_ drawn: Drawn, _ curve: Curve) -> CGFloat {
+    /// The card's corner, its line counted.
+    static func cardRadius(_ drawn: Drawn, _ curve: Curve, line: CGFloat) -> CGFloat {
         let inner = drawn.inner
         let end = curve != .topStart, right = end != drawn.rightToLeft, top = curve != .bottomEnd
         return radius(drawn.pixels, corner: CGPoint(x: right ? inner.maxX : inner.minX, y: top ? inner.minY : inner.maxY),
-                      dx: right ? -1 : 1, dy: top ? 1 : -1) { r, g, b in r > 246 && g > 246 && b > 246 } + 1
+                      dx: right ? -1 : 1, dy: top ? 1 : -1) { r, g, b in r > 246 && g > 246 && b > 246 } + line
     }
 
     /// The middle of a text's first line, from the window's top.
@@ -188,7 +191,7 @@ final class KozmosCornerButtonTests: XCTestCase {
                     if abs(found - wanted) > within { wrong.append(String(format: "%@: %@ %.1f, not %g", name, what, found, wanted)) }
                 }
                 let top = button.minY - drawn.inner.minY, side = drawn.end(button)
-                let card = Self.cardRadius(drawn, part.curve)
+                let card = Self.cardRadius(drawn, part.curve, line: part.line)
                 let title = try Self.title(view, Self.short)
                 let level = Self.middle(title) - button.midY
                 expect("the card's corner is", card, 24, 1.5)

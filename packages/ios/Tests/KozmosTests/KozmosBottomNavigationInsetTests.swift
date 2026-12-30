@@ -4,7 +4,7 @@ import SwiftUI
 
 /// GAP-245: `inset` puts 8 between the bar's top line and its items, so a
 /// selected tile's fill clears the line, as React's `inset` does. Without
-/// it the bar is drawn as it was, its tiles 4 below the line. The selected
+/// it the tiles meet the line, which is drawn over them. The selected
 /// tile is found by its fill, the muted background/100, and the bar's top
 /// by its line.
 final class KozmosBottomNavigationInsetTests: XCTestCase {
@@ -20,12 +20,11 @@ final class KozmosBottomNavigationInsetTests: XCTestCase {
         return (tile, whole)
     }
 
-    @MainActor func testWithoutInsetTheTilesSitFourBelowTheLineAsBefore() throws {
+    @MainActor func testWithoutInsetTheTilesMeetTheLine() throws {
         let drawn = try gap(inset: nil)
-        XCTAssertEqual(drawn.tile.minY - drawn.bar.minY, KozmosDimensions.primitivesLayoutSpacing50, accuracy: 0.5,
-                       "tile \(drawn.tile) in bar \(drawn.bar)")
+        XCTAssertEqual(drawn.tile.minY - drawn.bar.minY, 1, accuracy: 0.5, "tile \(drawn.tile) in bar \(drawn.bar)")
         let off = try gap(inset: false)
-        XCTAssertEqual(off.bar.height, drawn.bar.height, accuracy: 0.5, "inset false draws the bar as before")
+        XCTAssertEqual(off.bar.height, drawn.bar.height, accuracy: 0.5, "inset false is the default")
     }
 
     @MainActor func testInsetPutsEightBetweenTheLineAndTheSelectedTile() throws {
@@ -33,8 +32,8 @@ final class KozmosBottomNavigationInsetTests: XCTestCase {
         let inset = try gap(inset: true)
         XCTAssertEqual(inset.tile.minY - inset.bar.minY, KozmosDimensions.primitivesLayoutSpacing100, accuracy: 0.5,
                        "tile \(inset.tile) in bar \(inset.bar)")
-        XCTAssertEqual(inset.tile.height, plain.tile.height, accuracy: 0.5, "the tile keeps its size")
-        // Only the top grows, from 4 to 8; the bottom keeps its 4.
-        XCTAssertEqual(inset.bar.height - plain.bar.height, 4, accuracy: 0.5)
+        // Without it the line covers the tile's first point.
+        XCTAssertEqual(inset.tile.height, plain.tile.height + 1, accuracy: 0.5, "the tile keeps its size")
+        XCTAssertEqual(inset.bar.height - plain.bar.height, 8, accuracy: 0.5)
     }
 }

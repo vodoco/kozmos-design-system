@@ -2,7 +2,7 @@
 
 # Breadcrumb
 
-Composes a navigation trail from links, separators and a non-interactive current-page label. Use the exported parts to reflect the page hierarchy; it does not infer routes or generate the trail.
+Composes a navigation trail from links, separators and a non-interactive current-page label. Use the exported parts to reflect the page hierarchy; it does not infer routes or generate the trail. A trail wider than its room goes on to a new row on every platform, so the current page is always in view.
 
 - **Import:** `import { Breadcrumb, BreadcrumbEllipsis, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@kozmos-ds/react";`
 - **Group:** Core

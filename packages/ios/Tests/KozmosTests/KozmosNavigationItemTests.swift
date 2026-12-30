@@ -167,9 +167,8 @@ final class KozmosNavigationItemTests: XCTestCase {
     }
     #endif
 
-    /// BottomNavigation keeps its own tile: 64pt wide in its share of the
-    /// bar, a selected one on the muted fill, with none of the rail's tint or
-    /// bar. This holds before the change and after it.
+    /// BottomNavigation keeps its own tile: its share of the bar, a selected
+    /// one on the muted fill, with none of the rail's tint or bar.
     @MainActor func testBottomNavigationKeepsItsOwnTile() throws {
         let muted = try DrawnPixels.resolved(KozmosColors.primitivesColorsBackground100, in: .light)
         let tint = try DrawnPixels.resolved(KozmosColors.primitivesColorsTheme0, in: .light)
@@ -178,15 +177,14 @@ final class KozmosNavigationItemTests: XCTestCase {
             items: [(icon: "house", title: "Home"), (icon: "map", title: "Maps"), (icon: "bell", title: "Alerts")]
         )
         let pixels = try drawn(bar, width: 390)
-        // The first item's share of the bar is centred at 8 + 374 / 6; its
-        // tile is 64 wide around that, clear of the icon and label at its
-        // sides, halfway down.
-        let centre: CGFloat = 8 + (390 - 16) / 6, y: CGFloat = 36
+        // Three tiles share what two gaps of 4 leave of the bar, 8 in from
+        // its sides. Read halfway down, clear of the icon and its word.
+        let end: CGFloat = 8 + (390 - 16 - 8) / 3, y: CGFloat = 32
         for (x, expected, what) in [
-            (centre - 30, muted, "inside the tile's leading edge"),
-            (centre + 30, muted, "inside the tile's trailing edge"),
-            (centre - 34, (r: UInt8(255), g: UInt8(255), b: UInt8(255), a: UInt8(255)), "outside the tile's leading edge"),
-            (centre + 34, (r: UInt8(255), g: UInt8(255), b: UInt8(255), a: UInt8(255)), "outside the tile's trailing edge"),
+            (10, muted, "inside the tile's leading edge"),
+            (end - 2, muted, "inside the tile's trailing edge"),
+            (6, (r: UInt8(255), g: UInt8(255), b: UInt8(255), a: UInt8(255)), "outside the tile's leading edge"),
+            (end + 2, (r: UInt8(255), g: UInt8(255), b: UInt8(255), a: UInt8(255)), "outside the tile's trailing edge"),
         ] {
             let found = pixels.pixel(at: CGPoint(x: x, y: y))
             XCTAssertTrue(Self.close(found, to: expected, within: 2), "\(what), at \(x), it is \(found), not \(expected)")

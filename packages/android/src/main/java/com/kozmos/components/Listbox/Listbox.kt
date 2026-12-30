@@ -2,10 +2,13 @@ package com.kozmos.components.listbox
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -13,11 +16,23 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.layout.AlignmentLine
+import androidx.compose.ui.layout.HorizontalAlignmentLine
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.composed
 import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.button.KozmosButtonVariant
@@ -26,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.avatar.KozmosAvatar
 import com.kozmos.components.avatar.KozmosAvatarSize
@@ -36,6 +52,7 @@ import com.kozmos.tokens.KozmosShadowRole
 import com.kozmos.components.surface.kozmosShadow
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
+import kotlinx.coroutines.flow.first
 
 /**
  * An option's leading Avatar (decision 215, GAP-282), as React's
@@ -103,7 +120,9 @@ fun KozmosListbox(
 ) = KozmosOptionList(
     options = options, selectedValues = selectedValues, onSelectionChange = onSelectionChange, modifier = modifier,
     multiple = multiple, enabled = enabled, maxHeight = maxHeight, actions = actions, emptyText = emptyText,
-    embedded = embedded, activeValue = activeValue, apart = KozmosDimensions.primitivesLayoutSpacing50
+    embedded = embedded, activeValue = activeValue, apart = KozmosDimensions.primitivesLayoutSpacing50,
+    // Always in view, it does not open.
+    startsAtChosen = false
 )
 
 /**
@@ -120,9 +139,128 @@ internal fun Modifier.kozmosOptionPanel(): Modifier = composed {
         .border(1.dp, KozmosThemeTokens.semanticsBorderSubtle, shape)
 }
 
+/** Where a list's chosen row starts and ends, the first one's where there are more: a row says it, and [kozmosOptionScroll] asks. */
+private val ChosenTop = HorizontalAlignmentLine { one, other -> minOf(one, other) }
+private val ChosenFoot = HorizontalAlignmentLine { one, other -> minOf(one, other) }
+
+private fun Modifier.saysItIsChosen(): Modifier = layout { measurable, constraints ->
+    val row = measurable.measure(constraints)
+    layout(row.width, row.height, mapOf(ChosenTop to 0, ChosenFoot to row.height)) { row.place(0, 0) }
+}
+
+/** Where [kozmosOptionScroll] found its list's chosen row, among the rows; nowhere where none is. */
+private class ChosenRow(var top: Int = AlignmentLine.Unspecified, var foot: Int = AlignmentLine.Unspecified)
+
+/**
+ * How a panel's rows scroll, [inset] inside it. A list that opens starts with
+ * its chosen row in view, as the web's: moved the least that shows it, [inset]
+ * over the foot. Where the row is seen already nothing moves, and nothing does
+ * later: where the reader then is, is theirs.
+ *
+ * It moves once the list knows its height, which one open from the start does
+ * not at first; until then the rows are not drawn, so they are never seen
+ * anywhere else.
+ */
+internal fun Modifier.kozmosOptionScroll(inset: Dp = KozmosOptionPanelInset, startsAtChosen: Boolean = true): Modifier = composed {
+    val scroll = rememberScrollState()
+    val chosen = remember { ChosenRow() }
+    var started by remember { mutableStateOf(!startsAtChosen) }
+    val room = with(LocalDensity.current) { inset.roundToPx() }
+    LaunchedEffect(scroll) {
+        if (started) return@LaunchedEffect
+        val height = snapshotFlow { scroll.viewportSize }.first { it > 0 }
+        // Not at its first row: put back where it was, as after a rotation.
+        if (scroll.value == 0 && chosen.foot > height) scroll.scrollTo(minOf(chosen.foot + room - height, chosen.top - room))
+        started = true
+    }
+    drawWithContent { if (started || chosen.foot <= size.height) drawContent() }
+        .verticalScroll(scroll)
+        // Asked inside the scroller: outside it, the room Android's stretch
+        // takes round the rows moves the line by 30.
+        .layout { measurable, constraints ->
+            val rows = measurable.measure(constraints)
+            if (!started) {
+                chosen.top = rows[ChosenTop]
+                chosen.foot = rows[ChosenFoot]
+            }
+            layout(rows.width, rows.height) { rows.place(0, 0) }
+        }
+        .padding(inset)
+}
+
 internal val KozmosOptionPanelInset = KozmosDimensions.primitivesLayoutSpacing150
 internal val KozmosOptionRowShape = RoundedCornerShape(KozmosDimensions.semanticsRadiusMarker)
 internal val KozmosOptionRowsApart = KozmosDimensions.primitivesLayoutSpacing25
+
+/**
+ * One option of a panel, as every list of them draws it: at least 44 tall, as
+ * React's rows are (decision 115), the density's control height in touch, on
+ * the marker's corner, 12 in at the sides, its [content] 8 apart on its middle
+ * line; its fill where it is chosen, and the check, 16 in theme/600, at its
+ * end. [keepsCheck] keeps the check's place on a row that is not chosen, so
+ * what stands before it is one column that a new choice never moves
+ * (decision 1).
+ *
+ * [selected] null is a row that is not told whether it is chosen: it is drawn
+ * as one that is not, and says neither to TalkBack.
+ */
+@Composable
+internal fun KozmosOptionRow(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    selected: Boolean? = null,
+    enabled: Boolean = true,
+    active: Boolean = false,
+    keepsCheck: Boolean = false,
+    content: @Composable RowScope.() -> Unit
+) {
+    val chosen = selected == true
+    // Guarded too: in Compose 1.6 a disabled node's semantics click still
+    // runs its handler.
+    val press = { if (enabled) onClick() }
+    Row(
+        modifier = modifier
+            .then(if (chosen) Modifier.saysItIsChosen() else Modifier)
+            .fillMaxWidth()
+            .heightIn(min = 44.dp)
+            .clip(KozmosOptionRowShape)
+            .background(if (!enabled && chosen) KozmosDisabled.Fill else listboxRowFill(chosen, active = active && enabled))
+            .then(
+                if (selected == null) Modifier.clickable(enabled = enabled, onClick = press)
+                else Modifier.selectable(selected = selected, enabled = enabled, onClick = press)
+            )
+            .padding(
+                horizontal = KozmosDimensions.primitivesLayoutSpacing150,
+                vertical = KozmosDimensions.primitivesLayoutSpacing100
+            ),
+        horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100),
+        // On the row's middle line, as React's `items-center`.
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        content()
+        if (chosen || keepsCheck) Box(Modifier.size(16.dp)) {
+            if (chosen) {
+                Icon(
+                    imageVector = KozmosPointrIcons.Check,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                    // An icon on a surface: theme/600 (decision 59).
+                    tint = if (enabled) KozmosThemeTokens.primitivesColorsTheme600 else KozmosDisabled.Ink
+                )
+            }
+        }
+    }
+}
+
+/** An option's own words, 14 on 20 in the ink, or the disabled grey. */
+@Composable
+internal fun KozmosOptionWords(text: AnnotatedString, modifier: Modifier = Modifier, enabled: Boolean = true, maxLines: Int = Int.MAX_VALUE) = Text(
+    text = text,
+    modifier = modifier,
+    style = MaterialTheme.typography.bodyMedium,
+    color = if (enabled) KozmosInk.Default else KozmosDisabled.Ink,
+    maxLines = maxLines
+)
 
 /** [KozmosListbox], and the list Combobox and MultiSelect open: the same rows, [apart]. */
 @Composable
@@ -138,7 +276,8 @@ internal fun KozmosOptionList(
     emptyText: String? = null,
     embedded: Boolean = false,
     activeValue: String? = null,
-    apart: androidx.compose.ui.unit.Dp = KozmosOptionRowsApart
+    apart: androidx.compose.ui.unit.Dp = KozmosOptionRowsApart,
+    startsAtChosen: Boolean = true
 ) {
     Column(
         modifier = modifier
@@ -148,8 +287,7 @@ internal fun KozmosOptionList(
             // draws no box of its own: no surface, no edge, no inset; its rows
             // are as they are.
             .then(if (embedded) Modifier else Modifier.kozmosOptionPanel())
-            .verticalScroll(rememberScrollState())
-            .then(if (embedded) Modifier else Modifier.padding(KozmosOptionPanelInset)),
+            .kozmosOptionScroll(if (embedded) 0.dp else KozmosOptionPanelInset, startsAtChosen),
         verticalArrangement = Arrangement.spacedBy(apart)
     ) {
         if (options.isEmpty() && emptyText != null) {
@@ -161,34 +299,22 @@ internal fun KozmosOptionList(
             val selected = selectedValues.contains(option.value)
             // The list's own flag draws every row as a disabled option's.
             val inert = !enabled || option.disabled
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    // At least 44dp, as React's rows are (decision 115): the
-                    // density's control height, 44 in touch. It was 35, 8 above
-                    // and below a line.
-                    .heightIn(min = 44.dp)
-                    .clip(KozmosOptionRowShape)
-                    .background(if (inert && selected) KozmosDisabled.Fill else listboxRowFill(selected, active = option.value == activeValue && !inert))
-                    .selectable(selected = selected, enabled = !inert) {
-                        val nextValues = if (multiple) {
-                            if (selected) {
-                                selectedValues.filterNot { it == option.value }
-                            } else {
-                                selectedValues + option.value
-                            }
+            KozmosOptionRow(
+                onClick = {
+                    val nextValues = if (multiple) {
+                        if (selected) {
+                            selectedValues.filterNot { it == option.value }
                         } else {
-                            listOf(option.value)
+                            selectedValues + option.value
                         }
-                        onSelectionChange(nextValues, option)
+                    } else {
+                        listOf(option.value)
                     }
-                    .padding(
-                        horizontal = KozmosDimensions.primitivesLayoutSpacing150,
-                        vertical = KozmosDimensions.primitivesLayoutSpacing100
-                    ),
-                horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100),
-                // On the row's middle line, as React's `items-center`.
-                verticalAlignment = Alignment.CenterVertically
+                    onSelectionChange(nextValues, option)
+                },
+                selected = selected,
+                enabled = !inert,
+                active = option.value == activeValue
             ) {
                 option.media?.let { media ->
                     KozmosAvatar(
@@ -201,16 +327,7 @@ internal fun KozmosOptionList(
                     )
                 }
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = option.label,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = if (inert) {
-                            KozmosDisabled.Ink
-                        } else {
-                            KozmosInk.Default
-                        },
-                        maxLines = 1
-                    )
+                    KozmosOptionWords(AnnotatedString(option.label), enabled = !inert, maxLines = 1)
                     if (!option.description.isNullOrBlank()) {
                         // Muted; on a disabled option, the disabled label's
                         // colour, never darker than it.
@@ -237,16 +354,6 @@ internal fun KozmosOptionList(
                             KozmosThemeTokens.primitivesColorsForeground400
                         },
                         maxLines = 1
-                    )
-                }
-
-                if (selected) {
-                    Icon(
-                        imageVector = KozmosPointrIcons.Check,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                        // An icon on a surface: theme/600 (decision 59).
-                        tint = if (inert) KozmosDisabled.Ink else KozmosThemeTokens.primitivesColorsTheme600
                     )
                 }
             }
