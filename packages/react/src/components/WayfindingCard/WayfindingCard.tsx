@@ -2,6 +2,7 @@ import React from "react";
 import { cn } from "../../utils";
 import { Card, CardContent, CardHeader, CardTitle } from "../Card/Card";
 import { Button } from "../Button/Button";
+import { IconButton } from "../IconButton";
 import {
   XClose,
   MarkerPin01 as MapPin,
@@ -70,19 +71,20 @@ const WayfindingCard = React.forwardRef<HTMLDivElement, WayfindingCardProps>(
             </CardTitle>
             {onClose && (
               // The header spaces its children by their top margin, so the
-              // corner's own margin is on the Button inside this box.
-              <div className="flex shrink-0">
+              // corner's own margin is on the button inside this box. Black
+              // in the pale edge, as a place's close (decision 319).
+              <div className="kozmos-place-actions flex shrink-0">
                 <WithoutGenericClick>
-                  <Button
-                    variant="ghost"
-                    size="icon"
+                  <IconButton
+                    variant="outline"
+                    emotion="neutral"
                     onClick={handleClose}
                     type="button"
                     aria-label={closeLabel}
-                    className="kozmos-corner-end h-11 w-11 shrink-0"
+                    className="kozmos-corner-end shrink-0"
                   >
-                    <XClose className="h-4 w-4" />
-                  </Button>
+                    <XClose aria-hidden="true" size={20} />
+                  </IconButton>
                 </WithoutGenericClick>
               </div>
             )}
@@ -183,8 +185,9 @@ export const WayfindingInputRow = React.forwardRef<
                 // RoutingInputGroup's swap and the phones': the secondary
                 // Button's fill is a step lighter in the dark theme. Hovered,
                 // a step further from the page, and opaque, since it stands
-                // over the two fields' edges.
-                className="absolute end-3 top-1/2 -translate-y-1/2 h-11 w-11 rounded-pill bg-secondary text-foreground shadow-raised hover:bg-[var(--primitives-colors-background-300)] hover:text-foreground z-10"
+                // over the two fields' edges. Its corner is the Button's own,
+                // which is the fields' too (decision 302).
+                className="absolute end-3 top-1/2 -translate-y-1/2 h-11 w-11 bg-secondary text-foreground shadow-raised hover:bg-[var(--primitives-colors-background-300)] hover:text-foreground z-10"
                 onClick={() => {
                   trackEvent("WayfindingInputRow", "wayfinding_route_swapped");
                   onSwap?.();

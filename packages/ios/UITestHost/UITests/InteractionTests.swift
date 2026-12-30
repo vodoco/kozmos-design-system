@@ -60,13 +60,13 @@ final class InteractionTests: XCTestCase {
         launch("legacy-route-active")
         let end = app.buttons["End route"]
         assertTouchTarget(end)
-        XCTAssertFalse(app.buttons["Start Navigation"].exists)
+        XCTAssertFalse(app.buttons["Start navigation"].exists)
         end.tap()
         received("end")
         app.terminate()
         launch("legacy-route-preview")
         XCTAssertFalse(app.buttons["End route"].exists)
-        app.buttons["Start Navigation"].tap()
+        app.buttons["Start navigation"].tap()
         received("start")
     }
 
@@ -282,9 +282,8 @@ final class InteractionTests: XCTestCase {
         let clear = app.buttons["Clear origin"]
         XCTAssertGreaterThanOrEqual(clear.frame.width, 44)
         assertEndpointAccessibilityHeight(clear)
-        XCTAssertEqual(clear.frame.midY,
-            (app.staticTexts["From"].frame.minY + app.staticTexts["North Terminal · Ground floor"].frame.maxY) / 2,
-            accuracy: 1, "The endpoint action is centered across label and location, not the label row")
+        XCTAssertEqual(clear.frame.midY, app.staticTexts["From"].frame.midY, accuracy: 1, "Clear is at the end of the label's line")
+        XCTAssertLessThanOrEqual(clear.frame.maxY, app.staticTexts["Lobby"].frame.minY, "Clear is over the place's name")
         clear.tap()
         received("select lobby|clear")
         XCTAssertTrue(field.exists)
@@ -292,6 +291,51 @@ final class InteractionTests: XCTestCase {
         app.buttons["Open options"].tap()
         app.buttons["Choose on map"].tap()
         received("select lobby|clear|map")
+    }
+
+    /// Drawn on the label's line, Clear search and Cancel take a press in 44
+    /// by 44 (decision 321): from 16 over the line to the field's edge, and not
+    /// on the field.
+    func testALabelsButtonsTakeAPressToTheirEdges() {
+        launch("route-location")
+        let field = app.textFields["From"], clear = app.buttons["Clear search"]
+        XCTAssertFalse(app.buttons["Clear origin"].exists, "the words for a chosen place")
+        assertEndpointAccessibilityHeight(clear)
+        XCTAssertGreaterThanOrEqual(clear.frame.width, 44)
+        func press(_ button: XCUIElement, down: CGFloat) { button.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0)).withOffset(CGVector(dx: 0, dy: down)).tap() }
+        press(clear, down: 1)
+        received("clear")
+        afterTouch { !clear.exists }
+        field.tap()
+        field.typeText("g")
+        XCTAssertTrue(clear.waitForExistence(timeout: 3))
+        let tall = clear.frame.height
+        press(clear, down: tall - 1)
+        received("clear|clear")
+        app.terminate()
+
+        // Just under that edge is the field, over its words: a press there
+        // goes to it. iOS gave it to the nearest button, up to 10 away.
+        for under in [CGFloat(2), 9] {
+            launch("route-location")
+            press(clear, down: tall + under)
+            XCTAssertTrue(app.buttons["Close options"].waitForExistence(timeout: 3), "\(under) under the edge: the field did not open")
+            app.typeText("s")
+            received("none")
+            XCTAssertTrue((field.value as? String)?.contains("s") == true, "\(under) under the edge: the field has no keyboard")
+            app.terminate()
+        }
+
+        launch("route-location-edit")
+        for (down, events) in [(CGFloat(1), "edit|cancel"), (nil, "edit|cancel|edit|cancel")] as [(CGFloat?, String)] {
+            app.buttons["Ändern From"].tap()
+            let cancel = app.buttons["Abbrechen"]
+            XCTAssertTrue(cancel.waitForExistence(timeout: 3))
+            assertEndpointAccessibilityHeight(cancel)
+            press(cancel, down: down ?? cancel.frame.height - 1)
+            received(events)
+            XCTAssertTrue(app.buttons["Ändern From"].waitForExistence(timeout: 3))
+        }
     }
 
     func testRouteLocationLoadingDoesNotOfferStaleSuggestions() {

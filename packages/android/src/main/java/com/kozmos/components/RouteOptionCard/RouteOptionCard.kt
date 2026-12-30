@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.kozmos.components.surface.kozmosInsideEdge
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.surface.KozmosDisabled
 import com.kozmos.components.surface.KozmosInk
@@ -98,7 +99,8 @@ fun KozmosRouteOptionCard(
         val accent = if (isEnabled) KozmosThemeTokens.primitivesColorsTheme600 else KozmosDisabled.Ink
         val ink = if (isEnabled) KozmosInk.Default else KozmosDisabled.Ink
         Column(
-            modifier = Modifier.padding(KozmosDimensions.primitivesLayoutSpacing150),
+            // From inside a line of 1: the chosen one's is drawn 2, and nothing moves.
+            modifier = Modifier.kozmosInsideEdge().padding(KozmosDimensions.primitivesLayoutSpacing150),
             // The name at the top and the time at the foot, as React's
             // `justify-between`: the card is 96 at least, and what its words
             // leave stands between them.
@@ -154,6 +156,8 @@ fun KozmosRouteOptionCard(
 
                     Text(
                         text = option.distanceLabel,
+                        // Never nearer the time than 12, however large the words.
+                        modifier = Modifier.padding(start = KozmosDimensions.primitivesLayoutSpacing150),
                         style = MaterialTheme.typography.bodySmall,
                         color = if (isEnabled) KozmosThemeTokens.primitivesColorsForeground400 else KozmosDisabled.Ink
                     )

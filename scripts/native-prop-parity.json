@@ -5062,14 +5062,6 @@
       "why": "Compose's `onValueChange` is called with each rating."
     },
     {
-      "part": "RouteLocationField",
-      "prop": "clearSearchLabel",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-486",
-      "why": "Both natives draw the search's clear button with `clearLabel`, \"Clear location\", the words for clearing a chosen place; React's says \"Clear search\", its own clearSearchLabel, so VoiceOver and TalkBack name the button differently from the web."
-    },
-    {
       "part": "RouteOptionCard",
       "prop": "disabled",
       "platform": "ios",

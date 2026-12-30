@@ -158,12 +158,15 @@ const RoutePreviewPanel = React.forwardRef<HTMLElement, RoutePreviewPanelProps>(
             </div>
           </div>
 
-          <footer className="flex gap-3 border-t border-border p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          {/* Back is black in the pale edge, as a place's buttons are, so Start
+            is the one coloured button (decision 319). */}
+          <footer className="kozmos-place-actions flex gap-3 border-t border-border p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
             <IconButton
               aria-label={backLabel}
               onClick={onBack}
               type="button"
               variant="outline"
+              emotion="neutral"
             >
               {/* Drawn pointing left; mirrored right to left, so Back points
                 to the start edge (kozmos-route-preview-back-arrow). */}

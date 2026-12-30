@@ -146,7 +146,7 @@ public struct KozmosItinerary: View {
 
     private func row(_ step: KozmosItineraryStep, isCurrent: Bool) -> some View {
         HStack(alignment: .top, spacing: KozmosDimensions.primitivesLayoutSpacing150) {
-            KozmosDirectionGlyph(type: step.type, size: 14)
+            KozmosDirectionGlyph(type: step.type, size: 16)
                 .foregroundColor(guidance ?? (isCurrent ? KozmosColors.primitivesColorsTheme600 : KozmosColors.primitivesColorsForeground400))
                 .frame(width: KozmosDimensions.primitivesLayoutSizing500, height: 20, alignment: .leading)
             VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing25) {

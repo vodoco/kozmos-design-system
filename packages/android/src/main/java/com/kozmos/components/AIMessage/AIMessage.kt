@@ -39,6 +39,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kozmos.components.surface.kozmosInsideEdge
 import com.kozmos.components.actioncard.KozmosActionCard
 import com.kozmos.components.aimessagelist.KozmosActionCardTitles
 import com.kozmos.components.aimessagelist.KozmosAssistantAnnouncement
@@ -59,7 +60,7 @@ import com.kozmos.tokens.KozmosThemeTokens
  * filled one at the end.
  *
  * The bubble is at most 85 % of the row, the container radius, a one-dp edge
- * in the border role on the card fill, 16 by 12 inside, in the small body
+ * in the border role on the card fill, 16 by 12 inside it, in the small body
  * text, which follows the reader's font scale. [trailing], beside it at the
  * top, is the product's control, a read-aloud button say; [actionCard],
  * under it 8 apart and the turn's width, its rich content: a
@@ -178,6 +179,7 @@ private fun KozmosAIMessageBubble(
             .clearAndSetSemantics { contentDescription = spoken }
             .background(KozmosThemeTokens.primitivesColorsBackground0, shape)
             .border(1.dp, KozmosThemeTokens.semanticsBorderSubtle, shape)
+            .kozmosInsideEdge()
             .padding(
                 horizontal = KozmosDimensions.primitivesLayoutSpacing200,
                 vertical = KozmosDimensions.primitivesLayoutSpacing150

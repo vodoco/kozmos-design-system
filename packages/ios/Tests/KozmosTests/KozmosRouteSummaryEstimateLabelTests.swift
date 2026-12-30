@@ -28,8 +28,8 @@ final class KozmosRouteSummaryEstimateLabelTests: XCTestCase {
         XCTAssertTrue(translated.contains("Route beenden"), "End is not named by endRouteLabel: \(translated)")
         XCTAssertTrue(translated.contains("Navigation starten"), "Start is not named by startNavigationLabel: \(translated)")
         XCTAssertFalse(translated.contains("End route"), "\(translated)")
-        XCTAssertFalse(translated.contains("Start Navigation"), "\(translated)")
-        // Left out, the words are today's.
+        XCTAssertFalse(translated.contains("Start navigation"), "\(translated)")
+        // Left out, the words are the web's (decision 322).
         let english = try await names {
             VStack {
                 KozmosRouteSummary(etaText: "4 min", distanceText: "201 m", onEndRoute: {})
@@ -38,7 +38,7 @@ final class KozmosRouteSummaryEstimateLabelTests: XCTestCase {
             }
         }
         XCTAssertTrue(english.contains("End route"), "\(english)")
-        XCTAssertTrue(english.contains("Start Navigation"), "\(english)")
+        XCTAssertTrue(english.contains("Start navigation"), "\(english)")
     }
 
     /// The labels of the accessibility elements `content` draws, in a phone-sized window.

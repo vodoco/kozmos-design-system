@@ -105,7 +105,8 @@ public struct KozmosIconButton: View {
     }
 
     /// An outline drawn as a place's buttons are, black in the subtle edge
-    /// (decision 303): the gallery's arrows, a route setup's close.
+    /// (decisions 303 and 319): the gallery's arrows, a route preview's Back,
+    /// and the close of route setup, WayfindingCard and the assistant.
     func forPlace() -> KozmosIconButton {
         var button = self
         button.isPlaceButton = true

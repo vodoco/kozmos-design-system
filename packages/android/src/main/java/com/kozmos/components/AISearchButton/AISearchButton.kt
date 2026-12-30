@@ -2,6 +2,7 @@ package com.kozmos.components.aisearchbutton
 
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.motion.rememberKozmosAnimationsOn
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -33,7 +34,9 @@ import com.kozmos.tokens.KozmosThemeTokens
  * sweep gradient is the prototype's rainbow, made of the system's own data
  * colours and its success green — red, yellow, green, teal, blue, purple and
  * back to red — with a 16 icon in theme/600, an icon on a surface (decision
- * 59). The button shows the icon alone and is named by its label.
+ * 59). The button shows the icon alone and is named by its label. Disabled,
+ * it is grey all over: the ring the subtle edge's, still, and the disc and
+ * icon the disabled pair.
  */
 @Composable
 fun KozmosAISearchButton(
@@ -64,22 +67,26 @@ fun KozmosAISearchButton(
         Box(
             modifier = Modifier
                 .size(48.dp)
-                .graphicsLayer { rotationZ = if (animationsOn) ringAngle else 0f }
+                .graphicsLayer { rotationZ = if (animationsOn && enabled) ringAngle else 0f }
                 .clip(CircleShape)
-                // The prototype's rainbow from the system's own data colours
-                // and its success green.
                 .background(
-                    Brush.sweepGradient(
-                        listOf(
-                            KozmosThemeTokens.semanticsDataRed,
-                            KozmosThemeTokens.semanticsDataYellow,
-                            KozmosThemeTokens.primitivesColorsEmotionalSuccess500,
-                            KozmosThemeTokens.semanticsDataTeal,
-                            KozmosThemeTokens.semanticsDataBlue,
-                            KozmosThemeTokens.semanticsDataPurple,
-                            KozmosThemeTokens.semanticsDataRed
+                    if (enabled) {
+                        // The prototype's rainbow from the system's own data
+                        // colours and its success green.
+                        Brush.sweepGradient(
+                            listOf(
+                                KozmosThemeTokens.semanticsDataRed,
+                                KozmosThemeTokens.semanticsDataYellow,
+                                KozmosThemeTokens.primitivesColorsEmotionalSuccess500,
+                                KozmosThemeTokens.semanticsDataTeal,
+                                KozmosThemeTokens.semanticsDataBlue,
+                                KozmosThemeTokens.semanticsDataPurple,
+                                KozmosThemeTokens.semanticsDataRed
+                            )
                         )
-                    )
+                    } else {
+                        SolidColor(KozmosThemeTokens.semanticsBorderSubtle)
+                    }
                 )
         )
         Surface(

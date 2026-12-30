@@ -153,7 +153,11 @@ private val roleReaders: Map<String, @Composable () -> Color> = mapOf(
     "primitives-colors-background-50" to { KozmosThemeTokens.primitivesColorsBackground50 },
     "primitives-colors-background-100" to { KozmosThemeTokens.primitivesColorsBackground100 },
     "primitives-colors-background-200" to { KozmosThemeTokens.primitivesColorsBackground200 },
+    "primitives-colors-background-300" to { KozmosThemeTokens.primitivesColorsBackground300 },
+    "primitives-colors-background-400" to { KozmosThemeTokens.primitivesColorsBackground400 },
+    "primitives-colors-background-500" to { KozmosThemeTokens.primitivesColorsBackground500 },
     "primitives-colors-foreground-0" to { KozmosThemeTokens.primitivesColorsForeground0 },
+    "primitives-colors-foreground-100" to { KozmosThemeTokens.primitivesColorsForeground100 },
     "primitives-colors-foreground-300" to { KozmosThemeTokens.primitivesColorsForeground300 },
     "primitives-colors-foreground-400" to { KozmosThemeTokens.primitivesColorsForeground400 },
     "primitives-colors-foreground-500" to { KozmosThemeTokens.primitivesColorsForeground500 },
@@ -163,6 +167,8 @@ private val roleReaders: Map<String, @Composable () -> Color> = mapOf(
     // Theme 500 as a fill: the themed button's own token, which is theme 500's
     // and which a part here draws it by (decision 59).
     "primitives-colors-theme-500" to { KozmosThemeTokens.componentsPrimaryButtonsThemedButtonBackgroundIdle },
+    // And by its own token, as the visitor's bubble is.
+    "primitives-colors-theme-500-itself" to { KozmosThemeTokens.primitivesColorsTheme500 },
     "primitives-colors-theme-600" to { KozmosThemeTokens.primitivesColorsTheme600 },
     "primitives-colors-theme-700" to { KozmosThemeTokens.primitivesColorsTheme700 },
     "primitives-colors-emotional-danger-600" to { KozmosThemeTokens.primitivesColorsEmotionalDanger600 },
@@ -176,10 +182,15 @@ private val roleReaders: Map<String, @Composable () -> Color> = mapOf(
     "semantics-emotion-danger-text" to { KozmosThemeTokens.semanticsEmotionDangerText },
     "semantics-emotion-alert-fill" to { KozmosThemeTokens.semanticsEmotionAlertFill },
     "semantics-emotion-alert-on-fill" to { KozmosThemeTokens.semanticsEmotionAlertOnfill },
+    "semantics-emotion-alert-surface" to { KozmosThemeTokens.semanticsEmotionAlertSurface },
+    "semantics-emotion-alert-on-surface" to { KozmosThemeTokens.semanticsEmotionAlertOnsurface },
+    "semantics-emotion-alert-text" to { KozmosThemeTokens.semanticsEmotionAlertText },
     "semantics-emotion-informative-surface" to { KozmosThemeTokens.semanticsEmotionInformativeSurface },
     "semantics-emotion-informative-on-surface" to { KozmosThemeTokens.semanticsEmotionInformativeOnsurface },
     "semantics-emotion-success-text" to { KozmosThemeTokens.semanticsEmotionSuccessText },
     "semantics-emotion-themed-text" to { KozmosThemeTokens.semanticsEmotionThemedText },
+    "semantics-emotion-themed-surface" to { KozmosThemeTokens.semanticsEmotionThemedSurface },
+    "semantics-emotion-themed-on-surface" to { KozmosThemeTokens.semanticsEmotionThemedOnsurface },
     "semantics-map-marker-dot" to { KozmosThemeTokens.semanticsMapMarkerDot },
     "semantics-map-marker-ring" to { KozmosThemeTokens.semanticsMapMarkerRing },
     "semantics-result-selected-surface" to { KozmosThemeTokens.semanticsResultSelectedSurface },
@@ -190,5 +201,7 @@ private val roleReaders: Map<String, @Composable () -> Color> = mapOf(
     "components-primary-buttons-danger-button-background-idle" to { KozmosThemeTokens.componentsPrimaryButtonsDangerButtonBackgroundIdle },
     "components-primary-buttons-danger-button-foreground-content-idle" to { KozmosThemeTokens.componentsPrimaryButtonsDangerButtonForegroundContentIdle },
     "components-secondary-buttons-themed-button-foreground-content-idle" to { KozmosThemeTokens.componentsSecondaryButtonsThemedButtonForegroundContentIdle },
+    "components-secondary-buttons-danger-button-foreground-content-idle" to { KozmosThemeTokens.componentsSecondaryButtonsDangerButtonForegroundContentIdle },
+    "components-secondary-buttons-neutral-button-foreground-content-idle" to { KozmosThemeTokens.componentsSecondaryButtonsNeutralButtonForegroundContentIdle },
     "components-primary-buttons-neutral-button-foreground-content-idle" to { KozmosThemeTokens.componentsPrimaryButtonsNeutralButtonForegroundContentIdle }
 )
