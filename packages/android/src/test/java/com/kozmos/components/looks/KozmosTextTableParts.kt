@@ -227,6 +227,14 @@ private val forms = listOf(
     TextPart("FieldWrapper", "description" to "Up to a week.") { KozmosDateRangePicker(KozmosDateRangeValue(), {}, description = "Up to a week.") },
     TextPart("FieldWrapper", "description" to "Used on buttons.") { KozmosColorPicker("", {}, description = "Used on buttons.") },
     TextPart("ColorPicker", "value" to "#135BEC") { KozmosColorPicker("#135BEC", {}, showPickerPanel = false) },
+    TextPart("FileUpload", "limits" to "Max 2.0 MB") {
+        CompositionLocalProvider(LocalActivityResultRegistryOwner provides noPicker) {
+            KozmosFileUpload(maxSize = 2_097_152, maxSizeLabel = ::kozmosFileUploadMaxSize) {}
+        }
+    },
+    TextPart("FieldWrapper", "description" to "One for each floor.") {
+        CompositionLocalProvider(LocalActivityResultRegistryOwner provides noPicker) { KozmosFileUpload(description = "One for each floor.") {} }
+    },
     TextPart("Input", "mixed reset" to "Reset") { KozmosFieldWrapper(label = "Name", onResetMixed = {}, resetMixedLabel = "Reset") {} },
     TextPart("Input", "value" to "olivia", "mixed reset" to "Reset") {
         KozmosInput("olivia", {}, label = "Email", onResetMixed = {}, resetMixedLabel = "Reset")
@@ -286,11 +294,8 @@ private val forms = listOf(
     },
     TextPart("Calendar", "month" to "May 2026", "weekday" to "Mon", "day" to "14") { KozmosCalendar(may(25), {}, locale = US, today = may(22)) },
     TextPart("FileUpload", "action" to "Tap to upload file", "file name" to "ground.pdf", "file size" to "240 KB") {
-        CompositionLocalProvider(
-            LocalActivityResultRegistryOwner provides noPicker,
-            LocalKozmosFileUploadHeldAtStart provides listOf(KozmosFileUploadHeldFile(Uri.parse("content://a"), "ground.pdf", 245760))
-        ) {
-            KozmosFileUpload(label = "Attachment", multiple = true) {}
+        CompositionLocalProvider(LocalActivityResultRegistryOwner provides noPicker) {
+            KozmosFileUpload(label = "Attachment", multiple = true, defaultFiles = listOf(KozmosFileUploadFile(Uri.parse("content://a"), "ground.pdf", 245760))) {}
         }
     },
     TextPart("FileUpload", "button" to "Add logo") {

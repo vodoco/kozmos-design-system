@@ -235,6 +235,15 @@ grey at full strength, or its button is the disabled outline Button, the label a
 the status. SwiftUI's is disabled as any view is, with `.disabled(true)`, and looks as React's does.
 Compose's takes `enabled`, false for the same look, and then picks, changes and removes no file.
 
+Compose's takes React's `description`, `emptyDescription` and `listLabel` too, and `accept` as a list
+of MIME types, `listOf("application/pdf", "image/png")`. The files it holds are the visitor's picks,
+from `defaultFiles` on, or the app's in `value`: with `value`, a pick and a removal are told to
+`onFilesChange` and shown once the app passes them back. Both take `KozmosFileUploadFile(uri, name,
+size)`, for a file uploaded before whose name the app knows; without a name or a size, what the file's
+provider gives is shown. `maxSize` is written in the drop area only with a `maxSizeLabel`, for which
+`kozmosFileUploadMaxSize` gives React's words, "Max 2.0 MB", and the types are not written there.
+There is no `dropLabel` and no `notImageLabel`: nothing is dropped on a phone's field.
+
 <div className="subheading">Code</div>
 
 <PlatformSnippets

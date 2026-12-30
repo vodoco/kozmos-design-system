@@ -2503,16 +2503,8 @@
     },
     {
       "part": "FileUpload",
-      "prop": "accept",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-425",
-      "why": "Compose's takes no file types: its picker asks for images in the image preview and for any file otherwise."
-    },
-    {
-      "part": "FileUpload",
       "prop": "defaultFiles",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-425",
       "why": "Natives start empty: a product cannot show files already uploaded, as React's defaultFiles does."
@@ -2520,7 +2512,7 @@
     {
       "part": "FileUpload",
       "prop": "description",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-425",
       "why": "Natives take no description between the label and the drop area: only helperText, under it."
@@ -2529,15 +2521,14 @@
       "part": "FileUpload",
       "prop": "dropLabel",
       "platform": ["ios", "android"],
-      "kind": "gap",
+      "kind": "decided",
       "row": "GAP-425",
-      "why": "Natives draw no drop line (React's \"or drag and drop\"): they take no dropped file.",
-      "uncertain": "iPadOS and Android both take drag and drop, so this may be a gap in dropping itself; if natives are ruled tap-only, it is a proposed decision."
+      "why": "GAP-425 leaves it to the web: React's \"or drag and drop\" says a file can be dropped on the area, and the natives' field takes no dropped file, only the system's picker's, so there is nothing for the words to say."
     },
     {
       "part": "FileUpload",
       "prop": "emptyDescription",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-425",
       "why": "Natives' drop area has no description line when it holds no file."
@@ -2545,7 +2536,7 @@
     {
       "part": "FileUpload",
       "prop": "listLabel",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-425",
       "why": "Natives' list of chosen files has no name: React's is \"Selected files\", in the product's words (GAP-307)."
@@ -2553,7 +2544,7 @@
     {
       "part": "FileUpload",
       "prop": "maxSizeLabel",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-425",
       "why": "Natives' drop area draws no size hint (React's \"Max 2 MB\"), though they refuse a file over maxSize."
@@ -2562,10 +2553,9 @@
       "part": "FileUpload",
       "prop": "notImageLabel",
       "platform": ["ios", "android"],
-      "kind": "gap",
+      "kind": "decided",
       "row": "GAP-425",
-      "why": "Natives take no words for refusing a file that is not an image in the image preview.",
-      "uncertain": "Their picker asks for images in that preview and they take no dropped file, so the refusal may never be reached; if so this is a proposed decision."
+      "why": "GAP-425 leaves it to the web: React refuses a dropped file that is not an image in these words, and the natives' field takes no dropped file. Its picker is asked for images alone in the image preview, so none is refused for its type."
     },
     {
       "part": "FileUpload",
@@ -2578,7 +2568,7 @@
     {
       "part": "FileUpload",
       "prop": "value",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-425",
       "why": "Natives keep the chosen files to themselves and report them through onFilesChange: a caller cannot set which files are held."

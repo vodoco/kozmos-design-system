@@ -19,6 +19,10 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **`KozmosColorPicker`** (GAP-416): `description`; `onFormatChange`, with which `format` is followed as you change it;
     `onOpenChange`, to go with `expanded`; `placeholder`, for an empty `value`; and `showPickerPanel`, which false leaves
     the swatch and a hex that is typed in the field. `readOnlyLabel` is what TalkBack says of that field while it is read only.
+  - **`KozmosFileUpload`** (GAP-425): `value`, the files held by your app, or `defaultFiles` to start from, each a new
+    `KozmosFileUploadFile(uri, name, size)` whose name and size may be your own; `accept`, the MIME types the picker offers;
+    `description`; `emptyDescription`, a second line in the drop area, or `maxSizeLabel` to write `maxSize` there, for
+    which `kozmosFileUploadMaxSize` gives React's words; and `listLabel`, the list's name to TalkBack.
 - **Lists, notices, ways about and what opens over a page look as React's do.** Sizes are at the default font size; what was
   is in brackets.
   - **`KozmosMenu`, `KozmosContextMenuArea` and `KozmosSplitButton` open one Kozmos panel (decision 307),** where it was

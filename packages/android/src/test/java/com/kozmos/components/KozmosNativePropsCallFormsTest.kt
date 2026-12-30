@@ -40,6 +40,10 @@ import com.kozmos.components.fieldwrapper.KozmosFieldWrapper
 import com.kozmos.components.fieldwrapper.KozmosFormField
 import com.kozmos.components.input.KozmosInput
 import com.kozmos.components.input.KozmosInputAction
+import com.kozmos.components.fileupload.KozmosFileUpload
+import com.kozmos.components.fileupload.KozmosFileUploadPreview
+import com.kozmos.components.fileupload.KozmosFileUploadVariant
+import com.kozmos.components.fileupload.kozmosFileUploadMaxSize
 import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.surface.KozmosSurfaceStyle
 import com.kozmos.components.tree.KozmosTree
@@ -141,6 +145,9 @@ class KozmosNativePropsCallFormsTest {
         // Before React's options (GAP-416), by position, and with them.
         KozmosColorPicker("#135BEC", {}, Modifier, 100f, {}, "Brand", null, "Palette", emptyList(), KozmosColorPickerFormat.Hex, null, false, true, false, KozmosInputStatus.Default, false, "Required")
         KozmosColorPicker("", {}, description = "Ask first.", onFormatChange = {}, onOpenChange = {}, placeholder = "Pick one", showPickerPanel = false, readOnlyLabel = "Read only")
+        // Before React's files, types and words (GAP-425), by position, and with them.
+        KozmosFileUpload(Modifier, null, "Remove file", KozmosFileUploadPreview.None, "Change", null, null, KozmosFileUploadVariant.Dropzone, null, null, null, { "$it" }, { name, _ -> name }, null, null, KozmosInputStatus.Default, false, null, null, true, {})
+        KozmosFileUpload(description = "Ask first.", emptyDescription = "PDF", maxSizeLabel = ::kozmosFileUploadMaxSize, accept = listOf("application/pdf"), value = emptyList(), defaultFiles = emptyList(), listLabel = "Files") {}
     }
 
     /**
