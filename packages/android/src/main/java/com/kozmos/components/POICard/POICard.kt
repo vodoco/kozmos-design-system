@@ -22,10 +22,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -38,6 +40,8 @@ import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.providers.LocalKozmosAnalytics
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.iconbutton.KozmosIconButton
+import com.kozmos.components.surface.kozmosDrawnHeight
+import com.kozmos.components.surface.kozmosInsideEdge
 import com.kozmos.tokens.kozmosTextStyle
 
 @Composable
@@ -69,7 +73,7 @@ fun KozmosPOICard(
         border = BorderStroke(1.dp, KozmosThemeTokens.semanticsBorderSubtle),
         colors = CardDefaults.cardColors(containerColor = KozmosThemeTokens.primitivesColorsBackground0)
     ) {
-        Column {
+        Column(Modifier.kozmosInsideEdge()) {
             if (imageContent != null) {
                 Box(modifier = Modifier.fillMaxWidth().height(140.dp)) {
                     imageContent()
@@ -78,7 +82,10 @@ fun KozmosPOICard(
             
             Column(modifier = Modifier.padding(KozmosDimensions.primitivesLayoutSpacing200)) {
                 Row(verticalAlignment = Alignment.Top) {
-                    Column(modifier = Modifier.weight(1f)) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing25)
+                    ) {
                         Text(
                             text = title,
                             style = MaterialTheme.typography.titleLarge,
@@ -88,7 +95,7 @@ fun KozmosPOICard(
                         if (category != null) {
                             Text(
                                 text = category,
-                                style = MaterialTheme.typography.labelLarge,
+                                style = MaterialTheme.typography.bodyMedium,
                                 color = KozmosThemeTokens.primitivesColorsForeground400
                             )
                         }
@@ -102,16 +109,19 @@ fun KozmosPOICard(
                 }
                 
                 if (description != null) {
-                    Spacer(modifier = Modifier.height(KozmosDimensions.primitivesLayoutSpacing100))
-                    // 14 on React's `leading-relaxed`, for words that name no style.
-                    ProvideTextStyle(kozmosTextStyle(14.sp, line = 22.75.sp, weight = FontWeight.Normal)) { description() }
+                    Spacer(modifier = Modifier.height(KozmosDimensions.primitivesLayoutSpacing150))
+                    // 14 on React's `leading-relaxed`, and muted, for words that
+                    // name no style and no colour.
+                    CompositionLocalProvider(LocalContentColor provides KozmosThemeTokens.primitivesColorsForeground400) {
+                        ProvideTextStyle(kozmosTextStyle(14.sp, line = 22.75.sp, weight = FontWeight.Normal)) { description() }
+                    }
                 }
                 
                 if (actions != null) {
-                    Spacer(modifier = Modifier.height(KozmosDimensions.primitivesLayoutSpacing200))
+                    Spacer(modifier = Modifier.height(KozmosDimensions.primitivesLayoutSpacing150))
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth().kozmosDrawnHeight()
                     ) {
                         KozmosPlaceButtons { actions() }
                     }
