@@ -4062,6 +4062,21 @@
     }
   }
 }
+/* GAP-503: how roomy a Table is, a cell's padding above and below its words
+   and its header's height. Custom properties, so the nearest density mark
+   wins, as the density tokens' do, and a table's own `density` over it. */
+@kozmos-owned {
+  [data-kozmos-density="touch"],
+  .kozmos-table[data-density="default"] {
+    --kozmos-table-cell: 1rem;
+    --kozmos-table-head: 3rem;
+  }
+  [data-kozmos-density="compact"],
+  .kozmos-table[data-density="compact"] {
+    --kozmos-table-cell: 0.5rem;
+    --kozmos-table-head: 2.25rem;
+  }
+}
 /* GAP-276: TableRow's highlight="new", a row just added. It shows on the
    informative surface, holds three deliberate durations and fades over the
    fourth (1.84 s in all), so the eye finds it. Under reduced motion, the

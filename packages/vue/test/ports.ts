@@ -2316,6 +2316,7 @@ export const PORTS: Port[] = [
       Default: "parity/table.parity.spec.ts",
       Framed: "parity/table.parity.spec.ts",
       Selectable: "parity/table.parity.spec.ts",
+      Compact: "parity/table.parity.spec.ts",
       SortableNumeric: "parity/table.parity.spec.ts",
     },
     drawnIn: "parity/table.parity.spec.ts",

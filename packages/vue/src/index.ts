@@ -456,6 +456,7 @@ export {
   KozmosTableSelectAll,
 } from "./components/Table/Table";
 export type {
+  KozmosTableDensity,
   KozmosTableRowHighlight,
   KozmosTableSelectionAnnouncement,
   KozmosTableSortDirection,

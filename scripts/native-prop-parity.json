@@ -6021,6 +6021,14 @@
     },
     {
       "part": "Table",
+      "prop": "density",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-503",
+      "why": "A web Table has a compact density, its own or the one it is in; both natives' tables have one, the roomy."
+    },
+    {
+      "part": "Table",
       "prop": "framed",
       "platform": ["ios", "android"],
       "kind": "decided",

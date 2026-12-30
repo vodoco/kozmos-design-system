@@ -1091,6 +1091,7 @@ export const VUE_STORIES = {
   "vue-core-data-display-table--default": { interaction: "table-scroller" },
   "vue-core-data-display-table--framed": { interaction: "table-scroller" },
   "vue-core-data-display-table--selectable": { interaction: "table-selection" },
+  "vue-core-data-display-table--compact": { interaction: "table-selection" },
   "vue-core-data-display-table--sortable-numeric": {
     interaction: "table-sort",
   },

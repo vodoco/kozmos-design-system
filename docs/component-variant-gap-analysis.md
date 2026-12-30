@@ -34,12 +34,12 @@ token was declined, so this is not a gap to close.
 | Measure                                   | Result |
 | ----------------------------------------- | ------ |
 | Components scanned                        | 132    |
-| Declaring at least one React variant axis | 74     |
-| Variations that are compositional only    | 58     |
-| Components with variant gaps — iOS        | 10/74  |
-| Components with variant gaps — Android    | 11/74  |
-| Components with variant gaps — Figma      | 26/74  |
-| Components with variant gaps — Vue        | 7/74   |
+| Declaring at least one React variant axis | 75     |
+| Variations that are compositional only    | 57     |
+| Components with variant gaps — iOS        | 11/75  |
+| Components with variant gaps — Android    | 12/75  |
+| Components with variant gaps — Figma      | 26/75  |
+| Components with variant gaps — Vue        | 7/75   |
 | Components absent entirely — iOS          | 0/132  |
 | Components absent entirely — Android      | 0/132  |
 | Components absent entirely — Figma        | 4/132  |
@@ -141,6 +141,9 @@ Search
 Stepper
   - ios missing axes -> variant (numbered, dots)
   - android missing axes -> variant (numbered, dots)
+Table
+  - ios missing axes -> density (default, compact)
+  - android missing axes -> density (default, compact)
 ThemeProvider
   - figma: component/set absent
 TimePicker

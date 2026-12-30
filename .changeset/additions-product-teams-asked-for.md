@@ -7,3 +7,4 @@ Additions product teams asked for. Each is off until you ask for it, but for one
 
 - **Tree:** with `metaPlacement="below"` a row's meta stands 4 under its name. It stood straight under it, so a Tag there touched the name. Such a row is 4 taller; a row with no meta is as tall as it was.
 - **NavigationItem:** `badgeVariant="count"` or `"dot"` draws a rail item's `badge` on its icon's corner, where it was a line under the label. A count reads "3" or "99+" and never covers the icon; a dot stands for the words you give in `badge`. Both are read after the item's name.
+- **Table:** `density="compact"` pads a cell by 8 above and below its words, not 16, so a row of one line is 36, not 52. **An app that is compact today will see this:** a Table given no `density` follows the density it is in, as a Button does, so in a compact ThemeProvider or DensityScope its rows and header get shorter. Pass `density="default"` to keep one roomy.
