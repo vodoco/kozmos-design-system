@@ -118,6 +118,13 @@ internal fun Modifier.kozmosCornerClose(): Modifier = layout { measurable, const
     layout(button.width - 2 * beside + gap, button.height - 2 * over + gap) { button.placeRelative(-beside, gap - over) }
 }
 
+/** At most half of the row it is in, [gap] between the halves: long words of a button wrap instead of squeezing what is beside them. */
+internal fun Modifier.kozmosHalfAtMost(gap: Dp): Modifier = layout { measurable, constraints ->
+    val half = if (constraints.hasBoundedWidth) ((constraints.maxWidth - gap.roundToPx()) / 2).coerceAtLeast(0) else constraints.maxWidth
+    val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = half))
+    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+}
+
 /** An icon's button as large as it is drawn, both ways: its 48 target reaches 2 past the 44 on every side. */
 internal fun Modifier.kozmosDrawnSize(): Modifier = layout { measurable, constraints ->
     val button = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))

@@ -8,9 +8,10 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 
 - **Routes and the assistant look as React's do.** Sizes are at the default font size; what was is in brackets.
   - **`KozmosRouteLocationField`'s buttons stand in the label's row, over the field.** `clearLabel`, once something is typed,
-    was a button as wide as the field under it, and Cancel was under that. The row is 44 with a button in it and 20 without.
+    was a button as wide as the field under it, and Cancel was under that. The row is 44 with a button in it and 20 without;
+    where the label leaves the buttons no room, they are together under it.
     In a chosen location with no `onEdit`, Clear is level with the label (in the middle of the box), so the box is 122
-    (96). Change stays in the middle.
+    (96). Change stays in the middle and takes half of the box at most.
   - **The commands under a list of options are rows (`popupActions`, `actions`):** as wide and as tall as an option, the first
     under a line, their words 14 medium at the start, in the ink. They were buttons of the brand's colour, in the middle.
     **`KozmosPickerAction.icon`, new,** is an icon of 16 before the words, decoration; "Select from the map" has a pin. A call

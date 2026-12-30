@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -31,6 +32,7 @@ import com.kozmos.components.listbox.KozmosListboxOption
 import com.kozmos.components.listbox.KozmosPickerAction
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.kozmosDrawnHeight
+import com.kozmos.components.surface.kozmosHalfAtMost
 import com.kozmos.components.surface.kozmosInsideEdge
 import com.kozmos.components.surface.kozmosMutedForeground
 import com.kozmos.tokens.KozmosDimensions
@@ -100,20 +102,21 @@ fun KozmosRouteLocationField(
                 }
                 name()
             }
-            if (onEdit != null) action(changeLabel, onEdit, Modifier.semantics { contentDescription = "$changeLabel $label" })
+            if (onEdit != null) action(changeLabel, onEdit, Modifier.kozmosHalfAtMost(KozmosDimensions.primitivesLayoutSpacing150).semantics { contentDescription = "$changeLabel $label" })
         }
         return
     }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)) {
-        FlowRow(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100),
-            verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)
-        ) {
+        LabelRow {
             // The field carries this name; heard here too, it is said twice.
-            caption(Modifier.weight(1f).align(Alignment.CenterVertically).clearAndSetSemantics { })
-            if (query.isNotEmpty()) action(clearLabel, onClear, Modifier)
-            if (onCancelEdit != null) action(cancelEditLabel, onCancelEdit, Modifier)
+            caption(Modifier.clearAndSetSemantics { })
+            if (query.isNotEmpty() || onCancelEdit != null) FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100),
+                verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)
+            ) {
+                if (query.isNotEmpty()) action(clearLabel, onClear, Modifier)
+                if (onCancelEdit != null) action(cancelEditLabel, onCancelEdit, Modifier)
+            }
         }
         CompositionLocalProvider(LocalKozmosFieldLabelDrawn provides false) {
             KozmosCombobox("", { _, option -> if (enabled && allowed && option != null && !option.disabled) onSelect(option) }, query, onQueryChange, suggestions,
@@ -126,6 +129,35 @@ fun KozmosRouteLocationField(
                 },
                 label = label, placeholder = placeholder, enabled = enabled, status = if (status == KozmosRouteLocationStatus.Error) KozmosInputStatus.Error else KozmosInputStatus.Default,
                 helperText = message, emptyText = message ?: emptyText, clearable = false)
+        }
+    }
+}
+
+/**
+ * A label and, after it, its buttons at the end of the same line; where the
+ * two have no room there, the buttons are under it, from its start, as
+ * React's row wraps.
+ */
+@Composable
+private fun LabelRow(content: @Composable () -> Unit) = Layout(content, Modifier.fillMaxWidth()) { measurables, constraints ->
+    val gap = KozmosDimensions.primitivesLayoutSpacing100.roundToPx()
+    val loose = constraints.copy(minWidth = 0, minHeight = 0)
+    val label = measurables.first().measure(loose)
+    val buttons = measurables.getOrNull(1)?.measure(loose)
+    val together = label.width + if (buttons == null) 0 else gap + buttons.width
+    val width = if (constraints.hasBoundedWidth) constraints.maxWidth else together
+    when {
+        buttons == null -> layout(width, label.height) { label.placeRelative(0, 0) }
+        together <= width -> {
+            val height = maxOf(label.height, buttons.height)
+            layout(width, height) {
+                label.placeRelative(0, (height - label.height) / 2)
+                buttons.placeRelative(width - buttons.width, (height - buttons.height) / 2)
+            }
+        }
+        else -> layout(width, label.height + gap + buttons.height) {
+            label.placeRelative(0, 0)
+            buttons.placeRelative(0, label.height + gap)
         }
     }
 }

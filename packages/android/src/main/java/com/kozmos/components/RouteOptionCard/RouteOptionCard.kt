@@ -156,6 +156,8 @@ fun KozmosRouteOptionCard(
 
                     Text(
                         text = option.distanceLabel,
+                        // Never nearer the time than 12, however large the words.
+                        modifier = Modifier.padding(start = KozmosDimensions.primitivesLayoutSpacing150),
                         style = MaterialTheme.typography.bodySmall,
                         color = if (isEnabled) KozmosThemeTokens.primitivesColorsForeground400 else KozmosDisabled.Ink
                     )

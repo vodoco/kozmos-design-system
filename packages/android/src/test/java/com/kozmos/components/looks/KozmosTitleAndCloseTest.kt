@@ -175,6 +175,13 @@ class KozmosTitleAndCloseTest {
         }
     }
 
+    /** However large the words and narrow the card, 12 is left between the time and the distance, as React's gap. */
+    @Test fun aRouteOptionsDistanceStaysTwelveFromItsTime() {
+        val drawn = draw(fontScale = 2f) { KozmosRouteOptionCard(route(), {}, Modifier.width(180.dp)) }
+        val between = drawn.words("420 m").left - drawn.words("6 min").right
+        assertTrue("$between between them", between >= 11.5f)
+    }
+
     /** With a warning the card is as tall as its words: 12 to the time, the warning 8 under it, and its line of 1. */
     @Test fun aRouteOptionsWarningIsEightUnderItsTime() {
         val drawn = draw { KozmosRouteOptionCard(route("The north lift is closed"), {}, Modifier.testTag("part")) }
