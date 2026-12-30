@@ -39,6 +39,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     the first; it follows the last word now, as on the web, on every field that draws a label.
   - **"Reset to multiple values" takes a press 44 tall**, on every part that offers it, where it took one on its words
     alone, 20 tall.
+  - **A press anywhere in `KozmosMultiSelect`'s field opens its list,** with the keyboard: on the line that is typed in,
+    on a chosen chip's words and on the room round them. The line gave the keyboard and no list, and the rest nothing. A
+    chip's remove still only removes.
 
 - **Changed look: every text is the size it is on the web (decision 300, GAP-567).** Kozmos drew Apple's text styles, 15
   and 17 where the web and Figma have 14 and 16. A control's label, a field's words and a description are now 14 on a
@@ -304,7 +307,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **`KozmosRoutingInputGroup`'s marks stand level with their fields** at every text size, with a line 8 clear of the two it joins
     (decision 320). They ran down from the card's top, so the pin was 14 under the middle of its field, and with a stop more. A
     card with stops is as tall as its fields: 10 shorter with one stop.
-  - **A press over or under the words of `KozmosCombobox`'s field opens it,** with the keyboard. Only the words took it.
+  - **A press anywhere in `KozmosCombobox`'s field opens it,** with the keyboard: on its words, over them and under them. One
+    on the words gave the keyboard and no list in the page, and the rest nothing.
   - **The commands in an open list are rows,** as its options are, 44 tall, the first under a line; they were ghost buttons with
     their words in the middle. It is so in `KozmosListbox`, `KozmosCombobox` and `KozmosRouteLocationField`.
     **New:** `KozmosPickerAction(id:label:disabled:iconName:action:)` takes the name of an icon to draw before the words.

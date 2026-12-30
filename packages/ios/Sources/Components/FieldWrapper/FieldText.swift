@@ -124,6 +124,17 @@ enum KozmosTextLimit {
     }
 }
 
+extension View {
+    /// All of a typed field's box takes a press, over its words and under them
+    /// too, as the web's: iOS gave one there to the nearest button. Beside the
+    /// text field's own: that takes a press on its line for itself, to set the
+    /// caret, and a tap gesture alone never heard of one.
+    func kozmosFieldPress(_ press: @escaping () -> Void) -> some View {
+        contentShape(Rectangle())
+            .simultaneousGesture(TapGesture().onEnded(press))
+    }
+}
+
 /// A text field that takes at most `limit` characters (GAP-471), shown as
 /// it holds them. A binding that refuses a keystroke is not enough: SwiftUI
 /// sees no change and the field keeps showing what was typed. So a refused

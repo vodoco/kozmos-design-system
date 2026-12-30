@@ -279,6 +279,80 @@ final class InteractionTests: XCTestCase {
         XCTAssertTrue(app.buttons["Lobby"].waitForExistence(timeout: 3), "the arrow opens it again")
     }
 
+    // MARK: A press on a field with a list in the page
+
+    /// A press anywhere in the field's box, on its words, over them or under
+    /// them, opens the list in the page and gives the field the keyboard.
+    func testAPressOnAComboboxOpensItsListInThePage() {
+        // Each case its own launch, so one that fails does not stop the rest.
+        continueAfterFailure = true
+        for at in [CGFloat(0), -19, 19] {
+            launch("combobox-action-closed")
+            let field = app.textFields["From"], map = app.buttons["Map"]
+            tap(field, dx: 0, dy: at)
+            XCTAssertTrue(map.waitForExistence(timeout: 3), "\(at) from the middle: the list is closed")
+            XCTAssertTrue(within(3) { self.hasKeyboardFocus(field) }, "\(at) from the middle: no focus")
+            app.typeText("ga")
+            XCTAssertEqual(field.value as? String, "Lobbyga", "\(at) from the middle: no keyboard")
+            // Closed again with the focus still in it, a press on what was typed opens it.
+            app.buttons["Close options"].tap()
+            XCTAssertTrue(gone(map))
+            field.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5)).withOffset(CGVector(dx: 8, dy: 0)).tap()
+            XCTAssertTrue(map.waitForExistence(timeout: 3), "\(at) from the middle: a press on its words, the focus in it")
+            received("none")
+            app.terminate()
+        }
+    }
+
+    /// The same of MultiSelect: the typing line, the chips' words and the room
+    /// round them, as a click there does on the web. A chip's remove only
+    /// removes, and the chevron raises no keyboard.
+    func testAPressOnAMultiSelectOpensItsListInThePage() {
+        continueAfterFailure = true
+        let press: [(String, String, (CGRect, CGRect) -> CGPoint)] = [
+            ("multiselect", "the typing line", { _, field in CGPoint(x: field.midX, y: field.midY) }),
+            ("multiselect", "over the typing line", { _, field in CGPoint(x: field.midX, y: field.midY - 19) }),
+            ("multiselect", "under the typing line", { _, field in CGPoint(x: field.midX, y: field.midY + 19) }),
+            ("multiselect", "a chip's words", { chip, _ in CGPoint(x: chip.midX, y: chip.midY) }),
+            ("multiselect", "over a chip", { chip, _ in CGPoint(x: chip.midX, y: chip.midY - 19) }),
+            ("multiselect-rows", "beside a chip, over the next row", { chip, _ in CGPoint(x: chip.maxX + 100, y: chip.midY) }),
+        ]
+        for (scenario, place, point) in press {
+            launch(scenario)
+            let field = app.textFields.firstMatch, ramp = app.buttons["Ramp"]
+            let at = point(app.staticTexts["Lift"].firstMatch.frame, field.frame)
+            tap(atX: at.x, y: at.y)
+            XCTAssertTrue(ramp.waitForExistence(timeout: 3), "\(place): the list is closed")
+            let focused = within(3) { self.hasKeyboardFocus(field) }
+            XCTAssertTrue(focused, "\(place): no focus")
+            if focused {
+                app.typeText("lif")
+                XCTAssertTrue(gone(ramp), "\(place): what is typed does not narrow the list")
+            }
+            received("none")
+            app.terminate()
+        }
+
+        launch("multiselect")
+        app.buttons["Remove Lift"].tap()
+        received("values none")
+        XCTAssertFalse(app.buttons["Ramp"].exists, "the remove opened the list")
+        XCTAssertFalse(hasKeyboardFocus(app.textFields.firstMatch), "the remove took the focus")
+        app.buttons["Open options"].tap()
+        XCTAssertTrue(app.buttons["Ramp"].waitForExistence(timeout: 3))
+        XCTAssertFalse(hasKeyboardFocus(app.textFields.firstMatch), "the chevron raised the keyboard")
+        app.terminate()
+
+        for scenario in ["multiselect-readonly", "multiselect-disabled"] {
+            launch(scenario)
+            let chip = app.staticTexts["Lift"].firstMatch.frame
+            for x in [chip.midX, chip.maxX + 60] { tap(atX: x, y: chip.midY) }
+            XCTAssertFalse(app.buttons["Ramp"].waitForExistence(timeout: 1), "\(scenario): a press opened the list")
+            XCTAssertEqual(app.keyboards.count, 0, scenario)
+            app.terminate()
+        }
+    }
+
     /// GAP-439: at the limit an option not chosen takes no press, until one
     /// that is is let go.
     func testAMultiSelectAtItsLimitTakesNoOther() {

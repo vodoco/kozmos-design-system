@@ -168,7 +168,8 @@ VoiceOver/TalkBack, keyboard insets and focus transfer in the integrating applic
 
 SwiftUI's and Compose's `popupLayout` says where the open list goes. `inline`, their default, is in the
 layout under the field; `overlay` is React's default: under the field, as wide, over the page, and over
-the field where there is more room. The field keeps the focus and its keyboard. A press outside, Escape
+the field where there is more room. On iPhone a press anywhere in the field opens it in either layout, with
+the keyboard. The field keeps the focus and its keyboard. A press outside, Escape
 and focus that leaves the field close it, as Back does on Android. On iPhone it opens as the field takes
 the focus, as on the web. The down arrow goes into its rows: on Android the focus does, and on iPhone,
 from iOS 17, the arrows go through them and Return chooses, with the focus in the field, as on the web.

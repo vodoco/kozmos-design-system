@@ -44,6 +44,7 @@ public struct KozmosMultiSelect: View {
     /// The limit as it was last drawn, and whether it was said.
     @State private var limitSeen: KozmosMultiSelectLimit?
     @State private var limitSaid = false
+    @FocusState private var fieldFocused: Bool
     @AccessibilityFocusState private var fieldAccessibilityFocused: Bool
     @Environment(\.isEnabled) private var isEnabled
 
@@ -130,12 +131,20 @@ public struct KozmosMultiSelect: View {
                             onRemove: { remove(option.value) }
                         )
                         .readOnly(readOnly && !drawsDisabled)
+                        .inField(onPress: pressField)
                     }
                     typingLine
                         .padding(.leading, KozmosChipFieldLayout.typingInset)
                 }
                 .padding(.leading, KozmosChipFieldLayout.padding)
                 .padding(.vertical, KozmosChipFieldLayout.padding)
+                // The room round the chips and the typing line is the field's.
+                .background {
+                    Color.clear
+                        .contentShape(Rectangle())
+                        .onTapGesture(perform: pressField)
+                        .accessibilityHidden(true)
+                }
 
                 // The clear and the chevron, 44 targets at the field's end,
                 // beside the middle of its rows, as Combobox's are.
@@ -251,6 +260,7 @@ public struct KozmosMultiSelect: View {
         } else {
             TextField("", text: $searchValue,
                       prompt: .kozmosHint(mixed ? mixedLabel : (shownValues.isEmpty ? placeholder : ""), disabled: drawsDisabled))
+                .focused($fieldFocused)
                 .accessibilityFocused($fieldAccessibilityFocused)
                 .disabled(disabled || readOnly)
                 // Required, read only and in error, said on the field
@@ -259,9 +269,7 @@ public struct KozmosMultiSelect: View {
                 .kozmosFont(.small, lineBox: false)
                 .foregroundColor(textColor)
                 .frame(minHeight: 44)
-                .onTapGesture {
-                    if !disabled && !readOnly { internalOpen = true }
-                }
+                .kozmosFieldPress(pressField)
                 .onChange(of: searchValue) { _ in
                     if !disabled && !readOnly { internalOpen = true }
                 }
@@ -324,6 +332,13 @@ public struct KozmosMultiSelect: View {
         selectedValues = []
         searchValue = ""
         internalOpen = false
+    }
+
+    /// A press anywhere in the field's box opens the list, with the keyboard.
+    private func pressField() {
+        guard !drawsDisabled, !readOnly else { return }
+        fieldFocused = true
+        internalOpen = true
     }
 
     private func toggleOpen() {

@@ -192,15 +192,12 @@ public struct KozmosCombobox: View {
                         .foregroundColor(textColor)
                         .padding(.leading, KozmosDimensions.primitivesLayoutSpacing150)
                         .frame(minHeight: 44)
-                        // All of the box takes the press, over its words and
-                        // under them too, as the web's: iOS gave one there to
-                        // the nearest button.
-                        .contentShape(Rectangle())
-                        .onTapGesture {
-                            guard !disabled, !readOnly else { return }
+                        .kozmosFieldPress {
+                            guard !drawsDisabled, !readOnly else { return }
                             listEntered = false
                             inputFocused = true
-                            setOpen(true)
+                            // Open already, a host's `expanded` hears nothing.
+                            if !isOpen { setOpen(true) }
                         }
                 }
 

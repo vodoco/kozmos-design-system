@@ -33,6 +33,7 @@ private struct InteractionFixture: View {
     @State private var pickerExpanded = true
     // The plain-button target scenarios: what each control holds.
     @State private var multiSelection = ["lift"]
+    @State private var multiQuery = ""
     @State private var segment = 0
     @State private var listSelection: [String] = []
     @State private var bottomSelection = 0
@@ -984,11 +985,18 @@ private struct InteractionFixture: View {
                 defaultOpen: true)
                 .frame(width: 320)
             Button("Make usable") { fieldUsable = true }
+        case "multiselect-rows":
+            // A short chip alone on its row, a chip as wide as the field under
+            // it, and the typing line on a row of its own.
+            KozmosMultiSelect(selectedValues: .constant(["lift", "north"]), searchValue: $multiQuery,
+                options: [.init(value: "lift", label: "Lift"), .init(value: "ramp", label: "Ramp"),
+                          .init(value: "north", label: "The step-free way in by the north door")], label: "Access")
+                .frame(width: 320)
         case "multiselect", "multiselect-large-rtl":
             KozmosMultiSelect(selectedValues: Binding(get: { multiSelection }, set: {
                     multiSelection = $0
                     events.append("values \($0.isEmpty ? "none" : $0.joined(separator: ","))")
-                }),
+                }), searchValue: $multiQuery,
                 options: [.init(value: "lift", label: "Lift"), .init(value: "ramp", label: "Ramp")], label: "Access")
                 .frame(width: 320)
                 .largeRightToLeft(scenario == "multiselect-large-rtl")
