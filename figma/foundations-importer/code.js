@@ -19,7 +19,7 @@ const RUN_NAMESPACE = "kozmos_ds_importer";
  * Derived from a hash of this file by `pnpm figma:stamp`, and held current by
  * `pnpm figma:stamp --check`. Never edit it by hand.
  */
-const PLUGIN_BUILD = "73f834ef7747";
+const PLUGIN_BUILD = "1e0aad06779e";
 const EXAMPLE_CHILD_SIZING_DATA_KEY = "exampleChildSizing";
 // Inter, because Figma takes one real family and the System role is a stack.
 // `ui-sans-serif, system-ui, -apple-system, ... Roboto ...` resolves to SF Pro
@@ -335,6 +335,11 @@ const THEME_FILL_FOREGROUND = {
 // same pair and fades none: a control takes the fill where it was chosen, a
 // field and a track take it whole, the edge is Border/Subtle (a field keeps its
 // own), and every word and mark is the foreground.
+// An outline or a ghost Button's ink, and an outline one's edge.
+const THEME_OUTLINE_INK = {
+  name: "Secondary Buttons/themed/button/foreground/content/idle",
+  fallback: "#0D44C2",
+};
 const DISABLED_FILL = { name: "Disabled/fill", fallback: "#E3E4E8" };
 const DISABLED_FOREGROUND = {
   name: "Disabled/foreground",
@@ -1696,6 +1701,9 @@ const SEARCH_BAR_VARIANTS = ["Inline", "Floating"];
 const SEARCH_BAR_STATES = ["Default", "Focus", "Filled", "Disabled"];
 const BOTTOM_NAVIGATION_COUNTS = ["Three", "Four", "Five"];
 const BOTTOM_NAVIGATION_ACTIVE = ["One", "Two", "Three", "Four", "Five"];
+/** React's px-2 and gap-1: the bar's own ends, and between two items. */
+const BOTTOM_NAVIGATION_INSET = 8;
+const BOTTOM_NAVIGATION_GAP = 4;
 const NAVIGATION_ITEM_PLACEMENTS = ["Top", "Side", "Rail"];
 const NAVIGATION_ITEM_CONTENT = [
   "Label",
@@ -2990,7 +2998,7 @@ const COMPONENT_DOCS = [
     componentSetName: "RouteOptionCard",
     category: "Product / SDK",
     summary:
-      "RouteOptionCard presents one route choice with its duration, distance, and caveats.",
+      "RouteOptionCard presents one route choice: its symbol and name, how long it takes, how far it is, and a caveat.",
     usage: [
       "Use Selected for the route the user has picked.",
       "Use Warning when the route has a caveat such as a lift outage.",
@@ -2999,12 +3007,12 @@ const COMPONENT_DOCS = [
     api: [
       "State maps to option.selected, option.warning, and option.available.",
       "Option Label Text maps to option.label.",
-      "Option Meta Text maps to durationLabel and distanceLabel.",
+      "Option Duration Text maps to option.durationLabel; Option Meta Text maps to option.distanceLabel.",
       "Warning Text maps to option.warning.",
     ],
     properties: [
       "State: Default, Selected, Warning, Unavailable",
-      "Option Label Text, Option Meta Text, Warning Text",
+      "Option Label Text, Option Duration Text, Option Meta Text, Warning Text",
     ],
     accessibility: [
       "The warning is its own text node, so assistive technology reads it as separate content.",
@@ -3026,8 +3034,9 @@ const COMPONENT_DOCS = [
     api: [
       "Status maps to RoutePreviewPanel.status (idle, calculating, ready, no-route, error).",
       "Destination Text maps to destinationName.",
-      "Status Text maps to the readiness copy; Status Slot maps to statusContent.",
-      "Option Slots map to options rendered through RouteOptionCard.",
+      "Status Text maps to optionsCountLabel, under the routes; Status Slot maps to statusContent, on every other status.",
+      "Destination Caption maps to destinationLabel.",
+      "Option Slots map to options: each is a RouteOptionCard, 224 wide in a row that scrolls.",
     ],
     properties: [
       "Status: Idle, Calculating, Ready, NoRoute, Error",
@@ -3036,7 +3045,7 @@ const COMPONENT_DOCS = [
     accessibility: [
       "Only Ready lists options, so the panel never renders an empty option list.",
       "selectedRouteAnnouncement must be announced when the choice changes.",
-      "Error uses the danger token plus its own copy, so it is not colour-only.",
+      "Every status is said in words, in a box of its own.",
     ],
   },
   {
@@ -3054,7 +3063,7 @@ const COMPONENT_DOCS = [
     api: [
       "State maps to RouteSummary.state (preview, active).",
       "ETA Text maps to etaText; Distance Text maps to distanceText.",
-      "Start Navigation Button maps to onStartNavigation, End Route to onEndRoute.",
+      "Start Navigation Button maps to onStartNavigation and stands under the estimate, across the card; End Route maps to onEndRoute.",
       "End Route is off by default, as End is drawn only when the app passes onEndRoute; it shows on Active only.",
       "transportModeIcon is the symbol before the words: 24, with nothing behind it.",
     ],
@@ -3204,7 +3213,7 @@ const COMPONENT_DOCS = [
     api: [
       "State maps to ready and pending; Presentation to presentation.",
       "Title Text maps to title, Description Text to description.",
-      "The fields are RouteLocationField instances; Continue is a Button, the close an outline IconButton.",
+      "The fields are RouteLocationField instances; Continue is a Button, the close an outline icon button.",
     ],
     properties: [
       "State: Incomplete, Ready, Pending",
@@ -3260,8 +3269,8 @@ const COMPONENT_DOCS = [
       "Content covers two points and an added intermediate stop.",
       "Point Field Slots map to points; Point Label Text maps to points[0].placeholder and Destination Point Label Text to the last point's.",
       "The intermediate stop carries a static label because it exists only in ThreePoints.",
-      "Swap Button maps to onSwap.",
-      "onAddPoint and onRemovePoint are behaviour with no visual slot.",
+      "Swap Button maps to onSwap, Add Button to onAddPoint and Remove Stop Button to onRemovePoint.",
+      "With a stop there is nothing to swap, so ThreePoints has no Swap Button.",
     ],
     properties: [
       "Content: TwoPoints, ThreePoints",
@@ -3369,7 +3378,7 @@ const COMPONENT_DOCS = [
     ],
     accessibility: [
       "Success replaces the form, so nothing reads as still editable after submitting.",
-      "Submitting must be announced; the spinner on the button alone is not sufficient.",
+      "Submitting must be announced; the button's changed words alone are not sufficient.",
       "The rating control owns its own accessible value.",
     ],
   },
@@ -3716,8 +3725,13 @@ const COMPONENT_DOCS = [
       "Title Text maps to WayfindingCard.title.",
       "Body Text maps to WayfindingCard.children.",
       "Titled cards compose a live IconButton instance for onClose.",
+      "Input Row shows WayfindingInputRow: the origin, the destination and the swap.",
     ],
-    properties: ["Content: Basic, Titled", "Title Text, Body Text"],
+    properties: [
+      "Content: Basic, Titled",
+      "Title Text, Body Text",
+      "Input Row (off by default)",
+    ],
     accessibility: [
       "The close control is a live IconButton, so it keeps its 44px target.",
       "Product code must give the close control a localized accessible name.",
@@ -4154,7 +4168,7 @@ const COMPONENT_DOCS = [
     ],
     api: [
       "Count maps to the number of visible navigation items.",
-      "Active maps to the selected destination example.",
+      "Active maps to the selected destination example: the item on the muted fill, its icon and label in the theme's 600.",
       "Item text properties map to each destination label.",
       "Runtime code owns safe-area padding, routing, and platform navigation semantics.",
     ],
@@ -7066,6 +7080,13 @@ const IMPORTER_UI_ICON_DEFINITIONS = [
     componentKey: "c8ebc8ec2f83fef56a7b9f509be4056486056a60",
     description: "The assistant speaking: AIInputBar (GAP-206).",
   },
+  {
+    name: "car-01",
+    figmaName: "car-01",
+    category: "Maps & travel",
+    componentKey: "cdbecf6e5c108b3bd85a603be72cb298878d6ffe",
+    description: "The parked car a place is saved for: SaveLocationCard.",
+  },
 ];
 /** Every Pointr icon the importer imports: the registry's, then the UI's. */
 function importerPointrIconDefinitions() {
@@ -8151,8 +8172,8 @@ const COMPONENT_FLOAT_TOKENS = [
   },
   {
     name: "DirectionStep/radius",
-    value: 16,
-    alias: "Radius/Control",
+    value: 20,
+    alias: "Radius/Container",
     scopes: ["CORNER_RADIUS"],
   },
   {
@@ -8163,14 +8184,12 @@ const COMPONENT_FLOAT_TOKENS = [
   },
   {
     name: "DirectionStep/instruction/font-size",
-    value: 14,
-    alias: "Input/text/font-size",
+    value: 16,
     scopes: ["FONT_SIZE"],
   },
   {
     name: "DirectionStep/instruction/line-height",
-    value: 20,
-    alias: "Input/text/line-height",
+    value: 24,
     scopes: ["LINE_HEIGHT"],
   },
   { name: "DirectionStep/meta/font-size", value: 12, scopes: ["FONT_SIZE"] },
@@ -13810,18 +13829,18 @@ const SETS_THAT_OVERRIDE_INSIDE = {
   // TourStep's Close: x-close, and Card's header action: the pencil (GAP-169),
   // each tinted again after the swap.
   // PageHeader's Info: info-circle (GAP-036).
-  // GAP-206: ClientAppBanner's Dismiss, MapInfoPanel's and RouteSetupPanel's
-  // close (x-close), and the assistant's send (send-01) and close (x-close),
-  // each tinted again after the swap.
-  // RouteSummary's End (x-close), the same.
+  // GAP-206: ClientAppBanner's Dismiss, MapInfoPanel's close (x-close), and
+  // the assistant's send (send-01) and close (x-close), each tinted again
+  // after the swap.
+  // RouteSummary's End and WayfindingCard's Close (x-close), the same.
   IconButton: [
     "TourStep",
     "Card",
     "PageHeader",
     "ClientAppBanner",
     "MapInfoPanel",
-    "RouteSetupPanel",
     "RouteSummary",
+    "WayfindingCard",
     "AIInputBar",
     "AICompanionPanel",
   ],
@@ -28407,6 +28426,15 @@ function addComponentTextStyleSpecs(specs, fonts) {
     fonts.regular,
     14,
     22.75,
+  );
+  // How long a route takes, on its own size, as the web's leading-none.
+  addTextStyleSpec(
+    specs,
+    "routeOptionDuration",
+    "RouteOptionCard / Duration",
+    semibold,
+    20,
+    20,
   );
   // A result's name, and the words of the tab a featured one has in its corner.
   addTextStyleSpec(
@@ -44002,7 +44030,7 @@ function bottomNavigationComponentConfig() {
     description: [
       "Kozmos BottomNavigation component set generated from React BottomNavigation API.",
       "Count maps to the number of destination items.",
-      "Active maps to the selected destination example.",
+      "Active maps to the selected destination example: the item on the muted fill, its icon and label in the theme's 600.",
       "Item text properties map to each BottomNavigation item label.",
       "Safe-area padding and native platform placement remain runtime concerns.",
     ],
@@ -46339,43 +46367,43 @@ async function updateBottomNavigationVariant(
   component.counterAxisSizingMode = "FIXED";
   component.primaryAxisAlignItems = "CENTER";
   component.counterAxisAlignItems = "CENTER";
-  component.itemSpacing = 0;
-  component.paddingLeft = 0;
-  component.paddingRight = 0;
+  component.itemSpacing = BOTTOM_NAVIGATION_GAP;
+  component.paddingLeft = BOTTOM_NAVIGATION_INSET;
+  component.paddingRight = BOTTOM_NAVIGATION_INSET;
   component.paddingTop = 0;
   component.paddingBottom = 0;
   component.resizeWithoutConstraints(width, height);
-  component.cornerRadius = KOZMOS_RADIUS.container;
+  // A flat bar across the foot of the page: no corner and no shadow, and a
+  // line at its top alone, drawn over its items as the web's is.
+  component.cornerRadius = 0;
   component.clipsContent = false;
-  component.fills = [
-    paintFromVariable("Surface/0", "#FFFFFF", variableByName, stats),
-  ];
+  component.fills = [tokenPaint(PLACE_GROUND, variableByName, stats)];
   component.strokes = [
     paintFromVariable("Border/Subtle", "#C7CAD1", variableByName, stats),
   ];
   component.strokeWeight = 1;
-  component.effects = [
-    {
-      type: "DROP_SHADOW",
-      color: { r: 0, g: 0, b: 0, a: 0.08 },
-      offset: { x: 0, y: -1 },
-      radius: 8,
-      spread: 0,
-      visible: true,
-      blendMode: "NORMAL",
-    },
-  ];
+  component.strokeAlign = "INSIDE";
+  component.strokeTopWeight = 1;
+  component.strokeRightWeight = 0;
+  component.strokeBottomWeight = 0;
+  component.strokeLeftWeight = 0;
+  keepStrokeOutOfLayout(component);
+  component.effects = [];
   component.setSharedPluginData(RUN_NAMESPACE, "kind", "component-variant");
   component.setSharedPluginData(RUN_NAMESPACE, "component", "BottomNavigation");
 
   removeDirectChildren(component);
 
+  const itemWidth =
+    (width -
+      2 * BOTTOM_NAVIGATION_INSET -
+      (itemCount - 1) * BOTTOM_NAVIGATION_GAP) /
+    itemCount;
   for (let index = 0; index < itemCount; index += 1) {
     const item = await createBottomNavigationItem({
       index,
-      itemCount,
       active: index === activeIndex,
-      width,
+      width: itemWidth,
       variableByName,
       fonts,
       stats,
@@ -49979,7 +50007,6 @@ function createTimelineRail({
 
 async function createBottomNavigationItem({
   index,
-  itemCount,
   active,
   width,
   variableByName,
@@ -49993,20 +50020,29 @@ async function createBottomNavigationItem({
   item.counterAxisSizingMode = "FIXED";
   item.primaryAxisAlignItems = "CENTER";
   item.counterAxisAlignItems = "CENTER";
-  item.itemSpacing = 3;
-  item.paddingLeft = 4;
-  item.paddingRight = 4;
-  item.paddingTop = 8;
+  item.itemSpacing = 4;
+  item.paddingLeft = 6;
+  item.paddingRight = 6;
+  item.paddingTop = 6;
   item.paddingBottom = 6;
-  item.resizeWithoutConstraints(width / itemCount, 64);
-  item.cornerRadius = 12;
+  item.resizeWithoutConstraints(width, 64);
+  item.cornerRadius = KOZMOS_RADIUS.control;
   item.clipsContent = false;
-  item.fills = [];
+  item.fills = active
+    ? [
+        paintFromVariable(
+          "Colors/background/100",
+          "#E3E4E8",
+          variableByName,
+          stats,
+        ),
+      ]
+    : [];
   item.strokes = [];
   item.setSharedPluginData(RUN_NAMESPACE, "kind", "bottom-navigation-item");
 
-  const foreground = active ? "Colors/theme/600" : "Colors/foreground/400";
-  const foregroundFallback = active ? "#1051E8" : "#5D626F";
+  const foreground = active ? "Colors/theme/600" : "Colors/foreground/0";
+  const foregroundFallback = active ? "#1051E8" : "#000000";
 
   const icon = await createFixedIconInstance(
     bottomNavigationIcon(index),
@@ -50017,8 +50053,18 @@ async function createBottomNavigationItem({
     20,
   );
   icon.name = `Item ${index + 1} Icon`;
-  item.appendChild(icon);
-  setHugChildSizing(icon);
+  // The icon is 20 in the middle of a box of 24, and the word 4 under the box.
+  const box = productSdkFrame(`Item ${index + 1} Icon Box`, {
+    direction: "horizontal",
+    primarySizing: "FIXED",
+    counterSizing: "FIXED",
+    primaryAlign: "CENTER",
+    counterAlign: "CENTER",
+    width: 24,
+    height: 24,
+  });
+  appendWithSizing(box, icon, "FIXED", "FIXED");
+  appendWithSizing(item, box, "FIXED", "FIXED");
 
   const label = figma.createText();
   label.name = `Item ${index + 1} Text`;
@@ -50033,7 +50079,7 @@ async function createBottomNavigationItem({
     paintFromVariable(foreground, foregroundFallback, variableByName, stats),
   ];
   setTextAutoResize(label, "TRUNCATE");
-  label.resizeWithoutConstraints(width / itemCount - 16, 14);
+  label.resizeWithoutConstraints(width - 12, 14);
   item.appendChild(label);
   setLayoutSizingHorizontal(label, "FILL");
   setLayoutSizingVertical(label, "HUG");
@@ -51598,7 +51644,13 @@ async function updateDirectionStepVariant(
   component.paddingBottom = 12;
   component.resizeWithoutConstraints(360, DIRECTION_STEP_HEIGHT);
   component.clipsContent = false;
-  productSdkSurface(component, 8, variableByName, stats);
+  productSdkSurface(
+    component,
+    KOZMOS_RADIUS.container,
+    variableByName,
+    stats,
+    PLACE_GROUND,
+  );
   // Kept variants leave the edge out of the layout and new ones lay it in;
   // said here, every one lays it in, as the web's border takes its room.
   setNodePropertyIfSupported(component, "strokesIncludedInLayout", true);
@@ -51658,18 +51710,18 @@ async function updateDirectionStepVariant(
   copy.layoutMode = "VERTICAL";
   copy.primaryAxisSizingMode = "AUTO";
   copy.counterAxisSizingMode = "FIXED";
-  copy.itemSpacing = 2;
+  copy.itemSpacing = 0;
   copy.fills = [];
   copy.resizeWithoutConstraints(268, 44);
 
   const instruction = await productSdkText({
     name: "Instruction Text",
     characters: "Continue past the escalators",
-    styleKey: "listItem",
+    styleKey: textStyleKeyForText("Base", "Medium"),
     fonts,
-    bold: true,
-    fontSize: 14,
-    lineHeight: 20,
+    weight: "Medium",
+    fontSize: 16,
+    lineHeight: 24,
     colorToken: "Colors/foreground/0",
     colorFallback: "#000000",
     variableByName,
@@ -51766,7 +51818,7 @@ function configureDirectionStepProperties(componentSet, stats) {
 const DIRECTION_STEP_DESCRIPTION = [
   "Kozmos DirectionStep generated from the React DirectionStep API.",
   "Type maps to type: the four turns, the six level changes by lift, escalator and stairs, a level change, a transition between buildings, turning back, walking, entry, exit and the two ramps — each a 24 icon from the Icons page in the theme's colour, in the middle of a 32 box with nothing behind it (decision 315).",
-  "A step is 66 tall with a distance or without.",
+  "A step is 66 tall with a distance or without, a card of its own with the container's corner, 20.",
   "Type maps to DirectionStep.type (straight, left, right, destination).",
   "Instruction Text maps to DirectionStep.instruction.",
   "Distance Text maps to DirectionStep.distance.",
@@ -53711,6 +53763,7 @@ async function updateManoeuvreCardVariant(
       KOZMOS_RADIUS.container,
       variableByName,
       stats,
+      PLACE_GROUND,
     );
   }
   component.effects = [elevationEffect("floating")];
@@ -54550,11 +54603,198 @@ function parseWayfindingCardVariantName(name) {
   return productSdkVariantValues(name, "Content", WAYFINDING_CARD_CONTENT);
 }
 
+/** The swap's fill, over the two fields: RoutingInputGroup's and this one's. */
+const ROUTE_SWAP_FILL = { name: "Colors/background/200", fallback: "#C7CAD1" };
+const ROUTE_POINT_INK = { name: "Colors/theme/600", fallback: "#1051E8" };
+const ROUTE_STOP_INK = { name: "Colors/foreground/400", fallback: "#5D626F" };
+/** A field without an edge: the wash the web lays under its words. */
+const FIELD_WASH = {
+  token: { name: "Colors/background/100", fallback: "#E3E4E8" },
+  opacity: 0.5,
+};
+const WAYFINDING_INPUT_ROW_PROPERTY = "Input Row";
+
+/** A washed field with its words in it, 40 tall and 12 in. */
+async function routeInputField({
+  name,
+  characters,
+  width,
+  room = 12,
+  raised,
+  fonts,
+  variableByName,
+  stats,
+}) {
+  const field = productSdkFrame(name, {
+    direction: "horizontal",
+    primarySizing: "FIXED",
+    counterSizing: "FIXED",
+    counterAlign: "CENTER",
+    paddingLeft: 12,
+    paddingRight: room,
+    width,
+    height: 40,
+  });
+  field.cornerRadius = KOZMOS_RADIUS.control;
+  // Its own ground under the wash, or the shadow would show through it.
+  field.fills = [tokenPaint(PLACE_GROUND, variableByName, stats)];
+  if (raised) field.effects = [elevationEffect("raised")];
+  insertTranslucentTokenLayer(field, {
+    name: name + " Wash",
+    token: FIELD_WASH.token,
+    opacity: FIELD_WASH.opacity,
+    cornerRadius: KOZMOS_RADIUS.control,
+    variableByName,
+    stats,
+  });
+  const words = await productSdkText({
+    name: name + " Text",
+    characters,
+    styleKey: textStyleKeyForText("Small", "Normal"),
+    fonts,
+    bold: false,
+    fontSize: 14,
+    lineHeight: 20,
+    colorToken: "Colors/foreground/0",
+    colorFallback: "#000000",
+    variableByName,
+    stats,
+    width: width - 12 - room,
+  });
+  appendWithSizing(field, words, "FILL", null);
+  setTextAutoResize(words, "TRUNCATE");
+  return field;
+}
+
+/** A point's ring: the start's in the theme's blue, a stop's in grey. */
+function routePointRing(name, size, ink, variableByName, stats) {
+  const ring = productSdkFrame(name, { width: size, height: size });
+  ring.primaryAxisSizingMode = "FIXED";
+  ring.counterAxisSizingMode = "FIXED";
+  ring.cornerRadius = KOZMOS_RADIUS.pill;
+  ring.strokes = [tokenPaint(ink, variableByName, stats)];
+  ring.strokeWeight = 2;
+  ring.strokeAlign = "INSIDE";
+  return ring;
+}
+
+function routePointLine(height, variableByName, stats) {
+  const line = figma.createRectangle();
+  line.name = "Route Line";
+  line.resize(2, height);
+  line.cornerRadius = KOZMOS_RADIUS.pill;
+  line.fills = [
+    paintFromVariable("Border/Subtle", "#C7CAD1", variableByName, stats),
+  ];
+  line.strokes = [];
+  return line;
+}
+
+async function routePointPin(owner, variableByName, stats) {
+  const pin = await productSdkIconInstance({
+    iconName: "marker-pin-01",
+    token: ROUTE_POINT_INK,
+    size: 16,
+    sizeToken: null,
+    variableByName,
+    stats,
+    owner,
+  });
+  if (!pin) return null;
+  pin.name = "Destination Pin";
+  markDecorativeIcon(pin);
+  return pin;
+}
+
+/** The marks beside the fields, on one centre line. */
+function routePointMarks(options) {
+  return productSdkFrame(
+    "Route Marks",
+    Object.assign(
+      {
+        primarySizing: "FIXED",
+        counterSizing: "FIXED",
+        counterAlign: "CENTER",
+        paddingTop: 12,
+        width: 16,
+      },
+      options,
+    ),
+  );
+}
+
+/**
+ * React's WayfindingInputRow: from where, to where, and the swap over both
+ * fields' end. Hidden until its property is on.
+ */
+async function wayfindingInputs(width, variableByName, fonts, stats) {
+  const row = productSdkFrame("Wayfinding Inputs", {
+    direction: "horizontal",
+    primarySizing: "FIXED",
+    counterSizing: "AUTO",
+    spacing: 12,
+    width,
+    height: 88,
+  });
+  const marks = routePointMarks({ paddingBottom: 12, height: 88 });
+  marks.appendChild(
+    routePointRing("Start Ring", 10, ROUTE_POINT_INK, variableByName, stats),
+  );
+  marks.appendChild(routePointLine(38, variableByName, stats));
+  const pin = await routePointPin("WayfindingCard", variableByName, stats);
+  if (pin) appendWithSizing(marks, pin, "FIXED", "FIXED");
+  appendWithSizing(row, marks, "FIXED", "FIXED");
+
+  const fieldWidth = width - 16 - 12;
+  const fields = productSdkFrame("Wayfinding Fields", {
+    primarySizing: "AUTO",
+    counterSizing: "FIXED",
+    spacing: 8,
+    width: fieldWidth,
+    height: 88,
+  });
+  for (const [name, characters] of [
+    ["Origin Field", "Main entrance"],
+    ["Destination Field", "Gate 42"],
+  ]) {
+    const field = await routeInputField({
+      name,
+      characters,
+      width: fieldWidth,
+      // The words stop before the swap.
+      room: 12 + 44 + 8,
+      raised: true,
+      fonts,
+      variableByName,
+      stats,
+    });
+    appendWithSizing(fields, field, "FILL", "FIXED");
+  }
+  appendWithSizing(row, fields, "FILL", "HUG");
+
+  const swap = await productSdkControlButton({
+    name: "Swap Button",
+    glyph: "⇅",
+    iconName: "switch-vertical-01",
+    ghost: { ground: ROUTE_SWAP_FILL },
+    fonts,
+    variableByName,
+    stats,
+  });
+  swap.effects = [elevationEffect("raised")];
+  fields.appendChild(swap);
+  placeAbsolute(swap, fieldWidth - 12 - 44, 22);
+  swap.constraints = { horizontal: "MAX", vertical: "CENTER" };
+  return row;
+}
+
 async function updateWayfindingCardVariant(
   component,
   { value, variableByName, fonts, stats },
 ) {
   const titled = value === "Titled";
+  // Inside the 16 of padding and the line on each side.
+  const inner = 320 - 2 * CARD_CORNER.padding - 2;
 
   component.name = `Content=${value}`;
   component.layoutMode = "VERTICAL";
@@ -54570,7 +54810,14 @@ async function updateWayfindingCardVariant(
   component.resizeWithoutConstraints(320, 160);
   component.clipsContent = false;
   // The panel's corner, which Close follows (decision 313).
-  productSdkSurface(component, KOZMOS_RADIUS.panel, variableByName, stats);
+  productSdkSurface(
+    component,
+    KOZMOS_RADIUS.panel,
+    variableByName,
+    stats,
+    PLACE_GROUND,
+  );
+  component.effects = [elevationEffect("floating")];
   bindFloatVariable(
     component,
     "cornerRadius",
@@ -54578,7 +54825,8 @@ async function updateWayfindingCardVariant(
     variableByName,
     stats,
   );
-  keepStrokeOutOfLayout(component);
+  // Its line takes its room, as the web's border does.
+  setNodePropertyIfSupported(component, "strokesIncludedInLayout", true);
   component.setSharedPluginData(RUN_NAMESPACE, "kind", "component-variant");
   component.setSharedPluginData(RUN_NAMESPACE, "component", "WayfindingCard");
 
@@ -54595,7 +54843,7 @@ async function updateWayfindingCardVariant(
     header.itemSpacing = 12;
     header.fills = [];
     header.clipsContent = false;
-    header.resizeWithoutConstraints(288, 24);
+    header.resizeWithoutConstraints(inner, 24);
     clearCardCorner(header, 20);
 
     // React's CardTitle at text-sm font-medium (WayfindingCard.tsx): 14/20.
@@ -54612,7 +54860,7 @@ async function updateWayfindingCardVariant(
       colorFallback: "#000000",
       variableByName,
       stats,
-      width: 288 - CARD_CORNER.room,
+      width: inner - CARD_CORNER.room,
     });
     bindFloatVariable(
       title,
@@ -54630,25 +54878,13 @@ async function updateWayfindingCardVariant(
     );
     appendWithSizing(header, title, "FILL", null);
 
-    const created = await createNestedComponentInstance({
-      componentSetName: "IconButton",
-      variantProperties: {
-        Variant: "Ghost",
-        Size: "Default",
-        State: "Default",
-      },
-      name: "Close Action",
-      role: "wayfinding-card-close",
+    const close = await mapPartCloseButton(
+      "WayfindingCard",
+      "Ghost",
+      variableByName,
       stats,
-    });
-
-    const close = created
-      ? created.instance
-      : createMissingNestedComponentNode(
-          "Close Action",
-          "Build IconButton first",
-          stats,
-        );
+      { name: "Close Action" },
+    );
     header.appendChild(close);
 
     appendWithSizing(component, header, "FILL", "HUG");
@@ -54663,9 +54899,13 @@ async function updateWayfindingCardVariant(
   slot.layoutMode = "VERTICAL";
   slot.primaryAxisSizingMode = "AUTO";
   slot.counterAxisSizingMode = "FIXED";
-  slot.itemSpacing = 8;
+  slot.itemSpacing = 16;
   slot.fills = [];
-  slot.resizeWithoutConstraints(288, 80);
+  slot.resizeWithoutConstraints(inner, 80);
+
+  const inputs = await wayfindingInputs(inner, variableByName, fonts, stats);
+  inputs.visible = false;
+  appendWithSizing(slot, inputs, "FILL", "HUG");
 
   const body = await productSdkText({
     name: "Body Text",
@@ -54679,7 +54919,7 @@ async function updateWayfindingCardVariant(
     colorFallback: "#5D626F",
     variableByName,
     stats,
-    width: 288,
+    width: inner,
     wrap: true,
   });
   appendWithSizing(slot, body, "FILL", "HUG");
@@ -54701,6 +54941,13 @@ function configureWayfindingCardProperties(componentSet, stats) {
     "Head towards the escalators and continue to Level 2.",
     stats,
   );
+  configureNamedBooleanProperty(
+    componentSet,
+    "Wayfinding Inputs",
+    WAYFINDING_INPUT_ROW_PROPERTY,
+    false,
+    stats,
+  );
 }
 
 const WAYFINDING_CARD_DESCRIPTION = [
@@ -54708,7 +54955,8 @@ const WAYFINDING_CARD_DESCRIPTION = [
   "Content maps to the presence of WayfindingCard.title and onClose.",
   "Title Text maps to WayfindingCard.title.",
   "Body Text maps to WayfindingCard.children.",
-  "Titled cards compose a live IconButton instance for onClose, in the card's corner: 8 from the top and 8 from the side, the card's corner 24 and the button's 16, level with the title (decision 313).",
+  "Titled cards compose a live IconButton instance for onClose, its X at 16, in the card's corner: 8 from the top and 8 from the side, the card's corner 24 and the button's 16, level with the title (decision 313).",
+  "Input Row, off by default, shows WayfindingInputRow in the card: the origin and the destination, their marks beside them, and the swap over the fields' end.",
 ];
 
 async function buildWayfindingCardComponent() {
@@ -55028,6 +55276,8 @@ async function productSdkControlButton({
   filled,
   disabled,
   place,
+  outline,
+  ghost,
   prominent,
   mapControl,
   iconSize = mapControl ? 24 : 16,
@@ -55044,17 +55294,25 @@ async function productSdkControlButton({
   const offFill = Boolean(filled && disabled);
   const fillToken = offFill ? DISABLED_FILL : THEME_FILL;
   const onFillToken = offFill ? DISABLED_FOREGROUND : THEME_FILL_FOREGROUND;
+  // `outline` is React's outline IconButton: its mark and its edge in the
+  // theme's own ink.
   const surfaceInk = disabled
     ? DISABLED_FOREGROUND
-    : { name: "Colors/foreground/0", fallback: "#000000" };
+    : ghost && ghost.ink
+      ? ghost.ink
+      : outline
+        ? THEME_OUTLINE_INK
+        : { name: "Colors/foreground/0", fallback: "#000000" };
   const surfaceEdge =
     disabled && !place
       ? DISABLED_FOREGROUND
-      : { name: "Border/Subtle", fallback: "#C7CAD1" };
+      : outline
+        ? THEME_OUTLINE_INK
+        : { name: "Border/Subtle", fallback: "#C7CAD1" };
   const surfaceFill =
     disabled && place
       ? DISABLED_FILL
-      : place || mapControl
+      : place || mapControl || outline
         ? PLACE_GROUND
         : { name: "Surface/0", fallback: "#FFFFFF" };
   const button = productSdkFrame(name, {
@@ -55102,6 +55360,15 @@ async function productSdkControlButton({
     ];
     button.strokeWeight = 1;
   }
+  if (ghost) {
+    // A ghost keeps its box and its mark: on nothing, or on a ground of its
+    // own, never with an edge.
+    button.fills = ghost.ground
+      ? [tokenPaint(ghost.ground, variableByName, stats)]
+      : [];
+    button.strokes = [];
+    button.strokeWeight = 0;
+  }
   if (mapControl) {
     // Over a map a control is told by its shadow, not by an edge.
     button.strokes = [];
@@ -55128,7 +55395,8 @@ async function productSdkControlButton({
   if (symbol) {
     symbol.name = name + " Icon";
     button.appendChild(symbol);
-  } else {
+  } else if (glyph) {
+    // A button with neither a symbol nor a glyph is its words alone.
     const glyphText = await productSdkText({
       name: name + " Glyph",
       characters: glyph,
@@ -57088,7 +57356,7 @@ async function updateAISearchButtonVariant(
   component.fills = [];
   component.strokes = [];
   // Disabled is the disabled pair, not half (decision 197): the disc
-  // Disabled/fill, the glyph Disabled/foreground, the ring as it is.
+  // Disabled/fill, the glyph Disabled/foreground, the ring one still grey.
   component.opacity = 1;
   markControlSurface(component);
   bindSizeVariables(
@@ -57102,31 +57370,39 @@ async function updateAISearchButtonVariant(
   const gradientRing = figma.createEllipse();
   gradientRing.name = "Ring";
   gradientRing.resize(AI_SEARCH_BUTTON_SIZE, AI_SEARCH_BUTTON_SIZE);
-  const gradient = angularGradientFromVariables(
-    AI_SEARCH_BUTTON_RING_STOPS,
-    variableByName,
-    stats,
-  );
-  try {
-    gradientRing.fills = [gradient];
-    if (!gradientStopBindingsKept(gradientRing, gradient)) {
+  const gradient = disabled
+    ? null
+    : angularGradientFromVariables(
+        AI_SEARCH_BUTTON_RING_STOPS,
+        variableByName,
+        stats,
+      );
+  if (disabled) {
+    gradientRing.fills = [
+      paintFromVariable("Border/Subtle", "#C7CAD1", variableByName, stats),
+    ];
+  } else {
+    try {
+      gradientRing.fills = [gradient];
+      if (!gradientStopBindingsKept(gradientRing, gradient)) {
+        stats.warnings.push(
+          "AISearchButton: Figma kept the ring's gradient but not its stops' bindings; the colours are plain.",
+        );
+      }
+    } catch (_error) {
+      // A runtime that refuses bound stops takes the plain colours.
+      gradientRing.fills = [
+        Object.assign({}, gradient, {
+          gradientStops: gradient.gradientStops.map((stop) => ({
+            position: stop.position,
+            color: stop.color,
+          })),
+        }),
+      ];
       stats.warnings.push(
-        "AISearchButton: Figma kept the ring's gradient but not its stops' bindings; the colours are plain.",
+        "AISearchButton: the gradientRing's stops could not bind to variables; plain colours used.",
       );
     }
-  } catch (_error) {
-    // A runtime that refuses bound stops takes the plain colours.
-    gradientRing.fills = [
-      Object.assign({}, gradient, {
-        gradientStops: gradient.gradientStops.map((stop) => ({
-          position: stop.position,
-          color: stop.color,
-        })),
-      }),
-    ];
-    stats.warnings.push(
-      "AISearchButton: the gradientRing's stops could not bind to variables; plain colours used.",
-    );
   }
   gradientRing.strokes = [];
   component.appendChild(gradientRing);
@@ -57192,7 +57468,7 @@ async function configureAISearchButtonProperties(componentSet, stats) {
 
 const AI_SEARCH_BUTTON_DESCRIPTION = [
   "Kozmos AISearchButton generated from the React AISearchButton API — the search row's AI search, the prototype's.",
-  "State maps to disabled; a disabled button is the disabled pair (decision 197): the disc Disabled/fill and the icon Disabled/foreground, the ring as it is, nothing dimmed.",
+  "State maps to disabled; a disabled button is the disabled pair (decision 197): the disc Disabled/fill and the icon Disabled/foreground in one still grey ring, nothing dimmed.",
   "A 48 circle: the ring is a band 2.5 wide around a 43 disc, a conic gradient of the six data colours (red, yellow, success, teal, blue, purple, red) that turns in the product — 3.6 s a turn, still under reduced motion — and rests here; the icon is 16 in the theme's colour.",
   "Icon swaps from the Icons page; label is what assistive technology hears and draws nothing.",
 ];
@@ -57326,19 +57602,16 @@ const AI_INPUT_BAR_VOICE_WORDS = {
   Speaking: "Assistant is speaking…",
 };
 
-const AI_CARD_FILL = { name: "Surface/0", fallback: "#FFFFFF" };
+const AI_CARD_FILL = { name: "Colors/background/0", fallback: "#FFFFFF" };
 const AI_EDGE = { name: "Border/Subtle", fallback: "#C7CAD1" };
 const AI_INK = { name: "Colors/foreground/0", fallback: "#000000" };
 const AI_MUTED_INK = { name: "Colors/foreground/400", fallback: "#5D626F" };
-const AI_MUTED_FILL = { name: "Colors/background/100", fallback: "#E3E4E8" };
 const AI_PRIMARY = { name: "Colors/theme/600", fallback: "#1051E8" };
 const AI_PANEL_FILL = { name: "Colors/background/0", fallback: "#FFFFFF" };
-// The close's outline, neutral (decision 73): the neutral emotion's ink, as
-// its edge and its X. Emotion/neutral/text is foreground/400 in both themes,
-// as the neutral Secondary Buttons ink React's outline draws, and is scoped to
-// strokes, which that one is not.
+// The close's outline, neutral (decision 73): React's neutral outline's ink,
+// as its edge and its X.
 const AI_NEUTRAL_OUTLINE_INK = {
-  name: "Emotion/neutral/text",
+  name: "Secondary Buttons/neutral/button/foreground/content/idle",
   fallback: "#5D626F",
 };
 
@@ -58083,9 +58356,9 @@ function aiVoiceLook(voice, disabled) {
   const live = aiVoiceIsLive(voice);
   if (voice === "Unavailable" || (disabled && !live)) {
     return {
-      fill: AI_MUTED_FILL,
+      fill: DISABLED_FILL,
       edge: AI_EDGE,
-      ink: AI_MUTED_INK,
+      ink: DISABLED_FOREGROUND,
       icon: "microphone-off-01",
     };
   }
@@ -58216,7 +58489,8 @@ async function aiIconButton({
 }) {
   const created = await createNestedComponentInstance({
     componentSetName: "IconButton",
-    variantProperties: { Variant: variant, Size: "Default", State: state },
+    // Large, for its icon of 20; the box is 44 again below.
+    variantProperties: { Variant: variant, Size: "Large", State: state },
     name,
     role,
     stats,
@@ -58229,6 +58503,14 @@ async function aiIconButton({
     );
   }
   const button = created.instance;
+  button.resize(AI_CONTROL_SIZE, AI_CONTROL_SIZE);
+  bindSizeVariables(
+    button,
+    "IconButton/size/default",
+    "IconButton/size/default",
+    variableByName,
+    stats,
+  );
   const glyph = await findImporterIconSource(iconName, owner, stats);
   if (
     glyph &&
@@ -58277,8 +58559,6 @@ function retintAIIconButtonIcon(button, ink, owner, variableByName, stats) {
     );
     return;
   }
-  // h-5 w-5: 20, where IconButton's own icon is 16.
-  icon.resize(AI_CONTROL_ICON_SIZE, AI_CONTROL_ICON_SIZE);
   applyIconColorOverrides(icon, ink.name, ink.fallback, variableByName, stats);
   scaleIconStrokes(icon, AI_CONTROL_ICON_SIZE);
 }
@@ -58347,7 +58627,7 @@ async function updateAIInputBarVariant(
   });
   field.cornerRadius = KOZMOS_RADIUS.pill;
   field.fills = [
-    aiPaint(disabled ? AI_MUTED_FILL : AI_CARD_FILL, variableByName, stats),
+    aiPaint(disabled ? DISABLED_FILL : AI_CARD_FILL, variableByName, stats),
   ];
   field.strokes = [aiPaint(AI_EDGE, variableByName, stats)];
   field.strokeWeight = 1;
@@ -58385,6 +58665,7 @@ async function updateAIInputBarVariant(
             characters: kept.placeholder || AI_WORDS.placeholder,
             ink: AI_MUTED_INK,
           };
+  const ink = disabled ? DISABLED_FOREGROUND : wordsLayer.ink;
   const words = await productSdkText({
     name: wordsLayer.name,
     characters: wordsLayer.characters,
@@ -58393,8 +58674,8 @@ async function updateAIInputBarVariant(
     bold: false,
     fontSize: 14,
     lineHeight: 20,
-    colorToken: wordsLayer.ink.name,
-    colorFallback: wordsLayer.ink.fallback,
+    colorToken: ink.name,
+    colorFallback: ink.fallback,
     variableByName,
     stats,
     width: 120,
@@ -58447,7 +58728,7 @@ function configureAIInputBarProperties(componentSet, stats) {
 
 const AI_INPUT_BAR_DESCRIPTION = [
   "Kozmos AIInputBar generated from the React AIInputBar API (GAP-206): the question's field, at the foot of the assistant.",
-  "State: Empty (value empty, send disabled), Filled (value, send enabled) and Disabled (disabled: the field's muted fill, the microphone unavailable unless a conversation is live).",
+  "State: Empty (value empty, send disabled), Filled (value, send enabled) and Disabled (disabled: the field, its words and the microphone in the disabled pair, unless a conversation is live).",
   "VoiceState maps to voiceState (decision 22), Off to no onVoiceStart: Idle, Connecting (the loading arc), Listening, Speaking (volume-max), Unavailable and Error (microphone-off-01). While live the empty field shows voiceConnectingLabel, voiceListeningLabel or voiceSpeakingLabel.",
   "Placeholder Text maps to placeholder; Value Text to value. Send is a live IconButton, the default variant on the pill radius with send-01; sendLabel, inputLabel and the voice labels are read, never drawn.",
 ];
@@ -58624,7 +58905,7 @@ async function aiPanelHeader(
   const title = await productSdkText({
     name: "Title Text",
     characters: keptTitle || AI_WORDS.title,
-    styleKey: "cardTitle",
+    styleKey: textStyleKeyForText("Base", "Semibold"),
     fonts,
     weight: "Semibold",
     fontSize: 16,
@@ -60504,6 +60785,12 @@ function parseRouteOptionCardVariantName(name) {
   return productSdkVariantValues(name, "State", ROUTE_OPTION_CARD_STATES);
 }
 
+const ROUTE_OPTION_CARD_WIDTH = 340;
+const ROUTE_OPTION_CARD_INSET = 13;
+const ROUTE_OPTION_CARD_HEIGHT = 96;
+// The same with a warning, 16, 8 under the two rows, which stay 12 apart.
+const ROUTE_OPTION_CARD_WARNING_HEIGHT = 102;
+
 async function updateRouteOptionCardVariant(
   component,
   { value, variableByName, fonts, stats },
@@ -60511,119 +60798,167 @@ async function updateRouteOptionCardVariant(
   const selected = value === "Selected";
   const warning = value === "Warning";
   const unavailable = value === "Unavailable";
-  const width = 340;
-  const copyWidth = width - 24 - 48 - 12;
+  const strong = { name: "Colors/foreground/0", fallback: "#000000" };
+  const ink = (token) => (unavailable ? DISABLED_FOREGROUND : token);
+  const inner = ROUTE_OPTION_CARD_WIDTH - 2 * ROUTE_OPTION_CARD_INSET;
+  // What is in the card is 12 inside a line of 1. The chosen line's second
+  // pixel is inside the first and moves nothing, so no line is laid out.
   productSdkVariantRoot(component, "RouteOptionCard", "State=" + value, {
+    primarySizing: "FIXED",
+    counterSizing: "FIXED",
+    primaryAlign: "SPACE_BETWEEN",
+    padding: ROUTE_OPTION_CARD_INSET,
+    width: ROUTE_OPTION_CARD_WIDTH,
+    height: warning
+      ? ROUTE_OPTION_CARD_WARNING_HEIGHT
+      : ROUTE_OPTION_CARD_HEIGHT,
+  });
+  productSdkSurface(
+    component,
+    KOZMOS_RADIUS.container,
+    variableByName,
+    stats,
+    PLACE_GROUND,
+  );
+  keepStrokeOutOfLayout(component);
+  if (selected) {
+    component.strokes = [
+      paintFromVariable("Colors/theme/600", "#1051E8", variableByName, stats),
+    ];
+    component.strokeWeight = 2;
+  }
+  // A route that cannot be taken is greyed, never faded (decision 301).
+  component.opacity = 1;
+
+  const row = productSdkFrame("Option Label Row", {
     direction: "horizontal",
     primarySizing: "FIXED",
     counterSizing: "AUTO",
     counterAlign: "CENTER",
-    spacing: 12,
-    padding: 12,
-    width,
-    height: warning ? 104 : 84,
+    spacing: 8,
+    width: inner,
+    height: 20,
   });
-  component.cornerRadius = KOZMOS_RADIUS.container;
-  component.fills = [
-    paintFromVariable(
-      selected ? "Colors/theme/100" : "Colors/background/0",
-      selected ? "#CAD9FC" : "#FFFFFF",
-      variableByName,
-      stats,
-    ),
-  ];
-  component.strokes = [
-    paintFromVariable(
-      selected ? "Colors/theme/600" : "Border/Subtle",
-      selected ? "#1051E8" : "#C7CAD1",
-      variableByName,
-      stats,
-    ),
-  ];
-  component.strokeWeight = selected ? 2 : 1;
-  // A route that cannot be taken is greyed, never faded (decision 301).
-  component.opacity = 1;
-
-  const mode = await productSdkSlot({
-    name: "Mode Icon Slot",
-    label: "Mode",
-    width: 48,
-    height: 48,
-    fonts,
+  // The route's own symbol: the app may pass another.
+  const mode = productSdkFrame("Mode Icon Slot", {
+    direction: "horizontal",
+    primarySizing: "FIXED",
+    counterSizing: "FIXED",
+    primaryAlign: "CENTER",
+    counterAlign: "CENTER",
+    width: 16,
+    height: 16,
+  });
+  const symbol = await productSdkIconInstance({
+    iconName: "accessibility",
+    token: ink({ name: "Colors/theme/600", fallback: "#1051E8" }),
+    size: 16,
+    sizeToken: null,
     variableByName,
     stats,
-    muted: true,
+    owner: "RouteOptionCard",
+    fallbackToDefault: true,
   });
-  mode.cornerRadius = KOZMOS_RADIUS.panel;
-  if (unavailable)
-    for (const words of mode.findAll((node) => node.type === "TEXT"))
-      words.fills = [tokenPaint(DISABLED_FOREGROUND, variableByName, stats)];
-  appendWithSizing(component, mode, "FIXED", "FIXED");
-
-  const copy = productSdkFrame("Option Copy", {
-    primarySizing: "AUTO",
-    counterSizing: "FIXED",
-    spacing: 2,
-    width: copyWidth,
-    height: 60,
-  });
-
-  const label = await productSdkText({
+  if (symbol) appendWithSizing(mode, symbol, "FIXED", "FIXED");
+  appendWithSizing(row, mode, "FIXED", "FIXED");
+  const words = (token, text) =>
+    productSdkText(
+      Object.assign(
+        {
+          fonts,
+          colorToken: ink(token).name,
+          colorFallback: ink(token).fallback,
+          variableByName,
+          stats,
+        },
+        text,
+      ),
+    );
+  const label = await words(strong, {
     name: "Option Label Text",
     characters: "Step-free route",
-    styleKey: "listItem",
-    fonts,
-    bold: true,
+    styleKey: textStyleKeyForText("Small", "Semibold"),
+    weight: "Semibold",
     fontSize: 14,
     lineHeight: 20,
-    colorToken: unavailable ? DISABLED_FOREGROUND.name : "Colors/foreground/0",
-    colorFallback: unavailable ? DISABLED_FOREGROUND.fallback : "#000000",
-    variableByName,
-    stats,
-    width: copyWidth,
+    width: inner - 24,
   });
-  appendWithSizing(copy, label, "FILL", null);
+  appendWithSizing(row, label, "FILL", null);
+  appendWithSizing(component, row, "FILL", "HUG");
 
-  const meta = await productSdkText({
-    name: "Option Meta Text",
-    characters: "6 min · 320 m",
-    styleKey: "fieldMeta",
-    fonts,
-    bold: false,
-    fontSize: 12,
-    lineHeight: 16,
-    colorToken: unavailable
-      ? DISABLED_FOREGROUND.name
-      : "Colors/foreground/300",
-    colorFallback: unavailable ? DISABLED_FOREGROUND.fallback : "#464A53",
-    variableByName,
-    stats,
-    width: copyWidth,
+  const foot = productSdkFrame("Option Foot", {
+    primarySizing: "AUTO",
+    counterSizing: "FIXED",
+    spacing: 8,
+    width: inner,
+    height: 20,
   });
-  appendWithSizing(copy, meta, "FILL", null);
+  // How long at the start and how far at the end, both on the row's foot.
+  const copy = productSdkFrame("Option Copy", {
+    direction: "horizontal",
+    primarySizing: "FIXED",
+    counterSizing: "AUTO",
+    primaryAlign: "SPACE_BETWEEN",
+    counterAlign: "MAX",
+    width: inner,
+    height: 20,
+  });
+  const duration = await words(strong, {
+    name: "Option Duration Text",
+    characters: "6 min",
+    styleKey: "routeOptionDuration",
+    weight: "Semibold",
+    fontSize: 20,
+    lineHeight: 20,
+  });
+  const meta = await words(
+    { name: "Colors/foreground/400", fallback: "#5D626F" },
+    {
+      name: "Option Meta Text",
+      characters: "320 m",
+      styleKey: "fieldMeta",
+      weight: "Regular",
+      fontSize: 12,
+      lineHeight: 16,
+    },
+  );
+  for (const text of [duration, meta]) {
+    text.textAutoResize = "WIDTH_AND_HEIGHT";
+    copy.appendChild(text);
+  }
+  appendWithSizing(foot, copy, "FILL", "HUG");
 
   // The warning is its own text node rather than a recoloured meta line, so it
   // is readable by assistive technology as separate content.
   if (warning) {
-    const warningText = await productSdkText({
-      name: "Warning Text",
-      characters: "Lift out of service",
-      styleKey: "fieldMeta",
-      fonts,
-      bold: true,
-      fontSize: 12,
-      lineHeight: 16,
-      // The alert text role, as the code's warning is (decision 250).
-      colorToken: "Emotion/alert/text",
-      colorFallback: "#744D03",
+    // The alert text role, as the code's warning is (decision 250).
+    const warningText = await words(
+      { name: "Emotion/alert/text", fallback: "#744D03" },
+      {
+        name: "Warning Text",
+        characters: "Lift out of service",
+        styleKey: "fieldMeta",
+        weight: "Regular",
+        fontSize: 12,
+        lineHeight: 16,
+        width: inner,
+      },
+    );
+    appendWithSizing(foot, warningText, "FILL", null);
+  }
+  appendWithSizing(component, foot, "FILL", "HUG");
+
+  // The chosen card's fill: the theme at 5 % over the ground.
+  if (selected) {
+    insertTranslucentTokenLayer(component, {
+      name: "Selection Tint",
+      token: { name: "Colors/theme/600", fallback: "#1051E8" },
+      opacity: 0.05,
+      cornerRadius: KOZMOS_RADIUS.container,
       variableByName,
       stats,
-      width: copyWidth,
     });
-    appendWithSizing(copy, warningText, "FILL", null);
   }
-
-  appendWithSizing(component, copy, "FILL", "HUG");
 }
 
 function configureRouteOptionCardProperties(componentSet, stats) {
@@ -60638,7 +60973,14 @@ function configureRouteOptionCardProperties(componentSet, stats) {
     componentSet,
     "Option Meta Text",
     "Option Meta Text",
-    "6 min · 320 m",
+    "320 m",
+    stats,
+  );
+  configureNamedTextProperty(
+    componentSet,
+    "Option Duration Text",
+    "Option Duration Text",
+    "6 min",
     stats,
   );
   configureNamedTextProperty(
@@ -60653,9 +60995,10 @@ function configureRouteOptionCardProperties(componentSet, stats) {
 const ROUTE_OPTION_CARD_DESCRIPTION = [
   "Kozmos RouteOptionCard generated from the React RouteOptionCard API.",
   "State maps to option.selected, option.warning, and option.available.",
-  "Option Label Text maps to option.label; Option Meta Text to durationLabel and distanceLabel.",
+  "Option Label Text maps to option.label; Option Duration Text to durationLabel and Option Meta Text to distanceLabel.",
   "Warning Text maps to option.warning and is a separate node, not a recoloured meta line.",
-  "preference is product data; it selects the icon rather than adding a variant axis.",
+  "preference is product data; it selects the icon rather than adding a variant axis. The app may pass another icon.",
+  "The card is 96 tall, 102 with a warning. Chosen, its line is 2, the second pixel inside the first, over the theme at 5%.",
 ];
 
 async function buildRouteOptionCardComponent() {
@@ -60712,116 +61055,246 @@ function parseRoutePreviewPanelVariantName(name) {
   return productSdkVariantValues(name, "Status", ROUTE_PREVIEW_PANEL_STATUSES);
 }
 
+const ROUTE_PREVIEW_PANEL_WIDTH = 380;
+const ROUTE_PREVIEW_PANEL_INSET = 16;
+const ROUTE_PREVIEW_PANEL_OPTIONS = [
+  { label: "Step-free route", duration: "6 min", distance: "320 m" },
+  { label: "Step-free, outdoors", duration: "9 min", distance: "480 m" },
+  { label: "Step-free, Level 1", duration: "11 min", distance: "560 m" },
+];
+
+/** A line across the panel, a layer of its own: it reaches both edges. */
+function routePreviewPanelLine(name, variableByName, stats) {
+  const line = figma.createRectangle();
+  line.name = name;
+  line.resizeWithoutConstraints(ROUTE_PREVIEW_PANEL_WIDTH, 1);
+  line.fills = [
+    paintFromVariable("Border/Subtle", "#C7CAD1", variableByName, stats),
+  ];
+  line.strokes = [];
+  return line;
+}
+
+/** The routes in a row that scrolls: 224 each, 12 apart, cut at the inset. */
+async function createRoutePreviewPanelOptions(stats) {
+  const width = ROUTE_PREVIEW_PANEL_WIDTH - 2 * ROUTE_PREVIEW_PANEL_INSET;
+  const row = productSdkFrame("Route Options", {
+    direction: "horizontal",
+    primarySizing: "FIXED",
+    counterSizing: "FIXED",
+    spacing: 12,
+    width,
+    height: ROUTE_OPTION_CARD_HEIGHT,
+  });
+  row.clipsContent = true;
+  for (const [index, route] of ROUTE_PREVIEW_PANEL_OPTIONS.entries()) {
+    const { node } = await mapPartInstance({
+      owner: "RoutePreviewPanel",
+      setName: "RouteOptionCard",
+      variant: { State: index === 0 ? "Selected" : "Default" },
+      name: index === 0 ? "Selected Option Slot" : "Option Slot",
+      textProperties: {
+        "Option Label Text": route.label,
+        "Option Duration Text": route.duration,
+        "Option Meta Text": route.distance,
+      },
+      stats,
+    });
+    node.resizeWithoutConstraints(224, ROUTE_OPTION_CARD_HEIGHT);
+    appendWithSizing(row, node, "FIXED", "FIXED");
+  }
+  return row;
+}
+
+/** What the panel says instead of routes: a dashed box, its words centred. */
+async function createRoutePreviewPanelStatus({
+  value,
+  fonts,
+  variableByName,
+  stats,
+}) {
+  const width = ROUTE_PREVIEW_PANEL_WIDTH - 2 * ROUTE_PREVIEW_PANEL_INSET;
+  const box = productSdkFrame("Status Slot", {
+    primarySizing: "AUTO",
+    counterSizing: "FIXED",
+    padding: 24,
+    width,
+    height: 70,
+  });
+  box.cornerRadius = KOZMOS_RADIUS.container;
+  box.strokes = [
+    paintFromVariable("Border/Subtle", "#C7CAD1", variableByName, stats),
+  ];
+  box.strokeWeight = 1;
+  box.dashPattern = [3, 3];
+  const words = await productSdkText({
+    name: "Status Slot Text",
+    characters: ROUTE_PREVIEW_PANEL_STATUS_COPY[value],
+    styleKey: textStyleKeyForText("Small", "Normal"),
+    fonts,
+    weight: "Regular",
+    fontSize: 14,
+    lineHeight: 20,
+    colorToken: "Colors/foreground/400",
+    colorFallback: "#5D626F",
+    variableByName,
+    stats,
+    width: width - 50,
+    wrap: true,
+  });
+  words.textAlignHorizontal = "CENTER";
+  appendWithSizing(box, words, "FILL", null);
+  insertTranslucentTokenLayer(box, {
+    name: "Status Slot Wash",
+    token: { name: "Colors/background/100", fallback: "#E3E4E8" },
+    opacity: 0.4,
+    cornerRadius: KOZMOS_RADIUS.container,
+    variableByName,
+    stats,
+  });
+  return box;
+}
+
 async function updateRoutePreviewPanelVariant(
   component,
   { value, variableByName, fonts, stats },
 ) {
-  const width = 380;
-  const contentWidth = width - 32;
+  const width = ROUTE_PREVIEW_PANEL_WIDTH;
+  const inner = width - 2 * ROUTE_PREVIEW_PANEL_INSET;
   const ready = value === "Ready";
+  // The panel it stands in is the surface: no edge, no corner, and lines that
+  // go from side to side.
   productSdkVariantRoot(component, "RoutePreviewPanel", "Status=" + value, {
     primarySizing: "AUTO",
     counterSizing: "FIXED",
-    spacing: 12,
-    padding: 16,
     width,
     height: 380,
   });
-  productSdkSurface(component, KOZMOS_RADIUS.container, variableByName, stats);
+  component.fills = [tokenPaint(PLACE_GROUND, variableByName, stats)];
+  component.strokes = [];
+  component.cornerRadius = 0;
 
-  const header = await productSdkPanelHeader({
-    title: "Kozmos Cafe",
-    titleNodeName: "Destination Text",
-    closeGlyph: "‹",
-    width: contentWidth,
-    fonts,
-    variableByName,
-    stats,
+  const header = productSdkFrame("Panel Header", {
+    primarySizing: "AUTO",
+    counterSizing: "FIXED",
+    spacing: 4,
+    padding: ROUTE_PREVIEW_PANEL_INSET,
+    width,
+    height: 80,
   });
-  appendWithSizing(component, header, "FILL", "HUG");
-
-  const statusText = await productSdkText({
-    name: "Status Text",
-    characters: ROUTE_PREVIEW_PANEL_STATUS_COPY[value],
-    styleKey: "fieldMeta",
+  const caption = await productSdkText({
+    name: "Destination Caption",
+    characters: "TO",
+    styleKey: textStyleKeyForText("XS", "Semibold"),
     fonts,
-    bold: false,
+    weight: "Semibold",
     fontSize: 12,
     lineHeight: 16,
-    colorToken:
-      value === "Error"
-        ? "Colors/emotional/danger/600"
-        : "Colors/foreground/400",
-    colorFallback: value === "Error" ? "#D41C42" : "#5D626F",
+    colorToken: "Colors/foreground/400",
+    colorFallback: "#5D626F",
     variableByName,
     stats,
-    width: contentWidth,
+    width: inner,
   });
-  appendWithSizing(component, statusText, "FILL", null);
+  appendWithSizing(header, caption, "FILL", null);
+  const destination = await productSdkText({
+    name: "Destination Text",
+    characters: "Kozmos Cafe",
+    styleKey: textStyleKeyForText("XLarge", "Semibold"),
+    fonts,
+    weight: "Semibold",
+    fontSize: 20,
+    lineHeight: 28,
+    colorToken: "Colors/foreground/0",
+    colorFallback: "#000000",
+    variableByName,
+    stats,
+    width: inner,
+  });
+  appendWithSizing(header, destination, "FILL", null);
+  appendWithSizing(component, header, "FILL", "HUG");
+  appendWithSizing(
+    component,
+    routePreviewPanelLine("Panel Header Line", variableByName, stats),
+    "FILL",
+    "FIXED",
+  );
 
+  const body = productSdkFrame("Panel Body", {
+    primarySizing: "AUTO",
+    counterSizing: "FIXED",
+    spacing: 12,
+    padding: ROUTE_PREVIEW_PANEL_INSET,
+    width,
+    height: 156,
+  });
   // Only Ready has routes to choose between. Every other readiness shows its
-  // status surface instead, so the panel never renders an empty option list.
+  // status box instead, so the panel never renders an empty option list.
   if (ready) {
-    for (let index = 0; index < 3; index += 1) {
-      const option = await productSdkSlot({
-        name: index === 0 ? "Selected Option Slot" : "Option Slot",
-        label: "RouteOptionCard",
-        width: contentWidth,
-        height: 84,
+    appendWithSizing(
+      body,
+      await createRoutePreviewPanelOptions(stats),
+      "FILL",
+      "FIXED",
+    );
+    const count = await productSdkText({
+      name: "Status Text",
+      characters: ROUTE_PREVIEW_PANEL_STATUS_COPY.Ready,
+      styleKey: "fieldMeta",
+      fonts,
+      bold: false,
+      fontSize: 12,
+      lineHeight: 16,
+      colorToken: "Colors/foreground/400",
+      colorFallback: "#5D626F",
+      variableByName,
+      stats,
+      width: inner,
+    });
+    appendWithSizing(body, count, "FILL", null);
+  } else {
+    appendWithSizing(
+      body,
+      await createRoutePreviewPanelStatus({
+        value,
         fonts,
         variableByName,
         stats,
-        muted: index !== 0,
-      });
-      if (index === 0) {
-        option.strokes = [
-          paintFromVariable(
-            "Colors/theme/600",
-            "#1051E8",
-            variableByName,
-            stats,
-          ),
-        ];
-        option.strokeWeight = 2;
-      }
-      appendWithSizing(component, option, "FILL", "FIXED");
-    }
-  } else {
-    const statusSlot = await productSdkSlot({
-      name: "Status Slot",
-      label: "Status content slot",
-      width: contentWidth,
-      height: 180,
-      fonts,
-      variableByName,
-      stats,
-      muted: true,
-    });
-    appendWithSizing(component, statusSlot, "FILL", "FIXED");
+      }),
+      "FILL",
+      "HUG",
+    );
   }
+  appendWithSizing(component, body, "FILL", "HUG");
+  appendWithSizing(
+    component,
+    routePreviewPanelLine("Panel Actions Line", variableByName, stats),
+    "FILL",
+    "FIXED",
+  );
 
   const actions = productSdkFrame("Panel Actions", {
     direction: "horizontal",
     primarySizing: "FIXED",
-    counterSizing: "FIXED",
-    spacing: 8,
-    width: contentWidth,
-    height: 44,
+    counterSizing: "AUTO",
+    spacing: 12,
+    padding: ROUTE_PREVIEW_PANEL_INSET,
+    width,
+    height: 76,
   });
   const back = await productSdkControlButton({
     name: "Back Button",
     glyph: "‹",
-    iconName: "chevron-left",
-    label: "Back",
+    iconName: "arrow-left",
+    iconSize: 20,
+    outline: true,
     fonts,
     variableByName,
     stats,
   });
-  appendWithSizing(actions, back, "HUG", "FIXED");
+  appendWithSizing(actions, back, "FIXED", "FIXED");
   const proceed = await productSdkControlButton({
     name: "Continue Button",
-    glyph: "→",
-    iconName: "arrow-right",
     label: "Continue",
     // React's default Button, disabled until a route is ready: a disabled
     // default Button is the disabled pair (decision 197), as the Button set
@@ -60833,7 +61306,7 @@ async function updateRoutePreviewPanelVariant(
     stats,
   });
   appendWithSizing(actions, proceed, "FILL", "FIXED");
-  appendWithSizing(component, actions, "FILL", "FIXED");
+  appendWithSizing(component, actions, "FILL", "HUG");
 }
 
 function configureRoutePreviewPanelProperties(componentSet, stats) {
@@ -60856,9 +61329,10 @@ function configureRoutePreviewPanelProperties(componentSet, stats) {
 const ROUTE_PREVIEW_PANEL_DESCRIPTION = [
   "Kozmos RoutePreviewPanel generated from the React RoutePreviewPanel API.",
   "Status maps to RoutePreviewPanel.status (idle, calculating, ready, no-route, error).",
-  "Destination Text maps to destinationName; Status Text to the readiness copy.",
-  "Option Slots map to options rendered through RouteOptionCard.",
-  "Only Ready lists options; every other readiness shows the status slot instead.",
+  "Destination Text maps to destinationName, under destinationLabel; Status Text to optionsCountLabel.",
+  "Option Slots map to options rendered through RouteOptionCard, 224 wide in a row that scrolls.",
+  "Only Ready lists options; every other readiness shows statusContent in the status slot instead.",
+  "It has no card of its own: the panel or the sheet it stands in is the surface.",
 ];
 
 async function buildRoutePreviewPanelComponent() {
@@ -60916,11 +61390,12 @@ function parseRouteSummaryVariantName(name) {
 }
 
 // The estimate's card (decision 314). Its row is 48, 16 in all round, so 82
-// tall with the edge. With End shown it is 66: End, 48, sits 8 from the top,
+// tall with the edge, and 142 with Start, 44, 16 under the row. With End shown it is 66: End, 48, sits 8 from the top,
 // the foot and the side, and the symbol's box 12 from the start.
 const ROUTE_SUMMARY_PADDING = 16;
 const ROUTE_SUMMARY_ROW_HEIGHT = 48;
 const ROUTE_SUMMARY_HEIGHT = 82;
+const ROUTE_SUMMARY_PREVIEW_HEIGHT = 142;
 const ROUTE_SUMMARY_END_INSET = 8;
 const ROUTE_SUMMARY_SYMBOL_INSET = 12;
 
@@ -60957,15 +61432,23 @@ async function updateRouteSummaryVariant(
   productSdkVariantRoot(component, "RouteSummary", "State=" + value, {
     primarySizing: "AUTO",
     counterSizing: "FIXED",
-    spacing: ROUTE_SUMMARY_END_OVERLAP,
+    // In Preview the gap is the one above Start.
+    spacing: active ? ROUTE_SUMMARY_END_OVERLAP : ROUTE_SUMMARY_PADDING,
     padding: ROUTE_SUMMARY_PADDING,
     width,
-    height: ROUTE_SUMMARY_HEIGHT,
+    height: active ? ROUTE_SUMMARY_HEIGHT : ROUTE_SUMMARY_PREVIEW_HEIGHT,
   });
   // The panel role, 24, as SwiftUI and Compose draw these cards, and React
   // since 2026-09-22 (the 2xl primitive, 32, before). It was the container,
   // 20, here; the slots nest in the panel.
-  productSdkSurface(component, KOZMOS_RADIUS.panel, variableByName, stats);
+  productSdkSurface(
+    component,
+    KOZMOS_RADIUS.panel,
+    variableByName,
+    stats,
+    PLACE_GROUND,
+  );
+  component.effects = [elevationEffect("overlay")];
   setNodePropertyIfSupported(component, "strokesIncludedInLayout", true);
 
   const row = productSdkFrame("Summary Row", {
@@ -61024,19 +61507,19 @@ async function updateRouteSummaryVariant(
   const copy = productSdkFrame("Summary Copy", {
     primarySizing: "AUTO",
     counterSizing: "FIXED",
-    spacing: 2,
+    spacing: 0,
     width: 152,
-    height: 44,
+    height: ROUTE_SUMMARY_ROW_HEIGHT,
   });
 
   const eta = await productSdkText({
     name: "ETA Text",
     characters: "6 min",
-    styleKey: "cardTitle",
+    styleKey: textStyleKeyForText("XLarge", "Bold"),
     fonts,
-    weight: "Semibold",
-    fontSize: 16,
-    lineHeight: 24,
+    weight: "Bold",
+    fontSize: 20,
+    lineHeight: 28,
     colorToken: "Colors/foreground/0",
     colorFallback: "#000000",
     variableByName,
@@ -61048,11 +61531,11 @@ async function updateRouteSummaryVariant(
   const distance = await productSdkText({
     name: "Distance Text",
     characters: "320 m",
-    styleKey: "fieldMeta",
+    styleKey: textStyleKeyForText("Small", "Medium"),
     fonts,
-    bold: false,
-    fontSize: 12,
-    lineHeight: 16,
+    weight: "Medium",
+    fontSize: 14,
+    lineHeight: 20,
     colorToken: "Colors/foreground/400",
     colorFallback: "#5D626F",
     variableByName,
@@ -61080,15 +61563,17 @@ async function updateRouteSummaryVariant(
   const start = await productSdkControlButton({
     name: "Start Navigation Button",
     glyph: "→",
-    iconName: "arrow-right",
-    label: "Start",
-    // React's default Button, drawn as one: the theme fill.
+    iconName: "navigation-pointer-01",
+    iconSize: 20,
+    label: "Start navigation",
+    // React's default Button, drawn as one: the theme fill, as wide as the
+    // row above it.
     filled: true,
     fonts,
     variableByName,
     stats,
   });
-  appendWithSizing(content, start, "HUG", "FIXED");
+  appendWithSizing(component, start, "FILL", "FIXED");
 }
 
 function configureRouteSummaryProperties(componentSet, stats) {
@@ -61127,7 +61612,7 @@ const ROUTE_SUMMARY_DESCRIPTION = [
   "ETA Text maps to etaText; Distance Text maps to distanceText.",
   "End Route maps to onEndRoute being passed, on Active only and off by default (decision 314): End is a 48 icon button in the middle of the card's height, 8 from the top, the foot and the side, and the card is 66 tall. Off, the card is 16 in all round and 82 tall.",
   "The symbol is transportModeIcon, 24 in the theme's colour in a 32 box with nothing behind it (decision 315).",
-  "Preview offers Start Navigation, Active offers End Route; they are never both present.",
+  "Preview offers Start, 44 across the card under the estimate, so it is 142 tall; Active offers End Route. They are never both present.",
   "Both strings arrive already localized from product code.",
 ];
 
@@ -61451,17 +61936,23 @@ function retintMapPartCloseIcon(
 /** Hosted or Standalone: the sheet's surface, or one of its own. */
 function mapPartPresentation(component, presentation, variableByName, stats) {
   if (presentation === "Standalone") {
-    component.fills = [
-      paintFromVariable("Surface/0", "#FFFFFF", variableByName, stats),
-    ];
-    component.cornerRadius = KOZMOS_RADIUS.panel;
+    productSdkSurface(
+      component,
+      KOZMOS_RADIUS.panel,
+      variableByName,
+      stats,
+      PLACE_GROUND,
+    );
     component.effects = [elevationEffect("overlay")];
   } else {
     component.fills = [];
     component.cornerRadius = KOZMOS_RADIUS.none;
     component.effects = [];
+    component.strokes = [];
   }
-  component.strokes = [];
+  // Its line takes its room, as the web's border does: what is in the card is
+  // 16 from the line. Hosted has none, and says the same.
+  setNodePropertyIfSupported(component, "strokesIncludedInLayout", true);
 }
 
 function mapPartPresentationValue(second) {
@@ -62627,7 +63118,7 @@ async function updateRouteSetupPanelVariant(
 ) {
   const presentation = mapPartPresentationValue(second);
   const standalone = presentation === "Standalone";
-  const inner = MAP_PART_PANEL_WIDTH - (standalone ? 32 : 0);
+  const inner = MAP_PART_PANEL_WIDTH - (standalone ? 34 : 0);
   productSdkVariantRoot(
     component,
     "RouteSetupPanel",
@@ -62670,12 +63161,18 @@ async function updateRouteSetupPanelVariant(
     "FILL",
     "HUG",
   );
-  const close = await mapPartCloseButton(
-    "RouteSetupPanel",
-    "Outline",
+  // An outline IconButton with its X at 24, which no size of IconButton has,
+  // so it is drawn here rather than nested.
+  const close = await productSdkControlButton({
+    name: "Close Button",
+    glyph: "×",
+    iconName: "x-close",
+    iconSize: 24,
+    outline: true,
+    fonts,
     variableByName,
     stats,
-  );
+  });
   header.appendChild(close);
   if (standalone) clearCardCorner(header, 28);
   appendWithSizing(component, header, "FILL", "HUG");
@@ -62768,7 +63265,7 @@ const ROUTE_SETUP_PANEL_DESCRIPTION = [
   "State maps to ready and pending: Incomplete (ready false), Ready, Pending (pending: Continue stays disabled while the host works).",
   "Presentation maps to presentation: Hosted (the sheet owns the surface) or Standalone (the solid surface, the panel corner, the overlay shadow).",
   "Title Text maps to title, Description Text to description (Show Description).",
-  "The places are RouteLocationField instances (children); Continue is a Button (continueLabel), the close an outline IconButton (closeLabel).",
+  "The places are RouteLocationField instances (children); Continue is a Button (continueLabel), the close an outline icon button with its X at 24 (closeLabel).",
   "Standalone is a card of its own: the close is in its corner, 8 from the top and 8 from the side, level with the title (decision 313). Hosted keeps it in the header's row, since the corner is the sheet's.",
 ];
 
@@ -62882,7 +63379,7 @@ async function updateArrivalPanelVariant(
 ) {
   const presentation = mapPartPresentationValue(second);
   const standalone = presentation === "Standalone";
-  const inner = MAP_PART_PANEL_WIDTH - (standalone ? 32 : 0);
+  const inner = MAP_PART_PANEL_WIDTH - (standalone ? 34 : 0);
   productSdkVariantRoot(
     component,
     "ArrivalPanel",
@@ -63185,28 +63682,71 @@ async function updateRoutingInputGroupVariant(
 ) {
   const pointCount = value === "ThreePoints" ? 3 : 2;
   const width = 360;
-  const fieldWidth = width - 24 - 44 - 8;
+  // The line, 16 of padding, the marks, the fields and a column of 44, 12
+  // apart.
+  const fieldWidth = width - 2 - 32 - 16 - 12 - 12 - 44;
   productSdkVariantRoot(component, "RoutingInputGroup", "Content=" + value, {
     direction: "horizontal",
     primarySizing: "FIXED",
     counterSizing: "AUTO",
     counterAlign: "MIN",
-    spacing: 8,
-    padding: 12,
+    spacing: 12,
+    padding: 16,
     width,
-    height: pointCount * 52 + 24,
+    height: 174,
   });
   // The panel role, 24, as SwiftUI and Compose draw these cards, and React
   // since 2026-09-22 (the 2xl primitive, 32, before). It was the container,
   // 20, here; the slots nest in the panel.
-  productSdkSurface(component, KOZMOS_RADIUS.panel, variableByName, stats);
+  productSdkSurface(
+    component,
+    KOZMOS_RADIUS.panel,
+    variableByName,
+    stats,
+    PLACE_GROUND,
+  );
+  component.effects = [elevationEffect("overlay")];
+  setNodePropertyIfSupported(component, "strokesIncludedInLayout", true);
+
+  // A ring, a line and a pin, 8 apart: they start level with the first field's
+  // words and keep their own rhythm, as every platform draws them.
+  const marks = routePointMarks({
+    primarySizing: "AUTO",
+    spacing: 8,
+    height: 94,
+  });
+  for (let index = 0; index < pointCount - 1; index += 1) {
+    const first = index === 0;
+    const ring = routePointRing(
+      first ? "Start Ring" : "Stop Ring",
+      14,
+      first ? ROUTE_POINT_INK : ROUTE_STOP_INK,
+      variableByName,
+      stats,
+    );
+    if (first) {
+      insertTranslucentTokenLayer(ring, {
+        name: "Start Ring Wash",
+        token: ROUTE_POINT_INK,
+        opacity: 0.2,
+        shape: "ellipse",
+        variableByName,
+        stats,
+      });
+    }
+    marks.appendChild(ring);
+    marks.appendChild(routePointLine(36, variableByName, stats));
+  }
+  const pin = await routePointPin("RoutingInputGroup", variableByName, stats);
+  if (pin) appendWithSizing(marks, pin, "FIXED", "FIXED");
+  appendWithSizing(component, marks, "FIXED", "HUG");
 
   const fields = productSdkFrame("Point Fields", {
     primarySizing: "AUTO",
     counterSizing: "FIXED",
-    spacing: 8,
+    spacing: 12,
     width: fieldWidth,
-    height: pointCount * 52,
+    height: 92,
   });
 
   for (let index = 0; index < pointCount; index += 1) {
@@ -63219,31 +63759,78 @@ async function updateRoutingInputGroupVariant(
       pointCount === 3
         ? ROUTING_INPUT_GROUP_POINTS[index]
         : ROUTING_INPUT_GROUP_POINTS[index === 0 ? 0 : 2];
-    const field = await productSdkSlot({
-      parentRadius: KOZMOS_RADIUS.panel,
+    const stop = pointCount === 3 && index === 1;
+    const field = await routeInputField({
       name: point.slot,
-      label: point.label,
-      width: fieldWidth,
-      height: 44,
+      characters: point.label,
+      width: stop ? fieldWidth - 8 - 44 : fieldWidth,
       fonts,
       variableByName,
       stats,
-      muted: true,
     });
-    appendWithSizing(fields, field, "FILL", "FIXED");
+    if (!stop) {
+      appendWithSizing(fields, field, "FILL", "FIXED");
+      continue;
+    }
+    // A stop between the two can be taken out again.
+    const row = productSdkFrame("Stop Row", {
+      direction: "horizontal",
+      primarySizing: "FIXED",
+      counterSizing: "AUTO",
+      counterAlign: "CENTER",
+      spacing: 8,
+      width: fieldWidth,
+      height: 44,
+    });
+    appendWithSizing(row, field, "FILL", "FIXED");
+    const remove = await productSdkControlButton({
+      name: "Remove Stop Button",
+      glyph: "×",
+      iconName: "x-close",
+      ghost: { ink: ROUTE_STOP_INK },
+      fonts,
+      variableByName,
+      stats,
+    });
+    appendWithSizing(row, remove, "FIXED", "FIXED");
+    appendWithSizing(fields, row, "FILL", "HUG");
   }
 
   appendWithSizing(component, fields, "FILL", "HUG");
 
-  const swap = await productSdkControlButton({
-    name: "Swap Button",
-    glyph: "⇅",
-    iconName: "switch-vertical-01",
+  // The swap, level with the two fields' middle, over the add; with a stop
+  // there is nothing to swap, and the add stands at the top.
+  const actions = productSdkFrame("Route Actions", {
+    primarySizing: "AUTO",
+    counterSizing: "FIXED",
+    spacing: 28,
+    paddingTop: pointCount === 2 ? 24 : 0,
+    width: 44,
+    height: 140,
+  });
+  if (pointCount === 2) {
+    const swap = await productSdkControlButton({
+      name: "Swap Button",
+      glyph: "⇅",
+      iconName: "switch-vertical-01",
+      ghost: { ground: ROUTE_SWAP_FILL },
+      fonts,
+      variableByName,
+      stats,
+    });
+    appendWithSizing(actions, swap, "FIXED", "FIXED");
+  }
+  const add = await productSdkControlButton({
+    name: "Add Button",
+    glyph: "+",
+    iconName: "plus",
+    ghost: { ink: ROUTE_STOP_INK },
     fonts,
     variableByName,
     stats,
   });
-  appendWithSizing(component, swap, "FIXED", "FIXED");
+  appendWithSizing(actions, add, "FIXED", "FIXED");
+  appendWithSizing(component, actions, "FIXED", "HUG");
 }
 
 function configureRoutingInputGroupProperties(componentSet, stats) {
@@ -63267,7 +63854,7 @@ const ROUTING_INPUT_GROUP_DESCRIPTION = [
   "Content covers the two-point origin/destination case and an added intermediate stop.",
   "Point Label Text maps to points[0].placeholder, Destination Point Label Text to the last point's.",
   "The intermediate stop carries a static label because it exists only in ThreePoints.",
-  "Swap Button maps to onSwap; onAddPoint and onRemovePoint are behaviour.",
+  "Swap Button maps to onSwap, Add Button to onAddPoint and Remove Stop Button to onRemovePoint. With a stop there is nothing to swap.",
   "Labels follow route order, so a third point reads as a stop between start and destination.",
 ];
 
@@ -63393,8 +63980,7 @@ async function updateSaveLocationCardVariant(
   disc.strokeAlign = "OUTSIDE";
   disc.effects = [elevationEffect("raised")];
   const car = await productSdkIconInstance({
-    // The code's is a car, which is not among the curated icons.
-    iconName: "marker-pin-01",
+    iconName: "car-01",
     fallbackToDefault: true,
     token: saved
       ? THEME_FILL_FOREGROUND
@@ -63533,7 +64119,7 @@ const SAVE_LOCATION_CARD_DESCRIPTION = [
   "Kozmos SaveLocationCard generated from the React SaveLocationCard API.",
   "State maps to SaveLocationCard.isSaved.",
   "Title Text maps to title; Description Text maps to description.",
-  "Save Toggle Button maps to onSaveToggle, Route to onRouteToLocation, Edit Note to onEditNote. The icon on the disc is the product's own.",
+  "Save Toggle Button maps to onSaveToggle, Route to onRouteToLocation, Edit Note to onEditNote. The disc holds a car (car-01).",
   "Edit Note is in the Saved card's corner, 8 from the top and 8 from the side, level with the title (decision 313); the card before it is saved has none.",
   "Saved changes the glyph and the label, so the state is not carried by colour alone.",
 ];
@@ -63914,7 +64500,7 @@ async function updateDynamicIslandVariant(
   component.cornerRadius = geometry.radius;
   await applyKozmosDarkMode(component, stats);
   component.fills = [
-    paintFromVariable("Surface/0", "#000000", variableByName, stats),
+    paintFromVariable("Colors/background/0", "#000000", variableByName, stats),
   ];
   component.strokes = [];
 
@@ -64096,19 +64682,30 @@ async function updateFeedbackCardVariant(
   const submitting = value === "Submitting";
   const success = value === "Success";
   const width = 340;
-  const contentWidth = width - 32;
+  // Inside the line and 24 of padding.
+  const contentWidth = width - 2 - 48;
   productSdkVariantRoot(component, "FeedbackCard", "State=" + value, {
     primarySizing: "AUTO",
     counterSizing: "FIXED",
-    spacing: 12,
-    padding: 16,
+    spacing: success ? 16 : 32,
+    padding: 24,
+    paddingTop: success ? 48 : 24,
+    paddingBottom: success ? 48 : 24,
     width,
     height: 240,
   });
   // The panel role, 24, as SwiftUI and Compose draw these cards, and React
   // since 2026-09-22 (the 2xl primitive, 32, before). It was the container,
   // 20, here; the slots nest in the panel.
-  productSdkSurface(component, KOZMOS_RADIUS.panel, variableByName, stats);
+  productSdkSurface(
+    component,
+    KOZMOS_RADIUS.panel,
+    variableByName,
+    stats,
+    PLACE_GROUND,
+  );
+  component.effects = [elevationEffect("overlay")];
+  setNodePropertyIfSupported(component, "strokesIncludedInLayout", true);
 
   // Success replaces the form outright. Leaving a disabled form behind the
   // confirmation would suggest the rating is still editable.
@@ -64154,11 +64751,11 @@ async function updateFeedbackCardVariant(
     const successText = await productSdkText({
       name: "Success Text",
       characters: "Thanks for your feedback.",
-      styleKey: "cardTitle",
+      styleKey: textStyleKeyForText("Large", "Semibold"),
       fonts,
       weight: "Semibold",
-      fontSize: 16,
-      lineHeight: 24,
+      fontSize: 18,
+      lineHeight: 28,
       colorToken: "Colors/foreground/0",
       colorFallback: "#000000",
       variableByName,
@@ -64171,21 +64768,29 @@ async function updateFeedbackCardVariant(
     return;
   }
 
+  const question = productSdkFrame("Question", {
+    primarySizing: "AUTO",
+    counterSizing: "FIXED",
+    spacing: 6,
+    width: contentWidth,
+    height: 74,
+  });
   const title = await productSdkText({
     name: "Title Text",
     characters: "How was your visit?",
-    styleKey: "cardTitle",
+    styleKey: textStyleKeyForText("Large", "Semibold"),
     fonts,
     weight: "Semibold",
-    fontSize: 16,
-    lineHeight: 24,
+    fontSize: 18,
+    lineHeight: 28,
     colorToken: "Colors/foreground/0",
     colorFallback: "#000000",
     variableByName,
     stats,
     width: contentWidth,
   });
-  appendWithSizing(component, title, "FILL", null);
+  title.textAlignHorizontal = "CENTER";
+  appendWithSizing(question, title, "FILL", null);
 
   const description = await productSdkText({
     name: "Description Text",
@@ -64202,7 +64807,9 @@ async function updateFeedbackCardVariant(
     width: contentWidth,
     wrap: true,
   });
-  appendWithSizing(component, description, "FILL", "HUG");
+  description.textAlignHorizontal = "CENTER";
+  appendWithSizing(question, description, "FILL", "HUG");
+  appendWithSizing(component, question, "FILL", "HUG");
 
   const rating = await productSdkSlot({
     parentRadius: KOZMOS_RADIUS.panel,
@@ -64217,31 +64824,50 @@ async function updateFeedbackCardVariant(
   });
   appendWithSizing(component, rating, "FILL", "FIXED");
 
+  // The comment on the field wash with no edge, and the send 12 under it.
+  const form = productSdkFrame("Feedback Form", {
+    primarySizing: "AUTO",
+    counterSizing: "FIXED",
+    spacing: 12,
+    width: contentWidth,
+    height: 136,
+  });
   const comment = await productSdkSlot({
     parentRadius: KOZMOS_RADIUS.panel,
     name: "Comment Slot",
     label: "Textarea slot",
     width: contentWidth,
-    height: 56,
+    height: 80,
     fonts,
     variableByName,
     stats,
     muted: true,
   });
-  appendWithSizing(component, comment, "FILL", "FIXED");
+  comment.cornerRadius = KOZMOS_RADIUS.control;
+  comment.fills = [];
+  comment.strokes = [];
+  insertTranslucentTokenLayer(comment, {
+    name: "Comment Slot Wash",
+    token: FIELD_WASH.token,
+    opacity: FIELD_WASH.opacity,
+    cornerRadius: KOZMOS_RADIUS.control,
+    variableByName,
+    stats,
+  });
+  appendWithSizing(form, comment, "FILL", "FIXED");
 
   const submit = await productSdkControlButton({
     name: "Submit Button",
-    glyph: submitting ? "◌" : "→",
-    iconName: submitting ? "loading-01" : "arrow-right",
     label: submitting ? "Sending" : "Send feedback",
-    // React's default Button. Sending, it is busy and keeps its colours.
+    // React's default Button, off until there is a star, and while it sends.
     filled: true,
+    disabled: true,
     fonts,
     variableByName,
     stats,
   });
-  appendWithSizing(component, submit, "FILL", "FIXED");
+  appendWithSizing(form, submit, "FILL", "FIXED");
+  appendWithSizing(component, form, "FILL", "HUG");
 }
 
 function configureFeedbackCardProperties(componentSet, stats) {
@@ -64272,7 +64898,7 @@ const FEEDBACK_CARD_DESCRIPTION = [
   "Kozmos FeedbackCard generated from the React FeedbackCard API.",
   "State covers the editable form, the in-flight submit, and the confirmation.",
   "Title Text maps to title; Description Text to description; Success Text to successMessage.",
-  "Rating Slot and Comment Slot compose Core Rating and Textarea.",
+  "Rating Slot and Comment Slot compose Core Rating and Textarea. The send is off until there is a star, and while it sends.",
   "Success replaces the form rather than disabling it, so nothing reads as still editable.",
 ];
 

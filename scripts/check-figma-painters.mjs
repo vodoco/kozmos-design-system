@@ -1646,7 +1646,7 @@ section("A set runs after the sets it reaches into");
     // route's summary too, decision 314), and the search's own label, hidden.
     retintMapPartCloseIcon: [
       "IconButton",
-      ["MapInfoPanel", "RouteSetupPanel", "RouteSummary"],
+      ["MapInfoPanel", "RouteSummary", "WayfindingCard"],
     ],
     hideRouteLocationComboboxLabel: ["Combobox", "RouteLocationField"],
     // A Badge's counter on the theme fill, and a chip in a field that takes no
@@ -1709,8 +1709,8 @@ section("A set runs after the sets it reaches into");
     // Both, or the set an Update of IconButton leaves out loses its re-tint.
     ok(
       [...plugin.setsToUpdateAfter(["IconButton"])].sort().join(",") ===
-        "AICompanionPanel,AIInputBar,Card,ClientAppBanner,MapInfoPanel,PageHeader,RouteSetupPanel,RouteSummary,TourStep",
-      `after IconButton: TourStep, Card, PageHeader, ClientAppBanner, MapInfoPanel, RouteSetupPanel, RouteSummary, AIInputBar and AICompanionPanel (${plugin.setsToUpdateAfter(["IconButton"]).join(", ")})`,
+        "AICompanionPanel,AIInputBar,Card,ClientAppBanner,MapInfoPanel,PageHeader,RouteSummary,TourStep,WayfindingCard",
+      `after IconButton: TourStep, Card, PageHeader, ClientAppBanner, MapInfoPanel, RouteSummary, WayfindingCard, AIInputBar and AICompanionPanel (${plugin.setsToUpdateAfter(["IconButton"]).join(", ")})`,
     );
   } else ok(false, "setsToUpdateAfter is reachable");
   if (typeof plugin.noteSetsToUpdateNext === "function") {
@@ -2127,7 +2127,7 @@ section("Map cards on the panel radius");
 
 // The island is black in both themes, as the device's is, and what sits in it
 // reads the dark theme: the set takes the Dark mode of every Kozmos collection
-// and no other, and the pill is Surface/0. It bound Colors/foreground/1000 —
+// and no other, and the pill is Colors/background/0. It bound Colors/foreground/1000 —
 // white in the Kozmos light ramp — with a near-black fallback.
 section("DynamicIsland's own theme");
 {
@@ -2156,8 +2156,8 @@ section("DynamicIsland's own theme");
     `the island takes Dark in every Kozmos collection and no other (${JSON.stringify(modes)})`,
   );
   ok(
-    boundVariableName(island.fills[0]) === "Surface/0",
-    `the pill is Surface/0 (${boundVariableName(island.fills[0])})`,
+    boundVariableName(island.fills[0]) === "Colors/background/0",
+    `the pill is Colors/background/0 (${boundVariableName(island.fills[0])})`,
   );
 }
 
@@ -5884,8 +5884,6 @@ section("Decision 59: the theme fill and what sits on it");
     ["updateRoutePreviewPanelVariant", "Ready", "Continue Button"],
     ["updateRouteSummaryVariant", "Preview", "Start Navigation Button"],
     ["updateSaveLocationCardVariant", "Default", "Save Toggle Button"],
-    ["updateFeedbackCardVariant", "Default", "Submit Button"],
-    ["updateFeedbackCardVariant", "Submitting", "Submit Button"],
     ["updatePOIDetailPanelVariant", "Panel", "Navigate Action"],
   ]) {
     const component = await painted(painter, { value });
@@ -5898,6 +5896,23 @@ section("Decision 59: the theme fill and what sits on it");
         marks.length > 0 &&
         marks.every((mark) => mark === ink),
       `${painter.replace(/^update|Variant$/g, "")} ${value}: ${name} is a default Button (${button && reads(button.fills[0])}; ${marks.join(", ")})`,
+    );
+  }
+  // A card's send is off until there is a star, and while it sends: the
+  // disabled pair, its words alone.
+  for (const value of ["Default", "Submitting"]) {
+    const card = await painted("updateFeedbackCardVariant", { value });
+    const send = named(card, "Submit Button");
+    const marks = send ? onFill(send) : [];
+    ok(
+      send &&
+        reads(send.fills[0]) === "Disabled/fill #E3E4E8/#17191C" &&
+        send.strokes.length === 0 &&
+        send.opacity === 1 &&
+        send.children.map((child) => child.name).join() ===
+          "Submit Button Label" &&
+        marks.join() === "Disabled/foreground #5D626F/#A29D90",
+      `FeedbackCard ${value}: Submit Button is the disabled pair, its words alone (${send && reads(send.fills[0])}; ${marks.join(", ")})`,
     );
   }
   // Until a route is ready, Continue is a disabled default Button: the
@@ -8072,9 +8087,9 @@ section("ManoeuvreCard");
           ? token(component) ===
               "Primary Buttons/themed/button/background/idle" &&
               component.strokes.length === 0
-          : token(component) === "Surface/0" &&
+          : token(component) === "Colors/background/0" &&
               boundVariableName(component.strokes[0]) === "Border/Subtle",
-        `${label}: ${theme ? "the theme fill, no border" : "the solid surface and its subtle border"} (${token(component)})`,
+        `${label}: ${theme ? "the theme fill, no border" : "the page's ground and its subtle border"} (${token(component)})`,
       );
       const first = component.children[0];
       const bar = component.children[1];
@@ -14942,6 +14957,8 @@ section(
     "microphone-01",
     "microphone-off-01",
     "volume-max",
+    // SaveLocationCard's disc.
+    "car-01",
   ];
   const controlsPages = () => {
     const [components, icons] = pages();
@@ -25071,7 +25088,8 @@ section(
   );
 
   // AISearchButton, Disabled: the disc is Disabled/fill, the glyph
-  // Disabled/foreground, the ring undimmed and as it is enabled.
+  // Disabled/foreground, and the ring, a gradient that turns while it is
+  // enabled, one still grey.
   const drawSearch = async (value) => {
     const component = figma.createComponent();
     await plugin.updateAISearchButtonVariant(component, {
@@ -25098,8 +25116,11 @@ section(
       reads(disc.fills[0]) === fill &&
       glyph.length > 0 &&
       glyph.every((mark) => mark === ink) &&
-      ringOf(searchOff) === ringOf(searchOn),
-    `AISearchButton, Disabled: a Disabled/fill disc under a Disabled/foreground glyph, the ring as enabled, nothing dimmed (${searchOff.opacity}; ${disc && reads(disc.fills[0])}; ${glyph.join(", ")})`,
+      named(searchOff, "Ring").fills.length === 1 &&
+      name(named(searchOff, "Ring").fills[0]) === "Border/Subtle" &&
+      ringOf(searchOff) === "[]" &&
+      ringOf(searchOn) !== "[]",
+    `AISearchButton, Disabled: a Disabled/fill disc under a Disabled/foreground glyph in one still Border/Subtle ring, nothing dimmed (${searchOff.opacity}; ${disc && reads(disc.fills[0])}; ${glyph.join(", ")}; ${name(named(searchOff, "Ring").fills[0])})`,
   );
 }
 
@@ -27006,12 +27027,15 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
         name === "ArrivalPanel" ? "Arrival Title" : "Panel Title",
       );
       const surfaceOk = standalone
-        ? bound(panel.fills[0]) === "Surface/0" &&
+        ? bound(panel.fills[0]) === "Colors/background/0" &&
+          bound(panel.strokes[0]) === "Border/Subtle" &&
+          panel.strokeWeight === 1 &&
           panel.cornerRadius === plugin.KOZMOS_RADIUS.panel &&
           panel.paddingLeft === 16 &&
           panel.effects.length === 1 &&
           panel.effects[0].radius === 16
         : panel.fills.length === 0 &&
+          panel.strokes.length === 0 &&
           panel.paddingLeft === 0 &&
           panel.effects.length === 0;
       let partOk = false;
@@ -27031,7 +27055,11 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
               return key && child.componentProperties[key];
             })
           : [];
+        // An outline icon button with its X at 24, a size IconButton has not.
         const close = named(panel, "Close Button");
+        const cross = close && named(close, "Close Button Icon");
+        const closeInk =
+          "Secondary Buttons/themed/button/foreground/content/idle";
         partOk =
           JSON.stringify(got) ===
             JSON.stringify(fields.map((value) => `State=${value}`)) &&
@@ -27039,9 +27067,16 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
             (child) => child.mainComponent.parent.name === "RouteLocationField",
           ) &&
           labels.join() === "Start,Destination" &&
-          source(close) ===
-            "IconButton/Variant=Outline, Size=Default, State=Default";
-        detail = `fields ${got.join(" + ")} (${labels.join(", ")}), close ${source(close)}`;
+          close.width === 44 &&
+          close.height === 44 &&
+          close.cornerRadius === plugin.KOZMOS_RADIUS.control &&
+          bound(close.fills[0]) === "Colors/background/0" &&
+          bound(close.strokes[0]) === closeInk &&
+          cross &&
+          cross.mainComponent.name.endsWith("x-close") &&
+          cross.width === 24 &&
+          mark(cross) === closeInk;
+        detail = `fields ${got.join(" + ")} (${labels.join(", ")}), close ${close && close.width} in ${close && bound(close.strokes[0])}, ${cross && cross.mainComponent.name} at ${cross && cross.width}`;
       } else {
         const image = named(panel, "Destination Image");
         const pin = image && named(image, "Pin");
@@ -27086,9 +27121,9 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
   // updates the dependents after the sets they reach into.
   ok(
     map.SETS_THAT_OVERRIDE_INSIDE.IconButton.includes("MapInfoPanel") &&
-      map.SETS_THAT_OVERRIDE_INSIDE.IconButton.includes("RouteSetupPanel") &&
+      map.SETS_THAT_OVERRIDE_INSIDE.IconButton.includes("WayfindingCard") &&
       map.SETS_THAT_OVERRIDE_INSIDE.Combobox.includes("RouteLocationField"),
-    "IconButton names MapInfoPanel and RouteSetupPanel, Combobox RouteLocationField, as sets that override inside them",
+    "IconButton names MapInfoPanel and WayfindingCard, Combobox RouteLocationField, as sets that override inside them",
   );
 }
 
@@ -27117,22 +27152,26 @@ for (const name of aiIconNames) {
 }
 const aiIconButtonLooks = [];
 for (const variant of ["Default", "Outline"])
-  for (const state of ["Default", "Disabled"])
-    aiIconButtonLooks.push({
-      properties: { Variant: variant, Size: "Default", State: state },
-      build: (node) => {
-        node.layoutMode = "HORIZONTAL";
-        node.primaryAxisSizingMode = "FIXED";
-        node.counterAxisSizingMode = "FIXED";
-        node.resize(44, 44);
-        node.cornerRadius = 16;
-        const icon = aiGlyph["search-md"].createInstance();
-        icon.name = "Icon";
-        icon.resize(16, 16);
-        icon.componentPropertyReferences = { mainComponent: "Icon#2:0" };
-        node.appendChild(icon);
-      },
-    });
+  for (const [size, box, mark] of [
+    ["Default", 44, 16],
+    ["Large", 48, 20],
+  ])
+    for (const state of ["Default", "Disabled"])
+      aiIconButtonLooks.push({
+        properties: { Variant: variant, Size: size, State: state },
+        build: (node) => {
+          node.layoutMode = "HORIZONTAL";
+          node.primaryAxisSizingMode = "FIXED";
+          node.counterAxisSizingMode = "FIXED";
+          node.resize(box, box);
+          node.cornerRadius = 16;
+          const icon = aiGlyph["search-md"].createInstance();
+          icon.name = "Icon";
+          icon.resize(mark, mark);
+          icon.componentPropertyReferences = { mainComponent: "Icon#2:0" };
+          node.appendChild(icon);
+        },
+      });
 const aiIconButtonSet = mockComponentSet("IconButton", aiIconButtonLooks);
 aiIconButtonSet.componentPropertyDefinitions = {
   "Icon#2:0": {
@@ -27367,11 +27406,11 @@ const aiMessage = await aiBuild(
     );
     ok(
       aiBubbleIsReacts(bubble) &&
-        aiFill(bubble) === "Surface/0" &&
+        aiFill(bubble) === "Colors/background/0" &&
         aiStroke(bubble) === "Border/Subtle" &&
         bubble.strokeWeight === 1 &&
         aiBound(bubble, "strokeWeight") === "AIMessage/bubble/stroke/width",
-      `AIMessage ${variant.name}: the bubble is bg-card with a 1 border-border, 16 and 12 inside, radius 20, at most 278 (${aiFill(bubble)}, ${aiStroke(bubble)} ${bubble && bubble.strokeWeight}, ${bubble && bubble.maxWidth})`,
+      `AIMessage ${variant.name}: the bubble is the page's ground with a 1 border-border, 16 and 12 inside, radius 20, at most 278 (${aiFill(bubble)}, ${aiStroke(bubble)} ${bubble && bubble.strokeWeight}, ${bubble && bubble.maxWidth})`,
     );
     const words = aiTextOf(
       bubble,
@@ -27572,14 +27611,10 @@ const aiInput = await aiBuild(
     "Colors/theme/600",
     "Emotion/themed/onSurface",
   ];
-  const off = [
-    "Colors/background/100",
-    "Border/Subtle",
-    "Colors/foreground/400",
-  ];
+  const off = ["Disabled/fill", "Border/Subtle", "Disabled/foreground"];
   const looks = {
     Idle: [
-      "Surface/0",
+      "Colors/background/0",
       "Border/Subtle",
       "Colors/foreground/0",
       "microphone-01",
@@ -27589,7 +27624,7 @@ const aiInput = await aiBuild(
     Speaking: [...themed, "volume-max"],
     Unavailable: [...off, "microphone-off-01"],
     Error: [
-      "Surface/0",
+      "Colors/background/0",
       "Emotion/danger/text",
       "Emotion/danger/text",
       "microphone-off-01",
@@ -27638,9 +27673,9 @@ const aiInput = await aiBuild(
         field.cornerRadius === ai.KOZMOS_RADIUS.pill &&
         aiStroke(field) === "Border/Subtle" &&
         aiFill(field) ===
-          (state === "Disabled" ? "Colors/background/100" : "Surface/0") &&
+          (state === "Disabled" ? "Disabled/fill" : "Colors/background/0") &&
         field.layoutSizingHorizontal === "FILL",
-      `AIInputBar ${variant.name}: the field a 44 pill, 16 and 8 inside, ${state === "Disabled" ? "the muted fill" : "bg-card"} (${field && `${field.height} ${field.paddingLeft}/${field.paddingTop} ${aiFill(field)}`})`,
+      `AIInputBar ${variant.name}: the field a 44 pill, 16 and 8 inside, on ${state === "Disabled" ? "the disabled fill" : "the page's ground"} (${field && `${field.height} ${field.paddingLeft}/${field.paddingTop} ${aiFill(field)}`})`,
     );
     const wordsName =
       state === "Filled"
@@ -27655,9 +27690,11 @@ const aiInput = await aiBuild(
         words.name === wordsName &&
         words.fontSize === 14 &&
         aiFill(words) ===
-          (state === "Filled"
-            ? "Colors/foreground/0"
-            : "Colors/foreground/400") &&
+          (state === "Disabled"
+            ? "Disabled/foreground"
+            : state === "Filled"
+              ? "Colors/foreground/0"
+              : "Colors/foreground/400") &&
         (wordsName !== "Voice Text" || words.characters === liveWords[voice]),
       `AIInputBar ${variant.name}: the field shows ${wordsName}${wordsName === "Voice Text" ? ` "${liveWords[voice]}"` : ""} (${words && `${words.name} "${words.characters}" ${aiFill(words)}`})`,
     );
@@ -27710,14 +27747,17 @@ const aiInput = await aiBuild(
         send.mainComponent &&
         send.mainComponent.parent === aiIconButtonSet &&
         send.mainComponent.name ===
-          `Variant=Default, Size=Default, State=${sendState}` &&
+          `Variant=Default, Size=Large, State=${sendState}` &&
+        send.width === 44 &&
+        send.height === 44 &&
+        aiBound(send, "width") === "IconButton/size/default" &&
         send.cornerRadius === ai.KOZMOS_RADIUS.pill &&
         sendIcon &&
         sendIcon.mainComponent === aiGlyph["send-01"] &&
         sendIcon.width === 20 &&
         aiStroke(sendIcon.findOne((node) => node.type === "VECTOR")) ===
           sendInk,
-      `AIInputBar ${variant.name}: send is IconButton's default, ${sendState}, on the pill radius, send-01 at 20 in ${sendInk} (${send && send.mainComponent && send.mainComponent.name}, ${sendIcon && sendIcon.mainComponent && sendIcon.mainComponent.name} ${sendIcon && sendIcon.width})`,
+      `AIInputBar ${variant.name}: send is IconButton's default, ${sendState}, 44 on the pill radius, send-01 at 20 in ${sendInk} (${send && send.mainComponent && send.mainComponent.name}, ${sendIcon && sendIcon.mainComponent && sendIcon.mainComponent.name} ${sendIcon && sendIcon.width})`,
     );
   }
   if (aiInput.set) {
@@ -27743,6 +27783,8 @@ const aiInput = await aiBuild(
 }
 
 section("GAP-206: AICompanionPanel draws the assistant surface");
+// React's neutral outline, its edge and its X.
+const aiNeutralInk = "Secondary Buttons/neutral/button/foreground/content/idle";
 const aiPanel = await aiBuild(
   "AICompanionPanel",
   ai.AI_COMPANION_PANEL_CONTENT || [],
@@ -27823,14 +27865,16 @@ const aiPanel = await aiBuild(
         close.mainComponent &&
         close.mainComponent.parent === aiIconButtonSet &&
         close.mainComponent.name ===
-          "Variant=Outline, Size=Default, State=Default" &&
-        aiStroke(close) === "Emotion/neutral/text" &&
+          "Variant=Outline, Size=Large, State=Default" &&
+        close.width === 44 &&
+        close.height === 44 &&
+        aiBound(close, "width") === "IconButton/size/default" &&
+        aiStroke(close) === aiNeutralInk &&
         x &&
         x.mainComponent === aiGlyph["x-close"] &&
         x.width === 20 &&
-        aiStroke(x.findOne((node) => node.type === "VECTOR")) ===
-          "Emotion/neutral/text",
-      `AICompanionPanel ${variant.name}: the close is IconButton's outline, neutral (decision 73), x-close at 20 (${close && close.mainComponent && close.mainComponent.name}, ${aiStroke(close)}, ${x && x.mainComponent && x.mainComponent.name})`,
+        aiStroke(x.findOne((node) => node.type === "VECTOR")) === aiNeutralInk,
+      `AICompanionPanel ${variant.name}: the close is IconButton's outline, neutral (decision 73), 44 with x-close at 20 (${close && close.mainComponent && close.mainComponent.name}, ${aiStroke(close)}, ${x && x.mainComponent && x.mainComponent.name})`,
     );
     const banner = named(variant, "Banner");
     const bannerSlot = banner && named(banner, "Banner Slot");
@@ -28557,7 +28601,7 @@ section("The settled looks, over the file the last plugin drew");
   );
 
   // Nothing Code Connect or a design holds on to moves: the set, each variant's
-  // node id and name, and every property. One property is new.
+  // node id and name, and every property. Two properties are new.
   const moved = SETS.filter((name) => {
     const set = setOf(name);
     const was = before.get(name);
@@ -28582,8 +28626,9 @@ section("The settled looks, over the file the last plugin drew");
       : "";
   }).filter(Boolean);
   ok(
-    properties.join("; ") === "RouteSummary +[End Route] -[]",
-    `one property is new, RouteSummary's End Route, and none is lost (${properties.join("; ") || "no change"})`,
+    properties.join("; ") ===
+      "RouteSummary +[End Route] -[]; WayfindingCard +[Input Row] -[]",
+    `two properties are new, RouteSummary's End Route and WayfindingCard's Input Row, and none is lost (${properties.join("; ") || "no change"})`,
   );
 
   // Where a layer is on its variant, from the variant's own corner.

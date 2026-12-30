@@ -17,8 +17,9 @@
  * - A row Figma does not draw is listed with the reason, and so is a part of a
  *   row (`skip`). A row that is neither held nor listed fails.
  *
- * `node scripts/check-figma-looks.mjs [--plugin <code.js>] [--tables <dir>] [--rows]`
- * --tables reads a table this branch does not have yet from another's folder.
+ * `node scripts/check-figma-looks.mjs [--plugin <code.js>] [--tables <dir>]... [--rows]`
+ * --tables reads a table this branch does not have yet from another's folder;
+ * it can be given once for each folder.
  * --rows prints every row held and every row not drawn, not the counts alone.
  */
 import { spawnSync } from "node:child_process";
@@ -53,6 +54,9 @@ const argument = (name) => {
 const PLUGIN = path.resolve(
   argument("--plugin") || "figma/foundations-importer/code.js",
 );
+const TABLE_FOLDERS = process.argv.flatMap((word, index) =>
+  word === "--tables" ? [process.argv[index + 1]] : [],
+);
 const SHOW_ROWS = process.argv.includes("--rows");
 
 let passes = 0;
@@ -71,8 +75,7 @@ const section = (title) => console.log(`\n${title}`);
 // --- The tables ------------------------------------------------------------------
 
 const table = (name) => {
-  const file = ["scripts/component-looks", argument("--tables")]
-    .filter(Boolean)
+  const file = ["scripts/component-looks", ...TABLE_FOLDERS]
     .map((folder) => path.join(folder, `${name}.json`))
     .find((candidate) => fs.existsSync(candidate));
   return file ? JSON.parse(fs.readFileSync(file, "utf8")).parts : null;
@@ -82,6 +85,7 @@ const TABLES = {
   "small-parts": table("small-parts"),
   lists: table("lists"),
   places: table("places"),
+  routes: table("routes"),
   text: table("text"),
 };
 
@@ -92,7 +96,8 @@ const TABLES = {
 // is a path of names from the variant; "" is the variant itself. A step that is
 // a regular expression can match several, and every one is held. `skip` gives
 // the keys Figma does not draw with the reason. A string in place of a place
-// says why Figma does not draw the row at all.
+// says why Figma does not draw the row at all. `on` names a property that is
+// off by default and is read on an instance that has it on.
 
 const PLACEHOLDER =
   "the field draws its placeholder, in a placeholder's own ink, and no value";
@@ -220,7 +225,7 @@ const routeOption = (state) => ({
   v: `State=${state}`,
   box: [],
   words: ["Option Label Text"],
-  skip: { mark: "Figma's card has a slot for the product's own icon" },
+  mark: ["Mode Icon Slot", "Icon"],
 });
 
 const categoryTile = (state) => ({
@@ -1933,6 +1938,1242 @@ const PLACE_PARTS = {
   "RouteSummary End": { "in a sheet": OWN_CARD, "in a side panel": OWN_CARD },
 };
 
+/** From the middle of one layer to the middle of another, down the card. */
+const level = (one, other) => middle(one) - middle(other);
+/** The room a card leaves on each side of a layer, from inside its line. */
+const roomIn = (variant, line, at) => ({
+  start: at.x - line,
+  end: variant.width - line - at.x - at.width,
+  over: at.y - line,
+  under: variant.height - line - at.y - at.height,
+});
+const offCentre = (variant, at) => at.x + at.width / 2 - variant.width / 2;
+const ON_THE_WAY =
+  "Figma's set is the estimate's card; it has no card for the way itself";
+const NO_SYMBOL = "Figma's card always has its symbol";
+const ONE_LINE_OF_TWO =
+  "Figma's step always has its distance, which a design clears";
+const NO_CHANGE = "Figma's itinerary has no button to change where it starts";
+const CHOSEN_OR_NOT =
+  "Figma draws the route that cannot be taken once, not chosen";
+const NOTICE = "Figma's panel draws no notice; Notice is a set of its own";
+const NO_DISABLED_FIELD = "Figma draws no location field that is disabled";
+const NO_CHANGE_PLACE =
+  "Figma draws a chosen place with Clear location, not with Change";
+const CLOSED_LIST = "Figma draws the field with its list closed";
+const SHORT_TALK = "Figma's list is a short talk, all of it in sight";
+const NO_STARS =
+  "Figma's card has no state with stars chosen and nothing sent; Submitting has them";
+const ONE_INK = "Figma's step writes its words in one language and one ink";
+const summary = (row, v, on) => ({
+  set: "RouteSummary",
+  v: `State=${v}`,
+  ...(on ? { on } : {}),
+  box: [],
+  words: ["ETA Text"],
+  mark: ["Transport Mode Slot", "Icon"],
+  measures: ({ box }) => ({
+    symbol: box(["Transport Mode Slot", "Icon"]).x - 1,
+    words: box(["Summary Copy"]).x - 1,
+    level: level(box(["Transport Mode Slot", "Icon"]), box(["Summary Copy"])),
+  }),
+});
+const railMiddle = (variant, at) => middle(at) - variant.height / 2;
+/** A layer of the rail, the plain one's or the one's that draws a route. */
+const rail = (v, step, more = {}) => ({
+  set: "RouteProgressRail",
+  v: `Content=${v}`,
+  box: [step],
+  measures: ({ box, variant }) => {
+    const at = box([step]);
+    return {
+      start: at.x,
+      end: variant.width - at.x - at.width,
+      level: railMiddle(variant, at),
+    };
+  },
+  ...more,
+});
+const PLAIN_RAIL = "Start|Midway|Arriving|Unknown|Waypoints";
+const LEG_RAIL =
+  "ActiveLeg|WalkingWithinLeg|AtTransition|AfterTransition|RoutePositionUnknown|ThemeRoute|GuidancePaused|LiveStart|NextWaypointAndPoints|StepFree";
+const VISITOR =
+  "WalkingWithinLeg|AtTransition|AfterTransition|ThemeRoute|GuidancePaused|LiveStart|NextWaypointAndPoints";
+const NEXT_STOP =
+  "ActiveLeg|WalkingWithinLeg|AtTransition|RoutePositionUnknown|ThemeRoute|GuidancePaused|LiveStart|NextWaypointAndPoints|StepFree";
+const step = (current) => ({
+  set: "Itinerary",
+  v: "Content=Default|StepMetrics",
+  where: (node, axes) =>
+    (node.name === (axes.Content === "Default" ? "Step 2" : "Step 1")) ===
+    current,
+});
+const itinerary = (current) => {
+  const { set, v, where } = step(current);
+  const inStep = (node, axes) => {
+    let at = node;
+    while (at && !/^Step \d$/.test(at.name)) at = at.parent;
+    return where(at, axes);
+  };
+  return {
+    set,
+    v,
+    words: [/^Step \d$/, "Instruction Text"],
+    whereWords: inStep,
+    mark: [/^Step \d$/, "Step Mark", "Icon"],
+    whereMark: inStep,
+    measures: ({ boxes }) => {
+      const steps = boxes([/^Step \d$/]);
+      const copies = boxes([/^Step \d$/, "Step Copy"]);
+      const marks = boxes([/^Step \d$/, "Step Mark", "Icon"]);
+      return {
+        words: copies.map((copy) => copy.x),
+        between: steps.slice(1).map((at, index) => under(steps[index], at)),
+        over: marks.map((mark, index) => mark.y - steps[index].y),
+      };
+    },
+  };
+};
+const itineraryWords = (words) => ({
+  set: "Itinerary",
+  v: "",
+  words: [words],
+  measures: ({ box }) => ({ words: box([words]).x }),
+});
+const manoeuvre = (state, appearance) => {
+  const line = appearance === "Background" ? 1 : 0;
+  const open = state === "Open";
+  return {
+    set: "ManoeuvreCard",
+    v: `State=${state}, Appearance=${appearance}`,
+    box: [],
+    words: open
+      ? ["Itinerary", /^Step [2-9]$/, "Instruction Text"]
+      : ["Manoeuvre Instruction"],
+    // The current step is in the theme's colour on the surface.
+    mark: open
+      ? ["Itinerary", /^Step [2-9]$/, "Step Mark", "Icon"]
+      : ["Manoeuvre Mark", "Icon"],
+    measures: ({ box, variant }) => {
+      const first = box([open ? "Itinerary" : "Instruction Row"]);
+      return {
+        over: first.y - line,
+        start: first.x - line,
+        ...(open
+          ? {}
+          : {
+              between: beside(box(["Manoeuvre Mark"]), box(["Manoeuvre Copy"])),
+              foot: roomIn(variant, line, first).under,
+            }),
+      };
+    },
+  };
+};
+const grip = (v) => ({
+  set: "ManoeuvreCard",
+  v,
+  box: ["Grab Bar", "Grip"],
+  measures: ({ box, variant }) => {
+    const at = box(["Grab Bar", "Grip"]);
+    return {
+      under: roomIn(variant, /Background/.test(v) ? 1 : 0, at).under,
+      offCentre: offCentre(variant, at),
+    };
+  },
+});
+const directionStep = () => ({
+  set: "DirectionStep",
+  v: "",
+  box: [],
+  words: ["Instruction Text"],
+  mark: ["Direction Icon", "Icon"],
+  measures: ({ box }) => ({
+    symbol: box(["Direction Icon", "Icon"]).x - 1,
+    words: box(["Direction Copy"]).x - 1,
+    level: level(box(["Direction Icon", "Icon"]), box(["Direction Copy"])),
+  }),
+});
+const option = (state) => ({
+  set: "RouteOptionCard",
+  v: `State=${state}`,
+  box: [],
+  tint: ["Selection Tint"],
+  words: ["Option Label Text"],
+  mark: ["Mode Icon Slot", "Icon"],
+  measures: ({ box }) => {
+    const mark = box(["Mode Icon Slot", "Icon"]);
+    const words = box(["Option Label Text"]);
+    return {
+      // The line's second pixel is inside the first (chosen).
+      start: mark.x - 1,
+      over: words.y - 1,
+      between: beside(mark, words),
+    };
+  },
+});
+const optionWords = (state, words, { row = {} } = {}) => ({
+  set: "RouteOptionCard",
+  v: `State=${state}`,
+  words: [words],
+  measures: ({ box, variant }) => {
+    const at = roomIn(variant, 1, box([words]));
+    return {
+      ...at,
+      ...(words === "Warning Text"
+        ? { over: under(box(["Option Copy"]), box(["Warning Text"])) }
+        : {}),
+      ...row,
+    };
+  },
+});
+const preview = (v, box, measures, more = {}) => ({
+  set: "RoutePreviewPanel",
+  v: v ? `Status=${v}` : "",
+  box,
+  measures,
+  ...more,
+});
+const notReady = (states) =>
+  preview(
+    states,
+    ["Continue Button"],
+    ({ box, variant }) => ({
+      after: beside(box(["Back Button"]), box(["Continue Button"])),
+      end: roomIn(variant, 0, box(["Continue Button"])).end,
+    }),
+    { words: ["Continue Button", "Continue Button Label"] },
+  );
+const statusBox = (status) =>
+  preview(
+    status,
+    ["Status Slot"],
+    ({ box }) => {
+      const slot = box(["Status Slot"]);
+      const words = box(["Status Slot", "Status Slot Text"]);
+      return {
+        over: words.y - slot.y - 1,
+        offCentre: words.x + words.width / 2 - slot.x - slot.width / 2,
+      };
+    },
+    { words: ["Status Slot", "Status Slot Text"] },
+  );
+const location = (state, box, words, measures, more = {}) => ({
+  set: "RouteLocationField",
+  v: `State=${state}`,
+  box,
+  words,
+  measures,
+  ...more,
+});
+const FIELD_LABEL = ["Header", "Field Label"];
+const clearSearch = ({ box }) => {
+  const button = box(["Header", "Clear Search Button"]);
+  const field = box(["Search"]);
+  return {
+    end: field.x + field.width - button.x - button.width,
+    under: under(button, field),
+    level: level(box(FIELD_LABEL), button),
+  };
+};
+const setup = (state, more) => ({
+  set: "RouteSetupPanel",
+  v: `State=${state}, Presentation=Standalone`,
+  ...more,
+});
+const inCard =
+  (step) =>
+  ({ box, variant }) => {
+    const at = box(step);
+    const room = roomIn(variant, 1, at);
+    // What it stands under is the row's own.
+    delete room.over;
+    return room;
+  };
+const setupContinue = (state) =>
+  setup(state, {
+    box: ["Continue Button"],
+    words: ["Continue Button", "Label Text"],
+    measures: ({ box, variant }) => ({
+      ...inCard(["Continue Button"])({ box, variant }),
+      over: under(box(["Locations"]), box(["Continue Button"])),
+    }),
+  });
+const arrival = (words, measures, more = {}) => ({
+  set: "ArrivalPanel",
+  v: "State=Default, Presentation=Standalone",
+  words,
+  measures,
+  ...more,
+});
+const arrivalDone = (state) => ({
+  set: "ArrivalPanel",
+  v: `State=${state}, Presentation=Standalone`,
+  box: ["Done Button"],
+  words: ["Done Button", "Label Text"],
+  measures: ({ box, variant }) => ({
+    ...inCard(["Done Button"])({ box, variant }),
+    over: under(box(["Metrics"]), box(["Done Button"])),
+  }),
+});
+/** The row of fields a wayfinding card shows when it is asked for. */
+const wayfinding = (steps, measures, more = {}) => ({
+  set: "WayfindingCard",
+  v: "Content=Titled",
+  on: "Input Row",
+  box: steps,
+  measures,
+  ...more,
+});
+const INPUTS = ["Wayfinding Inputs"];
+const WAY_LINE = [...INPUTS, "Route Marks", "Route Line"];
+const across = (one, other) =>
+  one.x + one.width / 2 - other.x - other.width / 2;
+const offLine =
+  (steps) =>
+  ({ boxes }) => ({
+    offLine: boxes(steps).map((at) => across(at, boxes(WAY_LINE)[0])),
+  });
+const routing = (v, box, measures, more = {}) => ({
+  set: "RoutingInputGroup",
+  v: v ? `Content=${v}` : "",
+  box,
+  measures,
+  ...more,
+});
+const POINT = /^Point Field Slot/;
+const marksOffLine =
+  (step) =>
+  ({ boxes }) => {
+    const [line] = boxes(["Route Marks", "Route Line"]);
+    return { offLine: boxes(step).map((at) => across(at, line)) };
+  };
+const feedbackSubmit = (state) => ({
+  set: "FeedbackCard",
+  v: `State=${state}`,
+  box: ["Submit Button"],
+  words: ["Submit Button", "Submit Button Label"],
+  measures: ({ box, variant }) => ({
+    ...roomIn(variant, 1, box(["Submit Button"])),
+    over: under(box(["Comment Slot"]), box(["Submit Button"])),
+  }),
+});
+const island = (state) => ({
+  set: "DynamicIsland",
+  v: `State=${state}`,
+  box: [],
+  skip: {
+    words:
+      "a slot of the island's holds its own name, in a placeholder's ink, or nothing",
+    measures: "Figma draws the island by itself, not in a window",
+  },
+});
+const AI_BUBBLE = ["Message Row", "Bubble"];
+const aiMessage = (status, words, more = {}) => ({
+  set: "AIMessage",
+  v: `Status=${status}`,
+  box: AI_BUBBLE,
+  words: [...AI_BUBBLE, words],
+  measures: ({ box }) => {
+    const bubble = box(AI_BUBBLE);
+    const at = box([...AI_BUBBLE, words]);
+    const dots =
+      status === "Streaming" && box([...AI_BUBBLE, "Streaming Dots"]);
+    return {
+      start: bubble.x,
+      words: at.x - bubble.x - 1,
+      ...(dots ? { dots: dots.x - bubble.x - 1 } : {}),
+    };
+  },
+  ...more,
+});
+const userMessage = {
+  set: "UserMessage",
+  v: "",
+  box: ["Bubble"],
+  words: ["Bubble", "Message Text"],
+  measures: ({ box, variant }) => {
+    const bubble = box(["Bubble"]);
+    return {
+      end: variant.width - bubble.x - bubble.width,
+      words: box(["Bubble", "Message Text"]).x - bubble.x,
+    };
+  },
+};
+const inputField = (state, more = {}) => ({
+  set: "AIInputBar",
+  v: `State=${state}, VoiceState=Off|Idle|Unavailable|Error`,
+  box: ["Field"],
+  words: ["Field", / Text$/],
+  measures: ({ box }) => {
+    const field = box(["Field"]);
+    return {
+      over: field.y - 1,
+      start: field.x,
+      words: box(["Field", / Text$/]).x - field.x - 1,
+    };
+  },
+  ...more,
+});
+const inputSend = (state) => ({
+  set: "AIInputBar",
+  v: `State=${state}`,
+  box: ["Send"],
+  mark: ["Send", "Icon"],
+  measures: ({ box, boxes, variant }) => {
+    const send = box(["Send"]);
+    const before = boxes(["Voice Button"])[0] || box(["Field"]);
+    return {
+      end: variant.width - send.x - send.width,
+      after: beside(before, send),
+    };
+  },
+});
+const microphone = (state, voice, mark = "Icon") => ({
+  set: "AIInputBar",
+  v: `State=${state}, VoiceState=${voice}`,
+  box: ["Voice Button"],
+  mark: ["Voice Button", mark],
+  measures: ({ box }) => ({
+    after: beside(box(["Field"]), box(["Voice Button"])),
+  }),
+});
+const companion = (box, measures, more = {}) => ({
+  set: "AICompanionPanel",
+  v: "",
+  box,
+  measures,
+  ...more,
+});
+const ROUTE_PARTS = {
+  RouteSummary: {
+    rest: summary("rest", "Active"),
+    "no symbol": NO_SYMBOL,
+    end: summary("end", "Active", "End Route"),
+    start: summary("start", "Preview"),
+    navigation: ON_THE_WAY,
+  },
+  "RouteSummary distance": {
+    rest: {
+      set: "RouteSummary",
+      v: "",
+      words: ["Distance Text"],
+      measures: ({ box }) => ({
+        under: under(box(["ETA Text"]), box(["Distance Text"])),
+      }),
+    },
+    navigation: ON_THE_WAY,
+  },
+  "RouteSummary End": {
+    end: {
+      set: "RouteSummary",
+      v: "State=Active",
+      on: "End Route",
+      box: ["End Route Button"],
+      mark: ["End Route Button", "Icon"],
+      measures: ({ box, variant }) =>
+        roomIn(variant, 1, box(["End Route Button"])),
+    },
+    navigation: ON_THE_WAY,
+  },
+  "RouteSummary Start": {
+    start: {
+      set: "RouteSummary",
+      v: "State=Preview",
+      box: ["Start Navigation Button"],
+      words: ["Start Navigation Button Label"],
+      mark: ["Start Navigation Button Icon"],
+      measures: ({ box, variant }) => ({
+        ...roomIn(variant, 1, box(["Start Navigation Button"])),
+        over: under(box(["Summary Row"]), box(["Start Navigation Button"])),
+        between: beside(
+          box(["Start Navigation Button Icon"]),
+          box(["Start Navigation Button Label"]),
+        ),
+      }),
+    },
+  },
+  "RouteSummary place": { navigation: ON_THE_WAY },
+  "RouteSummary arrival": { navigation: ON_THE_WAY },
+  RouteProgressRail: {
+    rest: {
+      set: "RouteProgressRail",
+      v: `Content=${PLAIN_RAIL}`,
+      box: [],
+    },
+  },
+  "RouteProgressRail bar": { rest: rail(PLAIN_RAIL, "Track") },
+  "RouteProgressRail travelled": { done: rail("Waypoints", "Completed Track") },
+  "RouteProgressRail start": {
+    rest: rail("Start|Midway|Arriving|Waypoints", "Start Dot"),
+    "no position": rail("Unknown", "Start Dot"),
+  },
+  "RouteProgressRail end": { rest: rail(PLAIN_RAIL, "End Dot") },
+  "RouteProgressRail stop": {
+    rest: rail("Waypoints", /^Waypoint \d$/, {
+      mark: [/^Waypoint \d$/, "Icon"],
+    }),
+  },
+  "RouteProgressRail disc": {
+    rest: rail("Start|Midway|Arriving|Waypoints", "Progress Disc", {
+      mark: ["Progress Disc", "Icon"],
+    }),
+  },
+  "RouteProgressRail route": {
+    rest: { set: "RouteProgressRail", v: `Content=${LEG_RAIL}`, box: [] },
+  },
+  "RouteProgressRail route bar": { rest: rail(LEG_RAIL, "Track") },
+  "RouteProgressRail route leg": { rest: rail("ThemeRoute", "Active Leg") },
+  "RouteProgressRail route end": {
+    rest: rail(LEG_RAIL, /^(Start|End) Endpoint$/),
+  },
+  "RouteProgressRail route point": {
+    rest: rail("NextWaypointAndPoints|StepFree", /^Waypoint Point \d$/),
+  },
+  "RouteProgressRail route stop": {
+    rest: rail(NEXT_STOP, "Next Waypoint", { mark: ["Next Waypoint", "Icon"] }),
+    still: rail("ActiveLeg", "Next Waypoint", {
+      mark: ["Next Waypoint", "Icon"],
+    }),
+  },
+  "RouteProgressRail route visitor": {
+    rest: rail(VISITOR, "Location Marker", {
+      mark: ["Location Marker", "Icon"],
+    }),
+    wheelchair: rail("StepFree", "Location Marker", {
+      mark: ["Location Marker", "Icon"],
+    }),
+  },
+  Itinerary: { rest: itinerary(false) },
+  "Itinerary current step": { rest: itinerary(true) },
+  "Itinerary caption": {
+    rest: itineraryWords(/^(Origin|Destination) Label$/),
+  },
+  "Itinerary origin": { rest: itineraryWords("Origin Text") },
+  "Itinerary destination": { rest: itineraryWords("Destination Text") },
+  "Itinerary distance": {
+    rest: {
+      set: "Itinerary",
+      v: "Content=StepMetrics",
+      words: ["Metrics Text"],
+      measures: ({ boxes }) => ({
+        under: boxes(["Metrics Text"]).map((at) =>
+          under(boxOf(null, at.node.parent.children[0]), boxOf(null, at.node)),
+        ),
+      }),
+    },
+  },
+  "Itinerary Change": { rest: NO_CHANGE },
+  ManoeuvreCard: {
+    large: manoeuvre("Closed", "Theme"),
+    "large, on the surface": manoeuvre("Closed", "Background"),
+    compact: NARROW,
+    open: manoeuvre("Open", "Theme"),
+    "open, on the surface": manoeuvre("Open", "Background"),
+  },
+  "ManoeuvreCard detail": {
+    ...Object.fromEntries(
+      [
+        ["large", "Theme"],
+        ["large, on the surface", "Background"],
+      ].map(([row, appearance]) => [
+        row,
+        {
+          set: "ManoeuvreCard",
+          v: `State=Closed, Appearance=${appearance}`,
+          words: ["Manoeuvre Detail"],
+          measures: ({ box }) => ({
+            under: under(
+              box(["Manoeuvre Instruction"]),
+              box(["Manoeuvre Detail"]),
+            ),
+          }),
+        },
+      ]),
+    ),
+    compact: NARROW,
+  },
+  "ManoeuvreCard grip": {
+    large: grip("State=Closed, Appearance=Theme"),
+    "large, on the surface": grip("State=Closed|Open, Appearance=Background"),
+    open: grip("State=Open, Appearance=Theme"),
+  },
+  DirectionStep: { rest: directionStep(), "one line": ONE_LINE_OF_TWO },
+  "DirectionStep distance": {
+    rest: {
+      set: "DirectionStep",
+      v: "",
+      words: ["Direction Meta", / Text$/],
+      measures: ({ box }) => ({
+        under: under(box(["Instruction Text"]), box(["Direction Meta"])),
+      }),
+    },
+  },
+  RouteOptionCard: {
+    rest: option("Default"),
+    chosen: option("Selected"),
+    unavailable: option("Unavailable"),
+    "chosen, unavailable": CHOSEN_OR_NOT,
+  },
+  "RouteOptionCard time": {
+    rest: optionWords("Default", "Option Duration Text"),
+    chosen: optionWords("Selected", "Option Duration Text"),
+    "chosen, unavailable": CHOSEN_OR_NOT,
+  },
+  "RouteOptionCard distance": {
+    rest: optionWords("Default", "Option Meta Text"),
+    chosen: optionWords("Selected", "Option Meta Text"),
+    "chosen, unavailable": CHOSEN_OR_NOT,
+  },
+  "RouteOptionCard warning": {
+    warning: optionWords("Warning", "Warning Text"),
+    "warning, unavailable":
+      "Figma draws the route that cannot be taken once, with no warning",
+  },
+  RoutePreviewPanel: {
+    rest: preview(
+      "",
+      [],
+      ({ box }) => ({ words: box(["Destination Text"]).x }),
+      {
+        words: ["Panel Header", "Destination Text"],
+      },
+    ),
+  },
+  "RoutePreviewPanel caption": {
+    rest: preview(
+      "",
+      undefined,
+      ({ box, variant }) => ({
+        ...roomIn(variant, 0, box(["Destination Caption"])),
+        between: under(box(["Destination Caption"]), box(["Destination Text"])),
+      }),
+      { words: ["Panel Header", "Destination Caption"] },
+    ),
+  },
+  "RoutePreviewPanel line": {
+    rest: preview(
+      "",
+      ["Panel Header Line"],
+      ({ box }) => ({
+        under: under(box(["Destination Text"]), box(["Panel Header Line"])),
+      }),
+      { edgeOf: ["Panel Header Line"] },
+    ),
+    "over the foot": preview("", ["Panel Actions Line"], undefined, {
+      edgeOf: ["Panel Actions Line"],
+    }),
+  },
+  "RoutePreviewPanel option": {
+    rest: preview("Ready", [/Option Slot$/], ({ boxes }) => {
+      const options = boxes([/Option Slot$/]);
+      const [line] = boxes(["Panel Header Line"]);
+      return {
+        start: options[0].x,
+        over: under(line, options[0]),
+        between: options
+          .slice(1)
+          .map((at, index) => beside(options[index], at)),
+      };
+    }),
+  },
+  "RoutePreviewPanel count": {
+    rest: preview(
+      "Ready",
+      undefined,
+      ({ box }) => ({ start: box(["Status Text"]).x }),
+      { words: ["Status Text"] },
+    ),
+  },
+  "RoutePreviewPanel notice": { rest: NOTICE },
+  "RoutePreviewPanel status": {
+    waiting: statusBox("Calculating"),
+    failed: statusBox("Error"),
+    "no route": statusBox("NoRoute"),
+  },
+  "RoutePreviewPanel Back": {
+    rest: preview(
+      "",
+      ["Back Button"],
+      ({ box, variant }) => ({
+        ...roomIn(variant, 0, box(["Back Button"])),
+        over: under(box(["Panel Actions Line"]), box(["Back Button"])),
+      }),
+      { mark: ["Back Button", "Back Button Icon"] },
+    ),
+  },
+  "RoutePreviewPanel Continue": {
+    rest: notReady("Ready"),
+    waiting: notReady("Calculating"),
+    failed: notReady("Error|NoRoute"),
+    "none chosen": notReady("Idle"),
+  },
+  "RouteLocationField label": {
+    rest: location("Search", undefined, FIELD_LABEL, ({ box }) => ({
+      under: under(box(FIELD_LABEL), box(["Search"])),
+    })),
+    query: location("Loading|Empty", undefined, FIELD_LABEL, clearSearch),
+    failed: location("Error", undefined, FIELD_LABEL, clearSearch),
+    disabled: NO_DISABLED_FIELD,
+  },
+  "RouteLocationField field": {
+    rest: location("Search|Loading|Empty", ["Search", "Combobox Field"]),
+    failed: location("Error", ["Search", "Combobox Field"]),
+  },
+  "RouteLocationField Clear search": {
+    query: location(
+      "Loading|Empty|Error",
+      ["Header", "Clear Search Button"],
+      ["Header", "Clear Search Button", "Label Text"],
+      clearSearch,
+    ),
+  },
+  "RouteLocationField message": {
+    failed: location("Error", undefined, ["Search", "Helper Text"]),
+  },
+  "RouteLocationField place": {
+    "chosen, clear": location(
+      "Resolved",
+      [],
+      ["Place", "Location Name"],
+      ({ box }) => ({ words: box(["Place", "Location Name"]).x - 1 }),
+    ),
+    "chosen, change": NO_CHANGE_PLACE,
+    "chosen, disabled": NO_DISABLED_FIELD,
+  },
+  "RouteLocationField place label": {
+    "chosen, clear": location(
+      "Resolved",
+      undefined,
+      FIELD_LABEL,
+      ({ box }) => ({
+        start: box(FIELD_LABEL).x - 1,
+      }),
+    ),
+    "chosen, change": NO_CHANGE_PLACE,
+  },
+  "RouteLocationField place description": {
+    "chosen, clear": location(
+      "Resolved",
+      undefined,
+      ["Place", "Location Description"],
+      ({ box }) => ({
+        under: under(
+          box(["Place", "Location Name"]),
+          box(["Place", "Location Description"]),
+        ),
+      }),
+    ),
+  },
+  "RouteLocationField Clear": {
+    "chosen, clear": location(
+      "Resolved",
+      ["Header", "Clear Location Button"],
+      ["Header", "Clear Location Button", "Label Text"],
+      ({ box, variant }) => ({
+        ...roomIn(variant, 1, box(["Header", "Clear Location Button"])),
+        level: level(
+          box(["Header", "Clear Location Button"]),
+          box(FIELD_LABEL),
+        ),
+      }),
+    ),
+    "chosen, disabled": NO_DISABLED_FIELD,
+  },
+  "RouteLocationField Change": { "chosen, change": NO_CHANGE_PLACE },
+  "RouteLocationField list action": { open: CLOSED_LIST },
+  "RouteLocationField list line": { open: CLOSED_LIST },
+  RouteSetupPanel: {
+    rest: setup("Incomplete|Ready|Pending", {
+      box: [],
+      words: ["Header", "Panel Title"],
+      measures: ({ box }) => ({ words: box(["Header", "Panel Title"]).x - 1 }),
+    }),
+  },
+  "RouteSetupPanel description": {
+    rest: setup("Incomplete|Ready|Pending", {
+      words: ["Panel Description"],
+      measures: inCard(["Panel Description"]),
+    }),
+  },
+  "RouteSetupPanel close": {
+    rest: setup("Incomplete|Ready|Pending", {
+      box: ["Header", "Close Button"],
+      mark: ["Header", "Close Button", "Close Button Icon"],
+      measures: ({ box, variant }) => ({
+        ...roomIn(variant, 1, box(["Header", "Close Button"])),
+        level: level(
+          box(["Header", "Close Button"]),
+          box(["Header", "Panel Title"]),
+        ),
+      }),
+    }),
+  },
+  "RouteSetupPanel Continue": {
+    rest: setupContinue("Ready"),
+    "not ready": setupContinue("Incomplete"),
+    waiting: setupContinue("Pending"),
+  },
+  ArrivalPanel: {
+    rest: arrival(
+      ["Arrival Title"],
+      ({ box }) => ({
+        over: box(["Arrival Title"]).y - 1,
+        words: box(["Arrival Title"]).x - 1,
+      }),
+      { box: [] },
+    ),
+  },
+  "ArrivalPanel destination": {
+    rest: arrival(["Destination Name"], ({ box }) => ({
+      over: under(box(["Arrival Title"]), box(["Destination"])),
+    })),
+  },
+  "ArrivalPanel place": {
+    rest: arrival(["Destination Location"], ({ box }) => ({
+      under: under(box(["Destination Name"]), box(["Destination Location"])),
+    })),
+  },
+  "ArrivalPanel message": {
+    rest: arrival(["Arrival Message"], ({ box }) => ({
+      over: under(box(["Destination"]), box(["Arrival Message"])),
+    })),
+  },
+  "ArrivalPanel fact": {
+    rest: arrival([/^(Duration|Distance) Value$/], ({ box }) => ({
+      under: [
+        under(box(["Duration Label"]), box(["Duration Value"])),
+        under(box(["Distance Label"]), box(["Distance Value"])),
+      ],
+      between: beside(
+        box(["Metrics", "Duration"]),
+        box(["Metrics", "Distance"]),
+      ),
+    })),
+  },
+  "ArrivalPanel fact label": {
+    rest: arrival([/^(Duration|Distance) Label$/], ({ box }) => ({
+      over: under(box(["Arrival Message"]), box(["Metrics"])),
+    })),
+  },
+  "ArrivalPanel Done": {
+    rest: arrivalDone("Default"),
+    waiting: arrivalDone("Pending"),
+  },
+  WayfindingCard: {
+    rest: {
+      set: "WayfindingCard",
+      v: "Content=Titled",
+      box: [],
+      words: ["Title Text"],
+      measures: ({ box }) => ({ words: box(["Title Text"]).x - 1 }),
+    },
+    "no close": {
+      set: "WayfindingCard",
+      v: "Content=Basic",
+      box: [],
+      skip: { words: "Figma's card with no Close has no title either" },
+      measures: ({ box }) => ({
+        over: box(["Content Slot"]).y - 1,
+        words: box(["Content Slot"]).x - 1,
+      }),
+    },
+  },
+  "WayfindingCard close": {
+    rest: {
+      set: "WayfindingCard",
+      v: "Content=Titled",
+      box: ["Close Action"],
+      mark: ["Close Action", "Icon"],
+      measures: ({ box, variant }) => ({
+        ...roomIn(variant, 1, box(["Close Action"])),
+        level: level(box(["Close Action"]), box(["Title Text"])),
+      }),
+    },
+  },
+  "WayfindingCard field": {
+    rest: wayfinding(
+      [...INPUTS, /^(Origin|Destination) Field$/],
+      ({ boxes, variant }) => {
+        const fields = boxes([...INPUTS, /^(Origin|Destination) Field$/]);
+        return {
+          end: fields.map((at) => roomIn(variant, 1, at).end),
+          between: under(fields[0], fields[1]),
+          words: boxes([...INPUTS, /^(Origin|Destination) Field Text$/]).map(
+            (at, index) => at.x - fields[index].x,
+          ),
+        };
+      },
+      {
+        words: [...INPUTS, /^(Origin|Destination) Field Text$/],
+        wash: [...INPUTS, /^(Origin|Destination) Field Wash$/],
+      },
+    ),
+  },
+  "WayfindingCard swap": {
+    rest: wayfinding(
+      [...INPUTS, "Swap Button"],
+      ({ box, boxes }) => {
+        const swap = box([...INPUTS, "Swap Button"]);
+        const fields = boxes([...INPUTS, /^(Origin|Destination) Field$/]);
+        const last = fields[1];
+        return {
+          end: last.x + last.width - swap.x - swap.width,
+          level: middle(swap) - (fields[0].y + last.y + last.height) / 2,
+        };
+      },
+      { mark: [...INPUTS, "Swap Button", "Swap Button Icon"] },
+    ),
+  },
+  "WayfindingCard start": {
+    rest: wayfinding(
+      [...INPUTS, "Route Marks", "Start Ring"],
+      offLine([...INPUTS, "Route Marks", "Start Ring"]),
+    ),
+  },
+  "WayfindingCard line": { rest: wayfinding(WAY_LINE, offLine(WAY_LINE)) },
+  "WayfindingCard pin": {
+    rest: wayfinding(
+      undefined,
+      ({ box }) => {
+        const pin = box([...INPUTS, "Route Marks", "Destination Pin"]);
+        return {
+          offLine: across(pin, box(WAY_LINE)),
+          start: pin.x - 1,
+          between: beside(pin, box([...INPUTS, "Origin Field"])),
+        };
+      },
+      { mark: [...INPUTS, "Route Marks", "Destination Pin"] },
+    ),
+  },
+  RoutingInputGroup: {
+    rest: routing("TwoPoints", []),
+    "three points": routing("ThreePoints", []),
+  },
+  "RoutingInputGroup field": {
+    rest: routing(
+      "",
+      [POINT],
+      ({ boxes, box }) => {
+        const fields = boxes([POINT]);
+        const rows = boxes([
+          "Point Fields",
+          /^(Point Field Slot|Stop Row)/,
+        ]).filter(({ node }) => node.parent.name === "Point Fields");
+        return {
+          over: fields[0].y - 1,
+          after: beside(box(["Route Marks"]), fields[0]),
+          // From row to row: a stop's is as tall as its remove.
+          between: rows.slice(1).map((at, index) => under(rows[index], at)),
+          words: boxes([POINT, / Text$/]).map(
+            (at, index) => at.x - fields[index].x,
+          ),
+        };
+      },
+      { words: [POINT, / Text$/] },
+    ),
+  },
+  "RoutingInputGroup start": {
+    rest: routing(
+      "",
+      ["Route Marks", "Start Ring"],
+      marksOffLine(["Route Marks", "Start Ring"]),
+      { wash: ["Route Marks", "Start Ring", "Start Ring Wash"] },
+    ),
+  },
+  "RoutingInputGroup stop": {
+    "three points": routing(
+      "ThreePoints",
+      ["Route Marks", "Stop Ring"],
+      marksOffLine(["Route Marks", "Stop Ring"]),
+    ),
+  },
+  "RoutingInputGroup line": {
+    rest: routing("", ["Route Marks", "Route Line"], ({ boxes }) => {
+      const marks = boxes(["Route Marks", /Ring$|Line$|Pin$/]);
+      const lines = marks.filter(({ node }) => node.name === "Route Line");
+      return {
+        over: lines.map((line) => under(marks[marks.indexOf(line) - 1], line)),
+        under: lines.map((line) => under(line, marks[marks.indexOf(line) + 1])),
+      };
+    }),
+  },
+  "RoutingInputGroup pin": {
+    rest: routing(
+      "",
+      undefined,
+      ({ box }) => ({ start: box(["Route Marks", "Destination Pin"]).x - 1 }),
+      { mark: ["Route Marks", "Destination Pin"] },
+    ),
+  },
+  "RoutingInputGroup swap": {
+    rest: routing(
+      "TwoPoints",
+      ["Swap Button"],
+      ({ box, variant }) => ({
+        end: roomIn(variant, 1, box(["Swap Button"])).end,
+        offMiddle: level(box(["Swap Button"]), box(["Point Fields"])),
+      }),
+      { mark: ["Swap Button", "Swap Button Icon"] },
+    ),
+  },
+  "RoutingInputGroup add": Object.fromEntries(
+    [
+      ["rest", "TwoPoints"],
+      ["three points", "ThreePoints"],
+    ].map(([row, v]) => [
+      row,
+      routing(
+        v,
+        ["Add Button"],
+        ({ box, variant }) => ({
+          end: roomIn(variant, 1, box(["Add Button"])).end,
+        }),
+        { mark: ["Add Button", "Add Button Icon"] },
+      ),
+    ]),
+  ),
+  "RoutingInputGroup remove": {
+    "three points": routing(
+      "ThreePoints",
+      ["Remove Stop Button"],
+      ({ box }) => ({
+        after: beside(box(["Point Field Slot 2"]), box(["Remove Stop Button"])),
+        level: level(box(["Point Field Slot 2"]), box(["Remove Stop Button"])),
+      }),
+      { mark: ["Remove Stop Button", "Remove Stop Button Icon"] },
+    ),
+  },
+  FeedbackCard: {
+    rest: {
+      set: "FeedbackCard",
+      v: "State=Default|Submitting",
+      box: [],
+      words: ["Title Text"],
+      measures: ({ box, variant }) => ({
+        over: box(["Title Text"]).y - 1,
+        offCentre: offCentre(variant, box(["Title Text"])),
+      }),
+    },
+  },
+  "FeedbackCard question": {
+    rest: {
+      set: "FeedbackCard",
+      v: "State=Default|Submitting",
+      words: ["Description Text"],
+      measures: ({ box, variant }) => ({
+        under: under(box(["Title Text"]), box(["Description Text"])),
+        offCentre: offCentre(variant, box(["Description Text"])),
+      }),
+    },
+  },
+  "FeedbackCard stars": {
+    rest: {
+      set: "FeedbackCard",
+      v: "State=Default|Submitting",
+      measures: ({ box, variant }) => ({
+        over: under(box(["Description Text"]), box(["Rating Slot"])),
+        under: under(box(["Rating Slot"]), box(["Comment Slot"])),
+        offCentre: offCentre(variant, box(["Rating Slot"])),
+      }),
+    },
+  },
+  "FeedbackCard comment": {
+    rest: {
+      set: "FeedbackCard",
+      v: "State=Default|Submitting",
+      box: ["Comment Slot"],
+      skip: { words: PLACEHOLDER },
+      measures: ({ box, variant }) => roomIn(variant, 1, box(["Comment Slot"])),
+    },
+  },
+  "FeedbackCard Submit": {
+    rest: feedbackSubmit("Default"),
+    rated: NO_STARS,
+    waiting: feedbackSubmit("Submitting"),
+  },
+  "FeedbackCard thanks": {
+    sent: {
+      set: "FeedbackCard",
+      v: "State=Success",
+      box: [],
+      words: ["Success Text"],
+      measures: ({ box, variant }) => ({
+        offCentre: offCentre(variant, box(["Success Text"])),
+      }),
+    },
+  },
+  "FeedbackCard thanks mark": {
+    sent: {
+      set: "FeedbackCard",
+      v: "State=Success",
+      box: ["Success Mark"],
+      wash: ["Success Mark", "Success Mark Fill"],
+      mark: ["Success Mark", "Icon"],
+      measures: ({ box }) => ({
+        over: box(["Success Mark"]).y - 1,
+        under: under(box(["Success Mark"]), box(["Success Text"])),
+      }),
+    },
+  },
+  DynamicIsland: {
+    compact: island("Compact"),
+    minimal: island("Minimal"),
+    expanded: island("Expanded"),
+  },
+  AIMessage: {
+    rest: aiMessage("Complete", "Message Text"),
+    failed: aiMessage("TimedOut", "Timed Out Text"),
+    waiting: aiMessage("Streaming", "Message Text"),
+    long: aiMessage("Complete", "Message Text", { share: true }),
+  },
+  "AIMessage dot": {
+    waiting: {
+      set: "AIMessage",
+      v: "Status=Streaming",
+      box: [...AI_BUBBLE, /^Dot \d$/],
+      measures: ({ box, boxes }) => {
+        const dots = boxes([...AI_BUBBLE, /^Dot \d$/]);
+        return {
+          between: dots.slice(1).map((at, index) => beside(dots[index], at)),
+          last: beside(dots[2], box([...AI_BUBBLE, "Message Text"])),
+        };
+      },
+    },
+  },
+  UserMessage: {
+    rest: userMessage,
+    long: { ...userMessage, share: true },
+  },
+  AIInputBar: {
+    rest: {
+      set: "AIInputBar",
+      v: "",
+      box: [],
+      sides: "top",
+    },
+  },
+  "AIInputBar field": {
+    rest: inputField("Empty"),
+    written: inputField("Filled"),
+    disabled: inputField("Disabled"),
+  },
+  "AIInputBar send": {
+    rest: inputSend("Empty"),
+    written: inputSend("Filled"),
+    disabled: inputSend("Disabled"),
+  },
+  "AIInputBar microphone": {
+    rest: microphone("Empty|Filled", "Idle"),
+    connecting: microphone(
+      "Empty|Filled|Disabled",
+      "Connecting",
+      "Loading Arc",
+    ),
+    listening: microphone("Empty|Filled|Disabled", "Listening"),
+    speaking: microphone("Empty|Filled|Disabled", "Speaking"),
+    unavailable: microphone("Empty|Filled", "Unavailable"),
+    failed: microphone("Empty|Filled", "Error"),
+    disabled: microphone("Disabled", "Idle|Unavailable|Error"),
+  },
+  AICompanionPanel: {
+    rest: companion(
+      [],
+      ({ box }) => ({
+        over: box(["Header", "Close"]).y,
+        words: box(["Header", "Title Text"]).x,
+      }),
+      { words: ["Header", "Title Text"] },
+    ),
+  },
+  "AICompanionPanel line": {
+    rest: companion(
+      ["Header"],
+      ({ box }) => ({
+        under:
+          under(box(["Header", "Close"]), box(["Header"])) +
+          box(["Header"]).height -
+          1,
+      }),
+      { sides: "bottom" },
+    ),
+    "under the banner": companion(
+      ["Banner"],
+      ({ variant }) => {
+        const banner = layersAt(variant, ["Banner"], true)[0];
+        return {
+          over: shownNumber(banner, "paddingTop"),
+          under: shownNumber(banner, "paddingBottom"),
+        };
+      },
+      { sides: "bottom", hidden: true },
+    ),
+  },
+  "AICompanionPanel mark": {
+    rest: companion(
+      ["Header", "Mark"],
+      ({ box }) => ({
+        start: box(["Header", "Mark"]).x,
+        level: level(box(["Header", "Mark"]), box(["Header", "Title Text"])),
+      }),
+      { mark: ["Header", "Mark", "Icon"] },
+    ),
+  },
+  "AICompanionPanel close": {
+    rest: companion(
+      ["Header", "Close"],
+      ({ box, variant }) => ({
+        end: roomIn(variant, 0, box(["Header", "Close"])).end,
+        level: level(box(["Header", "Close"]), box(["Header", "Title Text"])),
+      }),
+      { mark: ["Header", "Close", "Icon"] },
+    ),
+  },
+  AIMessageList: {
+    rest: {
+      set: "AIMessageList",
+      v: "",
+      measures: ({ boxes }) => {
+        const turns = boxes([/^Turn \d$/]);
+        return {
+          start: turns.map((turn) => turn.x),
+          over: turns[0].y,
+          between: turns
+            .slice(1)
+            .map((turn, index) => under(turns[index], turn)),
+        };
+      },
+    },
+  },
+  "AIMessageList jump": { rest: SHORT_TALK, news: SHORT_TALK },
+  "AIMessageList jump dot": { news: SHORT_TALK },
+  AISearchButton: Object.fromEntries(
+    [
+      ["rest", "Default"],
+      ["disabled", "Disabled"],
+    ].map(([row, state]) => [
+      row,
+      {
+        set: "AISearchButton",
+        v: `State=${state}`,
+        box: [],
+        mark: ["Icon"],
+      },
+    ]),
+  ),
+  "AISearchButton disc": Object.fromEntries(
+    [
+      ["rest", "Default"],
+      ["disabled", "Disabled"],
+    ].map(([row, state]) => [
+      row,
+      { set: "AISearchButton", v: `State=${state}`, box: ["Disc"] },
+    ]),
+  ),
+  "AISearchButton ring": {
+    disabled: { set: "AISearchButton", v: "State=Disabled", box: ["Ring"] },
+  },
+};
+
 // The texts. `at` is a layer in every variant of a set, or in those of `v`.
 // A number that sits in a box of its own height has no line to hold.
 // A text a property hides until it is asked for is held too.
@@ -1944,10 +3185,6 @@ const at = (set, words, v = "", more = {}) => ({
   ...more,
 });
 const inBox = { noLine: true };
-const NEXT = "routes.json's sets come next";
-const nextParts = Object.keys(TABLES.text).slice(
-  Object.keys(TABLES.text).indexOf("ArrivalPanel"),
-);
 const NEWER = { held: "places.json has the newer size" };
 const TEXT = {
   Button: {
@@ -2443,14 +3680,110 @@ const TEXT = {
       ].map((row) => [row, DETAILS]),
     ),
   },
-  ...Object.fromEntries(
-    nextParts.map((part) => [
-      part,
-      Object.fromEntries(
-        Object.keys(TABLES.text[part]).map((row) => [row, NEXT]),
-      ),
+  ArrivalPanel: {
+    title: at("ArrivalPanel", ["Arrival Title"]),
+    destination: at("ArrivalPanel", ["Destination Name"]),
+    location: at("ArrivalPanel", ["Destination Location"]),
+    message: at("ArrivalPanel", ["Arrival Message"]),
+    "fact label": at("ArrivalPanel", [/^(Duration|Distance) Label$/]),
+    "fact value": at("ArrivalPanel", [/^(Duration|Distance) Value$/]),
+  },
+  DirectionStep: {
+    instruction: at("DirectionStep", ["Instruction Text"]),
+    "secondary words": ONE_INK,
+    distance: at("DirectionStep", ["Direction Meta", / Text$/]),
+  },
+  FeedbackCard: {
+    title: at("FeedbackCard", ["Title Text"], "State=Default|Submitting"),
+    question: at(
+      "FeedbackCard",
+      ["Description Text"],
+      "State=Default|Submitting",
+    ),
+  },
+  Itinerary: {
+    caption: at("Itinerary", [/^(Origin|Destination) Label$/]),
+    origin: at("Itinerary", ["Origin Text"]),
+    destination: at("Itinerary", ["Destination Text"]),
+    step: itinerary(false),
+    "current step": itinerary(true),
+    distance: at("Itinerary", ["Metrics Text"], "Content=StepMetrics"),
+  },
+  ManoeuvreCard: {
+    instruction: at("ManoeuvreCard", ["Manoeuvre Instruction"], "State=Closed"),
+    detail: at("ManoeuvreCard", ["Manoeuvre Detail"], "State=Closed"),
+    "compact instruction": NARROW,
+    "compact detail": NARROW,
+  },
+  RouteLocationField: {
+    label: at("RouteLocationField", ["Header", "Field Label"]),
+    place: at("RouteLocationField", ["Location Name"], "State=Resolved"),
+    "place description": at(
+      "RouteLocationField",
+      ["Location Description"],
+      "State=Resolved",
+    ),
+    query: at(
+      "RouteLocationField",
+      ["Search", "Combobox Field", "Placeholder Text"],
+      "State=Search|Loading|Empty|Error",
+    ),
+    message: at(
+      "RouteLocationField",
+      ["Search", "Helper Text"],
+      "State=Loading|Empty|Error",
+    ),
+    option: CLOSED_LIST,
+    "option description": CLOSED_LIST,
+    action: CLOSED_LIST,
+  },
+  RouteOptionCard: {
+    label: at("RouteOptionCard", ["Option Label Text"]),
+    duration: at("RouteOptionCard", ["Option Duration Text"]),
+    distance: at("RouteOptionCard", ["Option Meta Text"]),
+    warning: at("RouteOptionCard", ["Warning Text"], "State=Warning"),
+  },
+  RoutePreviewPanel: {
+    caption: at("RoutePreviewPanel", ["Destination Caption"]),
+    destination: at("RoutePreviewPanel", ["Destination Text"]),
+    "options count": at("RoutePreviewPanel", ["Status Text"], "Status=Ready"),
+    alert: NOTICE,
+    status: at(
+      "RoutePreviewPanel",
+      ["Status Slot", "Status Slot Text"],
+      "Status=Idle|Calculating|NoRoute|Error",
+    ),
+  },
+  RouteSetupPanel: {
+    title: at("RouteSetupPanel", ["Panel Title"]),
+    description: at("RouteSetupPanel", ["Panel Description"]),
+  },
+  RouteSummary: {
+    time: at("RouteSummary", ["ETA Text"]),
+    distance: at("RouteSummary", ["Distance Text"]),
+    destination: ON_THE_WAY,
+    location: ON_THE_WAY,
+    "destination status": ON_THE_WAY,
+    duration: ON_THE_WAY,
+    "distance and arrival": ON_THE_WAY,
+    start: { held: "routes.json has the newer size" },
+  },
+  RoutingInputGroup: {
+    point: at("RoutingInputGroup", [/^Point Field Slot/, / Text$/]),
+  },
+  WayfindingCard: {
+    title: at("WayfindingCard", ["Title Text"], "Content=Titled"),
+    place: at("WayfindingCard", [
+      "Wayfinding Inputs",
+      /^(Origin|Destination) Field Text$/,
     ]),
-  ),
+  },
+  AICompanionPanel: { title: at("AICompanionPanel", ["Header", "Title Text"]) },
+  AIInputBar: { words: at("AIInputBar", ["Field", / Text$/]) },
+  AIMessage: {
+    words: at("AIMessage", ["Bubble", / Text$/]),
+  },
+  UserMessage: { words: at("UserMessage", ["Bubble", "Message Text"]) },
 };
 
 const PLACES = {
@@ -2458,6 +3791,7 @@ const PLACES = {
   "small-parts": SMALL_PARTS,
   lists: LISTS,
   places: PLACE_PARTS,
+  routes: ROUTE_PARTS,
   text: TEXT,
 };
 
@@ -2511,7 +3845,11 @@ for (const definition of today.KOSMOS_ICON_DEFINITIONS.concat(
 ))
   iconNames.add(definition.name);
 for (const name of iconNames) icons.appendChild(mockIconComponent(name));
-for (const name of new Set(Object.values(today.DIRECTION_STEP_ICONS)))
+for (const name of new Set(
+  Object.values(today.DIRECTION_STEP_ICONS).concat(
+    Object.values(today.ROUTE_RAIL_TRAVELLER_ICONS || {}),
+  ),
+))
   if (!iconNames.has(name))
     icons.appendChild(mockWayfindingIconComponent(name));
 
@@ -2819,6 +4157,8 @@ function unlike(variant, row, place) {
   const axes = axesOf(variant);
   const skip = place.skip || {};
   const wants = (key) => row[key] !== undefined && !(key in skip);
+  // 0 is no line at all, on any side.
+  const line = row.edge === 0 ? { width: 0 } : row.edge;
   const say = (what, got, want) =>
     wrong.push(
       `${what} ${typeof got === "number" ? Math.round(got * 100) / 100 : got}, not ${want}`,
@@ -2847,8 +4187,32 @@ function unlike(variant, row, place) {
     return layers;
   };
 
+  const strengthOf = (what, node, role, strength) => {
+    const paints = visiblePaints(node.fills);
+    if (
+      paints.length === 0 ||
+      !paints.every((paint) => isRole(boundVariableName(paint), role))
+    )
+      say(what, paints.map(inkOf).join() || "no colour", role);
+    if (!near(node.opacity, strength))
+      say(`${what}'s strength`, node.opacity, strength);
+  };
+  if (!place.box) {
+    const boxed = ["height", "width", "corner", "edge", "fill", "shadow"];
+    for (const key of boxed)
+      if (
+        wants(key) &&
+        row[key] !== "room" &&
+        !(key === "edge" && place.edgeOf)
+      )
+        wrong.push(`the row has a ${key} and the place names no layer for it`);
+  }
+
   for (const box of place.box ? pick(place.box, place.where) : []) {
-    unfaded("the part", box);
+    // A colour laid on at a part of its strength is the part itself where
+    // nothing else is in it, and a layer of its own where something is.
+    const weak = wants("strength") && !place.wash;
+    unfaded("the part", weak ? box.parent : box);
     const height = shownNumber(box, "height");
     // A line drawn as a layer of its own is part of the height it closes.
     const lines = place.edgeOf
@@ -2858,7 +4222,18 @@ function unlike(variant, row, place) {
       say("height", height + lines, row.height);
     if (wants("height") && !near(box.height, height))
       say("height as laid out", box.height, height);
-    if (wants("width") && !near(shownNumber(box, "width"), row.width))
+    if (wants("width") && row.width === "room") {
+      // The set's own width is Figma's to choose; what is in it fills it.
+      const room =
+        box === variant
+          ? box.width
+          : box.parent.width -
+            (shownNumber(box.parent, "paddingLeft") || 0) -
+            (shownNumber(box.parent, "paddingRight") || 0) -
+            (sideWeights(box.parent).start || 0) -
+            (sideWeights(box.parent).end || 0);
+      if (!near(box.width, room)) say("width", box.width, `the ${room} it has`);
+    } else if (wants("width") && !near(shownNumber(box, "width"), row.width))
       say("width", shownNumber(box, "width"), row.width);
     if (wants("corner")) {
       const corner = cornerOf(box);
@@ -2878,15 +4253,19 @@ function unlike(variant, row, place) {
       }
     } else if (wants("edge")) {
       const weights = sideWeights(box);
-      const wanted = row.edge.sides ? row.edge.sides.split(" ") : SIDES;
+      const sides = place.sides || line.sides;
+      const wanted = sides ? sides.split(" ") : SIDES;
       for (const side of SIDES) {
-        const want = wanted.includes(side) ? row.edge.width : 0;
+        const want = wanted.includes(side) ? line.width : 0;
         if (weights[side] !== want) say(`${side} edge`, weights[side], want);
       }
-      if (row.edge.role) role("edge", strokes, row.edge.role);
+      if (line.role) role("edge", strokes, line.role);
     }
     const [fillRole, strength] = String(row.fill).split(" ");
-    if (wants("fill") && strength) {
+    if (wants("fill") && wants("strength")) {
+      for (const wash of weak ? [box] : pick(place.wash))
+        strengthOf("fill", wash, row.fill, row.strength);
+    } else if (wants("fill") && strength) {
       // A colour laid on at a part of its strength is a layer of its own.
       for (const wash of pick(place.wash)) {
         const paints = visiblePaints(wash.fills);
@@ -2917,6 +4296,14 @@ function unlike(variant, row, place) {
         // What a part with no fill stands on may be a card or a list, which
         // Figma draws in Surface/0, the ground's other name.
         role("fill", visiblePaints(at.fills), row.fill);
+    }
+    if (wants("tint"))
+      for (const tint of pick(place.tint))
+        strengthOf("tint", tint, row.tint.role, row.tint.strength);
+    if (wants("share")) {
+      const room = box.parent.width;
+      if (!near(box.maxWidth / room, row.share))
+        say("share of the row", box.maxWidth / room, row.share);
     }
     if (wants("shadow")) {
       const shadows = (box.effects || []).filter(
@@ -3031,6 +4418,43 @@ function unlike(variant, row, place) {
 /** `text.json`'s rows are a size, a line and a weight and nothing else. */
 const rowOf = (tableName, row) => (tableName === "text" ? { type: row } : row);
 
+/**
+ * An instance of each variant with a property on that is off by default, as a
+ * designer turns it on, on a page of its own.
+ */
+const turnedOn = new Map();
+await withAutoLayout(async () => {
+  const asked = Object.values(PLACES)
+    .flatMap((parts) => Object.values(parts))
+    .flatMap((rows) => Object.values(rows))
+    .flat()
+    .filter((place) => place.on);
+  for (const { set: setName, on } of asked) {
+    const set = setOf(setName);
+    const key = Object.keys(set.componentPropertyDefinitions).find(
+      (name) => name.split("#")[0] === on,
+    );
+    const at = `${setName} ${on}`;
+    if (
+      turnedOn.has(at) ||
+      !key ||
+      set.componentPropertyDefinitions[key].defaultValue !== false
+    )
+      continue;
+    const beside = new MockNode("PAGE", at);
+    turnedOn.set(
+      at,
+      set.children.map((variant) => {
+        const instance = variant.createInstance();
+        instance.name = variant.name;
+        beside.appendChild(instance);
+        instance.setProperties({ [key]: true });
+        return instance;
+      }),
+    );
+  }
+});
+
 /** Holds one row at every place it is drawn; returns how many variants did. */
 function hold(name, row, places) {
   const wrong = new Map();
@@ -3038,7 +4462,14 @@ function hold(name, row, places) {
   for (const place of [places].flat()) {
     for (const setName of place.set.split("|")) {
       const set = setOf(setName);
-      const variants = set ? variantsOf(set, place.v) : [];
+      const drawn = place.on
+        ? { children: turnedOn.get(`${setName} ${place.on}`) || [] }
+        : set;
+      if (place.on && drawn.children.length === 0) {
+        wrong.set(`no property ${place.on} that is off by default`, [setName]);
+        continue;
+      }
+      const variants = drawn ? variantsOf(drawn, place.v) : [];
       if (variants.length === 0) {
         wrong.set(`no variant of ${setName} at ${place.v}`, [setName]);
         continue;
@@ -3379,12 +4810,132 @@ section("What no table says");
     lines.length > 0 && lines.every((line) => line === "24: 2"),
     `MapControlButton: the icon is 24 with a line of 2 (${[...new Set(lines)].join("; ")})`,
   );
-  const icons = setOf("BottomNavigation").children.flatMap((variant) =>
-    variant.findAll((node) => node.type === "INSTANCE"),
+}
+
+// packages/react/src/recipes/bottom-navigation.ts, compact, which no table
+// has a row for: the bar, a tile, and the chosen one.
+section("BottomNavigation, as its recipe draws it");
+{
+  const variants = setOf("BottomNavigation").children;
+  const role = (paints) => {
+    const shown = (paints || []).filter((paint) => paint.visible !== false);
+    return shown.length ? shown.map((paint) => inkOf(paint)).join("+") : "none";
+  };
+  const every = (what, read, wanted) => {
+    const seen = new Set(variants.flatMap(read).map(String));
+    ok(
+      variants.length === 12 && seen.size === 1 && seen.has(wanted),
+      `BottomNavigation: ${what}: ${wanted} (${[...seen].join("; ") || "nothing"})`,
+    );
+  };
+  const tiles = (variant) =>
+    variant.children.filter((node) => /^Item \d$/.test(node.name));
+  const chosen = (variant) =>
+    /Active=(One|Two|Three|Four|Five)/.exec(variant.name)[1];
+  const isOn = (variant, tile) =>
+    ["One", "Two", "Three", "Four", "Five"].indexOf(chosen(variant)) ===
+    Number(tile.name.slice(5)) - 1;
+  const iconOf = (tile) => tile.findOne((node) => node.type === "INSTANCE");
+  const lineOf = (icon) =>
+    role(icon.findOne((node) => node.type === "VECTOR").strokes);
+  const wordsOf = (tile) => tile.findOne((node) => node.type === "TEXT");
+
+  every(
+    "the bar is flat on the page's ground with a line at its top alone",
+    (variant) =>
+      [
+        variant.height,
+        cornerOf(variant),
+        role(variant.fills),
+        role(variant.strokes),
+        [
+          variant.strokeTopWeight,
+          variant.strokeRightWeight,
+          variant.strokeBottomWeight,
+          variant.strokeLeftWeight,
+        ].join("/"),
+        (variant.effects || []).length,
+        variant.strokesIncludedInLayout,
+      ].join(" "),
+    `64 0 Colors/background/0 Border/Subtle 1/0/0/0 0 false`,
   );
-  ok(
-    icons.length > 0 && icons.every((icon) => icon.width === 20),
-    `BottomNavigation: an icon is 20 (${[...new Set(icons.map((icon) => icon.width))].join(", ")})`,
+  every(
+    "the tiles are 8 in from its ends and 4 apart",
+    (variant) => {
+      const all = tiles(variant);
+      const last = all[all.length - 1];
+      return [
+        ...all
+          .slice(1)
+          .map((tile, index) => all[index].x + all[index].width + 4 - tile.x),
+        all[0].x - 8,
+        variant.width - last.x - last.width - 8,
+      ].map((room) => Math.round(room * 100) / 100);
+    },
+    "0",
+  );
+  every(
+    "a tile is as tall as the bar, its corner 16, 6 in on every side, 4 from the icon's box to the word",
+    (variant) =>
+      tiles(variant).map((tile) =>
+        [
+          tile.height,
+          cornerOf(tile),
+          tile.paddingTop,
+          tile.paddingRight,
+          tile.paddingBottom,
+          tile.paddingLeft,
+          tile.itemSpacing,
+        ].join(" "),
+      ),
+    "64 16 6 6 6 6 4",
+  );
+  every(
+    "an icon is 20 in the middle of a box of 24",
+    (variant) =>
+      tiles(variant).map((tile) => {
+        const icon = iconOf(tile);
+        const box = icon.parent;
+        return [icon.width, box.width, box.height, icon.x, icon.y].join(" ");
+      }),
+    "20 24 24 2 2",
+  );
+  every(
+    "the word is 11 on 14, medium",
+    (variant) =>
+      tiles(variant).map((tile) => {
+        const words = wordsOf(tile);
+        return `${words.fontSize}/${words.lineHeight.value} ${words.fontName.style}`;
+      }),
+    "11/14 Medium",
+  );
+  every(
+    "the chosen tile is on the muted fill, its icon and its word in the theme's blue",
+    (variant) =>
+      tiles(variant)
+        .filter((tile) => isOn(variant, tile))
+        .map((tile) =>
+          [
+            role(tile.fills),
+            lineOf(iconOf(tile)),
+            role(wordsOf(tile).fills),
+          ].join(" "),
+        ),
+    "Colors/background/100 Colors/theme/600 Colors/theme/600",
+  );
+  every(
+    "any other is on nothing, its icon and its word in the ordinary ink",
+    (variant) =>
+      tiles(variant)
+        .filter((tile) => !isOn(variant, tile))
+        .map((tile) =>
+          [
+            role(tile.fills),
+            lineOf(iconOf(tile)),
+            role(wordsOf(tile).fills),
+          ].join(" "),
+        ),
+    "none Colors/foreground/0 Colors/foreground/0",
   );
 }
 
@@ -3457,9 +5008,9 @@ section("What an Update must not move");
     `every set and every variant keeps its node id and its name (${moved.join(", ") || "none moved"})`,
   );
   ok(
-    properties.join("; ") ===
-      "POIResultCard +[Category Text] -[]; RouteSummary +[End Route] -[]",
-    `two properties are new, RouteSummary's End Route and a result's Category Text, and none is lost (${properties.join("; ") || "no change"})`,
+    properties.sort().join("; ") ===
+      "POIResultCard +[Category Text] -[]; RouteOptionCard +[Option Duration Text] -[]; RouteSummary +[End Route] -[]; WayfindingCard +[Input Row] -[]",
+    `four properties are new, a result's Category Text, a route option's Option Duration Text, RouteSummary's End Route and WayfindingCard's Input Row, and none is lost (${properties.join("; ") || "no change"})`,
   );
   if (SHOW_ROWS) console.log(`  layers gone: ${gone.join("; ") || "none"}`);
 

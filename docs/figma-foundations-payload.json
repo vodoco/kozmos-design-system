@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-30T05:17:53.453Z",
+  "generatedAt": "2026-12-30T06:07:06.482Z",
   "target": {
     "fileKey": null,
     "fileName": "Kozmos DS - Core Library",
@@ -13312,7 +13312,7 @@
         "ios": "componentsSecondaryButtonsNeutralButtonForegroundContentIdle",
         "android": "componentsSecondaryButtonsNeutralButtonForegroundContentIdle"
       },
-      "suggestedScopes": ["TEXT_FILL"],
+      "suggestedScopes": ["TEXT_FILL", "SHAPE_FILL", "STROKE_COLOR"],
       "values": {
         "light": {
           "kind": "alias",

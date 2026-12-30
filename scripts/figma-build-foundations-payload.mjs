@@ -280,6 +280,8 @@ const ADDED_SCOPES_BY_PATH = new Map([
     MARK,
   ],
   ["Components/Secondary Buttons/themed/button/foreground/content/idle", MARK],
+  // The assistant's close is the neutral outline: its edge and its X.
+  ["Components/Secondary Buttons/neutral/button/foreground/content/idle", MARK],
   [
     "Components/Secondary Buttons/themed/button/foreground/content/disabled",
     MARK,
