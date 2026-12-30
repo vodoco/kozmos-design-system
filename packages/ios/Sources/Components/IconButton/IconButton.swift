@@ -200,7 +200,7 @@ public struct KozmosIconButton: View {
     private func backgroundColor(isPressed: Bool, isFocused: Bool) -> Color {
         // A filled variant takes the pair's fill, and so does ghost, the
         // icon-only default, so it never reads as an enabled grey ghost.
-        // Outline, link and glass gain none.
+        // An outline keeps the page's fill; link and glass gain none.
         if drawsDisabled {
             return fillEmotion != nil || variant == .ghost ? KozmosDisabledLook.fill : backgroundColor
         }
@@ -231,7 +231,9 @@ public struct KozmosIconButton: View {
         case .default: return KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle
         case .destructive: return KozmosColors.componentsPrimaryButtonsDangerButtonBackgroundIdle
         case .secondary: return KozmosColors.componentsPrimaryButtonsNeutralButtonBackgroundIdle
-        case .outline, .ghost, .link: return Color.clear
+        // The page's colour, whatever the button stands on, as the web's.
+        case .outline: return KozmosColors.primitivesColorsBackground0
+        case .ghost, .link: return Color.clear
         // The glass variant is the glass surface; the fill is the surface's.
         case .glass: return Color.clear
         }

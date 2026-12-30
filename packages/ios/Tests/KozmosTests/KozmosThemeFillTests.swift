@@ -262,6 +262,33 @@ final class KozmosThemeFillTests: XCTestCase {
         }
     }
 
+    /// An outline Button and IconButton are filled with the page's colour, as
+    /// the web's `bg-background` and Figma's, whatever they stand on, in every
+    /// emotion and state. They were clear, and took the colour of a grey card
+    /// or the map.
+    @MainActor func testAnOutlineButtonIsFilledWithThePageOnAGreyGround() throws {
+        let emotions: [KozmosButtonEmotion?] = [nil, .themed, .neutral, .success, .danger, .informative, .alert]
+        var parts: [(String, AnyView)] = []
+        for (state, off, busy) in [("rest", false, false), ("disabled", true, false), ("loading", false, true)] {
+            for emotion in emotions {
+                parts.append(("a Button, \(emotion.map { "\($0)" } ?? "no emotion"), \(state)",
+                              AnyView(KozmosButton("Directions", variant: .outline, emotion: emotion, isDisabled: off, isLoading: busy, action: {}))))
+            }
+            parts.append(("an IconButton, \(state)",
+                          AnyView(KozmosIconButton(iconName: "plus", variant: .outline, isDisabled: off, isLoading: busy, action: {}))))
+        }
+        for (name, view) in parts {
+            for scheme in [ColorScheme.light, .dark] {
+                let drawn = try DrawnPixels.draw(view.background(KozmosColors.primitivesColorsBackground200).environment(\.colorScheme, scheme))
+                let want = try DrawnPixels.resolved(KozmosColors.primitivesColorsBackground0, in: scheme)
+                // Inside the edge, over the words and the mark.
+                let got = drawn.pixel(at: CGPoint(x: drawn.size.width / 2, y: 5))
+                XCTAssertTrue(DrawnPixels.matches(want, tolerance: 2)(got.r, got.g, got.b, got.a),
+                              "\(name), \(scheme): \(got), not the page's \(want)")
+            }
+        }
+    }
+
     /// Decision 61 (Olcay, 2026-10-08): the secondary Button and IconButton
     /// are the neutral Primary Buttons fill with the neutral ink on it, at
     /// rest and under a press, as React and Compose draw them: black on

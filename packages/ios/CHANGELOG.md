@@ -97,6 +97,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 - **Changed look: a `KozmosIconButton` is a rounded square (decision 302),** its corner a button's 16, in every variant and at
   every size, where it was a circle. So are the icon buttons in the parts: a close, a back, the gallery's arrows, the
   cropper's zoom and an upload's remove. The assistant's send stays round, beside its round field.
+- **An outline `KozmosButton` and `KozmosIconButton` are filled with the page's colour,** disabled too. They were clear, so on a
+  grey card, on glass or over a map they took its colour; on a plain page nothing changes.
 - **Every corner is smooth.** `KozmosPOIResultCard` and `KozmosPOIResultGroup`, `KozmosDrawer`,
   `KozmosPOIDetailPanel`, the map shell's panel and a day's focus ring drew a plain arc; they curve as the parts beside them.
 - **An icon name Kozmos does not know is logged,** once, in a debug build. It still draws nothing.
