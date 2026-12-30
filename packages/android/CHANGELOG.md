@@ -23,6 +23,10 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **`KozmosPOIMediaGallery`** (GAP-441): a photo that cannot be loaded says so. **Your app will notice this one:** its tile
     was empty and said its words alone; now it is muted, with `unavailableLabel` on it, "Image unavailable" by default,
     and TalkBack hears "The terrace: Image unavailable". Pass it in your language. `controlsLabel` names the arrows' group.
+  - **`KozmosTooltip`** (GAP-466): `onOpenChange`. Given it, the tooltip watches its content and asks your app for `visible`:
+    true as a pointer rests on it, the keyboard's focus reaches it or a finger holds it, which is then no click; false as
+    they leave, 1.5 seconds after the finger lifts, and at a press or Escape. Without it nothing is watched, as before.
+    And `contentDescription`, what TalkBack reads in place of the bubble's words.
 - **Fields take more of what React's do.** Every option is new, comes after those that were there and before a part's
   content, and is off until you pass it: a call that compiled before draws and says what it did.
   - **`KozmosFieldWrapper` and `KozmosFormField`** (GAP-424): `labelAction`, a link or a button at the end of the label's

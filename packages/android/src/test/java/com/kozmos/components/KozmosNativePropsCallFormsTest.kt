@@ -77,6 +77,9 @@ import com.kozmos.components.progress.KozmosProgressShape
 import com.kozmos.components.progress.KozmosProgressSize
 import com.kozmos.components.emotion.KozmosEmotion
 import com.kozmos.components.poimediagallery.KozmosPOIMediaGallery
+import com.kozmos.components.tooltip.KozmosTooltip
+import com.kozmos.components.tooltip.KozmosTooltipSide
+import com.kozmos.components.tooltip.KozmosTooltipTone
 import org.junit.Test
 
 /**
@@ -360,5 +363,8 @@ class KozmosNativePropsCallFormsTest {
         KozmosPOIMediaGallery(emptyList(), "Photos", { a, b -> "$a/$b" }, Modifier, null, 0, "Previous", "Next") { }
         KozmosPOIMediaGallery(emptyList(), "Photos", { a, b -> "$a/$b" }, Modifier, null, 0, "Previous", "Next", { })
         KozmosPOIMediaGallery(emptyList(), "Photos", { a, b -> "$a/$b" }, controlsLabel = "Changer", unavailableLabel = "Indisponible") { }
+        KozmosTooltip("Words", Modifier, KozmosTooltipSide.Top, false, KozmosTooltipTone.Default) { Text("Map") }
+        KozmosTooltip("Words", Modifier, KozmosTooltipSide.Top, false, KozmosTooltipTone.Default, { Text("Map") })
+        KozmosTooltip("Words", onOpenChange = { }, contentDescription = "Longer words") { Text("Map") }
     }
 }

@@ -6627,14 +6627,6 @@
     },
     {
       "part": "Tooltip",
-      "prop": "onOpenChange",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-466",
-      "why": "Compose's KozmosTooltip opens only when its caller sets `visible`: it has no long press or hover of its own, so there is nothing to report."
-    },
-    {
-      "part": "Tooltip",
       "prop": "open",
       "platform": "ios",
       "kind": "gap",
@@ -6668,11 +6660,19 @@
     {
       "part": "TooltipContent",
       "prop": "aria-label",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-466",
-      "why": "Each native's tooltip is read as its own words: React's TooltipContent takes an `aria-label` read in their place.",
+      "why": "SwiftUI's tooltip is read as its own words: React's TooltipContent takes an `aria-label` read in their place.",
       "uncertain": "Radix reads aria-label in place of the tooltip's words, for words that read badly; a native reads the words: built, or ruled web-only."
+    },
+    {
+      "part": "TooltipContent",
+      "prop": "aria-label",
+      "platform": "android",
+      "kind": "idiom",
+      "alias": "contentDescription",
+      "why": "Compose's word for it: `contentDescription` on KozmosTooltip, read in place of the tooltip's words."
     },
     {
       "part": "TooltipContent",
