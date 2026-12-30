@@ -412,16 +412,8 @@ async function focusStart(page) {
   });
   // A tap moves WebKit's sequential focus starting point to where it
   // landed, and a blur leaves it there: a tap on the backdrop sends the next
-  // Tab out of the page. On a phone, focus a stand-in at the page's start
-  // and take it away, so the next Tab starts from the top again.
-  if (PHONE)
-    await page.evaluate(() => {
-      const start = document.createElement("span");
-      start.tabIndex = -1;
-      document.body.prepend(start);
-      start.focus();
-      start.remove();
-    });
+  // Tab out of the page. On a phone, start from the page's top again.
+  if (PHONE) await fromTheTop(page);
   await away(page);
 }
 
@@ -586,6 +578,37 @@ async function marksStandLevel(page) {
     );
   }
   return rows.length;
+}
+
+/**
+ * The next Tab starts at the top of the page, wherever focus or a press was
+ * last: a blur alone leaves the starting point there. A stand-in at the
+ * page's start is focused and taken away.
+ */
+async function fromTheTop(page) {
+  await page.evaluate(() => {
+    const start = document.createElement("span");
+    start.tabIndex = -1;
+    document.body.prepend(start);
+    start.focus();
+    start.remove();
+  });
+}
+
+/** Tab, from the top of the page, until it reaches `control`. */
+async function tabTo(page, control, what) {
+  await focusStart(page);
+  await fromTheTop(page);
+  const here = () => control.evaluate((el) => el === document.activeElement);
+  for (let stops = 0; stops < 20 && !(await here()); stops++) {
+    await page.keyboard.press("Tab");
+    await settle(page);
+  }
+  assert.equal(
+    await here(),
+    true,
+    `Tab reaches ${what} (focus is on ${await focused(page)})`,
+  );
 }
 
 /** The element focus is on, as the probes name it. */
@@ -2984,7 +3007,7 @@ const INTERACTIONS = {
     return "Enter and a comma added entries, Backspace and a chip's remove took them away, focus in the field";
   },
 
-  /** Typing into the search field, its value held in Vue through the bridge. */
+  /** Typing into the search field, its value held in Vue. */
   async "search-typing"(page) {
     const field = controls(page, "input").first();
     await focusStart(page);
@@ -8250,6 +8273,381 @@ const INTERACTIONS = {
     );
     await closes(() => press(close), "its close", pressedFocused ? ask : null);
     return `Enter opened it with focus in it and the button beneath out of reach, and Escape closed it onto the button; a press opened it and its close closed it${pressedFocused ? " the same" : ", with no focus to hand back"}`;
+  },
+
+  /**
+   * ManoeuvreCard (SDK S7), as check-navigation-examples.mjs works React's.
+   * Closed, its instruction is the one stop: Enter, Space and a press each
+   * open the itinerary, and the grab bar, silent then and no stop, opens it
+   * by a press and takes no focus. Open, focus is on the itinerary's group,
+   * which scrolls to its end by keyboard where it is taller than its room,
+   * and the bar is the next stop, which closes the card with focus back on
+   * the instruction. A card its story draws open is closed by its bar first.
+   */
+  async "manoeuvre-card"(page) {
+    const card = controls(page, ".kozmos-manoeuvre-card");
+    assert.equal(await card.count(), 1, "the story draws one card");
+    const row = card.locator(".kozmos-manoeuvre-row");
+    const list = card.locator(".kozmos-manoeuvre-itinerary");
+    const bar = card.locator(".kozmos-manoeuvre-disclosure");
+    const has = async (control, when) =>
+      assert.equal(
+        (await control.count()) === 1 &&
+          (await control.evaluate((el) => el === document.activeElement)),
+        true,
+        `${when} (focus is on ${await focused(page)})`,
+      );
+    const drawsFocus = async (control, what) => {
+      const own = await lookOf(control);
+      await control.evaluate((el) => el.blur());
+      await settle(page);
+      assert(
+        !same(own, await lookOf(control)),
+        `${what} draws no focus: its look is the same focused from the keyboard and at rest`,
+      );
+      await control.focus();
+    };
+    // Its top: the bar's 44 reaches up over the row's foot (decision 74).
+    const pressRow = () => press(row, { position: { x: 16, y: 6 } });
+    const did = [];
+    if (await list.count()) {
+      await focusStart(page);
+      await page.keyboard.press("Tab");
+      await settle(page);
+      await has(list, "Tab reaches the open itinerary");
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Enter");
+      await settle(page);
+      await has(row, "Enter on the bar closes the card onto its instruction");
+      did.push("drawn open, closed by its bar");
+    }
+    const silent = () =>
+      bar.evaluate((el) => [el.getAttribute("aria-hidden"), el.tabIndex]);
+    assert.deepEqual(await silent(), ["true", -1], "the closed bar is silent");
+    await focusStart(page);
+    await fromTheTop(page);
+    await page.keyboard.press("Tab");
+    await settle(page);
+    await has(row, "Tab reaches the instruction");
+    await drawsFocus(row, "the instruction");
+    for (const key of ["Enter", "Space"]) {
+      await page.keyboard.press(key);
+      await settle(page);
+      assert.equal(await row.count(), 0, `${key} opens the itinerary`);
+      await has(list, `${key} on the instruction gives the itinerary focus`);
+      if (key === "Enter") {
+        await drawsFocus(list, "the itinerary");
+        const most = await list.evaluate(
+          (el) => el.scrollHeight - el.clientHeight,
+        );
+        if (most > 1) {
+          await readingSettled(list, (el) => el.scrollTop, {
+            act: () => page.keyboard.press("End"),
+            moves: true,
+          });
+          const at = await list.evaluate((el) => el.scrollTop);
+          assert(
+            at >= most - 1,
+            `End takes the itinerary to its end (it is at ${at} of ${most})`,
+          );
+          did.push(`its itinerary ${Math.round(most)} px to its end`);
+        }
+      }
+      await page.keyboard.press("Tab");
+      await settle(page);
+      await has(bar, "Tab goes from the itinerary to the bar");
+      if (key === "Enter") await drawsFocus(bar, "the bar");
+      assert.deepEqual(await silent(), [null, 0], "the open bar is a stop");
+      await page.keyboard.press(key);
+      await settle(page);
+      assert.equal(await list.count(), 0, `${key} on the bar closes the card`);
+      await has(row, `${key} on the bar gives the instruction focus`);
+    }
+    did.push("opened and closed by Enter and by Space");
+    await row.evaluate((el) => el.blur());
+    for (const [what, open] of [
+      ["its instruction", pressRow],
+      ["its silent bar", () => press(bar)],
+    ]) {
+      await open();
+      await settle(page);
+      assert.equal(await list.count(), 1, `a press on ${what} opens the card`);
+      assert.equal(
+        await bar.evaluate(
+          (el, byBar) => byBar && el === document.activeElement,
+          open !== pressRow,
+        ),
+        false,
+        "the bar took no focus while it was silent",
+      );
+      await press(bar);
+      await settle(page);
+      assert.equal(await row.count(), 1, "a press on the bar closes it");
+    }
+    did.push("and by a press on its instruction and on its bar");
+    await away(page);
+    return did.join(", ");
+  },
+
+  /**
+   * The navigation screen of "Examples/Navigation/Guidance" (SDK S7), over
+   * the shell: its card, as manoeuvre-card; then the product's own updates.
+   * Next step changes the instruction, and the itinerary's current step with
+   * it; an advance takes the visitor along the rail and off the distance;
+   * without a live position the rail is an image with nobody on it; and End
+   * is a stop that takes the journey back to its first step.
+   */
+  async guidance(page) {
+    const did = [await INTERACTIONS["manoeuvre-card"](page)];
+    const summary = controls(page, "[data-navigation-summary]");
+    const words = () =>
+      controls(page, ".kozmos-manoeuvre-instruction").textContent();
+    const fixture = (name) => page.getByRole("button", { name, exact: true });
+    const visitor = summary.locator(".kozmos-route-track-location");
+    const position = async () =>
+      Number(await visitor.getAttribute("data-position"));
+    const first = await words();
+    await press(fixture("Next step"));
+    await settle(page);
+    const second = await words();
+    assert.notEqual(second, first, "Next step changes the instruction");
+    await press(controls(page, ".kozmos-manoeuvre-row"), {
+      position: { x: 16, y: 6 },
+    });
+    await settle(page);
+    assert.equal(
+      (await controls(page, '[aria-current="step"]').textContent()).trim(),
+      second.trim(),
+      "the itinerary's current step is the card's",
+    );
+    await press(controls(page, ".kozmos-manoeuvre-disclosure"));
+    await settle(page);
+    did.push(`on to "${second.trim()}"`);
+    const at = await position();
+    const left = await summary.textContent();
+    const from = await visitor.boundingBox();
+    await press(fixture("Advance within leg"));
+    await settle(page);
+    assert((await position()) > at, "an advance moves the visitor on");
+    assert((await visitor.boundingBox()).x > from.x, "along the rail");
+    assert.notEqual(await summary.textContent(), left, "and off the distance");
+    did.push("a quarter of the leg along the rail");
+    await press(fixture("Live position"));
+    await settle(page);
+    assert.equal(await visitor.count(), 0, "with no live position, nobody");
+    assert.equal(
+      await summary.getByRole("img", { name: /Selected section/ }).count(),
+      1,
+      "is on a rail that is an image of its section",
+    );
+    await press(fixture("Live position"));
+    await settle(page);
+    assert.equal(await visitor.count(), 1, "and somebody again with one");
+    did.push("its position taken away and given back");
+    const end = summary.getByRole("button", { name: "End", exact: true });
+    await tabTo(page, end, "End");
+    await pressButton(page, end, { tabbed: true });
+    assert.equal(await words(), first, "End takes it to its first step");
+    did.push("End back to its start");
+    return did.join("; ");
+  },
+
+  /**
+   * A guidance screen on a 390 phone, in the visitor's language (SDK S7):
+   * the card, a notice over the map, the corners and the sheet stand clear of
+   * one another as they are drawn (GAP-338); then the card, as
+   * manoeuvre-card, and End, a stop pressed and hovered.
+   */
+  async "guidance-phone"(page) {
+    // As drawn, before a press scrolls anything into view.
+    const parts = await controls(
+      page,
+      ":is(.kozmos-manoeuvre-card, .kozmos-map-status-pill, [aria-label='Map corner controls'] button, aside)",
+    ).evaluateAll((all) =>
+      all
+        .map((el) => {
+          const { left, top, right, bottom } = el.getBoundingClientRect();
+          return {
+            what: window.__kozmosVue.describe(el),
+            left,
+            top,
+            right,
+            bottom,
+          };
+        })
+        .filter((box) => box.right > box.left && box.bottom > box.top),
+    );
+    assert(parts.length >= 2, "the screen draws a card and a sheet");
+    for (const [index, a] of parts.entries())
+      for (const b of parts.slice(index + 1))
+        assert(
+          a.right <= b.left + 0.5 ||
+            b.right <= a.left + 0.5 ||
+            a.bottom <= b.top + 0.5 ||
+            b.bottom <= a.top + 0.5,
+          `nothing stands on another (${JSON.stringify([a, b])})`,
+        );
+    const did = [await INTERACTIONS["manoeuvre-card"](page)];
+    const end = controls(page, "[data-navigation-summary] h2 ~ button");
+    await tabTo(page, end, "End");
+    did.push(await pressButton(page, end, { tabbed: true }));
+    return `${did.join("; ")} pressed and hovered; ${parts.length} parts clear of one another`;
+  },
+
+  /**
+   * RouteSummary (SDK S7): each button, Tab after Tab in reading order,
+   * pressed and hovered. One that is unavailable (`aria-disabled`) is a stop
+   * that keeps its focus and draws nothing for the pointer. On a card of its
+   * own, End is as far in from the side as from the top (decision 314): in
+   * the middle of an estimate, in the corner of the navigation layout.
+   */
+  async "route-summary"(page) {
+    const all = await controls(page, "button").all();
+    assert(all.length > 0, "the summary draws a button");
+    const did = [];
+    await focusStart(page);
+    for (const button of all) {
+      await page.keyboard.press("Tab");
+      await settle(page);
+      if ((await button.getAttribute("aria-disabled")) !== "true")
+        did.push(await pressButton(page, button, { tabbed: true }));
+      else {
+        const name = await button.evaluate((el) =>
+          window.__kozmosVue.describe(el),
+        );
+        const stays = async (when) =>
+          assert.equal(
+            await button.evaluate((el) => el === document.activeElement),
+            true,
+            `${when} ${name} (focus is on ${await focused(page)})`,
+          );
+        await stays("Tab reaches");
+        await page.keyboard.press("Enter");
+        await settle(page);
+        await stays("Enter leaves focus on");
+        await button.evaluate((el) => el.blur());
+        await settle(page);
+        const rest = await hoverLookOf(button);
+        const at = await middleOf(button);
+        await pointAt(page, at.x, at.y);
+        await settle(page);
+        if (PHONE) skip(`${name}'s hover`, NO_HOVER);
+        else
+          assert(
+            same(await hoverLookOf(button), rest),
+            `${name}, unavailable, draws nothing for the pointer`,
+          );
+        await away(page);
+        did.push(`${name}, unavailable`);
+      }
+      await button.focus();
+    }
+    const ends = await page.evaluate(() =>
+      [
+        ...document.querySelectorAll(
+          '[data-presentation="standalone"] h2 ~ button, [data-presentation="standalone"] div:has(> h2) ~ button, .kozmos-story-surface [aria-label="End route"]',
+        ),
+      ].map((end) => {
+        const card = end.closest(
+          ".kozmos-surface-solid, .kozmos-surface-glass",
+        );
+        const [own, box] = [end, card].map((el) => el.getBoundingClientRect());
+        const line = parseFloat(getComputedStyle(card).borderTopWidth);
+        const rtl = getComputedStyle(card).direction === "rtl";
+        return {
+          over: own.top - box.top - line,
+          side: (rtl ? own.left - box.left : box.right - own.right) - line,
+        };
+      }),
+    );
+    for (const { over, side } of ends)
+      assert(
+        Math.abs(over - side) <= 1,
+        `End is as far in from the side as from the top (${side} and ${over})`,
+      );
+    return `${did.join(", then ")}, Tab after Tab${ends.length ? `; End ${ends.map(({ side }) => side).join(", ")} in from the corner` : ""}`;
+  },
+
+  /**
+   * ArrivalPanel (SDK S7): Done, its one button and as wide as the panel's
+   * inside, a stop pressed and hovered, or unavailable while the product
+   * finishes. A photo that cannot load leaves a mark in its place.
+   */
+  async "arrival-panel"(page) {
+    const panel = controls(page, ".kozmos-arrival-panel");
+    const done = panel.locator("button");
+    assert.equal(await done.count(), 1, "the panel draws one button");
+    const [outer, own] = await panel.evaluate((el) => {
+      const style = getComputedStyle(el);
+      const sides = [
+        style.paddingLeft,
+        style.paddingRight,
+        style.borderLeftWidth,
+        style.borderRightWidth,
+      ].reduce((total, each) => total + parseFloat(each), 0);
+      return [
+        el.getBoundingClientRect().width - sides,
+        el.querySelector("button").getBoundingClientRect().width,
+      ];
+    });
+    assert(
+      Math.abs(outer - own) <= 1,
+      `Done is as wide as the panel's inside (${own} of ${outer})`,
+    );
+    const photo = panel.locator("[data-destination-media]");
+    const drawn = [];
+    if (await photo.count()) {
+      await panel.locator('[data-destination-media="fallback"]').waitFor();
+      assert.equal(await photo.locator("svg").count(), 1, "it draws a mark");
+      drawn.push("a mark for the photo that is missing");
+    }
+    drawn.push(
+      (await done.isDisabled())
+        ? `Done ${await unavailable(page)}`
+        : `${await pressButton(page, done)}: Tab, a focus, Enter, Space, a hover and a click`,
+    );
+    return drawn.join("; ");
+  },
+
+  /**
+   * RouteProgressRail's Walking (SDK S7): the position its story steps along
+   * moves the visitor on along the rail, and the figure walks while it does
+   * (decision 237), its frames turning.
+   */
+  async "route-rail-walk"(page) {
+    const visitor = controls(page, ".kozmos-route-track-location");
+    const read = () =>
+      visitor.evaluate((el) => ({
+        at: Number(el.dataset.position),
+        x: el.getBoundingClientRect().x,
+        walks: el.hasAttribute("data-moving"),
+        turns: el
+          .getAnimations({ subtree: true })
+          .some((each) => each.playState === "running"),
+      }));
+    const first = await read();
+    // The story goes back to its start once it is at the next waypoint.
+    await page.waitForFunction(
+      (before) =>
+        Number(
+          document.querySelector(".kozmos-route-track-location").dataset
+            .position,
+        ) >
+        before + 0.004,
+      first.at,
+    );
+    const then = await read();
+    assert(then.x > first.x, `it moves along (${first.x} to ${then.x})`);
+    assert.equal(then.walks, true, "the figure walks while it moves");
+    const still = await page.evaluate(
+      () => matchMedia("(prefers-reduced-motion: reduce)").matches,
+    );
+    assert.equal(
+      then.turns,
+      !still,
+      "its frames turn, unless motion is reduced",
+    );
+    return `${first.at} to ${then.at}, the figure walking`;
   },
 
   /**

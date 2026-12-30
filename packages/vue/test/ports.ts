@@ -3286,6 +3286,117 @@ export const PORTS: Port[] = [
       closeAutoFocus: "parity/aicompanion-panel.parity.spec.ts",
     },
   },
+  {
+    vue: "KozmosDirectionStep",
+    react: "DirectionStep",
+    stories: "components/DirectionStep/DirectionStep.stories.tsx",
+    elsewhere: {
+      GlyphAtlas: "parity/direction-step.parity.spec.ts",
+      Transitions: "parity/direction-step.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosDirectionIcon",
+    react: "DirectionIcon",
+    stories: null,
+    drawnIn: "parity/direction-step.parity.spec.ts",
+    sample: { type: "left" },
+  },
+  {
+    vue: "KozmosItinerary",
+    react: "Itinerary",
+    stories: "components/Itinerary/Itinerary.stories.tsx",
+    elsewhere: {
+      NoCurrentStep: "parity/itinerary.parity.spec.ts",
+    },
+    events: {
+      editOrigin: "parity/itinerary.parity.spec.ts",
+      editDestination: "parity/itinerary.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosManoeuvreCard",
+    react: "ManoeuvreCard",
+    stories: "components/ManoeuvreCard/ManoeuvreCard.stories.tsx",
+    elsewhere: {
+      ArabicParts: "parity/manoeuvre-card.parity.spec.ts",
+      Background: "parity/manoeuvre-card.parity.spec.ts",
+      BackgroundGlass: "parity/manoeuvre-card.parity.spec.ts",
+      Closed: "parity/manoeuvre-card.parity.spec.ts",
+      CustomContent: "parity/manoeuvre-card.parity.spec.ts",
+      GermanParts: "parity/manoeuvre-card.parity.spec.ts",
+      GlassParts: "parity/manoeuvre-card.parity.spec.ts",
+      InstructionLines: "parity/manoeuvre-card.parity.spec.ts",
+      JapaneseParts: "parity/manoeuvre-card.parity.spec.ts",
+      LongInstruction: "parity/manoeuvre-card.parity.spec.ts",
+      Open: "parity/manoeuvre-card.parity.spec.ts",
+      PartsItinerary: "parity/manoeuvre-card.parity.spec.ts",
+    },
+    drawnIn: "parity/manoeuvre-card.parity.spec.ts",
+    sample: { type: "left", instruction: "Turn left", expanded: false },
+    events: {
+      toggle: "parity/manoeuvre-card.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosRouteProgressRail",
+    react: "RouteProgressRail",
+    stories: "components/RouteProgressRail/RouteProgressRail.stories.tsx",
+    elsewhere: {
+      ActiveLeg: "parity/route-progress-rail.parity.spec.ts",
+      AfterTransition: "parity/route-progress-rail.parity.spec.ts",
+      Arriving: "parity/route-progress-rail.parity.spec.ts",
+      AtTransition: "parity/route-progress-rail.parity.spec.ts",
+      GuidancePaused: "parity/route-progress-rail.parity.spec.ts",
+      LiveStart: "parity/route-progress-rail.parity.spec.ts",
+      Midway: "parity/route-progress-rail.parity.spec.ts",
+      NextWaypointAndPoints: "parity/route-progress-rail.parity.spec.ts",
+      RightToLeft: "parity/route-progress-rail.parity.spec.ts",
+      RoutePositionUnknown: "parity/route-progress-rail.parity.spec.ts",
+      RouteRightToLeft: "parity/route-progress-rail.parity.spec.ts",
+      Start: "parity/route-progress-rail.parity.spec.ts",
+      StaticAfterTransition: "parity/route-progress-rail.parity.spec.ts",
+      StepFree: "parity/route-progress-rail.parity.spec.ts",
+      ThemeRoute: "parity/route-progress-rail.parity.spec.ts",
+      Unknown: "parity/route-progress-rail.parity.spec.ts",
+      Walking: "parity/route-progress-rail.parity.spec.ts",
+      WalkingWithinLeg: "parity/route-progress-rail.parity.spec.ts",
+      Waypoints: "parity/route-progress-rail.parity.spec.ts",
+    },
+    drawnIn: "parity/route-progress-rail.parity.spec.ts",
+    sample: { progress: 0.5, type: "left", label: "Step 2 of 4" },
+  },
+  {
+    vue: "KozmosRouteSummary",
+    react: "RouteSummary",
+    stories: "components/RouteSummary/RouteSummary.stories.tsx",
+    elsewhere: {
+      Active: "parity/route-summary.parity.spec.ts",
+      ActiveWithEnd: "parity/route-summary.parity.spec.ts",
+      HostedSteps: "parity/route-summary.parity.spec.ts",
+      LiveStatusAvailable: "parity/route-summary.parity.spec.ts",
+      LiveStatusBusy: "parity/route-summary.parity.spec.ts",
+      LiveStatusOnGlass: "parity/route-summary.parity.spec.ts",
+      LiveStatusStale: "parity/route-summary.parity.spec.ts",
+      LiveStatusUnknown: "parity/route-summary.parity.spec.ts",
+      NavigationSteps: "parity/route-summary.parity.spec.ts",
+      Navigation_: "parity/route-summary.parity.spec.ts",
+      Preview: "parity/route-summary.parity.spec.ts",
+      RoutePreview: "parity/route-summary.parity.spec.ts",
+    },
+    events: {
+      endRoute: "parity/route-summary.parity.spec.ts",
+      startNavigation: "parity/route-summary.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosArrivalPanel",
+    react: "ArrivalPanel",
+    stories: "components/ArrivalPanel/ArrivalPanel.stories.tsx",
+    events: {
+      done: "parity/arrival-panel.parity.spec.ts",
+    },
+  },
 ];
 
 /**
@@ -3304,8 +3415,6 @@ export const LEAVING_BRIDGE: Record<string, string> = {};
  */
 export type Wave = "V3" | "V4" | "V5" | "SDK" | "never";
 
-const SDK_PART =
-  "an SDK part with no Vue port and no bridge entry; the SDK parts come after every core part";
 const NOT_EXPORTED_OVERLAY =
   "not exported from Vue, by decision (27 Nov): React's content part always draws its own portal and overlay (DialogContent, DrawerContent), and Vue's native one draws Reka's, with portalContainer for the target, as React's does. The separate part is useful only beside a content built from Radix itself, which no story, example or app in this repository does";
 
@@ -3325,16 +3434,6 @@ export const NOT_IN_VUE: Record<string, { wave: Wave; why: string }> = {
   DialogOverlay: { wave: "never", why: NOT_EXPORTED_OVERLAY },
   DrawerPortal: { wave: "never", why: NOT_EXPORTED_OVERLAY },
   DrawerOverlay: { wave: "never", why: NOT_EXPORTED_OVERLAY },
-
-  ...Object.fromEntries(
-    [
-      "ArrivalPanel",
-      "DirectionIcon",
-      "Itinerary",
-      "ManoeuvreCard",
-      "RouteProgressRail",
-    ].map((name) => [name, { wave: "SDK", why: SDK_PART }]),
-  ),
 };
 
 /**

@@ -1050,7 +1050,9 @@ export function installVueProbes() {
               value: style.getPropertyValue(longhand),
               selector: rule.selector.slice(0, 80),
               declared: `${property}: ${value}`.slice(0, 120),
-              contested: scoped.has(`${pseudoName ?? ""} ${longhand}`),
+              contested: [longhand, physical(longhand, rtl)].some((name) =>
+                scoped.has(`${pseudoName ?? ""} ${name}`),
+              ),
             };
           }
         }

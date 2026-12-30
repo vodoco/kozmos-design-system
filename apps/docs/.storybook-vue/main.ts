@@ -7,8 +7,8 @@ function getAbsolutePath(value: string): any {
 }
 
 const config: StorybookConfig & PinsReact = {
-  // The bridged parts draw with apps/docs's React, never the hoist's
-  // (../.storybook/pinned-react.ts).
+  // A React part drawn through the bridge would draw with apps/docs's React,
+  // never the hoist's (../.storybook/pinned-react.ts).
   resolvedReact,
   stories: ["../../../packages/vue/src/**/*.stories.@(js|jsx|mjs|ts|tsx)"],
   // SpriteIcon's story draws from the small atlas React's Storybook serves

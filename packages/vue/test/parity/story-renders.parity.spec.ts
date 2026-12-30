@@ -271,6 +271,11 @@ const EXAMPLES = [
     stories: "components/POIDetailPanel/POIDetailExamples.stories.tsx",
     file: "POIDetailExamples.stories.ts",
   },
+  {
+    vue: "KozmosManoeuvreCard",
+    stories: "components/ManoeuvreCard/NavigationExamples.stories.tsx",
+    file: "NavigationExamples.stories.ts",
+  },
 ];
 
 describe("each Vue story draws what React's story of its name draws", () => {

@@ -115,12 +115,13 @@ So are its routes: `KozmosWayfindingCard` with `KozmosWayfindingInputRow`, whose
 So is the assistant: `KozmosAICompanionPanel`, `KozmosAIMessageList`, `KozmosAIMessage` and
 `KozmosAIInputBar`, whose thread a `KozmosUserMessage` in it tells of each send.
 And so is the map shell, `KozmosAdaptiveMapShell`, with its detent helpers and
-`panelPeekAnchorProps`: it tells the Vue parts in its slots what React's tells React's. A bridged
-part in one of its slots is not told: a navigation `KozmosRouteSummary` there takes
-`presentation="hosted"` from you, until it is native.
-The parts not yet ported are in `@kozmos-ds/vue/react-bridge`, whose adapters mount
-the React parts inside Vue wrappers: they need React and React DOM as well as Vue,
-and do not render on the server.
+`panelPeekAnchorProps`: it tells the Vue parts in its slots what React's tells React's.
+So is the guidance the visitor follows: `KozmosDirectionStep`, with `KozmosDirectionIcon`,
+`KozmosItinerary`, `KozmosManoeuvreCard`, `KozmosRouteProgressRail`, `KozmosRouteSummary` and
+`KozmosArrivalPanel`.
+Every part Vue has is its own, and none needs React. `@kozmos-ds/vue/react-bridge` has none of
+them: its `createVueWrapper` mounts a React part of an app's own inside a Vue component,
+which needs React and React DOM as well as Vue, and does not render on the server.
 
 A bridged part in no other bridged part's slot is a React root. One in another's slot
 is drawn in that part's React tree, so a part drawn in another's slot works as it does in
@@ -138,8 +139,8 @@ React. These Vue providers reach every bridged part inside them (GAP-230, decisi
   `MotionContext` is not exported, so the bridge cannot give it.
 
 Every bridged root also has a Radix `TooltipProvider` of its own, for the tooltips a
-bridged part draws. A bridged trigger cannot take a Vue element as its child (`as-child`), so it
-draws its own button. Write props in either case:
+bridged part draws. A bridged part cannot take a Vue element as its child (`asChild`).
+Write props in either case:
 `default-value` reaches React as `defaultValue` (GAP-238); `aria-*` and `data-*`
 pass as written.
 
@@ -148,7 +149,7 @@ Vue is published as prereleases only, on npm's `next` tag
 one yet. Not every exported part has a Vue story yet; the
 stories are test coverage, not the total number of exported parts.
 
-Vue's own Storybook, with every Vue story (ported parts and bridged ones), is published
+Vue's own Storybook, with every Vue story, is published
 beside this one, at <a href="./vue/" target="_top">storybook/vue/</a>. It is a Storybook of
 its own, not part of this sidebar, which stays React's catalogue; its brand links back here. Maintainers run it with
 `pnpm --filter @kozmos-ds/docs storybook:vue`, on port 6007. The link is relative, so it

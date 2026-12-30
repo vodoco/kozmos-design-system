@@ -152,15 +152,26 @@ describe("the main entry is React-free", () => {
       path.join(DIST, "kozmos-vue.mjs"),
       path.join(DIST, "kozmos-vue.cjs"),
     ]).map((file) => path.relative(DIST, file));
-    expect(reached.filter((file) => file.startsWith("react-bridge"))).toEqual(
-      [],
-    );
+    // The entry's own files, and its modules' under dist/esm.
+    expect(
+      reached.filter((file) => /(^|\/)react-bridge(\/|\.)/.test(file)),
+    ).toEqual([]);
   });
 
   it("lets the bridge import React, which is what it is for", () => {
-    const bridge = fs.readFileSync(path.join(DIST, "react-bridge.mjs"), "utf8");
-    expect(
-      reactImports([{ file: "react-bridge.mjs", text: bridge }]),
-    ).not.toEqual([]);
+    // Through its adapter: the entry itself mounts no part of React's.
+    const files = reachable([path.join(DIST, "react-bridge.mjs")]);
+    const found = reactImports(
+      files.map((file) => ({
+        file: path.relative(DIST, file),
+        text: fs.readFileSync(file, "utf8"),
+      })),
+    ).map((each) => each.split(": ")[1]);
+    expect([...new Set(found)].sort()).toEqual([
+      "@kozmos-ds/react",
+      "react",
+      "react-dom",
+      "react-dom/client",
+    ]);
   });
 });

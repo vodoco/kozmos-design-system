@@ -55,8 +55,8 @@ const HOST_RULES = `
  * with what it is for. Any other unnamed one fails.
  */
 const MARKERS = {
-  // React's Text (drawn here through the bridge) marks every text with it;
-  // what it draws is the size, weight and colour rules, .kozmos-text-*.
+  // React's Text marks every text with it, and so does Vue's; what it
+  // draws is the size, weight and colour rules, .kozmos-text-*.
   "kozmos-text": "React's Text's mark; its rules are .kozmos-text-*",
   // React's ChipInput writes it on its field, beside data-slot="chip-input";
   // the field draws with utilities, and its input with
@@ -78,6 +78,12 @@ const MARKERS = {
   // by it.
   "kozmos-settings-row-state":
     "SettingsRow's mark on its state Tag, drawn by .kozmos-tag's rules; SettingsRow.test.tsx and the settings-row interaction find the state by it",
+  // ArrivalPanel's and Itinerary's (React's and Vue's, from
+  // recipes/arrival-panel.ts and recipes/itinerary.ts).
+  "kozmos-arrival-panel":
+    "ArrivalPanel's mark on its panel, drawn by utilities; check-navigation-examples.mjs and the arrival-panel interaction find it by it",
+  "kozmos-itinerary":
+    "Itinerary's mark on its section, drawn by .kozmos-guidance-text and its rows' .kozmos-itinerary-endpoint; check-routing-targets.mjs finds its steps by it",
 };
 
 /**
@@ -107,7 +113,7 @@ const MOVED_WITHOUT_SCOPE = [
     selector: ".kozmos-corner-title",
     properties: ["padding-block-start"],
     reason:
-      "the lead over a corner's title is read from the title's own line (1lh), which a text utility makes 28 in RouteSetupPanel (text-xl) and 20 in WayfindingCard (text-sm) where the owned line is 24: each lead is right for its line, and the title level with its button in both",
+      "the lead over a corner's title is read from the title's own line (1lh), which a text utility makes 25 in RouteSummary (leading-tight), 28 in RouteSetupPanel (text-xl) and 20 in WayfindingCard (text-sm) where the owned line is 24: each lead is right for its line, and the title level with its button in each",
   },
 ];
 const movedWithoutScope = new Map(

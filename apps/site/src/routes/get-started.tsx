@@ -217,8 +217,8 @@ export default function GetStarted() {
             </Text>
             <Text as="span" color="muted">
               {" "}
-              · the parts ported to Vue on Reka UI. They import no React and
-              render on the server.
+              · every part, in Vue on Reka UI. They import no React and render
+              on the server.
             </Text>
           </ListItem>
           <ListItem>
@@ -227,15 +227,15 @@ export default function GetStarted() {
             </Text>
             <Text as="span" color="muted">
               {" "}
-              · every part not ported yet, as a Vue wrapper around the React
-              part. It needs react, react-dom and @kozmos-ds/react.
+              · createVueWrapper, which mounts a React part of your own as a Vue
+              component. It needs react, react-dom and @kozmos-ds/react.
             </Text>
           </ListItem>
         </List>
         {/* Published inside Storybook's folder, and no route of the site
             either: a plain link (src/lib/storybook.ts). */}
         <Text size="sm">
-          Every Vue part’s stories and controls, ported and bridged, are in{" "}
+          Every Vue part’s stories and controls are in{" "}
           <Link href={vueStorybookHref()}>Vue’s Storybook</Link>.
         </Text>
       </Section>

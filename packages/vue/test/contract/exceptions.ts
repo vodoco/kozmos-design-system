@@ -409,4 +409,20 @@ export const EXCEPTIONS: Record<string, string> = {
   // (KozmosFileUpload.inputRef:type).
   "KozmosAIInputBar.inputRef:type":
     "React's inputRef is a React ref; Vue's takes a function, a Vue ref or React's `{ current }` object (KozmosAIInputBarInputRef), and aiinput-bar.parity.spec.ts focuses the field each was handed",
+  // Vue SDK S7, guidance. DirectionIcon is a plain function of `type` and
+  // `className`, not React's DOM attributes, so the contract reads the class
+  // as a prop of its own; in Vue it is the `class` every part takes.
+  "KozmosDirectionIcon.className:prop":
+    "React's className is Vue's class, which lands on the <svg>; direction-step.parity.spec.ts draws a class on it in both",
+  // Two names made of the words beside them, neither a literal the contract
+  // can compare.
+  "KozmosItinerary.editOriginLabel:default":
+    "React's default is `<changeLabel> <originLabel>`, two other props; Vue's is unset and made of the same two as it draws (itinerary.parity.spec.ts names both actions in both, translated words among them)",
+  "KozmosItinerary.editDestinationLabel:default":
+    "React's default is `<changeLabel> <destinationLabel>`, two other props; Vue's is unset and made of the same two as it draws (itinerary.parity.spec.ts names both actions in both, translated words among them)",
+  // React's RouteSummary draws its navigation layout with a part of its own,
+  // RouteSummaryNavigation, whose parameter list defaults endLabel to "End";
+  // the contract reads RouteSummary's alone.
+  "KozmosRouteSummary.endLabel:default":
+    "React's default is \"End\" too, in RouteSummaryNavigation's parameter list, which RouteSummary draws and the contract does not read; route-summary.parity.spec.ts draws End without a label in both",
 };

@@ -12,9 +12,13 @@ import * as Bridge from "./index";
 // text field, their card with a boolean of its own and their button
 // (test/bridged-parts.ts).
 import {
+  HTML_BOOLEANS,
+  OWN_TAKES,
+  ownParts,
   KozmosRouteOptionCard,
   KozmosSaveLocationCard,
   KozmosSearch,
+  KozmosToggleButton,
 } from "../../test/bridged-parts";
 import { ADAPTER_BOOLEANS, PART_BOOLEANS } from "./part-takes";
 import {
@@ -27,6 +31,7 @@ import {
   REPOSITORY,
   computeTakes,
   hyphenate,
+  importedParts,
   spellingsOf,
 } from "../../scripts/bridge-takes.mjs";
 import {
@@ -339,7 +344,7 @@ describe("a model whose React prop is a boolean", () => {
   // `open` and `checked` (RADIX_MODELS), which arrive as attributes: each is
   // read as a boolean attribute is, by the model's own name.
   const booleanModels = () =>
-    bridgedParts().flatMap(({ name, bridge }) =>
+    [...bridgedParts(), ...ownParts()].flatMap(({ name, bridge }) =>
       Object.entries(bridge!.models)
         .filter(([, binding]) =>
           [
@@ -351,9 +356,10 @@ describe("a model whose React prop is a boolean", () => {
         .map(([model, binding]) => `${name} ${model} → ${binding.prop}`),
     );
 
-  // No bridged part has one since MapControlsGroup's port (Vue SDK S2): a
-  // consumer's own wrapper of React's part, which names its model and its
-  // booleans, is the example, as it is Button's above.
+  // The specs' own ToggleButton has one, and no bridged part since
+  // MapControlsGroup's port (Vue SDK S2): beside it, a consumer's own wrapper
+  // of React's part, which names its model and its booleans, is the example,
+  // as it is Button's above.
   const MyControls = createVueWrapper(
     KozmosReact.MapControlsGroup,
     {
@@ -367,10 +373,12 @@ describe("a model whose React prop is a boolean", () => {
   );
 
   it("the declared ones, each bound with its listener: React is given the model's value", async () => {
-    expect(booleanModels()).toEqual([]);
-    for (const [name, model] of [["MyControls", "stepFree"]] as const)
+    expect(booleanModels()).toEqual(["KozmosToggleButton pressed → pressed"]);
+    for (const [name, model, component] of [
+      ["MyControls", "stepFree", MyControls as Component],
+      ["KozmosToggleButton", "pressed", KozmosToggleButton as Component],
+    ] as const)
       for (const value of [false, true]) {
-        const component = MyControls as Component;
         const bridge = bridgeOf(component)!;
         const given = await propsOf(bridge.part, () =>
           mount(() =>
@@ -500,31 +508,48 @@ describe("a union with free text, read String first as Vue reads a [String, Bool
 // --------------------------------------------------------------------------
 
 describe("which props of each part are booleans", () => {
-  const table = computeTakes();
+  // The parts the bridge's index imports, none since every part has its Vue
+  // port, and the specs' own (test/bridged-parts.ts), as Listeners.spec.ts
+  // reads them.
+  const imported = importedParts();
+  const table = computeTakes(REPOSITORY, {
+    parts: [...imported, ...Object.keys(OWN_TAKES)],
+  });
   const sorted = ({ flags, unions, texts }: Booleans) => ({
     texts: [...texts].sort(),
     flags: [...flags].sort(),
     unions: [...unions].sort(),
   });
-  /** The runtime table's entry for each React export the computed table names, sorted. */
+  /** What a part is described by: part-takes.ts's entry, or the specs' own. */
+  const describedAs = (name: string) =>
+    PART_BOOLEANS.get(KozmosReact[name as keyof typeof KozmosReact]) ??
+    OWN_TAKES[name]?.booleans;
+  /** That, for each React export the computed table names, sorted. */
   const byName = () =>
     Object.fromEntries(
       Object.keys(table.booleans.parts).map((name) => {
-        const entry = PART_BOOLEANS.get(
-          KozmosReact[name as keyof typeof KozmosReact],
-        );
+        const entry = describedAs(name);
         return [name, entry && sorted(entry)];
       }),
     );
+  /** Every description there is: the bridge's, its adapters' and the specs'. */
+  const every = () => [
+    ...PART_BOOLEANS.values(),
+    ...Object.values(ADAPTER_BOOLEANS),
+    ...Object.values(OWN_TAKES).map(({ booleans }) => booleans),
+  ];
 
-  it("part-takes.ts's booleans are what React's types say (else run pnpm --filter @kozmos-ds/vue bridge:takes)", () => {
-    // It read exactly the bridge's parts, as its index declares them:
-    // none missed, and not nothing, however few the bridge has left
-    // (bridgeIndexParts: 2 wrappers after the Vue SDK's S6 routing).
+  it("part-takes.ts's booleans, and the specs' own parts', are what React's types say (else run pnpm --filter @kozmos-ds/vue bridge:takes)", () => {
+    // It read exactly the bridge's parts, as its index declares them, and
+    // the specs' own: none missed, and not nothing.
     expect(Object.keys(table.booleans.parts).sort()).toEqual(
-      bridgeIndexParts().react,
+      [...bridgeIndexParts().react, ...Object.keys(OWN_TAKES)].sort(),
     );
     expect(byName()).toEqual(table.booleans.parts);
+    // part-takes.ts lists the parts the index imports, and no other.
+    expect([...PART_BOOLEANS.keys()]).toEqual(
+      imported.map((name) => KozmosReact[name as keyof typeof KozmosReact]),
+    );
     expect(
       Object.fromEntries(
         Object.entries(ADAPTER_BOOLEANS).map(([name, entry]) => [
@@ -534,10 +559,7 @@ describe("which props of each part are booleans", () => {
       ),
     ).toEqual(table.booleans.adapters);
     // Nothing is listed twice, nor as both kinds.
-    for (const entry of [
-      ...PART_BOOLEANS.values(),
-      ...Object.values(ADAPTER_BOOLEANS),
-    ]) {
+    for (const entry of every()) {
       const all = [...entry.flags, ...entry.unions, ...entry.texts];
       expect(new Set(all).size).toBe(all.length);
     }
@@ -548,11 +570,7 @@ describe("which props of each part are booleans", () => {
     const entries: [string, Booleans, Booleans][] = [
       ...Object.entries(table.booleans.parts).map(
         ([name, computed]) =>
-          [
-            name,
-            computed,
-            PART_BOOLEANS.get(KozmosReact[name as keyof typeof KozmosReact])!,
-          ] as [string, Booleans, Booleans],
+          [name, computed, describedAs(name)] as [string, Booleans, Booleans],
       ),
       ...Object.entries(table.booleans.adapters).map(
         ([name, computed]) =>
@@ -563,7 +581,7 @@ describe("which props of each part are booleans", () => {
           ],
       ),
     ];
-    const every = new Set(
+    const names = new Set(
       entries.flatMap(([, { flags, unions, texts }]) => [
         ...flags,
         ...unions,
@@ -571,7 +589,7 @@ describe("which props of each part are booleans", () => {
       ]),
     );
     for (const name of ["value", "label", "children", "variant", "class"])
-      every.add(name);
+      names.add(name);
     for (const [name, computed, runtime] of entries) {
       const kinds = new Map<string, [string, boolean]>();
       for (const [props, cast] of [
@@ -589,7 +607,7 @@ describe("which props of each part are booleans", () => {
             `${name} ${key}=${JSON.stringify(value)}: ${JSON.stringify(read)}`,
           );
       };
-      for (const prop of every)
+      for (const prop of names)
         for (const key of spellingsOf(prop)) {
           const kind = kinds.get(key);
           if (!kind) {
@@ -609,32 +627,31 @@ describe("which props of each part are booleans", () => {
           check(key, "maybe", { [boolean]: "maybe" });
         }
     }
-    // It read exactly the bridge's parts, as its index declares them:
-    // none missed, and not nothing, however few the bridge has left
-    // (bridgeIndexParts: 2 wrappers after the Vue SDK's S6 routing).
+    // It read exactly the bridge's parts, as its index declares them, and
+    // the specs' own: none missed, and not nothing.
     expect(
       entries
         .map(([name]) => name)
         .filter((name) => !(name in table.booleans.adapters))
         .sort(),
-    ).toEqual(bridgeIndexParts().react);
+    ).toEqual([...bridgeIndexParts().react, ...Object.keys(OWN_TAKES)].sort());
     expect(wrong).toEqual([]);
   }, 60_000);
 
-  it("describes every Kozmos* export's part", () => {
+  it("describes every Kozmos* export's part, and the specs' own", () => {
     const parts = bridgedParts();
-    // It read exactly the bridge's parts, as its index declares them:
-    // none missed, and not nothing, however few the bridge has left
-    // (bridgeIndexParts: 2 wrappers after the Vue SDK's S6 routing).
+    // It read exactly the bridge's parts, as its index declares them.
     expect(parts.map((part) => part.name).sort()).toEqual(
       bridgeIndexParts().vue,
     );
-    const undescribed = parts
-      .filter(({ bridge }) => {
+    const undescribed = [...parts, ...ownParts()]
+      .filter(({ bridge, react }) => {
         const part = bridge?.part as { name?: string } | undefined;
         return (
-          bridge?.booleans !== PART_BOOLEANS.get(part) &&
-          bridge?.booleans !== ADAPTER_BOOLEANS[part?.name ?? ""]
+          !bridge ||
+          (bridge.booleans !== PART_BOOLEANS.get(part) &&
+            bridge.booleans !== OWN_TAKES[react ?? ""]?.booleans &&
+            bridge.booleans !== ADAPTER_BOOLEANS[part?.name ?? ""])
         );
       })
       .map(({ name }) => name);
@@ -642,10 +659,7 @@ describe("which props of each part are booleans", () => {
   });
 
   it("no spelling of a boolean is a listener's key, which would never reach it", () => {
-    const listeners = [
-      ...PART_BOOLEANS.values(),
-      ...Object.values(ADAPTER_BOOLEANS),
-    ]
+    const listeners = every()
       .flatMap(({ flags, unions, texts }) => [...flags, ...unions, ...texts])
       .flatMap(spellingsOf)
       .filter((key) => /^on[^a-z]/.test(key));
@@ -702,41 +716,9 @@ export declare const Clash: (props: { readOnly?: boolean; readonly?: string }) =
     );
   }, 60_000);
 
-  it("React's HTMLAttributes' booleans are the file's HTML, and the unions among them are those it lists", () => {
+  it("React's HTMLAttributes' booleans are those the specs' own parts are described with, and the unions among them those listed", () => {
     // Listed in the pull request that brought them: what a bare attribute
     // of each now gives React.
-    expect(table.booleans.html).toEqual({
-      flags: [
-        "autoFocus",
-        "defaultChecked",
-        "hidden",
-        "itemScope",
-        "suppressContentEditableWarning",
-        "suppressHydrationWarning",
-      ],
-      unions: [
-        "aria-atomic",
-        "aria-busy",
-        "aria-checked",
-        "aria-current",
-        "aria-disabled",
-        "aria-expanded",
-        "aria-grabbed",
-        "aria-haspopup",
-        "aria-hidden",
-        "aria-invalid",
-        "aria-modal",
-        "aria-multiline",
-        "aria-multiselectable",
-        "aria-pressed",
-        "aria-readonly",
-        "aria-required",
-        "aria-selected",
-        "contentEditable",
-        "draggable",
-        "spellCheck",
-      ],
-      texts: [],
-    });
+    expect(table.booleans.html).toEqual(HTML_BOOLEANS);
   });
 });

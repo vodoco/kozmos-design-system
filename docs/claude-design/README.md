@@ -332,6 +332,7 @@ These notes are about the artifact Claude Design builds from this repository, no
 
 The hooks, helpers and constants that belong to no one component:
 
+- `manoeuvreDescription`: `(instruction: Instruction, detail?: string) => string`. What assistive technology hears for the closed card: the instruction, then the detail.
 - `poiLocationLabel`: `(poi: { floorLabel?: string; buildingLabel?: string }) => string`. A POI's floor and building, joined the way every platform joins them.
 - `useKozmosMapSync`: `(adapter?: MapSyncEngineAdapter) => { deriveTransform: () => string; scale: number; pitch: number; bearing: number; zoom: number; isMoving: boolean }`. A bridge hook uniting the Kozmos mathematical DOM overlays with WebGL camera pipelines (Mapbox/MapLibre).
 - `useRevealOnChange`: `(value: unknown, { duration, delay, enabled }?: UseRevealOnChangeOptions) => boolean`. Reveals something for a while after a value changes, then closes it again.

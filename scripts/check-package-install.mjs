@@ -986,7 +986,8 @@ const require = createRequire(import.meta.url);
 const results = [];
 const bridge = await import("@kozmos-ds/vue/react-bridge");
 const cjs = require("@kozmos-ds/vue/react-bridge");
-results.push([typeof bridge.KozmosDirectionStep === "object" && typeof bridge.KozmosRouteSummary === "object", "import: ./react-bridge gives KozmosDirectionStep and KozmosRouteSummary"]);
+results.push([typeof bridge.createVueWrapper(() => null).setup === "function", "import: ./react-bridge's createVueWrapper makes a Vue component of a React part"]);
+results.push([!Object.keys(bridge).some((name) => name.startsWith("Kozmos")), "import: ./react-bridge exports no Kozmos part, which are the main entry's"]);
 results.push([Object.keys(cjs).sort().join() === Object.keys(bridge).sort().join(), "require() and import() give the same exports"]);
 process.stdout.write(JSON.stringify(results));
 `,
@@ -1020,9 +1021,9 @@ import { KozmosButton } from "@kozmos-ds/vue";
         jsx: "preserve",
         types: [],
       },
-      // Vue's default template checking, not strict templates: a bridged
-      // part declares its React props, not the attributes it passes on, so
-      // strict templates refuse a bridged <KozmosRouteSummary aria-label>.
+      // Vue's default template checking, not strict templates: a wrapped
+      // React part declares its models, not the attributes it passes on, so
+      // strict templates refuse its aria-label.
       include,
     });
   fs.writeFileSync(

@@ -5,8 +5,9 @@
  * The docs pages draw their code tabs with `<PlatformSnippets>`, and each
  * `vue={`…`}` tab is a template literal in an `.mdx`. `@kozmos-ds/vue` has
  * two entries (Vue 3 Phase 0): the Vue parts (`KozmosButton`,
- * `KozmosThemeProvider`, …), and `@kozmos-ds/vue/react-bridge`, which wraps
- * the React components not yet ported (`KozmosToast` and so on). Each import
+ * `KozmosThemeProvider`, …), and `@kozmos-ds/vue/react-bridge`, which wrapped
+ * the React components not yet ported (`KozmosToast` and so on, until their
+ * ports) and exports `createVueWrapper` for an app's own. Each import
  * is held to its own entry's exports, and a name imported from the wrong one
  * is reported with the entry it is in. On 16 Oct 2026, 14 of its 80 tabs imported names it
  * has never exported — `Accordion`, `AlertTitle`, `RadioGroupItem`, a
@@ -48,7 +49,7 @@ import { extractSnippets } from "./lib/doc-snippets.mjs";
 const ROOT = process.cwd();
 const PACKAGE = "@kozmos-ds/vue";
 // Each entry, held to its own exports: the Vue parts, the bridge that mounts
-// the React parts not yet ported (Vue 3 Phase 0), and the icons as Vue
+// a React part of an app's own (Vue 3 Phase 0), and the icons as Vue
 // components, built from the module React's are (packages/icons/vite.vue.config.mts),
 // which KozmosPOIDetailPanel's `icons` takes (decision 290).
 const ENTRIES = {

@@ -374,7 +374,7 @@ const files = {
     "packages/react/src/components/SegmentedControl/SegmentedControl.tsx",
   reactIndex: "packages/react/src/index.ts",
   vueIndex: "packages/vue/src/index.ts",
-  // The React parts not yet ported to Vue, mounted through React (Vue 3 Phase 0).
+  // Where a React part with no Vue port yet is wrapped: none is (Vue SDK S7).
   vueBridge: "packages/vue/src/react-bridge/index.ts",
   figmaManifest: "docs/figma-library-manifest.json",
   figmaManifestScript: "scripts/figma-build-manifest.mjs",
@@ -13093,13 +13093,15 @@ for (const [part, chevrons] of [
   const androidPath =
     "packages/android/src/main/java/com/kozmos/components/RouteSummary/RouteSummary.kt";
   const cssPath = "packages/styles/src/styles/owned-components.css";
+  const recipePath = "packages/react/src/recipes/route-summary.ts";
   const mdxPath = "packages/react/src/components/RouteSummary/RouteSummary.mdx";
-  const [react, ios, android, css, mdx] = [
+  const [react, ios, android, css, mdx, recipe] = [
     reactPath,
     iosPath,
     androidPath,
     cssPath,
     mdxPath,
+    recipePath,
   ].map(read);
   assertContains(
     reactPath,
@@ -13107,17 +13109,24 @@ for (const [part, chevrons] of [
     "actions?: React.ReactNode;",
     "React RouteSummary navigation actions slot",
   );
+  // The row's class is in the recipe Vue's part shares.
+  assertContains(
+    recipePath,
+    recipe,
+    'export const ROUTE_SUMMARY_ACTIONS_CLASS = "kozmos-route-summary-actions";',
+    "RouteSummary actions in the owned recipe, with no utilities",
+  );
   assertContains(
     reactPath,
     react,
-    '<div className="kozmos-route-summary-actions">{actions}</div>',
-    "React RouteSummary actions in the owned recipe, with no utilities",
+    "<div className={ROUTE_SUMMARY_ACTIONS_CLASS}>{actions}</div>",
+    "React RouteSummary actions drawn with the shared recipe's class alone",
   );
   assertOrder(
     reactPath,
     react,
     "{progress}",
-    'className="kozmos-route-summary-actions"',
+    "className={ROUTE_SUMMARY_ACTIONS_CLASS}",
     "React RouteSummary actions after the progress",
   );
   assertContains(

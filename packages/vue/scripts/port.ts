@@ -636,7 +636,7 @@ ${cases
     if (!f.edit && fs.existsSync(path.join(root, f.file)))
       throw new PortRefusal(`${f.file} exists: the scaffold never overwrites.`);
 
-  const bridge = path.join(PACKAGE, "src/react-bridge/index.ts");
+  const bridge = path.join(root, "src/react-bridge/index.ts");
   const bridgeLine = fs
     .readFileSync(bridge, "utf8")
     .split("\n")

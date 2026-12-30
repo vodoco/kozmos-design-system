@@ -115,6 +115,17 @@ const reachable = (name: string): boolean => {
 };
 
 describe("every React part is reachable from Vue", () => {
+  // The Vue SDK's routes and guidance were the last bridged. A React part
+  // that has no Vue port yet may be wrapped in the bridge until it has: it is
+  // then named here, a decision a reader sees, and the bridge's specs hold
+  // it to React's types.
+  const BRIDGED: string[] = [];
+  it("needs no bridge: the bridge exports no part but those named here", () => {
+    expect(
+      exported(KozmosBridge).filter((name) => name !== "createVueWrapper"),
+    ).toEqual(BRIDGED);
+  });
+
   it("is native, bridged, or named in NOT_IN_VUE", () => {
     expect(
       reactParts().filter((name) => !reachable(name) && !(name in NOT_IN_VUE)),

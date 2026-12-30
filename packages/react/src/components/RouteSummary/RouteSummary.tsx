@@ -2,7 +2,30 @@ import React from "react";
 import type { LiveStatusPresentation } from "@kozmos-ds/product-contracts";
 import { cn } from "../../utils";
 import { LiveStatusText } from "../../utils/live-status";
-import { surfaceClass, type SurfaceVariant } from "../../recipes/surface";
+import { DIRECTION_SYMBOL_CLASS } from "../../recipes/direction-step";
+import {
+  ROUTE_SUMMARY_ACTIONS_CLASS,
+  ROUTE_SUMMARY_ARRIVAL_CLASS,
+  ROUTE_SUMMARY_BAR_END_CLASS,
+  ROUTE_SUMMARY_DISTANCE_CLASS,
+  ROUTE_SUMMARY_DURATION_CLASS,
+  ROUTE_SUMMARY_END_CLASS,
+  ROUTE_SUMMARY_ESTIMATE_CLASS,
+  ROUTE_SUMMARY_ETA_CLASS,
+  ROUTE_SUMMARY_ICON_CLASS,
+  ROUTE_SUMMARY_LOCATION_CLASS,
+  ROUTE_SUMMARY_NAME_ROOM_CLASS,
+  ROUTE_SUMMARY_START_CLASS,
+  ROUTE_SUMMARY_STATS_CLASS,
+  ROUTE_SUMMARY_STATUS_CLASS,
+  routeSummaryEstimateClass,
+  routeSummaryHeadClass,
+  routeSummaryNavigationClass,
+  routeSummaryRowClass,
+  routeSummaryTitleClass,
+  routeSummaryWordsClass,
+} from "../../recipes/route-summary";
+import type { SurfaceVariant } from "../../recipes/surface";
 import { Button } from "../Button";
 import { DestinationImage } from "../../utils/navigation-presentation";
 import { MapShellPanelContext } from "../AdaptiveMapShell/map-shell-panel";
@@ -87,10 +110,6 @@ export type RouteSummaryProps =
   | RouteSummaryEstimateProps
   | RouteSummaryNavigationProps;
 
-const LAYOUT =
-  "kozmos-corner-card flex w-full flex-col rounded-panel text-foreground shadow-overlay transition-all duration-300";
-const PADDING = "kozmos-corner-pad p-4";
-
 const RouteSummaryNavigation = React.forwardRef<
   HTMLDivElement,
   RouteSummaryNavigationProps
@@ -126,13 +145,7 @@ const RouteSummaryNavigation = React.forwardRef<
     const hosted = presentation === "hosted";
     const corner = Boolean(onEndRoute) && !hosted;
     const heading = (
-      <h2
-        className={cn(
-          corner && "kozmos-corner-title",
-          "kozmos-route-summary-destination m-0 text-xl font-semibold leading-tight text-foreground",
-          !underName && "min-w-0 flex-1 basis-40",
-        )}
-      >
+      <h2 className={routeSummaryTitleClass(corner, !underName)}>
         {destination}
       </h2>
     );
@@ -142,56 +155,38 @@ const RouteSummaryNavigation = React.forwardRef<
         <div
           ref={ref}
           className={cn(
-            hosted
-              ? cn(
-                  "kozmos-reset flex w-full flex-col text-foreground",
-                  onEndRoute && "kozmos-corner-sheet",
-                )
-              : cn(surfaceClass(surface), LAYOUT, PADDING),
-            "gap-3",
+            routeSummaryNavigationClass(surface, hosted, Boolean(onEndRoute)),
             className,
           )}
           {...props}
           data-presentation={presentation}
         >
-          <div
-            className={cn(
-              "flex flex-wrap justify-between gap-3",
-              // Wrapped under a long name, End keeps the row's 12 under it.
-              corner ? "kozmos-corner-row items-start gap-y-5" : "items-center",
-              hosted && "kozmos-route-summary-head",
-            )}
-          >
+          <div className={routeSummaryHeadClass(hosted, corner)}>
             {destinationImage && (
               <DestinationImage key={destinationImage} src={destinationImage} />
             )}
             {underName ? (
-              <div className="min-w-0 flex-1 basis-40">
+              <div className={ROUTE_SUMMARY_NAME_ROOM_CLASS}>
                 {heading}
                 <LiveStatusText
                   as="p"
                   status={destinationStatus}
-                  className="kozmos-route-summary-destination m-0 text-sm font-semibold"
+                  className={ROUTE_SUMMARY_STATUS_CLASS}
                 />
-                {/* Muted, and on glass the foreground colour (decision 48). */}
                 {locationText && (
-                  <p className="kozmos-route-summary-destination kozmos-muted-text m-0 text-sm">
-                    {locationText}
-                  </p>
+                  <p className={ROUTE_SUMMARY_LOCATION_CLASS}>{locationText}</p>
                 )}
               </div>
             ) : (
               heading
             )}
             {onEndRoute && (
-              // The Button's own corner, a rounded rectangle, not a pill
-              // (decision 234, 1 Dec 2026): End is a button among buttons.
               <Button
                 type="button"
                 variant="outline"
                 emotion="danger"
                 size="sm"
-                className="kozmos-corner-end h-auto min-h-11 max-w-full shrink-0 whitespace-normal [overflow-wrap:anywhere]"
+                className={ROUTE_SUMMARY_END_CLASS}
                 onClick={onEndRoute}
               >
                 {endLabel}
@@ -199,19 +194,23 @@ const RouteSummaryNavigation = React.forwardRef<
             )}
           </div>
           {(durationText || distanceText || arrivalText) && (
-            <p className="m-0 flex flex-wrap items-baseline gap-3 text-[15px] text-foreground">
+            <p className={ROUTE_SUMMARY_STATS_CLASS}>
               {durationText && (
-                <span className="font-semibold">{durationText}</span>
+                <span className={ROUTE_SUMMARY_DURATION_CLASS}>
+                  {durationText}
+                </span>
               )}
               {distanceText && <span>{distanceText}</span>}
               {arrivalText ? (
-                <span className="ms-auto">{arrivalText}</span>
+                <span className={ROUTE_SUMMARY_ARRIVAL_CLASS}>
+                  {arrivalText}
+                </span>
               ) : null}
             </p>
           )}
           {progress}
           {actions != null && actions !== false && (
-            <div className="kozmos-route-summary-actions">{actions}</div>
+            <div className={ROUTE_SUMMARY_ACTIONS_CLASS}>{actions}</div>
           )}
         </div>
       </DensityScope>
@@ -220,26 +219,36 @@ const RouteSummaryNavigation = React.forwardRef<
 );
 RouteSummaryNavigation.displayName = "RouteSummaryNavigation";
 
+/**
+ * The props as they can arrive: the types keep the layouts apart, and a caller
+ * in JavaScript, or one that spreads what it has, may give the navigation
+ * layout the estimate's as well.
+ */
+type ArrivingProps =
+  | RouteSummaryEstimateProps
+  | (RouteSummaryNavigationProps &
+      Partial<
+        Omit<RouteSummaryEstimateProps, keyof RouteSummaryNavigationProps>
+      >);
+
 const RouteSummary = React.forwardRef<HTMLDivElement, RouteSummaryProps>(
-  (props, ref) => {
-    if (props.destination !== undefined) {
-      return <RouteSummaryNavigation ref={ref} {...props} />;
-    }
+  (props: ArrivingProps, ref) => {
+    // The estimate's own, taken off before either layout puts the rest on its
+    // element: the navigation layout wrote them on the page (GAP-584).
     const {
-      className,
       etaText,
-      distanceText,
-      onEndRoute,
       onStartNavigation,
       transportModeIcon,
       state = "active",
       endRouteLabel = "End route",
       startNavigationLabel = "Start navigation",
       surface = "solid",
-      ...rest
+      ...shared
     } = props;
-    // With End the card is one row, its button in the middle of its height and
-    // as far from the top and the foot as from the side (decision 314).
+    if (shared.destination !== undefined) {
+      return <RouteSummaryNavigation ref={ref} surface={surface} {...shared} />;
+    }
+    const { className, distanceText, onEndRoute, ...rest } = shared;
     const ends = state === "active" && Boolean(onEndRoute);
     return (
       // The SDK's touch geometry under any density (decision 89).
@@ -247,59 +256,43 @@ const RouteSummary = React.forwardRef<HTMLDivElement, RouteSummaryProps>(
         <div
           ref={ref}
           className={cn(
-            surfaceClass(surface),
-            LAYOUT,
-            ends
-              ? cn(
-                  "kozmos-corner-bar",
-                  Boolean(transportModeIcon) && "kozmos-corner-bar-marked",
-                )
-              : PADDING,
-            "gap-4",
+            routeSummaryEstimateClass(
+              surface,
+              ends,
+              Boolean(transportModeIcon),
+            ),
             className,
           )}
           {...rest}
         >
           {/* Information Row */}
-          <div
-            className={
-              ends
-                ? "kozmos-corner-bar-row"
-                : "flex justify-between items-start"
-            }
-          >
-            <div
-              className={
-                ends ? "kozmos-corner-bar-words" : "flex items-center gap-3"
-              }
-            >
+          <div className={routeSummaryRowClass(ends)}>
+            <div className={routeSummaryWordsClass(ends)}>
               {transportModeIcon && (
-                <div className="kozmos-direction-symbol">
+                <div className={DIRECTION_SYMBOL_CLASS}>
                   {transportModeIcon}
                 </div>
               )}
-              <div className="flex flex-col">
-                <span className="text-xl font-bold tracking-tight text-foreground">
-                  {etaText}
-                </span>
-                {/* Muted, and on glass the foreground colour (decision 48). */}
-                <span className="kozmos-muted-text text-sm font-medium">
+              <div className={ROUTE_SUMMARY_ESTIMATE_CLASS}>
+                <span className={ROUTE_SUMMARY_ETA_CLASS}>{etaText}</span>
+                <span className={ROUTE_SUMMARY_DISTANCE_CLASS}>
                   {distanceText}
                 </span>
               </div>
             </div>
             {ends && (
-              // At the Button's own corner, which the card's curve is parallel
-              // to: no longer a circle.
               <Button
                 type="button"
                 variant="destructive"
                 size="icon"
-                className="kozmos-corner-bar-end"
+                className={ROUTE_SUMMARY_BAR_END_CLASS}
                 onClick={onEndRoute}
                 aria-label={endRouteLabel}
               >
-                <XClose aria-hidden="true" className="w-5 h-5" />
+                <XClose
+                  aria-hidden="true"
+                  className={ROUTE_SUMMARY_ICON_CLASS}
+                />
               </Button>
             )}
           </div>
@@ -309,10 +302,13 @@ const RouteSummary = React.forwardRef<HTMLDivElement, RouteSummaryProps>(
             <Button
               type="button"
               size="lg"
-              className="w-full"
+              className={ROUTE_SUMMARY_START_CLASS}
               onClick={onStartNavigation}
             >
-              <Navigation aria-hidden="true" className="w-5 h-5" />
+              <Navigation
+                aria-hidden="true"
+                className={ROUTE_SUMMARY_ICON_CLASS}
+              />
               {startNavigationLabel}
             </Button>
           )}

@@ -545,6 +545,15 @@ export { KozmosRouteSetupPanel } from "./components/RouteSetupPanel/RouteSetupPa
 export { KozmosRouteOptionCard } from "./components/RouteOptionCard/RouteOptionCard";
 export { KozmosRoutePreviewPanel } from "./components/RoutePreviewPanel/RoutePreviewPanel";
 export {
+  KozmosDirectionIcon,
+  KozmosDirectionStep,
+} from "./components/DirectionStep/DirectionStep";
+export { KozmosItinerary } from "./components/Itinerary/Itinerary";
+export { KozmosManoeuvreCard } from "./components/ManoeuvreCard/ManoeuvreCard";
+export { KozmosRouteProgressRail } from "./components/RouteProgressRail/RouteProgressRail";
+export { KozmosRouteSummary } from "./components/RouteSummary/RouteSummary";
+export { KozmosArrivalPanel } from "./components/ArrivalPanel/ArrivalPanel";
+export {
   anchoredCollapsedHeight,
   decidePanelDrag,
   DEFAULT_PANEL_DETENTS,
@@ -605,3 +614,5 @@ export type {
 } from "./components/MapInfoPanel/types";
 export type { KozmosRoutePoint } from "./components/RoutingInputGroup/types";
 export type { KozmosRouteLocationStatus } from "./components/RouteLocationField/types";
+export type { KozmosItineraryStep } from "./components/Itinerary/types";
+export type { KozmosRouteProgressWaypoint } from "./components/RouteProgressRail/types";

@@ -39,11 +39,11 @@ token was declined, so this is not a gap to close.
 | Components with variant gaps — iOS        | 9/74   |
 | Components with variant gaps — Android    | 10/74  |
 | Components with variant gaps — Figma      | 25/74  |
-| Components with variant gaps — Vue        | 3/74   |
+| Components with variant gaps — Vue        | 0/74   |
 | Components absent entirely — iOS          | 0/132  |
 | Components absent entirely — Android      | 0/132  |
 | Components absent entirely — Figma        | 4/132  |
-| Components absent entirely — Vue          | 4/132  |
+| Components absent entirely — Vue          | 0/132  |
 
 <!-- /generated:headline -->
 
@@ -71,7 +71,6 @@ Alert
   - android missing axes -> live (off, polite, assertive)
 ArrivalPanel
   - figma missing axes -> surface (solid, glass)
-  - vue: component absent
 BottomNavigation
   - ios missing axes -> density (default, compact)
   - android missing axes -> density (default, compact)
@@ -103,7 +102,6 @@ List
   - android missing axes -> density (default, compact)
 ManoeuvreCard
   - figma missing axes -> surface (solid, glass)
-  - vue: component absent
 MapControlButton
   - figma missing axes -> emphasis (tinted, filled); labelPlacement (inline, stacked)
 MapControlsGroup
@@ -116,7 +114,6 @@ POIResultCard
   - figma missing axes -> presentationStyle (legacy, sdk)
 RouteProgressRail
   - figma missing axes -> appearance (theme, gradient); positionMode (static, live); motion (none, directional); traveller (walking, wheelchair)
-  - vue: component absent
 RouteSetupPanel
   - figma missing axes -> surface (solid, glass)
 RoutingInputGroup
@@ -220,9 +217,9 @@ None.
 
 FieldWrapper, Icon, NavigationAnnouncer, ThemeProvider.
 
-### Vue — 4 of 132
+### Vue — 0 of 132
 
-ArrivalPanel, Itinerary, ManoeuvreCard, RouteProgressRail.
+None.
 
 <!-- /generated:absent -->
 
@@ -264,9 +261,8 @@ Remaining:
    `SegmentedControlSize`, `StackDirection`) and reconcile `AlertStatus.Error`
    with React's `destructive`. Cosmetic, breaking, so do it with deprecated
    aliases.
-4. **Vue** — the components §3 lists as absent from Vue. Vue is built on Reka UI (decision 76)
-   and published only as prereleases on npm's `next` tag (decision 162), the first 0.17.0-next.0;
-   a part not ported yet is drawn through `@kozmos-ds/vue/react-bridge`.
+4. **Vue** — nothing: §3 lists no component as absent from Vue. Vue is built on Reka UI (decision 76)
+   and published only as prereleases on npm's `next` tag (decision 162), the first 0.17.0-next.0.
 
 ## 5. Known Limits Of This Analysis
 

@@ -232,14 +232,16 @@ export function bridgedParts(): BridgedPart[] {
  * from what the module exports: each `export const Kozmos… =
  * createVueWrapper(<React part>, …)`, by its Vue name and the React export
  * it wraps, each sorted. The bridge's specs hold what they read to exactly
- * these, so a read that drew nothing, or only some of the parts, fails
- * however few parts the bridge has left (it had 28 after wave V5's dates).
+ * these, and none is left since the Vue SDK's routes and guidance: a part
+ * that comes back is read here, and Parts.spec.ts holds this reading to an
+ * index that has some, given as `source`.
  */
-export function bridgeIndexParts() {
-  const source = readFileSync(
+export function bridgeIndexParts(
+  source = readFileSync(
     path.resolve(__dirname, "../src/react-bridge/index.ts"),
     "utf8",
-  );
+  ),
+) {
   const found = [
     ...source.matchAll(
       /export const (Kozmos\w+) = createVueWrapper\(\s*(\w+)\s*[,)]/g,

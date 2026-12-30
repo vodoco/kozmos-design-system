@@ -1,7 +1,8 @@
 # Porting a part to Vue
 
-How a part leaves `@kozmos-ds/vue/react-bridge` and becomes a native Vue part in
-`@kozmos-ds/vue`, on Reka UI (decision 83: no UI kit). A port draws **the element React
+How a part of React's becomes a native Vue part in `@kozmos-ds/vue`, on Reka UI (decision
+83: no UI kit). Every part React had when the Vue SDK was finished has its port, and
+`@kozmos-ds/vue/react-bridge` exports none: this is for the next one. A port draws **the element React
 draws, with the classes React draws, from the same recipe**: it never re-invents a style.
 The checks below hold each port to React's API and to React's server render, so a port is
 done when they pass and nothing marked `TODO(port)` is left.
@@ -198,10 +199,12 @@ it), and add the part to the list in `apps/docs/src/platform-support.mdx`.
 
 ## 9. Take it out of the bridge
 
-One name is one component: a part leaves `src/react-bridge/index.ts` when its port lands.
-Take out its `createVueWrapper` line and its import, its cases in the bridge's specs
-(`Listeners.spec.ts`, `VModel.spec.ts`, `Booleans.spec.ts`: grep for `Kozmos<Name>`), and
-run `pnpm --filter @kozmos-ds/vue bridge:takes` to regenerate `part-takes.ts` (never edit
+For a part that was wrapped in the bridge until its port; none is now, and
+`coverage.spec.ts` fails on one it does not name in `BRIDGED`. One name is one component: a
+part leaves `src/react-bridge/index.ts` when its port lands. Take out its `createVueWrapper`
+line and its import, its name in `BRIDGED`, and its cases in the bridge's specs
+(`Listeners.spec.ts`, `VModel.spec.ts`, `Booleans.spec.ts`: grep for `Kozmos<Name>`; what the
+bridge does with a part is held through the specs' own, `test/bridged-parts.ts`), and run `pnpm --filter @kozmos-ds/vue bridge:takes` to regenerate `part-takes.ts` (never edit
 it). In `scripts/check-component-contracts.mjs`, an assertion that the bridge wraps the part
 becomes one that the main entry exports it (Button's, Badge's).
 
@@ -246,7 +249,7 @@ it needs one too; when it is identical, it does not. `changeset-required.mjs` de
 - [ ] stories for every React story; registered in `scripts/vue/coverage.mjs`; listed for
       baselines in the pull request
 - [ ] the MDX Vue tab and `platform-support.mdx` name the native part
-- [ ] out of the bridge, or in `LEAVING_BRIDGE` with why
+- [ ] if it was bridged: out of the bridge, or in `LEAVING_BRIDGE` with why
 - [ ] generated files regenerated; changeset per `changeset-required.mjs`
 - [ ] Vue's test, test:react18, typecheck, lint, the Vue Storybook build, the bundle gate
       and `pnpm ci:local` pass
