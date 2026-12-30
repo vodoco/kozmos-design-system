@@ -230,11 +230,12 @@ public struct KozmosListbox: View {
                 let commands = validPickerActions(actions)
                 ForEach(commands) { command($0, isFirst: $0.id == commands.first?.id).id($0.rowKey) }
             }
-            .padding(contentPadding)
+            .padding(.horizontal, contentPadding)
             .background(GeometryReader { proxy in
-                Color.clear.preference(key: KozmosListboxContentHeightKey.self, value: proxy.size.height)
+                Color.clear.preference(key: KozmosListboxContentHeightKey.self, value: proxy.size.height + 2 * contentPadding)
             })
         }
+        .kozmosOptionRoom(contentPadding)
         .frame(maxWidth: .infinity, maxHeight: min(contentHeight ?? maxHeight, maxHeight), alignment: .topLeading)
         .onPreferenceChange(KozmosListboxContentHeightKey.self) { contentHeight = $0 }
         .background(surface)

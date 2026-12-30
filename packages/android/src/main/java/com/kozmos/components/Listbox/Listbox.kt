@@ -1,5 +1,6 @@
 package com.kozmos.components.listbox
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -13,10 +14,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.relocation.BringIntoViewResponder
+import androidx.compose.foundation.relocation.bringIntoViewResponder
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.HorizontalAlignmentLine
 import androidx.compose.ui.layout.layout
@@ -169,6 +173,17 @@ private fun Modifier.saysItIsChosen(): Modifier = layout { measurable, constrain
 private class ChosenRow(var top: Int = AlignmentLine.Unspecified, var foot: Int = AlignmentLine.Unspecified)
 
 /**
+ * A row that asks to be seen, as one a key gives the focus to does, asks with
+ * [room] over and under it: it stops that far from the panel's edge, where it
+ * stood on it (GAP-599). The scroller round it does the moving.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+private class KeepsRoom(private val room: Float) : BringIntoViewResponder {
+    override fun calculateRectForParent(localRect: Rect) = Rect(localRect.left, localRect.top - room, localRect.right, localRect.bottom + room)
+    override suspend fun bringChildIntoView(localRect: () -> Rect?) = Unit
+}
+
+/**
  * How a panel's rows scroll, [inset] inside it. A list that opens starts with
  * its chosen row in view, as the web's: moved the least that shows it, [inset]
  * over the foot. Where the row is seen already nothing moves, and nothing does
@@ -178,6 +193,7 @@ private class ChosenRow(var top: Int = AlignmentLine.Unspecified, var foot: Int 
  * not at first; until then the rows are not drawn, so they are never seen
  * anywhere else.
  */
+@OptIn(ExperimentalFoundationApi::class)
 internal fun Modifier.kozmosOptionScroll(inset: Dp = KozmosOptionPanelInset, startsAtChosen: Boolean = true): Modifier = composed {
     val scroll = rememberScrollState()
     val chosen = remember { ChosenRow() }
@@ -202,6 +218,7 @@ internal fun Modifier.kozmosOptionScroll(inset: Dp = KozmosOptionPanelInset, sta
             }
             layout(rows.width, rows.height) { rows.place(0, 0) }
         }
+        .bringIntoViewResponder(remember(room) { KeepsRoom(room.toFloat()) })
         .padding(inset)
 }
 

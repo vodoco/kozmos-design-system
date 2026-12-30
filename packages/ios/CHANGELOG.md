@@ -36,6 +36,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **`KozmosRadioGroup`** (GAP-446): `label`, drawn over the options and the group's name to VoiceOver, with the
     required mark; and `error` or `errorMessage`, which draws the label in the danger text and its words under the group.
   - **`KozmosSelectItem`** (GAP-451): `disabled`, true for an option that is listed and cannot be chosen.
+  - **A row the keyboard reaches keeps the list's room,** 12 from the panel's edge, over the first and under the last, in
+    `KozmosCombobox`'s overlaid list and `KozmosTimePicker`'s, where it stood on the edge. So does the chosen time as the
+    list opens.
   - **A required field's mark stays by a long label.** On a label that broke over two lines the "\*" stood at the end of
     the first; it follows the last word now, as on the web, on every field that draws a label.
   - **"Reset to multiple values" takes a press 44 tall**, on every part that offers it, where it took one on its words

@@ -83,6 +83,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **A press on `KozmosCombobox`'s or `KozmosMultiSelect`'s field opens its list,** as on the web, TalkBack's too: on the
     field's words, a chip's and all round them but its buttons, and in `KozmosRouteLocationField`, which has a Combobox. It
     took typing or the chevron. A field that is disabled or read only still opens nothing.
+  - **A row the keyboard reaches keeps the list's room,** 12 from the panel's edge, over the first and under the last, in
+    every list a field opens and in `KozmosListbox`, where it stood on the edge.
   - **A required field's mark stays by a long label.** A label that filled its line or broke over two left the "\*" no
     room and lost it, on every field that draws a label; it follows the last word now, as on the web. And
     `KozmosFieldWrapper`'s label keeps 12 from the words at its line's end, which it could touch.

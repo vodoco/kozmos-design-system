@@ -303,6 +303,38 @@ final class InteractionTests: XCTestCase {
         XCTAssertTrue(hasKeyboardFocus(app.textFields["From"]))
     }
 
+    /// GAP-599: a row the keys bring into view keeps the list's room, 12,
+    /// from the panel's edge, as it has at its sides: the last and the first
+    /// of a field's list, and the time list's last, where they stood on it.
+    func testARowTheKeysReachKeepsTheListsRoom() {
+        launch("combobox-overlay-commands")
+        app.textFields["From"].tap()
+        XCTAssertTrue(app.buttons["Lobby"].waitForExistence(timeout: 3))
+        app.typeKey(XCUIKeyboardKey.upArrow, modifierFlags: [])
+        let last = app.buttons["Choose on the map"]
+        XCTAssertTrue(within(3) { last.exists && last.isHittable })
+        XCTAssertTrue(within(3) { self.room(under: last) == 12 }, "\(room(under: last)) under the last")
+        app.typeKey(XCUIKeyboardKey.downArrow, modifierFlags: [])
+        let first = app.buttons["Lobby"]
+        XCTAssertTrue(within(3) { first.exists && self.room(over: first) == 12 }, "\(room(over: first)) over the first")
+
+        launch("time-picker")
+        app.buttons["Opens at"].tap()
+        let chosen = app.buttons["21:00"], final = app.buttons["23:30"]
+        XCTAssertTrue(chosen.waitForExistence(timeout: 3))
+        XCTAssertTrue(within(3) { self.room(under: chosen) == 12 }, "\(room(under: chosen)) under the chosen time as it opens")
+        for _ in 0..<5 { app.typeKey(XCUIKeyboardKey.downArrow, modifierFlags: []) }
+        XCTAssertTrue(within(3) { final.isHittable && self.room(under: final) == 12 }, "\(room(under: final)) under the last time")
+    }
+
+    /// From a row to the foot, or the head, of the list that scrolls it: the
+    /// shortest scroller that has it, inside the page's own.
+    private func room(under row: XCUIElement) -> CGFloat { (scroller(of: row).maxY - row.frame.maxY).rounded() }
+    private func room(over row: XCUIElement) -> CGFloat { (row.frame.minY - scroller(of: row).minY).rounded() }
+    private func scroller(of row: XCUIElement) -> CGRect {
+        app.scrollViews.containing(.button, identifier: row.label).allElementsBoundByIndex.map(\.frame).min { $0.height < $1.height } ?? .null
+    }
+
     // MARK: A press on a field with a list in the page
 
     /// A press anywhere in the field's box, on its words, over them or under

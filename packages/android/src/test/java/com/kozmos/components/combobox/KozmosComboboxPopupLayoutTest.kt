@@ -460,6 +460,27 @@ class KozmosComboboxPopupLayoutTest {
         assertEquals("it goes in to the last", listOf("Building 4"), focusedRows())
     }
 
+    /** GAP-599: a row the keys bring into view keeps the list's room from the panel's edge, 12, as it has at its sides. */
+    @Test fun aRowTheKeysReachKeepsTheListsRoom() = paparazzi.live(durationMillis = 8000, content = page(count = 12)) {
+        fun row(name: String) = onScreen(list()) { name in it.texts }
+        input().requestFocus!!()
+        frames(10)
+        arrow(KeyEvent.KEYCODE_DPAD_UP)
+        frames(30)
+        assertEquals(listOf("Building 11"), focusedRows())
+        assertEquals("under the last", 12f, panel().bottom - row("Building 11").bottom, 0.5f)
+        assertEquals("beside it", 12f, row("Building 11").left - panel().left, 0.5f)
+        repeat(11) { key(list(), KeyEvent.KEYCODE_DPAD_UP); frames(2) }
+        frames(30)
+        assertEquals(listOf("Building 0"), focusedRows())
+        assertEquals("over the first", 12f, row("Building 0").top - panel().top, 0.5f)
+        // One on the way too: the sixth stops over the foot, not on it.
+        repeat(5) { key(list(), KeyEvent.KEYCODE_DPAD_DOWN); frames(5) }
+        frames(30)
+        assertEquals(listOf("Building 5"), focusedRows())
+        assertEquals("under the sixth", 12f, panel().bottom - row("Building 5").bottom, 0.5f)
+    }
+
     @Test fun theDownArrowIsThePagesWhereItOpensNothing() {
         // Read only it may have the focus; its button has a press of its own.
         paparazzi.live(content = page(readOnly = true)) {

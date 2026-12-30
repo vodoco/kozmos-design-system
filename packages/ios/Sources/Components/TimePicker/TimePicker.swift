@@ -246,9 +246,10 @@ struct KozmosTimeList: View {
                 KozmosTimeRows(options: options, selected: selected, active: active,
                                ringed: keyboardMoved ?? ringOnOpen, spoken: $spoken, choose: choose)
                     .background(GeometryReader { geometry in
-                        Color.clear.preference(key: KozmosTimeListHeightKey.self, value: geometry.size.height)
+                        Color.clear.preference(key: KozmosTimeListHeightKey.self, value: geometry.size.height + 2 * KozmosOptionPanel.inset)
                     })
             }
+            .kozmosOptionRoom()
             .frame(maxWidth: .infinity)
             // As tall as its rows up to 16 rem, and no taller than its room,
             // as React's `min(16rem, available height)`: a fixed height was
@@ -307,7 +308,8 @@ struct KozmosTimeRows: View {
                     .modifier(KozmosTimeRowSpoken(focus: spoken, minutes: option.minutes))
             }
         }
-        .padding(KozmosOptionPanel.inset)
+        // The room over and under them is the scroll view's (kozmosOptionRoom).
+        .padding(.horizontal, KozmosOptionPanel.inset)
     }
 
     private func row(_ option: KozmosTimeOption, active: Bool) -> some View {
