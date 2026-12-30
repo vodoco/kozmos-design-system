@@ -132,7 +132,7 @@ convention that avoids variant explosion:
 - **AISearchButton** — `State` of Default and Disabled: the search row's AI
   search, a 48 circle whose ring is a 2.5 band of the six data colours around a
   43 disc, with a 16 stars-01 icon; Disabled, the disc `Disabled/fill` and the
-  icon `Disabled/foreground`, the ring as it is. Run Curated Icons first.
+  icon `Disabled/foreground` in one still grey ring. Run Curated Icons first.
 - **The assistant** (GAP-206), five sets in this order, each after the sets it
   holds instances of. **UserMessage** — `Content` of Default (React has no
   variant): the visitor's bubble at the end of a 328 turn, the theme fill under
@@ -141,13 +141,14 @@ convention that avoids variant explosion:
   (their max width); `Message Text`. **AIMessage** — `Status` of Complete,
   Streaming (three 6 dots in the theme's 600, 4 apart, before the words) and
   TimedOut (`Timed Out Text` in the muted foreground): the same bubble in
-  bg-card with a 1 border-border; `Message Text`, and `Show Action Card` over
+  `Colors/background/0` with a 1 border-border; `Message Text`, and `Show Action Card` over
   an `Action Card Slot`. **AIMessageList** — `Content` of Conversation,
   Streaming and TimedOut: the thread 360 wide, 16 inside and between, its turns
   live, exposed AIMessage and UserMessage instances. **AIInputBar** — `State`
   of Empty, Filled and Disabled by `VoiceState` of Off, Idle, Connecting, Listening,
   Speaking, Unavailable and Error (decision 22): the 44 pill field, the 44
-  microphone and send, a live IconButton with send-01; `Placeholder Text` and
+  microphone and send, a live Large IconButton (for its icon of 20) at 44 with
+  send-01; Disabled is the disabled pair; `Placeholder Text` and
   `Value Text`. **AICompanionPanel** — `Content` of the thread's three: 360 by
   560, the header (stars-01 mark, `Title Text`, the close, a live IconButton
   in the neutral outline shown by `Show Close`), a `Banner Slot` shown by
@@ -192,7 +193,7 @@ convention that avoids variant explosion:
   the current manoeuvre (DirectionStep's mark from the Icons page, the
   instruction and the detail) or, open, the itinerary's rows, over the grab bar.
   Theme is the theme's 600 with everything on it in foreground/1000; Background
-  the solid surface. Glass is not drawn yet. Two axes, through the single-axis
+  `Colors/background/0`. Glass is not drawn yet. Two axes, through the single-axis
   builder's second axis, as POIResultCard's. Run Curated Icons first.
 - **ClientAppBanner** — `Layout` of Wide (560, the action beside the words)
   and Narrow (320, the action under them, as wide): Express's Client App
@@ -258,12 +259,24 @@ convention that avoids variant explosion:
   StepFree the wheelchair (`wheelchair-accessible`). Run Import Foundations
   and Curated Icons first.
 - **RouteSummary** — `State` of Preview and Active, with editable time and
-  distance. `End Route` (off) shows End on Active, as `onEndRoute` does
+  distance. Preview is the estimate over a full-width Start. `End Route` (off) shows End on Active, as `onEndRoute` does
   (decision 314): a 48 icon button in the middle of the card's height, 8 from
   the top, the foot and the side, on a card 66 tall. Off, the card is 16 in all
   round and 82 tall. The symbol is DirectionStep's, 24 in a clear 32 box.
-- **WayfindingCard** — `Content` of Basic and Titled. Compose route content into
-  the slot instead of extending this set.
+- **RouteOptionCard** — `State` of Default, Selected, Warning and Unavailable:
+  the way of travelling with its icon, over `Option Duration Text` and
+  `Option Meta Text`, the distance; a warning stands at the end. Unavailable is
+  the disabled grey. **RoutePreviewPanel** — `Status` of the five
+  RouteReadiness values: where to, then a row of live RouteOptionCard instances
+  and their count, or why there is none, over Back and Continue. It draws no
+  surface of its own.
+- **RoutingInputGroup** — `Content` of TwoPoints and ThreePoints: the points'
+  marks, the fields, the swap (two points only), the add, and a stop's remove.
+- **FeedbackCard** — `State` of Default, Submitting and Success. The send is
+  off until there is a star, and while it sends.
+- **WayfindingCard** — `Content` of Basic and Titled. `Input Row` (off) shows
+  WayfindingInputRow: the origin and the destination, their marks and the swap.
+  Compose route content into the slot instead of extending this set.
 
 The map and route parts (GAP-206) hold instances of other Kozmos sets, so they
 run after them: Core's sets first, then POIResultCard before POIResultGroup and
@@ -293,7 +306,8 @@ RouteLocationField before RouteSetupPanel, as Update All Product / SDK does.
 - **RouteSetupPanel** — `State` of Incomplete, Ready and Pending by
   `Presentation` of Hosted and Standalone: two RouteLocationField instances
   and the Continue Button, disabled until Ready. Standalone's close is in the
-  card's corner (decision 313); Hosted's is in the header's row.
+  card's corner (decision 313); Hosted's is in the header's row. It is drawn,
+  44 with an X of 24, a size IconButton does not have.
 - **ArrivalPanel** — `State` of Default and Pending by `Presentation` of
   Hosted and Standalone: the destination, the journey as travelled and Done.
 

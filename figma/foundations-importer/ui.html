@@ -1606,7 +1606,7 @@
           build: "build-direction-step",
           update: "update-direction-step",
           rebuild: "rebuild-direction-step",
-          hint: "Build creates DirectionStep with its nineteen cases: Straight, Left, Right and Destination, the lift, escalator and stairs up and down, LevelUp and LevelDown, Transition, TurnBack, Walking, Enter, Exit, RampUp and RampDown — each a 24 icon from the Icons page (Pointr Maps - Express\'s wayfinding glyphs, and the arrows for straight on, levels and transitions) in the theme\'s colour on a 40 disc at 10 %. Run Curated Icons first. Update preserves its Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
+          hint: "Build creates DirectionStep with its nineteen cases: Straight, Left, Right and Destination, the lift, escalator and stairs up and down, LevelUp and LevelDown, Transition, TurnBack, Walking, Enter, Exit, RampUp and RampDown — each a 24 icon from the Icons page (Pointr Maps - Express\'s wayfinding glyphs, and the arrows for straight on, levels and transitions) in the theme\'s colour, in the middle of a 32 box with nothing behind it (decision 315). Run Curated Icons first. Update preserves its Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
         },
         browseCategoriesPanel: {
           label: "BrowseCategoriesPanel",
@@ -1655,14 +1655,14 @@
           build: "build-route-option-card",
           update: "update-route-option-card",
           rebuild: "rebuild-route-option-card",
-          hint: "Build creates RouteOptionCard with Default, Selected, Warning, and Unavailable states; the warning is its own text node. Update preserves its Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
+          hint: "Build creates RouteOptionCard with Default, Selected, Warning, and Unavailable states: the way of travelling and its icon over the duration and the distance, each its own text; the warning is its own text at the end. Build Curated Icons first. Update preserves its Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
         },
         routePreviewPanel: {
           label: "RoutePreviewPanel",
           build: "build-route-preview-panel",
           update: "update-route-preview-panel",
           rebuild: "rebuild-route-preview-panel",
-          hint: "Build creates RoutePreviewPanel across the five RouteReadiness statuses; only Ready lists route options. Update preserves its Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
+          hint: "Build creates RoutePreviewPanel across the five RouteReadiness statuses, over Back and Continue; only Ready lists route options, live RouteOptionCard instances. Build RouteOptionCard and run Curated Icons first. Update preserves its Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
         },
         mapStatusPill: {
           label: "MapStatusPill",
@@ -1704,7 +1704,7 @@
           build: "build-route-setup-panel",
           update: "update-route-setup-panel",
           rebuild: "rebuild-route-setup-panel",
-          hint: "Build creates RouteSetupPanel with State Incomplete, Ready and Pending by Presentation Hosted and Standalone: the title and an outline IconButton close, two RouteLocationField instances and the Continue Button. Build RouteLocationField, Button and IconButton and run Curated Icons first. Update All Product / SDK updates it too. Update preserves its Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
+          hint: "Build creates RouteSetupPanel with State Incomplete, Ready and Pending by Presentation Hosted and Standalone: the title and an outline close, two RouteLocationField instances and the Continue Button. Build RouteLocationField and Button and run Curated Icons first. Update All Product / SDK updates it too. Update preserves its Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
         },
         arrivalPanel: {
           label: "ArrivalPanel",
@@ -1718,21 +1718,21 @@
           build: "build-route-summary",
           update: "update-route-summary",
           rebuild: "rebuild-route-summary",
-          hint: "Build creates RouteSummary with Preview and Active states; Preview offers Start Navigation and Active offers End Route. Update preserves its Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
+          hint: "Build creates RouteSummary with Preview and Active states; Preview offers Start Navigation, and Active shows End when End Route is on (off by default, decision 314). Update preserves its Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
         },
         routingInputGroup: {
           label: "RoutingInputGroup",
           build: "build-routing-input-group",
           update: "update-routing-input-group",
           rebuild: "rebuild-routing-input-group",
-          hint: "Build creates RoutingInputGroup with two-point and three-point content variants plus the swap control. Update preserves its Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
+          hint: "Build creates RoutingInputGroup with two-point and three-point content variants: the points\' marks and fields, the swap for two points, the add, and a stop\'s remove. Run Curated Icons first. Update preserves its Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
         },
         saveLocationCard: {
           label: "SaveLocationCard",
           build: "build-save-location-card",
           update: "update-save-location-card",
           rebuild: "rebuild-save-location-card",
-          hint: "Build creates SaveLocationCard with Default and Saved states; Saved changes the glyph and the label, not just the tint. Update preserves its Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
+          hint: "Build creates SaveLocationCard with Default and Saved states; Saved changes the glyph and the label, not just the tint. Run Curated Icons first (car-01). Update preserves its Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
         },
         userLocationMarker: {
           label: "UserLocationMarker",
@@ -1753,7 +1753,7 @@
           build: "build-feedback-card",
           update: "update-feedback-card",
           rebuild: "rebuild-feedback-card",
-          hint: "Build creates FeedbackCard with Default, Submitting, and Success states; Success replaces the form rather than disabling it. Update preserves its Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
+          hint: "Build creates FeedbackCard with Default, Submitting, and Success states; Success replaces the form rather than disabling it. The send is drawn off, as it is until there is a star. Update preserves its Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
         },
         brandLoader: {
           label: "BrandLoader",
@@ -1816,7 +1816,7 @@
           build: "build-ai-search-button",
           update: "update-ai-search-button",
           rebuild: "rebuild-ai-search-button",
-          hint: "Build creates AISearchButton — the search row's AI search, the prototype's — with Default and Disabled states: a 48 circle whose ring is a 2.5 band of the six data colours around a 43 disc, a 16 icon swapped from the Icons page. Run Curated Icons first (stars-01). Update preserves its Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
+          hint: "Build creates AISearchButton — the search row's AI search, the prototype's — with Default and Disabled states: a 48 circle whose ring is a 2.5 band of the six data colours around a 43 disc, a 16 icon swapped from the Icons page; Disabled has one still grey ring. Run Curated Icons first (stars-01). Update preserves its Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
         },
         userMessage: {
           label: "UserMessage",
@@ -1830,7 +1830,7 @@
           build: "build-ai-message",
           update: "update-ai-message",
           rebuild: "rebuild-ai-message",
-          hint: "Build creates AIMessage (GAP-206), the assistant's turn: an outlined bubble (bg-card, border-border) in Complete, Streaming (three theme dots) and TimedOut Status variants, with Message Text, Timed Out Text, and Show Action Card over an Action Card Slot. Update preserves its Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
+          hint: "Build creates AIMessage (GAP-206), the assistant's turn: an outlined bubble (Colors/background/0, border-border) in Complete, Streaming (three theme dots) and TimedOut Status variants, with Message Text, Timed Out Text, and Show Action Card over an Action Card Slot. Update preserves its Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
         },
         aiMessageList: {
           label: "AIMessageList",
@@ -1921,7 +1921,7 @@
           build: "build-wayfinding-card",
           update: "update-wayfinding-card",
           rebuild: "rebuild-wayfinding-card",
-          hint: "Build creates WayfindingCard with Basic and Titled content variants; Titled composes a live IconButton instance for onClose. Update preserves its Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
+          hint: "Build creates WayfindingCard with Basic and Titled content variants; Titled composes a live IconButton instance for onClose, and Input Row (off) shows the origin, the destination and the swap. Run Curated Icons first. Update preserves its Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
         },
         itinerary: {
           label: "Itinerary",
@@ -2215,7 +2215,7 @@
           build: "build-bottom-navigation",
           update: "update-bottom-navigation",
           rebuild: "rebuild-bottom-navigation",
-          hint: "Build creates BottomNavigation with Count and Active axes plus editable item labels. Use it for mobile primary destinations; platform safe-area behavior remains runtime-owned.",
+          hint: "Build creates BottomNavigation with Count and Active axes plus editable item labels: a flat bar 64 tall with a line at its top, a 20 icon over an 11/14 label, the chosen one on the muted fill. Use it for mobile primary destinations; platform safe-area behavior remains runtime-owned.",
         },
         navigationItem: {
           label: "NavigationItem",
