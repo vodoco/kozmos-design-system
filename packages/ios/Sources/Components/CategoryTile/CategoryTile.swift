@@ -81,8 +81,17 @@ public struct KozmosCategoryTile<Icon: View>: View {
                     .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl, style: .continuous))
                     .overlay(
                         RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl, style: .continuous)
-                            .strokeBorder(squareEdge, lineWidth: category.selected && !drawsDisabled ? 2 : 1)
+                            .strokeBorder(squareEdge, lineWidth: 1)
                     )
+                    // Chosen, a ring of a fifth of the accent goes round the
+                    // edge, as the web's.
+                    .overlay {
+                        if category.selected && !drawsDisabled {
+                            RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl + 1, style: .continuous)
+                                .strokeBorder(accent.opacity(0.2), lineWidth: 1)
+                                .padding(-1)
+                        }
+                    }
                     // The count: the system's counter, brand tone, at the
                     // square's top-right, four beyond its edges so the icon
                     // stays clear. The spoken form is the presentation's
@@ -94,7 +103,9 @@ public struct KozmosCategoryTile<Icon: View>: View {
                             // larger pill covers the icon.
                             KozmosCounter("\(count)", tone: .brand, fill: drawsDisabled ? KozmosDisabledLook.count : tint?.fill)
                                 .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-                                .offset(x: 4, y: -4)
+                                // Padding, not an offset, which would be to
+                                // the right in every language.
+                                .padding([.top, .trailing], -KozmosDimensions.primitivesLayoutSpacing50)
                         }
                     }
                     .accessibilityHidden(true)

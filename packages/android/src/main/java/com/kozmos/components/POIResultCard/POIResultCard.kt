@@ -1,5 +1,6 @@
 package com.kozmos.components.poiresultcard
 
+import androidx.compose.ui.layout.layout
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -15,7 +16,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -25,6 +25,7 @@ import com.kozmos.components.KozmosLiveStatusText
 import com.kozmos.components.icon.KozmosPartMarks
 import com.kozmos.components.surface.KozmosDisabled
 import com.kozmos.components.surface.KozmosInk
+import com.kozmos.components.surface.KozmosPlaceButtons
 import com.kozmos.components.surface.KozmosSurfaceStyle
 import com.kozmos.components.surface.LocalKozmosGuidanceForeground
 import com.kozmos.components.surface.LocalKozmosSurfaceStyle
@@ -89,6 +90,9 @@ import com.kozmos.tokens.kozmosTextStyle
 import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.button.KozmosButtonEmotion
 import com.kozmos.components.button.KozmosButtonVariant
+import com.kozmos.components.surface.KozmosCorner
+import com.kozmos.components.surface.kozmosDrawnHeight
+import com.kozmos.components.surface.kozmosInsideEdge
 import com.kozmos.utils.KozmosSpokenPhrase
 import com.kozmos.utils.kozmosLocalizedText
 import com.kozmos.utils.kozmosSpokenText
@@ -362,7 +366,9 @@ fun KozmosPOIResultCard(
             else -> KozmosThemeTokens.primitivesColorsBackground0
         },
         border = if (appearance == KozmosPOIResultAppearance.Row) null else BorderStroke(
-            width = if (result.selected && !sdk) 2.dp else 1.dp,
+            // The older look's chosen card has 1 more inside its line, over its
+            // contents, which stand still.
+            width = if (result.selected && !sdk) 2.dp else KozmosCorner.Edge,
             color = kozmosPOIResultCardEdge(selected = result.selected && !sdk, featured = tab is KozmosPOIResultTab.Featured)
         )
     ) {
@@ -375,7 +381,8 @@ fun KozmosPOIResultCard(
             LocalKozmosSurfaceStyle provides KozmosSurfaceStyle.Solid,
             LocalKozmosGuidanceForeground provides null
         ) {
-            Box {
+            // A card's contents are inside its line; a row of a group has none.
+            Box(if (appearance == KozmosPOIResultAppearance.Card) Modifier.kozmosInsideEdge() else Modifier) {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     if (sdk && tab != null) {
                         KozmosPOIResultTabView(tab, result.selected, available = available, sdk = true, number = numberText)
@@ -483,7 +490,9 @@ fun KozmosPOIResultCard(
                                         KozmosPOIAvailability.OpeningSoon,
                                         KozmosPOIAvailability.ClosingSoon -> KozmosThemeTokens.semanticsEmotionAlertText
                                         else -> secondaryText
-                                    }
+                                    },
+                                    // 4 under the line over it: the column's 2 and these.
+                                    modifier = Modifier.padding(top = KozmosDimensions.primitivesLayoutSpacing25)
                                 )
                             }
 
@@ -493,7 +502,8 @@ fun KozmosPOIResultCard(
                                 KozmosLiveStatusText(
                                     status = status,
                                     color = KozmosDisabled.Ink.takeIf { !available },
-                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold)
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                                    modifier = Modifier.padding(top = KozmosDimensions.primitivesLayoutSpacing25)
                                 )
                             }
                         }
@@ -528,10 +538,16 @@ fun KozmosPOIResultCard(
                                 // Secondary text, as the location line is, kept
                                 // narrow so the name keeps the row: longer words
                                 // wrap, at the end, as on the web (GAP-047). Up
-                                // to 2dp under the time, as on the web and iOS.
+                                // to 2dp under the time, as on the web and iOS,
+                                // and no taller for it: the two are in the
+                                // middle of the row.
                                 Box(
                                     saidByTheRow
-                                        .offset(y = -KozmosDimensions.primitivesLayoutSpacing75)
+                                        .layout { measurable, constraints ->
+                                            val words = measurable.measure(constraints)
+                                            val up = KozmosDimensions.primitivesLayoutSpacing75.roundToPx()
+                                            layout(words.width, (words.height - up).coerceAtLeast(0)) { words.place(0, -up) }
+                                        }
                                         .widthIn(max = KozmosDimensions.primitivesLayoutSpacing1000)
                                 ) {
                                     Text(
@@ -567,62 +583,64 @@ fun KozmosPOIResultCard(
                                 .semantics(mergeDescendants = true) { contentDescription = actionsLabel }
                                 .padding(
                                     horizontal = KozmosDimensions.primitivesLayoutSpacing200,
-                                    vertical = KozmosDimensions.primitivesLayoutSpacing100
+                                    vertical = KozmosDimensions.primitivesLayoutSpacing150
                                 ),
                             verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100),
                             horizontalArrangement = Arrangement.spacedBy(
                                 KozmosDimensions.primitivesLayoutSpacing100
                             )
                         ) {
-                            visibleActions.forEach { entry ->
-                                val canRun = !entry.disabled && onAction != null
-                                KozmosPOIResultActionButton(
-                                    entry = entry,
-                                    enabled = canRun,
-                                    showsNavigationIcon = sdk && entry.action == KozmosPOIResultAction.Navigate,
-                                    onClick = {
-                                        if (canRun) {
-                                            trackEvent(
-                                                KozmosAnalyticsEvent(
-                                                    component = "POIResultCard",
-                                                    eventName = "poi_result_action",
-                                                    properties = mapOf(
-                                                        "poiId" to poi.id,
-                                                        "resultIndex" to result.resultIndex.toString(),
-                                                        "action" to entry.action.value
+                            KozmosPlaceButtons {
+                                visibleActions.forEach { entry ->
+                                    val canRun = !entry.disabled && onAction != null
+                                    KozmosPOIResultActionButton(
+                                        entry = entry,
+                                        enabled = canRun,
+                                        showsNavigationIcon = sdk && entry.action == KozmosPOIResultAction.Navigate,
+                                        onClick = {
+                                            if (canRun) {
+                                                trackEvent(
+                                                    KozmosAnalyticsEvent(
+                                                        component = "POIResultCard",
+                                                        eventName = "poi_result_action",
+                                                        properties = mapOf(
+                                                            "poiId" to poi.id,
+                                                            "resultIndex" to result.resultIndex.toString(),
+                                                            "action" to entry.action.value
+                                                        )
                                                     )
                                                 )
-                                            )
-                                            onAction?.invoke(entry.action, poi.id)
+                                                onAction?.invoke(entry.action, poi.id)
+                                            }
                                         }
-                                    }
-                                )
-                            }
-                            // The product's own, after the card's: reported as
-                            // `host` with its id, so one event counts every action.
-                            visibleHostActions.forEach { entry ->
-                                val canRun = !entry.disabled && onHostAction != null
-                                KozmosPOIResultHostActionButton(
-                                    entry = entry,
-                                    enabled = canRun,
-                                    onClick = {
-                                        if (canRun) {
-                                            trackEvent(
-                                                KozmosAnalyticsEvent(
-                                                    component = "POIResultCard",
-                                                    eventName = "poi_result_action",
-                                                    properties = mapOf(
-                                                        "poiId" to poi.id,
-                                                        "resultIndex" to result.resultIndex.toString(),
-                                                        "action" to "host",
-                                                        "hostActionId" to entry.id
+                                    )
+                                }
+                                // The product's own, after the card's: reported as
+                                // `host` with its id, so one event counts every action.
+                                visibleHostActions.forEach { entry ->
+                                    val canRun = !entry.disabled && onHostAction != null
+                                    KozmosPOIResultHostActionButton(
+                                        entry = entry,
+                                        enabled = canRun,
+                                        onClick = {
+                                            if (canRun) {
+                                                trackEvent(
+                                                    KozmosAnalyticsEvent(
+                                                        component = "POIResultCard",
+                                                        eventName = "poi_result_action",
+                                                        properties = mapOf(
+                                                            "poiId" to poi.id,
+                                                            "resultIndex" to result.resultIndex.toString(),
+                                                            "action" to "host",
+                                                            "hostActionId" to entry.id
+                                                        )
                                                     )
                                                 )
-                                            )
-                                            onHostAction?.invoke(entry.id, poi.id)
+                                                onHostAction?.invoke(entry.id, poi.id)
+                                            }
                                         }
-                                    }
-                                )
+                                    )
+                                }
                             }
                         }
                     }
@@ -945,6 +963,7 @@ private fun KozmosPOIResultActionButton(
 ) {
     KozmosButton(
         onClick = onClick,
+        modifier = Modifier.kozmosDrawnHeight(),
         enabled = enabled,
         variant = if (entry.primary) KozmosButtonVariant.Default else KozmosButtonVariant.Outline,
         emotion = if (entry.primary) KozmosButtonEmotion.Themed else KozmosButtonEmotion.Neutral,
@@ -968,6 +987,7 @@ private fun KozmosPOIResultHostActionButton(
 ) {
     KozmosButton(
         onClick = onClick,
+        modifier = Modifier.kozmosDrawnHeight(),
         enabled = enabled,
         variant = KozmosButtonVariant.Outline,
         emotion = KozmosButtonEmotion.Neutral,
@@ -988,6 +1008,7 @@ private fun POILogo(poi: KozmosPOIPresentation, available: Boolean) {
         contentScale = ContentScale.Fit,
         modifier = Modifier
             .size(KozmosDimensions.primitivesLayoutSizing600)
+            .border(KozmosCorner.Edge, KozmosThemeTokens.semanticsBorderSubtle, RoundedCornerShape(KozmosDimensions.semanticsRadiusControl))
             .clip(RoundedCornerShape(KozmosDimensions.semanticsRadiusControl))
             .alpha(KozmosDisabled.pictureAlpha(available, KozmosDisabled.ResultPicture))
     )

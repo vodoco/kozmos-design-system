@@ -672,15 +672,28 @@ export function enumBodyValues(block, language) {
   }
 
   for (const part of splitTopLevel(body)) {
-    const cleaned = part.trim();
+    const cleaned = withoutAnnotations(part.trim());
     if (!cleaned) continue;
-    // Stop at the first non-entry member (a nested declaration or annotation).
-    if (/^(companion|fun|val|var|override|@|\/\/)/.test(cleaned)) continue;
+    // Stop at the first non-entry member (a nested declaration).
+    if (/^(companion|fun|val|var|override|\/\/)/.test(cleaned)) continue;
     const name = cleaned.match(/^([A-Z][A-Za-z0-9_]*)/);
     if (name) values.push(name[1]);
   }
 
   return values;
+}
+
+/**
+ * A Kotlin entry without the annotations before it: a deprecated one is still
+ * an entry, and was reported as missing. An argument may be a string that
+ * holds brackets.
+ */
+function withoutAnnotations(entry) {
+  const annotation =
+    /^@[\w.:]+\s*(?:\((?:"(?:\\.|[^"\\])*"|[^()"]|\((?:"(?:\\.|[^"\\])*"|[^()"])*\))*\)\s*)?/;
+  let rest = entry;
+  while (annotation.test(rest)) rest = rest.replace(annotation, "");
+  return rest;
 }
 
 /** Split on commas that are not inside (), [], {}, or a string. */

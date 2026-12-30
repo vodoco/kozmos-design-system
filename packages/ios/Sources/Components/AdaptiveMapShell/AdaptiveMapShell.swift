@@ -276,6 +276,9 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
     private let panelSurface: KozmosSurfaceStyle
     /// The sheet's height while it is fitted to its content, as measured.
     @State private var contentPanelHeight: CGFloat = 0
+    /// Whether a part has a button in the panel's top corner, beside the grip
+    /// (decision 316): the grip then takes a press on its own 44 alone.
+    @State private var panelHoldsCornerPart = false
     /// The bottom edge of the peek anchor — the panel header's, else the
     /// content's — from the sheet's top; zero when neither marks one.
     @State private var peekAnchorBottom: CGFloat = 0
@@ -563,6 +566,9 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
         return panel
             .onPreferenceChange(KozmosPanelFillsKey.self) { panelFills = $0 }
             .transformPreference(KozmosPanelFillsKey.self) { $0 = false }
+            .onPreferenceChange(KozmosPanelCornerPartKey.self) { panelHoldsCornerPart = $0 }
+            .transformPreference(KozmosPanelCornerPartKey.self) { $0 = false }
+            .environment(\.kozmosPanelCorner, panelHeader == nil ? KozmosPanelCorner(grip: drawsGrabber(isRegularWidth: isRegularWidth)) : nil)
             .environment(\.kozmosPanelInsetTop, top.inset)
             .environment(\.kozmosPanelClearanceTop, top.clearance)
             .environment(\.kozmosPanelInsetBottom, contentBottom)
@@ -659,8 +665,14 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
         return min(attributionFullHeight, attributionCap(in: size, safeArea: safeArea))
     }
 
+    /// What stands clear round the attribution over the tallest sheet, as on
+    /// the web: 16 over it and 16 under it, and 16 more under a top bar.
+    private var attributionGaps: CGFloat {
+        KozmosDimensions.primitivesLayoutSpacing200 * (topBarInset > 0 ? 3 : 2)
+    }
+
     private func attributionCap(in size: CGSize, safeArea: EdgeInsets) -> CGFloat {
-        max(0, size.height - topBarInset - safeArea.top - safeArea.bottom - KozmosDimensions.primitivesLayoutSpacing200 * 3) / 2
+        max(0, size.height - topBarInset - safeArea.top - safeArea.bottom - attributionGaps) / 2
     }
 
     /// The attribution as drawn: never clipped into a scroll region (GAP-135).
@@ -668,7 +680,7 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
 
     private func maximumPanelHeight(in size: CGSize, safeArea: EdgeInsets) -> CGFloat {
         guard attribution != nil, attributionFullHeight > 0 else { return size.height }
-        return max(0, size.height - topBarInset - safeArea.top - reservedAttributionHeight(in: size, safeArea: safeArea) - KozmosDimensions.primitivesLayoutSpacing200 * 3)
+        return max(0, size.height - topBarInset - safeArea.top - reservedAttributionHeight(in: size, safeArea: safeArea) - attributionGaps)
     }
 
     private func dockedPanelHeight(in size: CGSize, isRegularWidth: Bool, safeArea: EdgeInsets = EdgeInsets()) -> CGFloat {
@@ -843,6 +855,7 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
 
     private func shell(safeArea: EdgeInsets) -> some View {
         GeometryReader { geometry in
+            let isUnmeasured = hasPanel && !isRegularWidth && contentPanelHeight == 0 && activeDetent(in: geometry.size.height) == .content
             let insets = resolvedCollisionInsets(
                 in: geometry.size,
                 layoutDirection: layoutDirection,
@@ -867,9 +880,12 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
                 let chromeWidth = chromeWidth(in: geometry.size, isRegularWidth: isRegularWidth)
 
                 if hasTopBar {
+                    // 16 from either side, as every other thing over the map;
+                    // left out where it draws nothing.
+                    let gap = topBarHeight > 0 ? KozmosDimensions.primitivesLayoutSpacing200 : 0
                     topBar
                         .frame(maxWidth: 672)
-                        .frame(width: chromeWidth, alignment: .center)
+                        .frame(width: max(0, chromeWidth - safeArea.leading - safeArea.trailing - gap * 2), alignment: .center)
                         // Measured before the padding, so a slot that renders
                         // nothing measures nothing.
                         .background(
@@ -881,6 +897,7 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
                             }
                         )
                         .padding(.top, topBarHeight > 0 ? KozmosDimensions.primitivesLayoutSpacing200 + safeArea.top : 0)
+                        .padding(.horizontal, gap)
                         .padding(.leading, safeArea.leading)
                         .padding(.trailing, safeArea.trailing)
                         .frame(width: geometry.size.width, alignment: chromeSide)
@@ -1071,6 +1088,9 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
                 if let status {
                     statusView(status, in: geometry, safeArea: safeArea)
                 }
+                if showsGrabber {
+                    grabberReach(in: geometry, safeArea: safeArea)
+                }
                 if hasPanel {
                     panelContainer(in: geometry, safeArea: safeArea)
                         // What the panel hosts, its header and its content,
@@ -1098,7 +1118,12 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
             .onPreferenceChange(KozmosMapShellPeekBottomKey.self) { peekAnchorBottom = $0 }
             .onPreferenceChange(KozmosMapShellPanelHeaderBottomKey.self) { panelHeaderBottom = $0 }
             .onPreferenceChange(KozmosPanelScrollOffsetKey.self) { panelScrollOffset = $0 }
-            .onAppear { onCollisionInsetsChange?(insets) }
+            .onAppear {
+                // A sheet fitted to its content has no height before it is laid
+                // out. The camera is told that one, not a guess before it.
+                guard isUnmeasured else { onCollisionInsetsChange?(insets); return }
+                DispatchQueue.main.async { if contentPanelHeight == 0 { onCollisionInsetsChange?(insets) } }
+            }
             .onChange(of: insets) { onCollisionInsetsChange?($0) }
         }
         .background(KozmosColors.primitivesColorsBackground100)
@@ -1242,6 +1267,7 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
                         VStack(spacing: 0) {
                             if showsGrabber {
                                 grabber(in: geometry.size.height)
+                                    .zIndex(1)
                             }
                             sheetHeader(safeArea: safeArea)
                             hostedPanel
@@ -1270,6 +1296,7 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
                     VStack(spacing: 0) {
                         if showsGrabber {
                             grabber(in: geometry.size.height)
+                                .zIndex(1)
                         }
                         sheetHeader(safeArea: safeArea)
 
@@ -1349,7 +1376,8 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
         KozmosSheetPanCatcher(
             inner: innerScrolls,
             shouldBegin: { start, translation in
-                let kind = sheetDragKind(startingAt: start.y, translation: translation, in: shellHeight,
+                let kind = sheetDragKind(startingAt: start.y, fromMiddle: start.x - geometry.size.width / 2,
+                                         translation: translation, in: shellHeight,
                                          scrolled: innerScrolls.offset(at: start))
                 guard kind == .sheet else { return false }
                 bodyDrag = .sheet
@@ -1386,10 +1414,15 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
     /// stays with the header, for a row of chips that scrolls. `scrolled` is
     /// how far what scrolls inside the content, under the start, has: an open
     /// result group is scrolled back before the sheet is pulled, though the
-    /// list around it is at its top (decision 293).
-    func sheetDragKind(startingAt startY: CGFloat, translation: CGSize, in shellHeight: CGFloat, scrolled: CGFloat = 0) -> KozmosPanelDragKind {
-        KozmosPanelDragKind.decide(
-            startsInHandle: showsGrabber && startY < Self.grabberRowHeight,
+    /// list around it is at its top (decision 293). `fromMiddle` is how far from
+    /// the sheet's middle it starts: the grip has its own 44 there, 4 deeper
+    /// than its row, and the rest of the row while no button stands in it.
+    func sheetDragKind(startingAt startY: CGFloat, fromMiddle: CGFloat = .infinity, translation: CGSize, in shellHeight: CGFloat,
+                       scrolled: CGFloat = 0) -> KozmosPanelDragKind {
+        let onGrip = abs(fromMiddle) <= KozmosPanelCorner.target / 2
+        return KozmosPanelDragKind.decide(
+            startsInHandle: showsGrabber && (onGrip ? startY < Self.grabberRowHeight + KozmosPanelCorner.under
+                                                : !panelHoldsCornerPart && startY < Self.grabberRowHeight),
             translation: translation,
             atLargestDetent: isAtLargestDetent(in: shellHeight),
             scrollOffset: startY < panelHeaderBottom ? 0 : max(panelScrollOffset, scrolled)
@@ -1412,6 +1445,7 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
                 if bodyDrag == nil {
                     bodyDrag = sheetDragKind(
                         startingAt: value.startLocation.y - sheetTop,
+                        fromMiddle: value.startLocation.x - geometry.frame(in: .global).midX,
                         translation: value.translation,
                         in: shellHeight
                     )
@@ -1469,39 +1503,11 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
             .padding(.top, KozmosDimensions.primitivesLayoutSpacing75)
             .frame(maxWidth: .infinity)
             .frame(height: Self.grabberRowHeight, alignment: .top)
-            // The whole row is the target: a 5pt capsule is not a hit area.
-            .contentShape(Rectangle())
-            // One gesture handles both the drag and the tap. Two separate
-            // recognisers on the same view fight, and the tap wins.
-            //
-            // The coordinate space has to be global: the handle is inside the
-            // panel it resizes, so a local space would move with every frame of
-            // the drag and feed back into the translation it is measuring.
-            .gesture(
-                DragGesture(minimumDistance: 0, coordinateSpace: .global)
-                    .onChanged { value in
-                        dragTranslation = value.translation.height
-                    }
-                    .onEnded { value in
-                        withAnimation(KozmosMotion.standard) {
-                            dragTranslation = 0
-
-                            if abs(value.translation.height) < kozmosMapPanelTapSlop {
-                                setDetent(cycledDetent(from: detent, in: shellHeight))
-                                return
-                            }
-
-                            // Predicted translation carries the flick's
-                            // velocity, so a fast short drag still lands on the
-                            // detent the visitor was aiming for.
-                            let target = settledPanelHeight(in: shellHeight)
-                                - value.predictedEndTranslation.height
-                            if let nearest = nearestDetent(to: target, in: shellHeight) {
-                                setDetent(nearest)
-                            }
-                        }
-                    }
-            )
+            // The whole row is the target, and 4 under it on the 44 in its
+            // middle: a 5pt capsule is not a hit area. With a button beside it
+            // in the row, only the 44 is (decision 316).
+            .contentShape(KozmosGrabberTarget(wholeRow: !panelHoldsCornerPart))
+            .gesture(grabberGesture(in: shellHeight))
             .accessibilityElement()
             .accessibilityLabel("Panel height")
             .accessibilityValue(detent.accessibilityDescription)
@@ -1510,6 +1516,55 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
                 let step = direction == .increment ? 1 : -1
                 withAnimation(KozmosMotion.standard) {
                     setDetent(steppedDetent(from: detent, by: step, in: shellHeight))
+                }
+            }
+    }
+
+    /// The rest of the grabber's target, the 24 over the sheet's edge, as every
+    /// Kozmos sheet's reaches (GAP-543): with the 16 of its row and the 4 under
+    /// it, 44 by 44. It stands over the map and under the attribution and the
+    /// controls, so a credit's link or a control there keeps its press.
+    private func grabberReach(in geometry: GeometryProxy, safeArea: EdgeInsets) -> some View {
+        let sheet = activeDetent(in: geometry.size.height) == .content && dragTranslation == 0 && contentPanelHeight > 0
+            ? contentPanelHeight : livePanelHeight(in: geometry.size.height)
+        return Color.clear
+            .frame(width: KozmosPanelCorner.target, height: KozmosPanelCorner.over)
+            .contentShape(Rectangle())
+            .gesture(grabberGesture(in: geometry.size.height))
+            .accessibilityHidden(true)
+            .padding(.bottom, min(sheet, maximumPanelHeight(in: geometry.size, safeArea: safeArea)))
+            .frame(width: geometry.size.width, height: geometry.size.height, alignment: .bottom)
+            .zIndex(1)
+    }
+
+    /// One gesture handles both the drag and the tap. Two separate recognisers
+    /// on the same view fight, and the tap wins.
+    ///
+    /// The coordinate space has to be global: the handle is inside the panel it
+    /// resizes, so a local space would move with every frame of the drag and
+    /// feed back into the translation it is measuring.
+    private func grabberGesture(in shellHeight: CGFloat) -> some Gesture {
+        DragGesture(minimumDistance: 0, coordinateSpace: .global)
+            .onChanged { value in
+                dragTranslation = value.translation.height
+            }
+            .onEnded { value in
+                withAnimation(KozmosMotion.standard) {
+                    dragTranslation = 0
+
+                    if abs(value.translation.height) < kozmosMapPanelTapSlop {
+                        setDetent(cycledDetent(from: activeDetent(in: shellHeight), in: shellHeight))
+                        return
+                    }
+
+                    // Predicted translation carries the flick's velocity, so a
+                    // fast short drag still lands on the detent the visitor was
+                    // aiming for.
+                    let target = settledPanelHeight(in: shellHeight)
+                        - value.predictedEndTranslation.height
+                    if let nearest = nearestDetent(to: target, in: shellHeight) {
+                        setDetent(nearest)
+                    }
                 }
             }
     }
@@ -1673,6 +1728,21 @@ private struct KozmosShellPanelSurface<S: InsettableShape>: ViewModifier {
             .contentShape(shape)
             .kozmosSurface(shape, style: style)
             .kozmosElevation(KozmosShadows.semanticsElevationOverlay)
+    }
+}
+
+/// Where the grabber takes a press in the sheet: on the 44 in the middle of its
+/// row and 4 under that, and on the rest of the row while nothing else is there.
+private struct KozmosGrabberTarget: Shape {
+    let wholeRow: Bool
+    @available(iOS 17.0, macOS 14.0, *)
+    var layoutDirectionBehavior: LayoutDirectionBehavior { .fixed }
+
+    func path(in rect: CGRect) -> Path {
+        let width = min(KozmosPanelCorner.target, rect.width)
+        var path = Path(CGRect(x: rect.midX - width / 2, y: rect.minY, width: width, height: rect.height + KozmosPanelCorner.under))
+        if wholeRow { path.addRect(rect) }
+        return path
     }
 }
 

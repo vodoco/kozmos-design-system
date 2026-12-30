@@ -106,7 +106,7 @@ class KozmosLargestTextTest {
 
     @Test fun aFactsNameIsWholeInTheStrip() {
         val facts = @Composable { KozmosMetaStrip(listOf(KozmosMetaStripItem("Travel time", "12 min", true)), Modifier.testTag("strip")) }
-        assertEquals("the board's 64 between its lines at the default size", 66f, read(fontScale = 1f) { facts() }.tagged("strip").high, 0.5f)
+        assertEquals("the board's 64 with its lines at the default size", 64f, read(fontScale = 1f) { facts() }.tagged("strip").high, 0.5f)
         assertFalse("the name is cut", read { facts() }.text("Travel time").textLayout!!.hasVisualOverflow)
     }
 

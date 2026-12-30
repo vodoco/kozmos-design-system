@@ -118,7 +118,7 @@ describe("KozmosCategoryField draws what React's CategoryField draws", () => {
         { icon: [glyph("Bookmark")] },
       ),
     );
-    expect(react).toContain('aria-label="Bookmarks, 1 places"');
+    expect(react).toContain('aria-label="Bookmarks, 1 place"');
     expect(vue).toBe(react);
   });
 
@@ -232,7 +232,7 @@ describe(
         },
         steps: [() => press(button("Next")!), () => press(button("Next")!)],
       });
-      expect(react.drawn[1]).toContain('aria-label="Dining, 1 places"');
+      expect(react.drawn[1]).toContain('aria-label="Dining, 1 place"');
       expect(react.drawn[1]).toContain("Filters");
       expect(react.drawn[2]).toContain('aria-label="Dining"');
       expect(react.drawn[2]).not.toContain("Filters");

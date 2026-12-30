@@ -39,6 +39,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import com.kozmos.components.adaptivemapshell.KozmosPanelGroupEffect
 import com.kozmos.components.adaptivemapshell.LocalKozmosPanelRoom
 import com.kozmos.components.adaptivemapshell.LocalKozmosPanelScrollEnd
@@ -46,6 +47,8 @@ import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.motion.rememberKozmosAnimationsOn
 import com.kozmos.components.poiresultcard.*
 import com.kozmos.components.poiresultlist.KozmosPOIResultListItem
+import com.kozmos.components.surface.KozmosCorner
+import com.kozmos.components.surface.kozmosDrawnHeight
 import com.kozmos.contracts.KozmosPOIResultAction
 import com.kozmos.contracts.KozmosTravelTimeBand
 import com.kozmos.tokens.KozmosDimensions
@@ -177,12 +180,13 @@ fun KozmosPOIResultGroup(
             if (hidden > 0) Column {
                 Divider(color = KozmosThemeTokens.semanticsBorderSubtle)
                 Surface(onClick = { toggle() },
-                    modifier = Modifier.fillMaxWidth().focusRequester(hideFocus).hoverable(hoverSource).semantics {
+                    modifier = Modifier.kozmosDrawnHeight().fillMaxWidth().focusRequester(hideFocus).hoverable(hoverSource).semantics {
                         if (open) collapse { toggle() } else expand { toggle() }
                     },
                     shape = RoundedCornerShape(0.dp),
                     color = if (hovered) KozmosThemeTokens.semanticsResultHoverSurface else KozmosThemeTokens.semanticsResultSelectedSurface) {
-                    Row(Modifier.defaultMinSize(minHeight = 48.dp).padding(horizontal = 16.dp, vertical = 12.dp),
+                    // 44 under its line, as the web's; a finger has 48.
+                    Row(Modifier.defaultMinSize(minHeight = 44.dp).padding(horizontal = 16.dp, vertical = 12.dp),
                         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
                         verticalAlignment = Alignment.CenterVertically) {
                         Text(if (open) hideLabel else showMoreLabel(hidden), color = KozmosThemeTokens.primitivesColorsForeground400,
@@ -207,9 +211,11 @@ private class KozmosPOIResultGroupLayout(
     private val lazy: Boolean
 ) : MeasurePolicy {
     override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
-        val loose = constraints.copy(minHeight = 0)
+        // All of it stands inside the group's own line.
+        val line = KozmosCorner.Edge.roundToPx()
+        val loose = constraints.copy(minHeight = 0).offset(horizontal = -2 * line)
         val foot = measurables.getOrNull(1)?.measure(loose)
-        val under = foot?.height ?: 0
+        val under = (foot?.height ?: 0) + 2 * line
         // Asked while it is open and scrolls nothing inside itself, too: that
         // may have come to fit.
         val room = if (folds || lazy) scroll.room(under, constraints.maxHeight) else 0
@@ -220,25 +226,25 @@ private class KozmosPOIResultGroupLayout(
         }
         val members = measurables[0].measure(loose.copy(maxHeight = most))
         val shown = scroll.drawn(folds, members.height, under)
-        val width = maxOf(members.width, foot?.width ?: 0)
+        val width = maxOf(members.width, foot?.width ?: 0) + 2 * line
         return layout(width.coerceIn(constraints.minWidth, constraints.maxWidth), (shown + under).coerceIn(constraints.minHeight, constraints.maxHeight)) {
-            members.place(0, 0)
-            foot?.place(0, shown)
+            members.place(line, line)
+            foot?.place(line, line + shown)
         }
     }
 
     // A lazy list cannot be asked: the last it was laid out as answers for it.
     override fun IntrinsicMeasureScope.minIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int =
-        (if (lazy) scroll.lastDrawn else measurables[0].minIntrinsicHeight(width)) + (measurables.getOrNull(1)?.minIntrinsicHeight(width) ?: 0)
+        (if (lazy) scroll.lastDrawn else measurables[0].minIntrinsicHeight(width)) + (measurables.getOrNull(1)?.minIntrinsicHeight(width) ?: 0) + 2 * KozmosCorner.Edge.roundToPx()
 
     override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int =
-        (if (lazy) scroll.lastDrawn else measurables[0].maxIntrinsicHeight(width)) + (measurables.getOrNull(1)?.maxIntrinsicHeight(width) ?: 0)
+        (if (lazy) scroll.lastDrawn else measurables[0].maxIntrinsicHeight(width)) + (measurables.getOrNull(1)?.maxIntrinsicHeight(width) ?: 0) + 2 * KozmosCorner.Edge.roundToPx()
 
     override fun IntrinsicMeasureScope.minIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int): Int =
-        measurables.drop(if (lazy) 1 else 0).maxOfOrNull { it.minIntrinsicWidth(Constraints.Infinity) } ?: 0
+        (measurables.drop(if (lazy) 1 else 0).maxOfOrNull { it.minIntrinsicWidth(Constraints.Infinity) } ?: 0) + 2 * KozmosCorner.Edge.roundToPx()
 
     override fun IntrinsicMeasureScope.maxIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int): Int =
-        measurables.drop(if (lazy) 1 else 0).maxOfOrNull { it.maxIntrinsicWidth(Constraints.Infinity) } ?: 0
+        (measurables.drop(if (lazy) 1 else 0).maxOfOrNull { it.maxIntrinsicWidth(Constraints.Infinity) } ?: 0) + 2 * KozmosCorner.Edge.roundToPx()
 }
 
 /**

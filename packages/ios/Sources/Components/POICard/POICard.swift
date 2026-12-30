@@ -41,17 +41,19 @@ public struct KozmosPOICard<ImageContent: View, DescriptionContent: View, Action
                 imageContent
                     .frame(height: 140)
                     .clipped()
+                    // Inside the card's line.
+                    .padding([.horizontal, .top], 1)
             }
             
             VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing150) {
                 HStack(alignment: .top) {
-                    VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing50) {
+                    VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing25) {
                         Text(title)
                             .kozmosFont(.title, weight: .bold)
                         
                         if let category = category {
                             Text(category)
-                                .kozmosFont(.small, weight: .medium)
+                                .kozmosFont(.small)
                                 .foregroundColor(KozmosColors.primitivesColorsForeground400)
                         }
                     }
@@ -71,14 +73,19 @@ public struct KozmosPOICard<ImageContent: View, DescriptionContent: View, Action
                 if let descriptionContent = descriptionContent {
                     descriptionContent
                         .kozmosFont(.relaxed)
+                        .foregroundColor(KozmosColors.primitivesColorsForeground400)
                 }
                 
                 if let actionsContent = actionsContent {
                     actionsContent
-                        .padding(.top, KozmosDimensions.primitivesLayoutSpacing100)
+                        // Black in the subtle edge, but for a blue main one
+                        // (decision 303).
+                        .environment(\.kozmosPlaceButtons, true)
                 }
             }
-            .padding()
+            // 16 inside its line, and 16 under a picture.
+            .padding([.horizontal, .bottom], KozmosCorner.padding)
+            .padding(.top, imageContent == nil ? KozmosCorner.padding : KozmosCorner.inset)
         }
         // As wide as its room, as the web's: it was 300 whatever it was given.
         .frame(maxWidth: .infinity, alignment: .leading)

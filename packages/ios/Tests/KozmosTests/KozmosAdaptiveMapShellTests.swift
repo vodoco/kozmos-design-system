@@ -326,12 +326,12 @@ final class KozmosAdaptiveMapShellTests: XCTestCase {
             case .rightToLeft:
                 XCTAssertLessThanOrEqual(red.upperBound, panelNearEdge - 16, "the cluster stops at the panel's gutter")
                 XCTAssertLessThanOrEqual(green.upperBound, panelNearEdge - 16 + 0.5, "the bar stops at the panel's gutter")
-                XCTAssertLessThan(green.lowerBound, 1, "the bar starts at the map's edge, not centred on the shell")
+                XCTAssertEqual(green.lowerBound, 16, accuracy: 0.5, "the bar starts 16 from the map's edge, not centred on the shell")
             default:
                 let panelFarEdge: CGFloat = 16 + 416
                 XCTAssertGreaterThanOrEqual(red.lowerBound, panelFarEdge + 16)
                 XCTAssertGreaterThanOrEqual(green.lowerBound, panelFarEdge + 16 - 0.5)
-                XCTAssertGreaterThan(green.upperBound, size.width - 1)
+                XCTAssertEqual(green.upperBound, size.width - 16, accuracy: 0.5)
             }
         }
     }

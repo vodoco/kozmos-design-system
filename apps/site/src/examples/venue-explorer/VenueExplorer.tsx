@@ -173,7 +173,6 @@ export default function VenueExplorer() {
         <CategoryField
           label={category.label}
           count={results.length}
-          countLabel={(count) => (count === 1 ? "1 place" : `${count} places`)}
           tint={tint(category.tint)}
           icon={<Icon name={category.icon} />}
           clearLabel={`Clear ${category.label}`}

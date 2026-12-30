@@ -226,7 +226,7 @@ The panel tells its content how much space it already leaves above it, so a part
 own top padding can top it up rather than add to it:
 
 - `--kozmos-panel-inset-top` is the space already supplied above the content: the grip's
-  16px row, the 16px gap below a `panelHeader`, or the `1rem` top inset in a gripless
+  16px row or the 16px that take its place over a route part beside the grip, the 16px gap below a `panelHeader`, or the `1rem` top inset in a gripless
   sheet or side panel. Do not add another 16px spacer below `panelHeader`.
 - `--kozmos-panel-inset-bottom` is the space the panel leaves below the content's end, 16px (GAP-085),
   above the device's safe area in a sheet, so a short list ends 16px above the panel's edge. A part
@@ -260,13 +260,16 @@ grip's 24px circle:
   33px down and 17px in).
 - `POIResultList` brings no top padding of its own, so it keeps only the clearance. Under a grip
   its first result used to sit inside the grip's circle.
-- `POIDetailPanel` in its `sheet` presentation, which paints no surface of its own, tops its
-  header's 16px up to the inset and drops the clearance wherever its header's buttons stay clear of
-  the grip's circle anyway: its close button sits 17px from the top and 17px from the side. Where
-  they would not, on a narrow panel (under 340px wide with favourite, save and close), it keeps the
-  clearance too, 21px and 17px (decision 51, refining decision 14 for this header). Hosted here,
-  the card is an inline-size container of its own and fills the content box, and its header reads
-  the card's width.
+- A part with a button in its corner stands beside the grip instead (decision 316): a
+  `POIDetailPanel` in its `sheet` presentation, a hosted `RouteSetupPanel` and a hosted
+  `RouteSummary` with End. First in the panel, under no `panelHeader`, the part starts at the
+  panel's very top. The grip is drawn over it and takes no row, and the button is 8px from the
+  panel's top and side, as in a card of its own. The words start 16px down and in. The grip keeps a
+  target 44px wide, and it is the only thing of the grip that takes a press, so the button keeps
+  all of its own. In a side panel the button stands the same way. On a card too narrow for its
+  buttons beside that target, under 352px with favourite, save and close, they stand under the
+  grip, 20px down and 16px in; under 252px with two buttons, and under 152px with one. Give a route
+  part 16px at its sides, as its button's 8px is measured from them.
 
 The two values describe the panel's top. A part you place under a row of your own is not at the
 top: put that row in `panelHeader`, which keeps the grip clear itself, or set both properties to
@@ -433,12 +436,13 @@ above it, so a part that brings its own top padding tops it up rather than addin
 handle they are its 16-point row and 4 points of clearance, so the handle's target keeps
 its WCAG 2.5.8 spacing. With no handle (a single detent), under a `panelHeader`, and in a
 side panel, the shell supplies 16 points of inset and zero clearance. The header owns
-its bottom gap, so the content scrolls below that fixed gap. `KozmosPOIDetailPanel`
-in its sheet presentation, which paints no surface of its own, uses both, so its close
-button sits as far from the panel's top as from its side: 16 and 16 under a handle, where
-its header's buttons stay clear of the handle's circle, and 20 and 16 where they would not,
-from its own width (decision 51; under 338 points or dp with favourite, save and close). The
-panel and inline presentations
+its bottom gap, so the content scrolls below that fixed gap. A place's card, a
+route's setup and a route's summary that are first in the panel take its corner instead, as on
+the web: they start at the panel's very top, the handle is drawn over them, and their buttons
+stand beside it, 8 from the top and the side (decision 316). A place's card too narrow for that
+has them under the handle, 20 down and 16 in: with favourite, save and close under 352 points
+in SwiftUI and 356dp in Compose, with two buttons under 252 points and 256dp, and with close
+alone under 152 points and 156dp. The panel and inline presentations
 draw their own bordered card and keep their padding inside it: the space the panel leaves
 lies outside that border. `KozmosBrowseCategoriesPanel` uses both for its first row too, in
 the panel on both platforms: on iOS in either presentation, since the panel presentation

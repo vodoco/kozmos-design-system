@@ -411,7 +411,7 @@ private final class Host {
         let box = group(index)
         return scrollViews(list).first { inner in
             let frame = inner.convert(inner.bounds, to: list).offsetBy(dx: 0, dy: -list.contentOffset.y)
-            return abs(frame.minY - box.minY) < 1
+            return abs(frame.minY - box.minY) < 1.5 // inside the group's edge
         }
     }
 

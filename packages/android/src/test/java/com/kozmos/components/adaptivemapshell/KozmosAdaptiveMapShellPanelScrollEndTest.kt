@@ -98,7 +98,7 @@ class KozmosAdaptiveMapShellPanelScrollEndTest {
                 frames(2)
                 scrollAndSettle(200 * density, part.rows)
                 val middle = read()
-                val panel = middle.named("Map details").frame
+                val panel = middle.named("Map details").frame.deflate(density)
                 val lowest = lowestShown(part.rows(middle))
                 val shownTo = (panel.bottom - lowest.bounds.bottom) / density
                 println("GAP-085 Android, $where, ${part.name} mid-scroll: drawn to ${"%.2f".format(shownTo)}dp above the panel's edge")
@@ -106,7 +106,7 @@ class KozmosAdaptiveMapShellPanelScrollEndTest {
 
                 scrollToTheEnd(part.rows)
                 val last = part.last(read())
-                val endsAt = (read().named("Map details").frame.bottom - last.frame.bottom) / density
+                val endsAt = (read().named("Map details").frame.deflate(density).bottom - last.frame.bottom) / density
                 println("GAP-085 Android, $where, ${part.name} at the end: the last row ends ${"%.2f".format(endsAt)}dp above the panel's edge, the safe area $safeBottom")
                 assertEquals("$where, ${part.name}: at the end its last row ends ${endsAt}dp above the panel's edge", end(), endsAt, 0.5f)
             }

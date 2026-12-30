@@ -692,7 +692,8 @@ try {
       (Math.max(l.top, c.top) + Math.min(l.bottom, c.bottom)) / 2,
     );
     const beside = document.elementFromPoint(
-      l.left < (c.left + c.right) / 2 ? l.right - 4 : c.left + 24,
+      // Over the corner, however wide the font draws the link.
+      l.left < (c.left + c.right) / 2 ? to - 4 : c.left + 24,
       l.top - 12,
     );
     return {
