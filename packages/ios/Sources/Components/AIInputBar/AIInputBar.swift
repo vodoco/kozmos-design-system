@@ -115,6 +115,7 @@ public struct KozmosAIInputBar<Trailing: View>: View {
             }
             KozmosIconButton(mark: KozmosPartMark(part: "Send01", size: 20), variant: .default,
                              isDisabled: !rules.canSend, action: submit)
+                .round()
                 .accessibilityLabel(Text(sendLabel))
         }
         .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing200)

@@ -4,9 +4,10 @@ import XCTest
 @testable import Kozmos
 
 /// What holds iPhone's parts to a table the web, iPhone and Android share, in
-/// `scripts/component-looks`: `controls.json` (`KozmosControlsTableTests`) and
-/// `small-parts.json` (`KozmosSmallPartsTableTests`). It has no test of its
-/// own; a table's test names its file, its drawings and what is not drawn.
+/// `scripts/component-looks`: `controls.json` (`KozmosControlsTableTests`),
+/// `small-parts.json` (`KozmosSmallPartsTableTests`) and `lists.json`
+/// (`KozmosListsTableTests`). It has no test of its own; a table's test names
+/// its file, its drawings and what is not drawn.
 ///
 /// Each part is drawn on a magenta no Kozmos colour is near, in light and in
 /// dark, and what its row says is read from the drawing. A colour is read
@@ -66,22 +67,25 @@ class KozmosLooksTableTestCase: XCTestCase {
         let shadow: String?
         let line: Line?
         let band: Band?
+        /// Distances of the part's own, by the names its table explains. The
+        /// table's own test reads them.
+        let measures: [String: CGFloat]?
         /// What the row says something about.
         var fields: [String] {
             [("width", width != nil), ("height", height != nil), ("corner", corner != nil), ("edge", edge != nil), ("fill", fill != nil),
              ("words", words != nil), ("mark", mark != nil), ("apart", apart != nil), ("side", side != nil), ("end", end != nil), ("gap", gap != nil),
              ("rows", rows != nil),
              ("markSize", markSize != nil), ("type", type != nil), ("underline", underline != nil), ("shadow", shadow != nil),
-             ("line", line != nil), ("band", band != nil)].filter(\.1).map(\.0)
+             ("line", line != nil), ("band", band != nil), ("measures", measures != nil)].filter(\.1).map(\.0)
         }
         /// The roles it names.
         var roles: [String] { [fill, words, mark, edge?.role, line?.role, band?.role].compactMap { $0 } }
     }
     private struct Table: Decodable { let parts: [String: [String: Row]] }
 
-    /// Where a part's words or its mark are: in its shape, beside it or under
-    /// it.
-    enum Place { case whole, leading(CGFloat), trailing(CGFloat), after, below }
+    /// Where a part's words or its mark are: in its shape, on either side of it
+    /// or under it.
+    enum Place { case whole, leading(CGFloat), trailing(CGFloat), before, after, below }
 
     /// One drawing of a part in one state, 16 in from the page's corner.
     struct Drawing {
@@ -143,6 +147,10 @@ class KozmosLooksTableTestCase: XCTestCase {
         "primitives-colors-theme-600": KozmosColors.primitivesColorsTheme600,
         "primitives-colors-theme-700": KozmosColors.primitivesColorsTheme700,
         "components-primary-buttons-themed-button-foreground-content-idle": KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle,
+        "components-primary-buttons-danger-button-background-idle": KozmosColors.componentsPrimaryButtonsDangerButtonBackgroundIdle,
+        "components-primary-buttons-danger-button-foreground-content-idle": KozmosColors.componentsPrimaryButtonsDangerButtonForegroundContentIdle,
+        "components-secondary-buttons-themed-button-foreground-content-idle":
+            KozmosColors.componentsSecondaryButtonsThemedButtonForegroundContentIdle,
         "components-primary-buttons-neutral-button-background-idle": KozmosColors.componentsPrimaryButtonsNeutralButtonBackgroundIdle,
         "components-primary-buttons-neutral-button-foreground-content-idle": KozmosColors.componentsPrimaryButtonsNeutralButtonForegroundContentIdle,
         "semantics-surface-300": KozmosColors.semanticsSurface300,
@@ -355,6 +363,8 @@ class KozmosLooksTableTestCase: XCTestCase {
             case .whole: return inside
             case .leading(let across): return CGRect(x: inside.minX, y: inside.minY, width: across, height: inside.height)
             case .trailing(let across): return CGRect(x: inside.maxX - across, y: inside.minY, width: across, height: inside.height)
+            case .before:
+                return CGRect(x: 0, y: 0, width: (shape?.minX ?? search.minX) - 3, height: frame.maxY)
             case .after:
                 let start = (shape?.maxX ?? search.maxX) + 3
                 return CGRect(x: start, y: 0, width: frame.maxX - start, height: frame.maxY)
@@ -434,7 +444,12 @@ class KozmosLooksTableTestCase: XCTestCase {
                 .frame(width: side, height: side).background(Self.roles[row.fill ?? drawing.filled ?? drawing.on ?? ""])
                 .environment(\.colorScheme, scheme), scale: pixels.scale)
             let area = (drawing.within ?? CGRect(x: 0, y: 0, width: drawing.width, height: drawing.height)).offsetBy(dx: Self.inset, dy: Self.inset)
-            let start = CGRect(x: area.minX + edge + 2, y: area.minY + 4 + edge, width: row.side.map { $0 + side + 2 } ?? area.width, height: (row.height?.points ?? 40) - 8)
+            var start = CGRect(x: area.minX + edge + 2, y: area.minY + 4 + edge, width: row.side.map { $0 + side + 2 } ?? area.width, height: (row.height?.points ?? 40) - 8)
+            // A part that is its mark alone has it in its middle, clear of a
+            // line in the mark's own colour.
+            if row.side == nil, row.gap == nil, let box = row.width?.points {
+                start = CGRect(x: area.minX, y: area.minY, width: box, height: row.height?.points ?? box).insetBy(dx: box / 5, dy: box / 5)
+            }
             if let own = alone.boundingBox(where: isInk), let drawn = pixels.boundingBox(in: start, where: isInk) {
                 let scale = drawn.width / own.width
                 mark = CGRect(x: drawn.minX - own.minX * scale - Self.inset, y: drawn.minY - own.minY * scale - Self.inset, width: side * scale, height: side * scale)
@@ -522,7 +537,7 @@ class KozmosLooksTableTestCase: XCTestCase {
 
     private func isOutside(_ place: Place) -> Bool {
         switch place {
-        case .after, .below: return true
+        case .before, .after, .below: return true
         case .whole, .leading, .trailing: return false
         }
     }

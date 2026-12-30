@@ -32,7 +32,8 @@ fun FloorChoice(floor: String?, onFloorChange: (String) -> Unit, problem: String
                 value = option,
                 label = option,
                 onValueChange = onFloorChange,
-                onDismissRequest = { expanded = false }
+                onDismissRequest = { expanded = false },
+                selected = option == floor
             )
         }
     }

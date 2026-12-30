@@ -227,9 +227,10 @@ public struct KozmosDrawer<Content: View>: View {
                                         floats: side.horizontal)
         // As tall as its content, and scrolling only past the region: the
         // first child that fits is drawn, so content that fits never scrolls.
+        let stack = drawerStack.padding(KozmosCorner.padding)
         let surface = ViewThatFits(in: .vertical) {
-            drawerStack
-            ScrollView { drawerStack }
+            stack
+            ScrollView { stack }
         }
         .background(KozmosColors.semanticsSurface0)
         .clipShape(outline)
@@ -281,7 +282,6 @@ public struct KozmosDrawer<Content: View>: View {
             drawerContent
                 .frame(maxWidth: .infinity, alignment: .topLeading)
         }
-        .padding(KozmosCorner.padding)
     }
 
     // MARK: - Fixed
@@ -326,15 +326,15 @@ public struct KozmosDrawer<Content: View>: View {
                     drawerContent
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 }
-                .padding(KozmosCorner.padding)
+                .padding(fixedPadding)
                 .frame(maxWidth: 384, maxHeight: .infinity, alignment: .topLeading)
             } else {
                 // As tall as what it holds, up to 80 % of the room; past
                 // that it scrolls.
                 KozmosDrawerHeightCap(fraction: 0.8) {
                     ViewThatFits(in: .vertical) {
-                        drawerStack
-                        ScrollView { drawerStack }
+                        drawerStack.padding(fixedPadding)
+                        ScrollView { drawerStack.padding(fixedPadding) }
                     }
                 }
             }
@@ -347,10 +347,38 @@ public struct KozmosDrawer<Content: View>: View {
         .background {
             fixedOutline
                 .fill(KozmosColors.semanticsSurface0)
-                .overlay(fixedOutline.strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1))
+                .overlay(fixedOutline.strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1).mask(pageEdge))
                 .kozmosElevation(KozmosShadows.semanticsElevationOverlay)
                 .ignoresSafeArea()
         }
+    }
+
+    /// The contents' 16, from the line on the edge that has one and from the
+    /// screen's edge on the others, as the web's.
+    private var fixedPadding: EdgeInsets {
+        var room = EdgeInsets(top: KozmosCorner.inset, leading: KozmosCorner.inset, bottom: KozmosCorner.inset, trailing: KozmosCorner.inset)
+        switch side {
+        case .left: room.trailing = KozmosCorner.padding
+        case .right: room.leading = KozmosCorner.padding
+        case .top: room.bottom = KozmosCorner.padding
+        case .bottom: room.top = KozmosCorner.padding
+        }
+        return room
+    }
+
+    /// The edge that faces the page and its two corners, where a fixed drawer
+    /// has a line: its others are the screen's.
+    private var pageEdge: some View {
+        let toPage: Alignment
+        switch side {
+        case .left: toPage = .trailing
+        case .right: toPage = .leading
+        case .top: toPage = .bottom
+        case .bottom: toPage = .top
+        }
+        return Rectangle()
+            .frame(width: side.horizontal ? KozmosCorner.card : nil, height: side.horizontal ? nil : KozmosCorner.card)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: toPage)
     }
 
     private var fixedOutline: KozmosDrawerShape {

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -38,6 +39,8 @@ import com.kozmos.components.drawer.KozmosDrawer
 import com.kozmos.components.drawer.KozmosDrawerContent
 import com.kozmos.components.drawer.KozmosDrawerSide
 import com.kozmos.components.icon.KozmosPointrIcons
+import com.kozmos.components.languageswitcher.KozmosLanguageOption
+import com.kozmos.components.languageswitcher.KozmosLanguageSwitcher
 import com.kozmos.components.list.KozmosList
 import com.kozmos.components.list.KozmosListItem
 import com.kozmos.components.menu.KozmosMenu
@@ -49,6 +52,9 @@ import com.kozmos.components.pagination.KozmosPagination
 import com.kozmos.components.pagination.KozmosPaginationLink
 import com.kozmos.components.pagination.KozmosPaginationNext
 import com.kozmos.components.pagination.KozmosPaginationPrevious
+import com.kozmos.components.select.KozmosSelect
+import com.kozmos.components.select.KozmosSelectItem
+import com.kozmos.components.select.KozmosSelectTrigger
 import com.kozmos.components.splitbutton.KozmosSplitButton
 import com.kozmos.components.splitbutton.KozmosSplitContextMenuItem
 import com.kozmos.components.tabs.KozmosTabs
@@ -125,6 +131,7 @@ class KozmosListsLargestTextTest {
         }
     )
 
+    @OptIn(ExperimentalMaterial3Api::class)
     private val overlays = listOf(
         Part("Menu", listOf("My account", "Profile", Shortcut, "Help centre")) {
             Box(Modifier.size(100.dp, 44.dp)) { KozmosMenu(true, {}, KozmosMenuContent("My account", listOf(KozmosMenuItem("Profile", shortcut = Shortcut), KozmosMenuItem("Help centre", external = true)))) }
@@ -134,6 +141,15 @@ class KozmosListsLargestTextTest {
         },
         Part("SplitButton", listOf("Publish", "Save draft", "Archive it"), open = { read().named("More options").click!!() }) {
             KozmosSplitButton("Publish", {}, listOf(KozmosSplitContextMenuItem("Save draft") {}, KozmosSplitContextMenuItem("Archive it") {}))
+        },
+        Part("Select", listOf("Kind of place", "Cafés and restaurants", "1,234", "Restrooms", "96")) {
+            KozmosSelect(true, {}, { KozmosSelectTrigger(null, "Kind of place") }) {
+                KozmosSelectItem("c", "Cafés and restaurants", {}, {}, count = 1234, selected = false)
+                KozmosSelectItem("r", "Restrooms", {}, {}, count = 96, selected = true)
+            }
+        },
+        Part("LanguageSwitcher", listOf("English (UK)", "Português (Brasil)"), open = { read().named("Language, Choose language").click!!() }) {
+            KozmosLanguageSwitcher(listOf(KozmosLanguageOption("en-GB", "English (UK)"), KozmosLanguageOption("pt-BR", "Português (Brasil)")), "", {})
         },
         Part("BottomSheet", listOf("Location details", "Reception is on the ground floor")) {
             KozmosBottomSheet({}) { Text("Location details", Modifier.padding(16.dp)); Text("Reception is on the ground floor", Modifier.padding(16.dp)) }

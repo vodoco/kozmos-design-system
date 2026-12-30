@@ -15,6 +15,7 @@ import {
   menuLabelClass,
   menuSeparatorClass,
   menuShortcutClass,
+  menuSubEndClass,
   menuSubIconClass,
   menuSubTriggerClass,
   type MenuItemExternalProps,
@@ -52,7 +53,9 @@ const MenuSubTrigger = React.forwardRef<
     {...props}
   >
     {children}
-    <ChevronRight className={menuSubIconClass} />
+    <span className={menuSubEndClass}>
+      <ChevronRight className={menuSubIconClass} />
+    </span>
   </DropdownMenuPrimitive.SubTrigger>
 ));
 MenuSubTrigger.displayName = DropdownMenuPrimitive.SubTrigger.displayName;

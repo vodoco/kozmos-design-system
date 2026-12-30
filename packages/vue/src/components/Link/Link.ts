@@ -12,6 +12,7 @@ import {
   LINK_EXTERNAL_CLASS,
   LINK_EXTERNAL_ICON_CLASS,
   LINK_EXTERNAL_JOINER,
+  LINK_EXTERNAL_JOINER_CLASS,
   LINK_EXTERNAL_LABEL_CLASS,
   LINK_NEW_TAB_REL,
   LINK_NEW_TAB_TARGET,
@@ -80,7 +81,11 @@ export const KozmosLink = defineComponent({
           slots.default?.(),
           newTab
             ? h("span", { class: LINK_EXTERNAL_CLASS }, [
-                LINK_EXTERNAL_JOINER,
+                h(
+                  "span",
+                  { class: LINK_EXTERNAL_JOINER_CLASS },
+                  LINK_EXTERNAL_JOINER,
+                ),
                 h(LinkExternal01, {
                   "aria-hidden": "true",
                   size: "1em",

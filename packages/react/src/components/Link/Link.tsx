@@ -5,6 +5,7 @@ import {
   LINK_EXTERNAL_CLASS,
   LINK_EXTERNAL_ICON_CLASS,
   LINK_EXTERNAL_JOINER,
+  LINK_EXTERNAL_JOINER_CLASS,
   LINK_EXTERNAL_LABEL_CLASS,
   LINK_NEW_TAB_REL,
   LINK_NEW_TAB_TARGET,
@@ -70,7 +71,9 @@ const Link = React.forwardRef<HTMLAnchorElement, LinkProps>(
           // The no-break space joins the icon to the link's last word
           // (LINK_EXTERNAL_JOINER).
           <span className={LINK_EXTERNAL_CLASS}>
-            {LINK_EXTERNAL_JOINER}
+            <span className={LINK_EXTERNAL_JOINER_CLASS}>
+              {LINK_EXTERNAL_JOINER}
+            </span>
             <LinkExternal01
               aria-hidden="true"
               size="1em"

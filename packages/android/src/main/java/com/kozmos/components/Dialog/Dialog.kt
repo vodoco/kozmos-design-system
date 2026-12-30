@@ -37,7 +37,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import com.kozmos.components.button.KozmosButton
-import com.kozmos.components.button.KozmosButtonSize
 import com.kozmos.components.button.KozmosButtonVariant
 import com.kozmos.components.drawer.KozmosModalCloseButton
 import com.kozmos.components.surface.KozmosCorner
@@ -346,8 +345,7 @@ internal fun KozmosDialogPanel(
                         if (content.primaryActionText != null && onPrimaryAction != null) {
                             KozmosButton(
                                 modifier = Modifier.kozmosDrawnHeight().defaultMinSize(minHeight = 44.dp),
-                                onClick = onPrimaryAction,
-                                size = KozmosButtonSize.Lg
+                                onClick = onPrimaryAction
                             ) {
                                 Text(content.primaryActionText)
                             }

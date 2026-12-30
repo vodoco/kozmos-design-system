@@ -61,11 +61,29 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     48 tall. Room for a tick is kept only in a menu whose rows can be ticked, and shortcut keys are at half the words'
     strength. A split button's menu opens under its menu half, from that half's end. A `DropdownMenuItem` of Material's
     that you draw in `menuContent` still works, and stands 4 further in than Kozmos's rows.
+  - **`KozmosSelect` and `KozmosLanguageSwitcher` open the panel `KozmosCombobox` does,** where it was Material's menu: 12
+    round its rows, 4 from the trigger (0), and as wide as its longest row where that is wider than the trigger, 128 at
+    least, so words that broke over lines may not. A row is 44 tall (48), 2 apart, its words regular (medium). A select's
+    list is 384 tall at most, then it scrolls. It opens from the field, over an error's words, not from under them.
+    **`selected`, new and last on `KozmosSelectItem`,** draws the option on the chosen row's fill with the check, and TalkBack
+    says whether it is selected; left out, the row says neither, as before. **So your select shows its choice in the open
+    list once you pass it,** `selected = option == value`, and not before. A press outside the list now only closes it,
+    where it also pressed what it fell on, and a press on the trigger closes it, where it did not. A `DropdownMenuItem` of
+    Material's that you draw in it still works.
+  - **An open list starts with its chosen row in view,** `KozmosSelect`'s, `KozmosLanguageSwitcher`'s, `KozmosCombobox`'s and
+    `KozmosMultiSelect`'s (its first), as `KozmosTimePicker`'s did: each opened at its first row. It is there from the start,
+    with no movement, and a row that is seen already moves nothing.
+  - **A menu, a context menu, a split button's menu and a select's list keep 16 clear of the window's sides:** long words
+    touched both. They take another line there, and a panel opened nearer a side than that comes in from it, so under a
+    field that reaches the window's edge the list is narrower than the field.
+  - **`KozmosContextMenuArea`'s menu opens where it was asked for right to left too,** where it opened as far again to the
+    right as the press was from the area's left.
   - **`KozmosBottomSheet` is the page's own fill,** with top corners of 24 (28), a line along its top and a grip of 48 by 5
     (32 by 4) with 8 over and under it (22), over the overlay scrim. It drags, folds and closes as it did. The room round
     its contents is still yours.
   - **`KozmosBottomNavigation` is 64 tall over the system's bar (80),** with a line along its top. The chosen place's tile is
-    behind its icon and its word, which are theme/600, where a pill was behind the icon alone. A word may take two lines.
+    behind its icon and its word, which are theme/600, where a pill was behind the icon alone. A word may take two lines, and
+    an icon is 20 (24).
   - **`KozmosList` has a frame:** a subtle line round its rows, corner 16, on the page's own fill, so it is 2 wider and taller.
     Its rows are 48 from line to line (53), with words 16 in, and the last row's line is the frame's own, whatever its
     `showDivider`. A row's `meta` is 4 under what is over it (2). Take away a frame or a `clip` of your own round one.
@@ -86,7 +104,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **`KozmosTimeline` draws one blue dot for each event (decision 309),** level with its first line, and a line from dot to
     dot. **`KozmosStepper`'s** line has round ends, clear of the steps.
   - **`KozmosDialog`'s actions are 8 apart (12),** and where they do not fit in a row they stack at the end, the main one on
-    top; each broke over lines of its own. A dialog you fill yourself is as wide as the others, the window less 16 each side
+    top; each broke over lines of its own. The main action is the ordinary button, 16 at its words' sides (32), so it is 32
+    narrower. A dialog you fill yourself is as wide as the others, the window less 16 each side
     and 512 at most: it was as narrow as what it held.
   - **A side `KozmosDrawer` is 384 wide, or a narrower phone's whole width (88 % of it),** and a top or bottom one grows to 80 %
     of the window (360). A fixed one's line is on the edge that faces the page alone, and it keeps 16 between what it holds
@@ -97,7 +116,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     action at that item's end. A `KozmosTabsTrigger`'s icon is 20 whatever size it asks for.
   - **A `KozmosTabsList` with one long name fills its track:** the long tab is as wide as its words and the others share the
     rest. Every tab was as wide as its words, and the track's end was empty.
-  - **What to check.** Screenshot tests; a layout that counts on a bar of 80, on a list row of 53 or on a compact tree row of
+  - **What to check.** Screenshot tests; a select's options, which show no choice until you pass `selected`; a layout that
+    counts on a bar of 80, on a list row of 53 or on a compact tree row of
     28; padding of your own under a toaster for the system's bars, which is now there twice; a pagination in a row beside
     something else, which it leaves no room for (give it a `weight` or a width); and a tree that drew its own icon in the
     name.

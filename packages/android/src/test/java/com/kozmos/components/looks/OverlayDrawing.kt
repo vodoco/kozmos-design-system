@@ -83,7 +83,7 @@ internal fun Paparazzi.drawOverlay(
 }
 
 /** The page's composition and that of every window open over it. */
-private fun compositionsIn(root: View): List<View> = buildList {
+internal fun compositionsIn(root: View): List<View> = buildList {
     fun walk(view: View) {
         if (view is RootForTest) add(view)
         if (view is ViewGroup) for (i in 0 until view.childCount) walk(view.getChildAt(i))

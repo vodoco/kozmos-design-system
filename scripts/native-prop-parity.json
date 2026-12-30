@@ -80,7 +80,7 @@
       "TableBody": "KozmosTable",
       "TableCaption": "KozmosTable",
       "TableFooter": "KozmosTable",
-      "TableHead": "KozmosTable",
+      "TableHead": "KozmosTableHeaderCell",
       "TableHeader": "KozmosTable",
       "TableRowSelect": "KozmosTable",
       "TableSelectAll": "KozmosTable",
@@ -5776,7 +5776,7 @@
       "platform": "android",
       "kind": "gap",
       "row": "GAP-451",
-      "why": "Compose's KozmosSelectItem draws Material's DropdownMenuItem without passing its `enabled`: an option cannot be disabled."
+      "why": "Compose's KozmosSelectItem takes no `enabled`: an option cannot be disabled."
     },
     {
       "part": "SelectItem",
