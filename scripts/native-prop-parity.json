@@ -616,16 +616,24 @@
     {
       "part": "BottomSheet",
       "prop": "placement",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-409",
       "why": "SwiftUI's is the system sheet (`.sheet`) and Compose's Material's ModalBottomSheet, both over the window: neither draws in place, as React's placement=\"inline\" does.",
       "uncertain": "KozmosDrawer(side: .bottom, placement: .inline) may be the native inline form (decision 134 built Drawer's inline placement); not checked against React's inline BottomSheet."
     },
     {
+      "part": "BottomSheet",
+      "prop": "placement",
+      "platform": "android",
+      "kind": "decided",
+      "row": "GAP-409",
+      "why": "GAP-409 leaves it to the web: Compose's is Material's own sheet, a window over the app. A panel in place is `KozmosDrawer(side = KozmosDrawerSide.Bottom, placement = KozmosDrawerPlacement.Inline)`."
+    },
+    {
       "part": "BottomSheetContent",
       "prop": "closeLabel",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-409",
       "why": "Each native's sheet has no close button to name."
@@ -681,15 +689,23 @@
     {
       "part": "BottomSheetContent",
       "prop": "showClose",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-409",
       "why": "Each native's sheet draws no close button: React's BottomSheetContent draws one unless `showClose` is false."
     },
     {
       "part": "BottomSheetContent",
+      "prop": "showClose",
+      "platform": "android",
+      "kind": "idiom",
+      "alias": "showCloseButton",
+      "why": "Compose's KozmosBottomSheet draws the web's close from `showCloseButton`, in the words of KozmosDialog and KozmosDrawer; it is false by default, where React's is true, as a sheet on a phone is dragged away."
+    },
+    {
+      "part": "BottomSheetContent",
       "prop": "side",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-409",
       "why": "Each native's sheet rises from the bottom only: React's BottomSheetContent can come from another `side`.",
@@ -697,8 +713,16 @@
     },
     {
       "part": "BottomSheetContent",
+      "prop": "side",
+      "platform": "android",
+      "kind": "decided",
+      "row": "GAP-409",
+      "why": "GAP-409 leaves it to the web: Compose's is Material's own sheet, which rises from the bottom alone. A panel from another side is `KozmosDrawer(side = …)`."
+    },
+    {
+      "part": "BottomSheetContent",
       "prop": "title",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-409",
       "why": "Each native's sheet takes no title of its own, drawn and read as the sheet's name."

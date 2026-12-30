@@ -598,5 +598,11 @@ class KozmosNativePropsCallFormsTest {
         )
         KozmosDialogContent("Title", null, null, "Delete", "Keep", true, "Close", true, KozmosDialogTone.Critical, null, KozmosButtonVariant.Destructive)
         KozmosDialogContent("Title", footerLayout = KozmosDialogFooterLayout.Stacked)
+        KozmosBottomSheet({}, Modifier, { Text("Levels") })
+        KozmosBottomSheet({}, Modifier, false, { Text("Levels") })
+        KozmosBottomSheet({}, Modifier, true) { Text("Levels") }
+        KozmosBottomSheet({}) { Text("Levels") }
+        KozmosBottomSheet({}, dismissible = false) { Text("Levels") }
+        KozmosBottomSheet({}, title = "Directions", label = "Directions to Gate 4", showCloseButton = true, closeLabel = "Done") { Text("Levels") }
     }
 }
