@@ -118,8 +118,9 @@ public struct KozmosAIMessage<Trailing: View, ActionCard: View>: View {
                 Text(verbatim: "\u{200B}").kozmosFont(.small)
             }
         }
-        .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing200)
-        .padding(.vertical, KozmosDimensions.primitivesLayoutSpacing150)
+        // 16 and 12 inside the bubble's line, which is drawn inside its frame.
+        .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing200 + 1)
+        .padding(.vertical, KozmosDimensions.primitivesLayoutSpacing150 + 1)
         .background(
             RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusContainer, style: .continuous)
                 .fill(KozmosColors.primitivesColorsBackground0)

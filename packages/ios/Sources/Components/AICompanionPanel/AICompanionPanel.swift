@@ -130,7 +130,8 @@ public struct KozmosAICompanionPanel<Banner: View, Content: View>: View {
                 banner
                     .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing200)
                     .padding(.top, KozmosDimensions.primitivesLayoutSpacing200)
-                    .padding(.bottom, KozmosDimensions.primitivesLayoutSpacing150)
+                    // Its line is under the 12, not in it, and the header's.
+                    .padding(.bottom, KozmosDimensions.primitivesLayoutSpacing150 + 1)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .overlay(alignment: .bottom) { KozmosHairline() }
             }
@@ -169,15 +170,16 @@ public struct KozmosAICompanionPanel<Banner: View, Content: View>: View {
                 .accessibilityHeading(titleLevel)
                 .accessibilityFocused($titleFocused)
             if onClose != nil {
-                // The details card's close, outline, x-close at 20 (decision 73).
-                POIDetailActionButton(label: closeLabel, iconName: "x-close", iconSize: .md,
-                                      iconOnly: true, action: close)
+                // The outline of the web's, in the neutral ink, x-close at 20.
+                KozmosIconButton(closeMarkSize: 20, variant: .outline, action: close)
+                    .neutral()
+                    .accessibilityLabel(closeLabel)
                     .accessibilityIdentifier("ai-companion-close")
             }
         }
         .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing200)
         .padding(.top, Self.headerTop(insetTop: panelInsetTop, clearanceTop: panelClearanceTop))
-        .padding(.bottom, KozmosDimensions.primitivesLayoutSpacing150)
+        .padding(.bottom, KozmosDimensions.primitivesLayoutSpacing150 + 1)
         .frame(maxWidth: .infinity)
         .overlay(alignment: .bottom) { KozmosHairline() }
     }
