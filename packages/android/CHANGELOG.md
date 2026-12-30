@@ -271,9 +271,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   every field's label, the glass surface's muted text and every other part whose ink React draws in
   `text-foreground`, or inherits from the page, read it. Material's `onSurface` and `onBackground` in
   `KozmosThemeProvider` are `KozmosInk.Default` too, so Material's own text inside Kozmos draws it; `inverseSurface`
-  is unchanged. Muted, tone, on-colour and disabled inks are unchanged, as are Pagination's links and the outline
-  `KozmosToggleButton` while checked, which React draws in its themed ink and fill (GAP-528), and the route form's
-  next waypoint, foreground/100 as React's. **Breaking for a `KozmosText` that took its colour from what is around
+  is unchanged. Muted, tone, on-colour and disabled inks are unchanged, and so is the route form's next waypoint,
+  foreground/100 as React's. **Breaking for a `KozmosText` that took its colour from what is around
   it:** it no longer reads `LocalContentColor`, so inside a filled Surface, a Material Button or a
   `CompositionLocalProvider` that sets it, its words are now the default ink; draw them with Material's `Text`, or
   `KozmosHeading` with a `tone`. `pnpm native:ink:check` fails on a part that names foreground/100 or
