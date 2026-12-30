@@ -99,6 +99,21 @@ function noteTargets(read) {
       targets.set(target.element, target);
 }
 
+/**
+ * Reads again, whole, each target the viewport cut when it was first read
+ * (`cut`), scrolled to its middle. It runs last, since it scrolls the story.
+ */
+async function rereadCutTargets(page) {
+  const cut = [...targets.values()].filter((target) => target.cut);
+  if (!cut.length) return;
+  const read = await page.evaluate(
+    ([names, selectors]) =>
+      window.__kozmosVue.tapTargetsInView(names, selectors),
+    [cut.map(({ element }) => element), exceptionSelectors],
+  );
+  for (const target of read) targets.set(target.element, target);
+}
+
 const exceptionSelectors = TAP_TARGET_EXCEPTIONS.map(
   ({ selector }) => selector,
 );
@@ -6682,14 +6697,438 @@ const INTERACTIONS = {
   },
 
   /**
+   * POIDetailPanel (SDK S5): every control on the card, Tab after Tab in
+   * reading order: the header's toggles and close, the strip of actions and
+   * each action in it, then the body's. The first toggle and Go are pressed
+   * and hovered. An action that takes focus is wholly in the strip's view
+   * (its strip scrolls to it, and nothing else does), and a strip wider than
+   * its view goes to its end and back on End and Home. Read more opens the
+   * whole description and Read less closes it, and the week's hours open
+   * and close, each on Enter with focus kept.
+   */
+  async "place-details"(page) {
+    const card = controls(page, ".kozmos-poi-detail");
+    const strip = card.locator(".kozmos-poi-actions");
+    const count = await card
+      .locator(
+        ":is(a[href], button:not([disabled]), summary, [tabindex='0']):visible",
+      )
+      .evaluateAll((all) => {
+        all.forEach((el, index) => (el.dataset.kozmosStop = String(index)));
+        return all.length;
+      });
+    assert(count > 0, "the card draws a control");
+    const did = [];
+    // A card a host focuses is where its own first Tab starts from, whatever
+    // the map before it holds.
+    if (
+      await card.evaluate(
+        (el) => el.tabIndex === -1 && el.hasAttribute("tabindex"),
+      )
+    )
+      await card.focus();
+    else await focusStart(page);
+    let toggled = false;
+    for (let index = 0; index < count; index++) {
+      const control = card.locator(`[data-kozmos-stop="${index}"]`);
+      await page.keyboard.press("Tab");
+      await settle(page);
+      const { name, kind } = await control.evaluate((el) => ({
+        name: window.__kozmosVue.describe(el),
+        kind: el.matches(".kozmos-poi-actions")
+          ? "strip"
+          : el.matches(".kozmos-poi-action-primary")
+            ? "go"
+            : el.closest(".kozmos-poi-actions")
+              ? "action"
+              : el.matches("summary")
+                ? "hours"
+                : el.matches("[aria-expanded]")
+                  ? "more"
+                  : el.matches("[aria-pressed]")
+                    ? "toggle"
+                    : "other",
+      }));
+      assert.equal(
+        await control.evaluate((el) => el === document.activeElement),
+        true,
+        `Tab reaches ${name} (focus is on ${await focused(page)})`,
+      );
+      if (kind === "strip") {
+        const reach = () =>
+          strip.evaluate((el) => ({
+            at: Math.abs(el.scrollLeft),
+            most: el.scrollWidth - el.clientWidth,
+          }));
+        const { most } = await reach();
+        if (most > 1) {
+          await page.keyboard.press("End");
+          await settle(page);
+          assert(
+            (await reach()).at >= most - 1,
+            `End takes the strip to its end (it is at ${(await reach()).at} of ${most})`,
+          );
+          await page.keyboard.press("Home");
+          await settle(page);
+          assert((await reach()).at <= 1, "Home takes it back to its start");
+          did.push(`its strip ${Math.round(most)} px to its end and back`);
+        } else did.push("its strip, all in view");
+      } else if (kind === "action" || kind === "go") {
+        const { inView, room } = await control.evaluate((el) => {
+          const own = el.getBoundingClientRect();
+          const box = el.closest(".kozmos-poi-actions").getBoundingClientRect();
+          return {
+            inView: own.left >= box.left - 0.5 && own.right <= box.right + 0.5,
+            room: own.width <= box.width,
+          };
+        });
+        assert(!room || inView, `${name}, focused, is in the strip's view`);
+      }
+      if (kind === "go" || (kind === "toggle" && !toggled)) {
+        toggled ||= kind === "toggle";
+        did.push(
+          `${await pressButton(page, control, { tabbed: true })} pressed and hovered`,
+        );
+      } else if (kind === "hours" || kind === "more") {
+        const open = () =>
+          control.evaluate((el) =>
+            el.localName === "summary"
+              ? el.parentElement.open
+              : el.getAttribute("aria-expanded") === "true",
+          );
+        const words = () =>
+          control.evaluate((el) =>
+            el.localName === "summary"
+              ? el.parentElement.getBoundingClientRect().height
+              : document.getElementById(el.getAttribute("aria-controls"))
+                  .textContent.length,
+          );
+        assert.equal(await open(), false, `${name} starts closed`);
+        const closed = await words();
+        await page.keyboard.press("Enter");
+        await settle(page);
+        assert.equal(await open(), true, `Enter opens ${name}`);
+        assert((await words()) > closed, `${name} shows more, open`);
+        await page.keyboard.press("Enter");
+        await settle(page);
+        assert.equal(await open(), false, `Enter closes ${name}`);
+        assert.equal(await words(), closed, "and shows what it did");
+        did.push(`${name} opened and closed`);
+      }
+      // Focus back on it, so the next Tab is the next control's.
+      await control.focus();
+    }
+    await away(page);
+    return `${count} stop(s), Tab after Tab in reading order: ${did.join("; ")}`;
+  },
+
+  /**
+   * A venue's place details held by an app (POIDetailExamples, SDK S5): its
+   * controls, as place-details; then, live, a press on Favourite says it is
+   * pressed and one more that it is not, a press on Go asks for the route in
+   * words, and the close takes the card away and puts focus on View, whose
+   * Enter brings the card back with focus on it.
+   */
+  async "place-scenario"(page) {
+    const did = [await INTERACTIONS["place-details"](page)];
+    const card = controls(page, ".kozmos-poi-detail");
+    const favourite = card.locator('button[aria-label="Favourite"]');
+    if (await favourite.count()) {
+      const pressed = () => favourite.getAttribute("aria-pressed");
+      const before = await pressed();
+      await press(favourite);
+      await settle(page);
+      assert.notEqual(await pressed(), before, "a press favourites the place");
+      await press(favourite);
+      await settle(page);
+      assert.equal(await pressed(), before, "and another takes it back");
+      did.push("Favourite on and off");
+    }
+    const go = card.locator(".kozmos-poi-action-primary:not([disabled])");
+    if (await go.count()) {
+      await press(go);
+      await settle(page);
+      assert.match(
+        await controls(page, "p[role=status]").first().textContent(),
+        /route requested/,
+        "a press on Go asks for the route",
+      );
+      did.push("Go asks for the route");
+    }
+    const name = await card.locator("h2").first().textContent();
+    await press(card.locator('button[aria-label="Close details"]'));
+    const view = page.getByRole("button", { name: `View ${name}` });
+    await view.waitFor();
+    await settle(page);
+    assert.equal(await card.count(), 0, "the close takes the card away");
+    assert.equal(
+      await view.evaluate((el) => el === document.activeElement),
+      true,
+      `focus is on View (it is on ${await focused(page)})`,
+    );
+    await page.keyboard.press("Enter");
+    await card.waitFor();
+    await settle(page);
+    assert.equal(
+      await card.evaluate((el) => el === document.activeElement),
+      true,
+      `Enter on View brings the card back with focus on it (it is on ${await focused(page)})`,
+    );
+    return `${did.join("; ")}; closed onto View and opened again`;
+  },
+
+  /**
+   * MapInfoPanel (SDK S5): the close first, then each question, then each
+   * link, Tab after Tab. The close is pressed and hovered; Enter opens a
+   * question's answer and closes it, unless an app holds it open, when it
+   * stays; a link, underlined and with no hover of its own as React's, draws
+   * its focus and fires one click for Enter and for a press.
+   */
+  async "map-info-panel"(page) {
+    await stayOnPage(page);
+    const all = await controls(page, ":is(a[href], button)").all();
+    const did = [];
+    await focusStart(page);
+    for (const control of all) {
+      const link = await control.evaluate((el) => el.localName === "a");
+      await page.keyboard.press(
+        link && ENGINE === "webkit" ? "Alt+Tab" : "Tab",
+      );
+      await settle(page);
+      const name = await control.evaluate((el) =>
+        window.__kozmosVue.describe(el),
+      );
+      assert.equal(
+        await control.evaluate((el) => el === document.activeElement),
+        true,
+        `Tab reaches ${name} (focus is on ${await focused(page)})`,
+      );
+      const expanded = () => control.getAttribute("aria-expanded");
+      const before = await expanded();
+      if (link) {
+        const focusLook = await lookOf(control);
+        await control.evaluate((el) => el.blur());
+        await settle(page);
+        assert(
+          !same(focusLook, await lookOf(control)),
+          `${name} draws no focus: its look is the same focused from the keyboard and at rest`,
+        );
+        await control.focus();
+        for (const [by, act] of [
+          ["Enter", () => page.keyboard.press("Enter")],
+          ["a press", () => press(control)],
+        ]) {
+          const heard = await clicks(page);
+          await act();
+          await settle(page);
+          assert.equal(
+            (await clicks(page)) - heard,
+            1,
+            `${by} on ${name} fires one click`,
+          );
+        }
+        did.push(`${name} followed`);
+      } else if (before === null)
+        did.push(await pressButton(page, control, { tabbed: true }));
+      else {
+        // The answer drawn under it, named by the question only while open.
+        const answer = async () => {
+          const id = await control.getAttribute("aria-controls");
+          return id ? page.locator(`[id="${id}"]`).isVisible() : false;
+        };
+        assert.equal(
+          await answer(),
+          before === "true",
+          `${name}'s answer is drawn while it is open`,
+        );
+        await page.keyboard.press("Enter");
+        await settle(page);
+        if (before === "true") {
+          assert.equal(await expanded(), "true", "its app holds it open");
+          did.push(`${name} held open by its app`);
+        } else {
+          assert.equal(await expanded(), "true", `Enter opens ${name}`);
+          assert.equal(await answer(), true, "and draws its answer");
+          await page.keyboard.press("Enter");
+          await settle(page);
+          assert.equal(await expanded(), "false", `Enter closes ${name}`);
+          assert.equal(await answer(), false, "and its answer goes");
+          did.push(`${name} opened and closed`);
+        }
+      }
+      await control.focus();
+    }
+    await away(page);
+    return `${all.length} stop(s), Tab after Tab in reading order: ${did.join("; ")}`;
+  },
+
+  /**
+   * MapInfo (SDK S5), as check-map-info.mjs works React's. With room, its
+   * information stands beside the map and is not modal: the map gives it
+   * its width, a press on the map's search and an Escape there leave it
+   * open, and an Escape in it closes it. Narrowed while it is open, it is a
+   * modal over the whole window that keeps the open question and holds
+   * focus; the map behind is hidden from a reader. Either way opening gives
+   * the close focus, closing gives the control it back, and the map keeps
+   * its words. A phone has the modal alone.
+   */
+  async "map-info"(page) {
+    const surface = page.locator(".kozmos-story-surface");
+    const host = controls(page, ".kozmos-map-info-host");
+    const trigger = host.locator(".kozmos-map-info-trigger button");
+    const search = controls(page, "input").first();
+    const dialog = page.getByRole("dialog", { name: "About this map" });
+    const close = dialog.getByRole("button", { name: "Close information" });
+    const faq = dialog.getByRole("button", { name: "How do I change floors?" });
+    const has = (control) =>
+      control.evaluate((el) => el === document.activeElement);
+    const map = () => host.locator(".kozmos-map-info-map").boundingBox();
+    const viewport = page.viewportSize();
+    const wideRoom = !PHONE && (await host.boundingBox()).width >= 1104;
+    assert(PHONE || wideRoom, "a desktop's story has room beside the map");
+    await search.fill("Harbour");
+    const across = (await map()).width;
+    await trigger.focus();
+    await page.keyboard.press("Enter");
+    await dialog.waitFor();
+    await settle(page);
+    assert(
+      await has(close),
+      `opening gives the close focus (it is on ${await focused(page)})`,
+    );
+    await press(faq);
+    await settle(page);
+    assert.equal(await faq.getAttribute("aria-expanded"), "true");
+    const did = [];
+    const covers = async () => {
+      const box = await dialog.boundingBox();
+      const size = page.viewportSize();
+      assert.equal(await dialog.getAttribute("aria-modal"), "true");
+      assert(
+        Math.abs(box.x) <= 1 &&
+          Math.abs(box.y) <= 1 &&
+          Math.abs(box.width - size.width) <= 1 &&
+          Math.abs(box.height - size.height) <= 1,
+        `it covers the window (${JSON.stringify(box)} in ${JSON.stringify(size)})`,
+      );
+      assert.equal(
+        await surface.getByRole("textbox").count(),
+        0,
+        "the map behind is hidden from a reader",
+      );
+      await close.focus();
+      await page.keyboard.press("Shift+Tab");
+      await settle(page);
+      assert.equal(
+        await dialog.evaluate((el) => el.contains(document.activeElement)),
+        true,
+        `Tab stays in it (focus is on ${await focused(page)})`,
+      );
+    };
+    if (wideRoom) {
+      const box = await dialog.boundingBox();
+      assert.equal(await dialog.getAttribute("aria-modal"), null);
+      assert(
+        Math.abs(box.width - 384) <= 1 &&
+          Math.abs(across - (await map()).width - box.width) <= 1,
+        `the map gives it its width (${JSON.stringify(box)}, the map ${across} then ${(await map()).width})`,
+      );
+      await press(search);
+      await page.keyboard.press("Escape");
+      await settle(page);
+      assert.equal(await dialog.count(), 1, "the map's Escape leaves it open");
+      assert(await has(search), "and focus in the search");
+      did.push("beside the map, which keeps working");
+      await page.setViewportSize({ width: 390, height: viewport.height });
+      await settle(page);
+      assert.equal(await faq.getAttribute("aria-expanded"), "true");
+      await covers();
+      did.push("over it once narrowed, its question still open");
+      await page.setViewportSize(viewport);
+      await settle(page);
+      assert.equal(await dialog.getAttribute("aria-modal"), null);
+      assert.equal(await faq.getAttribute("aria-expanded"), "true");
+      await faq.focus();
+    } else {
+      await covers();
+      did.push("over the whole window");
+    }
+    await page.keyboard.press("Escape");
+    await dialog.waitFor({ state: "detached" });
+    await settle(page);
+    assert(
+      await has(trigger),
+      `Escape in it gives the control focus (it is on ${await focused(page)})`,
+    );
+    await press(trigger);
+    await dialog.waitFor();
+    await settle(page);
+    await press(close);
+    await dialog.waitFor({ state: "detached" });
+    await settle(page);
+    assert(
+      await has(trigger),
+      `the close gives the control focus (it is on ${await focused(page)})`,
+    );
+    assert.equal(await trigger.getAttribute("aria-expanded"), "false");
+    assert.equal(
+      await search.inputValue(),
+      "Harbour",
+      "the map kept its words",
+    );
+    return `opened from its control by Enter and a press, ${did.join(", ")}, and closed by Escape and its button with focus back on the control`;
+  },
+
+  /**
+   * ClientAppBanner (SDK S5): its action, then its dismiss, each a stop, a
+   * press and a hover; the action beside the words where there is room and
+   * under the icon and the words, from the icon's edge, where there is not;
+   * nothing over the banner's edges. Neither press takes it away: that is
+   * the app's.
+   */
+  async "client-app-banner"(page) {
+    const banner = controls(page, ".kozmos-client-app-banner");
+    const part = (name) => banner.locator(`.kozmos-client-app-banner-${name}`);
+    const [whole, icon, words, action, dismiss] = await Promise.all(
+      [banner, part("icon"), part("text"), part("action"), part("dismiss")].map(
+        (each) => each.boundingBox(),
+      ),
+    );
+    for (const box of [icon, words, action, dismiss])
+      assert(
+        box.x >= whole.x - 0.5 &&
+          box.x + box.width <= whole.x + whole.width + 0.5,
+        `everything is inside the banner (${JSON.stringify({ whole, icon, words, action, dismiss })})`,
+      );
+    const beside = action.x >= words.x + words.width - 0.5;
+    assert(
+      beside ||
+        (action.y >= Math.max(icon.y + icon.height, words.y + words.height) &&
+          Math.abs(action.x - icon.x) <= 1),
+      `the action is beside the words or under them, from the icon's edge (${JSON.stringify({ icon, words, action })})`,
+    );
+    const did = [];
+    await focusStart(page);
+    for (const button of [part("action"), part("dismiss")]) {
+      await page.keyboard.press("Tab");
+      did.push(await pressButton(page, button, { tabbed: true }));
+      await button.focus();
+    }
+    await away(page);
+    assert.equal(await banner.count(), 1, "the banner is the app's to remove");
+    return `the action ${beside ? "beside" : "under"} the words; ${did.join(", then ")}, each reached, pressed and hovered`;
+  },
+
+  /**
    * AdaptiveMapShell (SDK S9): every control the shell hosts, Tab after Tab
    * in reading order, the map's regions first and the panel last. The
    * sheet's handle is driven by driveHandle; a button is pressed and
    * hovered, a result card's select as pressSelect; a control that opens a
    * list or a column (LanguageSwitcher, FloorSelector) opens it inside the
    * map and closes it on Escape, focus back on it; a credit's link fires one
-   * click for Enter and for a press; and a field is a stop that draws its
-   * focus, since its host holds its words. Where the shell hosts the logo and
+   * click for Enter and for a press; and a field, or a place's strip of
+   * actions, is a stop that draws its focus: its host holds a field's words,
+   * and place-details drives the strip. Where the shell hosts the logo and
    * credits, they keep one place and touch nothing but a status, narrow and
    * wide and at each detent (decision 296).
    */
@@ -6699,7 +7138,7 @@ const INTERACTIONS = {
     // sheet is at its tallest, so a control's place among those drawn moves.
     const count = await controls(
       page,
-      ":is(a[href], button:not([disabled]), input:not([disabled]), [role=slider]):visible",
+      ":is(a[href], button:not([disabled]), input:not([disabled]), [role=slider], .kozmos-poi-actions):visible",
     ).evaluateAll((all) => {
       all.forEach((el, index) => (el.dataset.kozmosStop = String(index)));
       return all.length;
@@ -7364,7 +7803,10 @@ try {
           console.log(
             `  not checked on a phone, ${at}: ${what.join("; ")} (${why})`,
           );
-        if (targets) holdTargets(id);
+        if (targets) {
+          await rereadCutTargets(page).catch(() => {});
+          holdTargets(id);
+        }
       }
     } finally {
       await context.close();
