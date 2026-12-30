@@ -88,6 +88,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     the same, and one alone can be disabled.
   - **`KozmosSplitButton`** (GAP-455): `variant` and `size`, `KozmosButton`'s own, for both halves. A size is the room
     beside the words, 12, 16 or 32; every one is 44 tall.
+  - **`KozmosStepper`** (GAP-457): `variant: .dots`, one dot a step and the current one long, for a tour; and
+    `positionLabel`, what VoiceOver calls them, "Step 2 of 5" unless you say otherwise.
 
 - **Changed look: every text is the size it is on the web (decision 300, GAP-567).** Kozmos drew Apple's text styles, 15
   and 17 where the web and Figma have 14 and 16. A control's label, a field's words and a description are now 14 on a

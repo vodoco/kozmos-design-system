@@ -5315,22 +5315,6 @@
       "why": "Decision 264, the owner's ruling of 19 Dec: layout and type on the natives are the platform's primitives, and placement and sizing are the parent's job. Compose's KozmosStack is a Row or a Column, which never wraps."
     },
     {
-      "part": "Stepper",
-      "prop": "positionLabel",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-457",
-      "why": "With no dots, SwiftUI has no \"Step 2 of 5\" group name to set."
-    },
-    {
-      "part": "Stepper",
-      "prop": "variant",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-457",
-      "why": "SwiftUI draws the numbered stepper alone; React's `dots` (GAP-191, built for React with \"SwiftUI and Compose to come\", decision 116) is not drawn there."
-    },
-    {
       "part": "Surface",
       "prop": "variant",
       "platform": "android",
