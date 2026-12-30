@@ -2,13 +2,11 @@ package com.kozmos.components.routinginputgroup
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -21,13 +19,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
+import com.kozmos.components.iconbutton.KozmosPartButton
+import com.kozmos.components.surface.kozmosInsideEdge
 import com.kozmos.components.input.KozmosWashedField
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.KozmosShadowedSurface
@@ -94,16 +94,12 @@ fun KozmosRoutingInputGroup(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .kozmosInsideEdge()
                 .padding(KozmosDimensions.primitivesLayoutSpacing200),
             horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing150),
             verticalAlignment = Alignment.Top
         ) {
-            RouteTimeline(points)
-
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing150)
-            ) {
+            RoutePoints(points.size, Modifier.weight(1f)) {
                 points.forEachIndexed { index, point ->
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -167,50 +163,62 @@ fun KozmosRoutingInputGroup(
 }
 
 /**
- * React's rail: 12 down, a 14 ring for each point but the last — the start's
- * in the accent over a fifth of it, a waypoint's in the muted foreground — a
- * 2 × 36 connector in the border role between each, and a 16 pin for the end,
- * 8 apart. It was theme/500 with an 18 pin, touching, and its connectors
- * foreground/300 until 2026-09-22.
+ * The points' [rows], 12 apart, and the rail before them: a ring of 14 for each
+ * point but the last — the start's in the accent over a fifth of it, a stop's
+ * in the muted foreground — and a pin of 16 for the end. Each mark stands in
+ * the middle of its own row, which is its field's, and a line of 2 fills what
+ * is left between two marks, 8 clear of both, so all of them follow a row of
+ * any height (decision 320). The rail takes none of the card's height: it was a
+ * column of its own, its lines 36, and a card with stops was as tall as that.
  */
 @Composable
-private fun RouteTimeline(points: List<KozmosRoutePoint>) {
+private fun RoutePoints(count: Int, modifier: Modifier, rows: @Composable () -> Unit) = Layout(
+    contents = listOf(
+        rows,
+        { repeat(count) { RouteMark(isStart = it == 0, isEnd = it == count - 1) } },
+        { repeat(count - 1) { Box(Modifier.width(2.dp).background(KozmosThemeTokens.semanticsBorderSubtle, CircleShape)) } }
+    ),
+    modifier = modifier
+) { (points, marks, lines), constraints ->
+    val gap = KozmosDimensions.primitivesLayoutSpacing150.roundToPx()
+    val clear = KozmosDimensions.primitivesLayoutSpacing100.roundToPx()
+    val rail = PinSize.roundToPx()
+    val placed = points.map { it.measure(constraints.copy(minHeight = 0).offset(horizontal = -(rail + gap))) }
+    val tops = placed.runningFold(0) { top, row -> top + row.height + gap }
+    val drawn = marks.map { it.measure(Constraints()) }
+    val marksTops = drawn.mapIndexed { index, mark -> tops[index] + (placed[index].height - mark.height) / 2 }
+    val joined = lines.mapIndexed { index, line ->
+        val from = marksTops[index] + drawn[index].height + clear
+        from to line.measure(Constraints.fixedHeight((marksTops[index + 1] - clear - from).coerceAtLeast(0)))
+    }
+    val width = if (constraints.hasBoundedWidth) constraints.maxWidth else rail + gap + (placed.maxOfOrNull { it.width } ?: 0)
+    layout(width, (tops.last() - gap).coerceAtLeast(0)) {
+        placed.forEachIndexed { index, row -> row.placeRelative(rail + gap, tops[index]) }
+        drawn.forEachIndexed { index, mark -> mark.placeRelative((rail - mark.width) / 2, marksTops[index]) }
+        joined.forEach { (top, line) -> line.placeRelative((rail - line.width) / 2, top) }
+    }
+}
+
+private val PinSize = 16.dp
+
+@Composable
+private fun RouteMark(isStart: Boolean, isEnd: Boolean) {
     val accent = KozmosThemeTokens.primitivesColorsTheme600
-    Column(
-        modifier = Modifier.padding(top = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        points.forEachIndexed { index, _ ->
-            if (index == points.lastIndex) {
-                Icon(
-                    imageVector = KozmosPointrIcons.MarkerPin01,
-                    contentDescription = null,
-                    tint = accent,
-                    modifier = Modifier.size(16.dp)
-                )
-            } else {
-                Box(
-                    modifier = Modifier
-                        .size(14.dp)
-                        .background(if (index == 0) accent.copy(alpha = 0.2f) else Color.Transparent, CircleShape)
-                        .border(2.dp, if (index == 0) accent else KozmosThemeTokens.primitivesColorsForeground400, CircleShape)
-                )
-                Box(
-                    modifier = Modifier
-                        .width(2.dp)
-                        .height(36.dp)
-                        .background(KozmosThemeTokens.semanticsBorderSubtle, CircleShape)
-                )
-            }
-        }
+    if (isEnd) {
+        Icon(KozmosPointrIcons.MarkerPin01, contentDescription = null, tint = accent, modifier = Modifier.size(PinSize))
+    } else {
+        Box(
+            Modifier
+                .size(14.dp)
+                .background(if (isStart) accent.copy(alpha = 0.2f) else Color.Transparent, CircleShape)
+                .border(2.dp, if (isStart) accent else KozmosThemeTokens.primitivesColorsForeground400, CircleShape)
+        )
     }
 }
 
 /**
- * One of the group's 48dp icon actions, with the control radius. `filled` is the
- * swap's secondary fill with the page ink; the others are ghost in the muted
- * foreground, as React's are.
+ * One of the group's icon buttons. [filled] is the swap's secondary fill with
+ * the page ink; the others are ghost in the muted foreground, as React's are.
  */
 @Composable
 private fun RoutingAction(
@@ -219,25 +227,14 @@ private fun RoutingAction(
     filled: Boolean,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
-) {
-    val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = modifier
-            .size(48.dp)
-            .clip(shape)
-            .background(if (filled) KozmosThemeTokens.primitivesColorsBackground200 else Color.Transparent, shape)
-            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
-            .semantics { contentDescription = label }
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = if (filled) KozmosInk.Default else KozmosThemeTokens.primitivesColorsForeground400,
-            modifier = Modifier.size(16.dp)
-        )
-    }
-}
+) = KozmosPartButton(
+    icon = icon,
+    label = label,
+    onClick = onClick,
+    ink = if (filled) KozmosInk.Default else KozmosThemeTokens.primitivesColorsForeground400,
+    modifier = modifier,
+    fill = if (filled) KozmosThemeTokens.primitivesColorsBackground200 else Color.Transparent
+)
 
 private fun defaultPlaceholder(index: Int): String {
     return if (index == 0) "Choose Starting Point" else "Choose Destination"

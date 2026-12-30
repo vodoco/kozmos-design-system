@@ -50,11 +50,11 @@ class KozmosDirectionSymbolTest {
     private val cards = listOf(
         Card("the estimate", 17f, 82f, "4 min") { Estimate(up) },
         Card("the estimate with End", 13f, 66f, "4 min") { Estimate(up) {} },
-        Card("a step", 12f, 64f, "Go straight on") {
+        Card("a step", 13f, 66f, "Go straight on") {
             KozmosDirectionStep(KozmosDirectionKind.Straight, "Go straight on", Modifier.testTag("card"), distance = "40 m")
         },
         // Its words are lower than the symbol's old circle was, which held it this tall.
-        Card("a step of one line", 12f, 64f, "Go straight on") {
+        Card("a step of one line", 13f, 66f, "Go straight on") {
             KozmosDirectionStep(KozmosDirectionKind.Straight, "Go straight on", Modifier.testTag("card"))
         }
     )

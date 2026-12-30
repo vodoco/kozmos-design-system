@@ -27,14 +27,12 @@ try {
     assert.notEqual(mapPaint.shadow, "none");
     assert.equal(mapPaint.color, "rgb(70, 74, 83)");
     assert.ok(mapPaint.underline.includes("underline"));
-    assert.equal(
-      await region
-        .locator("li")
-        .first()
-        .evaluate((node) => getComputedStyle(node).fontSize),
-      "10px",
-      "credits use the compact web type scale",
-    );
+    // The scale's 11 is 0.688rem, 11.008.
+    const size = await region
+      .locator("li")
+      .first()
+      .evaluate((node) => parseFloat(getComputedStyle(node).fontSize));
+    assert.ok(Math.abs(size - 11) < 0.1, `credits of 11: ${size}`);
     await page.evaluate(
       (dir) => window.renderAttribution(dir, true, false, true, "surface"),
       dir,
@@ -125,7 +123,8 @@ try {
         node.scrollWidth <= node.clientWidth + 1 &&
         scroll.scrollWidth > scroll.clientWidth &&
         getComputedStyle(scroll).overflowX === "auto" &&
-        heights.every((height) => height > 0 && height <= 24)
+        // One line of 14 at twice its size.
+        heights.every((height) => height > 0 && height <= 28.5)
       );
     });
     assert.ok(

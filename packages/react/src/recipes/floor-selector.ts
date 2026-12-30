@@ -13,7 +13,10 @@ import { cn } from "../utils";
 /** A level: its presentation, or an id that is also its label. */
 export type FloorOptionValue = FloorPresentation | string;
 
-/** How the levels are laid out: React's `FloorSelectorVariant`. */
+/**
+ * How the levels are laid out: React's `FloorSelectorVariant`.
+ * `compact-stepper` is deprecated for `collapsible` (decision 304).
+ */
 export type FloorSelectorVariantName =
   | "vertical-list"
   | "horizontal-list"
@@ -205,14 +208,17 @@ export const floorStepperLabel = (
   selectedOption: FloorPresentation | undefined,
 ): string => (selectedOption ? `${label}: ${selectedOption.label}` : label);
 
-/** The two lists' surface: opaque, as the stepper's is (GAP-301). */
+/** The two lists' surface: opaque (GAP-301), its levels 4 apart. */
 export const floorListClass = (vertical: boolean): string =>
   cn(
-    "flex w-fit rounded-container border border-border bg-background p-1 shadow-floating",
+    "flex w-fit gap-1 rounded-container border border-border bg-background p-1 shadow-floating",
     vertical ? "flex-col" : "max-w-full p-0",
   );
 
-/** A level of the two lists. */
+/**
+ * A level of the two lists: black, on the hover grey under the pointer; the
+ * chosen one its Button's.
+ */
 export const floorListLevelClass = (
   horizontal: boolean,
   selected: boolean,
@@ -220,7 +226,9 @@ export const floorListLevelClass = (
   cn(
     "relative h-11 w-11 p-0 font-medium",
     horizontal && "w-auto min-w-11 px-3",
-    selected && "shadow-raised",
+    selected
+      ? "shadow-raised"
+      : "text-foreground hover:bg-hover-fill hover:text-foreground",
   );
 
 /**

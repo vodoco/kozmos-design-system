@@ -9,12 +9,13 @@
 import type { UserLocationState } from "@kozmos-ds/product-contracts";
 
 /**
- * The group's own classes, before a caller's. Only its controls take
+ * The group's own classes, before a caller's. A labelled control is wider
+ * than the others, and they all keep to the end edge. Only its controls take
  * presses: the 8px between them are the map's (decision 46;
  * .kozmos-map-controls-group, owned-components.css).
  */
 export const MAP_CONTROLS_GROUP_CLASS =
-  "kozmos-map-controls-group relative flex flex-col gap-2";
+  "kozmos-map-controls-group relative flex flex-col items-end gap-2";
 
 /**
  * Zoom: one surface, its two controls its segments. The surface, the

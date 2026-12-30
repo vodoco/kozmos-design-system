@@ -119,13 +119,9 @@ class KozmosAdaptiveMapShellHostedDetailsTest {
     // A sheet
 
     /**
-     * Under a handle: the button sat 32 from the sheet's top — the handle's
-     * 16dp row and the header's own 16 — and 16 from its side. The card then
-     * topped its header up to 16 instead of adding 16 to the row, and kept
-     * the handle's 4dp clearance too: 20 and 16. Decision 51: the header
-     * takes the 4 back wherever its buttons stay clear of the handle's target
-     * anyway, and on a phone they do — at 360 (the default device), 390 and
-     * 430 wide, 16 and 16.
+     * At the sheet's top the card is in its corner (decision 316): the button
+     * is 8 inside the sheet's line, down and in, beside the handle, on every
+     * phone from 360, the default device.
      */
     @Test
     fun underAHandleOnAPhoneTheCloseButtonSitsAsFarDownAsIn() {
@@ -135,128 +131,78 @@ class KozmosAdaptiveMapShellHostedDetailsTest {
             tree.assertSheet()
             assertEquals("$width: the sheet's width", width.toFloat(), tree.named("Map details").bounds.width / density, 0.5f)
             assertEquals("$width: the sheet draws no handle", true, tree.drawsHandle())
-            val at = tree.closeButton()
-            println("Decision 51 Android, $width wide under a handle: the close button ${at.down} from the top, ${at.inward} from the side")
-            assertEquals("$width wide: the close button is ${at.down} from the sheet's top and ${at.inward} from its side", 16f, at.down, 0.5f)
-            assertEquals("$width wide: the close button is ${at.inward} from the sheet's side", 16f, at.inward, 0.5f)
+            tree.assertCorner("$width wide", down = 9f, inward = 9f)
         }
     }
 
-    /** Where the header's buttons sit against the handle's 24dp circle, in dp: each one's distance from the handle's centre as drawn, and flush under the handle's row. */
-    private data class Clearance(val drawn: Map<String, Float>, val flush: Map<String, Float>) {
-        /** Whether, flush under the handle's row, every button would stay out of the circle. */
-        val flushClears get() = flush.values.all { it >= 12f }
+    private fun ReadSemantics.assertCorner(where: String, down: Float, inward: Float, direction: LayoutDirection = LayoutDirection.Ltr) {
+        val at = closeButton(direction)
+        assertEquals("$where: the close button is ${at.down} from the panel's top", down, at.down, 0.5f)
+        assertEquals("$where: the close button is ${at.inward} from the panel's side", inward, at.inward, 0.5f)
     }
 
-    /**
-     * The handle's target is its whole 16dp row, "Panel height", and WCAG
-     * 2.5.8 keeps a 24dp circle on its centre clear of every other target.
-     * Where each of [names] sits across the sheet does not depend on the
-     * header's top padding, so how far it would be from the centre flush
-     * under the row is read off the same bounds.
-     */
-    private fun ReadSemantics.clearance(names: List<String>): Clearance {
+    /** No button's 48 target is under the handle's: the handle is over the sheet, so it would take the press. */
+    private fun ReadSemantics.assertHandleIsClear(where: String, buttons: List<String>) {
         val handle = named("Panel height").bounds
-        val cx = handle.center.x
-        val cy = handle.center.y
-        fun distance(dx: Float, dy: Float) = kotlin.math.hypot(dx, dy) / density
-        val drawn = mutableMapOf<String, Float>()
-        val flush = mutableMapOf<String, Float>()
-        for (name in names) {
-            val b = named(name).bounds
-            val dx = maxOf(b.left - cx, 0f, cx - b.right)
-            drawn[name] = distance(dx, maxOf(b.top - cy, 0f, cy - b.bottom))
-            flush[name] = distance(dx, handle.bottom - cy)
+        assertEquals("$where: the handle's target", 48f to 48f, handle.width / density to handle.height / density)
+        for (name in buttons) {
+            val target = named(name).bounds.let { androidx.compose.ui.geometry.Rect(it.center, 24 * density) }
+            assertTrue("$where: $name's target $target is under the handle's $handle", !target.deflate(0.5f).overlaps(handle))
         }
-        return Clearance(drawn, flush)
     }
 
     /**
-     * Decision 51's rule, from what is drawn at each width rather than from
-     * the widths it gives: the header sits flush under the handle's row —
-     * 16 from the top — wherever its buttons would then stay out of the
-     * handle's circle, and keeps the handle's 4dp clearance — 20 — wherever
-     * they would not; and at every width no button meets the circle. Flush,
-     * the buttons' top edge is 8 under the handle's centre, so the favourite,
-     * the first of three 44dp buttons 6 apart 16 in from the end, must start
-     * √(12² − 8²) ≈ 8.9 past the middle: from 338 wide. Below, it meets the
-     * circle at a tangent at most: at 320 it starts at the sheet's middle.
+     * A card with three buttons is beside the handle from 356 wide, in a sheet
+     * 1 wider at each side; one narrower has its buttons under the handle's
+     * target, 20 down and 16 in.
      */
     @Test
-    fun theHeaderKeepsTheHandlesClearanceOnlyWhereItsButtonsWouldMeetTheHandlesCircle() {
-        val expected = mapOf(320 to 20f, 330 to 20f, 337 to 20f, 338 to 16f, 339 to 16f, 350 to 16f, 375 to 16f, 412 to 16f, 440 to 16f)
-        for ((width, down) in expected) {
+    fun theButtonsStandUnderTheHandleOnlyWhereTheirRowWouldReachItsTarget() {
+        for (width in listOf(320, 350, 357, 358, 359, 375, 412, 440)) {
             paparazzi.unsafeUpdateConfig(deviceConfig = phone(width))
             val tree = read()
-            assertEquals("$width: the sheet draws no handle", true, tree.drawsHandle())
-            val clearance = tree.clearance(listOf("Favourite", "Save", "Close details"))
-            val at = tree.closeButton()
-            println("Decision 51 Android, $width wide: the close button ${at.down} from the top; from the handle's centre ${clearance.drawn}, flush ${clearance.flush}")
-            assertEquals(
-                "$width wide: flush under the row the buttons would ${if (clearance.flushClears) "clear" else "meet"} the circle ${clearance.flush}",
-                down == 16f, clearance.flushClears
-            )
-            assertEquals("$width wide: the close button is ${at.down} from the sheet's top", down, at.down, 0.5f)
-            assertEquals("$width wide: the close button is ${at.inward} from the sheet's side", 16f, at.inward, 0.5f)
-            for ((name, distance) in clearance.drawn) {
-                assertTrue("$width wide: $name is $distance from the handle's centre, inside its 24dp circle", distance >= 12f - 0.01f)
-            }
+            val beside = width >= 358
+            tree.assertHandleIsClear("$width wide", listOf("Favourite", "Save", "Close details"))
+            tree.assertCorner("$width wide", down = if (beside) 9f else 21f, inward = if (beside) 9f else 17f)
         }
     }
 
-    /** Fewer buttons reach the circle only on narrower sheets: a toggle and close under 238 wide, close alone under 138. */
+    /** Fewer buttons reach it only on narrower sheets: a toggle and close under 258 wide, close alone under 158. */
     @Test
-    fun withFewerButtonsTheHeaderKeepsEqualInsetsOnNarrowerSheets() {
+    fun withFewerButtonsTheyStandBesideTheHandleOnNarrowerSheets() {
         val cases = listOf(
-            Triple(listOf(KozmosPOIAction.Favourite), 237, 20f),
-            Triple(listOf(KozmosPOIAction.Favourite), 238, 16f),
-            Triple(emptyList<KozmosPOIAction>(), 137, 20f),
-            Triple(emptyList<KozmosPOIAction>(), 138, 16f)
+            listOf(KozmosPOIAction.Favourite) to 257, listOf(KozmosPOIAction.Favourite) to 258,
+            emptyList<KozmosPOIAction>() to 157, emptyList<KozmosPOIAction>() to 158
         )
-        for ((toggles, width, down) in cases) {
+        for ((toggles, width) in cases) {
             paparazzi.unsafeUpdateConfig(deviceConfig = phone(width))
             val tree = read(toggles = toggles)
-            val name = "${if (toggles.isEmpty()) "close alone" else "${toggles.size + 1} buttons"}, $width wide"
-            assertEquals("$name: the sheet draws no handle", true, tree.drawsHandle())
-            val buttons = listOf("Favourite", "Close details").takeLast(toggles.size + 1)
-            val clearance = tree.clearance(buttons)
-            val at = tree.closeButton()
-            println("Decision 51 Android, $name: the close button ${at.down} from the top; from the handle's centre ${clearance.drawn}")
-            assertEquals("$name: the close button is ${at.down} from the sheet's top", down, at.down, 0.5f)
-            for ((button, distance) in clearance.drawn) {
-                assertTrue("$name: $button is $distance from the handle's centre, inside its 24dp circle", distance >= 12f - 0.01f)
-            }
+            val name = "${toggles.size + 1} buttons, $width wide"
+            val beside = width in listOf(258, 158)
+            tree.assertHandleIsClear(name, listOf("Favourite", "Close details").takeLast(toggles.size + 1))
+            tree.assertCorner(name, down = if (beside) 9f else 21f, inward = if (beside) 9f else 17f)
         }
     }
 
-    /** Right to left the buttons stand at the header's left end; the circle is the same. */
+    /** Right to left the buttons stand at the header's left end, and turn at the same width. */
     @Test
     fun rightToLeftUnderAHandleTheCloseButtonSitsAsFarDownAsFromTheLeft() {
-        for ((width, down) in listOf(390 to 16f, 338 to 16f, 337 to 20f, 320 to 20f)) {
+        for (width in listOf(390, 358, 357, 320)) {
             paparazzi.unsafeUpdateConfig(deviceConfig = phone(width))
             val tree = read(direction = LayoutDirection.Rtl)
-            assertEquals("$width: the sheet draws no handle", true, tree.drawsHandle())
-            val clearance = tree.clearance(listOf("Favourite", "Save", "Close details"))
-            val at = tree.closeButton(LayoutDirection.Rtl)
-            println("Decision 51 Android, right to left, $width wide: the close button ${at.down} from the top, ${at.inward} from the left")
-            assertEquals("right to left, $width wide: the close button is ${at.down} from the sheet's top", down, at.down, 0.5f)
-            assertEquals("right to left, $width wide: the close button is ${at.inward} from the sheet's left", 16f, at.inward, 0.5f)
-            for ((name, distance) in clearance.drawn) {
-                assertTrue("right to left, $width wide: $name is $distance from the handle's centre", distance >= 12f - 0.01f)
-            }
+            val beside = width >= 358
+            tree.assertHandleIsClear("right to left, $width wide", listOf("Favourite", "Save", "Close details"))
+            tree.assertCorner("right to left, $width wide", if (beside) 9f else 21f, if (beside) 9f else 17f, LayoutDirection.Rtl)
         }
     }
 
-    /** A single detent draws no handle, so the sheet leaves nothing above the card and its header keeps its own 16. */
+    /** A single detent draws no handle, and the card is in the sheet's corner all the same. */
     @Test
-    fun aSingleDetentSheetDrawsNoHandleAndTheCardKeepsItsOwnPadding() {
+    fun aSingleDetentSheetDrawsNoHandleAndTheCardIsInItsCorner() {
         val tree = read(detents = listOf(KozmosMapPanelDetent.Medium))
         tree.assertSheet()
         assertEquals("a single detent draws a handle", false, tree.drawsHandle())
-        val at = tree.closeButton()
-        println("GAP-083 Android, single-detent sheet: the close button ${at.down} from the top, ${at.inward} from the side")
-        assertEquals("the close button is ${at.down} from the sheet's top and ${at.inward} from its side", at.inward, at.down, 0.5f)
-        assertEquals("the close button is ${at.inward} from the sheet's side", 16f, at.inward, 0.5f)
+        tree.assertCorner("a single detent", down = 9f, inward = 9f)
     }
 
     /** Under a panel header the space above the card is the header, not empty, so the card keeps its own 16 under it. */
@@ -272,13 +218,13 @@ class KozmosAdaptiveMapShellHostedDetailsTest {
         val at = tree.closeButton()
         println("GAP-083 Android, under a panel header: the close button $under under the header, ${at.inward} from the side")
         assertEquals("the close button is $under under the panel header", 16f, under, 0.5f)
-        assertEquals("the close button is ${at.inward} from the sheet's side", 16f, at.inward, 0.5f)
+        assertEquals("the close button is ${at.inward} from the sheet's side", 17f, at.inward, 0.5f)
     }
 
     /**
      * An inline card keeps its own corner wherever it is placed: in the
-     * sheet, under the handle's 16, its button is 9 under the card's top, its
-     * line and 8 (decision 313) — the presentation for a card lower in the
+     * sheet, inside its line and under the handle's 16, its button is 9 under
+     * the card's top, its line and 8 (decision 313) — the presentation for a card lower in the
      * panel than its top.
      */
     @Test
@@ -288,8 +234,8 @@ class KozmosAdaptiveMapShellHostedDetailsTest {
         assertEquals("the sheet draws no handle", true, tree.drawsHandle())
         val at = tree.closeButton()
         println("GAP-083 Android, inline card under a handle: the close button ${at.down} from the top, ${at.inward} from the side")
-        assertEquals("the inline card's close button is ${at.down} from the sheet's top", 25f, at.down, 0.5f)
-        assertEquals("the inline card's close button is ${at.inward} from the sheet's side", 9f, at.inward, 0.5f)
+        assertEquals("the inline card's close button is ${at.down} from the sheet's top", 26f, at.down, 0.5f)
+        assertEquals("the inline card's close button is ${at.inward} from the sheet's side", 10f, at.inward, 0.5f)
     }
 
     /**
@@ -307,26 +253,23 @@ class KozmosAdaptiveMapShellHostedDetailsTest {
         assertEquals("the sheet draws no handle", true, tree.drawsHandle())
         val card = tree.named(poi.name).bounds
         val sheet = tree.named("Map details").bounds
-        assertEquals("the card does not start under the handle's row", 16f, (card.top - sheet.top) / density, 0.5f)
+        assertEquals("the card does not start under the handle's row", 17f, (card.top - sheet.top) / density, 0.5f)
         val under = (tree.named("Close details").bounds.top - card.top) / density
         val at = tree.closeButton()
         println("GAP-083 Android, panel card under a handle: the close button $under under the card's top edge, ${at.inward} from the side")
         assertEquals("the panel card's close button is $under under its own top edge", 9f, under, 0.5f)
-        assertEquals("the panel card's close button is ${at.inward} from the sheet's side", 9f, at.inward, 0.5f)
+        assertEquals("the panel card's close button is ${at.inward} from the sheet's side", 10f, at.inward, 0.5f)
     }
 
     // Beside the map
 
-    /** The surfaceless card, which products host beside the map too, keeps its 16 there as well. */
+    /** The surfaceless card, which products host beside the map too, is in the panel's corner there as well (decision 316). */
     @Test
     fun inASidePanelTheSurfacelessCardSitsAsFarDownAsIn() {
         paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_C)
         val tree = read(presentation = KozmosPOIDetailPanelPresentation.Sheet)
         tree.assertSidePanel()
-        val at = tree.closeButton()
-        println("GAP-083 Android, side panel, surfaceless card: the close button ${at.down} from the top, ${at.inward} from the end")
-        assertEquals("the close button is ${at.down} from the panel's top and ${at.inward} from its end", at.inward, at.down, 0.5f)
-        assertEquals("the close button is ${at.inward} from the panel's end", 16f, at.inward, 0.5f)
+        tree.assertCorner("a side panel", down = 9f, inward = 9f)
     }
 
     /**
@@ -342,7 +285,7 @@ class KozmosAdaptiveMapShellHostedDetailsTest {
         val at = tree.closeButton()
         println("GAP-083 Android, side panel: the close button ${at.down} from the top, ${at.inward} from the end")
         assertEquals("the bordered card keeps its own top padding below the shell inset", at.inward + 16f, at.down, 0.5f)
-        assertEquals("the close button is ${at.inward} from the panel's end", 9f, at.inward, 0.5f)
+        assertEquals("the close button is ${at.inward} from the panel's end", 10f, at.inward, 0.5f)
     }
 
     // What the shell tells its content
@@ -407,6 +350,6 @@ class KozmosAdaptiveMapShellHostedDetailsTest {
         val at = tree.closeButton(LayoutDirection.Rtl)
         println("GAP-083 Android, side panel right to left: the close button ${at.down} from the top, ${at.inward} from the left")
         assertEquals("the RTL bordered card keeps its own padding below the shell inset", at.inward + 16f, at.down, 0.5f)
-        assertEquals("the close button is ${at.inward} from the panel's left", 9f, at.inward, 0.5f)
+        assertEquals("the close button is ${at.inward} from the panel's left", 10f, at.inward, 0.5f)
     }
 }

@@ -50,7 +50,7 @@ fun KozmosMapOverlay(
         val paddingModifier = when (position) {
             KozmosOverlayPosition.BOTTOM_LEFT, KozmosOverlayPosition.BOTTOM_RIGHT, KozmosOverlayPosition.BOTTOM_CENTER,
             KozmosOverlayPosition.BOTTOM_START, KozmosOverlayPosition.BOTTOM_END ->
-                Modifier.padding(bottom = KozmosDimensions.primitivesLayoutSpacing600, start = KozmosDimensions.primitivesLayoutSpacing200, end = KozmosDimensions.primitivesLayoutSpacing200, top = KozmosDimensions.primitivesLayoutSpacing200)
+                Modifier.padding(KozmosDimensions.primitivesLayoutSpacing200)
             else -> Modifier.padding(KozmosDimensions.primitivesLayoutSpacing200)
         }
 

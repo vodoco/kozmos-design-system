@@ -32,15 +32,9 @@ test("Swift saved-location labelled actions compose Core Button", () => {
     ),
     "utf8",
   );
-  assert.match(
-    source,
-    /KozmosButton\(isSaved \? "Remove Location" : "Save Location"/,
-  );
-  assert.match(source, /KozmosButton\("Guide Me", emotion: \.success/);
-  assert.doesNotMatch(
-    source,
-    /Label\(isSaved \? "Remove Location"|Label\("Guide Me"/,
-  );
+  assert.match(source, /KozmosButton\(isSaved \? removeLabel : saveLabel/);
+  assert.match(source, /KozmosButton\(routeLabel, emotion: \.success/);
+  assert.doesNotMatch(source, /Label\(isSaved \? |Label\(routeLabel/);
 });
 
 test("Swift legacy route ending delegates its danger action to Core", () => {

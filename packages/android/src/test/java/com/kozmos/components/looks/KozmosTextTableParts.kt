@@ -524,7 +524,7 @@ private val routes = listOf(
     TextPart("RouteSetupPanel", "title" to "Set up a route", "description" to "Choose where you start.") {
         KozmosRouteSetupPanel(true, {}, {}, description = "Choose where you start.") {}
     },
-    TextPart("RouteSummary", "time" to "6 min", "distance" to "420 m", "start" to "Start Navigation") {
+    TextPart("RouteSummary", "time" to "6 min", "distance" to "420 m", "start" to "Start navigation") {
         KozmosRouteSummary("6 min", "420 m", {}, state = KozmosRouteSummaryState.Preview, onStartNavigation = {})
     },
     TextPart(

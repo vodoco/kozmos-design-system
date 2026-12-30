@@ -177,6 +177,12 @@ is the point. It wins over `featured` and `number`.
 
 ## Its name
 
+With `externalLabel` the marker's name is drawn beside it, under it unless `labelPlacement` says
+otherwise: 12 on 16, medium, black in light and white
+in dark, on one line, and outlined in the background colour as the map's own names are, with no box
+behind it (decision 305). In Windows' high contrast mode, which draws no outline, it stands on the
+system's background.
+
 `label` is the marker's whole accessible name, as your product writes it, the number included ("Result 3,
 Burger King"): word order and translation are the product's. LocationPin adds nothing to it except
 `featuredLabel` on a featured tile, which shows no words of its own. The same holds on iOS and Android.

@@ -192,9 +192,9 @@ const AIInputBar = React.forwardRef<HTMLFormElement, AIInputBarProps>(
           <div
             className={cn(
               "flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-pill border border-border px-4 py-2 ring-offset-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2",
-              // The Input family's disabled look, a muted fill rather than a
-              // fade, on the field as well as the button.
-              disabled ? "cursor-not-allowed bg-muted" : "bg-card",
+              // The Input family's disabled look, one grey rather than a fade,
+              // on the field as well as the button.
+              disabled ? "cursor-not-allowed bg-disabled" : "bg-card",
             )}
           >
             {/* Owned CSS: WebKit applies no scoped utility to an <input>
@@ -237,7 +237,7 @@ const AIInputBar = React.forwardRef<HTMLFormElement, AIInputBarProps>(
                   "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-pill border ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
                   unavailable
                     ? // The field's own disabled look.
-                      "cursor-not-allowed border-border bg-muted text-muted-foreground"
+                      "cursor-not-allowed border-border bg-disabled text-disabled-foreground"
                     : live
                       ? // The themed emotion's tint in a primary edge: the
                         // prototype's listening microphone, from tokens.

@@ -35,7 +35,7 @@ public struct KozmosArrivalPanel: View {
             Text(title).kozmosFont(.title, weight: .semibold).accessibilityAddTraits(.isHeader)
             HStack(spacing: KozmosDimensions.primitivesLayoutSpacing150) {
                 if let destinationImage, !destinationImage.isEmpty { KozmosDestinationImage(source: destinationImage) }
-                VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing25) {
+                VStack(alignment: .leading, spacing: 0) {
                     Text(destination).kozmosFont(.body, weight: .semibold).fixedSize(horizontal: false, vertical: true)
                     if let locationText, !locationText.isEmpty {
                         Text(locationText).kozmosFont(.small).kozmosMutedText().fixedSize(horizontal: false, vertical: true)
@@ -61,7 +61,7 @@ public struct KozmosArrivalPanel: View {
         if let actualDistanceText, !actualDistanceText.isEmpty { metric(distanceLabel, actualDistanceText) }
     }
     private func metric(_ label: String, _ value: String) -> some View {
-        VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing25) {
+        VStack(alignment: .leading, spacing: 0) {
             Text(label).kozmosFont(.small).kozmosMutedText()
             Text(value).kozmosFont(.body, weight: .semibold)
         }.accessibilityElement(children: .combine)

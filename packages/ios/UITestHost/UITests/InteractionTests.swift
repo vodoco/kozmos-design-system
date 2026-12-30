@@ -8,7 +8,13 @@ final class InteractionTests: XCTestCase {
     private var app: XCUIApplication!
 
     override func setUpWithError() throws { continueAfterFailure = false }
-    override func tearDownWithError() throws { app?.terminate() }
+    override func tearDownWithError() throws {
+        app?.terminate()
+        if hasPasted { UIPasteboard.general.items = [] }
+    }
+
+    /// Whether the test left words on the pasteboard, for its end to clear.
+    private var hasPasted = false
 
     func testSavedLocationActionsKeepSeparateCallbacksAndTelemetry() {
         launch("save-location-unsaved")
@@ -54,13 +60,13 @@ final class InteractionTests: XCTestCase {
         launch("legacy-route-active")
         let end = app.buttons["End route"]
         assertTouchTarget(end)
-        XCTAssertFalse(app.buttons["Start Navigation"].exists)
+        XCTAssertFalse(app.buttons["Start navigation"].exists)
         end.tap()
         received("end")
         app.terminate()
         launch("legacy-route-preview")
         XCTAssertFalse(app.buttons["End route"].exists)
-        app.buttons["Start Navigation"].tap()
+        app.buttons["Start navigation"].tap()
         received("start")
     }
 
@@ -276,9 +282,8 @@ final class InteractionTests: XCTestCase {
         let clear = app.buttons["Clear origin"]
         XCTAssertGreaterThanOrEqual(clear.frame.width, 44)
         assertEndpointAccessibilityHeight(clear)
-        XCTAssertEqual(clear.frame.midY,
-            (app.staticTexts["From"].frame.minY + app.staticTexts["North Terminal · Ground floor"].frame.maxY) / 2,
-            accuracy: 1, "The endpoint action is centered across label and location, not the label row")
+        XCTAssertEqual(clear.frame.midY, app.staticTexts["From"].frame.midY, accuracy: 1, "Clear is at the end of the label's line")
+        XCTAssertLessThanOrEqual(clear.frame.maxY, app.staticTexts["Lobby"].frame.minY, "Clear is over the place's name")
         clear.tap()
         received("select lobby|clear")
         XCTAssertTrue(field.exists)
@@ -286,6 +291,51 @@ final class InteractionTests: XCTestCase {
         app.buttons["Open options"].tap()
         app.buttons["Choose on map"].tap()
         received("select lobby|clear|map")
+    }
+
+    /// Drawn on the label's line, Clear search and Cancel take a press in 44
+    /// by 44 (decision 321): from 16 over the line to the field's edge, and not
+    /// on the field.
+    func testALabelsButtonsTakeAPressToTheirEdges() {
+        launch("route-location")
+        let field = app.textFields["From"], clear = app.buttons["Clear search"]
+        XCTAssertFalse(app.buttons["Clear origin"].exists, "the words for a chosen place")
+        assertEndpointAccessibilityHeight(clear)
+        XCTAssertGreaterThanOrEqual(clear.frame.width, 44)
+        func press(_ button: XCUIElement, down: CGFloat) { button.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0)).withOffset(CGVector(dx: 0, dy: down)).tap() }
+        press(clear, down: 1)
+        received("clear")
+        afterTouch { !clear.exists }
+        field.tap()
+        field.typeText("g")
+        XCTAssertTrue(clear.waitForExistence(timeout: 3))
+        let tall = clear.frame.height
+        press(clear, down: tall - 1)
+        received("clear|clear")
+        app.terminate()
+
+        // Just under that edge is the field, over its words: a press there
+        // goes to it. iOS gave it to the nearest button, up to 10 away.
+        for under in [CGFloat(2), 9] {
+            launch("route-location")
+            press(clear, down: tall + under)
+            XCTAssertTrue(app.buttons["Close options"].waitForExistence(timeout: 3), "\(under) under the edge: the field did not open")
+            app.typeText("s")
+            received("none")
+            XCTAssertTrue((field.value as? String)?.contains("s") == true, "\(under) under the edge: the field has no keyboard")
+            app.terminate()
+        }
+
+        launch("route-location-edit")
+        for (down, events) in [(CGFloat(1), "edit|cancel"), (nil, "edit|cancel|edit|cancel")] as [(CGFloat?, String)] {
+            app.buttons["Ändern From"].tap()
+            let cancel = app.buttons["Abbrechen"]
+            XCTAssertTrue(cancel.waitForExistence(timeout: 3))
+            assertEndpointAccessibilityHeight(cancel)
+            press(cancel, down: down ?? cancel.frame.height - 1)
+            received(events)
+            XCTAssertTrue(app.buttons["Ändern From"].waitForExistence(timeout: 3))
+        }
     }
 
     func testRouteLocationLoadingDoesNotOfferStaleSuggestions() {
@@ -949,6 +999,65 @@ final class InteractionTests: XCTestCase {
         received("corner|map|floor 8|credit osm")
         press(box.midX, box.minY - 40)
         received("corner|map|floor 8|credit osm|map")
+    }
+
+    /// GAP-543: the sheet's grip takes a press on 44 by 44, from 24 over the
+    /// sheet's edge, on the map, to 4 under its row of 16. Beside those 44 the
+    /// map keeps its press.
+    func testASheetsGripTakesAPressOn44() {
+        launch("sheet-corner")
+        let grip = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Panel height'")).firstMatch
+        XCTAssertTrue(grip.waitForExistence(timeout: 5))
+        let middle = app.frame.midX, low = grip.frame.minY
+        // Where the sheet has come to rest, not where it is on its way.
+        func rests(_ there: @escaping (CGFloat) -> Bool) {
+            afterTouch {
+                let now = grip.frame.minY
+                usleep(200_000)
+                return there(now) && grip.frame.minY == now
+            }
+        }
+        // Over the sheet, below the credit's line, whose presses are its own.
+        press(middle, low - 4)
+        received("large")
+        rests { $0 < low - 40 }
+        // Under the grip's row, away from a button: SwiftUI gives a press that
+        // near one to it.
+        press(middle - 18, grip.frame.minY + 18)
+        received("large|medium")
+        rests { abs($0 - low) < 1 }
+        press(middle + 20, low - 4)
+        received("large|medium|large")
+        rests { $0 < low - 40 }
+        press(middle + 26, grip.frame.minY - 4)
+        received("large|medium|large|map")
+        // Beside the 44 the row is the place's, which has no action there.
+        press(middle - 26, grip.frame.minY + 8)
+        received("large|medium|large|map")
+    }
+
+    /// Decision 316: a place's buttons stand beside the grip, 8 under the
+    /// sheet's edge, in the row the grip once had to itself. Each takes a press
+    /// to its top edge, and a credit's link over the sheet keeps its own.
+    func testAPlacesButtonsBesideTheGripTakeTheirOwnPresses() {
+        launch("sheet-corner")
+        let grip = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Panel height'")).firstMatch
+        let close = app.buttons["Close details"], favourite = app.buttons["Favourite"], credit = app.links.firstMatch
+        XCTAssertTrue(grip.waitForExistence(timeout: 5))
+        XCTAssertTrue(close.exists && favourite.exists && credit.exists)
+        let top = grip.frame.minY
+        XCTAssertEqual(close.frame.minY - top, 8, accuracy: 1)
+        // The sheet is as wide as the credits' row and the 16 at its sides.
+        let sheet = app.otherElements["Map details"].frame
+        XCTAssertEqual(sheet.maxX - close.frame.maxX, 8, accuracy: 1)
+        press(close.frame.midX, close.frame.minY + 2)
+        received("close")
+        press(favourite.frame.minX + 3, favourite.frame.minY + 3)
+        received("close|favourite")
+        let line = credit.frame, middle = app.frame.midX
+        XCTAssertTrue(line.minX < middle - 10 && line.maxX > middle + 10 && line.maxY > top - 24, "the credit \(line) is not over the grip's target, \(top - 24) down at \(middle)")
+        press(middle, line.maxY - 2)
+        received("close|favourite|credit osm")
     }
 
     /// GAP-553: an overlay's control takes the presses on it alone. The rest
@@ -3069,10 +3178,13 @@ final class InteractionTests: XCTestCase {
         for _ in 0..<count { app.typeText(XCUIKeyboardKey.delete.rawValue) }
     }
 
-    /// Pastes `text` from the edit menu of the focused OTP field.
+    /// Pastes `text` from the edit menu of the focused OTP field. It stays on
+    /// the pasteboard until the test ends: the app loads it after the menu has
+    /// closed, most of a second later on CI's runners, and a pasteboard cleared
+    /// under it pastes nothing.
     private func pasteOTP(_ text: String) {
         UIPasteboard.general.string = text
-        defer { UIPasteboard.general.items = [] }
+        hasPasted = true
         app.textFields.firstMatch.press(forDuration: 1.2)
         let paste = app.descendants(matching: .any).matching(identifier: "Paste").firstMatch
         if !paste.waitForExistence(timeout: 3) { print("OTP paste: no Paste in\n\(app.debugDescription)") }

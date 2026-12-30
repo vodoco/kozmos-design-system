@@ -65,13 +65,13 @@ final class KozmosEdgeInsideTests: XCTestCase {
             },
             Part("Card", line: KozmosColors.primitivesColorsBackground200) { KozmosCard { KozmosText("Lunch nearby").frame(maxWidth: .infinity) } },
             Part("Toast", line: subtle, start: 16) { KozmosToast(isPresented: .constant(true), title: "Location saved", autoDismissAfter: nil) },
-            Part("MapView", line: KozmosColors.primitivesColorsBackground300, height: 440) { KozmosMapView { Color.white } },
+            Part("MapView", line: subtle, height: 440) { KozmosMapView { Color.white } },
             Part("Tooltip", line: subtle) { KozmosTooltipBubble(text: "Hours", side: .top) },
             Part("CategoryTile", line: subtle, start: 4) {
                 KozmosCategoryTile(category: KozmosCategoryPresentation(id: "cafes", label: "Cafés"), onSelect: { _ in }) { KozmosIcon("home-line") }.frame(width: 72)
             },
             Part("POIResultCard", line: subtle) { KozmosPOIResultCard(poi: place, result: result(0), onSelect: { _ in }) },
-            Part("DirectionStep", line: KozmosColors.primitivesColorsBackground300) { KozmosDirectionStep(type: .straight, instruction: "Go straight") },
+            Part("DirectionStep", line: subtle) { KozmosDirectionStep(type: .straight, instruction: "Go straight") },
             Part("RouteLocationField", line: subtle) {
                 KozmosRouteLocationField(label: "From", location: options[0], query: "", options: [], onQueryChange: { _ in }, onSelect: { _ in }, onClear: {})
             },

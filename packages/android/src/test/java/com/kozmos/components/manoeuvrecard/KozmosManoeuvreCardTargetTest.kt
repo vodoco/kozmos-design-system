@@ -248,7 +248,9 @@ class KozmosManoeuvreCardTargetTest {
                         "${(target.top - last.bottom) / density} above the target's top"
                 )
                 assertTrue("$appearance: the target is ${target.height / density}dp tall", target.height / density >= 48f - 0.01f)
-                assertEquals("$appearance: the target does not end at the card's bottom edge", card.bottom, target.bottom, 0.5f * density)
+                // Inside the background card's line of 1.
+                val line = if (appearance == KozmosManoeuvreAppearance.Theme) 0f else density
+                assertEquals("$appearance: the target does not end at the card's bottom edge", card.bottom - line, target.bottom, 0.5f * density)
                 assertTrue(
                     "$appearance: scrolled to its end, the last step ends ${(last.bottom - target.top) / density}dp inside the bar's target",
                     last.bottom <= target.top + 0.5f * density

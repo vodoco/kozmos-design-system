@@ -40,6 +40,7 @@ import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.kozmosTextStyle
 import com.kozmos.components.icon.KozmosPointrIcons
+import com.kozmos.components.surface.KozmosCorner
 
 /**
  * The search field's form once a quick-access category is chosen — the
@@ -61,7 +62,7 @@ fun KozmosCategoryField(
     // until 2026-09-22, so Code Connect's Theme had to spell light colours out.
     tint: KozmosCategoryTint? = null,
     clearLabel: String = "Clear category",
-    countLabel: (Int) -> String = { "$it places" },
+    countLabel: (Int) -> String = { if (it == 1) "1 place" else "$it places" },
     icon: (@Composable () -> Unit)? = null
 ) {
     // No category: the theme's accent, theme/600, for the border, the icon
@@ -78,7 +79,8 @@ fun KozmosCategoryField(
             .clip(shape)
             .background(categoryTint.accent.copy(alpha = 0.12f))
             .border(1.dp, categoryTint.accent, shape)
-            .padding(start = KozmosDimensions.primitivesLayoutSpacing150, end = KozmosDimensions.primitivesLayoutSpacing25)
+            // 12 from inside its line.
+            .padding(start = KozmosDimensions.primitivesLayoutSpacing150 + KozmosCorner.Edge, end = KozmosDimensions.primitivesLayoutSpacing25)
             .semantics(mergeDescendants = false) {
                 contentDescription = if (count == null) label else "$label, ${countLabel(count)}"
             },

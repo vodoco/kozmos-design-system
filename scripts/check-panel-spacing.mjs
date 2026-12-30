@@ -60,9 +60,12 @@ try {
                   clientHeight: scroller.clientHeight,
                 };
               });
+              // A details card's first is its close, in the panel's corner,
+              // 8 from the top as from the side (decision 316). Under a
+              // header the corner is not the card's.
               near(
                 boxes.first - (boxes.headerBottom ?? boxes.top),
-                16,
+                details && !header ? 8 : 16,
                 JSON.stringify(config),
               );
               // Decision 75 (GAP-138/139): a sheet draws no lasting

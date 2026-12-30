@@ -21,6 +21,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kozmos.R
+import com.kozmos.components.surface.KozmosInk
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -152,8 +153,8 @@ fun KozmosMapAttribution(
             ) {
                 shownCredits.forEach { credit ->
                     val destination = credit.destination
-                    // React's 10 on 12, a link's medium.
-                    val words = kozmosTextStyle(10.sp, weight = if (destination == null) FontWeight.Normal else FontWeight.Medium)
+                    // 11 on 14, a link's medium.
+                    val words = kozmosTextStyle(11.sp, weight = if (destination == null) FontWeight.Normal else FontWeight.Medium)
                     Box(
                         modifier = Modifier
                             .then(if (destination != null) Modifier.clickable(role = Role.Button) { uriHandler.openUri(destination) } else Modifier),
@@ -180,7 +181,7 @@ fun KozmosMapAttribution(
                             text = credit.label,
                             style = words,
                             maxLines = 1, softWrap = false,
-                            color = if (appearance == KozmosMapAttributionAppearance.Map) KozmosThemeTokens.semanticsMapAttributionText else KozmosThemeTokens.primitivesColorsForeground300,
+                            color = if (appearance == KozmosMapAttributionAppearance.Map) KozmosThemeTokens.semanticsMapAttributionText else KozmosInk.Default,
                             textAlign = TextAlign.Center,
                             textDecoration = if (destination != null) TextDecoration.Underline else null
                         )

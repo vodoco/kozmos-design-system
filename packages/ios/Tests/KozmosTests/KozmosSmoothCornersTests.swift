@@ -147,7 +147,8 @@ final class KozmosSmoothCornersTests: XCTestCase {
     /// the web. Another needs a web twin that is one.
     @MainActor func testOnlyTheAssistantsSendIsRound() async throws {
         let round = try await Self.starts(Circle().fill(.white).frame(width: 44, height: 44), side: 44, .light)
-        let send = try await Self.starts(KozmosAIInputBar(text: .constant("Where is gate 12?"), onSubmit: { _ in }), side: 44, end: 16, .light)
+        // Its line is over it, so a point under it puts the send in the middle.
+        let send = try await Self.starts(KozmosAIInputBar(text: .constant("Where is gate 12?"), onSubmit: { _ in }).padding(.bottom, 1), side: 44, end: 16, .light)
         XCTAssertLessThan(zip(round, send).map { abs($0 - $1) }.max() ?? 0, 1, "\(send), not \(round)")
 
         let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()

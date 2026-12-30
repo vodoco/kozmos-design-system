@@ -313,7 +313,7 @@ const AICompanionPanel = React.forwardRef<
           className={cn(
             // Focused as it opens so a screen reader announces it, but it is a
             // region, not a control: no ring round the whole frame.
-            "flex h-full min-h-0 w-full flex-col bg-background text-foreground outline-none",
+            "flex h-full min-h-0 w-full flex-col bg-background text-foreground focus-visible:outline-none",
             className,
           )}
           onKeyDown={handleKeyDown}
@@ -324,7 +324,7 @@ const AICompanionPanel = React.forwardRef<
         >
           {/* Its top padding is owned (owned-components.css): in a map
             shell's panel it tops its 12 up to what the shell leaves. */}
-          <div className="kozmos-ai-companion-header flex shrink-0 items-center gap-2 border-b border-border px-4 pb-3">
+          <div className="kozmos-ai-companion-header kozmos-place-actions flex shrink-0 items-center gap-2 border-b border-border px-4 pb-3">
             <span
               aria-hidden="true"
               className="inline-flex h-8 w-8 items-center justify-center rounded-pill border border-border text-primary"
@@ -345,9 +345,8 @@ const AICompanionPanel = React.forwardRef<
               {title}
             </Text>
             {onClose && (
-              // The details card's close (decision 73, GAP-145): an outline,
-              // neutral IconButton, 44 square, where it was a 36 bordered
-              // pill with an owned 44 target round it.
+              // A place's close (decisions 73 and 319, GAP-145): black in
+              // the pale edge, 44 square.
               <IconButton
                 aria-label={closeLabel}
                 className="shrink-0"

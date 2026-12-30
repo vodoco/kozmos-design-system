@@ -170,12 +170,19 @@ class KozmosTitleAndCloseTest {
             val drawn = draw { KozmosRouteOptionCard(route(), {}, Modifier.testTag("part").then(if (height == null) Modifier else Modifier.height(height.dp))) }
             val card = drawn.tagged("part")
             assertEquals("the card", (height ?: 96).toFloat(), card.height, 0.75f)
-            assertEquals("over the name", 12f, drawn.words("Quickest").top - card.top, 0.75f)
-            assertEquals("under the time", 12f, card.bottom - drawn.time().bottom, 0.75f)
+            assertEquals("over the name, 12 and the line", 13f, drawn.words("Quickest").top - card.top, 0.75f)
+            assertEquals("under the time, 12 and the line", 13f, card.bottom - drawn.time().bottom, 0.75f)
         }
     }
 
-    /** With a warning the card is as tall as its words: 12 to the time, and the warning 8 under it. */
+    /** However large the words and narrow the card, 12 is left between the time and the distance, as React's gap. */
+    @Test fun aRouteOptionsDistanceStaysTwelveFromItsTime() {
+        val drawn = draw(fontScale = 2f) { KozmosRouteOptionCard(route(), {}, Modifier.width(180.dp)) }
+        val between = drawn.words("420 m").left - drawn.words("6 min").right
+        assertTrue("$between between them", between >= 11.5f)
+    }
+
+    /** With a warning the card is as tall as its words: 12 to the time, the warning 8 under it, and its line of 1. */
     @Test fun aRouteOptionsWarningIsEightUnderItsTime() {
         val drawn = draw { KozmosRouteOptionCard(route("The north lift is closed"), {}, Modifier.testTag("part")) }
         val card = drawn.tagged("part")
@@ -183,8 +190,8 @@ class KozmosTitleAndCloseTest {
         val warning = drawn.words("The north lift is closed")
         assertEquals("over the time", 12f, time.top - drawn.words("Quickest").bottom, 0.75f)
         assertEquals("under the time", 8f, warning.top - time.bottom, 0.75f)
-        assertEquals("under the warning", 12f, card.bottom - warning.bottom, 0.75f)
-        assertEquals("the card", 100f, card.height, 0.75f)
+        assertEquals("under the warning, 12 and the line", 13f, card.bottom - warning.bottom, 0.75f)
+        assertEquals("the card", 102f, card.height, 0.75f)
     }
 
     /** React's place for a drawer's close, on every side and in the header an app lays out itself: level with the title's line. */
