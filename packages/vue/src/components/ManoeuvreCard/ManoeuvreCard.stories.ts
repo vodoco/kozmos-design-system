@@ -171,6 +171,7 @@ export const ArabicParts: Story = {
     lang: "ar",
     dir: "rtl",
     surface: "solid",
+    detail: "٥٨ م · الطابق الثاني",
     instruction: arabicParts,
     children: localizedItinerary(arabicParts),
   },
