@@ -67,6 +67,9 @@ import com.kozmos.components.avatar.KozmosAvatar
 import com.kozmos.components.avatar.KozmosAvatarLoadingStatus
 import com.kozmos.components.avatar.KozmosAvatarSize
 import com.kozmos.components.clientappbanner.KozmosClientAppBanner
+import com.kozmos.components.feedbackcard.KozmosFeedbackCard
+import com.kozmos.components.fieldwrapper.KozmosCharacterCount
+import com.kozmos.components.rating.KozmosRatingVariant
 import org.junit.Test
 
 /**
@@ -330,5 +333,12 @@ class KozmosNativePropsCallFormsTest {
         KozmosAvatar("https://a.test/1.png", "PC", delayMs = 300, onLoadingStatusChange = { it == KozmosAvatarLoadingStatus.Error })
         KozmosClientAppBanner("App", "Open", {}, Modifier)
         KozmosClientAppBanner("App", "Open", {}, appIconAlt = "Airport of the year")
+        KozmosFeedbackCard(Modifier, KozmosSurfaceStyle.Solid, "Title", "Description", false, "Thanks") { _, _ -> }
+        KozmosFeedbackCard(Modifier, KozmosSurfaceStyle.Solid, "Title", "Description", false, "Thanks", { _, _ -> })
+        KozmosFeedbackCard { _, _ -> }
+        KozmosFeedbackCard(
+            variant = KozmosRatingVariant.Thumbs, count = KozmosCharacterCount(limit = 200),
+            submitLabel = "Envoyer", submittingLabel = "Envoi", commentPlaceholder = "Dites-nous tout"
+        ) { _, _ -> }
     }
 }

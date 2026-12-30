@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.kozmos.components.fieldwrapper.kozmosFieldState
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
@@ -31,7 +32,10 @@ import com.kozmos.tokens.KozmosThemeTokens
  * feedback box: no edge, black at 5 % on light and white at 10 % on dark,
  * doubled while focused, the control radius, and the ring role's 2 dp outline
  * marking focus. Single-line it is 40 high, 12 in; [multiline] makes it a text
- * area, 80 high at least, 8 and 12 in, as React's is.
+ * area, 80 high at least, 8 and 12 in, as React's is. With an [errorMessage]
+ * it is in error: TalkBack hears it as the field's error, and the outline
+ * that marks focus is danger/600. At rest it has no edge to colour, as
+ * React's washed field has none.
  */
 @Composable
 internal fun KozmosWashedField(
@@ -40,7 +44,8 @@ internal fun KozmosWashedField(
     placeholder: String,
     modifier: Modifier = Modifier,
     multiline: Boolean = false,
-    label: String? = null
+    label: String? = null,
+    errorMessage: String? = null
 ) {
     val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
     val interaction = remember { MutableInteractionSource() }
@@ -59,8 +64,14 @@ internal fun KozmosWashedField(
         modifier = modifier
             .then(if (multiline) Modifier.heightIn(min = 80.dp) else Modifier.height(40.dp))
             .background(KozmosThemeTokens.primitivesColorsForeground0.copy(alpha = wash), shape)
-            .then(if (focused) Modifier.border(2.dp, ring, shape) else Modifier)
-            .semantics { contentDescription = label ?: placeholder },
+            .then(
+                if (focused) Modifier.border(2.dp, if (errorMessage == null) ring else KozmosThemeTokens.primitivesColorsEmotionalDanger600, shape)
+                else Modifier
+            )
+            .semantics {
+                contentDescription = label ?: placeholder
+                kozmosFieldState(readOnly = false, readOnlyLabel = "", inError = errorMessage != null, errorMessage = errorMessage)
+            },
         decorationBox = { inner ->
             Box(
                 contentAlignment = if (multiline) Alignment.TopStart else Alignment.CenterStart,

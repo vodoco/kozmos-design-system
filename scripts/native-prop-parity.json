@@ -2383,34 +2383,34 @@
     {
       "part": "FeedbackCard",
       "prop": "commentPlaceholder",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-423",
-      "why": "Natives write the comment's placeholder in English, \"Tell us more about your experience...\", whatever the interface's language: there is no parameter for it."
+      "why": "SwiftUI writes the comment's placeholder in English, \"Tell us more about your experience...\", whatever the interface's language: there is no parameter for it."
     },
     {
       "part": "FeedbackCard",
       "prop": "count",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-423",
-      "why": "Natives draw no character count on the comment, and take no limit for one."
+      "why": "SwiftUI draws no character count on the comment, and takes no limit for one."
     },
     {
       "part": "FeedbackCard",
       "prop": "submitLabel",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-423",
-      "why": "Natives write \"Submit Feedback\" in English, whatever the interface's language: there is no parameter for it."
+      "why": "SwiftUI writes \"Submit Feedback\" in English, whatever the interface's language: there is no parameter for it."
     },
     {
       "part": "FeedbackCard",
       "prop": "submittingLabel",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-423",
-      "why": "Natives write \"Submitting...\" in English, whatever the interface's language: there is no parameter for it."
+      "why": "SwiftUI writes \"Submitting...\" in English, whatever the interface's language: there is no parameter for it."
     },
     {
       "part": "FeedbackCard",
@@ -2431,10 +2431,10 @@
     {
       "part": "FeedbackCard",
       "prop": "variant",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-423",
-      "why": "Natives' card always asks for stars: the two-option thumbs form React's variant=\"thumbs\" draws, as the Express Maps prompt uses, has no card form, though KozmosRating takes a variant."
+      "why": "SwiftUI's card always asks for stars: the two-option thumbs form React's variant=\"thumbs\" draws, as the Express Maps prompt uses, has no card form, though KozmosRating takes a variant."
     },
     {
       "part": "FieldWrapper",

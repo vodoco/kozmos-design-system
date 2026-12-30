@@ -15,6 +15,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     `Loaded` or `Error` as the picture goes.
   - **`KozmosClientAppBanner`** (GAP-415): `appIconAlt`, for an icon that says something the app's name does not. TalkBack
     then reads the icon, or the initial in its place, as an image with that name.
+  - **`KozmosFeedbackCard`** (GAP-423): `submitLabel`, `submittingLabel` and `commentPlaceholder`, its words in your language;
+    `variant`, Rating's `KozmosRatingVariant.Thumbs` for a yes or a no, 1 down and 2 up; and `count`, a
+    `KozmosCharacterCount` drawn under the comment. Past its limit the comment is in error, and Submit still works.
 - **Fields take more of what React's do.** Every option is new, comes after those that were there and before a part's
   content, and is off until you pass it: a call that compiled before draws and says what it did.
   - **`KozmosFieldWrapper` and `KozmosFormField`** (GAP-424): `labelAction`, a link or a button at the end of the label's
