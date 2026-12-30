@@ -208,7 +208,7 @@ Its props are `React.HTMLAttributes<HTMLDivElement> & { layout?: "responsive" | 
 
 - `layout`: `"responsive" | "stacked"`, optional, default `"responsive"`.
 
-  Stacked keeps DOM, reading and visual order aligned; put the recommended action first.
+  `responsive` is a row at the end, which stacks when its labels do not fit; put the main action last. `stacked` fills the width and keeps DOM, reading and visual order aligned; put the recommended action first.
 
 - `children`: `ReactNode`, optional.
 

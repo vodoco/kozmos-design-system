@@ -207,7 +207,7 @@ const READS = [
   ["text", "", "color", "600"],
   ["radio", "", "borderTopColor", "600"],
   ["category", '[aria-hidden="true"][style]', "color", "600"],
-  ["stepper", ".h-\\[1px\\]", "backgroundColor", "600"],
+  ["stepper", ".h-0\\.5", "backgroundColor", "600"],
   [
     "rating",
     '[role="radio"][aria-checked="true"] > span',

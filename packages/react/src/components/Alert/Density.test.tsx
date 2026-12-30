@@ -26,8 +26,8 @@ describe("a notice that does not interrupt", () => {
   });
 
   it("gives the title a size of its own, and no heading by default", () => {
-    // The reset makes every heading font-size: inherit and the title carried
-    // no size class, so it came out the size of the description below it.
+    // The reset makes every heading font-size: inherit, so a title with no
+    // size class is as large as the text round the alert.
     // Neither SwiftUI nor Compose makes this a heading; the web's h5 landed
     // straight after a page's h2 sections.
     const { container } = render(
@@ -38,7 +38,7 @@ describe("a notice that does not interrupt", () => {
     );
     const title = screen.getByText("View only");
     expect(title.tagName).toBe("P");
-    expect(title.className).toMatch(/text-base/);
+    expect(title.className).toMatch(/text-sm/);
     expect(screen.getByText("Only admins can change these.").className).toMatch(
       /text-sm/,
     );

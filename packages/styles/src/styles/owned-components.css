@@ -364,23 +364,9 @@
     .kozmos-route-track-walk-strip {
     animation: none;
   }
-  /* A single Core footer recipe, not separate SDK button overrides. */
+  /* A stacked DialogFooter's actions fill its width, whatever their size. */
   .kozmos-dialog-footer[data-layout="stacked"] > .kozmos-button {
-    height: auto;
-    min-height: var(--density-control-height-md, 2.75rem);
     width: 100%;
-    white-space: normal;
-  }
-  /* Each size keeps its own height as its least (decision 82): 44 in touch;
-     32, 48 and the icon's 32 in compact. */
-  .kozmos-dialog-footer[data-layout="stacked"] > .kozmos-button-size-sm {
-    min-height: var(--density-control-height-sm, 2.75rem);
-  }
-  .kozmos-dialog-footer[data-layout="stacked"] > .kozmos-button-size-lg {
-    min-height: var(--density-control-height-lg, 2.75rem);
-  }
-  .kozmos-dialog-footer[data-layout="stacked"] > .kozmos-button-size-icon {
-    min-height: var(--density-icon-control-size-md, 2.75rem);
   }
   /* RouteSummary's actions (GAP-110, GAP-111): Previous and Next, or Go and
      Details, in equal columns in reading order, so they mirror in RTL. A
@@ -3383,7 +3369,7 @@
     block-size: 2.75rem;
   }
   .kozmos-tree-row {
-    min-block-size: 2.5rem;
+    min-block-size: var(--kozmos-tree-row, 2.5rem);
   }
   .kozmos-chip-group {
     row-gap: 0.5rem;
@@ -3396,7 +3382,10 @@
       min-block-size: var(--kozmos-tap-target, 2.75rem);
     }
     .kozmos-tree-row {
-      min-block-size: max(2.5rem, var(--kozmos-tap-target, 2.75rem));
+      min-block-size: max(
+        var(--kozmos-tree-row, 2.5rem),
+        var(--kozmos-tap-target, 2.75rem)
+      );
     }
     .kozmos-chip-group {
       row-gap: max(0.5rem, calc(var(--kozmos-tap-target, 2.75rem) - 1.75rem));
@@ -4177,28 +4166,36 @@
   nav.kozmos-bottom-navigation[data-inset] {
     padding-top: calc(var(--primitives-layout-spacing-100) * 1px);
   }
-  /* Timeline's rail (GAP-247), drawn per item from the item's marker to the
-     next item's, where the list's left border ran the full height of the
-     last item, under its dot, as if a step followed. The last item draws
-     none: the rail ends at its marker. The 1px line sits where the border
-     was, 25 left of the item (its 24 margin and the 1 the list keeps), and
-     runs on through the item's margin to the next, 40, or 24 compact. The
-     element in the selector outweighs the scoped preflight's ::before
-     reset. */
+  /* Timeline's line (GAP-247, decision 309), drawn per event from 4 under
+     its dot to 4 over the next one's, through the room between them, 32, or
+     16 compact. The last event draws none: the line ends at the last dot. It
+     is 2 wide with round ends, on the dots' middle, 14 in from the start
+     edge; a dot is 10, its middle 10 down, the middle of the time's line.
+     With no time the first line is the title's, 24, and both stand 2 lower.
+     The line is a border on the same fill: forced colours paint over a fill
+     alone. The element in the selector outweighs the scoped preflight's
+     ::before reset. */
   li[data-timeline-item]::before {
     content: "";
     position: absolute;
-    top: 0;
-    bottom: -2.5rem;
-    left: -25px;
-    border-left: 1px solid var(--semantics-border-subtle);
+    inset-block: calc(0.625rem + 9px) calc(9px - 2.625rem);
+    inset-inline-start: calc(0.875rem - 1px);
+    width: 2px;
+    border: 1px solid var(--semantics-border-subtle);
+    border-radius: calc(var(--semantics-radius-pill) * 1px);
+    background-color: var(--semantics-border-subtle);
     pointer-events: none;
   }
   ol[data-density="compact" i] > li[data-timeline-item]::before {
-    bottom: -1.5rem;
+    inset-block-end: calc(9px - 1.625rem);
   }
   li[data-timeline-item]:last-child::before {
     content: none;
+  }
+  li[data-timeline-item]:not(:has(> [data-timeline-time]))::before,
+  li[data-timeline-item]:not(:has(> [data-timeline-time]))
+    > [data-timeline-marker] {
+    translate: 0 0.125rem;
   }
 }
 /* GAP-216, decision 225: CodeBlock, a read-only block of code. The mono

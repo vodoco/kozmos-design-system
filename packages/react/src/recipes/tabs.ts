@@ -17,7 +17,8 @@ import { motionReduced } from "./reduced-motion";
  * with its tabs centred. Both rules are in :where(), so a caller's own
  * height or alignment class wins over them. kozmos-tabs-list (owned CSS)
  * keeps the track inside its space and centres the tabs, and scrolls a list
- * wider than it.
+ * wider than it. Under 640 it makes the list a block that fills its space,
+ * its tabs one width; beside something else it still hugs them.
  */
 export const TABS_LIST_CLASS =
   "kozmos-tabs-list inline-flex rounded-control bg-muted p-1 text-muted-foreground [:where(&:not(:has([data-slot=tabs-trigger-icon])))]:h-10 [:where(&:not(:has([data-slot=tabs-trigger-icon])))]:items-center";
