@@ -39,6 +39,8 @@ export const routeSetupTitleClass = (standalone: boolean): string =>
  */
 export const ROUTE_SETUP_CLOSE_CLASS = "kozmos-corner-end shrink-0";
 export const ROUTE_SETUP_CLOSE_VARIANT = "outline";
+/** Its X, as a place's card's. */
+export const ROUTE_SETUP_CLOSE_ICON_SIZE = 20;
 export const ROUTE_SETUP_DESCRIPTION_CLASS =
   "kozmos-muted-text m-0 text-sm [overflow-wrap:anywhere]";
 export const ROUTE_SETUP_CONTINUE_CLASS =

@@ -11,6 +11,7 @@ import { XClose } from "@kozmos-ds/icons/vue";
 import {
   cn,
   ROUTE_SETUP_CLOSE_CLASS,
+  ROUTE_SETUP_CLOSE_ICON_SIZE,
   ROUTE_SETUP_CLOSE_VARIANT,
   ROUTE_SETUP_CONTINUE_CLASS,
   ROUTE_SETUP_DESCRIPTION_CLASS,
@@ -104,7 +105,12 @@ export const KozmosRouteSetupPanel = defineComponent({
                   "aria-label": props.closeLabel,
                   onClick: () => emit("close"),
                 },
-                () => [h(XClose, { "aria-hidden": "true" })],
+                () => [
+                  h(XClose, {
+                    "aria-hidden": "true",
+                    size: ROUTE_SETUP_CLOSE_ICON_SIZE,
+                  }),
+                ],
               ),
             ]),
             props.description

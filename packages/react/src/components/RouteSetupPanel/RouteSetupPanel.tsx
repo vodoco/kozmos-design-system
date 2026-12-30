@@ -6,6 +6,7 @@ import { IconButton } from "../IconButton";
 import type { SurfaceVariant } from "../../recipes/surface";
 import {
   ROUTE_SETUP_CLOSE_CLASS,
+  ROUTE_SETUP_CLOSE_ICON_SIZE,
   ROUTE_SETUP_CLOSE_VARIANT,
   ROUTE_SETUP_CONTINUE_CLASS,
   ROUTE_SETUP_DESCRIPTION_CLASS,
@@ -77,7 +78,7 @@ export const RouteSetupPanel = React.forwardRef<
               aria-label={closeLabel}
               onClick={onClose}
             >
-              <XClose aria-hidden="true" size={20} />
+              <XClose aria-hidden="true" size={ROUTE_SETUP_CLOSE_ICON_SIZE} />
             </IconButton>
           </header>
           {description && (
