@@ -196,7 +196,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 - **Changed look: a place's buttons are black, and Go is the one blue one (decision 303).** Favourite, Save, the close,
   Share, Book, Call and an action of your own in `KozmosPOIDetailPanel`, a result's and a `KozmosPOICard`'s actions, the
   gallery's arrows, a route setup's close and `KozmosSaveLocationCard`'s "Remove Location" have black words and icons in a
-  pale edge on the page's own colour. They were grey, and "Remove Location" was blue. End stays red. A `KozmosButton` you
+  pale edge on the page's own colour. They were grey, and "Remove Location" and a route setup's close were blue; that close's
+  X is 20 now, as a place's, where it was 24. End stays red. A `KozmosButton` you
   put in `KozmosPOICard`'s `actions` takes it where it is a neutral `.outline`; your neutral buttons anywhere else do not.
 - **Changed look: a place's name on the map is words with a thin outline (decision 305),** as the map writes its own: 12,
   medium, in the theme's ink, over an outline 1 wide of the ground's colour at 80 %. `KozmosLocationPin`'s name was semibold

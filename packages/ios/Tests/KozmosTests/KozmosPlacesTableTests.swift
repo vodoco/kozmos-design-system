@@ -440,6 +440,15 @@ final class KozmosPlacesTableTests: KozmosLooksTableTestCase {
         XCTAssertEqual(first.middle == next.middle ? 1 : 2, try measure("rows", "MapInfoPanel link"))
     }
 
+    /// Each credit may be a link, so they stand apart.
+    @MainActor func testMapCreditsStandEightApart() async throws {
+        let credits = KozmosMapInfoContent(title: "A", credits: [.init(id: "a", label: "Map data"), .init(id: "b", label: "Tiles", href: "https://example.com"), .init(id: "c", label: "Photos")])
+        let drawn = try await scene(Self.info(credits), width: 360, height: 260)
+        let lines = try ["Map data", "Tiles", "Photos"].map { try drawn.words($0, line: 20) }
+        XCTAssertEqual(lines[1].top - lines[0].bottom, 8, accuracy: 0.6)
+        XCTAssertEqual(lines[2].top - lines[1].bottom, 8, accuracy: 0.6)
+    }
+
     @MainActor func testAnOverlayIsSixteenFromTheMap() async throws {
         let corners: [(KozmosOverlayPosition, Bool, Bool)] = [(.topStart, true, true), (.topEnd, true, false), (.bottomStart, false, true), (.bottomEnd, false, false)]
         for (position, top, start) in corners {
@@ -623,6 +632,29 @@ final class KozmosPlacesTableTests: KozmosLooksTableTestCase {
         let sides = try sections.columns(of: Self.subtle, in: CGRect(x: 6, y: first.minY + 13, width: 200, height: 6))
         XCTAssertGreaterThan(sides.count, 2, "\(sides)")
         if sides.count > 2 { XCTAssertEqual(sides[2].minX - sides[1].maxX, try measure("apart", "\(part) chip"), accuracy: 0.4) }
+    }
+
+    /// The card's own 16 is all there is under what it ends with.
+    @MainActor func testACardLeavesSixteenUnderWhateverIsLast() async throws {
+        let chips: [KozmosPOIServicePresentation] = [.init(id: "a", label: "Vegan", kind: .dietary)]
+        let pictures = KozmosPOIPresentation(id: "coffee", name: "Harbour", floorId: "1", floorLabel: "Level 1", buildingLabel: "Main Mall",
+                                             media: [.init(id: "1", src: "file:///none.png", alt: "The counter")])
+        let grey = "primitives-colors-background-100"
+        let ends: [(String, String, AnyView)] = [
+            ("a message", grey, AnyView(Self.card(Self.poi(actions: [.share]), states: [.share: .init(message: "Link copied")]))),
+            ("a restriction", Self.subtle, AnyView(Self.card(Self.poi(restriction: "Boarding pass needed")))),
+            ("pictures", grey, AnyView(Self.card(pictures))),
+            ("services", Self.subtle, AnyView(Self.card(Self.poi(services: chips)))),
+            ("actions", Self.subtle, AnyView(Self.card(Self.poi(actions: [.share])))),
+            ("hours", Self.subtle, AnyView(Self.card(Self.poi(), details: .init(openingHours: Self.hours)))),
+            ("tags", Self.subtle, AnyView(Self.card(Self.poi(), details: .init(tags: [.init(id: "a", label: "Free Wi-Fi")])))),
+        ]
+        for (last, role, view) in ends {
+            let tall = UIHostingController(rootView: view.frame(width: 340)).sizeThatFits(in: CGSize(width: 340, height: 1200)).height
+            let drawn = try await scene(view, width: 340, height: tall)
+            let end = try XCTUnwrap(drawn.bands(of: role, tolerance: 12, in: CGRect(x: 36, y: tall - 60, width: 4, height: 58)).last, "\(last): nothing drawn").maxY
+            XCTAssertEqual(tall - 1 - end, 16, accuracy: 0.6, last)
+        }
     }
 
     @MainActor func testAPlacesFactsAreTheTables() async throws {

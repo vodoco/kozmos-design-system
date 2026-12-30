@@ -42,7 +42,7 @@ public struct KozmosRouteSetupPanel<Content: View>: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             } buttons: {
                 // Pointr's x-close at 24, as the web's (decision 253).
-                KozmosIconButton(closeMarkSize: 24, variant: .outline, action: onClose)
+                KozmosIconButton(closeMarkSize: 20, variant: .outline, action: onClose)
                     .forPlace()
                     .accessibilityLabel(closeLabel)
             }

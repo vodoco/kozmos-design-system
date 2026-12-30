@@ -132,6 +132,20 @@ final class KozmosPlacesInPanelTests: XCTestCase {
         }
     }
 
+    /// A route's setup and a place's card close with the same cross.
+    @MainActor func testARoutesSetupClosesWithAPlacesCross() async throws {
+        var crosses: [CGSize] = []
+        for view in [AnyView(Self.card([])), AnyView(Self.setup())] {
+            let drawn = Hosted(Self.shell { view }, size: Self.phone)
+            defer { drawn.close() }
+            try await drawn.settle()
+            let close = try XCTUnwrap(drawn.buttons(on: drawn.panel(through: 60)).last)
+            crosses.append(try XCTUnwrap(drawn.pixels().boundingBox(in: close.insetBy(dx: 6, dy: 6)) { r, g, b, _ in Int(r) + Int(g) + Int(b) < 200 }, "no cross").size)
+        }
+        XCTAssertEqual(crosses[0].width, crosses[1].width, accuracy: 0.6)
+        XCTAssertEqual(crosses[0].height, crosses[1].height, accuracy: 0.6)
+    }
+
     /// Too narrow for its buttons and the grip's 44, the row of them is under
     /// the grip, 20 down and 16 in, and the words are level with them.
     @MainActor func testInANarrowSheetTheButtonsStandUnderTheGrip() async throws {
