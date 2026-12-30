@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -14,7 +15,10 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.kozmos.components.DrawnPixels
 import com.kozmos.components.KeptFrames
 import com.kozmos.components.PartDrawing
 import com.kozmos.components.button.KozmosButton
@@ -49,6 +53,42 @@ class KozmosFieldWrapperOptionsTest {
         }
 
     private fun PartDrawing.words(text: String): Rect = boxOf(tree.unmerged.first { it.texts == listOf(text) })
+
+    @Test fun aLongLabelKeeps12FromWhatIsAtItsLinesEnd() {
+        // Broken at any letter, so its lines are as long as they may be but for one.
+        val long = "i".repeat(150)
+        val action = paparazzi.drawPart(frames, zoom = 1f) { KozmosFieldWrapper(label = long, labelAction = { Text("Copy") }) { Spacer(Modifier.height(44.dp)) } }
+        assertEquals(13.5f, action.words("Copy").left - action.words(long).right, 2f)
+        val optional = paparazzi.drawPart(frames, zoom = 1f) { KozmosFieldWrapper(label = long, optionalText = "Optional") { Spacer(Modifier.height(44.dp)) } }
+        assertEquals(13.5f, optional.words("Optional").left - optional.words(long).right, 2f)
+    }
+
+    /** It had what the words left of the line, which was nothing: here, and over every field that has a label. */
+    @Test fun aLongLabelKeepsItsRequiredMark() {
+        for (direction in LayoutDirection.values()) {
+            var danger = 0
+            fun mark(label: String, wrapped: Boolean): Pair<Rect, Rect>? {
+                val drawn = paparazzi.drawPart(frames, zoom = 1f) {
+                    danger = KozmosThemeTokens.semanticsEmotionDangerText.toArgb()
+                    CompositionLocalProvider(LocalLayoutDirection provides direction) {
+                        if (wrapped) KozmosFieldWrapper(label = label, required = true) { Spacer(Modifier.height(44.dp)) }
+                        else KozmosInput("", {}, label = label, required = true)
+                    }
+                }
+                return drawn.extent { DrawnPixels.matches(it, danger, 40) }?.let { it to drawn.words(label) }
+            }
+            for (wrapped in listOf(true, false)) {
+                // One of these fills its line to less than the mark is wide.
+                for (letters in 70..100 step 2) {
+                    val (by, _) = checkNotNull(mark("i".repeat(letters), wrapped)) { "$direction, wrapped $wrapped, $letters letters: no mark" }
+                    assertTrue("$letters letters, in the field's width: $by", by.left >= -0.5f && by.right <= 328.5f)
+                }
+                val (after, words) = checkNotNull(mark("The hours this place is open to every one of its visitors, by day", wrapped)) { "no mark" }
+                assertTrue("$direction, on the last line: $after of $words", after.top > words.bottom - 20f)
+                assertTrue("$direction, after its word: $after", if (direction == LayoutDirection.Ltr) after.left in 40f..250f else after.right in 78f..288f)
+            }
+        }
+    }
 
     @Test fun anActionStandsAtTheLabelsEndInTheOptionalTextsPlace() {
         for (dark in listOf(false, true)) {

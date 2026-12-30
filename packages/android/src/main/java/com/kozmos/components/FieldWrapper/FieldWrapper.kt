@@ -1,8 +1,8 @@
 package com.kozmos.components.fieldwrapper
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -106,27 +106,20 @@ fun KozmosFieldWrapper(
                 if (showLabelRow) {
                     Row(
                         modifier = Modifier.fillMaxWidth().focusProperties { if (focus.passesTheLabel) canFocus = false },
+                        // React's `gap-3`: a long label's words end 12 short of the action's.
+                        horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing150),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            modifier = Modifier.weight(1f),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            if (drawnLabel != null) {
-                                Text(
-                                    text = drawnLabel,
-                                    style = kozmosFieldLabelStyle,
-                                    color = statusColor ?: KozmosInk.Default,
-                                    // The group says it.
-                                    modifier = if (group) Modifier.clearAndSetSemantics {} else Modifier
-                                )
-                            }
-                            if (required && !hideLabel) {
-                                Spacer(modifier = Modifier.width(KozmosDimensions.primitivesLayoutSpacing25))
+                        Box(Modifier.weight(1f)) {
+                            KozmosFieldLabel(
+                                text = drawnLabel,
                                 // Seen, not heard, as React's `aria-hidden` mark: the
                                 // control says "Required" itself (GAP-469).
-                                KozmosRequiredMark(style = kozmosFieldLabelStyle, says = null)
-                            }
+                                required = required && !hideLabel,
+                                color = statusColor ?: KozmosInk.Default,
+                                // The group says it.
+                                modifier = if (group) Modifier.clearAndSetSemantics {} else Modifier
+                            )
                         }
 
                         // 12 on the label's own 20 line, as React's.
