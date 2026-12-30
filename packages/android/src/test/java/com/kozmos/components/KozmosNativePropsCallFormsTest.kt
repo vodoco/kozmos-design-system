@@ -25,6 +25,10 @@ import com.kozmos.components.dialog.KozmosDialogTone
 import com.kozmos.components.rating.KozmosRating
 import com.kozmos.components.rating.KozmosRatingSize
 import com.kozmos.components.rating.KozmosRatingVariant
+import com.kozmos.components.table.KozmosTable
+import com.kozmos.components.table.KozmosTableCell
+import com.kozmos.components.table.KozmosTableDensity
+import com.kozmos.components.table.KozmosTableRow
 import com.kozmos.components.toast.KozmosToaster
 import com.kozmos.contracts.KozmosPOIDetailsPresentation
 import com.kozmos.contracts.KozmosPOIPresentation
@@ -127,6 +131,10 @@ class KozmosNativePropsCallFormsTest {
         KozmosRating(3.5f, Modifier, 5) { value, _ -> "$value" }
         KozmosRating(3.5f) { value, _ -> "$value" }
         KozmosTreeNode("a", "A", emptyList(), "Meta", 3, false, true, null)
+        KozmosTable(Modifier, { KozmosTableRow { KozmosTableCell("Name") } }, { Text("Rows") })
+        KozmosTable(Modifier, null) { Text("Rows") }
+        KozmosTable(Modifier) { Text("Rows") }
+        KozmosTable { Text("Rows") }
         // The new ones.
         KozmosDialog({}, "Title", tone = KozmosDialogTone.Warning, toneLabel = "Attention")
         KozmosDialog({}, KozmosDialogContent("Title", tone = KozmosDialogTone.Info))
@@ -134,6 +142,8 @@ class KozmosNativePropsCallFormsTest {
         KozmosRating(2, {}, Modifier, KozmosRatingVariant.Thumbs, 5, false, "Rating", { item, _, _ -> "$item" }, KozmosRatingSize.Sm, true) { value, _, _ -> "$value" }
         KozmosRating(3.5f, Modifier, 5, KozmosRatingSize.Sm) { value, _ -> "$value" }
         KozmosTreeNode("a", "A", checkDisabled = true)
+        KozmosTable(density = KozmosTableDensity.Compact) { Text("Rows") }
+        KozmosTable(Modifier, null, KozmosTableDensity.Compact) { Text("Rows") }
     }
 
     /**

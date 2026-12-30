@@ -24,6 +24,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     Disabled, Collapsed".
   - **For every app: a tree's `meta` below a name (`KozmosTreeMetaPlacement.Below`) stands 4 under it (0),** so a row that has one is
     4 taller (GAP-505). Screenshot tests of such a tree change.
+  - **`KozmosTable`** (GAP-503): `density = KozmosTableDensity.Compact`, 8 over a row's words and under them (16). A row with a
+    checkbox and the header are 44.
 - **Routes and the assistant look as React's do.** Sizes are at the default font size; what was is in brackets.
   - **`KozmosRouteLocationField`'s buttons are drawn on the label's line, over the field, which does not move when they
     appear (decision 321).** Clear, once something is typed, was a button as wide as the field under it, and Cancel was under
