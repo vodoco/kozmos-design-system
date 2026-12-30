@@ -271,6 +271,7 @@ test("a small Button takes a press 44 wide on touch, drawn as it was, and leaves
   page,
 }) => {
   await mount(<SmallButtonsFixture />);
+  await page.getByRole("button", { name: "Edit reception" }).waitFor();
   const targets = await page.evaluate(readTargets, PRESSED_BY_ITS_LABEL);
   expect(targets.length).toBe(9);
   const under = targets.filter((target) => target.side < 43.5);
