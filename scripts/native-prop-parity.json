@@ -752,10 +752,10 @@
     {
       "part": "Breadcrumb",
       "prop": "separator",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-410",
-      "why": "Natives draw their own chevron between crumbs, SwiftUI's chevron.forward and Compose's KeyboardArrowRight: a product cannot give another, as React's separator takes."
+      "why": "SwiftUI draws its own chevron between crumbs, chevron.forward: a product cannot give another, as React's separator takes."
     },
     {
       "part": "Calendar",

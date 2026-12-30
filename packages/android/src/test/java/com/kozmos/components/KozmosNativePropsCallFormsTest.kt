@@ -83,6 +83,7 @@ import com.kozmos.components.badge.KozmosBadge
 import com.kozmos.components.badge.KozmosBadgeSize
 import com.kozmos.components.badge.KozmosBadgeVariant
 import com.kozmos.components.bottomnavigation.KozmosBottomNavigation
+import com.kozmos.components.breadcrumb.KozmosBreadcrumb
 import org.junit.Test
 
 /**
@@ -382,5 +383,7 @@ class KozmosNativePropsCallFormsTest {
         KozmosBadge("New", icon = { Text("*") })
         KozmosBottomNavigation(emptyList(), "map", {}, Modifier)
         KozmosBottomNavigation(emptyList(), "map", {}, inset = true)
+        KozmosBreadcrumb(listOf("Home", "Gates"), {}, Modifier)
+        KozmosBreadcrumb(listOf("Home", "Gates"), {}) { Text("/") }
     }
 }

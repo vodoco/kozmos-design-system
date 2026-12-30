@@ -2,15 +2,20 @@ package com.kozmos.components.breadcrumb
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -25,13 +30,17 @@ import com.kozmos.tokens.KozmosThemeTokens
  * name and its chevron. A trail longer than its room goes on to another line,
  * as React's does: on one line the page the visitor is on was the part cut
  * off. A chevron stays with the name before it.
+ *
+ * [separator] is drawn in the chevron's place, in its colour (GAP-410), and
+ * is decoration as it is. One that points is yours to turn right to left.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun KozmosBreadcrumb(
     items: List<String>,
     onItemClick: (Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    separator: (@Composable () -> Unit)? = null
 ) {
     FlowRow(
         modifier = modifier,
@@ -40,7 +49,7 @@ fun KozmosBreadcrumb(
     ) {
         items.forEachIndexed { index, item ->
             val isLast = index == items.size - 1
-            Crumb(goesOn = !isLast) {
+            Crumb(goesOn = !isLast, separator) {
                 Text(
                     text = item,
                     style = MaterialTheme.typography.bodyMedium,
@@ -58,15 +67,21 @@ fun KozmosBreadcrumb(
 }
 
 /**
- * A name and, where the trail goes on, the chevron after it. The name takes
+ * A name and, where the trail goes on, the chevron or [separator] after it. The name takes
  * the lines it needs in what the chevron leaves: a Row's `weight` gives it
  * nothing where the room has no end.
  */
 @Composable
-private fun Crumb(goesOn: Boolean, name: @Composable () -> Unit) {
+private fun Crumb(goesOn: Boolean, separator: (@Composable () -> Unit)?, name: @Composable () -> Unit) {
     Layout(content = {
         name()
-        if (goesOn) {
+        if (goesOn && separator != null) {
+            Box(Modifier.clearAndSetSemantics {}) {
+                CompositionLocalProvider(LocalContentColor provides KozmosThemeTokens.primitivesColorsForeground400) {
+                    ProvideTextStyle(MaterialTheme.typography.bodyMedium, separator)
+                }
+            }
+        } else if (goesOn) {
             Icon(
                 imageVector = KozmosPartMarks.ChevronForward,
                 contentDescription = null,
