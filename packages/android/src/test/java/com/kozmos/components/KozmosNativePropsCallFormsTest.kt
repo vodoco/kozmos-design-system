@@ -32,6 +32,7 @@ import com.kozmos.components.mapview.KozmosMapViewVariant
 import com.kozmos.components.navbar.KozmosNavbar
 import com.kozmos.components.navbar.KozmosNavbarNavigationAlign
 import com.kozmos.components.pagination.KozmosPagination
+import com.kozmos.components.adaptivemapshell.KozmosMapPanelPresentation
 import com.kozmos.components.categoryfield.KozmosCategoryField
 import com.kozmos.components.mapoverlay.KozmosMapOverlay
 import com.kozmos.components.mapoverlay.KozmosOverlayPosition
@@ -519,6 +520,12 @@ class KozmosNativePropsCallFormsTest {
         KozmosCategoryField("Cafes", {}, trailing = { Text("Ask") }) { Text("Icon") }
         KozmosListbox(listOf(KozmosListboxOption("a", "A")), listOf("a"), { _, _ -> }, Modifier, false, true, 200.dp, emptyList(), null, false, "a")
         val over: @Composable () -> Unit = { Text("Zoom") }
+        KozmosAdaptiveMapShell(
+            over, Modifier, "Map", KozmosMapReadiness.Ready, null, over, over, over, over, "Details", KozmosMapPanelPlacement.Start, KozmosMapCollisionInsets.Zero,
+            {}, KozmosSurfaceStyle.Solid, KozmosDefaultPanelDetents, null, over, over, false, over, "Controls", "Corners", over, over, over, "Top corners", false, {}
+        )
+        KozmosAdaptiveMapShell(over, panel = over) { _ -> }
+        KozmosAdaptiveMapShell(over, panel = over, panelPresentation = KozmosMapPanelPresentation.Side, onLayoutChange = {}) { _ -> }
         KozmosMapOverlay(Modifier, KozmosOverlayPosition.TOP_END, over)
         KozmosMapOverlay(Modifier, KozmosOverlayPosition.TOP_END) { Text("Zoom") }
         KozmosMapOverlay { Text("Zoom") }

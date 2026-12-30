@@ -139,6 +139,19 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     the first and the last option that can be chosen, asked for or not.
   - **`KozmosMapOverlay`** (GAP-436): `collisionInsets`, what the map draws at its own edges, each added to the 16 and the
     safe area the overlay keeps. What is centred stays on the map's middle line, and the two sides make it narrower.
+  - **`KozmosAdaptiveMapShell`** (GAP-404), each optional and before `onPanelDetentChange`:
+    - `panelPresentation`, `Bottom` or `Side` whatever the width, `Auto` by it, as it was;
+    - `safeAreaInsets`, what you keep for yourself at the shell's edges: the map, the panel and all that stands over the map
+      are laid out in what is left;
+    - `usableRegions`, the parts of the shell either side of a hinge, which you read: the map takes one and the panel the
+      other;
+    - `onLayoutChange`, told where the map and the panel are, a new `KozmosAdaptiveMapLayout`, once for each change;
+    - `followsKeyboard`, off as it was: on, the sheet and the controls stand on the on-screen keyboard;
+    - `panelHandleLabel` and `panelDetentLabel`, the grip's words for TalkBack in your language.
+
+    What the panel holds is no longer started again when the shell turns from a sheet to a side panel: what was typed or
+    scrolled in it stays.
+
 - **Routes and the assistant look as React's do.** Sizes are at the default font size; what was is in brackets.
   - **`KozmosRouteLocationField`'s buttons are drawn on the label's line, over the field, which does not move when they
     appear (decision 321).** Clear, once something is typed, was a button as wide as the field under it, and Cancel was under
