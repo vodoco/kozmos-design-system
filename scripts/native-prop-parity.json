@@ -6770,22 +6770,6 @@
       "why": "SwiftUI's row draws its Node's `value` as its name."
     },
     {
-      "part": "UserLocationMarker",
-      "prop": "offFloor",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-468",
-      "why": "SwiftUI's marker cannot say the visitor is on another level: it draws the filled dot, halo and heading cone, where React and Compose draw a hollow dot with neither (decision 80 removed LocationPin's other-level look, not this one)."
-    },
-    {
-      "part": "UserLocationMarker",
-      "prop": "offFloorLabel",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-468",
-      "why": "With no other-level state, SwiftUI has no second name for it."
-    },
-    {
       "part": "WayfindingInputRow",
       "prop": "onDestinationChange",
       "platform": "ios",
