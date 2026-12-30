@@ -258,16 +258,27 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 - **Changed look: routes, guidance and the assistant look as the web's do.** Your calls compile as they are. What moves most:
   - **`KozmosRouteLocationField` has its buttons in its label's row.** Clear, Cancel and a chosen place's Clear are words at the
     end of the label's line, where Clear was an outlined button as wide as the field, under it, and Cancel another under that.
-    The row is 44 tall while one shows, so a field moves 24 down when the reader starts to type, as on the web. Where the
-    label and the buttons do not fit on one line the buttons are under the label. The label is muted, where it was black.
+    The field does not move when they come: the row stays as tall as the label, and each takes a press in 44 by 44, from 16
+    over the row to the field's edge (decision 321). Where the label and the buttons do not fit on one line the buttons
+    are under the label. The label is muted, where it was black.
+  - **While someone types, its button says "Clear search"** (decision 322), as the web's; it said "Clear location", which is still a
+    chosen place's. **New:** `clearSearchLabel`, after `clearLabel`. An app that passes its own `clearLabel` passes this one too,
+    or shows English while typing. `KozmosRouteSummary`'s Start says "Start navigation", where it was "Start Navigation": a UI
+    test that finds it by name needs the new one.
+  - **Three buttons are black in the pale edge,** as a place's close is (decision 319): the close of `KozmosAICompanionPanel` and of
+    `KozmosWayfindingCard`, which had no edge and a smaller mark, and `KozmosRoutePreviewPanel`'s Back, which was blue.
+  - **`KozmosRoutingInputGroup`'s marks stand level with their fields** at every text size, with a line 8 clear of the two it joins
+    (decision 320). They ran down from the card's top, so the pin was 14 under the middle of its field, and with a stop more. A
+    card with stops is as tall as its fields: 12 shorter with one stop.
+  - **A press over or under the words of `KozmosCombobox`'s field opens it,** with the keyboard. Only the words took it.
   - **The commands in an open list are rows,** as its options are, 44 tall, the first under a line; they were ghost buttons with
     their words in the middle. It is so in `KozmosListbox`, `KozmosCombobox` and `KozmosRouteLocationField`.
     **New:** `KozmosPickerAction(id:label:disabled:iconName:action:)` takes the name of an icon to draw before the words.
   - **`KozmosRoutePreviewPanel`'s buttons are under its content,** where they stood at the foot of a taller panel. A sheet fitted
     to its content, and a side panel, are as tall as the preview, where it filled them. Its options are 224 wide, or 78 %
     of the room where that is less, and as tall as each other; they were 208, each as tall as its own words.
-  - **`KozmosWayfindingCard`'s swap is a rounded square,** raised, where it was a circle, its close is in the theme's colour, and its
-    title is 8 over the fields, where it was 16.
+  - **`KozmosWayfindingCard`'s swap is a rounded square,** raised, where it was a circle, and its title is 8 over the fields, where
+    it was 16.
   - **`KozmosAISearchButton` turned off is grey and still.** Its rainbow kept turning.
   - **Fixed: a `KozmosFeedbackCard` title that wraps is centred,** as the words under it; its lines started at the side.
 

@@ -30,11 +30,12 @@ final class KozmosRoutesTableTests: KozmosLooksTableTestCase {
         name(["RouteProgressRail bar / rest", "RouteProgressRail travelled / done", "RouteProgressRail route bar / rest", "RouteProgressRail route leg / rest"],
              "its ends are under a dot, the disc or the visitor: testARailStandsAsTheTableSays reads its height and its ends")
         name(["Itinerary Change / rest", "RouteLocationField Clear search / query", "RouteLocationField Clear / chosen, clear", "RouteLocationField Change / chosen, change",
-              "WayfindingCard close / rest", "RoutingInputGroup add / rest", "RoutingInputGroup add / three points", "RoutingInputGroup remove / three points"],
+              "RoutingInputGroup add / rest", "RoutingInputGroup add / three points", "RoutingInputGroup remove / three points"],
              "nothing is drawn behind it: its part's own test reads its colour, where it stands and its target")
         name(["RoutePreviewPanel line / rest", "RoutePreviewPanel line / over the foot", "RouteLocationField list line / open", "RouteLocationField list action / open",
               "AICompanionPanel line / rest", "AICompanionPanel line / under the banner", "AIInputBar / rest", "WayfindingCard line / rest"],
              "a line, or a row on its list: its part's own test reads it")
+        name(["RoutingInputGroup line / three points"], "there are two of them: testRoutePointsStandAsTheTableSays reads both")
         name(["RoutePreviewPanel option / rest"], "it is an option's card: testAPreviewStandsAsTheTableSays reads its width")
         name(["waiting", "failed", "no route"].map { "RoutePreviewPanel status / \($0) / corner" }, "a dashed line has a gap there: testAPreviewStandsAsTheTableSays reads its fill's")
         name(["waiting", "failed", "no route"].map { "RoutePreviewPanel status / \($0) / width" } + ["RoutePreviewPanel notice / rest / width"],
@@ -77,7 +78,6 @@ final class KozmosRoutesTableTests: KozmosLooksTableTestCase {
     private static let danger = "components-secondary-buttons-danger-button-foreground-content-idle"
     private static let grey = "semantics-disabled-foreground", greyFill = "semantics-disabled-fill"
     private static let pale = "primitives-colors-background-100", input = "semantics-border-input"
-    private static let neutral = "components-secondary-buttons-neutral-button-foreground-content-idle"
     /// A block of an app's own, found by its colour.
     private static let block = "semantics-emotion-alert-fill"
 
@@ -325,6 +325,7 @@ final class KozmosRoutesTableTests: KozmosLooksTableTestCase {
             // A field and the swap cast a shadow of their own on the card.
             all.append(part("WayfindingCard", state, height: 220, also: raised, skip: CGRect(x: 36, y: 40, width: 334, height: 120)) { wayfinding(state) })
         }
+        all.append(part("WayfindingCard close", "rest", height: 220, within: CGRect(x: 312, y: 8.3, width: 50.3, height: 50), on: ground, glyph: glyph("x-close", 20)) { wayfinding("rest") })
         all.append(part("WayfindingCard field", "rest", height: 220, within: CGRect(x: 40, y: 50, width: 325, height: 43.4), on: ground, under: [2, 5],
                         said: "Entrance") { wayfinding("no close").padding(.top, 8) })
         all.append(part("WayfindingCard swap", "rest", height: 220, within: CGRect(x: 280, y: 60, width: 76, height: 80), on: "primitives-colors-background-50", under: [2, 5], glyph: glyph("switch-vertical-01", 16),
@@ -335,10 +336,10 @@ final class KozmosRoutesTableTests: KozmosLooksTableTestCase {
         for state in ["rest", "three points"] {
             all.append(part("RoutingInputGroup", state, height: 240, also: washed + ["primitives-colors-foreground-0 5%", "primitives-colors-foreground-0 10%"]) { routing(state) })
         }
-        let marks = CGRect(x: 12, y: 24, width: 24, height: 24)
+        let marks = CGRect(x: 12, y: 25, width: 24, height: 24)
         all.append(part("RoutingInputGroup start", "rest", height: 240, within: marks, on: ground, fillAt: 3) { routing("rest") })
-        all.append(part("RoutingInputGroup stop", "three points", height: 240, within: marks.offsetBy(dx: 0, dy: 66), on: ground) { routing("three points") })
-        all.append(part("RoutingInputGroup line", "rest", height: 240, within: CGRect(x: 12, y: 46, width: 24, height: 48), on: ground) { routing("rest") })
+        all.append(part("RoutingInputGroup stop", "three points", height: 240, within: marks.offsetBy(dx: 0, dy: 54), on: ground) { routing("three points") })
+        all.append(part("RoutingInputGroup line", "rest", height: 240, within: CGRect(x: 12, y: 48, width: 24, height: 29), on: ground) { routing("rest") })
         all.append(part("RoutingInputGroup swap", "rest", height: 240, within: CGRect(x: 300, y: 20, width: 66, height: 72), on: ground, glyph: glyph("switch-vertical-01", 16),
                         markIn: CGRect(x: 318, y: 48, width: 26, height: 32)) { routing("rest") })
 
@@ -371,7 +372,7 @@ final class KozmosRoutesTableTests: KozmosLooksTableTestCase {
             all.append(barPart("AIInputBar microphone", state, microphone, glyph: glyph(part: mark, 20)))
         }
 
-        all.append(draw("AICompanionPanel", "rest", width: 402, height: 332, also: [subtle, block, theme600, neutral, muted, ink]) { companion })
+        all.append(draw("AICompanionPanel", "rest", width: 402, height: 332, also: [subtle, block, theme600, muted, ink]) { companion })
         all.append(draw("AICompanionPanel mark", "rest", width: 402, height: 332, within: CGRect(x: 10, y: 8, width: 42, height: 54), on: ground, glyph: glyph("stars-01", 16),
                         markIn: CGRect(x: 21, y: 22, width: 22, height: 26)) { companion })
         all.append(draw("AICompanionPanel close", "rest", width: 402, height: 332, within: CGRect(x: 336, y: 6, width: 60, height: 56), on: ground, glyph: glyph("x-close", 20),
@@ -800,7 +801,7 @@ final class KozmosRoutesTableTests: KozmosLooksTableTestCase {
             XCTAssertEqual(panel.maxX - notice.maxX, 16, accuracy: 0.6)
             try r.hold("RoutePreviewPanel notice / rest", in: look, ["start": alert.minX - notice.minX, "over": notice.minY - count.maxY])
 
-            let back = try look.box(Self.ghost, in: CGRect(x: panel.minX, y: foot.maxY, width: 66, height: panel.maxY - foot.maxY))
+            let back = try look.box(Self.subtle, in: CGRect(x: panel.minX, y: foot.maxY + 1, width: 66, height: panel.maxY - foot.maxY - 1))
             try r.hold("RoutePreviewPanel Back / rest", in: look, ["start": back.minX - panel.minX, "over": back.minY - foot.maxY, "under": panel.maxY - back.maxY])
             for state in ["rest", "waiting", "failed", "none chosen"] {
                 let look = try await r.draw(Self.preview(state), height: Self.previewTall(state) + 32)
@@ -831,7 +832,7 @@ final class KozmosRoutesTableTests: KozmosLooksTableTestCase {
         for state in ["rest", "waiting"] {
             let tall = Self.previewTall(state)
             let look = try await reading.draw(Self.preview(state, tall: 500), height: 540)
-            let back = try look.box(Self.ghost, in: CGRect(x: 26, y: 200, width: 40, height: 320))
+            let back = try look.box(Self.subtle, in: CGRect(x: 26, y: 200, width: 40, height: 320))
             XCTAssertEqual(back.maxY, 16 + tall - 16, accuracy: 0.7, state)
         }
     }
@@ -860,33 +861,81 @@ final class KozmosRoutesTableTests: KozmosLooksTableTestCase {
     }
 
     /// The label's buttons share its line where there is room, and go under it
-    /// together where there is none.
+    /// together where there is none, with the field 8 under either.
     @MainActor func testALabelsButtonsWrapTogether() async throws {
         func field(_ label: String) -> some View {
             KozmosRouteLocationField(label: label, location: nil, query: "ga", options: [], onQueryChange: { _ in }, onSelect: { _ in }, onClear: {},
                                      onEdit: nil, onCancelEdit: {})
         }
         let reading = Reading(self, "RouteLocationField", .light, .leftToRight)
-        let clear = KozmosButton("Clear location", variant: .ghost) {}, cancel = KozmosButton("Cancel", variant: .ghost) {}
+        let clear = KozmosButton("Clear search", variant: .ghost) {}, cancel = KozmosButton("Cancel", variant: .ghost) {}
         for (label, together) in [("From", true), ("Where your visit to the hospital starts", false)] {
             let look = try await reading.draw(field(label), height: 240)
-            let words = try look.text(label), one = try look.ghost("Clear location", clear), other = try look.ghost("Cancel", cancel)
+            let words = try look.text(label), one = try look.ghost("Clear search", clear), other = try look.ghost("Cancel", cancel)
+            let said = try look.text("Clear search"), box = try look.box(Self.input, in: CGRect(x: 100, y: said.maxY, width: 40, height: 60))
+            XCTAssertEqual(box.minY - max(words.maxY, said.maxY), 8, accuracy: 0.7, "\(label): the field")
             XCTAssertEqual(one.midY, other.midY, accuracy: 0.6, label)
             XCTAssertEqual(other.minX - one.maxX, 8, accuracy: 0.7, label)
             if together {
                 XCTAssertEqual(one.midY, words.midY, accuracy: 0.6)
                 XCTAssertEqual(other.maxX, 386, accuracy: 0.7)
             } else {
-                XCTAssertEqual(one.minY, words.maxY + 8, accuracy: 0.7)
+                XCTAssertEqual(said.minY, words.maxY + 8, accuracy: 0.7)
                 XCTAssertEqual(one.minX, 16, accuracy: 0.7)
             }
         }
     }
 
+    /// The field stays where it was when typing starts and Clear and Cancel
+    /// come (decision 321): it went down by 24. Each of the two still takes a
+    /// press in 44 by 44, from 16 over the label's line to the field's edge.
+    @MainActor func testTheFieldStaysWhereItWasWhenTypingStarts() async throws {
+        final class Typed: ObservableObject { @Published var words = "" ; @Published var editing = false }
+        struct Page: View {
+            @ObservedObject var typed: Typed
+            var body: some View {
+                VStack(spacing: 0) {
+                    KozmosRouteLocationField(label: "From", location: nil, query: typed.words, options: [], onQueryChange: { _ in }, onSelect: { _ in }, onClear: {},
+                                             onEdit: nil, onCancelEdit: typed.editing ? {} : nil)
+                    Spacer()
+                }.frame(width: 370).padding(16)
+            }
+        }
+        for (size, direction, cancels) in [(DynamicTypeSize.large, LayoutDirection.leftToRight, true), (.large, .rightToLeft, true), (.accessibility2, .leftToRight, false)] {
+            let typed = Typed(), at = "\(size), \(direction)"
+            let page = Page(typed: typed).dynamicTypeSize(size).environment(\.layoutDirection, direction)
+            try await inspectAccessibility(page, size: CGSize(width: 402, height: 400)) { window in
+                func field() throws -> CGRect {
+                    func find(_ view: UIView) -> UITextField? { view as? UITextField ?? view.subviews.lazy.compactMap(find).first }
+                    let found = try XCTUnwrap(find(window), "no field")
+                    return found.convert(found.bounds, to: window)
+                }
+                let rest = try field()
+                typed.words = "ga"
+                typed.editing = cancels
+                let names = ["Clear search"] + (cancels ? ["Cancel"] : [])
+                for _ in 0..<30 where !names.allSatisfy({ name in accessibilityElements(window).contains { $0.accessibilityLabel == name } }) { try await Task.sleep(nanoseconds: 100_000_000) }
+                window.layoutIfNeeded()
+                XCTAssertEqual(try field().midY, rest.midY, accuracy: 0.4, at)
+                // A field of 44 round its words; one taller than that at the larger size.
+                let box = try XCTUnwrap(accessibilityElements(window).first { $0.accessibilityLabel == "Open options" }).accessibilityFrame
+                for name in names {
+                    let button = try accessibilityElement(named: name, in: window).accessibilityFrame
+                    XCTAssertGreaterThanOrEqual(min(button.width, button.height), 43.9, "\(name), \(at)")
+                    XCTAssertLessThanOrEqual(button.maxY, box.midY - 22 + 0.4, "\(name) is over the field, \(at)")
+                    XCTAssertGreaterThanOrEqual(button.maxY, box.midY - box.height / 2 - 1, "\(name) ends at the field's edge, \(at)")
+                }
+            }
+        }
+    }
+
     @MainActor func testAPlaceToStartFromStandsAsTheTableSays() async throws {
-        let clear = KozmosButton("Clear location", variant: .ghost) {}
+        let clear = KozmosButton("Clear location", variant: .ghost) {}, clearSearch = KozmosButton("Clear search", variant: .ghost) {}
         try await reads("RouteLocationField") { r in
-            @MainActor func field(_ look: Look, under row: CGRect) throws -> CGRect { try look.box(Self.input, in: CGRect(x: 100, y: row.maxY, width: 40, height: 60)) }
+            @MainActor func field(_ look: Look, under row: CGRect, _ state: String = "rest") throws -> CGRect {
+                let edge = state == "failed" ? try XCTUnwrap(Self.table()["RouteLocationField field"]?[state]?.edge?.role) : Self.input
+                return try look.box(edge, in: CGRect(x: 100, y: row.maxY, width: 40, height: 60))
+            }
             let rest = try await r.draw(Self.location("rest"), height: 160)
             let label = try rest.text("From")
             try r.hold("RouteLocationField label / rest", in: rest, words: label, ["under": try field(rest, under: label).minY - label.maxY])
@@ -894,11 +943,10 @@ final class KozmosRoutesTableTests: KozmosLooksTableTestCase {
             try r.hold("RouteLocationField label / disabled", in: off, words: try off.text("From"))
             for state in ["query", "failed"] {
                 let look = try await r.draw(Self.location(state), height: 200)
-                let button = try look.ghost("Clear location", clear), label = try look.text("From")
-                try r.hold("RouteLocationField label / \(state)", in: look, words: label, ["level": label.midY - button.midY])
+                let button = try look.ghost("Clear search", clearSearch), label = try look.text("From")
+                try r.hold("RouteLocationField label / \(state)", in: look, words: label, ["under": try field(look, under: label, state).minY - label.maxY, "level": label.midY - button.midY])
                 if state == "query" {
-                    try r.hold("RouteLocationField Clear search / query", in: look, words: try look.text("Clear location"),
-                               ["end": 386 - button.maxX, "under": try field(look, under: button).minY - button.maxY])
+                    try r.hold("RouteLocationField Clear search / query", in: look, words: try look.text("Clear search"), ["end": 386 - button.maxX])
                 } else {
                     try r.hold("RouteLocationField message / failed", in: look, words: try look.text("Try again"))
                 }
@@ -931,7 +979,7 @@ final class KozmosRoutesTableTests: KozmosLooksTableTestCase {
             let pin = try open.mark(Self.glyph("marker-pin-01", 16), 16, Self.ink, in: CGRect(x: list.minX + 4, y: map.minY - 2, width: map.minX - list.minX - 6, height: 24))
             try r.hold("RouteLocationField list action / open", in: open, words: map, mark: pin, ["mark": pin.minX - list.minX - KozmosOptionPanel.inset, "between": map.minX - pin.maxX])
         }
-        for (label, state) in [("Clear location", "query"), ("Clear location", "chosen, clear"), ("Change From", "chosen, change")] {
+        for (label, state) in [("Clear search", "query"), ("Clear location", "chosen, clear"), ("Change From", "chosen, change")] {
             let size = try await target(label, in: Self.location(state))
             XCTAssertGreaterThanOrEqual(size.height, 43.9, "\(label), \(state)")
             XCTAssertGreaterThanOrEqual(size.width, 43.9, "\(label), \(state)")
@@ -989,9 +1037,10 @@ final class KozmosRoutesTableTests: KozmosLooksTableTestCase {
             let under = try bare.scene.bands(of: Self.pale + " 50%", tolerance: 2, in: bare.turned(CGRect(x: 180, y: alone.maxY + 4, width: 4, height: 60))).first
             XCTAssertEqual(try XCTUnwrap(under).minY - alone.maxY, 8, accuracy: 0.6, "under its title")
             try r.hold("WayfindingCard / no close", in: bare, words: alone, ["over": alone.minY - its.minY, "words": alone.minX - its.minX])
-            let cross = try look.mark(Self.glyph("x-close", 16), 16, Self.ghost, in: CGRect(x: card.maxX - 50, y: card.minY + 10, width: 44, height: 40))
-            let button = cross.insetBy(dx: (cross.width - 44) / 2, dy: (cross.height - 44) / 2)
-            try r.hold("WayfindingCard close / rest", in: look, mark: cross, ["over": button.minY - card.minY, "end": card.maxX - button.maxX, "level": button.midY - title.midY])
+            // Clear of the card's own corner, whose line is the same.
+            let button = try look.box(Self.subtle, in: CGRect(x: card.maxX - 62, y: card.minY + 7.2, width: 54.8, height: 54))
+            try r.size("WayfindingCard close / rest", button)
+            try r.hold("WayfindingCard close / rest", in: look, ["over": button.minY - card.minY, "end": card.maxX - button.maxX, "level": button.midY - title.midY])
 
             let wash = Self.pale + " 50%"
             let fields = CGRect(x: card.minX + 40, y: title.maxY + 4, width: card.width - 40, height: 110)
@@ -1033,27 +1082,82 @@ final class KozmosRoutesTableTests: KozmosLooksTableTestCase {
                 let next = try look.box(wash, in: CGRect(x: across.from, y: second.midY - 24, width: across.wide, height: 48), tolerance: 2)
                 let plus = try look.mark(Self.glyph("plus", 16), 16, Self.muted, in: CGRect(x: card.maxX - 54, y: state == "rest" ? card.minY + 90 : card.minY + 14, width: 40, height: 60))
                 try r.hold("RoutingInputGroup add / \(state)", in: look, mark: plus, ["end": card.maxX - (plus.midX + 22)])
-                let marks = CGRect(x: card.minX + 14, y: card.minY + 14, width: 20, height: 100)
-                let ring = try look.box(Self.theme600, in: CGRect(x: marks.minX, y: marks.minY, width: 20, height: 34), tolerance: 60)
+                let end = state == "rest" ? next : try look.box(wash, in: CGRect(x: across.from, y: last.midY - 24, width: across.wide, height: 48), tolerance: 2)
+                XCTAssertEqual(card.maxY - end.maxY, state == "rest" ? 64 : 16, accuracy: 0.6, "\(state): the card is as tall as its fields, or its buttons")
+                // Each mark in the middle of its own field, and what is between two of them.
+                let column = CGRect(x: card.minX + 14, y: 0, width: 20, height: 0)
+                func beside(_ field: CGRect) -> CGRect { CGRect(x: column.minX, y: field.midY - 16, width: 20, height: 32) }
+                let ring = try look.box(Self.theme600, in: beside(first), tolerance: 60)
+                let pin = try look.mark(Self.glyph("marker-pin-01", 16), 16, Self.theme600, in: beside(end))
+                @MainActor func between(_ above: CGRect, _ below: CGRect) throws -> CGRect { try look.box(Self.subtle, in: CGRect(x: column.minX, y: above.maxY + 2, width: 20, height: below.minY - above.maxY - 4)) }
                 if state == "rest" {
                     try r.size("RoutingInputGroup field / rest", first)
-                    let line = try look.box(Self.subtle, in: CGRect(x: marks.minX, y: ring.maxY + 2, width: 20, height: 50))
-                    let pin = try look.mark(Self.glyph("marker-pin-01", 16), 16, Self.theme600, in: CGRect(x: marks.minX, y: line.maxY + 2, width: 20, height: 30))
+                    let line = try between(ring, pin)
                     let said = try look.typed("Entrance", Self.ink, on: wash, in: first.insetBy(dx: 6, dy: 6))
                     try r.hold("RoutingInputGroup field / rest", in: look, words: said,
                                ["over": first.minY - card.minY, "after": first.minX - pin.maxX, "between": next.minY - first.maxY, "words": look.start(of: said, in: first)])
-                    try r.hold("RoutingInputGroup start / rest", in: look, ["offLine": ring.midX - pin.midX])
+                    try r.hold("RoutingInputGroup start / rest", in: look, ["offLine": ring.midX - pin.midX, "level": ring.midY - first.midY])
                     try r.hold("RoutingInputGroup line / rest", in: look, ["over": line.minY - ring.maxY, "under": pin.minY - line.maxY])
-                    try r.hold("RoutingInputGroup pin / rest", in: look, mark: pin, ["start": pin.minX - card.minX])
+                    try r.hold("RoutingInputGroup pin / rest", in: look, mark: pin, ["start": pin.minX - card.minX, "level": pin.midY - end.midY])
                     // Clear of the card's own corner, whose line is the same.
                     let swap = try look.block("primitives-colors-background-200", in: CGRect(x: card.maxX - 66, y: card.minY + 10, width: 60, height: 90))
                     try r.hold("RoutingInputGroup swap / rest", in: look, ["end": card.maxX - swap.maxX, "offMiddle": swap.midY - (first.minY + next.maxY) / 2])
                 } else {
-                    let stop = try look.box(Self.muted, in: CGRect(x: marks.minX, y: ring.maxY + 40, width: 20, height: 34), tolerance: 60)
-                    try r.hold("RoutingInputGroup stop / three points", in: look, ["offLine": stop.midX - ring.midX])
+                    let stop = try look.box(Self.muted, in: beside(next), tolerance: 60)
+                    try r.hold("RoutingInputGroup stop / three points", in: look, ["offLine": stop.midX - ring.midX, "level": stop.midY - next.midY])
+                    try r.hold("RoutingInputGroup pin / three points", in: look, mark: pin, ["level": pin.midY - end.midY])
+                    XCTAssertEqual(ring.midY, first.midY, accuracy: 0.6)
+                    let one = try between(ring, stop), two = try between(stop, pin)
+                    try r.size("RoutingInputGroup line / three points", one)
+                    try r.size("RoutingInputGroup line / three points", two)
+                    try r.hold("RoutingInputGroup line / three points", in: look, ["over": one.minY - ring.maxY, "under": pin.minY - two.maxY])
+                    XCTAssertEqual(stop.minY - one.maxY, 8, accuracy: 0.6)
+                    XCTAssertEqual(two.minY - stop.maxY, 8, accuracy: 0.6)
                     let cross = try look.mark(Self.glyph("x-close", 16), 16, Self.muted, in: CGRect(x: next.maxX + 12, y: next.minY, width: 36, height: next.height))
                     try r.hold("RoutingInputGroup remove / three points", in: look, mark: cross, ["after": cross.midX - 22 - next.maxX, "level": cross.midY - next.midY])
                 }
+            }
+        }
+    }
+
+    /// At a larger text size the fields grow, and each mark is still in the
+    /// middle of its own (decision 320), with a line 8 clear of the two it joins.
+    @MainActor func testARoutesMarksFollowTheirFields() async throws {
+        for size in [DynamicTypeSize.large, .accessibility2, .accessibility5] {
+            let scene = try await PlaceScene.draw(Self.routing("three points").frame(width: 370).padding(16), width: 402, height: 420, textSize: size)
+            let look = Look(scene: scene, width: 402, direction: .leftToRight)
+            // Past the fields' words, in what each keeps clear at its end.
+            let fields = try scene.bands(of: Self.ink + " 5%", tolerance: 2, in: CGRect(x: 250, y: 20, width: 3, height: 380)).filter { $0.height > 30 }
+            guard fields.count == 3 else { XCTFail("\(size): \(fields.count) fields: \(fields)"); continue }
+            if size == .accessibility5 { XCTAssertGreaterThan(fields[0].height, 41, "the fields grow") }
+            func beside(_ field: CGRect) -> CGRect { CGRect(x: 31, y: field.midY - 12, width: 20, height: 24) }
+            let marks = [try look.box(Self.theme600, in: beside(fields[0]), tolerance: 60), try look.box(Self.muted, in: beside(fields[1]), tolerance: 60),
+                         try look.mark(Self.glyph("marker-pin-01", 16), 16, Self.theme600, in: beside(fields[2]))]
+            for (mark, field) in zip(marks, fields) { XCTAssertEqual(mark.midY, field.midY, accuracy: 0.6, "\(size)") }
+            for (above, below) in zip(marks, marks.dropFirst()) {
+                let line = try look.box(Self.subtle, in: CGRect(x: 31, y: above.maxY + 2, width: 20, height: below.minY - above.maxY - 4))
+                XCTAssertEqual(line.minY - above.maxY, 8, accuracy: 0.6, "\(size)")
+                XCTAssertEqual(below.minY - line.maxY, 8, accuracy: 0.6, "\(size)")
+            }
+        }
+    }
+
+    /// The three buttons that are black in the pale edge (decision 319) are
+    /// the one grey in the same edge when they cannot be used.
+    @MainActor func testABlackButtonThatIsOffIsTheOneGrey() async throws {
+        let tall = Self.previewTall("rest")
+        for (name, view, height, area) in [
+            ("the preview's Back", AnyView(Self.preview("rest")), tall + 32, CGRect(x: 28, y: 16 + tall - 64, width: 52, height: 52)),
+            ("the assistant's close", AnyView(Self.companion), 340, CGRect(x: 322, y: 24, width: 52, height: 52)),
+            ("wayfinding's close", AnyView(Self.wayfinding("rest")), 230, CGRect(x: 329, y: 21, width: 52, height: 52)),
+        ] {
+            for scheme in [ColorScheme.light, .dark] {
+                let look = try await Reading(self, name, scheme, .leftToRight).draw(view.disabled(true), height: height)
+                let fill = try look.block(Self.greyFill, in: area)
+                XCTAssertEqual(fill.width, 42, accuracy: 0.7, "\(name), \(scheme): inside its line")
+                XCTAssertEqual(fill.height, 42, accuracy: 0.7, "\(name), \(scheme): inside its line")
+                XCTAssertTrue(try look.has(Self.grey, in: fill.insetBy(dx: 10, dy: 10)), "\(name), \(scheme): its mark")
+                XCTAssertTrue(try look.has(Self.subtle, in: CGRect(x: fill.midX - 4, y: fill.minY - 1.2, width: 8, height: 1.4)), "\(name), \(scheme): its edge")
             }
         }
     }
@@ -1171,7 +1275,7 @@ final class KozmosRoutesTableTests: KozmosLooksTableTestCase {
         try await reads("AICompanionPanel") { r in
             let look = try await r.draw(Self.companion, height: 320, inset: 0)
             let title = try look.text("Assistant"), own = try look.box(Self.block)
-            let close = try look.box(Self.neutral, in: CGRect(x: 336, y: 2, width: 64, height: 60))
+            let close = try look.box(Self.subtle, in: CGRect(x: 336, y: 2, width: 64, height: 60))
             let circle = try look.box(Self.subtle, in: CGRect(x: 8, y: 4, width: 44, height: title.maxY + 6))
             let first = try look.line(in: CGRect(x: 100, y: title.maxY + 2, width: 20, height: own.minY - title.maxY - 3))
             let second = try look.line(in: CGRect(x: 100, y: own.maxY + 2, width: 20, height: 40))

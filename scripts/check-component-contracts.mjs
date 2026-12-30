@@ -13223,7 +13223,7 @@ for (const [part, chevrons] of [
       ios,
       [
         'endRouteLabel: String = "End route",',
-        'startNavigationLabel: String = "Start Navigation",',
+        'startNavigationLabel: String = "Start navigation",',
         ".accessibilityLabel(endRouteLabel)",
         "KozmosButton(startNavigationLabel,",
       ],

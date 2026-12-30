@@ -15,6 +15,7 @@ public struct KozmosRouteLocationField: View {
     private let statusText: String?
     private let placeholder: String
     private let clearLabel: String
+    private let clearSearchLabel: String
     private let openLabel: String
     private let closeLabel: String
     private let mapLabel: String
@@ -32,10 +33,15 @@ public struct KozmosRouteLocationField: View {
     private let currentPosition: KozmosListboxOption?
     private let currentPositionLabel: String
 
+    /// `clearLabel` is the words that take a chosen place away, and
+    /// `clearSearchLabel` those that empty what is being typed, as React's
+    /// props of the same names. Both call `onClear`.
+    ///
     /// Retains the original trailing map-action closure binding.
     public init(label: String, location: KozmosListboxOption?, query: String, options: [KozmosListboxOption],
                 status: KozmosRouteLocationStatus = .idle, statusText: String? = nil,
                 placeholder: String = "Search for a place", clearLabel: String = "Clear location",
+                clearSearchLabel: String = "Clear search",
                 openLabel: String = "Open options", closeLabel: String = "Close options",
                 mapLabel: String = "Select from the map", emptyText: String = "No locations found", disabled: Bool = false,
                 filterMode: KozmosRouteLocationFilterMode = .local,
@@ -43,7 +49,7 @@ public struct KozmosRouteLocationField: View {
                 onQueryChange: @escaping (String) -> Void, onSelect: @escaping (KozmosListboxOption) -> Void,
                 onClear: @escaping () -> Void, onChooseMap: (() -> Void)? = nil) {
         self.init(label: label, location: location, query: query, options: options, status: status,
-            statusText: statusText, placeholder: placeholder, clearLabel: clearLabel, openLabel: openLabel,
+            statusText: statusText, placeholder: placeholder, clearLabel: clearLabel, clearSearchLabel: clearSearchLabel, openLabel: openLabel,
             closeLabel: closeLabel, mapLabel: mapLabel, emptyText: emptyText, disabled: disabled,
             filterMode: filterMode, currentPosition: currentPosition, currentPositionLabel: currentPositionLabel,
             onQueryChange: onQueryChange, onSelect: onSelect, onClear: onClear,
@@ -54,6 +60,7 @@ public struct KozmosRouteLocationField: View {
     public init(label: String, location: KozmosListboxOption?, query: String, options: [KozmosListboxOption],
                 status: KozmosRouteLocationStatus = .idle, statusText: String? = nil,
                 placeholder: String = "Search for a place", clearLabel: String = "Clear location",
+                clearSearchLabel: String = "Clear search",
                 openLabel: String = "Open options", closeLabel: String = "Close options",
                 mapLabel: String = "Select from the map", emptyText: String = "No locations found", disabled: Bool = false,
                 filterMode: KozmosRouteLocationFilterMode = .local,
@@ -64,6 +71,7 @@ public struct KozmosRouteLocationField: View {
                 onCancelEdit: (() -> Void)? = nil, cancelEditLabel: String = "Cancel") {
         self.label = label; self.location = location; self.query = query; self.options = options
         self.status = status; self.statusText = statusText; self.placeholder = placeholder; self.clearLabel = clearLabel
+        self.clearSearchLabel = clearSearchLabel
         self.mapLabel = mapLabel; self.emptyText = emptyText; self.disabled = disabled
         self.openLabel = openLabel; self.closeLabel = closeLabel
         self.filterMode = filterMode
@@ -114,7 +122,7 @@ public struct KozmosRouteLocationField: View {
                         }
                     } else {
                         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing100) {
-                            KozmosSideButtonRow { caption; clear }
+                            KozmosSideButtonRow { caption; KozmosButton(clearLabel, variant: .ghost, isDisabled: disabled, action: onClear) }
                             name(location)
                         }
                     }
@@ -128,9 +136,10 @@ public struct KozmosRouteLocationField: View {
                     // The field carries this name; heard here too, it is said twice.
                     caption.accessibilityHidden(true)
                     if !query.isEmpty || onCancelEdit != nil {
-                        FlowLayout(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
-                            if !query.isEmpty { clear }
-                            if let onCancelEdit { KozmosButton(cancelEditLabel, variant: .ghost, isDisabled: disabled, action: onCancelEdit) }
+                        // On two lines, their targets of 44 meet.
+                        FlowLayout(spacing: KozmosDimensions.primitivesLayoutSpacing100, lineSpacing: KozmosDimensions.primitivesLayoutSpacing300) {
+                            if !query.isEmpty { KozmosButton(clearSearchLabel, variant: .ghost, isDisabled: disabled, action: onClear).onALabelsLine() }
+                            if let onCancelEdit { KozmosButton(cancelEditLabel, variant: .ghost, isDisabled: disabled, action: onCancelEdit).onALabelsLine() }
                         }
                     }
                 }
@@ -148,10 +157,6 @@ public struct KozmosRouteLocationField: View {
 
     private var caption: some View {
         Text(label).kozmosFont(.small).kozmosMutedText().fixedSize(horizontal: false, vertical: true)
-    }
-
-    private var clear: some View {
-        KozmosButton(clearLabel, variant: .ghost, isDisabled: disabled, action: onClear)
     }
 
     private func name(_ location: KozmosListboxOption) -> some View {
