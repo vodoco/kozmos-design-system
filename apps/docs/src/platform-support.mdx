@@ -116,9 +116,10 @@ Pointr Cloud's Dashboard modules are an entry of their own, `@kozmos-ds/vue/dash
 they are in React, so an app that imports only `@kozmos-ds/vue` carries none of them:
 `KozmosBrandLoader`, `KozmosPropertyField`, `KozmosOpeningHoursEditor` (with
 `DEFAULT_OPENING_HOURS` and `WEEKDAYS`), `KozmosRatingEditor` (with `ratingStars` and
-`validateRating`) and `KozmosKeyValueList`, each native. Import
-`@kozmos-ds/styles/dashboard.css` once, after `@kozmos-ds/styles/style.css`. PropertyPicker,
-MapEditToolbar and ImageField are not in Vue yet, nor in the bridge.
+`validateRating`), `KozmosKeyValueList`, `KozmosPropertyPicker`, `KozmosImageField` and
+`KozmosMapEditToolbar`, whose items' icons are components from `@kozmos-ds/icons/vue`: all
+eight, each native. Import `@kozmos-ds/styles/dashboard.css` once, after
+`@kozmos-ds/styles/style.css`.
 The parts not yet ported are in `@kozmos-ds/vue/react-bridge`, whose adapters mount
 the React parts inside Vue wrappers: they need React and React DOM as well as Vue,
 and do not render on the server.

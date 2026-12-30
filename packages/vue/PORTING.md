@@ -49,10 +49,11 @@ the steps name each with the interaction the Vue suites drove it with, and any
 line to take out.
 
 **A Dashboard module** (`packages/react/src/dashboard/<Name>`) is found by its folder, and goes to its
-own entry, `@kozmos-ds/vue/dashboard`. The steps are these, with five differences:
+own entry, `@kozmos-ds/vue/dashboard`. All eight React has are ported; a new one takes these steps, with
+six differences:
 
 - its files are in `src/dashboard/<Name>`, its export in `src/dashboard/index.ts` and its story titled
-  `Vue/Dashboard/<Name>`; its `PORTS` entry says `entry: "dashboard"`, and it leaves `NOT_IN_VUE`;
+  `Vue/Dashboard/<Name>`; its `PORTS` entry says `entry: "dashboard"`;
 - what it shares with React goes beside React's modules, in `packages/react/src/dashboard/recipes`
   (`#kozmos-dashboard-recipes`), not in `src/recipes`: React's Dashboard build turns an import that
   leaves `src/dashboard` into an import of `@kozmos-ds/react`, so the main entry would have to export
@@ -62,7 +63,10 @@ own entry, `@kozmos-ds/vue/dashboard`. The steps are these, with five difference
   and `react-free.spec.ts` fail if it does;
 - it writes no `@scope` rule and no utility class: its classes are `dashboard.css`'s, unchanged. The Vue
   Storybook loads that sheet after `style.css`;
-- its cost is the `./dashboard` line of `scripts/performance/bundle-analyzer.ts`, with a cap of its own.
+- its cost is the `./dashboard` line of `scripts/performance/bundle-analyzer.ts`, with a cap of its own;
+- what it promises of the sheet is read by `scripts/check-dashboard-css.mjs`, over React's drawing and,
+  with `DASHBOARD_FRAMEWORK=vue`, over Vue's: `test/integration/dashboard-host.ts` draws what React's
+  `dashboard-host.tsx` does.
 
 A compound part (Tabs: `Tabs`, `TabsList`, `TabsTrigger`, `TabsContent`) is one port per
 export, in one pull request: scaffold each. The parts after the first have no stories file

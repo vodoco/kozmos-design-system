@@ -5,7 +5,7 @@ stylesheet of their own, `@kozmos-ds/react/dashboard.css`, so an SDK or Core pro
 183, owner, 13 Nov 2026). The package's main entry and `style.css` hold none of their code, and checks fail if
 either ever does. They are web parts: React, Vue (GAP-016), Figma, a Claude Design card and Storybook;
 no SwiftUI or Compose. Vue's ship from an entry of their own too, `@kozmos-ds/vue/dashboard`, with this same
-stylesheet; [`docs/status.md`](../../../../docs/status.md) says which of them Vue has.
+stylesheet; it has all eight, and [`docs/status.md`](../../../../docs/status.md) says so of each.
 
 ```tsx
 import "@kozmos-ds/react/style.css";

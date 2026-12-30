@@ -227,8 +227,8 @@ export default function GetStarted() {
             </Text>
             <Text as="span" color="muted">
               {" "}
-              · Pointr Cloud’s Dashboard modules ported so far, for an app that
-              draws them. They need @kozmos-ds/styles/dashboard.css after the
+              · Pointr Cloud’s eight Dashboard modules, for an app that draws
+              them. They need @kozmos-ds/styles/dashboard.css after the
               stylesheet.
             </Text>
           </ListItem>

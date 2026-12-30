@@ -18,9 +18,9 @@ and `@kozmos-ds/react` 0.17.0, which it pins exactly (it installs that styleshee
   lists every part ported so far. `KozmosIcon` and `KozmosCodeBlock` draw their glyphs from
   `@kozmos-ds/icons/vue`, which it installs; `KozmosIcon`'s `icon` takes a component from that entry.
 - **`@kozmos-ds/vue/dashboard`**: Pointr Cloud's Dashboard modules (decision 183), native too:
-  `KozmosBrandLoader`, `KozmosPropertyField`, `KozmosOpeningHoursEditor`, `KozmosRatingEditor` and
-  `KozmosKeyValueList` so far. An app that imports only `@kozmos-ds/vue` carries none of them. Their
-  stylesheet is React's, loaded after the main one: `import "@kozmos-ds/styles/dashboard.css"`.
+  `KozmosBrandLoader`, `KozmosPropertyField`, `KozmosOpeningHoursEditor`, `KozmosRatingEditor`,
+  `KozmosKeyValueList`, `KozmosPropertyPicker`, `KozmosImageField` and `KozmosMapEditToolbar`, every
+  one React has. An app that imports only `@kozmos-ds/vue` carries none of them. Their stylesheet is React's, loaded after the main one: `import "@kozmos-ds/styles/dashboard.css"`.
 - **`@kozmos-ds/vue/react-bridge`**: every part not ported yet, each a Vue wrapper that mounts the React
   part. It needs `react`, `react-dom` and `@kozmos-ds/react`. A part leaves the bridge when its Vue port
   lands in the main entry, so one name is never two components.
