@@ -10,6 +10,8 @@ import { PlatformSnippets } from "../PlatformSnippets";
 A bottom-edge Drawer composition with a handle, optional close button and safe-area-aware spacing.
 The close is in the sheet's corner, 8 from the top and the side, and a header or a title right under
 the handle is level with it (decision 313, on the web).
+Compose's `KozmosBottomSheet` draws the web's panel and handle, dragged and closed as Material's is, and draws no close: a
+swipe down, back or a tap outside closes it. The room round its contents is yours (decision 307).
 Provide `title` for a visually hidden accessible name or render BottomSheetTitle; use AdaptiveMapShell for a persistent map panel with detents.
 
 <Canvas>
