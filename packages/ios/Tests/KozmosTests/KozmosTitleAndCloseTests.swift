@@ -68,9 +68,10 @@ final class KozmosTitleAndCloseTests: XCTestCase {
         XCTAssertEqual(wrong, [])
     }
 
-    /// Over the title a brand has the close's row to itself: its 48 and the
-    /// close's 44 start together.
-    @MainActor func testACloseBesideABrandStartsWithIt() async throws {
+    /// Over the title a brand has the close's row to itself: the close keeps
+    /// the panel's 16, and starts 8 over the brand's 48, which is in the
+    /// words' 24.
+    @MainActor func testACloseBesideABrandKeepsThePanelsSixteen() async throws {
         let info = KozmosMapInfoContent(title: "About this map", introduction: "Explore the venue.")
         let view = KozmosMapInfoPanel(content: info, brand: AnyView(Color.red.frame(width: 100, height: 48)), onClose: {})
             .frame(maxHeight: .infinity, alignment: .top)
@@ -79,7 +80,7 @@ final class KozmosTitleAndCloseTests: XCTestCase {
         XCTAssertEqual(brand.height, 48, accuracy: 0.5)
         let found = try await cross(view, at: .large, near: brand.midY)
         let cross = try XCTUnwrap(found, "no cross beside the brand")
-        XCTAssertEqual(cross.midY - brand.minY, 22, accuracy: 0.7, "the close does not start with the brand")
+        XCTAssertEqual(cross.midY - brand.minY, 14, accuracy: 0.7, "the close is not 16 from the panel's top")
     }
 
     /// As the web's (decision 313): the words' first line has its middle 30

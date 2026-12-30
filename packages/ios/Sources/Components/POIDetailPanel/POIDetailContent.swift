@@ -68,7 +68,7 @@ struct POIDetailTags: View {
     let items: [KozmosPOIDetailTag]
 
     var body: some View {
-        FlowLayout(spacing: 8) {
+        FlowLayout(spacing: KozmosDimensions.primitivesLayoutSpacing75) {
             ForEach(items) { item in
                 HStack(spacing: 4) {
                     POIDetailIcon(iconName: item.iconName, systemImage: item.systemImage, url: item.iconUrl,
@@ -79,10 +79,10 @@ struct POIDetailTags: View {
                 // A chip that starts with its 16 icon sits it concentric
                 // with the round end, as far from the end as from the top
                 // and bottom, the vertical padding (GAP-341, decision 238).
-                // Words at a plain end keep the 12.
+                // Words at a plain end keep 12 inside the line.
                 .padding(.leading, POIDetailIcon.draws(iconName: item.iconName, systemImage: item.systemImage,
-                                                       url: item.iconUrl) ? 8 : 12)
-                .padding(.trailing, 12)
+                                                       url: item.iconUrl) ? 8 : 13)
+                .padding(.trailing, 13)
                 .padding(.vertical, 8)
                 .overlay(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl, style: .continuous)
                     .strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1))
@@ -256,38 +256,19 @@ struct POIDetailExtendedContent: View {
         VStack(alignment: .leading, spacing: 20) {
             ForEach(details.groups.filter { !$0.items.isEmpty }) { group in
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(group.heading).kozmosFont(.small)
-                        .foregroundColor(kozmosMutedForeground(on: surfaceStyle))
-                        .accessibilityAddTraits(.isHeader)
+                    heading(group.heading)
                     POIDetailTags(items: group.items)
                 }
             }
             if let hours = details.openingHours {
-                DisclosureGroup {
-                    VStack(alignment: .leading, spacing: 8) {
-                        ForEach(hours.rows) { row in
-                            ViewThatFits(in: .horizontal) {
-                                HStack { Text(row.day).kozmosFont(.small); Spacer(); Text(row.hours).kozmosFont(.small) }
-                                VStack(alignment: .leading) { Text(row.day).kozmosFont(.small); Text(row.hours).kozmosFont(.small) }
-                            }
-                        }
-                        if let note = hours.note {
-                            Text(note).kozmosFont(.small).foregroundColor(kozmosMutedForeground(on: surfaceStyle, muted: .secondary))
-                        }
-                    }
-                    .padding(.top, 8)
-                } label: {
-                    Text(hours.summary).kozmosFont(.small)
-                        .foregroundColor(KozmosInk.default)
-                        .frame(minHeight: 20)
+                VStack(alignment: .leading, spacing: 8) {
+                    heading(hours.label)
+                    POIDetailHours(hours: hours)
                 }
-                .padding(12)
-                .overlay(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                    .strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1))
-                .accessibilityLabel(hours.label + ", " + hours.summary)
             }
             if let description = details.description {
-                VStack(alignment: .leading, spacing: 4) {
+                // Read more's own target is the room between them.
+                VStack(alignment: .leading, spacing: 0) {
                     Text(expanded ? description.full : description.preview)
                         .kozmosFont(.small)
                         .fixedSize(horizontal: false, vertical: true)
@@ -303,5 +284,106 @@ struct POIDetailExtendedContent: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func heading(_ words: String) -> some View {
+        Text(words).kozmosFont(.small)
+            .foregroundColor(kozmosMutedForeground(on: surfaceStyle))
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// The opening hours: today's in a box that opens onto the week's, with
+/// Kozmos's own chevron at its end, half turned while it is open (decision
+/// 299). Hours with no rows, only the venue's own words, are those words.
+struct POIDetailHours: View {
+    let hours: KozmosPOIOpeningHours
+    @State private var isOpen: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    init(hours: KozmosPOIOpeningHours, isOpen: Bool = false) {
+        self.hours = hours
+        _isOpen = State(initialValue: isOpen)
+    }
+
+    private var shape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl, style: .continuous)
+    }
+
+    var body: some View {
+        if hours.rows.isEmpty {
+            Text([hours.summary, hours.note].compactMap { $0 }.joined(separator: " — "))
+                .kozmosFont(.small)
+                .foregroundColor(KozmosInk.default)
+                .fixedSize(horizontal: false, vertical: true)
+        } else {
+            VStack(alignment: .leading, spacing: 0) {
+                trigger
+                if isOpen {
+                    VStack(alignment: .leading, spacing: 0) {
+                        ForEach(hours.rows) { row in
+                            ViewThatFits(in: .horizontal) {
+                                HStack(spacing: KozmosDimensions.primitivesLayoutSpacing200) {
+                                    Text(row.day).kozmosFont(.small)
+                                    Spacer(minLength: 0)
+                                    Text(row.hours).kozmosFont(.small)
+                                }
+                                VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing50) {
+                                    Text(row.day).kozmosFont(.small)
+                                    Text(row.hours).kozmosFont(.small)
+                                }
+                            }
+                            .padding(.vertical, KozmosDimensions.primitivesLayoutSpacing50)
+                        }
+                        if let note = hours.note {
+                            Text(note).kozmosFont(.small)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .padding(.top, KozmosDimensions.primitivesLayoutSpacing150)
+                        }
+                    }
+                    .padding([.horizontal, .bottom], KozmosDimensions.primitivesLayoutSpacing150)
+                }
+            }
+            .foregroundColor(KozmosInk.default)
+            // Inside its line.
+            .padding(1)
+            .clipShape(shape)
+            .overlay(shape.strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1))
+        }
+    }
+
+    private func toggle() {
+        withAnimation(reduceMotion ? nil : KozmosMotion.standard) { isOpen.toggle() }
+    }
+
+    /// It says whether it is open, as an accordion's title does.
+    @ViewBuilder private var trigger: some View {
+        let label = hours.label + ", " + hours.summary
+        let button = Button(action: toggle) {
+            HStack(spacing: KozmosDimensions.primitivesLayoutSpacing150) {
+                Text(hours.summary).kozmosFont(.small)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                KozmosPartMark("chevron-down", size: 16)
+                    .foregroundColor(KozmosColors.primitivesColorsForeground400)
+                    .rotationEffect(.degrees(isOpen ? 180 : 0))
+            }
+            .padding(KozmosDimensions.primitivesLayoutSpacing150)
+            .frame(minHeight: KozmosCorner.target)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: Rectangle()))
+        #if os(iOS)
+        if #available(iOS 18.0, *) {
+            button
+                .accessibilityRepresentation { EmptyView() }
+                .overlay(KozmosAccordionTriggerElement(label: label, identifier: nil, isExpanded: isOpen, toggle: toggle))
+        } else {
+            button.accessibilityLabel(label)
+        }
+        #else
+        button.accessibilityLabel(label)
+        #endif
     }
 }

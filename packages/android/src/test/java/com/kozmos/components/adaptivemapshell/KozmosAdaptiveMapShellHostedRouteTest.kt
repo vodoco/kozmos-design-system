@@ -115,7 +115,8 @@ class KozmosAdaptiveMapShellHostedRouteTest {
     private data class Placed(val down: Float, val inward: Float)
 
     private fun ReadSemantics.placed(direction: LayoutDirection = LayoutDirection.Ltr, panelName: String = "Map details"): Placed {
-        val panel = named(panelName).bounds
+        // Inside the panel's own line, as the web measures.
+        val panel = named(panelName).bounds.deflate(density)
         val label = label().bounds
         return Placed(
             down = (label.top - panel.top) / density,

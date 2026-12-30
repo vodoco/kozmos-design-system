@@ -454,12 +454,12 @@ try {
             4,
             at("result-128", "a label at the side is 4 from the marker"),
           );
-          // Semibold on every platform (16 Oct), and in Figma (GAP-374). A
+          // Medium, as the map's own names (decision 305; it was semibold). A
           // utility: a browser without @scope has no Kozmos utilities at all
           // (docs/embedding-isolation.md), so only that pass reads it.
-          if (mode !== "without-scope" && m.labelWeight !== "600") {
+          if (mode !== "without-scope" && m.labelWeight !== "500") {
             failures.push(
-              at("result-128", `the label is weight ${m.labelWeight}, not 600`),
+              at("result-128", `the label is weight ${m.labelWeight}, not 500`),
             );
           }
         }
@@ -650,5 +650,5 @@ if (failures.length) {
   process.exit(1);
 }
 console.log(
-  `PASS LocationPin markers (decision 71): ${reads} reads — the result pill (32 tall, at least 32 wide and growing with its number, a 2 border in theme 600, filled when selected), its pointer's tip 6 below and on the point, the dot without a number; the featured tile (44, 52 selected, a 3 rim in foreground/0, corners of 16, the logo inside) on a dot 4 below whose centre is the point; the place's green teardrop of 40 round a disc of 20 on a dot 6 below; the md shadow on each body (inside a design configuration too), a Semibold label 4 from the marker and centred on it at the side, and a 44 target, in light and dark, left to right and right to left, with and without @scope; a double click and a touch double tap open the pin without zooming a map, and a slow second tap neither opens it nor zooms; a wrapped logo fits the tile; a selected pill stays distinct in forced colours`,
+  `PASS LocationPin markers (decision 71): ${reads} reads — the result pill (32 tall, at least 32 wide and growing with its number, a 2 border in theme 600, filled when selected), its pointer's tip 6 below and on the point, the dot without a number; the featured tile (44, 52 selected, a 3 rim in foreground/0, corners of 16, the logo inside) on a dot 4 below whose centre is the point; the place's green teardrop of 40 round a disc of 20 on a dot 6 below; the md shadow on each body (inside a design configuration too), a Medium label 4 from the marker and centred on it at the side, and a 44 target, in light and dark, left to right and right to left, with and without @scope; a double click and a touch double tap open the pin without zooming a map, and a slow second tap neither opens it nor zooms; a wrapped logo fits the tile; a selected pill stays distinct in forced colours`,
 );

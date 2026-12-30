@@ -45,6 +45,8 @@ public struct KozmosMapInfoPanel: View {
     let faqLabel: String
     let copyrightLabel: String
     let minimumHeight: CGFloat
+    /// How far the close stands out of the words' 24, up and to the side: to 16.
+    private static let closeReach = KozmosDimensions.primitivesLayoutSpacing200 - KozmosDimensions.primitivesLayoutSpacing300
     @State private var localSelection: String?
     let expandedFAQ: Binding<String?>?
     let expandedLabel: String
@@ -58,45 +60,56 @@ public struct KozmosMapInfoPanel: View {
     }
     public var body: some View {
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing200) {
-            HStack(alignment: .top) {
+            HStack(alignment: .top, spacing: 0) {
                 VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing200) {
-                    if let brand { brand.frame(maxWidth: 160, maxHeight: 48, alignment: .leading) }
+                    if let brand { KozmosMapInfoBrandRoom { brand } }
                     Text(verbatim: content.title).kozmosFont(.title, weight: .semibold).accessibilityAddTraits(.isHeader)
                 }
-                Spacer(minLength: 8)
+                Spacer(minLength: KozmosDimensions.primitivesLayoutSpacing50)
                 // Pointr's x-close at 24, as the web's (decision 253).
                 KozmosIconButton(closeMarkSize: 24, action: onClose)
                     .accessibilityLabel(Text(verbatim: closeLabel))
                     .accessibilityFocused($closeFocused)
                     .keyboardShortcut(.cancelAction)
-                    // On the title's line, as the web's; beside a brand it
-                    // starts with it.
+                    // 16 from the panel's top and its side, where the words
+                    // are 24, as the web's. That is on the title's line, which
+                    // it keeps to as the text grows; it takes no more of the
+                    // row than the title does.
                     .kozmosOnFirstLine(of: brand == nil ? .title : nil)
+                    .padding(.vertical, brand == nil ? 0 : Self.closeReach)
+                    .padding(.trailing, Self.closeReach)
             }
             if let introduction = content.introduction, !introduction.isEmpty {
                 Text(verbatim: introduction).kozmosFont(.small).foregroundColor(KozmosColors.primitivesColorsForeground400)
             }
             if !content.faqs.isEmpty {
-                Text(verbatim: faqLabel).kozmosFont(.small, weight: .semibold).accessibilityAddTraits(.isHeader)
-                KozmosAccordion {
-                    ForEach(content.faqs) { faq in
-                        KozmosAccordionItem {
-                            KozmosAccordionTrigger(value: faq.id, title: faq.question, selection: selection)
-                                .accessibilityValue(Text(verbatim: selection.wrappedValue == faq.id ? expandedLabel : collapsedLabel))
-                            KozmosAccordionContent(value: faq.id, selection: selection) {
-                                Text(verbatim: faq.answer)
-                                    .fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing100) {
+                    Text(verbatim: faqLabel).kozmosFont(.small, weight: .semibold).foregroundColor(KozmosColors.primitivesColorsForeground400)
+                        .accessibilityAddTraits(.isHeader)
+                    KozmosAccordion {
+                        ForEach(content.faqs) { faq in
+                            KozmosAccordionItem {
+                                KozmosAccordionTrigger(value: faq.id, title: faq.question, selection: selection)
+                                    .accessibilityValue(Text(verbatim: selection.wrappedValue == faq.id ? expandedLabel : collapsedLabel))
+                                KozmosAccordionContent(value: faq.id, selection: selection) {
+                                    Text(verbatim: faq.answer)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
                             }
                         }
                     }
                 }
             }
             if !content.credits.isEmpty || !content.links.isEmpty || !content.versions.isEmpty {
-                Spacer(minLength: KozmosDimensions.primitivesLayoutSpacing400)
-                VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing100) {
+                // At least 48 over the foot, with the 16 on both its sides.
+                Spacer(minLength: KozmosDimensions.primitivesLayoutSpacing200)
+                VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing150) {
                     if !content.credits.isEmpty {
-                        Text(verbatim: copyrightLabel).kozmosFont(.small, weight: .semibold).accessibilityAddTraits(.isHeader)
-                        ForEach(content.credits) { entry in entryView(entry) }
+                        VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing100) {
+                            Text(verbatim: copyrightLabel).kozmosFont(.small, weight: .semibold).foregroundColor(KozmosColors.primitivesColorsForeground400)
+                                .accessibilityAddTraits(.isHeader)
+                            ForEach(content.credits) { entry in entryView(entry) }
+                        }
                     }
                     if !content.links.isEmpty {
                         // Side by side where they fit, as the web's.
@@ -128,6 +141,23 @@ public struct KozmosMapInfoPanel: View {
             }
                 .accessibilityAddTraits(.isLink).accessibilityRemoveTraits(.isButton)
         } else { Text(verbatim: entry.label).kozmosFont(.small) }
+    }
+}
+
+/// A brand in the 160 by 48 it may have, and no taller than it is: a picture
+/// fits the room, and words take their own lines.
+private struct KozmosMapInfoBrandRoom: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let sizes = subviews.map { $0.sizeThatFits(room(proposal)) }
+        return CGSize(width: sizes.map(\.width).max() ?? 0, height: sizes.map(\.height).max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for view in subviews { view.place(at: bounds.origin, anchor: .topLeading, proposal: room(proposal)) }
+    }
+
+    private func room(_ proposal: ProposedViewSize) -> ProposedViewSize {
+        ProposedViewSize(width: min(proposal.width ?? 160, 160), height: 48)
     }
 }
 

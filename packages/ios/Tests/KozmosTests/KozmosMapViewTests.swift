@@ -11,7 +11,7 @@ final class KozmosMapViewTests: XCTestCase {
         let framed = KozmosMapView()
         XCTAssertEqual(framed.variant, .framed)
         XCTAssertEqual(framed.cornerRadius, KozmosDimensions.semanticsRadiusControl)
-        try assertSameColour(framed.edgeColor, KozmosColors.primitivesColorsBackground300, "the framed edge")
+        try assertSameColour(framed.edgeColor, KozmosColors.semanticsBorderSubtle, "the framed edge")
         XCTAssertEqual(framed.minHeight, 400)
         let fill = KozmosMapView(variant: .fill)
         XCTAssertEqual(fill.cornerRadius, 0)

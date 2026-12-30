@@ -51,6 +51,10 @@ export const ListWithResultCounts: Story = {
   },
 };
 
+/**
+ * Deprecated: use `collapsible`, which reaches any level in two presses. It
+ * draws as it did until it is removed (decision 304).
+ */
 export const CompactStepper: Story = {
   args: { variant: "compact-stepper" },
 };

@@ -3,9 +3,9 @@ import XCTest
 @testable import Kozmos
 
 /// A saved place's disc is the background, or the theme fill once saved, in
-/// one point of the subtle border either way (decision 295), as React draws
-/// it. The ring was foreground/900 at 8 %, which no theme names, half of it
-/// outside the disc.
+/// one point of the subtle border round it either way (decision 295), as
+/// React's ring is: the disc is 48 and the ring outside it. The ring was
+/// foreground/900 at 8 %, which no theme names, half of it on the disc.
 ///
 /// Drawn without a window by `DrawnPixels`, so it runs in `swift test` on a
 /// Mac as well as on the simulator.
@@ -47,10 +47,10 @@ final class KozmosSaveLocationDiscTests: XCTestCase {
                 for (dx, dy) in [(-1, 0), (1, 0), (0, -1), (0, 1)] as [(CGFloat, CGFloat)] {
                     func point(_ fromCentre: CGFloat) -> CGPoint { CGPoint(x: disc.midX + dx * fromCentre, y: disc.midY + dy * fromCentre) }
                     // Clear of the curve: a pixel beside the axis is drawn whole.
-                    read(point(24.75), card, "the card")
-                    read(point(23.75), ring, "the subtle ring", by: 4)
-                    read(point(23.25), ring, "the subtle ring", by: 4)
-                    read(point(22.25), fill, "the disc's fill")
+                    read(point(25.75), card, "the card")
+                    read(point(24.75), ring, "the subtle ring", by: 4)
+                    read(point(24.25), ring, "the subtle ring", by: 4)
+                    read(point(23.25), fill, "the disc's fill")
                 }
             }
         }

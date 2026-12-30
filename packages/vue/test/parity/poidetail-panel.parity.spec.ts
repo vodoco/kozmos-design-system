@@ -516,6 +516,16 @@ describe("KozmosPOIDetailPanel draws what React's POIDetailPanel draws", () => {
     expect(vue).toBe(react);
   });
 
+  // Empty, it kept the body's gap over it, 20 under whatever was last.
+  it("draws no box of sections when its details hold none, as React's", async () => {
+    const { react, vue } = await both({
+      details: { groups: [{ id: "none", heading: "None", items: [] }] },
+    });
+    expect(react).toContain("kozmos-poi-body");
+    expect(react).not.toContain("kozmos-poi-sections");
+    expect(vue).toBe(react);
+  });
+
   // React's panel counts a `false` child (React.Children.count) and draws an
   // empty body for it; Vue's `v-if` leaves a comment, which is no content.
   it("draws no body for a slot that draws nothing, as React's with no content", async () => {

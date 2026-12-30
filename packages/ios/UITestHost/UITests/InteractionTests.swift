@@ -957,6 +957,65 @@ final class InteractionTests: XCTestCase {
         received("corner|map|floor 8|credit osm|map")
     }
 
+    /// GAP-543: the sheet's grip takes a press on 44 by 44, from 24 over the
+    /// sheet's edge, on the map, to 4 under its row of 16. Beside those 44 the
+    /// map keeps its press.
+    func testASheetsGripTakesAPressOn44() {
+        launch("sheet-corner")
+        let grip = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Panel height'")).firstMatch
+        XCTAssertTrue(grip.waitForExistence(timeout: 5))
+        let middle = app.frame.midX, low = grip.frame.minY
+        // Where the sheet has come to rest, not where it is on its way.
+        func rests(_ there: @escaping (CGFloat) -> Bool) {
+            afterTouch {
+                let now = grip.frame.minY
+                usleep(200_000)
+                return there(now) && grip.frame.minY == now
+            }
+        }
+        // Over the sheet, below the credit's line, whose presses are its own.
+        press(middle, low - 4)
+        received("large")
+        rests { $0 < low - 40 }
+        // Under the grip's row, away from a button: SwiftUI gives a press that
+        // near one to it.
+        press(middle - 18, grip.frame.minY + 18)
+        received("large|medium")
+        rests { abs($0 - low) < 1 }
+        press(middle + 20, low - 4)
+        received("large|medium|large")
+        rests { $0 < low - 40 }
+        press(middle + 26, grip.frame.minY - 4)
+        received("large|medium|large|map")
+        // Beside the 44 the row is the place's, which has no action there.
+        press(middle - 26, grip.frame.minY + 8)
+        received("large|medium|large|map")
+    }
+
+    /// Decision 316: a place's buttons stand beside the grip, 8 under the
+    /// sheet's edge, in the row the grip once had to itself. Each takes a press
+    /// to its top edge, and a credit's link over the sheet keeps its own.
+    func testAPlacesButtonsBesideTheGripTakeTheirOwnPresses() {
+        launch("sheet-corner")
+        let grip = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Panel height'")).firstMatch
+        let close = app.buttons["Close details"], favourite = app.buttons["Favourite"], credit = app.links.firstMatch
+        XCTAssertTrue(grip.waitForExistence(timeout: 5))
+        XCTAssertTrue(close.exists && favourite.exists && credit.exists)
+        let top = grip.frame.minY
+        XCTAssertEqual(close.frame.minY - top, 8, accuracy: 1)
+        // The sheet is as wide as the credits' row and the 16 at its sides.
+        let sheet = app.otherElements["Map details"].frame
+        XCTAssertEqual(sheet.maxX - close.frame.maxX, 8, accuracy: 1)
+        press(close.frame.midX, close.frame.minY + 2)
+        received("close")
+        press(favourite.frame.minX + 3, favourite.frame.minY + 3)
+        received("close|favourite")
+        let line = credit.frame, middle = app.frame.midX
+        XCTAssertTrue(line.minX < middle - 10 && line.maxX > middle + 10 && line.maxY > top - 24, "the credit \(line) is not over the grip's target, \(top - 24) down at \(middle)")
+        press(middle, line.maxY - 2)
+        received("close|favourite|credit osm")
+    }
+
     /// GAP-553: an overlay's control takes the presses on it alone. The rest
     /// of the overlay's width, up to its 384, and the 16 round the control
     /// are the map's.
