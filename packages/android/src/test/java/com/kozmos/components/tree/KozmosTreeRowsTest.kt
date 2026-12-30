@@ -51,7 +51,7 @@ class KozmosTreeRowsTest {
                     KozmosTree(
                         listOf(KozmosTreeNode("level", "Level 0", items)),
                         Modifier.height(400.dp),
-                        expandedIds = setOf("level")
+                        initiallyExpandedIds = setOf("level")
                     )
                 }
             }
@@ -87,7 +87,7 @@ class KozmosTreeRowsTest {
             KozmosTreeNode("loose", "Loose")
         )
         val tree = paparazzi.readSettledSemantics {
-            KozmosMaterialTheme { Box(Modifier.size(300.dp, 300.dp)) { KozmosTree(data, expandedIds = emptySet()) } }
+            KozmosMaterialTheme { Box(Modifier.size(300.dp, 300.dp)) { KozmosTree(data, initiallyExpandedIds = emptySet()) } }
         }
         val heading = tree.merged.single { it.heading }
         assertEquals("the section's name and count", "POI, 120", heading.description)
@@ -107,7 +107,7 @@ class KozmosTreeRowsTest {
         val tree = paparazzi.readSettledSemantics {
             KozmosMaterialTheme {
                 Box(Modifier.width(400.dp).height(200.dp)) {
-                    KozmosTree(listOf(node), metaPlacement = placement, expandedIds = emptySet())
+                    KozmosTree(listOf(node), metaPlacement = placement, initiallyExpandedIds = emptySet())
                 }
             }
         }
@@ -129,7 +129,7 @@ class KozmosTreeRowsTest {
             KozmosTreeNode("structural", "Structural", listOf(KozmosTreeNode("wall", "Wall")), section = true)
         )
         paparazzi.live(content = {
-            KozmosMaterialTheme { Box(Modifier.size(300.dp, 400.dp)) { KozmosTree(data, expandedIds = setOf("b1")) } }
+            KozmosMaterialTheme { Box(Modifier.size(300.dp, 400.dp)) { KozmosTree(data, initiallyExpandedIds = setOf("b1")) } }
         }) {
             frames(2)
             val tree = read()
@@ -156,7 +156,7 @@ class KozmosTreeRowsTest {
         val tree = paparazzi.readSettledSemantics {
             val config = Configuration(LocalConfiguration.current).apply { setLocale(Locale.US) }
             CompositionLocalProvider(LocalConfiguration provides config) {
-                KozmosMaterialTheme { Box(Modifier.size(300.dp, 300.dp)) { KozmosTree(data, expandedIds = emptySet()) } }
+                KozmosMaterialTheme { Box(Modifier.size(300.dp, 300.dp)) { KozmosTree(data, initiallyExpandedIds = emptySet()) } }
             }
         }
         val headings = tree.merged.filter { it.heading }
@@ -207,7 +207,7 @@ class KozmosTreeRowsTest {
             CompositionLocalProvider(LocalConfiguration provides config) {
                 KozmosMaterialTheme {
                     Column {
-                        Box(Modifier.size(300.dp, 200.dp)) { KozmosTree(data, expandedIds = emptySet()) }
+                        Box(Modifier.size(300.dp, 200.dp)) { KozmosTree(data, initiallyExpandedIds = emptySet()) }
                         Box(Modifier.testTag("pill").semantics(mergeDescendants = true) {}) { TreeCount(13_031) }
                     }
                 }

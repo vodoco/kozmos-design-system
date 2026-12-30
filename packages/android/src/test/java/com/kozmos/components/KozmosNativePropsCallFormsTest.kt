@@ -76,6 +76,14 @@ import com.kozmos.components.fileupload.kozmosFileUploadMaxSize
 import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.surface.KozmosSurfaceStyle
 import com.kozmos.components.tree.KozmosTree
+import com.kozmos.components.tree.KozmosTreeActionsVisibility
+import com.kozmos.components.tree.KozmosTreeCheckRule
+import com.kozmos.components.tree.KozmosTreeDisclosurePosition
+import com.kozmos.components.tree.KozmosTreeMetaPlacement
+import com.kozmos.components.tree.KozmosTreeRowFill
+import com.kozmos.components.tree.KozmosTreeSectionRow
+import com.kozmos.components.tree.KozmosTreeSelectionMode
+import androidx.compose.foundation.lazy.rememberLazyListState
 import com.kozmos.components.tree.KozmosTreeDensity
 import com.kozmos.components.tree.KozmosTreeItem
 import com.kozmos.components.tree.KozmosTreeNode
@@ -521,5 +529,18 @@ class KozmosNativePropsCallFormsTest {
             KozmosTableRow(Modifier, null) { KozmosTableCell("Ada") }
             KozmosTableRow(Modifier, null, true, {}, "Select Ada", false) { KozmosTableCell("3", numeric = true) }
         }
+        val node = KozmosTreeNode("a", "A")
+        KozmosTree(
+            listOf(node), Modifier, KozmosTreeDensity.Default, false, Dp(0f), KozmosTreeSelectionMode.Single, emptySet(), null, KozmosTreeMetaPlacement.Inline,
+            null, { _, _ -> }, rememberLazyListState(), false, KozmosTreeCheckRule.Exclusive, KozmosTreeDisclosurePosition.Start, KozmosTreeRowFill.Inset, "Tree"
+        )
+        KozmosTree(listOf(node), label = "Map content")
+        KozmosTree(listOf(node), expandedIds = setOf("a"), onExpandedChange = { }, indent = Dp(12f), actionsVisibility = KozmosTreeActionsVisibility.Auto, renderActions = { Text(it.name) })
+        KozmosTreeItem(
+            node, 0, KozmosTreeDensity.Default, false, Dp(0f), KozmosTreeMetaPlacement.Inline, null, null, KozmosTreeDisclosurePosition.Start, false, KozmosTreeRowFill.Inset
+        )
+        KozmosTreeItem(node, 0, renderMeta = { Text(it.name) })
+        KozmosTreeSectionRow("POI", Modifier, 3, 0, KozmosTreeDensity.Default)
+        KozmosTreeSectionRow("POI", indent = Dp(12f))
     }
 }

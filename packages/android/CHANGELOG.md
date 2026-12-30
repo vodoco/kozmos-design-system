@@ -128,6 +128,13 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     TalkBack hears `sortLabel` of it, "Sorted ascending", "Sorted descending" and "Not sorted" by default.
   - **`KozmosTableRow` and `KozmosTableSelectAllCell`** (GAP-458): `selectEnabled` and `enabled`, false for a checkbox that cannot
     be pressed. The row's words keep their ink.
+  - **`KozmosTree` and `KozmosTreeItem`** (GAP-467): `expandedIds`, the rows that are open, held by the app, which a press, a key or
+    TalkBack then only asks to change in `onExpandedChange`. Without it the tree holds them, as it did, and
+    `onExpandedChange` says what it did.
+  - **`KozmosTree` and `KozmosTreeItem`** (GAP-467): `renderActions`, a row's own buttons at its end, 44 apart in a row no taller.
+    They always show; `actionsVisibility = KozmosTreeActionsVisibility.Auto` keeps them for the row that is chosen, has the
+    keyboard's focus or is under a pointer. `renderMeta` draws a node's meta where it has no words for it, a Tag say.
+  - **`KozmosTree`, `KozmosTreeItem` and `KozmosTreeSectionRow`** (GAP-467): `indent`, a level's step in from the one over it, 20.
 - **Routes and the assistant look as React's do.** Sizes are at the default font size; what was is in brackets.
   - **`KozmosRouteLocationField`'s buttons are drawn on the label's line, over the field, which does not move when they
     appear (decision 321).** Clear, once something is typed, was a button as wide as the field under it, and Cancel was under
