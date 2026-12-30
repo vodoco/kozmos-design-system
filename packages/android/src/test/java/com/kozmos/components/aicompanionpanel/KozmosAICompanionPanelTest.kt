@@ -155,10 +155,10 @@ class KozmosAICompanionPanelTest {
         val close = tree.named("Close assistant").bounds
         val banner = tree.named("Offline notice").bounds
         val thread = tree.named("Assistant conversation").bounds
-        // Under the header's 12 and rule, 16 above the banner; 12 under it to the thread.
-        assertEquals("12 under the header's row, then 16 above the banner", 28f, (banner.top - close.bottom) / density, 1f)
+        // Under the header's 12 and its rule of 1, 16 above the banner; 12 under it to its rule of 1 and the thread.
+        assertEquals("12 under the header's row and its rule, then 16 above the banner", 29f, (banner.top - close.bottom) / density, 0.5f)
         assertEquals("16 in from the start", 16f, banner.left / density, 0.5f)
-        assertEquals("12 under the banner to its rule and the thread", 12f, (thread.top - banner.bottom) / density, 0.5f)
+        assertEquals("12 under the banner, its rule and the thread", 13f, (thread.top - banner.bottom) / density, 0.5f)
     }
 
     @Test fun theThreadTakesWhatTheHeaderAndTheInputLeave() {

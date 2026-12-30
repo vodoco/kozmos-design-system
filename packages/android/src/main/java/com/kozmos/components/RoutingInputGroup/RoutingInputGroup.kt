@@ -2,7 +2,6 @@ package com.kozmos.components.routinginputgroup
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,13 +20,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.kozmos.components.iconbutton.KozmosPartButton
+import com.kozmos.components.surface.kozmosInsideEdge
 import com.kozmos.components.input.KozmosWashedField
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.KozmosShadowedSurface
@@ -94,6 +92,7 @@ fun KozmosRoutingInputGroup(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .kozmosInsideEdge()
                 .padding(KozmosDimensions.primitivesLayoutSpacing200),
             horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing150),
             verticalAlignment = Alignment.Top
@@ -208,9 +207,8 @@ private fun RouteTimeline(points: List<KozmosRoutePoint>) {
 }
 
 /**
- * One of the group's 48dp icon actions, with the control radius. `filled` is the
- * swap's secondary fill with the page ink; the others are ghost in the muted
- * foreground, as React's are.
+ * One of the group's icon buttons. [filled] is the swap's secondary fill with
+ * the page ink; the others are ghost in the muted foreground, as React's are.
  */
 @Composable
 private fun RoutingAction(
@@ -219,25 +217,14 @@ private fun RoutingAction(
     filled: Boolean,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
-) {
-    val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = modifier
-            .size(48.dp)
-            .clip(shape)
-            .background(if (filled) KozmosThemeTokens.primitivesColorsBackground200 else Color.Transparent, shape)
-            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
-            .semantics { contentDescription = label }
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = if (filled) KozmosInk.Default else KozmosThemeTokens.primitivesColorsForeground400,
-            modifier = Modifier.size(16.dp)
-        )
-    }
-}
+) = KozmosPartButton(
+    icon = icon,
+    label = label,
+    onClick = onClick,
+    ink = if (filled) KozmosInk.Default else KozmosThemeTokens.primitivesColorsForeground400,
+    modifier = modifier,
+    fill = if (filled) KozmosThemeTokens.primitivesColorsBackground200 else Color.Transparent
+)
 
 private fun defaultPlaceholder(index: Int): String {
     return if (index == 0) "Choose Starting Point" else "Choose Destination"

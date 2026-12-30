@@ -13238,7 +13238,7 @@ for (const [part, chevrons] of [
         // draw, named by its label (the status-colour audit's item 7).
         "contentDescription = endRouteLabel,",
         "variant = KozmosIconButtonVariant.Destructive",
-        "Text(startNavigationLabel,",
+        "Text(startNavigationLabel)",
       ],
     ],
   ])

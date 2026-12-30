@@ -24,6 +24,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kozmos.components.surface.kozmosDrawnHeight
+import com.kozmos.components.surface.kozmosInsideEdge
 import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.rating.KozmosRating
@@ -74,51 +76,61 @@ fun KozmosFeedbackCard(
             verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing200),
             modifier = Modifier
                 .fillMaxWidth()
+                .kozmosInsideEdge()
                 .padding(KozmosDimensions.primitivesLayoutSpacing300)
         ) {
             if (submitted) {
                 KozmosFeedbackThanks(successMessage)
             } else {
-                // React's text-foreground, as the thanks: it was
-                // foreground/100.
-                // A heading, as React's title is an h3 (decision 270).
-                Text(
-                    text = title,
-                    style = kozmosTextStyle(18.sp, weight = FontWeight.SemiBold),
-                    color = KozmosInk.Default,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.semantics { heading() }
-                )
-                // Muted, and on glass the foreground colour (decision 48).
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = kozmosMutedForeground(surface),
-                    textAlign = TextAlign.Center
-                )
-
-                KozmosRating(value = rating, onValueChange = { rating = it })
-
-                // Washed, as React's comment box is, not the outlined text
-                // area: it was the standard one, 96 high, until 2026-09-22.
-                KozmosWashedField(
-                    value = comment,
-                    onValueChange = { comment = it },
-                    placeholder = "Tell us more about your experience...",
-                    modifier = Modifier.fillMaxWidth(),
-                    multiline = true
-                )
-
-                KozmosButton(
-                    onClick = {
-                        trackEvent(KozmosAnalyticsEvent(component = "FeedbackCard", eventName = "feedback_submitted", properties = mapOf("rating" to rating.toString())))
-                        onSubmitFeedback?.invoke(rating, comment)
-                        submitted = true
-                    },
-                    enabled = rating > 0 && !isSubmitting,
-                    modifier = Modifier.fillMaxWidth()
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing75)
                 ) {
-                    Text(if (isSubmitting) "Submitting..." else "Submit Feedback")
+                    // React's text-foreground, as the thanks: it was
+                    // foreground/100.
+                    // A heading, as React's title is an h3 (decision 270).
+                    Text(
+                        text = title,
+                        style = kozmosTextStyle(18.sp, weight = FontWeight.SemiBold),
+                        color = KozmosInk.Default,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.semantics { heading() }
+                    )
+                    // Muted, and on glass the foreground colour (decision 48).
+                    Text(
+                        text = description,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = kozmosMutedForeground(surface),
+                        textAlign = TextAlign.Center
+                    )
+                }
+
+                // 16 more over the stars and under them: 32 from the question and from the comment.
+                KozmosRating(value = rating, onValueChange = { rating = it }, modifier = Modifier.padding(vertical = KozmosDimensions.primitivesLayoutSpacing200))
+
+                Column(verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing150)) {
+                    // Washed, as React's comment box is, not the outlined text
+                    // area: it was the standard one, 96 high, until 2026-09-22.
+                    KozmosWashedField(
+                        value = comment,
+                        onValueChange = { comment = it },
+                        placeholder = "Tell us more about your experience...",
+                        modifier = Modifier.fillMaxWidth(),
+                        multiline = true
+                    )
+
+                    KozmosButton(
+                        onClick = {
+                            trackEvent(KozmosAnalyticsEvent(component = "FeedbackCard", eventName = "feedback_submitted", properties = mapOf("rating" to rating.toString())))
+                            onSubmitFeedback?.invoke(rating, comment)
+                            submitted = true
+                        },
+                        enabled = rating > 0 && !isSubmitting,
+                        // Measured to what is drawn: 12 under the comment, 24 over the card's bottom.
+                        modifier = Modifier.fillMaxWidth().kozmosDrawnHeight()
+                    ) {
+                        Text(if (isSubmitting) "Submitting..." else "Submit Feedback")
+                    }
                 }
             }
         }
@@ -130,7 +142,12 @@ fun KozmosFeedbackCard(
  * message is foreground/0, React's `text-foreground` (it was foreground/100).
  */
 @Composable
-internal fun KozmosFeedbackThanks(message: String) {
+internal fun KozmosFeedbackThanks(message: String) = Column(
+    horizontalAlignment = Alignment.CenterHorizontally,
+    verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing200),
+    // 24 more than the card's own, over the mark and under the words.
+    modifier = Modifier.padding(vertical = KozmosDimensions.primitivesLayoutSpacing300)
+) {
     KozmosFeedbackMark()
     Text(
         text = message,

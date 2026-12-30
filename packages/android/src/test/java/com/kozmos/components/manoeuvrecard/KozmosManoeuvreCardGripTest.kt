@@ -38,7 +38,8 @@ import org.junit.Test
 
 /**
  * GAP-140, decision 74: the card's grip sits near its bottom edge, its
- * bottom 4dp above the card's, as an iOS sheet's grabber does, where it sat
+ * bottom 4dp above the card's, inside its line where it has one, as React's
+ * is and as an iOS sheet's grabber does, where it sat
  * centred in its target about 25 above it; its target stays 48dp or more,
  * reaching up from the card's bottom edge (KozmosManoeuvreCardTargetTest has
  * the rest of its geometry). On the theme appearance it is the guidance foreground at
@@ -156,7 +157,9 @@ class KozmosManoeuvreCardGripTest {
             val grip = grip(appearance, expanded, dark)
             val case = "$appearance, ${if (expanded) "open" else "closed"}, ${if (dark) "dark" else "light"}"
             println("GAP-140 Android, $case: the bar's bottom ${"%.2f".format(grip.bottomDp)}dp above the card's, ${"%.2f".format(grip.heightDp)}dp tall")
-            assertTrue("$case: the bar's bottom is ${grip.bottomDp}dp above the card's, not 4", abs(grip.bottomDp - 4f) <= 1f)
+            // 4 from the theme card's edge, and from inside the background card's line of 1.
+            val under = if (appearance == KozmosManoeuvreAppearance.Theme) 4f else 5f
+            assertTrue("$case: the bar's bottom is ${grip.bottomDp}dp above the card's, not $under", abs(grip.bottomDp - under) <= 1f)
             assertTrue("$case: the bar is ${grip.heightDp}dp tall, not 5", abs(grip.heightDp - 5f) <= 1.5f)
         }
     }

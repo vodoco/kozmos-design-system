@@ -267,7 +267,8 @@ fun KozmosRouteProgressRail(
                 .padding(horizontal = dot)
                 .fillMaxWidth()
                 .height(KozmosRouteProgressRailGeometry.track)
-                .background(KozmosThemeTokens.primitivesColorsBackground300, CircleShape)
+                // Background/100, as the web's and Figma's: it was background/300.
+                .background(KozmosThemeTokens.primitivesColorsBackground100, CircleShape)
         )
         if (showCompletedTrack && progress != null && clamped > 0f) Box(
             Modifier.align(Alignment.CenterStart).offset(x = dot)
@@ -281,18 +282,18 @@ fun KozmosRouteProgressRail(
             modifier = Modifier
                 .align(Alignment.CenterStart)
                 .size(dot)
-                .background(if (progress == null) KozmosThemeTokens.primitivesColorsBackground300 else KozmosThemeTokens.primitivesColorsTheme600, CircleShape)
+                .background(if (progress == null) KozmosThemeTokens.primitivesColorsBackground100 else KozmosThemeTokens.primitivesColorsTheme600, CircleShape)
         )
         Box(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
                 .size(dot)
-                .background(KozmosThemeTokens.primitivesColorsBackground300, CircleShape)
+                .background(KozmosThemeTokens.primitivesColorsBackground100, CircleShape)
         )
         KozmosRouteProgressRailGeometry.visibleWaypoints(waypoints, maxWidth, if (progress == null) null else clamped).forEach { point ->
             Box(Modifier.align(Alignment.CenterStart).offset(x = 15.dp + (maxWidth - 54.dp).coerceAtLeast(0.dp) * point.position)
-                .size(24.dp).background(KozmosThemeTokens.primitivesColorsBackground300, CircleShape)
-                .border(1.dp, KozmosThemeTokens.primitivesColorsBackground400, CircleShape), contentAlignment = Alignment.Center) {
+                .size(24.dp).background(KozmosThemeTokens.primitivesColorsBackground100, CircleShape)
+                .border(1.dp, KozmosThemeTokens.semanticsBorderSubtle, CircleShape), contentAlignment = Alignment.Center) {
                 Icon(point.type.icon(), contentDescription = null, tint = KozmosInk.Default, modifier = Modifier.size(16.dp))
             }
         }
@@ -307,7 +308,7 @@ fun KozmosRouteProgressRail(
             Icon(
                 imageVector = type.icon(),
                 contentDescription = null,
-                tint = KozmosThemeTokens.primitivesColorsBackground0,
+                tint = KozmosThemeTokens.primitivesColorsForeground1000,
                 // 16, as the web's and Figma's; a rail too narrow for its
                 // disc keeps the two in step.
                 modifier = Modifier.size(minOf(16.dp, disc * (16f / 34f)))
