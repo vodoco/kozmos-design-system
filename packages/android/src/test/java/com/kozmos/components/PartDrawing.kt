@@ -35,6 +35,9 @@ class PartDrawing internal constructor(
     private val density: Float,
     val page: Int
 ) {
+    /** All of the page that was drawn, in dp from the part's corner. */
+    val sheet: Rect get() = Rect(-Margin, -Margin, dp(pixels.width), dp(pixels.height))
+
     /** The colour at a point. */
     fun at(x: Float, y: Float): Int = pixels.argb(pixel(x), pixel(y))
 

@@ -154,11 +154,9 @@ fun KozmosSelect(
  * which TalkBack hears on the trigger, as its error. It has no label of its
  * own: a [com.kozmos.components.fieldwrapper.KozmosFieldWrapper] around it
  * draws that, and its message when the trigger is given none. Disabled, it
- * opens nothing and draws its fill background/100, its words and its
- * chevron foreground/500, and its edge whole, the input border at rest and
+ * opens nothing and draws the disabled fill, its words and its chevron in
+ * the disabled foreground, and its edge whole, the input border at rest and
  * danger/600 in error, its message keeping the status, as React's does.
- * React's disabled trigger is `disabled:opacity-50` over the whole field,
- * edge and all; SwiftUI's draws as this one does.
  *
  * It is one control for TalkBack, a drop-down list that says its choice or
  * its placeholder, with the menu anchor's own description, "Dropdown menu",
@@ -272,7 +270,7 @@ fun ExposedDropdownMenuBoxScope.KozmosSelectTrigger(
         Icon(
             imageVector = KozmosPointrIcons.ChevronDown,
             contentDescription = null,
-            tint = colors.placeholder,
+            tint = colors.mark,
             modifier = Modifier.size(16.dp)
         )
     }

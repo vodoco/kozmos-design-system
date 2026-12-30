@@ -491,7 +491,7 @@ public struct KozmosNotice<Action: View>: View {
                         .foregroundColor(tone.ink)
                         .environment(\.kozmosIconHostInk, tone.ink)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: Rectangle()))
                     .accessibilityLabel(expandLabel)
                     .accessibilityValue(open ? expandedLabel : collapsedLabel)
                 case .dismiss:
@@ -509,7 +509,7 @@ public struct KozmosNotice<Action: View>: View {
                             .foregroundColor(tone.ink)
                             .environment(\.kozmosIconHostInk, tone.ink)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: Rectangle()))
                     .padding(.top, iconAlign == .start ? Self.firstLineInset : 0)
                     .padding(.leading, Self.gap)
                     .accessibilityLabel(dismissLabel)

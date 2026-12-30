@@ -518,14 +518,14 @@ public struct KozmosFileUpload: View {
                     Self.uploadGlyph
                         .stroke(style: KozmosPointrGlyph.style(size: 28))
                         .frame(width: 28, height: 28)
-                        .foregroundColor(KozmosColors.primitivesColorsForeground400)
+                        .foregroundColor(KozmosFieldLook.muted(disabled: !isEnabled))
                     // The browse action, as React's
                     // `FILE_UPLOAD_DROPZONE_BROWSE_CLASS` in its `text-sm`
                     // words: semibold, foreground 0, at subheadline, as a
                     // field's label draws React's `text-sm font-semibold`.
                     Text(browseLabel)
                         .kozmosFont(.small, weight: .semibold)
-                        .foregroundColor(KozmosInk.default)
+                        .foregroundColor(KozmosFieldLook.words(disabled: !isEnabled))
                         .multilineTextAlignment(.center)
                 }
                 // React's drop area (`fileUploadDropzoneClass`): padded 16
@@ -539,9 +539,9 @@ public struct KozmosFileUpload: View {
                     // Rounded the container radius, as React's
                     // `rounded-container`.
                     RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusContainer)
-                        // Background 0, as React's `bg-background`; disabled,
-                        // background 100, as React's `bg-muted`.
-                        .fill(isEnabled ? KozmosColors.primitivesColorsBackground0 : KozmosColors.primitivesColorsBackground100)
+                        // Background 0, and disabled the disabled fill, as a
+                        // field's.
+                        .fill(KozmosFieldLook.fill(disabled: !isEnabled))
                         .overlay(
                             // Dashed, as React's `border border-dashed`: 1
                             // wide inside its box, in dashes of 5, as
@@ -551,9 +551,6 @@ public struct KozmosFileUpload: View {
                                 .strokeBorder(dropzoneEdge, style: StrokeStyle(lineWidth: 1, dash: [5]))
                         )
                 )
-                // Disabled, the drop area at four fifths, edge and all, as
-                // React's `opacity-80`.
-                .opacity(isEnabled ? 1 : 0.8)
             }
             .kozmosBorderlessButtonStyle(hoverShape: RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusContainer))
             .accessibilityLabel(Text(verbatim: triggerName))

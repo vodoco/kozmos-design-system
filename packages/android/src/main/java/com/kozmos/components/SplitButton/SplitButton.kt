@@ -1,7 +1,9 @@
 package com.kozmos.components.splitbutton
 
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MenuDefaults
 import com.kozmos.components.icon.KozmosPointrIcons
+import com.kozmos.components.surface.KozmosDisabled
 import com.kozmos.tokens.KozmosDimensions
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -66,6 +68,10 @@ internal fun ColumnScope.KozmosSplitButtonMenuRows(
                 text = { Text(entry.label) },
                 leadingIcon = entry.icon,
                 enabled = entry.enabled,
+                colors = MenuDefaults.itemColors(
+                    disabledTextColor = KozmosDisabled.Ink,
+                    disabledLeadingIconColor = KozmosDisabled.Ink
+                ),
                 onClick = {
                     entry.onClick()
                     close()

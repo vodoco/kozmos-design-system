@@ -54,8 +54,8 @@ pnpm typecheck
 pnpm --filter @kozmos-ds/docs storybook:react  # Storybook on port 6006
 ```
 
-`pnpm ci:local` runs the steps of CI's web job here (`--list` shows what it skips, `--job ios`
-runs another job). The checks under `scripts/` run by their `package.json` names —
+`pnpm ci:local` runs the steps of CI's web job here, and `pnpm ci:local --job web-browsers` that
+check's browser suites (`--list` shows what a run skips, `--job ios` runs another job). The checks under `scripts/` run by their `package.json` names —
 `pnpm components:contract:check`, `pnpm tokens:theme:check`, `pnpm skills:check` and the rest —
 and `pnpm native:check` compiles Swift and Kotlin.
 

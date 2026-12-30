@@ -1,29 +1,51 @@
 package com.kozmos.components.slider
 
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.layout.layout
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.ripple.rememberRipple
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.fieldwrapper.KozmosFieldFrame
 import com.kozmos.components.fieldwrapper.kozmosFieldModifier
 import com.kozmos.components.fieldwrapper.kozmosFieldState
 import com.kozmos.components.fieldwrapper.kozmosInError
 import com.kozmos.components.input.KozmosInputStatus
+import com.kozmos.components.surface.KozmosDisabled
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import androidx.compose.foundation.layout.Column
@@ -57,6 +79,7 @@ import com.kozmos.components.themeprovider.KozmosMaterialTheme
  * said in place of [label]'s. The layout is the same whatever the words, so
  * a drag goes on as a message comes or goes.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun KozmosSlider(
     value: Float,
@@ -77,6 +100,7 @@ fun KozmosSlider(
     val ring = KozmosThemeTokens.primitivesColorsEmotionalDanger600
     val named = label?.takeIf { it.isNotBlank() }
     val parts = modifier.kozmosFieldModifier()
+    val interaction = remember { MutableInteractionSource() }
     val slider: @Composable (Modifier) -> Unit = { sliderModifier ->
         Slider(
             value = value,
@@ -84,7 +108,8 @@ fun KozmosSlider(
             onValueChangeFinished = {
                 trackEvent(com.kozmos.providers.KozmosAnalyticsEvent(component = "Slider", eventName = "slider_value_changed", properties = mapOf("value" to value.toString())))
             },
-            modifier = parts.semantics
+            modifier = Modifier.asTallAsItsThumb()
+                .then(parts.semantics)
                 .then(sliderModifier)
                 .then(if (inError) Modifier.drawBehind {
                     // React's ring: 1dp outside the 20dp root, a pill, the
@@ -108,19 +133,11 @@ fun KozmosSlider(
                 },
             valueRange = valueRange,
             enabled = enabled,
-            colors = SliderDefaults.colors(
-                // Theme/600, as React and Figma draw it (decision 59): the range
-                // against its track fails contrast at theme/500. Danger/600 in
-                // error.
-                thumbColor = range,
-                activeTrackColor = range,
-                inactiveTrackColor = KozmosThemeTokens.primitivesColorsBackground300,
-                // Figma's disabled slider, in Kozmos's greys: Material's were
-                // its own scheme's.
-                disabledThumbColor = KozmosThemeTokens.primitivesColorsForeground500,
-                disabledActiveTrackColor = KozmosThemeTokens.primitivesColorsForeground500,
-                disabledInactiveTrackColor = KozmosThemeTokens.primitivesColorsBackground200,
-            )
+            interactionSource = interaction,
+            // React's and Figma's, in place of Material's filled thumb on a
+            // thin track (decision 59 for the theme/600).
+            thumb = { SliderThumb(range, enabled, interaction) },
+            track = { positions -> SliderTrack(positions.activeRange.endInclusive, range, enabled) }
         )
     }
     // One layout whatever its words: a label or a message that comes or
@@ -135,6 +152,78 @@ fun KozmosSlider(
         modifier = parts.frame
     ) {
         SliderRow(Modifier, showValue, enabled, worded, value, slider)
+    }
+}
+
+private val ThumbSize = 20.dp
+private val TrackHeight = 8.dp
+
+/** What answers a press, centred on the thumb. */
+private val SliderTarget = 48.dp
+
+/**
+ * Laid out as tall as its thumb, 20, so a label over it and a message under it
+ * stand 6 from what is drawn, as every field's do. What answers a press keeps
+ * its 48, 14 past the layout above and below: over the label, which takes no
+ * press, and into the room below. A taller height the caller sets is kept.
+ */
+private fun Modifier.asTallAsItsThumb(): Modifier = layout { slider, constraints ->
+    val target = SliderTarget.roundToPx()
+    val drawn = slider.measure(constraints.copy(maxHeight = constraints.maxHeight.coerceAtLeast(target)))
+    val height = constraints.constrainHeight(ThumbSize.roundToPx())
+    layout(drawn.width, height) { drawn.place(0, (height - drawn.height) / 2) }
+}
+
+/** The page's own, 20, ringed 2 in the range's colour; off, in an input's edge. */
+@Composable
+private fun SliderThumb(range: Color, enabled: Boolean, interaction: MutableInteractionSource) {
+    Box(
+        Modifier
+            .size(ThumbSize)
+            // What Material's thumb answers a press, a hover and the keyboard with.
+            .indication(interaction, rememberRipple(bounded = false, radius = ThumbSize))
+            .hoverable(interaction, enabled = enabled)
+            .background(KozmosThemeTokens.primitivesColorsBackground0, CircleShape)
+            .border(2.dp, if (enabled) range else KozmosThemeTokens.semanticsBorderInput, CircleShape)
+    )
+}
+
+/**
+ * The track: 8 thick, its line 1, filled with [range] from the start to the
+ * thumb. Material lays it out between the thumb's two middles; it is drawn to
+ * the slider's ends, half a thumb past each, as React's is. It is what gives
+ * Material's slider its height, and so what answers a press: [SliderTarget].
+ */
+@Composable
+private fun SliderTrack(fraction: Float, range: Color, enabled: Boolean) {
+    val rest = if (enabled) KozmosThemeTokens.primitivesColorsBackground200 else KozmosDisabled.Fill
+    val edge = if (enabled) KozmosThemeTokens.semanticsBorderInput else KozmosDisabled.Edge
+    val filled = if (enabled) range else KozmosDisabled.FillOnFill
+    Canvas(Modifier.fillMaxWidth().height(SliderTarget).wrapContentHeight().height(TrackHeight)) {
+        val past = ThumbSize.toPx() / 2
+        val line = 1.dp.toPx()
+        val whole = Size(size.width + 2 * past, size.height)
+        val round = CornerRadius(size.height / 2)
+        drawRoundRect(rest, Offset(-past, 0f), whole, round)
+        // Inside the line, to the thumb's middle.
+        val inside = Path().apply {
+            addRoundRect(RoundRect(-past + line, line, size.width + past - line, size.height - line, CornerRadius(size.height / 2 - line)))
+        }
+        val to = past + size.width * fraction
+        clipPath(inside) {
+            drawRect(
+                filled,
+                Offset(if (layoutDirection == LayoutDirection.Ltr) -past else size.width + past - to, 0f),
+                Size(to, size.height)
+            )
+        }
+        drawRoundRect(
+            edge,
+            Offset(-past + line / 2, line / 2),
+            Size(whole.width - line, whole.height - line),
+            CornerRadius((size.height - line) / 2),
+            style = Stroke(line)
+        )
     }
 }
 
@@ -161,7 +250,7 @@ private fun SliderRow(
         Text(
             text = worded ?: formatSliderValue(value),
             style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
-            color = if (enabled) KozmosThemeTokens.primitivesColorsForeground400 else KozmosThemeTokens.primitivesColorsForeground500,
+            color = if (enabled) KozmosThemeTokens.primitivesColorsForeground400 else KozmosDisabled.Ink,
             maxLines = 1,
             // Drawn for the eye; the slider says its value itself.
             modifier = Modifier.clearAndSetSemantics { }

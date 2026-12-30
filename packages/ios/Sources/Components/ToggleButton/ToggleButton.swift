@@ -63,10 +63,6 @@ public struct KozmosToggleButton: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing50) {
             control
-                // Disabled, the whole of it at half, as the web's: the
-                // borderless style leaves a coloured label as it is.
-                .compositingGroup()
-                .opacity(isEnabled ? 1 : 0.5)
             if showsReset {
                 KozmosMixedReset(label: resetMixedLabel) {
                     toggleFocused = true
@@ -104,7 +100,9 @@ public struct KozmosToggleButton: View {
             // themes (background/0 turned black on it in the dark).
             .background(
                 Group {
-                    if isOn {
+                    if !isEnabled {
+                        disabledFill
+                    } else if isOn {
                         variant == .outline ? KozmosColors.primitivesColorsBackground200 : KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle
                     } else {
                         variant == .outline ? Color.clear : KozmosColors.primitivesColorsBackground100
@@ -115,14 +113,14 @@ public struct KozmosToggleButton: View {
             // foreground/100 on background/200, where React draws the theme
             // fill under its ink in both variants (GAP-528).
             .foregroundColor(
-                isOn
+                !isEnabled ? KozmosDisabledLook.ink : isOn
                     ? (variant == .outline ? KozmosColors.primitivesColorsForeground100
                         : KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle)
                     : KozmosInk.default
             )
             .overlay(
                 RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                    .strokeBorder(variant == .outline ? KozmosColors.primitivesColorsBackground400 : Color.clear, lineWidth: variant == .outline ? 1 : 0)
+                    .strokeBorder(edgeColor, lineWidth: 1)
             )
             .cornerRadius(KozmosDimensions.semanticsRadiusControl)
         }
@@ -143,7 +141,7 @@ public struct KozmosToggleButton: View {
             trackEvent(KozmosAnalyticsEvent(eventName: "toggle_pressed", component: "ToggleButton", properties: ["pressed": true]))
         }) {
             HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
-                KozmosMixedDash(color: KozmosInk.default)
+                KozmosMixedDash(color: KozmosFieldLook.words(disabled: !isEnabled))
                 if let iconName = iconName {
                     KozmosGivenMark(iconName, size: 16, growsWith: .subheadline)
                 }
@@ -152,12 +150,12 @@ public struct KozmosToggleButton: View {
             }
             .padding(.horizontal, size == .sm ? KozmosDimensions.primitivesLayoutSpacing150 : (size == .lg ? KozmosDimensions.primitivesLayoutSpacing400 : KozmosDimensions.primitivesLayoutSpacing200))
             .padding(.vertical, size == .sm ? KozmosDimensions.primitivesLayoutSpacing100 : (size == .lg ? KozmosDimensions.primitivesLayoutSpacing200 : KozmosDimensions.primitivesLayoutSpacing150))
-            .background(KozmosColors.primitivesColorsBackground100)
-            .foregroundColor(KozmosInk.default)
+            .background(isEnabled ? KozmosColors.primitivesColorsBackground100 : KozmosDisabledLook.fill)
+            .foregroundColor(KozmosFieldLook.words(disabled: !isEnabled))
             .overlay(
                 RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
                     .strokeBorder(
-                        KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle,
+                        isEnabled ? KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle : KozmosDisabledLook.edge,
                         style: StrokeStyle(lineWidth: 1, dash: KozmosToggleButton.mixedEdgeDash)
                     )
             )
@@ -167,6 +165,19 @@ public struct KozmosToggleButton: View {
         // Never selected: said as "Multiple values", its value.
         .accessibilityValue(Text(mixedLabel))
         .kozmosResetFocus($toggleFocused, offered: onResetMixed != nil)
+    }
+
+    /// Disabled (decision 301): grey, whatever its variant. On, the disabled
+    /// fill; off, a step lighter, or the outline's own ground. An outline
+    /// keeps its edge, gone pale.
+    private var disabledFill: Color {
+        if isOn { return KozmosDisabledLook.fill }
+        return variant == .outline ? KozmosColors.primitivesColorsBackground0 : KozmosDisabledLook.quietFill
+    }
+
+    private var edgeColor: Color {
+        guard variant == .outline else { return .clear }
+        return isEnabled ? KozmosColors.primitivesColorsBackground400 : KozmosDisabledLook.edge
     }
 
     /// The mixed edge's dashes and gaps, 3 and 3, as a 1px CSS dashed border

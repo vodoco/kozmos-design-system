@@ -34,7 +34,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kozmos.components.KozmosEmotion
-import com.kozmos.components.KozmosInertAlpha
+import com.kozmos.components.surface.KozmosDisabled
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosDimensions
@@ -148,20 +148,22 @@ private fun ChipBody(
     onRemove: (() -> Unit)?,
     removeLabel: String,
     emotion: KozmosEmotion?,
-    onClick: (() -> Unit)?
+    onClick: (() -> Unit)?,
+    /** In a read-only field: not to be removed, and its words still the field's value. */
+    readOnly: Boolean = false
 ) {
     val isSelected = active ?: selected
-    val colors = if (emotion != null) {
-        chipEmotionColors(emotion = emotion, selected = isSelected)
-    } else {
-        chipColors(variant = variant, selected = isSelected)
+    val colors = when {
+        // One grey, whatever it was in (decision 301): last of its own, over
+        // every variant and emotion.
+        !enabled -> chipDisabledColors(isSelected, readOnly)
+        emotion != null -> chipEmotionColors(emotion = emotion, selected = isSelected)
+        else -> chipColors(variant = variant, selected = isSelected)
     }
     val metrics = chipMetrics(size)
 
     Surface(
-        // Disabled, the whole chip at half, as SegmentedControl's is and as
-        // React's chip: `enabled` alone only stopped its click.
-        modifier = modifier.alpha(if (enabled) 1f else KozmosInertAlpha),
+        modifier = modifier,
         shape = RoundedCornerShape(percent = 50),
         color = colors.container,
         contentColor = colors.content,
@@ -204,7 +206,7 @@ private fun ChipBody(
                 ) {
                     leadingIcon()
                 }
-                Spacer(modifier = Modifier.width(KozmosDimensions.primitivesLayoutSpacing50))
+                Spacer(modifier = Modifier.width(KozmosDimensions.primitivesLayoutSpacing75))
             }
 
             // The words take what the icon and the remove leave, and end in an
@@ -236,7 +238,7 @@ private fun ChipBody(
                         imageVector = KozmosPointrIcons.XClose,
                         contentDescription = removeLabel,
                         modifier = Modifier.size(12.dp),
-                        tint = colors.content
+                        tint = colors.remove
                     )
                 }
             }
@@ -297,7 +299,8 @@ fun KozmosChipGroup(
 private data class ChipColors(
     val container: Color,
     val content: Color,
-    val border: Color
+    val border: Color,
+    val remove: Color = content
 )
 
 private data class ChipMetrics(
@@ -376,21 +379,50 @@ private fun chipEmotionColors(emotion: KozmosEmotion, selected: Boolean): ChipCo
         )
     }
 
+/** A chip that cannot be pressed or removed: the page's own, or the disabled fill where it is chosen. */
+@Composable
+@ReadOnlyComposable
+private fun chipDisabledColors(selected: Boolean, readOnly: Boolean): ChipColors = ChipColors(
+    container = if (selected) KozmosDisabled.Fill else KozmosThemeTokens.primitivesColorsBackground0,
+    content = if (readOnly) KozmosInk.Default else KozmosDisabled.Ink,
+    border = KozmosDisabled.Edge,
+    remove = KozmosDisabled.Ink
+)
+
+/**
+ * A choice in MultiSelect's or ChipInput's field. The field's own state is the
+ * chip's: disabled it is grey, and read-only its words stay in full ink, as
+ * the field's value (decision 310), and its remove grey.
+ */
+@Composable
+internal fun KozmosFieldChip(
+    text: String,
+    enabled: Boolean,
+    readOnly: Boolean,
+    removeLabel: String = "Remove $text",
+    onRemove: () -> Unit
+) = ChipBody(
+    text = text, modifier = Modifier, variant = KozmosChipVariant.Neutral, size = KozmosChipSize.Sm, selected = true,
+    active = null, enabled = enabled && !readOnly, leadingIcon = null, onRemove = onRemove, removeLabel = removeLabel,
+    emotion = null, onClick = null, readOnly = enabled && readOnly
+)
+
+/** How far a chip's words stand from its ends, 12, 16 and 20, as Figma's and the web's do; its icon and its remove are [ChipBody]'s. */
 private fun chipMetrics(size: KozmosChipSize): ChipMetrics = when (size) {
     KozmosChipSize.Sm -> ChipMetrics(
-        horizontalPadding = KozmosDimensions.primitivesLayoutSpacing100,
+        horizontalPadding = KozmosDimensions.primitivesLayoutSpacing150,
         verticalPadding = 0.dp,
         minHeight = 28.dp,
         fontSize = 12.sp
     )
     KozmosChipSize.Default -> ChipMetrics(
-        horizontalPadding = KozmosDimensions.primitivesLayoutSpacing150,
+        horizontalPadding = KozmosDimensions.primitivesLayoutSpacing200,
         verticalPadding = 0.dp,
         minHeight = 32.dp,
         fontSize = 14.sp
     )
     KozmosChipSize.Lg -> ChipMetrics(
-        horizontalPadding = KozmosDimensions.primitivesLayoutSpacing200,
+        horizontalPadding = 20.dp,
         verticalPadding = 0.dp,
         minHeight = 36.dp,
         fontSize = 14.sp

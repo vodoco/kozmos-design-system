@@ -6235,8 +6235,8 @@
       "prop": "disabled",
       "platform": "ios",
       "kind": "idiom",
-      "test": "packages/ios/Tests/KozmosTests/KozmosTabsSegmentTests.swift#testADisabledTabIsDrawnAtHalfInLightAndDark",
-      "why": "A tab is a plain-style Button: under a caller's `.disabled(true)` it takes no taps, as every SwiftUI Button does, and it is drawn at half, as React's `disabled:opacity-50`, which the test measures in light and dark."
+      "test": "packages/ios/Tests/KozmosTests/KozmosTabsSegmentTests.swift#testADisabledTabIsGreyAndWholeInLightAndDark",
+      "why": "A tab is a plain-style Button: under a caller's `.disabled(true)` it takes no taps, as every SwiftUI Button does, and it is drawn whole with its words in a disabled tab's grey, as React's is (decision 301), which the test measures in light and dark."
     },
     {
       "part": "TabsTrigger",

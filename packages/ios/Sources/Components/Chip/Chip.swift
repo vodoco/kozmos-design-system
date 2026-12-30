@@ -32,6 +32,17 @@ public struct KozmosChip<Icon: View>: View {
     /// Drawn disabled: by its own argument, or from outside it.
     private var drawsDisabled: Bool { disabled || !isEnabled }
 
+    /// In a read-only field: disabled, and its words are there to be read.
+    private var isReadOnly = false
+
+    /// A read-only field's chip: the disabled look with the words in full ink
+    /// (decision 310).
+    func readOnly(_ readOnly: Bool) -> Self {
+        var chip = self
+        chip.isReadOnly = readOnly
+        return chip
+    }
+
     public init(
         text: String,
         variant: KozmosChipVariant = .neutral,
@@ -63,7 +74,7 @@ public struct KozmosChip<Icon: View>: View {
         HStack(spacing: KozmosDimensions.primitivesLayoutSpacing50) {
             // The chip's own element when remove sits beside it; otherwise
             // the whole chip is (below).
-            HStack(spacing: KozmosDimensions.primitivesLayoutSpacing50) {
+            HStack(spacing: KozmosDimensions.primitivesLayoutSpacing75) {
                 if let icon {
                     icon
                         .frame(width: Self.iconSize, height: Self.iconSize)
@@ -108,13 +119,9 @@ public struct KozmosChip<Icon: View>: View {
         .overlay(alignment: .trailing) { removeButton }
         // In front of the remove, so a tap on the words is never a remove.
         .overlay(alignment: .leading) { wordsTarget }
-        // Whole, then at half, as CSS's opacity is: the words of a selected
-        // chip are not dimmed towards its own fill, 1.7:1.
-        .compositingGroup()
-        .opacity(drawsDisabled ? 0.5 : 1)
         .modifier(ChipSemantics(text: text, selected: selected, disabled: drawsDisabled, action: action,
                                 role: onRemove == nil ? .chip : .container))
-        // Heard as dimmed, not only drawn at half strength: the chip and its
+        // Heard as dimmed, not only drawn in the disabled greys: the chip and its
         // remove button both, as React's disabled buttons are. Outside the
         // chip's element, or the element is not the one marked.
         .disabled(disabled)
@@ -139,13 +146,13 @@ public struct KozmosChip<Icon: View>: View {
                     .frame(width: Self.removeTarget, height: Self.removeTarget, alignment: .leading)
                     .contentShape(Rectangle())
             }
-            // Disabled, it is drawn at half with the chip, above, as React's
-            // is; the plain style dimmed it again, to a quarter. The pointer's
-            // hover is the drawn 20 circle, not the target.
+            // Disabled, it is the disabled grey, whole: SwiftUI's plain style
+            // would fade it. The pointer's hover is the drawn 20 circle, not
+            // the target.
             .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: ChipRemoveMarkShape(
                 leading: Self.removeLeadingReach, diameter: Self.removeMark,
                 rightToLeft: layoutDirection == .rightToLeft)))
-            .foregroundColor(foregroundColor)
+            .foregroundColor(drawsDisabled ? KozmosDisabledLook.ink : foregroundColor)
             .accessibilityLabel(removeLabel)
             // The mark's end on the chip's end padding.
             .padding(.trailing, trailingPadding - (Self.removeTarget - Self.removeMark - Self.removeLeadingReach))
@@ -180,14 +187,15 @@ public struct KozmosChip<Icon: View>: View {
     /// How far the target reaches before the mark: the gap after the words.
     static var removeLeadingReach: CGFloat { KozmosDimensions.primitivesLayoutSpacing50 }
 
+    /// The words from the chip's ends: 12, 16 and 20, as Figma's and the web's.
     private var horizontalPadding: CGFloat {
         switch size {
         case .sm:
-            return KozmosDimensions.primitivesLayoutSpacing100
-        case .default:
             return KozmosDimensions.primitivesLayoutSpacing150
-        case .lg:
+        case .default:
             return KozmosDimensions.primitivesLayoutSpacing200
+        case .lg:
+            return KozmosDimensions.primitivesLayoutSpacing200 + KozmosDimensions.primitivesLayoutSpacing50
         }
     }
 
@@ -237,7 +245,11 @@ public struct KozmosChip<Icon: View>: View {
     // itself, edged in it, under foreground/1000
     // (`bg-destructive text-destructive-foreground`); it was the Button's
     // danger fill, danger 700.
+    //
+    // Disabled, one look whatever the chip was: the pale edge and the grey
+    // words, filled while selected (decision 301).
     private var backgroundColor: Color {
+        if drawsDisabled { return selected ? KozmosDisabledLook.fill : KozmosColors.primitivesColorsBackground0 }
         if let emotion { return selected ? emotion.text : emotion.surface }
         if selected {
             switch variant {
@@ -259,6 +271,7 @@ public struct KozmosChip<Icon: View>: View {
     }
 
     private var foregroundColor: Color {
+        if drawsDisabled { return KozmosFieldLook.words(disabled: !isReadOnly) }
         if let emotion { return selected ? KozmosColors.primitivesColorsBackground0 : emotion.onSurface }
         if selected {
             switch variant {
@@ -280,6 +293,7 @@ public struct KozmosChip<Icon: View>: View {
     }
 
     private var borderColor: Color {
+        if drawsDisabled { return KozmosDisabledLook.edge }
         if let emotion { return emotion.text }
         if selected {
             switch variant {

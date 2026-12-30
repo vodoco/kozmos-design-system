@@ -3,7 +3,12 @@ import { join } from "node:path";
 import { test, expect } from "@playwright/experimental-ct-react";
 import type { Locator } from "@playwright/test";
 import React from "react";
-import { ControlLook } from "./ControlLooks.fixture";
+import {
+  ControlLook,
+  DisabledWords,
+  RedToast,
+  TenStars,
+} from "./ControlLooks.fixture";
 
 // How every control and field looks when it is disabled, read only or in
 // error, held to one table (decisions 301, 310 and 311): SwiftUI's and
@@ -336,3 +341,110 @@ for (const [part, states] of Object.entries(parts))
     }
     expect(found).toEqual([]);
   });
+
+// Windows' high contrast mode repaints every colour that is not one of its
+// own, so a grey says nothing there. The disabled pair becomes the system's
+// GrayText on its Canvas: without it, a disabled row, chip or option that is
+// not a native control reads as one that works (decision 301 took the fading
+// that told them apart).
+test("in forced colours what is disabled is the system's grey", async ({
+  mount,
+  page,
+  browserName,
+}) => {
+  test.skip(
+    browserName !== "chromium",
+    "forced colours are emulated in Chromium",
+  );
+  await page.emulateMedia({ forcedColors: "active" });
+  const found: string[] = [];
+  let read = 0;
+  for (const [part, states] of Object.entries(parts))
+    for (const [state, row] of Object.entries(states)) {
+      const at = WHERE[part];
+      const { words } = typeof at === "function" ? at(state) : at;
+      if (!state.startsWith("disabled") || !row.words || !words) continue;
+      const look = await mount(
+        <ControlLook part={part} state={state} theme="light" />,
+      );
+      const drawn = await page.getByTestId("look").evaluate((root, words) => {
+        const element =
+          root.querySelector(words) ?? document.querySelector(words);
+        const probe = document.createElement("i");
+        probe.style.color = "GrayText";
+        root.append(probe);
+        const grey = getComputedStyle(probe).color;
+        probe.remove();
+        return { grey, ink: element && getComputedStyle(element).color };
+      }, words);
+      read += 1;
+      if (drawn.ink !== drawn.grey)
+        found.push(`${part}, ${state}: ${drawn.ink}, not ${drawn.grey}`);
+      await look.unmount();
+    }
+  expect(found).toEqual([]);
+  expect(read).toBeGreaterThan(30);
+});
+
+test("every word of a disabled part follows the disabled foreground", async ({
+  mount,
+  page,
+}) => {
+  const ink = "rgb(200, 40, 9)";
+  await mount(
+    <DisabledWords tokens={{ "--semantics-disabled-foreground": ink }} />,
+  );
+  const words = await page.getByTestId("look").evaluate((root) => {
+    const found: Record<string, string> = {};
+    const text = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    while (text.nextNode()) {
+      const at = text.currentNode.parentElement!;
+      const said = text.currentNode.textContent!.trim();
+      const off = at.closest(
+        ":disabled, [aria-disabled='true']:not([data-outside])",
+      );
+      if (said && off && at.getBoundingClientRect().width > 1)
+        found[said] = getComputedStyle(at).color;
+    }
+    return found;
+  });
+  expect(Object.keys(words)).toEqual(
+    expect.arrayContaining(["Select a fruit", "PNG, 2 MB", "4"]),
+  );
+  expect(Object.entries(words).filter(([, colour]) => colour !== ink)).toEqual(
+    [],
+  );
+});
+
+test("a disabled action reads on a toast of the app's own red", async ({
+  mount,
+  page,
+}) => {
+  await mount(<RedToast />);
+  const action = page.getByRole("button", { name: "Undo" });
+  await expect(action).toBeDisabled();
+  const { fill, want } = await action.evaluate((button) => {
+    const probe = document.createElement("i");
+    probe.style.color = "var(--semantics-disabled-fill)";
+    button.append(probe);
+    const want = getComputedStyle(probe).color;
+    probe.remove();
+    return { fill: getComputedStyle(button).backgroundColor, want };
+  });
+  expect(fill).toBe(want);
+});
+
+test("ten stars wrap in a narrow page, each still 44", async ({
+  mount,
+  page,
+}) => {
+  await mount(<TenStars />);
+  const stars = page.getByRole("radio");
+  await expect(stars).toHaveCount(10);
+  const room = (await page.getByTestId("look").boundingBox())!;
+  for (const star of await stars.all()) {
+    const box = (await star.boundingBox())!;
+    expect([box.width, box.height]).toEqual([44, 44]);
+    expect(box.x + box.width).toBeLessThanOrEqual(room.x + room.width);
+  }
+});

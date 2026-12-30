@@ -23,6 +23,7 @@
  * guessed at: the step is skipped, and its condition is the reason.
  *
  *   pnpm ci:local                 every step of the web job
+ *   pnpm ci:local --job web-browsers   its checks in a browser, every part
  *   pnpm ci:local --list          what would run, what would be skipped, and
  *                                 what the run decides as it goes
  *   pnpm ci:local --job ios       another job
@@ -44,7 +45,7 @@ import { parse } from "yaml";
  * A step's `if`, in GitHub's expression language, as far as this repository's
  * workflows use it: `${{ }}` around the whole, `!`, `&&`, `||`, parentheses,
  * `==` and `!=`, literals ('text', numbers, true, false, null), `github.<key>`,
- * `steps.<id>.outcome` and `steps.<id>.conclusion`, and the status functions
+ * `matrix.shard.<key>`, `steps.<id>.outcome` and `steps.<id>.conclusion`, and the status functions
  * success(), failure(), always() and cancelled(). Anything else - another
  * function, context or operator - leaves the whole condition undecided, which
  * only a runner can settle. So does a value this run cannot know: a `github`
@@ -134,6 +135,8 @@ function parseCondition(condition) {
     }
     const [context, ...keys] = token.split(".");
     if (context === "github" && keys.length) return { github: keys.join(".") };
+    if (context === "matrix" && keys[0] === "shard" && keys.length === 2)
+      return { shard: keys[1] };
     if (
       context === "steps" &&
       keys.length === 2 &&
@@ -189,6 +192,9 @@ function walk(node, context) {
     return Object.hasOwn(context.github ?? {}, node.github)
       ? context.github[node.github]
       : UNDECIDED;
+  // A key this shard does not have is null on a runner, and so here.
+  if (node.shard !== undefined)
+    return context.shard ? (context.shard[node.shard] ?? null) : UNDECIDED;
   if (node.step !== undefined) {
     if (!context.steps) return UNDECIDED;
     // A step that has not run yet, or that the job does not have, reads as
@@ -221,6 +227,7 @@ function walk(node, context) {
  * here. `context` holds what a local run knows:
  *
  *   github  the local run's `github` values, by key
+ *   shard   the matrix shard the step runs in, when its job has them
  *   steps   the steps before this one that have an id, by id: their
  *           { outcome, conclusion } (success, failure or skipped), or null
  *           when this run did not see the step's result
@@ -291,7 +298,7 @@ async function main() {
     console.log(`Usage: pnpm ci:local [options]
   --list                 List steps without running them
   --workflow NAME.yml    Workflow file (default: ci.yml)
-  --job NAME             Job (default: web)
+  --job NAME             Job (default: web; its browser checks are web-browsers)
   --only TEXT            Select step names containing TEXT
   --from NUMBER          Start at step NUMBER
   --shard TEXT           Select shard names containing TEXT
@@ -379,14 +386,14 @@ async function main() {
    * or neither, when it runs. `conditionFalse` is a condition that is false
    * for any local run: GitHub's outcome for that step is `skipped`.
    */
-  function planOf(step) {
+  function planOf(step, shard) {
     const condition = conditionOf(step);
     const when =
       condition !== null && decidedAsTheJobRuns(condition) ? condition : null;
     const holds =
       condition === null || when
         ? true
-        : evaluateCondition(condition, { github: localGithub });
+        : evaluateCondition(condition, { github: localGithub, shard });
     const plan = (skip) => ({
       skip,
       when: skip ? null : when,
@@ -501,7 +508,7 @@ async function main() {
         // no local gate.
         cwd: step["working-directory"] ?? null,
         ports: portsOf(run),
-        ...planOf(step),
+        ...planOf(step, shard),
         // GitHub: a failure under continue-on-error concludes as a success and
         // fails nothing after it. Only a plain true or false is read here.
         continueOnError:
@@ -511,6 +518,7 @@ async function main() {
               ? step["continue-on-error"]
               : null,
         shard: shard ? expand(shard.name, shard) : null,
+        matrixShard: shard,
       };
     });
   }
@@ -712,6 +720,7 @@ async function main() {
     const status = failedBefore(step);
     const context = {
       github: localGithub,
+      shard: step.matrixShard,
       steps: stepsContext(step),
       failed: status.failed,
     };

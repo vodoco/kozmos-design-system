@@ -38,9 +38,10 @@ import org.junit.Test
 import kotlin.time.Duration
 
 /**
- * A part drawn faint keeps its shadow, faint with it. A fade is drawn in a
- * layer the node's size, which cut the shadow off at the part's edge. In the
- * dark theme on white, where a shadow is easiest to read.
+ * A part on its way in keeps its shadow, faint with it: a fade is drawn in a
+ * layer the node's size, which cut the shadow off at the part's edge. A
+ * disabled part is grey, not faint (decision 301), so its shadow is whole. In
+ * the dark theme on white, where a shadow is easiest to read.
  */
 class KozmosFadedShadowTest {
     private val frames = KeptFrames()
@@ -56,14 +57,13 @@ class KozmosFadedShadowTest {
         return read(box).map { DrawnPixels.lightness(drawn.at(it.x, it.y)) / 3 }
     }
 
-    private fun assertHalf(part: String, whole: List<Int>, half: List<Int>) {
+    private fun assertSame(part: String, whole: List<Int>, off: List<Int>) {
         assertTrue("$part casts a shadow there: $whole", whole.all { it < 253 })
-        val meant = whole.map { 255 - (255 - it) / 2 }
-        assertTrue("$part, disabled: $half, half of $whole is $meant", half.zip(meant).all { (a, b) -> kotlin.math.abs(a - b) <= 2 })
+        assertTrue("$part, disabled: $off, not $whole", off.zip(whole).all { (a, b) -> kotlin.math.abs(a - b) <= 2 })
     }
 
     /** Beside each marker's body, which stays where it was on the map. */
-    @Test fun aDisabledPinsShadowIsHalvedNotCut() {
+    @Test fun aDisabledPinsShadowIsWhole() {
         // How far the body's middle is over the anchor, and half its width: the
         // tile's 44, the circle's 40, and a pill as wide as five figures.
         class Pin(val name: String, val up: Float, val half: Float?, val draw: @Composable (Modifier, Boolean) -> Unit)
@@ -81,20 +81,19 @@ class KozmosFadedShadowTest {
             fun PartDrawing.grey(x: Float) = DrawnPixels.lightness(at(x, 100f - pin.up)) / 3
             val whole = drawn(enabled = true)
             val edge = 100f - (pin.half ?: generateSequence(20f) { it + 0.25f }.first { whole.grey(100f - it) > 130 })
-            val beside = listOf(1f, 2f, 4f).map { edge - it }
-            val dim = drawn(enabled = false)
-            assertHalf("the ${pin.name} pin", beside.map { whole.grey(it) }, beside.map { dim.grey(it) })
+            val beside = listOf(2f, 3f, 5f).map { edge - it }
+            val off = drawn(enabled = false)
+            assertSame("the ${pin.name} pin", beside.map { whole.grey(it) }, beside.map { off.grey(it) })
         }
     }
 
-    /** The map controls' shadow is the widest: the 24 of room it had is not enough. */
-    @Test fun aDisabledLanguageSwitchersShadowIsHalvedNotCut() {
+    @Test fun aDisabledLanguageSwitchersShadowIsWhole() {
         fun at(disabled: Boolean) = greys({
             KozmosLanguageSwitcher(listOf(KozmosLanguageOption("en", "English"), KozmosLanguageOption("tr", "Türkçe")), "en", {}, it, disabled = disabled)
         }) { box ->
             listOf(2f, 8f).map { Offset(box.left - it, box.center.y) } + listOf(2f, 12f, 20f, 28f, 36f).map { Offset(box.center.x, box.bottom + it) }
         }
-        assertHalf("the switcher", at(disabled = false), at(disabled = true))
+        assertSame("the switcher", at(disabled = false), at(disabled = true))
     }
 
     @Test fun aToastsShadowFadesInWithIt() {

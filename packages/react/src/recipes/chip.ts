@@ -61,15 +61,22 @@ const chipContentPadding = {
 };
 
 /**
+ * A removable chip's words end 6 from its remove's 24 disc, 12 from the X in
+ * it, as in Figma: Chip's gap, all of it the press area's, so no strip
+ * between the two takes no press.
+ */
+const CHIP_REMOVABLE_WORDS_END = "pe-1.5";
+
+/**
  * A removable chip's end: its 24 remove disc concentric with the pill's
  * round end (decision 238), (height − 24) / 2 from the outer edge, one less
  * inside the border: 1, 3 and 5. Logical, so the disc keeps the end it is
  * drawn at in right-to-left.
  */
 const chipRemovableEnd = {
-  sm: "pe-px",
-  default: "pe-[3px]",
-  lg: "pe-[5px]",
+  sm: "gap-0 pe-px",
+  default: "gap-0 pe-[3px]",
+  lg: "gap-0 pe-[5px]",
 };
 
 function selectedChipClasses(variant: ChipVariant | null | undefined) {
@@ -176,7 +183,7 @@ export function chipContentClass(
   const content = cn(
     "inline-flex min-h-[inherit] min-w-0 items-center justify-center gap-1.5 rounded-pill text-inherit",
     chipContentPadding[size ?? "default"],
-    removable && "pe-2",
+    removable && CHIP_REMOVABLE_WORDS_END,
   );
   return pressable
     ? cn(
@@ -211,7 +218,7 @@ export function chipRemoveClass(
   selected: boolean,
 ) {
   return cn(
-    "kozmos-chip-remove ms-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-pill transition-colors hover:bg-hover-fill focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+    "kozmos-chip-remove inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-pill transition-colors hover:bg-hover-fill focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
     // On a selected chip's fill the hover fill would be a pale disc under
     // ink drawn for the fill. A selected destructive chip is the danger fill,
     // not the theme's: its own foreground at a quarter, 1.40:1 on the light

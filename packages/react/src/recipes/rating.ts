@@ -51,9 +51,10 @@ export const RATING_CLASS = "flex items-center gap-1";
 
 /**
  * The radiogroup of stars: each star's own 44 is all the room between them
- * (decision 311), so no press falls between two.
+ * (decision 311), so no press falls between two. More of them than the room
+ * holds, ten on a phone, go on to a second row.
  */
-export const RATING_STARS_CLASS = "flex items-center";
+export const RATING_STARS_CLASS = "flex flex-wrap items-center";
 
 /** An option: a radio, 44 square (owned), its star or its thumb's disc centred. */
 export const RATING_ITEM_CLASS =

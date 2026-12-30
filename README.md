@@ -124,8 +124,9 @@ pnpm lint
 `pnpm dev` runs every app's dev server through Turborepo. The checks under
 `scripts/` are run by name — `pnpm tokens:theme:check`, `pnpm figma:verify`,
 `pnpm components:classes:check` and the rest. `pnpm ci:local` runs the steps of
-one CI job here, by default the web job ("Web Build & Test"): `--list` shows
-what it skips, and `--job <id>` runs another of `ci.yml`'s jobs (`browsers`,
+one CI job here, by default the web job. `--job web-browsers` runs the browser
+checks that make up the rest of "Web Build & Test"; `--list` shows what a run
+skips, and `--job <id>` runs another of `ci.yml`'s jobs (`browsers`,
 `pipeline`, `ios`, `android`). Other workflows are explicit, for example
 `pnpm ci:local --workflow bundle-size.yml --job analyze-bundle`. The default
 web job is not the full merge or release verdict; see

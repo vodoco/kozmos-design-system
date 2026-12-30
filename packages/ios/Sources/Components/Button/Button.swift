@@ -261,7 +261,7 @@ public struct KozmosButton: View {
         // enabled words are the theme's, so grey already differs); glass
         // keeps the glass, which is its surface, not this fill.
         if drawsDisabled {
-            return fillEmotion != nil || variant == .ghost ? KozmosColors.semanticsDisabledFill : backgroundColor
+            return fillEmotion != nil || variant == .ghost ? KozmosDisabledLook.fill : backgroundColor
         }
         guard let fillEmotion else { return backgroundColor }
         if variant == .subtle {
@@ -276,7 +276,7 @@ public struct KozmosButton: View {
     /// 2026-10-08). It drew foreground/100, #17191C and #E8E6E3.
     private func foregroundColor(isPressed: Bool, isFocused: Bool) -> Color {
         // Every variant and emotion: the words, the icon and the spinner.
-        if drawsDisabled { return KozmosColors.semanticsDisabledForeground }
+        if drawsDisabled { return KozmosDisabledLook.ink }
         guard let fillEmotion else { return foregroundColor }
         if variant == .subtle {
             return KozmosFillStates.subtleForeground(fillEmotion, isPressed: isPressed, isFocused: isFocused)
@@ -323,7 +323,7 @@ public struct KozmosButton: View {
     
     private var borderColor: Color {
         // The outline's edge takes the foreground too, so the shape stays.
-        if drawsDisabled, variant == .outline { return KozmosColors.semanticsDisabledForeground }
+        if drawsDisabled, variant == .outline { return KozmosDisabledLook.ink }
         if let emotion, let tier, variant == .outline {
             return Self.emotionForeground(tier, emotion)
         }

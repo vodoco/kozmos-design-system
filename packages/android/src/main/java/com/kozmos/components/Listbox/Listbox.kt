@@ -18,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
+import androidx.compose.ui.composed
 import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.button.KozmosButtonVariant
 import androidx.compose.ui.Alignment
@@ -29,7 +30,10 @@ import androidx.compose.ui.unit.dp
 import com.kozmos.components.avatar.KozmosAvatar
 import com.kozmos.components.avatar.KozmosAvatarSize
 import com.kozmos.components.icon.KozmosPointrIcons
+import com.kozmos.components.surface.KozmosDisabled
 import com.kozmos.components.surface.KozmosInk
+import com.kozmos.tokens.KozmosShadowRole
+import com.kozmos.components.surface.kozmosShadow
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 
@@ -96,9 +100,46 @@ fun KozmosListbox(
      * with the hover fill, as React's active row; a chosen row keeps its own.
      */
     activeValue: String? = null
-) {
-    val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
+) = KozmosOptionList(
+    options = options, selectedValues = selectedValues, onSelectionChange = onSelectionChange, modifier = modifier,
+    multiple = multiple, enabled = enabled, maxHeight = maxHeight, actions = actions, emptyText = emptyText,
+    embedded = embedded, activeValue = activeValue, apart = KozmosDimensions.primitivesLayoutSpacing50
+)
 
+/**
+ * A panel of options, as every list of them is drawn (F8): the overlay's
+ * shadow, the subtle edge, 12 round the rows inside it, and each row's corner
+ * 4. The rows stand [apart]: 4 in a list of its own, 2 in the one a field
+ * opens ([KozmosOptionRowsApart]), as the web's do.
+ */
+internal fun Modifier.kozmosOptionPanel(): Modifier = composed {
+    val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
+    kozmosShadow(KozmosShadowRole.Overlay, shape)
+        .clip(shape)
+        .background(KozmosThemeTokens.primitivesColorsBackground0)
+        .border(1.dp, KozmosThemeTokens.semanticsBorderSubtle, shape)
+}
+
+internal val KozmosOptionPanelInset = KozmosDimensions.primitivesLayoutSpacing150
+internal val KozmosOptionRowShape = RoundedCornerShape(KozmosDimensions.semanticsRadiusMarker)
+internal val KozmosOptionRowsApart = KozmosDimensions.primitivesLayoutSpacing25
+
+/** [KozmosListbox], and the list Combobox and MultiSelect open: the same rows, [apart]. */
+@Composable
+internal fun KozmosOptionList(
+    options: List<KozmosListboxOption>,
+    selectedValues: List<String>,
+    onSelectionChange: (List<String>, KozmosListboxOption) -> Unit,
+    modifier: Modifier = Modifier,
+    multiple: Boolean = false,
+    enabled: Boolean = true,
+    maxHeight: androidx.compose.ui.unit.Dp = 256.dp,
+    actions: List<KozmosPickerAction> = emptyList(),
+    emptyText: String? = null,
+    embedded: Boolean = false,
+    activeValue: String? = null,
+    apart: androidx.compose.ui.unit.Dp = KozmosOptionRowsApart
+) {
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -106,16 +147,10 @@ fun KozmosListbox(
             // Embedded (GAP-271), inside a Dialog, Popover or Card, the list
             // draws no box of its own: no surface, no edge, no inset; its rows
             // are as they are.
-            .then(
-                if (embedded) Modifier
-                else Modifier
-                    .clip(shape)
-                    .background(KozmosThemeTokens.primitivesColorsBackground0)
-                    .border(1.dp, KozmosThemeTokens.semanticsBorderSubtle, shape)
-            )
+            .then(if (embedded) Modifier else Modifier.kozmosOptionPanel())
             .verticalScroll(rememberScrollState())
-            .then(if (embedded) Modifier else Modifier.padding(KozmosDimensions.primitivesLayoutSpacing50)),
-        verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing50)
+            .then(if (embedded) Modifier else Modifier.padding(KozmosOptionPanelInset)),
+        verticalArrangement = Arrangement.spacedBy(apart)
     ) {
         if (options.isEmpty() && emptyText != null) {
             Text(emptyText, style = MaterialTheme.typography.bodyMedium,
@@ -126,7 +161,6 @@ fun KozmosListbox(
             val selected = selectedValues.contains(option.value)
             // The list's own flag draws every row as a disabled option's.
             val inert = !enabled || option.disabled
-            val rowShape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -134,8 +168,8 @@ fun KozmosListbox(
                     // density's control height, 44 in touch. It was 35, 8 above
                     // and below a line.
                     .heightIn(min = 44.dp)
-                    .clip(rowShape)
-                    .background(listboxRowFill(selected, active = option.value == activeValue && !inert))
+                    .clip(KozmosOptionRowShape)
+                    .background(if (inert && selected) KozmosDisabled.Fill else listboxRowFill(selected, active = option.value == activeValue && !inert))
                     .selectable(selected = selected, enabled = !inert) {
                         val nextValues = if (multiple) {
                             if (selected) {
@@ -171,7 +205,7 @@ fun KozmosListbox(
                         text = option.label,
                         style = MaterialTheme.typography.bodyMedium,
                         color = if (inert) {
-                            KozmosThemeTokens.primitivesColorsForeground500
+                            KozmosDisabled.Ink
                         } else {
                             KozmosInk.Default
                         },
@@ -184,7 +218,7 @@ fun KozmosListbox(
                             text = option.description,
                             style = MaterialTheme.typography.bodySmall,
                             color = if (inert) {
-                                KozmosThemeTokens.primitivesColorsForeground500
+                                KozmosDisabled.Ink
                             } else {
                                 KozmosThemeTokens.primitivesColorsForeground400
                             },
@@ -198,7 +232,7 @@ fun KozmosListbox(
                         text = option.trailing,
                         style = MaterialTheme.typography.bodySmall,
                         color = if (inert) {
-                            KozmosThemeTokens.primitivesColorsForeground500
+                            KozmosDisabled.Ink
                         } else {
                             KozmosThemeTokens.primitivesColorsForeground400
                         },
@@ -212,7 +246,7 @@ fun KozmosListbox(
                         contentDescription = null,
                         modifier = Modifier.size(16.dp),
                         // An icon on a surface: theme/600 (decision 59).
-                        tint = if (inert) KozmosThemeTokens.primitivesColorsForeground500 else KozmosThemeTokens.primitivesColorsTheme600
+                        tint = if (inert) KozmosDisabled.Ink else KozmosThemeTokens.primitivesColorsTheme600
                     )
                 }
             }

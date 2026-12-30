@@ -77,7 +77,9 @@ fun KozmosDatePicker(
     nextMonthLabel: String = "Next month",
     /** Said "Required" in the field's state, the mark after the label (decision 265, GAP-469). */
     required: Boolean = false,
-    requiredLabel: String = KozmosFieldState.REQUIRED_LABEL
+    requiredLabel: String = KozmosFieldState.REQUIRED_LABEL,
+    /** The hint an empty field shows, in the hint's colour; [chooseDateLabel]'s words by default. Last, so a call by position still compiles. */
+    placeholder: String = chooseDateLabel
 ) {
     val words = locale ?: LocalConfiguration.current.locales[0]
     var ownOpen by remember { mutableStateOf(false) }
@@ -112,7 +114,8 @@ fun KozmosDatePicker(
         fieldFocus = fieldFocus,
         open = isOpen,
         required = required,
-        requiredLabel = requiredLabel
+        requiredLabel = requiredLabel,
+        hint = placeholder
     ) {
         KozmosPickerPopover(
             expanded = isOpen && enabled && !readOnly,

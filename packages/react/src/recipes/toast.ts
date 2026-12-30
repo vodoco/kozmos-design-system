@@ -52,8 +52,13 @@ export const TOAST_WITH_ICON_CLASS = "ps-14";
 export const TOAST_ICON_CLASS =
   "absolute start-6 top-1/2 h-4 w-4 -translate-y-1/2";
 
+/**
+ * Disabled, the action is grey words in its edge, as an outline Button. On a
+ * toast the caller marks `destructive`, whose own fill may be red, it takes
+ * the disabled fill too, so the grey still reads.
+ */
 export const TOAST_ACTION_CLASS =
-  "kozmos-tap-target inline-flex h-8 shrink-0 items-center justify-center rounded-control border bg-transparent px-3 text-sm font-medium ring-offset-background transition-colors hover:bg-secondary focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none disabled:text-disabled-foreground group-[.destructive]:border-muted/40 group-[.destructive]:hover:border-destructive/30 group-[.destructive]:hover:bg-destructive group-[.destructive]:hover:text-destructive-foreground group-[.destructive]:focus:ring-destructive";
+  "kozmos-tap-target inline-flex h-8 shrink-0 items-center justify-center rounded-control border bg-transparent px-3 text-sm font-medium ring-offset-background transition-colors hover:bg-secondary focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none disabled:text-disabled-foreground group-[.destructive]:border-muted/40 group-[.destructive]:hover:border-destructive/30 group-[.destructive]:hover:bg-destructive group-[.destructive]:hover:text-destructive-foreground group-[.destructive]:focus:ring-destructive group-[.destructive]:disabled:bg-disabled";
 
 /**
  * In the toast's row, centred at its inline end, its cross as far in as a

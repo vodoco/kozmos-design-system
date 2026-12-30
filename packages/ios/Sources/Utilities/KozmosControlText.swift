@@ -28,7 +28,7 @@ struct KozmosControlText: View {
     }
 }
 
-/// A control's description line: foreground/400, foreground/500 when the
+/// A control's description line: foreground/400, the disabled grey when the
 /// control is disabled. 14 on 20 beside a control, and 12 on 16 inside a
 /// Radio tile, as the web's.
 struct KozmosControlDescriptionText: View {
@@ -47,7 +47,7 @@ struct KozmosControlDescriptionText: View {
     var body: some View {
         Text(text)
             .kozmosFont(step)
-            .foregroundColor(disabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsForeground400)
+            .foregroundColor(KozmosFieldLook.muted(disabled: disabled))
             .multilineTextAlignment(alignment)
     }
 }

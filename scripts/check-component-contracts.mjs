@@ -531,6 +531,10 @@ const files = {
     "packages/android/src/main/java/com/kozmos/components/Badge/Badge.kt",
   androidBadgeFigma:
     "packages/android/src/main/java/com/kozmos/components/Badge/Badge.figma.kt",
+  androidCheckboxBox:
+    "packages/android/src/main/java/com/kozmos/components/Checkbox/CheckboxBox.kt",
+  androidFieldLook:
+    "packages/android/src/main/java/com/kozmos/components/FieldWrapper/FieldLook.kt",
   androidCheckbox:
     "packages/android/src/main/java/com/kozmos/components/Checkbox/Checkbox.kt",
   androidRadio:
@@ -2684,7 +2688,7 @@ for (const [folder, parts] of [
     assertContains(
       files.iosCategoryField,
       source.iosCategoryField,
-      /KozmosCloseMark\(size: 16\)\s*\.foregroundColor\(KozmosInk\.default\)/,
+      /KozmosCloseMark\(size: 16\)\s*\.kozmosInk\(KozmosInk\.default\)/,
       "iOS CategoryField clear, Pointr's x-close at 16 (decision 253), in foreground/0, the default ink",
     );
     assertContains(
@@ -7660,14 +7664,14 @@ assertContains(
 assertContains(
   files.iosMultiSelect,
   source.iosMultiSelect,
-  "KozmosChipGroup",
-  "iOS MultiSelect composes selected values with native ChipGroup",
+  "KozmosChipFieldLayout(",
+  "iOS MultiSelect lays its chips and its typing line out inside the field",
 );
 assertContains(
   files.androidMultiSelect,
   source.androidMultiSelect,
-  "KozmosChipGroup",
-  "Android MultiSelect composes selected values with native ChipGroup",
+  "KozmosChipField",
+  "Android MultiSelect composes selected values with the chips' field it shares with ChipInput",
 );
 assertContains(
   files.iosListbox,
@@ -7690,8 +7694,8 @@ assertContains(
 assertContains(
   files.androidCombobox,
   source.androidCombobox,
-  "KozmosListbox(",
-  "Android Combobox composes native Listbox",
+  "KozmosOptionList(",
+  "Android Combobox composes the list KozmosListbox draws",
 );
 assertContains(
   files.iosMultiSelect,
@@ -7702,8 +7706,8 @@ assertContains(
 assertContains(
   files.androidMultiSelect,
   source.androidMultiSelect,
-  "KozmosListbox(",
-  "Android MultiSelect composes native Listbox",
+  "KozmosOptionList(",
+  "Android MultiSelect composes the list KozmosListbox draws",
 );
 assertContains(
   files.reactNumberInput,
@@ -9402,8 +9406,8 @@ assertContains(
 assertContains(
   files.reactColorPickerRecipe,
   source.reactColorPickerRecipe,
-  '"repeat(auto-fit, minmax(2rem, 1fr))"',
-  "React ColorPicker preset grid is width-responsive",
+  '"repeat(auto-fill, 2rem)"',
+  "React ColorPicker preset grid fits as many swatches as its width holds",
 );
 assertContains(
   files.reactColorPicker,
@@ -9426,8 +9430,8 @@ assertContains(
 assertContains(
   files.reactColorPickerRecipe,
   source.reactColorPickerRecipe,
-  '"h-8 w-full min-w-8 rounded-control',
-  "React ColorPicker preset swatches fill their responsive grid cells",
+  '"h-8 w-8 rounded-[calc(var(--semantics-radius-control)*0.5px)]',
+  "React ColorPicker presets are rounded squares of 32 (decision 318)",
 );
 assertContains(
   files.iosColorPicker,
@@ -10738,8 +10742,8 @@ assertContains(
   assertContains(
     files.iosCategoryTile,
     source.iosCategoryTile,
-    `KozmosCounter("\\(count)", tone: .${tone}, fill: tint?.fill)`,
-    `iOS CategoryTile counter, ${tone} tone, the tint as its fill`,
+    `KozmosCounter("\\(count)", tone: .${tone}, fill: drawsDisabled ? KozmosDisabledLook.count : tint?.fill)`,
+    `iOS CategoryTile counter, ${tone} tone, the tint as its fill, grey when disabled (decision 301)`,
   );
   assertContains(
     files.iosCategoryTile,
@@ -10780,8 +10784,8 @@ assertContains(
     assertContains(
       files.iosCategoryTile,
       source.iosCategoryTile,
-      ".foregroundColor(tint?.accent ?? KozmosColors.primitivesColorsTheme600)",
-      "iOS CategoryTile icon in the tint, theme 600 by default (decision 59)",
+      "drawsDisabled ? KozmosDisabledLook.ink : tint?.accent ?? KozmosColors.primitivesColorsTheme600",
+      "iOS CategoryTile icon in the tint, theme 600 by default (decision 59), the disabled grey when disabled (decision 301)",
     );
     assertContains(
       files.reactCategoryTintRecipe,
@@ -10798,13 +10802,13 @@ assertContains(
     assertContains(
       files.androidCategoryTile,
       source.androidCategoryTile,
-      "LocalContentColor provides (tint?.accent ?: KozmosThemeTokens.primitivesColorsTheme600)",
+      "LocalContentColor provides if (isEnabled) (tint?.accent ?: KozmosThemeTokens.primitivesColorsTheme600) else KozmosDisabled.Ink",
       "Android CategoryTile icon in the tint, theme 600 by default (decision 59)",
     );
     assertContains(
       files.androidCategoryTile,
       source.androidCategoryTile,
-      "fill = tint?.fill",
+      "fill = if (isEnabled) tint?.fill else",
       "Android CategoryTile counter in the tint",
     );
   }
@@ -10916,11 +10920,11 @@ if (counter.fill) {
   );
   for (const [pattern, label] of [
     [
-      /Capsule\(\)\.fill\(selected \? KozmosColors\.primitivesColorsTheme600 : KozmosColors\.primitivesColorsBackground0\)/,
-      "the pill: theme 600 when selected, else background/0",
+      /Capsule\(\)\.fill\(!selected \? KozmosColors\.primitivesColorsBackground0 : isDisabled \? KozmosDisabledLook\.fill : KozmosColors\.primitivesColorsTheme600\)/,
+      "the pill: theme 600 when selected, the disabled fill when it is disabled too, else background/0",
     ],
     [
-      /strokeBorder\(KozmosColors\.primitivesColorsForeground0, lineWidth: Metrics\.rim\)/,
+      /strokeBorder\(line\(KozmosColors\.primitivesColorsForeground0\), lineWidth: Metrics\.rim\)/,
       "the featured tile's rim: foreground/0",
     ],
     [
@@ -10960,15 +10964,15 @@ if (counter.fill) {
   );
   for (const [pattern, label] of [
     [
-      /val fill = if \(selected\) theme600 else KozmosThemeTokens\.primitivesColorsBackground0/,
+      /val line = if \(enabled\) KozmosThemeTokens\.primitivesColorsTheme600 else KozmosDisabled\.Edge\s+val fill = when \{\s+!selected -> KozmosThemeTokens\.primitivesColorsBackground0\s+enabled -> line/,
       "the pill: theme 600 when selected, else background/0",
     ],
     [
-      /val rim = KozmosThemeTokens\.primitivesColorsForeground0/,
+      /val rim = if \(enabled\) KozmosThemeTokens\.primitivesColorsForeground0 else KozmosDisabled\.Edge/,
       "the featured tile's rim: foreground/0",
     ],
     [
-      /val green = KozmosThemeTokens\.primitivesColorsEmotionalSuccess800/,
+      /val body = if \(enabled\) KozmosThemeTokens\.primitivesColorsEmotionalSuccess800 else KozmosDisabled\.Edge/,
       "the place: emotional success 800",
     ],
   ])
@@ -11750,20 +11754,20 @@ assertContains(
   "Android Checkbox error API",
 );
 assertContains(
-  files.androidCheckbox,
-  source.androidCheckbox,
-  "val checkedColor = KozmosThemeTokens.componentsPrimaryButtonsThemedButtonBackgroundIdle",
+  files.androidCheckboxBox,
+  source.androidCheckboxBox,
+  "val themed = KozmosThemeTokens.componentsPrimaryButtonsThemedButtonBackgroundIdle",
   "Android Checkbox checked box is the theme fill (decision 59)",
 );
 assertContains(
-  files.androidCheckbox,
-  source.androidCheckbox,
-  "checkmarkColor = KozmosThemeTokens.componentsPrimaryButtonsThemedButtonForegroundContentIdle",
+  files.androidCheckboxBox,
+  source.androidCheckboxBox,
+  "val mark = if (enabled) KozmosThemeTokens.componentsPrimaryButtonsThemedButtonForegroundContentIdle",
   "Android Checkbox check mark is the theme foreground (decision 59)",
 );
 assertContains(
-  files.androidCheckbox,
-  source.androidCheckbox,
+  files.androidCheckboxBox,
+  source.androidCheckboxBox,
   "KozmosThemeTokens.primitivesColorsEmotionalDanger600",
   "Android Checkbox error token",
 );
@@ -11894,10 +11898,10 @@ assertContains(
   "Android Input error API",
 );
 assertContains(
-  files.androidInput,
-  source.androidInput,
-  "KozmosThemeTokens.primitivesColorsForeground500",
-  "Android Input neutral border token",
+  files.androidFieldLook,
+  source.androidFieldLook,
+  "edge = status.fieldEdge ?: KozmosThemeTokens.semanticsBorderInput",
+  "Android Input neutral border token, every field's",
 );
 assertContains(
   files.androidInput,
@@ -12127,8 +12131,15 @@ assertContains(
   has(
     ios("PasswordInput"),
     toggleSwift,
-    "primitivesColorsForeground400",
-    "SwiftUI PasswordInput's toggle is not foreground 400",
+    "KozmosFieldLook.muted(",
+    "SwiftUI PasswordInput's toggle is not the field's muted ink, foreground 400",
+  );
+  const lookSwift = "packages/ios/Sources/Utilities/KozmosDisabledLook.swift";
+  has(
+    lookSwift,
+    read(lookSwift),
+    "disabled ? KozmosDisabledLook.ink : KozmosColors.primitivesColorsForeground400",
+    "SwiftUI's muted field ink is not foreground 400",
   );
   lacks(
     ios("NumberInput"),
@@ -12163,14 +12174,19 @@ assertContains(
   // Compose: the same.
   const compose = (name) =>
     `packages/android/src/main/java/com/kozmos/components/${name}/${name}.kt`;
-  const kotlinRole =
-    /semanticsEmotion(Danger|Alert|Success)Text|statusColor|fieldWords/;
+  // Every field's colours are said once, in kozmosFieldLook.
+  has(
+    files.androidFieldLook,
+    source.androidFieldLook,
+    "words = if (enabled) KozmosInk.Default else KozmosDisabled.Ink",
+    "Compose kozmosFieldLook's value takes the status (decision 255: it stays plain)",
+  );
   for (const name of ["Input", "PasswordInput", "OTPInput", "NumberInput"]) {
-    lacks(
+    has(
       compose(name),
-      body(compose(name), read(compose(name)), "val textColor ="),
-      kotlinRole,
-      `Compose ${name}'s value takes the status (decision 255: it stays plain)`,
+      read(compose(name)),
+      /color = look\.words/,
+      `Compose ${name}'s value is not kozmosFieldLook's words (decision 255: it stays plain)`,
     );
   }
   lacks(
@@ -12183,14 +12199,10 @@ assertContains(
     /semanticsEmotion(Danger|Alert|Success)Text/,
     "Compose selectionFieldColors' value takes the status (Combobox, MultiSelect, ChipInput and Select; decision 255)",
   );
-  lacks(
+  has(
     compose("PasswordInput"),
-    body(
-      compose("PasswordInput"),
-      read(compose("PasswordInput")),
-      "val toggleColor =",
-    ),
-    kotlinRole,
+    read(compose("PasswordInput")),
+    "val toggleColor = look.mark",
     "Compose PasswordInput's toggle takes the status (decision 255: foreground 400)",
   );
   lacks(

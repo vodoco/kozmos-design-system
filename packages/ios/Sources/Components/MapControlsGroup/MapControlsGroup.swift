@@ -277,10 +277,10 @@ public struct KozmosMapControlsGroup: View {
         } label: {
             KozmosPartMark(mark, size: Self.glyphSize)
                 .frame(width: Self.controlSize, height: Self.controlSize)
-                .foregroundColor(KozmosInk.default)
+                .kozmosInk(KozmosInk.default)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: Rectangle()))
         .accessibilityLabel(accessibilityLabel)
     }
 }

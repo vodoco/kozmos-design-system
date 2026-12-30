@@ -1,12 +1,25 @@
 package com.kozmos.components.search
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.ImeAction
 import com.kozmos.components.fieldwrapper.KozmosFieldState
+import com.kozmos.components.fieldwrapper.kozmosFieldButton
 import com.kozmos.components.fieldwrapper.rememberKozmosHeldText
 
+import com.kozmos.components.fieldwrapper.kozmosFieldEdge
+import com.kozmos.components.fieldwrapper.kozmosFieldLook
 import com.kozmos.tokens.KozmosDimensions
 
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,7 +28,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -68,9 +80,9 @@ import com.kozmos.components.themeprovider.KozmosMaterialTheme
  *
  * Disabled, it keeps its status, as React's does: its label, its message and
  * its edge are as they are enabled, the input border at rest and danger/600
- * in error. The field itself is filled background/100 and its query, its
- * placeholder and its glass are foreground/400, as React's
- * `disabled:bg-muted disabled:text-muted-foreground`.
+ * in error. The field itself is the disabled grey, its query, its
+ * placeholder and its glass with it (decision 301); read-only, it has the
+ * same grey under its query in full ink (decision 310).
  *
  * The caller's [modifier] sizes the outermost layout, as Input's does: the
  * column of the label, the field and the message, as wide as it allows; the
@@ -108,7 +120,6 @@ fun KozmosSearch(
     onClear: (() -> Unit)? = null
 ) {
     val inError = kozmosInError(error, errorMessage)
-    val edge = if (inError) KozmosThemeTokens.primitivesColorsEmotionalDanger600 else null
     val named = label?.takeIf { it.isNotBlank() }
     val trackEvent = LocalKozmosAnalytics.current
     val focus = remember { FocusRequester() }
@@ -133,7 +144,11 @@ fun KozmosSearch(
     // At most `maxLength` characters (GAP-471), held with its caret and
     // what a keyboard is composing.
     val held = rememberKozmosHeldText(value, maxLength, onValueChange)
-    OutlinedTextField(
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
+    val look = kozmosFieldLook(enabled, readOnly, if (inError) KozmosInputStatus.Error else KozmosInputStatus.Default)
+    BasicTextField(
         value = held.value,
         // At most `maxLength` characters (GAP-471): a refused keystroke
         // reaches no one.
@@ -141,24 +156,10 @@ fun KozmosSearch(
         // A caller's keyboard that names no key keeps the search's.
         keyboardOptions = keyboardOptions.searchingByDefault(),
         keyboardActions = keyboardActions,
-        // 14 on 20, as every field's words; Material's own are its bodyLarge.
-        textStyle = MaterialTheme.typography.bodyMedium,
-        placeholder = { Text(placeholder, style = MaterialTheme.typography.bodyMedium) },
-        leadingIcon = { Icon(KozmosPointrIcons.SearchMd, contentDescription = null, modifier = Modifier.size(16.dp)) },
-        trailingIcon = if (canClear) {
-            {
-                IconButton(
-                    onClick = clear,
-                    modifier = Modifier.size(48.dp),
-                    colors = IconButtonDefaults.iconButtonColors(contentColor = KozmosThemeTokens.primitivesColorsForeground400)
-                ) {
-                    // Pointr's x-close at 16, as the web's (decision 253).
-                    Icon(KozmosPointrIcons.XClose, contentDescription = clearLabel, modifier = Modifier.size(16.dp))
-                }
-            }
-        } else {
-            null
-        },
+        // 14 on 20, as every field's words.
+        textStyle = MaterialTheme.typography.bodyMedium.copy(color = look.words),
+        cursorBrush = SolidColor(KozmosThemeTokens.primitivesColorsTheme600),
+        interactionSource = interaction,
         enabled = enabled,
         readOnly = readOnly,
         modifier = parts.semantics
@@ -198,27 +199,39 @@ fun KozmosSearch(
                     else -> false
                 }
             },
-        shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl),
         singleLine = true,
-        colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = edge ?: KozmosThemeTokens.primitivesColorsTheme600,
-            unfocusedBorderColor = edge ?: KozmosThemeTokens.semanticsBorderInput,
-            cursorColor = KozmosThemeTokens.primitivesColorsTheme600,
-            focusedLeadingIconColor = KozmosThemeTokens.primitivesColorsForeground400,
-            unfocusedLeadingIconColor = KozmosThemeTokens.primitivesColorsForeground400,
-            // The hint, foreground/400 as every field's (GAP-549): Material's
-            // own is its theme's `onSurfaceVariant`.
-            focusedPlaceholderColor = KozmosThemeTokens.primitivesColorsForeground400,
-            unfocusedPlaceholderColor = KozmosThemeTokens.primitivesColorsForeground400,
-            // Disabled, React's: the edge as enabled, the field filled
-            // background/100, its words foreground/400. Material's disabled
-            // field was clear, with a grey outline and greyed words.
-            disabledBorderColor = edge ?: KozmosThemeTokens.semanticsBorderInput,
-            disabledContainerColor = KozmosThemeTokens.primitivesColorsBackground100,
-            disabledTextColor = KozmosThemeTokens.primitivesColorsForeground400,
-            disabledPlaceholderColor = KozmosThemeTokens.primitivesColorsForeground400,
-            disabledLeadingIconColor = KozmosThemeTokens.primitivesColorsForeground400
-        )
+        // Input's box, 44 tall, its glass 12 in and its words 8 after it.
+        decorationBox = { inner ->
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .height(44.dp)
+                    .background(look.fill, shape)
+                    .kozmosFieldEdge(look, focused && enabled, inError, shape)
+                    .padding(start = KozmosDimensions.primitivesLayoutSpacing150, end = if (canClear) 0.dp else KozmosDimensions.primitivesLayoutSpacing150),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // The glass is a sign, not what opens the field: read-only, it stays as it is.
+                Icon(KozmosPointrIcons.SearchMd, contentDescription = null, tint = look.hint, modifier = Modifier.size(16.dp))
+                // A node of its own, so the field has a child: see Textarea's.
+                Box(Modifier.weight(1f).padding(start = KozmosDimensions.primitivesLayoutSpacing100).semantics {}, contentAlignment = Alignment.CenterStart) {
+                    if (held.value.text.isEmpty()) {
+                        Text(placeholder, style = MaterialTheme.typography.bodyMedium, color = look.hint, maxLines = 1)
+                    }
+                    inner()
+                }
+                if (canClear) {
+                    IconButton(
+                        onClick = clear,
+                        modifier = Modifier.kozmosFieldButton(),
+                        colors = IconButtonDefaults.iconButtonColors(contentColor = KozmosThemeTokens.primitivesColorsForeground400)
+                    ) {
+                        // Pointr's x-close at 16, as the web's (decision 253).
+                        Icon(KozmosPointrIcons.XClose, contentDescription = clearLabel, modifier = Modifier.size(16.dp))
+                    }
+                }
+            }
+        }
     )
     }
 }

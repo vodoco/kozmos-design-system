@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -23,6 +24,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.kozmos.components.surface.LocalKozmosPictureAlpha
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -134,7 +136,8 @@ fun KozmosSpriteIcon(
                 contentDescription = null,
                 contentScale = ContentScale.FillBounds,
                 filterQuality = FilterQuality.High,
-                modifier = Modifier.size(width, height)
+                // In a disabled card or tile, dimmed: a picture has no grey of ours.
+                modifier = Modifier.size(width, height).alpha(LocalKozmosPictureAlpha.current)
             )
         }
     }

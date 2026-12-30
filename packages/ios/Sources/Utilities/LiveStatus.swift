@@ -46,10 +46,14 @@ struct KozmosLiveStatusText: View {
     let step: KozmosTextStep
     @Environment(\.kozmosSurfaceStyle) private var surface
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
         if let text = status.text {
-            if status.tone == .neutral {
+            // In a result that cannot be chosen it is grey with its words.
+            if !isEnabled {
+                Text(text).kozmosFont(step, weight: .semibold).foregroundColor(KozmosDisabledLook.ink)
+            } else if status.tone == .neutral {
                 Text(text).kozmosFont(step, weight: .semibold).kozmosMutedText()
             } else {
                 Text(text).kozmosFont(step, weight: .semibold).foregroundColor(status.tone.color(on: surface, in: scheme))

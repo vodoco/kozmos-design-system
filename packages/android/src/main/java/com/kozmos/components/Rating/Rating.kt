@@ -76,11 +76,8 @@ fun KozmosRating(
 
     Row(
         modifier = rowModifier,
-        // The stars space themselves: each glyph sits in a 32 box with 2 of
-        // padding, so there are already 4 between them — the web's gap-1 and
-        // SwiftUI's spacing50. Adding a row gap on top made it 8, which is a
-        // silent redesign smuggled in behind an accessibility fix. The thumbs
-        // are two circles and need the gap.
+        // The stars space themselves, each in its own box ([RatingStar]). The
+        // thumbs are two circles and need the gap.
         horizontalArrangement =
             if (thumbs) Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)
             else Arrangement.Start,
@@ -100,7 +97,10 @@ fun KozmosRating(
                     }
                 ).semantics { contentDescription = itemLabel(item, steps, variant) }
             }
-            Box(modifier = itemModifier, contentAlignment = Alignment.Center) {
+            // A star to choose is a target of 44, and the next one touches it
+            // (decision 311); one to read is as wide as its glyph and a gap.
+            val room = if (thumbs) Modifier else Modifier.size(if (readOnly) ReadStar else ChosenStar)
+            Box(modifier = room.then(itemModifier), contentAlignment = Alignment.Center) {
                 if (thumbs) {
                     Box(
                         modifier = Modifier
@@ -159,25 +159,28 @@ fun KozmosRating(
     ) {
         repeat(max) { index ->
             val item = index + 1
-            RatingStar(
-                when {
-                    item <= shown -> RatingStarFill.Full
-                    item - 0.5f == shown -> RatingStarFill.Half
-                    else -> RatingStarFill.Empty
-                }
-            )
+            Box(Modifier.size(ReadStar), contentAlignment = Alignment.Center) {
+                RatingStar(
+                    when {
+                        item <= shown -> RatingStarFill.Full
+                        item - 0.5f == shown -> RatingStarFill.Half
+                        else -> RatingStarFill.Empty
+                    }
+                )
+            }
         }
     }
 }
+
+/** From one star's middle to the next: to choose, and only to read. */
+private val ChosenStar = 44.dp
+private val ReadStar = 28.dp
 
 private enum class RatingStarFill { Full, Half, Empty }
 
 @Composable
 private fun RatingStar(fill: RatingStarFill) {
-    // 32 box, 4 of padding: the web's 24 star, in the room each had before.
-    val glyph = Modifier
-        .size(KozmosDimensions.primitivesLayoutSizing400)
-        .padding(KozmosDimensions.primitivesLayoutSpacing50)
+    val glyph = Modifier.size(KozmosDimensions.primitivesLayoutSizing300)
     if (fill != RatingStarFill.Half) {
         Icon(
             imageVector = if (fill == RatingStarFill.Full) KozmosPartMarks.StarFilled else KozmosPointrIcons.Star01,
@@ -216,7 +219,6 @@ private fun RatingStar(fill: RatingStarFill) {
                         clipRect(left = half) { this@drawWithContent.drawContent() }
                     }
                 }
-                .padding(KozmosDimensions.primitivesLayoutSpacing50)
         )
     }
 }

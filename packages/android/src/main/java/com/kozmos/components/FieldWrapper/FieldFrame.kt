@@ -2,6 +2,8 @@ package com.kozmos.components.fieldwrapper
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -191,3 +193,9 @@ internal fun kozmosFieldLabelColor(status: KozmosInputStatus): Color =
 @ReadOnlyComposable
 internal fun kozmosFieldMessageColor(status: KozmosInputStatus): Color =
     status.fieldWords ?: KozmosThemeTokens.primitivesColorsForeground400
+
+/**
+ * A button at a field's end: its glyph in the middle of a square as wide as
+ * the field is tall, 44, and pressed in Material's 48 round it.
+ */
+internal fun Modifier.kozmosFieldButton(): Modifier = size(44.dp).wrapContentSize(unbounded = true).size(48.dp)

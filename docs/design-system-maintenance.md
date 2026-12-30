@@ -31,8 +31,9 @@ if component source is unchanged.
   committing. The brand generator formats its TS/JSON outputs with the repository's Prettier
   configuration; `pnpm test:ci` checks both canonical content and formatter stability, and the
   commit hook checks branding after `lint-staged`. Never manually repair generated output.
-- `pnpm ci:local` defaults to the **web job in ci.yml**, not every release check. Inspect other
-  jobs with `--list --job ios` or `--list --job browsers`. Separate workflows can be inspected
+- `pnpm ci:local` defaults to the **web job in ci.yml**, not every release check. "Web Build & Test"
+  is that job and `web-browsers`, the built packages' browser checks: run both. Inspect other jobs
+  with `--list --job ios` or `--list --job browsers`. Separate workflows can be inspected
   and run using `--workflow`, for example:
 
   ```sh

@@ -4,13 +4,10 @@ import XCTest
 @testable import Kozmos
 
 /// A disabled part's muted sub-text is never darker than its own disabled
-/// text. Disabled text is foreground/500; the muted colour became
-/// foreground/400, one step darker, so a disabled listbox option's
-/// description, a disabled label's optional text and a disabled date
-/// picker's helper would stand out from the dimmed words beside them. React
-/// keeps a disabled row's words one colour: owned-selection.css draws a
-/// disabled option `text-muted-foreground opacity-60`, the colour its
-/// description already has.
+/// text: a disabled listbox option's description, a disabled label's optional
+/// text and a disabled date picker's helper would stand out from the grey
+/// words beside them. A disabled row's words are one colour, the disabled
+/// foreground (decision 301).
 ///
 /// Hosted, since the listbox scrolls, in light and dark. Each text is drawn
 /// again as spaces: the pixels that differ are its glyphs, and what is left
@@ -112,20 +109,20 @@ final class KozmosDisabledMutedTextTests: XCTestCase {
     }
 
     /// The date range's preview is the locale's interval in one text, in the
-    /// dates' colour: foreground/0, and disabled foreground/500, as its
-    /// disabled dates were. The muted "to" that stood between the dates is
+    /// dates' colour: foreground/0, and the disabled foreground while they are
+    /// disabled. The muted "to" that stood between the dates is
     /// gone, so no word in it is muted. The range is drawn with and without
     /// its preview: the pixels that differ are the preview's box, and its
     /// words are the pixels 8pt or more inside that box, clear of its rounded
     /// border. Their colour is the pixel furthest from the page, held to the
-    /// token within 10 a channel; foreground/400 is 23 to 28 from 500.
+    /// token within 10 a channel; foreground/500 is 23 to 28 from it.
     @MainActor func testADateRangesSummaryIsTheDatesColourEnabledAndDisabled() async throws {
         var wrong: [String] = []
         for scheme in [ColorScheme.light, .dark] {
             for disabled in [false, true] {
-                let step = disabled ? "foreground/500" : "foreground/0"
+                let step = disabled ? "the disabled foreground" : "foreground/0"
                 let swatch = try DrawnPixels.resolved(
-                    disabled ? KozmosColors.primitivesColorsForeground500 : KozmosColors.primitivesColorsForeground0, in: scheme)
+                    disabled ? KozmosColors.semanticsDisabledForeground : KozmosColors.primitivesColorsForeground0, in: scheme)
                 let token: RGB = (swatch.r, swatch.g, swatch.b)
                 let name = "DateRangePicker\(disabled ? " disabled" : "")'s summary, \(scheme)"
                 let with = try await render(KozmosDateRangePicker(disabled: disabled, showsCalendarPreview: true), scheme)

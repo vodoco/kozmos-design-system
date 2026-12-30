@@ -155,6 +155,12 @@ public struct KozmosColorPicker: View {
         .kozmosElevation(KozmosShadows.semanticsElevationOverlay)
     }
 
+    /// The colour area's corners: the panel's, less the 12 and the line it
+    /// stands in from the panel's edge, so the two curves share a centre.
+    private static var areaCorner: CGFloat {
+        KozmosDimensions.semanticsRadiusControl - KozmosDimensions.primitivesLayoutSpacing150 - 1
+    }
+
     private var saturationLightnessArea: some View {
         GeometryReader { proxy in
             let handleSize: CGFloat = 18
@@ -162,7 +168,7 @@ public struct KozmosColorPicker: View {
             let handleY = max(0, proxy.size.height - handleSize) * CGFloat(1 - (currentHsl.l / 100))
 
             ZStack(alignment: .topLeading) {
-                RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
+                RoundedRectangle(cornerRadius: Self.areaCorner)
                     .fill(
                         LinearGradient(
                             colors: [.white, hueColor],
@@ -176,7 +182,7 @@ public struct KozmosColorPicker: View {
                             startPoint: .top,
                             endPoint: .bottom
                         )
-                        .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
+                        .clipShape(RoundedRectangle(cornerRadius: Self.areaCorner))
                     )
 
                 Circle()
@@ -188,9 +194,9 @@ public struct KozmosColorPicker: View {
             }
         }
         .frame(maxWidth: .infinity, minHeight: 144, maxHeight: 144)
-        .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
+        .clipShape(RoundedRectangle(cornerRadius: Self.areaCorner))
         .overlay(
-            RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
+            RoundedRectangle(cornerRadius: Self.areaCorner)
                 .strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1)
         )
         // The square is drawn physically, as React draws it: white at the
@@ -203,18 +209,11 @@ public struct KozmosColorPicker: View {
         .accessibilityValue("\(Int(currentHsl.s)) percent saturation, \(Int(currentHsl.l)) percent lightness")
     }
 
-    private func labeledSlider(
-        label: String,
-        value: Binding<Double>,
-        range: ClosedRange<Double>
-    ) -> some View {
-        VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing50) {
-            Text(label)
-                .kozmosFont(.small, weight: .semibold)
-                .foregroundColor(KozmosColors.primitivesColorsForeground400)
-            KozmosSlider(value: value, range: range)
-                .disabled(disabled || readOnly)
-        }
+    /// Hue and Opacity: a slider with its own label, 6 over its thumb and its
+    /// name to VoiceOver.
+    private func labeledSlider(label: String, value: Binding<Double>, range: ClosedRange<Double>) -> some View {
+        KozmosSlider(value: value, range: range, label: label)
+            .disabled(disabled || readOnly)
     }
 
     // Each box fills the width the row gives it; the row decides that width
@@ -227,13 +226,13 @@ public struct KozmosColorPicker: View {
             minimumColumn: currentFormat == .hex ? 96 : 56
         ) {
             KozmosColorFormatMenu(format: $currentFormat)
-                .buttonStyle(.plain)
+                .foregroundColor(textColor)
             // Disabled with the picker, and named, as React's select is
             // (`aria-label="Color format"`): VoiceOver heard only the format.
             .disabled(disabled || readOnly)
             .accessibilityLabel("Color format")
             .accessibilityValue(currentFormat.label)
-            .background(KozmosColors.primitivesColorsBackground0)
+            .background(fieldBackgroundColor)
             .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
             .overlay(
                 RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
@@ -247,10 +246,10 @@ public struct KozmosColorPicker: View {
                 Text(channel)
                     .monospacedDigit()
                     .kozmosFont(.small)
-                    .foregroundColor(KozmosInk.default)
+                    .foregroundColor(textColor)
                     .frame(maxWidth: .infinity, minHeight: 36)
                     .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing100)
-                    .background(KozmosColors.primitivesColorsBackground0)
+                    .background(fieldBackgroundColor)
                     .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
                     .overlay(
                         RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
@@ -267,9 +266,9 @@ public struct KozmosColorPicker: View {
             Text("\(Int(alpha))%")
                 .monospacedDigit()
                 .kozmosFont(.small)
-                .foregroundColor(KozmosInk.default)
+                .foregroundColor(textColor)
                 .frame(maxWidth: .infinity, minHeight: 36)
-                .background(KozmosColors.primitivesColorsBackground0)
+                .background(fieldBackgroundColor)
                 .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
                 .overlay(
                     RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
@@ -285,15 +284,15 @@ public struct KozmosColorPicker: View {
         HStack {
             Text(paletteLabel)
                 .kozmosFont(.small)
-                .foregroundColor(KozmosInk.default)
+                .foregroundColor(textColor)
                 .lineLimit(1)
             Spacer(minLength: KozmosDimensions.primitivesLayoutSpacing100)
             KozmosPartMark("chevron-down", size: 16, growsWith: .caption)
-                .foregroundColor(KozmosColors.primitivesColorsForeground500)
+                .foregroundColor(KozmosFieldLook.muted(disabled: drawsDisabled || readOnly))
         }
         .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing150)
         .frame(maxWidth: .infinity, minHeight: 40)
-        .background(KozmosColors.primitivesColorsBackground0)
+        .background(fieldBackgroundColor)
         .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
         .overlay(
             RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
@@ -302,27 +301,43 @@ public struct KozmosColorPicker: View {
     }
 
     private var presetGrid: some View {
-        LazyVGrid(
-            columns: Array(repeating: GridItem(.flexible(), spacing: KozmosDimensions.primitivesLayoutSpacing100), count: 8),
-            alignment: .leading,
-            spacing: KozmosDimensions.primitivesLayoutSpacing100
-        ) {
+        // Swatches of 32, each in a 44 target of its own, from one edge of the
+        // panel's contents to the other.
+        KozmosSwatchGridLayout(swatch: Self.presetSize, target: Self.presetTarget) {
             ForEach(presets.map(normalizedHexColor), id: \.self) { preset in
                 Button(action: { commitValue(preset) }) {
-                    RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusMarker)
+                    Self.swatchShape(Self.presetSize)
                         .fill(colorFromHex(preset))
-                        .aspectRatio(1, contentMode: .fit)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusMarker)
-                                .strokeBorder(KozmosColors.semanticsBorderInput, lineWidth: preset == normalizedValue ? 2 : 1)
-                        )
+                        .overlay(Self.swatchShape(Self.presetSize).strokeBorder(KozmosColors.semanticsBorderInput, lineWidth: 1))
+                        .frame(width: Self.presetSize, height: Self.presetSize)
+                        // The one chosen has the theme's ring, 2 wide and 2
+                        // clear of it, its corner the swatch's and that 4.
+                        .padding(4)
+                        .overlay {
+                            if preset == normalizedValue {
+                                RoundedRectangle(cornerRadius: Self.swatchCorner(Self.presetSize) + 4, style: .continuous)
+                                    .strokeBorder(KozmosColors.primitivesColorsTheme600, lineWidth: 2)
+                            }
+                        }
+                        .frame(width: Self.presetTarget, height: Self.presetTarget)
+                        .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: Rectangle()))
                 .disabled(disabled || readOnly)
                 .accessibilityLabel("Use \(preset)")
+                .accessibilityAddTraits(preset == normalizedValue ? .isSelected : [])
             }
         }
-        .frame(maxWidth: .infinity)
+    }
+
+    private static var presetSize: CGFloat { 32 }
+    private static var presetTarget: CGFloat { 44 }
+
+    /// A swatch is a rounded square whose corner is a quarter of its side
+    /// (decision 318): 6 on the field's 24, 8 on a preset's 32.
+    private static func swatchCorner(_ side: CGFloat) -> CGFloat { side / 4 }
+    private static func swatchShape(_ side: CGFloat) -> RoundedRectangle {
+        RoundedRectangle(cornerRadius: swatchCorner(side), style: .continuous)
     }
 
     /// Drawn disabled: by its own argument, or from outside it.
@@ -358,7 +373,7 @@ public struct KozmosColorPicker: View {
     }
 
     private var fieldBackgroundColor: Color {
-        (drawsDisabled || readOnly) ? KozmosColors.primitivesColorsBackground100 : KozmosColors.primitivesColorsBackground0
+        KozmosFieldLook.fill(disabled: drawsDisabled, readOnly: readOnly)
     }
 
     private var fieldBorderColor: Color {
@@ -370,7 +385,7 @@ public struct KozmosColorPicker: View {
         case .success:
             return KozmosColors.primitivesColorsEmotionalSuccess800
         case .default:
-            return KozmosColors.primitivesColorsForeground500
+            return KozmosColors.semanticsBorderInput
         }
     }
 
@@ -378,7 +393,7 @@ public struct KozmosColorPicker: View {
     /// is (decision 255).
     private var labelColor: Color {
         // The status's, or at rest the words' or the muted colour,
-        // disabled or not, as React's FieldWrapper: only the field dims.
+        // disabled or not, as React's FieldWrapper: only the field goes grey.
         switch status {
         case .error:
             return KozmosColors.semanticsEmotionDangerText
@@ -429,7 +444,7 @@ public struct KozmosColorPicker: View {
 
             KozmosPartMark("chevron-down", size: 16, growsWith: .subheadline, upTo: KozmosPartMark.boxLimit)
                 .rotationEffect(.degrees(isOpen ? 180 : 0))
-                .foregroundColor(KozmosColors.primitivesColorsForeground400)
+                .foregroundColor(KozmosFieldLook.muted(disabled: drawsDisabled))
         }
         .padding(.leading, Self.swatchInset)
         .padding(.trailing, KozmosDimensions.primitivesLayoutSpacing150)
@@ -454,15 +469,14 @@ public struct KozmosColorPicker: View {
     /// are the field's less the 10 it stands in from the edge, so the two
     /// curves share a centre, filled with the colour to its one ring.
     private var swatch: some View {
-        let corner = KozmosDimensions.semanticsRadiusControl - Self.swatchInset
-        return RoundedRectangle(cornerRadius: corner)
+        Self.swatchShape(Self.swatchSize)
             .fill(KozmosColors.semanticsBorderInput)
-            .overlay(RoundedRectangle(cornerRadius: corner - 1).fill(color).padding(1))
+            .overlay(RoundedRectangle(cornerRadius: Self.swatchCorner(Self.swatchSize) - 1, style: .continuous).fill(color).padding(1))
             .frame(width: Self.swatchSize, height: Self.swatchSize)
     }
 
     private var textColor: Color {
-        drawsDisabled ? KozmosColors.primitivesColorsForeground500 : KozmosInk.default
+        KozmosFieldLook.words(disabled: drawsDisabled)
     }
 
     private func toggleOpen() {
@@ -750,5 +764,38 @@ struct KozmosColorFormatMenu: View {
             .frame(minHeight: 36)
             .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing100)
             .contentShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
+    }
+}
+
+/// The presets in columns: a target of 44 round each swatch, as many columns
+/// as leave the targets clear of one another, the first swatch of a row on
+/// the start edge and the last column's on the end edge, with even spaces
+/// between. The outer targets reach past those edges, by 6. A short last row
+/// keeps the columns.
+struct KozmosSwatchGridLayout: Layout {
+    let swatch: CGFloat
+    let target: CGFloat
+
+    static func columns(_ width: CGFloat, swatch: CGFloat, target: CGFloat) -> Int {
+        max(1, Int(((width + target - swatch) / target + 0.001).rounded(.down)))
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        // Asked for its ideal width, one row of all of them.
+        let ideal = CGFloat(max(1, subviews.count)) * target - (target - swatch)
+        let width = proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? ideal
+        let columns = Self.columns(width, swatch: swatch, target: target)
+        return CGSize(width: width, height: CGFloat((subviews.count + columns - 1) / columns) * target)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let columns = Self.columns(bounds.width, swatch: swatch, target: target)
+        let pitch = columns > 1 ? (bounds.width - swatch) / CGFloat(columns - 1) : 0
+        for index in subviews.indices {
+            subviews[index].place(
+                at: CGPoint(x: bounds.minX + swatch / 2 + CGFloat(index % columns) * pitch,
+                            y: bounds.minY + (CGFloat(index / columns) + 0.5) * target),
+                anchor: .center, proposal: ProposedViewSize(width: target, height: target))
+        }
     }
 }

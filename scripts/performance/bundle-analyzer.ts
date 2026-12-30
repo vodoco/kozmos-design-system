@@ -157,7 +157,10 @@ const MAX_BUTTON_GZIP_KB = 2;
 // Decisions 291 to 295 (an open result group scrolls inside itself with Hide at
 // its foot, recipes/poi-result-scroll.ts, and the shell's sheet drags from it,
 // #729) measured 133.84 KB in CI's bundle job, 2.40 over S9's 131.44, so 134.34.
-const MAX_TOTAL_GZIP_KB = 134.34;
+// Decisions 300, 301, 310, 311 and 313 to 315 (one disabled grey, read-only fields, rating
+// stars of 44 and the corner buttons, #734 and #736) measured 134.53 KB in CI's bundle
+// job, 0.69 over #729's 133.84, so 135.03.
+const MAX_TOTAL_GZIP_KB = 135.03;
 // Olcay approved 30.5 KB on 2026-10-02 for the SDK result presentation.
 // The candidate measured 30.12 KB CSS gzip; a lossless selector simplification
 // saved only 14 bytes. JavaScript total/per-export/Button limits stay unchanged.
@@ -173,7 +176,10 @@ const MAX_TOTAL_GZIP_KB = 134.34;
 // (#571), and wave B (#577: the disabled pair, the inverse tooltip, DescriptionList, EmptyState's and Chip's
 // tones, Dialog's media and full size, the dividers under a selected row) takes it to 35.81, 0.19 under 36,
 // before wave C's fixes and wave D's Table, SplitButton and Grid. One raise for the release.
-const MAX_CSS_GZIP_KB = 40;
+// 44 KB on 2026-12-29 (decision 317, Olcay's): the text sizes, the corner buttons and the one disabled grey
+// (decisions 300, 301, 310, 311, 313 to 315) took it to 40.20 KB, 0.20 over. A disabled or read-only part now names
+// its fill, edge and words where it was faded as a whole. The room above is for the rest of the visual parity work.
+const MAX_CSS_GZIP_KB = 44;
 const MIN_ESM_MODULES = 50;
 // @kozmos-ds/vue (Vue 3 Phase 0, P0.5), measured as React is: an app's
 // production build of every export at once, its dependencies (vue, reka-ui,
@@ -243,7 +249,9 @@ const MIN_ESM_MODULES = 50;
 // React's, is 10.87 KB, so 148.52.
 // Decisions 291 to 295 (the same recipes as React's, #729) measured 150.32 KB in
 // CI's job, against S9's 148.02, so 150.82.
-const MAX_VUE_GZIP_KB = 150.82;
+// Decisions 300, 301, 310, 311 and 313 to 315 (the same recipes as React's, #734 and
+// #736) measured 150.78 KB in CI's job, against #729's 150.32, so 151.28.
+const MAX_VUE_GZIP_KB = 151.28;
 // KozmosButton alone, the canary for Vue's per-module output, as Button is
 // React's (MAX_BUTTON_GZIP_KB). While Vue's ES build was one file, with no
 // sideEffects declared and its top-level calls unmarked, every export alone

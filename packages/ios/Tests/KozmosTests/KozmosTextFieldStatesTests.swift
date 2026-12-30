@@ -38,9 +38,9 @@ final class KozmosTextFieldStatesTests: XCTestCase {
         XCTAssertEqual(KozmosTextarea(text: .constant("x"), label: "Note").fieldHint, "")
     }
 
-    /// The box, its edge and its words, at half under a caller's
-    /// `.disabled(true)`; the label as it is.
-    @MainActor func testADisabledTextareaIsDrawnAtHalf() throws {
+    /// The box is the disabled fill under a caller's `.disabled(true)`, its
+    /// edge whole (decision 301); the label as it is.
+    @MainActor func testADisabledTextareaIsGreyAndKeepsItsEdge() throws {
         let note = KozmosTextarea(text: .constant("The lift is out."), label: "Note").frame(width: 300)
         let enabled = try DrawnPixels.draw(note)
         let disabled = try DrawnPixels.draw(note.disabled(true))
@@ -48,10 +48,12 @@ final class KozmosTextFieldStatesTests: XCTestCase {
         XCTAssertEqual(enabled.height, disabled.height)
         // The edge, down the box's start side, under the label: the first
         // pixel's column, inside the box, which its stroke covers whole.
-        let edge = enabled.pixel(at: CGPoint(x: 0.25, y: 65))
-        let faded = disabled.pixel(at: CGPoint(x: 0.25, y: 65))
+        let edge = enabled.pixel(at: CGPoint(x: 0.25, y: 65)), kept = disabled.pixel(at: CGPoint(x: 0.25, y: 65))
         XCTAssertGreaterThan(edge.a, 240, "the edge is not drawn whole")
-        XCTAssertEqual(Double(faded.a), Double(edge.a) / 2, accuracy: 16, "the disabled edge is not at half")
+        XCTAssertTrue(DrawnPixels.matches(edge, tolerance: 2)(kept.r, kept.g, kept.b, kept.a), "the disabled edge is \(kept), not \(edge)")
+        let grey = try DrawnPixels.resolved(KozmosColors.semanticsDisabledFill, in: .light)
+        let fill = disabled.pixel(at: CGPoint(x: 4, y: 65))
+        XCTAssertTrue(DrawnPixels.matches(grey, tolerance: 3)(fill.r, fill.g, fill.b, fill.a), "the disabled box is \(fill), not \(grey)")
         // The label, above the box, is drawn as it is.
         let label = CGRect(x: 0, y: 0, width: 60, height: 18)
         let ink = try XCTUnwrap(enabled.darkest(in: label), "no label drawn")
