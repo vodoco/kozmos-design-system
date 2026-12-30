@@ -312,7 +312,7 @@ extension KozmosControlsTableTests {
             KozmosLocationPin(label: "A", featured: true, isDisabled: true, onSelect: {}, markerContent: AnyView(KozmosIcon("marker-pin-01")))
         })
         for (state, off) in [("rest", false), ("disabled", true)] {
-            all.append(draw("Toast action", state, width: 330, height: 140, within: CGRect(x: 222, y: 6, width: 70, height: 48), on: white) {
+            all.append(draw("Toast action", state, width: 330, height: 140, within: CGRect(x: 222, y: 30, width: 70, height: 48), on: white) {
                 KozmosToast(isPresented: .constant(true), title: "Saved", actionTitle: "Undo", showsCloseButton: false, autoDismissAfter: nil) {}
                     .frame(height: 100).disabled(off)
             })

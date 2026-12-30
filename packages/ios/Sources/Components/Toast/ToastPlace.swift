@@ -38,6 +38,10 @@ struct KozmosToastPlace<Toast: View>: View {
         .onPreferenceChange(KozmosToastRoomKey.self) { room = $0 }
         .onChange(of: alone) { shown.stand(id, at: $0, in: window) }
         .onChange(of: window.map(ObjectIdentifier.init)) { _ in shown.stand(id, at: alone, in: window) }
+        .onAppear {
+            shown.join(id)
+            shown.stand(id, at: alone, in: window)
+        }
         .onDisappear { shown.leave(id) }
     }
 
@@ -56,22 +60,26 @@ struct KozmosToastPlace<Toast: View>: View {
     private struct Shown {
         let id: UUID
         weak var window: AnyObject?
-        var alone: CGRect
+        var alone: CGRect = .zero
     }
     @Published private var toasts: [Shown] = []
 
+    func join(_ id: UUID) {
+        // And those whose window closed with them in it.
+        toasts.removeAll { $0.id == id || ($0.window == nil && $0.alone.height > 0) }
+        toasts.append(Shown(id: id))
+    }
+
+    /// Where a toast that shows would stand alone. One that has gone is not
+    /// put back: its place may be read once more on its way out.
     func stand(_ id: UUID, at alone: CGRect, in window: AnyObject?) {
-        guard let window, alone.height > 0 else { return }
-        if let index = toasts.firstIndex(where: { $0.id == id }) {
-            toasts[index].alone = alone
-            toasts[index].window = window
-        } else {
-            toasts.append(Shown(id: id, window: window, alone: alone))
-        }
+        guard let index = toasts.firstIndex(where: { $0.id == id }), toasts[index].alone != alone || toasts[index].window !== window else { return }
+        toasts[index].alone = alone
+        toasts[index].window = window
     }
 
     func leave(_ id: UUID) {
-        toasts.removeAll { $0.id == id || $0.window == nil }
+        toasts.removeAll { $0.id == id }
     }
 
     /// How far a toast is over its own place: clear of every newer one that
@@ -79,7 +87,7 @@ struct KozmosToastPlace<Toast: View>: View {
     func lift(of id: UUID) -> CGFloat {
         guard let index = toasts.firstIndex(where: { $0.id == id }), let window = toasts[index].window else { return 0 }
         var placed: [CGRect] = []
-        for toast in toasts[index...].reversed() where toast.window === window {
+        for toast in toasts[index...].reversed() where toast.window === window && toast.alone.height > 0 {
             var frame = toast.alone
             for lower in placed where frame.minX < lower.maxX && lower.minX < frame.maxX
                 && frame.maxY > lower.minY - Self.gap && lower.maxY > frame.minY - Self.gap {
@@ -87,7 +95,7 @@ struct KozmosToastPlace<Toast: View>: View {
             }
             placed.append(frame)
         }
-        return toasts[index].alone.minY - (placed.last?.minY ?? 0)
+        return placed.last.map { toasts[index].alone.minY - $0.minY } ?? 0
     }
 }
 
