@@ -75,6 +75,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupPositionProvider
 import com.kozmos.components.mapcontrolbutton.KozmosMapControlButton
 import com.kozmos.components.mapcontrolbutton.KozmosMapControlSize
+import com.kozmos.components.surface.KozmosCorner
 import com.kozmos.components.surface.KozmosShadowPopup
 import com.kozmos.components.surface.kozmosShadow
 import com.kozmos.components.tooltip.KozmosTooltip
@@ -92,6 +93,10 @@ import com.kozmos.tokens.kozmosTextStyle
 enum class KozmosFloorSelectorVariant(val value: String) {
     VerticalList("vertical-list"),
     HorizontalList("horizontal-list"),
+    @Deprecated(
+        "The compact stepper is retired and will be removed (decision 304). Use Collapsible: one tile that opens into every level.",
+        ReplaceWith("Collapsible", "com.kozmos.components.floorselector.KozmosFloorSelectorVariant.Collapsible")
+    )
     CompactStepper("compact-stepper"),
 
     /**
@@ -391,10 +396,11 @@ fun KozmosFloorSelector(
         .clip(boxShape)
         .background(KozmosThemeTokens.primitivesColorsBackground0, boxShape)
         .then(if (listed) Modifier.border(1.dp, KozmosThemeTokens.semanticsBorderSubtle, boxShape) else Modifier)
-        .padding(KozmosDimensions.primitivesLayoutSpacing50)
+        // The lists' levels are 4 inside the edge and 4 apart, as React's.
+        .padding(KozmosDimensions.primitivesLayoutSpacing50 + if (listed) KozmosCorner.Edge else 0.dp)
         .semantics { contentDescription = label }
 
-    val spacing = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)
+    val spacing = Arrangement.spacedBy(if (listed) KozmosDimensions.primitivesLayoutSpacing50 else KozmosDimensions.primitivesLayoutSpacing100)
 
     when (variant) {
         KozmosFloorSelectorVariant.HorizontalList -> Row(
@@ -816,11 +822,10 @@ internal fun switcherSpokenLabel(
 
 /**
  * The count, drawn once and said once: a pill in the theme fill with its
- * number in the theme foreground, the same in both themes (decision 59), flush
- * in the square's trailing top corner, which mirrors right to left. Inside the
- * button, not proud of it, as React's is since c36a970d; flush rather than
- * React's 2px in, because that inset is on a 44px button and on a 40 square it
- * lays the marker over the level's label. React's 16 with a 10 count, grown by
+ * number in the theme foreground, the same in both themes (decision 59), 2 in
+ * from the square's trailing top corner, which mirrors right to left. Inside the
+ * button, not proud of it, as React's is since c36a970d. React's 16 with a 10
+ * count, grown by
  * the label's [growth] so it keeps its share of the square. Cleared from the
  * semantics: the button's own description carries the count, and hearing "3"
  * after "Level 2, 3 results" is noise. A plain number, as the category tile's
@@ -837,6 +842,7 @@ private fun ResultMarker(count: Int, growth: Float, modifier: Modifier = Modifie
     Box(
         modifier = modifier
             .clearAndSetSemantics {}
+            .padding(2.dp * growth)
             .heightIn(min = side)
             .widthIn(min = side)
             .background(if (onFill) ink else fill, CircleShape)

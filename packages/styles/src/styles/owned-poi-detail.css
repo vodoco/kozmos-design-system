@@ -136,15 +136,17 @@
   }
   /* A place's other buttons are neutral: black words and icons in the subtle
      edge, so Go is the one coloured button (decision 303). The header's three,
-     the strip's, a quick card's, a result card's and the gallery's arrows,
-     wherever they are drawn; an app's own neutral Button keeps its grey.
+     the strip's, a quick card's, a result card's, the gallery's arrows, a
+     route setup's close and a saved place's Remove Location, wherever they
+     are drawn; an app's own neutral Button keeps its grey.
      Hovered, only the fill changes. Disabled, the one grey (decision 301). */
   :is(
       .kozmos-poi-header-actions,
       .kozmos-poi-actions,
       .kozmos-poi-card-actions,
       .kozmos-poi-result-actions,
-      .kozmos-poi-gallery-controls
+      .kozmos-poi-gallery-controls,
+      .kozmos-place-actions
     )
     .kozmos-button-emotion-outline {
     border-color: var(--semantics-border-subtle);
@@ -155,7 +157,8 @@
       .kozmos-poi-actions,
       .kozmos-poi-card-actions,
       .kozmos-poi-result-actions,
-      .kozmos-poi-gallery-controls
+      .kozmos-poi-gallery-controls,
+      .kozmos-place-actions
     )
     .kozmos-button-emotion-outline:is(
       :disabled:not([data-loading]),

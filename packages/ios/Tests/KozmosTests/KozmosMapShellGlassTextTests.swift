@@ -54,8 +54,8 @@ final class KozmosMapShellGlassTextTests: XCTestCase {
 
     /// The details card with a body, in `presentation`: a summary with only
     /// a note, a photo whose address is refused, so its tile is unavailable
-    /// at once, a service, a group of attributes, and opening hours with a
-    /// note, shown open. The text `blank` is drawn as as many spaces, which
+    /// at once, a service, a group of attributes, and opening hours that are
+    /// only words, with a note. The text `blank` is drawn as as many spaces, which
     /// lay out as it does and draw nothing, so where the two renders differ
     /// is exactly its glyphs.
     private func detailsWithBody(_ presentation: KozmosPOIDetailPanel.Presentation = .sheet, blank: String? = nil) -> some View {
@@ -75,18 +75,10 @@ final class KozmosMapShellGlassTextTests: XCTestCase {
                                                        items: [KozmosPOIDetailTag(id: "vegan", label: "Vegan")])],
                 openingHours: KozmosPOIOpeningHours(
                     label: "Opening hours", summary: "Open until 18:00",
-                    rows: [.init(id: "monday", day: "Monday", hours: "8:00 to 18:00")],
+                    rows: [],
                     note: text("Hours vary on holidays"))
             )
         )
-        .disclosureGroupStyle(ContentShown())
-    }
-
-    /// A disclosure group drawn open, so the opening hours' note is drawn.
-    private struct ContentShown: DisclosureGroupStyle {
-        func makeBody(configuration: Configuration) -> some View {
-            VStack(alignment: .leading, spacing: 0) { configuration.label; configuration.content }
-        }
     }
 
     /// The glass stories' two saturated rooms, as the map's halves: every
@@ -347,7 +339,8 @@ final class KozmosMapShellGlassTextTests: XCTestCase {
     /// to ink. On a solid sheet, and in the bordered panel presentation on a
     /// glass sheet, a card of its own that its text sits on, each text's
     /// core is nearer a swatch of the muted token than one of the
-    /// foreground, light and dark.
+    /// foreground, light and dark. The venue's own words on its hours are ink
+    /// everywhere, as the web's.
     @MainActor func testOffTheGlassTheDetailsCardsBodyKeepsItsMutedColour() async throws {
         var wrong: [String] = []
         for scheme in [ColorScheme.light, .dark] {
@@ -365,7 +358,7 @@ final class KozmosMapShellGlassTextTests: XCTestCase {
                 let reads = try await bodyReads(
                     scheme, amberFirst: false, surface: surface, presentation: presentation,
                     name: "\(surface)-\(presentation)-\(scheme)")
-                for (text, read) in reads {
+                for (text, read) in reads where text != "Hours vary on holidays" {
                     guard let at = read else {
                         wrong.append("\"\(text)\" \(place), \(scheme): not drawn")
                         continue

@@ -138,6 +138,7 @@ export const KozmosSaveLocationCard = defineComponent({
                   {
                     type: "button",
                     variant: isSaved ? "outline" : "default",
+                    emotion: isSaved ? "neutral" : undefined,
                     class: SAVE_LOCATION_ACTION_CLASS,
                     onClick: () => {
                       trackEvent("SaveLocationCard", "save_toggled", {

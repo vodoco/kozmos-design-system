@@ -5,6 +5,7 @@ import com.kozmos.tokens.KozmosDimensions
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -58,7 +59,7 @@ fun KozmosMapView(
             // fill kept square corners outside the rounded border.
             .clip(RoundedCornerShape(KozmosDimensions.semanticsRadiusControl))
             .background(KozmosThemeTokens.primitivesColorsBackground100)
-            .border(1.dp, KozmosThemeTokens.primitivesColorsBackground300, RoundedCornerShape(KozmosDimensions.semanticsRadiusControl))
+            .border(1.dp, KozmosThemeTokens.semanticsBorderSubtle, RoundedCornerShape(KozmosDimensions.semanticsRadiusControl))
     } else {
         // Square, edgeless and floorless: clipped to its bounds, as React's
         // overflow-hidden box, and filled.
@@ -67,11 +68,8 @@ fun KozmosMapView(
             .background(KozmosThemeTokens.primitivesColorsBackground100)
     }
     Box(modifier = modifier.then(frame).kozmosNamedRegion(mapLabel)) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(KozmosThemeTokens.primitivesColorsBackground300.copy(alpha = 0.1f))
-        )
+        // As large as the room it is given, whatever it holds.
+        Spacer(Modifier.fillMaxSize())
         content()
     }
 }

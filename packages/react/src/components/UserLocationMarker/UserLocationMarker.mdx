@@ -21,6 +21,11 @@ units and 30 %.
 
 Use `compact` for the 18-unit location dot without halo, pulse or heading cone; its ring is the surface it sits on rather than white. Route rails compose this same marker rather than substituting a manoeuvre icon. The compact mode is available on all three platforms and does not schedule an animation.
 
+Use `offFloor` for a visitor on another level than the one the map shows: the dot turns inside out,
+the background's colour in a ring of the marker's blue, with no halo, pulse or heading cone, and it is
+called `offFloorLabel` ("User location, on another level") instead of `label`. React, Vue and Compose
+have it.
+
 ## React Usage
 
 ```tsx

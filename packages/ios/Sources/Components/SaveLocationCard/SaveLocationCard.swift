@@ -7,6 +7,10 @@ public struct KozmosSaveLocationCard: View {
     private let description: String
     private let isSaved: Bool
     private let surface: KozmosSurfaceStyle
+    private let saveLabel: String
+    private let removeLabel: String
+    private let routeLabel: String
+    private let editNoteLabel: String
     private let onSaveToggle: (() -> Void)?
     private let onRouteToLocation: (() -> Void)?
     private let onEditNote: (() -> Void)?
@@ -14,11 +18,19 @@ public struct KozmosSaveLocationCard: View {
     /// `surface` is what the card is made of, as React's `surface` prop: `.solid`
     /// (the default) or `.glass`, for a card over the map. Until 2026-09-22
     /// SwiftUI drew it solid only.
+    ///
+    /// `saveLabel`, `removeLabel`, `routeLabel` and `editNoteLabel` are the
+    /// buttons' words, the last for VoiceOver alone, as React's props of the
+    /// same names. English until a product that translates passes its own.
     public init(
         title: String = "Mark My Car",
         description: String = "Remember where you parked",
         isSaved: Bool = false,
         surface: KozmosSurfaceStyle = .solid,
+        saveLabel: String = "Save Location",
+        removeLabel: String = "Remove Location",
+        routeLabel: String = "Guide Me",
+        editNoteLabel: String = "Edit location note",
         onSaveToggle: (() -> Void)? = nil,
         onRouteToLocation: (() -> Void)? = nil,
         onEditNote: (() -> Void)? = nil
@@ -27,6 +39,10 @@ public struct KozmosSaveLocationCard: View {
         self.description = description
         self.isSaved = isSaved
         self.surface = surface
+        self.saveLabel = saveLabel
+        self.removeLabel = removeLabel
+        self.routeLabel = routeLabel
+        self.editNoteLabel = editNoteLabel
         self.onSaveToggle = onSaveToggle
         self.onRouteToLocation = onRouteToLocation
         self.onEditNote = onEditNote
@@ -41,8 +57,8 @@ public struct KozmosSaveLocationCard: View {
                     .foregroundColor(isSaved ? KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle : KozmosInk.default)
                     .background(isSaved ? KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle : KozmosColors.primitivesColorsBackground0)
                     .clipShape(Circle())
-                    // The subtle border, saved or not, as React's ring (decision 295).
-                    .overlay(Circle().strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1))
+                    // The subtle border round it, saved or not, as React's ring (decision 295).
+                    .overlay(Circle().strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1).padding(-1))
 
                 VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing25) {
                     Text(title)
@@ -73,7 +89,7 @@ public struct KozmosSaveLocationCard: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: Rectangle()))
-                    .accessibilityLabel("Edit location note")
+                    .accessibilityLabel(Text(verbatim: editNoteLabel))
                     .kozmosCornerButton(beside: .body)
                     // 12 before it, as every card's words keep.
                     .padding(.leading, KozmosCorner.spacing - KozmosDimensions.primitivesLayoutSpacing200)
@@ -81,15 +97,17 @@ public struct KozmosSaveLocationCard: View {
             }
 
             KozmosSharedRowLayout(spacing: KozmosDimensions.primitivesLayoutSpacing150) {
-                KozmosButton(isSaved ? "Remove Location" : "Save Location", variant: isSaved ? .outline : .default,
-                             fillsWidth: true) {
+                // Saved, it is one of a place's other buttons (decision 303).
+                KozmosButton(isSaved ? removeLabel : saveLabel, variant: isSaved ? .outline : .default,
+                             emotion: isSaved ? .neutral : .themed, fillsWidth: true) {
                     trackEvent(KozmosAnalyticsEvent(eventName: "save_toggled", component: "SaveLocationCard", properties: ["isSaved": String(!isSaved)]))
                     onSaveToggle?()
                 }
                 .leadingMark("marker-pin-01", size: 16)
+                .environment(\.kozmosPlaceButtons, true)
 
                 if isSaved, let onRouteToLocation {
-                    KozmosButton("Guide Me", emotion: .success, fillsWidth: true) {
+                    KozmosButton(routeLabel, emotion: .success, fillsWidth: true) {
                         trackEvent(KozmosAnalyticsEvent(eventName: "route_requested", component: "SaveLocationCard"))
                         onRouteToLocation()
                     }

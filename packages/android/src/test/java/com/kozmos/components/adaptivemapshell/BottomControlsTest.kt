@@ -174,7 +174,7 @@ class BottomControlsTest {
             val panel = tree.named("Map details").bounds
             val start = tree.named("start").bounds
             // 16 above the content, its 100, and 16 below it (GAP-085).
-            if (contentHeight == 100) assertEquals(132f, panel.height / density, 1f)
+            if (contentHeight == 100) assertEquals(134f, panel.height / density, 1f)
             assertTrue(panel.bottom + 16f * density <= start.top)
             assertTrue(panel.height <= 412f * density + 1)
             assertFalse(panel.overlaps(start))

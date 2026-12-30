@@ -41,8 +41,11 @@ export const SAVE_LOCATION_DESCRIPTION_CLASS = "kozmos-muted-text text-sm";
 export const SAVE_LOCATION_EDIT_CLASS =
   "kozmos-corner-end kozmos-quiet-hover shrink-0 text-muted-foreground";
 
-/** The actions under the header, wrapping where they do not fit. */
+/**
+ * The actions under the header, wrapping where they do not fit. Remove
+ * Location is black in the pale edge, as a place's other buttons are.
+ */
 export const SAVE_LOCATION_ACTIONS_CLASS =
-  "flex flex-wrap items-center gap-3 w-full mt-2";
+  "kozmos-place-actions flex flex-wrap items-center gap-3 w-full mt-2";
 export const SAVE_LOCATION_ACTION_CLASS = "flex-1 font-medium";
 export const SAVE_LOCATION_ACTION_ICON_CLASS = "w-4 h-4";
