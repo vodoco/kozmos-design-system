@@ -20,7 +20,19 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.HorizontalAlignmentLine
 import androidx.compose.ui.layout.layout
@@ -35,6 +47,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.composed
@@ -137,14 +150,63 @@ fun KozmosListbox(
      * search field driving the list with a hardware keyboard does: drawn
      * with the hover fill, as React's active row; a chosen row keeps its own.
      */
-    activeValue: String? = null
-) = KozmosOptionList(
-    options = options, selectedValues = selectedValues, onSelectionChange = onSelectionChange, modifier = modifier,
-    multiple = multiple, enabled = enabled, maxHeight = maxHeight, actions = actions, emptyText = emptyText,
-    embedded = embedded, activeValue = activeValue, apart = KozmosDimensions.primitivesLayoutSpacing50,
-    // Always in view, it does not open.
-    startsAtChosen = false
-)
+    activeValue: String? = null,
+    /**
+     * Told the option the list would make active, for a product that holds
+     * [activeValue] (GAP-434): the one a hardware keyboard's focus comes to,
+     * by the arrows, Home or End, the one a mouse comes over, and the one that
+     * is chosen. Not told the one that is active already. A finger marks
+     * nothing but what it chooses.
+     */
+    onActiveValueChange: ((String) -> Unit)? = null
+) {
+    val rows = remember { mutableMapOf<String, FocusRequester>() }
+    // The active one, the product's or the last it was told: a product that
+    // moves its own is told anew from there.
+    val active = remember(activeValue) { arrayOf(activeValue) }
+    val tell by rememberUpdatedState(onActiveValueChange)
+    fun activate(value: String) {
+        if (value == active[0]) return
+        active[0] = value
+        tell?.invoke(value)
+    }
+    val listed = options.filter { enabled && !it.disabled }.map { it.value }
+    KozmosOptionList(
+        options = options, selectedValues = selectedValues,
+        onSelectionChange = { values, option ->
+            activate(option.value)
+            onSelectionChange(values, option)
+        },
+        // The arrows are the platform's own; these two move to the ends.
+        modifier = modifier.onKeyEvent { event ->
+            val end = when (event.key) {
+                Key.MoveHome -> listed.firstOrNull()
+                Key.MoveEnd -> listed.lastOrNull()
+                else -> null
+            } ?: return@onKeyEvent false
+            if (event.type == KeyEventType.KeyDown) rows[end]?.requestFocus()
+            true
+        },
+        multiple = multiple, enabled = enabled, maxHeight = maxHeight, actions = actions, emptyText = emptyText,
+        embedded = embedded, activeValue = activeValue, apart = KozmosDimensions.primitivesLayoutSpacing50,
+        // Always in view, it does not open.
+        startsAtChosen = false,
+        rowModifier = { value ->
+            if (value !in listed) Modifier
+            else Modifier
+                .focusRequester(rows.getOrPut(value) { FocusRequester() })
+                .onFocusChanged { if (it.isFocused) activate(value) }
+                .pointerInput(value, active) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            if (event.type == PointerEventType.Enter && event.changes.none { it.type == PointerType.Touch }) activate(value)
+                        }
+                    }
+                }
+        }
+    )
+}
 
 /**
  * A panel of options, as every list of them is drawn (F8): the overlay's

@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.kozmos.components.select.KozmosSelectItem
 import com.kozmos.components.radio.KozmosRadioGroup
+import com.kozmos.components.listbox.KozmosListbox
 import com.kozmos.components.listbox.KozmosListboxOption
 import com.kozmos.components.multiselect.KozmosMultiSelect
 import com.kozmos.components.adaptivemapshell.KozmosAdaptiveMapShell
@@ -112,6 +113,7 @@ import com.kozmos.components.chip.KozmosChipGroup
 import com.kozmos.components.chip.KozmosChipGroupSelectionMode
 import com.kozmos.components.chip.KozmosChipSize
 import com.kozmos.components.chip.KozmosChipVariant
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import com.kozmos.components.floatingactionbutton.KozmosFloatingActionButton
 import com.kozmos.components.floatingactionbutton.KozmosFloatingActionButtonSize
@@ -513,6 +515,7 @@ class KozmosNativePropsCallFormsTest {
         KozmosCategoryField("Cafes", {}, Modifier, 3, null, "Effacer", { "$it" }) { Text("Icon") }
         KozmosCategoryField("Cafes", {}) { Text("Icon") }
         KozmosCategoryField("Cafes", {}, trailing = { Text("Ask") }) { Text("Icon") }
+        KozmosListbox(listOf(KozmosListboxOption("a", "A")), listOf("a"), { _, _ -> }, Modifier, false, true, 200.dp, emptyList(), null, false, "a")
         val results = emptyList<KozmosPOIResultListItem>()
         KozmosPOIResultList(results, "None", {}) { _, _ -> }
         KozmosPOIResultList(emptyList(), "None", {}, emptyState = { Text("None") })

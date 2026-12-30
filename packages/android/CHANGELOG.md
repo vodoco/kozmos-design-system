@@ -134,6 +134,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **`KozmosCategoryField`** (GAP-412): `trailing`, what sits at the end of the search row, the assistant's button say, as
     `KozmosSearchBar`'s does: 8 from the field, which takes what is left. It comes before `icon`, which is still the trailing
     lambda.
+  - **`KozmosListbox`** (GAP-434): `onActiveValueChange`, told the option a hardware keyboard's focus comes to, the one a
+    mouse comes over and the one that is chosen, for a product that holds `activeValue`. Home and End now move the focus to
+    the first and the last option that can be chosen, asked for or not.
 - **Routes and the assistant look as React's do.** Sizes are at the default font size; what was is in brackets.
   - **`KozmosRouteLocationField`'s buttons are drawn on the label's line, over the field, which does not move when they
     appear (decision 321).** Clear, once something is typed, was a button as wide as the field under it, and Cancel was under

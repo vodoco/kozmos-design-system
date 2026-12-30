@@ -182,6 +182,10 @@ asks for a move by its own keys and the pointer. `null` is no active option. Swi
 and Compose's `KozmosListbox(activeValue =)` draw the product's active option with the hover fill, as React's; on SwiftUI
 an option's trailing words are its accessibility hint, on Compose they are said after its label.
 
+Compose's `onActiveValueChange` is told the option a hardware keyboard's focus comes to, by the arrows, Home or End, the
+one a mouse comes over, and the one that is chosen, and not the one that is active already. A finger marks nothing but
+what it chooses.
+
 <PlatformSnippets
     react={`
 import { useState } from "react";
