@@ -43,8 +43,8 @@ parking have no glyph yet, so a product draws those with the taxonomy's `iconUrl
 
 `color` takes the text's own colour (`default`), `muted`, `primary`, `destructive` and `warning` (GAP-531), Alert's
 warning ink, which reads on a page and on Dialog's warning band in light and dark. A colour says nothing to a screen
-reader: name the icon, or say the warning in the words beside it. SwiftUI's and Compose's `KozmosIcon` have no
-`warning` yet.
+reader: name the icon, or say the warning in the words beside it. SwiftUI's is
+`KozmosIcon("alert-triangle", color: .warning)`. Compose's `KozmosIcon` has no `warning` yet.
 
 <Canvas>
   <Story of={IconStories.Colors} />

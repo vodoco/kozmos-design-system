@@ -255,6 +255,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   A `Text` of your own in `KozmosPOICard`'s `description` that names no colour is muted now. A `KozmosMapOverlay` at the
   bottom that stood over a tab bar of your own by its 48 needs its own room.
 
+- **New: `KozmosIcon` takes `color: .warning` (GAP-531),** the ink `KozmosAlert`'s and `KozmosDialog`'s warnings are in, light
+  and dark. A `switch` of your own over every `KozmosIconColor` has one more case to write.
 - **Changed look: routes, guidance and the assistant look as the web's do.** Your calls compile as they are. What moves most:
   - **`KozmosRouteLocationField` has its buttons in its label's row.** Clear, Cancel and a chosen place's Clear are words at the
     end of the label's line, where Clear was an outlined button as wide as the field, under it, and Cancel another under that.
