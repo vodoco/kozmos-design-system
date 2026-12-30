@@ -423,17 +423,8 @@ public struct KozmosProgress: View {
                     ProgressView { Text(spokenLabel) }
                 }
                 .onAppear { appear() }
-        } else if resolvedPlacement == .top {
-            KozmosTopBar(fraction: fraction, accessibilityName: accessibilityName)
-                .onAppear { endWait() }
         } else {
-            ProgressView(value: value, total: total)
-                // The theme's primary, as React's bg-primary (theme 600, light and
-                // dark) and Compose's bar are: SwiftUI's .blue ignored the theme a
-                // Kozmos surface draws in. .tint, as LinearProgressViewStyle(tint:)
-                // is deprecated.
-                .progressViewStyle(.linear)
-                .tint(KozmosColors.primitivesColorsTheme600)
+            KozmosValueBar(placement: resolvedPlacement, fraction: fraction, accessibilityName: accessibilityName)
                 .onAppear { endWait() }
         }
     }
@@ -585,11 +576,14 @@ struct KozmosIndeterminateBar: View {
     }
 }
 
-/// A determinate bar at the top (GAP-159): 4 tall and square, filled from
-/// the inline start as far as the value, theme 600 on background 200. To
-/// VoiceOver it is the system's progress bar, as the inline bar is: named,
-/// with its value as a percentage.
-struct KozmosTopBar: View {
+/// A determinate bar, as wide as its room and filled from the inline start as
+/// far as the value, theme 600 on background 200: in the flow 8 tall with
+/// round ends, the fill's too, and at the top (GAP-159) 4 tall and square. The
+/// system's bar was 4 tall in the flow, on a grey of the system's own. To
+/// VoiceOver it is still the system's progress bar: named, with its value as
+/// a percentage.
+struct KozmosValueBar: View {
+    let placement: KozmosProgressPlacement
     let fraction: Double
     var accessibilityName: String = "Progress"
 
@@ -597,13 +591,16 @@ struct KozmosTopBar: View {
         GeometryReader { geometry in
             ZStack(alignment: .leading) {
                 Rectangle().fill(KozmosColors.primitivesColorsBackground200)
-                Rectangle()
+                // Round where it ends: its start is under the bar's own.
+                KozmosProgressBarShape(placement: placement)
                     .fill(KozmosColors.primitivesColorsTheme600)
-                    .frame(width: geometry.size.width * CGFloat(fraction))
+                    .frame(width: geometry.size.width * CGFloat(fraction) + placement.height / 2)
+                    .padding(.leading, -placement.height / 2)
             }
+            .clipShape(KozmosProgressBarShape(placement: placement))
         }
         .frame(maxWidth: .infinity)
-        .frame(height: KozmosProgressPlacement.top.height)
+        .frame(height: placement.height)
         .accessibilityRepresentation {
             ProgressView(value: fraction) { Text(accessibilityName) }
         }

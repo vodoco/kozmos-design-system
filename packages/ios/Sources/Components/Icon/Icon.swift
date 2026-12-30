@@ -1,4 +1,7 @@
 import SwiftUI
+#if DEBUG
+import OSLog
+#endif
 
 public enum KozmosIconSize {
     case xs
@@ -71,7 +74,7 @@ extension EnvironmentValues {
 /// from the same paths (decision 299), an outline stroked 2 × size / 24 or a
 /// solid shape. A name is one the web's registry knows, `home-line`, or an
 /// alias for one, `home`. A name it does not know draws nothing and takes no
-/// room, as on the web.
+/// room, as on the web, and a debug build says so in the log, once a name.
 ///
 /// None is an SF Symbol, so none thickens under Bold Text, grows with the text
 /// size, or turns round right to left: an arrow points where it is drawn to in
@@ -106,12 +109,18 @@ public struct KozmosIcon: View {
                 .frame(width: pointSize, height: pointSize)
                 .accessibilityHidden(accessibilityLabel == nil)
                 .accessibilityLabel(accessibilityLabel ?? "")
+        } else {
+            let _ = KozmosUnknownIcon.report(name)
         }
     }
 
     /// Whether a name, or an alias for one, draws artwork. An unknown one
     /// draws nothing, so a part that lays out room for an icon asks this first.
-    static func drawsArtwork(for name: String) -> Bool { glyph(for: name) != nil }
+    static func drawsArtwork(for name: String) -> Bool {
+        let draws = glyph(for: name) != nil
+        if !draws { KozmosUnknownIcon.report(name) }
+        return draws
+    }
 
     /// The glyph a name, or an alias for one, draws; nil for a name the web's
     /// registry does not know. The aliases are generated with the names, so a
@@ -135,8 +144,37 @@ public struct KozmosIcon: View {
     /// size nor a font changes. A name Kozmos does not know is an empty image
     /// of that size: it draws nothing.
     public static func image(_ name: String, size: KozmosIconSize = .sm) -> Image {
+        let glyph = glyph(for: name)
+        if glyph == nil { KozmosUnknownIcon.report(name) }
         // 3 is the finest screen there is; a coarser one draws it down.
-        KozmosGlyphImage.image(glyph(for: name) ?? .empty, side: size.pointSize, scale: 3) ?? KozmosGlyphImage.none
+        return KozmosGlyphImage.image(glyph ?? .empty, side: size.pointSize, scale: 3) ?? KozmosGlyphImage.none
+    }
+}
+
+/// Says in a debug build's log that an icon's name draws nothing, once a name:
+/// a typo leaves a hole nothing else tells of. A release build says nothing.
+enum KozmosUnknownIcon {
+    #if DEBUG
+    /// Where the words go; a test puts its own here.
+    static var log: (String) -> Void = { message in
+        Logger(subsystem: "com.kozmos", category: "icon").warning("\(message, privacy: .public)")
+    }
+    private static let lock = NSLock()
+    private static var said: Set<String> = []
+
+    /// Whether this is the first time, safely from any thread.
+    private static func isNew(_ name: String) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return said.insert(name).inserted
+    }
+    #endif
+
+    static func report(_ name: String) {
+        #if DEBUG
+        guard !name.isEmpty, isNew(name) else { return }
+        log("KozmosIcon: \"\(name)\" is not a name Kozmos knows, so nothing is drawn.")
+        #endif
     }
 }
 
