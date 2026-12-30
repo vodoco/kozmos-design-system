@@ -269,6 +269,7 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **`KozmosWayfindingCard`'s swap is a rounded square,** raised, where it was a circle, its close is in the theme's colour, and its
     title is 8 over the fields, where it was 16.
   - **`KozmosAISearchButton` turned off is grey and still.** Its rainbow kept turning.
+  - **Fixed: a `KozmosFeedbackCard` title that wraps is centred,** as the words under it; its lines started at the side.
 
   | part                               | was                                                          | is                                                        |
   | ---------------------------------- | ------------------------------------------------------------ | --------------------------------------------------------- |

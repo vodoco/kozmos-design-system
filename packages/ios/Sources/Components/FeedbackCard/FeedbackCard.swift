@@ -49,6 +49,7 @@ public struct KozmosFeedbackCard: View {
                     Text(title)
                         .kozmosFont(.large, weight: .semibold)
                         .foregroundColor(KozmosInk.default)
+                        .multilineTextAlignment(.center)
 
                     // Muted, and on glass the foreground colour (decision
                     // 48): the card's surface says which.
