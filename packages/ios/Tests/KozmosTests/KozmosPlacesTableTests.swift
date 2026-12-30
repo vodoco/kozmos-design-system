@@ -30,6 +30,8 @@ final class KozmosPlacesTableTests: KozmosLooksTableTestCase {
         name(["MapControlsGroup / rest", "MapControlsGroup / with a labelled control"], "testEveryMapControlEndsAtTheGroupsEnd reads them")
         name(["LocationPin place / rest"], "testAPlacesMarkIsTheTables reads it")
         name(["POIDetailPanel summary / rest", "POIDetailPanel summary / last"], "it is on its card's ground: testAPlacesFactsAreTheTables reads them")
+        name(["under a message", "under a restriction", "under pictures"].map { "POIDetailPanel foot / \($0)" }, "it is the room under them: testACardLeavesSixteenUnderWhateverIsLast reads it")
+        name(["MapInfoPanel credit / rest"], "testMapCreditsStandEightApart reads it")
         name(["height", "corner"].map { "POIDetailPanel message / error / \($0)" }, "words alone: testAPlaceCardsPartsStandAsTheTableSays reads where they are")
         name(["POIDetailPanel Read more / rest / height"], "a link has no fill: testReadMoreStartsWithItsText reads its target")
         name(["POIResultList / rest"], "testAListOfResultsIsTheTables reads it")
@@ -200,21 +202,13 @@ final class KozmosPlacesTableTests: KozmosLooksTableTestCase {
     }
 
     /// GAP-539: one is one place.
-    @MainActor func testOnePlaceIsSaidAsOne() throws {
-        for (count, want) in [(1, "Cafes, 1 place"), (12, "Cafes, 12 places")] {
-            let host = UIHostingController(rootView: KozmosCategoryField(label: "Cafes", count: count, onClear: {}) { EmptyView() }.frame(width: 300))
-            let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 300, height: 100))
-            window.rootViewController = host
-            window.isHidden = false
-            defer { window.isHidden = true; window.rootViewController = nil }
-            RunLoop.main.run(until: Date().addingTimeInterval(0.1))
-            var labels: [String] = []
-            func walk(_ element: NSObject) {
-                if let label = element.accessibilityLabel { labels.append(label) }
-                for child in (element.accessibilityElements as? [NSObject]) ?? (element as? UIView)?.subviews ?? [] { walk(child) }
+    @MainActor func testOnePlaceIsSaidAsOne() async throws {
+        for (count, want) in [(1, "1 place"), (12, "12 places")] {
+            let field = KozmosCategoryField(label: "Cafes", count: count, onClear: {}) { EmptyView() }
+            try await inspectAccessibility(field, size: CGSize(width: 300, height: 100)) { window in
+                let labels = accessibilityElements(window).compactMap(\.accessibilityLabel)
+                XCTAssertTrue(labels.contains(want), "\(count): \(labels)")
             }
-            walk(host.view)
-            XCTAssertTrue(labels.contains(want), "\(count): \(labels)")
         }
     }
 
@@ -445,8 +439,8 @@ final class KozmosPlacesTableTests: KozmosLooksTableTestCase {
         let credits = KozmosMapInfoContent(title: "A", credits: [.init(id: "a", label: "Map data"), .init(id: "b", label: "Tiles", href: "https://example.com"), .init(id: "c", label: "Photos")])
         let drawn = try await scene(Self.info(credits), width: 360, height: 260)
         let lines = try ["Map data", "Tiles", "Photos"].map { try drawn.words($0, line: 20) }
-        XCTAssertEqual(lines[1].top - lines[0].bottom, 8, accuracy: 0.6)
-        XCTAssertEqual(lines[2].top - lines[1].bottom, 8, accuracy: 0.6)
+        XCTAssertEqual(lines[1].top - lines[0].bottom, try measure("apart", "MapInfoPanel credit"), accuracy: 0.6)
+        XCTAssertEqual(lines[2].top - lines[1].bottom, try measure("apart", "MapInfoPanel credit"), accuracy: 0.6)
     }
 
     @MainActor func testAnOverlayIsSixteenFromTheMap() async throws {
@@ -653,7 +647,9 @@ final class KozmosPlacesTableTests: KozmosLooksTableTestCase {
             let tall = UIHostingController(rootView: view.frame(width: 340)).sizeThatFits(in: CGSize(width: 340, height: 1200)).height
             let drawn = try await scene(view, width: 340, height: tall)
             let end = try XCTUnwrap(drawn.bands(of: role, tolerance: 12, in: CGRect(x: 36, y: tall - 60, width: 4, height: 58)).last, "\(last): nothing drawn").maxY
-            XCTAssertEqual(tall - 1 - end, 16, accuracy: 0.6, last)
+            // The table has three of them; the card has one room for all.
+            let state = try Self.table()["POIDetailPanel foot"]?["under \(last)"] == nil ? "under a message" : "under \(last)"
+            XCTAssertEqual(tall - 1 - end, try measure("under", "POIDetailPanel foot", state), accuracy: 0.6, last)
         }
     }
 
