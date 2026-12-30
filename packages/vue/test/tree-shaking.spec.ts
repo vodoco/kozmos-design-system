@@ -243,6 +243,18 @@ describe.each(Object.entries(bundlers))(
       expect(dashboardPartsIn(code)).toEqual(["KozmosBrandLoader"]);
     }, 60_000);
 
+    it("import { KozmosRatingEditor } from ./dashboard keeps no other module", async () => {
+      const code = await bundle(
+        consumer(["KozmosRatingEditor"], "@kozmos-ds/vue/dashboard"),
+      );
+      expect(dashboardPartsIn(code)).toEqual(["KozmosRatingEditor"]);
+      expect(kept(code)).toContain("KozmosText");
+      expect(kept(code)).not.toContain("KozmosBackdrop");
+      // What the modules share by name is not carried with one of them.
+      expect(code).not.toContain("kozmos-opening-hours");
+      expect(code).not.toContain("kozmos-key-value");
+    }, 60_000);
+
     // The control: every module's name is found when the entry is there.
     it("everything of ./dashboard keeps every module of it", async () => {
       const code = await bundle(

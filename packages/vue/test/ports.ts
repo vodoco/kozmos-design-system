@@ -3139,6 +3139,74 @@ export const PORTS: Port[] = [
       Overlay: "parity/brand-loader.parity.spec.ts",
     },
   },
+  {
+    vue: "KozmosPropertyField",
+    react: "PropertyField",
+    entry: "dashboard",
+    stories: "dashboard/PropertyField/PropertyField.stories.tsx",
+    elsewhere: {
+      // Each its own render: a field in each frame.
+      Default: "parity/property-field.parity.spec.ts",
+      MultiSelection: "parity/property-field.parity.spec.ts",
+    },
+    drawnIn: "parity/property-field.parity.spec.ts",
+    sample: { name: "Capacity", info: "How many people the space holds." },
+    events: { remove: "parity/property-field.parity.spec.ts" },
+  },
+  {
+    vue: "KozmosRatingEditor",
+    react: "RatingEditor",
+    entry: "dashboard",
+    stories: "dashboard/RatingEditor/RatingEditor.stories.tsx",
+    // Its meta draws each in a PropertyField.
+    elsewhere: {
+      Default: "parity/rating-editor.parity.spec.ts",
+      OutOf100: "parity/rating-editor.parity.spec.ts",
+      Errors: "parity/rating-editor.parity.spec.ts",
+      Mixed: "parity/rating-editor.parity.spec.ts",
+    },
+    drawnIn: "parity/rating-editor.parity.spec.ts",
+    sample: { defaultValue: { rating: 4.3, max: 5, count: 120 } },
+    events: { "update:modelValue": "parity/rating-editor.parity.spec.ts" },
+  },
+  {
+    vue: "KozmosKeyValueList",
+    react: "KeyValueList",
+    entry: "dashboard",
+    stories: "dashboard/KeyValueList/KeyValueList.stories.tsx",
+    // Its meta draws each in a PropertyField.
+    elsewhere: {
+      Default: "parity/key-value-list.parity.spec.ts",
+      Empty: "parity/key-value-list.parity.spec.ts",
+      Mixed: "parity/key-value-list.parity.spec.ts",
+    },
+    drawnIn: "parity/key-value-list.parity.spec.ts",
+    sample: {
+      defaultValue: [
+        { id: "a", name: "vendor", type: "text", value: "Acme" },
+        { id: "b", name: "floors", type: "number", value: 3 },
+      ],
+    },
+    events: { "update:modelValue": "parity/key-value-list.parity.spec.ts" },
+  },
+  {
+    vue: "KozmosOpeningHoursEditor",
+    react: "OpeningHoursEditor",
+    entry: "dashboard",
+    stories: "dashboard/OpeningHoursEditor/OpeningHoursEditor.stories.tsx",
+    // Its meta draws each in a PropertyField.
+    elsewhere: {
+      Default: "parity/opening-hours-editor.parity.spec.ts",
+      Overnight: "parity/opening-hours-editor.parity.spec.ts",
+      Localised: "parity/opening-hours-editor.parity.spec.ts",
+      Mixed: "parity/opening-hours-editor.parity.spec.ts",
+    },
+    drawnIn: "parity/opening-hours-editor.parity.spec.ts",
+    sample: { locale: "en-GB" },
+    events: {
+      "update:modelValue": "parity/opening-hours-editor.parity.spec.ts",
+    },
+  },
 ];
 
 /** The entry a port, a function or a constant ships from. */
@@ -3201,15 +3269,10 @@ export const NOT_IN_VUE: Record<string, { wave: Wave; why: string }> = {
   ),
 
   ...Object.fromEntries(
-    [
-      "PropertyField",
-      "RatingEditor",
-      "KeyValueList",
-      "OpeningHoursEditor",
-      "PropertyPicker",
-      "MapEditToolbar",
-      "ImageField",
-    ].map((name) => [name, { wave: "D", why: DASHBOARD_MODULE }]),
+    ["PropertyPicker", "MapEditToolbar", "ImageField"].map((name) => [
+      name,
+      { wave: "D", why: DASHBOARD_MODULE },
+    ]),
   ),
 };
 
@@ -3251,18 +3314,30 @@ export const FUNCTIONS: {
     react: name,
     drawnIn: "parity/adaptive-map-shell.parity.spec.ts",
   })),
+  // RatingEditor's rules, which a product runs to disable its Save.
+  ...["ratingStars", "validateRating"].map((name) => ({
+    vue: name,
+    react: name,
+    entry: "dashboard" as const,
+    drawnIn: "parity/rating-editor.parity.spec.ts",
+  })),
 ];
 
 /**
  * Constants an entry exports, each named as React's and equal to it
- * (`coverage.spec.ts`): the map shell's detents, their measures, and the
- * attribute that marks a sheet's peek anchor.
+ * (`coverage.spec.ts`): the map shell's detents, their measures, the
+ * attribute that marks a sheet's peek anchor, and OpeningHoursEditor's days
+ * and default week.
  */
 export const CONSTANTS: { name: string; entry?: Entry }[] = [
   { name: "DEFAULT_PANEL_DETENTS" },
   { name: "PANEL_DETENT_RULES" },
   { name: "PANEL_DRAG_SLOP" },
   { name: "panelPeekAnchorProps" },
+  // The week's days, as OpeningHoursEditor's value names them, and a new
+  // field's week.
+  { name: "DEFAULT_OPENING_HOURS", entry: "dashboard" },
+  { name: "WEEKDAYS", entry: "dashboard" },
 ];
 
 export const REPOSITORY = path.resolve(__dirname, "../../..");

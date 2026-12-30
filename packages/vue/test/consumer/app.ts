@@ -31,6 +31,21 @@ export const everyPartIsAComponent: [
   ? true
   : false = true;
 
+/** The Dashboard modules' values, as an app holds them. */
+const rating: Dashboard.KozmosRatingEditorValue = {
+  rating: 4.3,
+  max: 5,
+  count: 120,
+};
+const rows: Dashboard.KozmosKeyValueRow[] = [
+  { id: "a", name: "vendor", type: "text", value: "Acme" },
+];
+const week: Dashboard.KozmosOpeningHours = {
+  ...Dashboard.DEFAULT_OPENING_HOURS,
+  sunday: { alwaysOpen: true },
+};
+declare const save: (value: unknown) => void;
+
 export const App = defineComponent({
   components: {
     KozmosAnchoredPopover: Kozmos.KozmosAnchoredPopover,
@@ -41,6 +56,29 @@ export const App = defineComponent({
     h(Kozmos.KozmosAnchoredPopover),
     h(Kozmos.KozmosTourStep, null, { title: () => "Open a site" }),
     h(Dashboard.KozmosBrandLoader, { label: "Loading Pointr Cloud" }),
+    h(
+      Dashboard.KozmosPropertyField,
+      { name: "Rating", onRemove: () => {} },
+      {
+        info: () => "What visitors gave it.",
+        default: () =>
+          h(Dashboard.KozmosRatingEditor, {
+            modelValue: rating,
+            messages: { max: "At least 1." },
+            "onUpdate:modelValue": (next) =>
+              save(Dashboard.validateRating(next)),
+          }),
+      },
+    ),
+    h(Dashboard.KozmosKeyValueList, {
+      modelValue: rows,
+      onResetMixed: { a: () => {} },
+    }),
+    h(Dashboard.KozmosOpeningHoursEditor, {
+      modelValue: week,
+      mixedDays: [Dashboard.WEEKDAYS[6]],
+      "onUpdate:modelValue": (next, day) => save(next[day]),
+    }),
     h(Bridge.KozmosWayfindingInputRow),
   ],
 });

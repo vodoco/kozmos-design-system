@@ -26,8 +26,9 @@ import { renderBoth, type Drawn } from "./render";
  */
 
 /**
- * Parts whose server render draws a native KozmosPopoverTrigger, by the
- * class of its button, with the spec that compares it mounted: Reka's
+ * Parts whose server render draws a native KozmosPopoverTrigger, by what
+ * tells its button's tag from the part's others (a class of its own, or its
+ * name), with the spec that compares it mounted: Reka's
  * trigger writes an id of its own on a server and names its panel only
  * once mounted, where Vue's takes the one off and writes the other
  * (popover.parity.spec.ts's "Default, closed"), so that button's `id` and
@@ -40,6 +41,14 @@ const SERVER_POPOVER_TRIGGERS: Record<
   KozmosTimePicker: {
     button: "kozmos-date-picker-trigger",
     spec: "parity/time-picker.parity.spec.ts",
+  },
+  KozmosPropertyField: {
+    button: 'aria-label="About Capacity"',
+    spec: "parity/property-field.parity.spec.ts",
+  },
+  KozmosOpeningHoursEditor: {
+    button: "kozmos-date-picker-trigger",
+    spec: "parity/opening-hours-editor.parity.spec.ts",
   },
 };
 

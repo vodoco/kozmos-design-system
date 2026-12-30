@@ -36,6 +36,8 @@ export const e = React.createElement;
 export async function serverBoth(
   react: React.ReactElement,
   vue: () => VNode | VNode[],
+  /** Reads each server's HTML before the two are made alike. */
+  read: (html: string) => string = (html) => html,
 ) {
   const reactHtml = reactToString(e(KozmosReact.ThemeProvider, null, react));
   const vueHtml = await vueToString(
@@ -43,7 +45,7 @@ export async function serverBoth(
       render: () => h(KozmosThemeProvider, null, { default: vue }),
     }),
   );
-  return { react: alike(reactHtml), vue: alike(vueHtml) };
+  return { react: alike(read(reactHtml)), vue: alike(read(vueHtml)) };
 }
 
 /**
