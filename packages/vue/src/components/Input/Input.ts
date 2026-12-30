@@ -1,13 +1,11 @@
 import {
   defineComponent,
   h,
-  isVNode,
   normalizeClass,
   onBeforeUnmount,
   ref,
   useId,
   watch,
-  type Component,
   type PropType,
   type SlotsType,
 } from "vue";
@@ -26,6 +24,7 @@ import {
   mergeAriaIds,
   resolveCharacterCount,
 } from "#kozmos-recipes";
+import { keptIcon } from "../drawn";
 import { KozmosFieldWrapper } from "../FieldWrapper/FieldWrapper";
 import {
   attributeFlag,
@@ -153,9 +152,7 @@ export const KozmosInput = defineComponent({
         action.kind === "edit"
           ? h(Pencil01, icon)
           : action.kind === "toggle"
-            ? isVNode(action.icon)
-              ? action.icon
-              : h(action.icon as Component)
+            ? keptIcon(action.icon)
             : said.value
               ? h(Check, icon)
               : h(Copy01, icon);

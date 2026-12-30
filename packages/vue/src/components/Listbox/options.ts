@@ -33,6 +33,7 @@ import {
   KozmosAvatarFallback,
   KozmosAvatarImage,
 } from "../Avatar/Avatar";
+import { keptNode } from "../drawn";
 import type { KozmosComboboxOption } from "./types";
 
 /**
@@ -62,9 +63,9 @@ export function useInputModality(): Ref<InputModality> {
   return modality;
 }
 
-/** What an option shows at its end: text or a number as text, a VNode as it is. */
+/** What an option shows at its end: text or a number as text, or a VNode. */
 function trailingChild(trailing: KozmosComboboxOption["trailing"]): VNodeChild {
-  if (isVNode(trailing)) return trailing;
+  if (isVNode(trailing)) return keptNode(trailing);
   if (typeof trailing === "string" || typeof trailing === "number")
     return String(trailing);
   return null;

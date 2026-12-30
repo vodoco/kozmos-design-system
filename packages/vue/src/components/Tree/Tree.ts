@@ -82,6 +82,7 @@ import {
   treeVirtualOffsets,
   type TreeTypeahead,
 } from "#kozmos-recipes";
+import { keptNode } from "../drawn";
 import { useListens } from "../FieldWrapper/fieldModel";
 import { callAll } from "../shared/listeners";
 import type {
@@ -178,7 +179,9 @@ const shownCount = (count: Node, locale: string) =>
   typeof count === "number" ? formatTreeCount(count, locale) : count;
 
 /** A node as an element's children: Vue's h takes an array of any child. */
-const kids = (node: Node): VNodeArrayChildren => [node as VNodeChild];
+const kids = (node: Node): VNodeArrayChildren => [
+  isVNode(node) ? keptNode(node) : (node as VNodeChild),
+];
 
 const given = (node: Node) => node !== undefined && node !== null;
 

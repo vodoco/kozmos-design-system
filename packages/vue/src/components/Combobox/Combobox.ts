@@ -2,7 +2,6 @@ import {
   computed,
   defineComponent,
   h,
-  isVNode,
   nextTick,
   normalizeClass,
   onBeforeUnmount,
@@ -12,7 +11,6 @@ import {
   shallowRef,
   useId,
   watch,
-  type Component,
   type PropType,
   type SlotsType,
   type VNode,
@@ -51,6 +49,7 @@ import {
   validPopupActions,
 } from "#kozmos-recipes";
 import { useKozmosAnalytics } from "../AnalyticsProvider/AnalyticsProvider";
+import { keptIcon } from "../drawn";
 import { KozmosFieldWrapper } from "../FieldWrapper/FieldWrapper";
 import {
   attributeFlag,
@@ -103,9 +102,6 @@ const Drawn = defineComponent({
     return () => null;
   },
 });
-
-/** A command's icon: a Vue component, or a VNode as it is. */
-const iconOf = (icon: Component | VNode) => (isVNode(icon) ? icon : h(icon));
 
 /**
  * Vue's counterpart of React's Combobox: a text field that filters a list of
@@ -505,7 +501,7 @@ export const KozmosCombobox = defineComponent({
                       "aria-hidden": "true",
                       class: COMBOBOX_ACTION_ICON_CLASS,
                     },
-                    [iconOf(entry.action.icon)],
+                    [keptIcon(entry.action.icon)],
                   )
                 : null,
               h(

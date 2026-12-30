@@ -20,6 +20,7 @@ import {
 import { useKozmosAnalytics } from "../AnalyticsProvider/AnalyticsProvider";
 import { KozmosButton } from "../Button/Button";
 import type { KozmosButtonSize, KozmosButtonVariant } from "../Button/types";
+import { keptIcon, keptNode } from "../drawn";
 import {
   KozmosMenu,
   KozmosMenuContent,
@@ -72,16 +73,9 @@ export const KozmosSplitButton = defineComponent({
     const { trackEvent } = useKozmosAnalytics();
     return () => {
       const { class: className, ...rest } = attrs;
-      const rows = props.menuItems.map((item, index) => {
+      const row = (item: KozmosSplitButtonMenuItem, index: number) => {
         if (item.type === "separator")
           return h(KozmosMenuSeparator, { key: index });
-        const icon = item.icon
-          ? h(
-              "span",
-              { "aria-hidden": "true", class: SPLIT_BUTTON_ITEM_ICON_CLASS },
-              [isVNode(item.icon) ? item.icon : h(item.icon)],
-            )
-          : null;
         return h(
           KozmosMenuItem,
           {
@@ -100,9 +94,21 @@ export const KozmosSplitButton = defineComponent({
               item.onClick?.();
             },
           },
-          () => [icon, item.label],
+          () => [
+            item.icon
+              ? h(
+                  "span",
+                  {
+                    "aria-hidden": "true",
+                    class: SPLIT_BUTTON_ITEM_ICON_CLASS,
+                  },
+                  [keptIcon(item.icon)],
+                )
+              : null,
+            isVNode(item.label) ? keptNode(item.label) : item.label,
+          ],
         );
-      });
+      };
       return h(
         "div",
         { class: cn(SPLIT_BUTTON_CLASS, normalizeClass(className)), ...rest },
@@ -137,8 +143,10 @@ export const KozmosSplitButton = defineComponent({
                 () => h(ChevronDown, { class: SPLIT_BUTTON_CHEVRON_CLASS }),
               ),
             ),
+            // The rows are made here, anew each time the menu opens: a page
+            // the server drew mounts a row made before only once (GAP-586).
             h(KozmosMenuContent, { align: "end" }, () => [
-              ...rows,
+              ...props.menuItems.map(row),
               ...(slots.menuContent?.() ?? []),
             ]),
           ]),
