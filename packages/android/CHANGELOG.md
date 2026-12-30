@@ -151,6 +151,7 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **`KozmosMenuContent`** (GAP-437): `labelInset`, the same for the label over the items.
   - **A checkbox or a radio menu's item** says to TalkBack whether it is ticked, or the one chosen. The mark was drawn and nothing was
     said, in a menu and in a context menu.
+  - **A context menu** fades away where it stood. It went to its area's corner for the length of the fade.
 - **Routes and the assistant look as React's do.** Sizes are at the default font size; what was is in brackets.
   - **`KozmosRouteLocationField`'s buttons are drawn on the label's line, over the field, which does not move when they
     appear (decision 321).** Clear, once something is typed, was a button as wide as the field under it, and Cancel was under

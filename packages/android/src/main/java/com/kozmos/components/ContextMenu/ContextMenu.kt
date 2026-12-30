@@ -111,7 +111,18 @@ fun KozmosContextMenuArea(
 
 /** Where the menu is open, in the area's pixels from its top left; null while closed. */
 internal class KozmosContextMenuState {
-    var openAt by mutableStateOf<IntOffset?>(null)
+    private var at by mutableStateOf<IntOffset?>(null)
+
+    var openAt: IntOffset?
+        get() = at
+        set(value) {
+            at = value
+            if (value != null) place = value
+        }
+
+    /** Where it was last opened: it fades away there. */
+    var place by mutableStateOf(IntOffset.Zero)
+        private set
 }
 
 @Composable
@@ -200,7 +211,7 @@ internal fun KozmosContextMenuArea(
         CompositionLocalProvider(LocalKozmosContextMenuTargets provides target) { content() }
         // The menu's anchor: an empty box where it was asked for, which is
         // counted from the area's left in both directions.
-        Box(Modifier.align(AbsoluteAlignment.TopLeft).absoluteOffset { state.openAt ?: IntOffset.Zero }.size(0.dp)) {
+        Box(Modifier.align(AbsoluteAlignment.TopLeft).absoluteOffset { state.place }.size(0.dp)) {
             KozmosPanelPopup(
                 expanded = state.openAt != null,
                 onDismissRequest = { state.openAt = null },
