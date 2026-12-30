@@ -9,7 +9,8 @@ import XCTest
 /// `KozmosLooksTableTestCase` draws each part and reads its colours, its type
 /// and its mark. The table's `measures`, how far one thing stands from another,
 /// are read here from the drawing. A new row or a new measure fails until it is
-/// read or named.
+/// read or named. What the table does not say of these parts, and the web
+/// draws, is held under "Beside the table".
 final class KozmosListsTableTests: KozmosLooksTableTestCase {
     override class var file: String { "lists.json" }
     override class var notDrawn: [String: String] { reasons }
@@ -23,6 +24,8 @@ final class KozmosListsTableTests: KozmosLooksTableTestCase {
         name(["Timeline / rest", "Timeline / compact", "Timeline / no time"], "testAnEventsPartsStandAsTheTableSays reads them")
         name(["Toast / narrow"], "testAToastStandsAtTheFootOfItsRoom reads it")
         name(["Dialog footer / narrow", "Dialog footer / long labels"], "testADialogsActionsAreARowThatStacksWhenItMust reads them")
+        name(["Tabs / narrow"], "testTabsAreOneWidthAndFillTheirRoom reads it")
+        name(["Tree row / rest", "Tree row / compact"], "testATreesRowsAreTheTables reads them")
         return why
     }()
 
@@ -30,11 +33,24 @@ final class KozmosListsTableTests: KozmosLooksTableTestCase {
     @MainActor func testPagesAreTheTables() async throws { try await check(Self.pages) }
     @MainActor func testStepsAndEventsAreTheTables() async throws { try await check(Self.steps) }
 
+    @MainActor func testEveryRowIsDrawnOrNamed() throws {
+        try accountForEveryRow(Self.notices + Self.pages + Self.steps, atLeast: 31)
+        // A distance of a part's own is read by a test above, by its name.
+        let named = try Set(Self.table().values.flatMap { $0.values.flatMap { ($0.measures ?? [:]).keys } })
+        XCTAssertEqual(named.subtracting(Self.readHere).sorted(), [], "distances nothing here reads")
+    }
+
     // MARK: Reading
+
+    private static let readHere: Set = [
+        "apart", "between", "bottom", "dot", "dotOffLine", "end", "level", "lineGap", "markToWords", "offCentre", "rows", "start", "under",
+        "widestLessNarrowest", "words",
+    ]
 
     /// What the table says of a part, in points.
     private func measure(_ name: String, _ part: String, _ state: String = "rest") throws -> CGFloat {
-        try XCTUnwrap(Self.table()[part]?[state]?.measures?[name], "\(part) / \(state) says no \(name)")
+        XCTAssertTrue(Self.readHere.contains(name), "\(name) is not in the list above")
+        return try XCTUnwrap(Self.table()[part]?[state]?.measures?[name], "\(part) / \(state) says no \(name)")
     }
 
     /// The middle of a text's line, up from its baseline by the font's own
@@ -369,6 +385,224 @@ final class KozmosListsTableTests: KozmosLooksTableTestCase {
             XCTAssertGreaterThan(time.size, 25, "the text has grown")
             XCTAssertEqual(dot.midY, Words(text: time, line: 0).middle, accuracy: 0.8, "the dot of event \(index)")
         }
+    }
+}
+
+// MARK: - Tabs, trees, and what the web draws beside the table
+
+extension KozmosListsTableTests {
+    /// Tabs share the list's room whatever their words, and none is cut.
+    @MainActor func testTabsAreOneWidthAndFillTheirRoom() async throws {
+        let names = ["Map", "Saved places", "You"]
+        let area = CGRect(x: 0, y: 0, width: 370, height: 60)
+        var widths: [CGFloat] = []
+        for chosen in names {
+            let tabs = KozmosTabsList { ForEach(names, id: \.self) { KozmosTabsTrigger(value: $0, title: $0, selection: .constant(chosen)) } }
+            let drawn = try await scene(tabs.background(Color(red: 1, green: 0, blue: 1)), width: 370, height: 60)
+            let track = try XCTUnwrap(drawn.pixels.boundingBox(in: area, where: DrawnPixels.matches(try DrawnPixels.resolved(KozmosColors.primitivesColorsBackground100, in: .light), tolerance: 2)))
+            XCTAssertEqual(track.width, area.width, accuracy: 0.4, "the list fills its room")
+            // The chosen tab's ground, on a row clear of its words.
+            let white: (UInt8, UInt8, UInt8, UInt8) -> Bool = { r, g, b, _ in r == 255 && g == 255 && b == 255 }
+            widths.append(try XCTUnwrap(drawn.pixels.boundingBox(in: CGRect(x: 0, y: 8, width: 370, height: 2), where: white), "no chosen tab").width)
+            for name in names { XCTAssertEqual(drawn.texts.first { $0.words == name }?.baselines.count, 1, "\(name) is whole: \(drawn.texts)") }
+        }
+        XCTAssertEqual(try XCTUnwrap(widths.max()) - (try XCTUnwrap(widths.min())), try measure("widestLessNarrowest", "Tabs", "narrow"), accuracy: 0.7, "\(widths)")
+        XCTAssertEqual(try Self.table()["Tabs"]?["narrow"]?.width, .room)
+    }
+
+    /// What stands beside a row's title goes under it, 4 lower, where the two do
+    /// not fit in one row, and the third line is 4 under the second.
+    @MainActor func testARowsTagGoesUnderALongTitleAndItsThirdLineStandsFour() async throws {
+        func row(_ title: String) -> some View {
+            KozmosListItem(title, description: "Two", meta: "Three").titleAddon { KozmosTag("Tag", variant: .secondary) }
+        }
+        func texts(_ title: String) -> [String: DrawnText] {
+            Dictionary(DrawnTexts.read(row(title).frame(width: 240, alignment: .leading), width: 240, height: 200).map { ($0.words, $0) }, uniquingKeysWith: { a, _ in a })
+        }
+        let short = texts("Reception"), long = texts("Reception on the ground floor")
+        let name = try XCTUnwrap(short["Reception"]), beside = try XCTUnwrap(short["Tag"])
+        XCTAssertGreaterThan(beside.x, name.x + 40, "a tag that fits is beside the title")
+        XCTAssertEqual(try XCTUnwrap(beside.baselines.first), try XCTUnwrap(name.baselines.first), accuracy: 2)
+        let title = try XCTUnwrap(long["Reception on the ground floor"]), under = try XCTUnwrap(long["Tag"])
+        XCTAssertEqual(title.baselines.count, 1, "the title has the row to itself")
+        // Title 20 with its baseline 15 down, 4, then a tag of 24.
+        XCTAssertEqual(try XCTUnwrap(under.baselines.first) - (try XCTUnwrap(title.baselines.first)), 26, accuracy: 1.5)
+        let second = try XCTUnwrap(short["Two"]?.baselines.first), third = try XCTUnwrap(short["Three"]?.baselines.first)
+        // Lines of 20 and 16: 5 under the second's baseline, 4 between, 12 down in the third.
+        XCTAssertEqual(third - second, 5 + 4 + 12, accuracy: 1)
+    }
+
+    /// A tab is never narrower than its words: a long one takes what it needs
+    /// and the others share the rest.
+    @MainActor func testALongTabKeepsItsWordsAndTheOthersShareTheRest() async throws {
+        for names in [["All", "Accessible places and lifts"], ["All", "Accessible places and lifts", "Me"]] {
+            for direction in [LayoutDirection.leftToRight, .rightToLeft] {
+                let tabs = KozmosTabsList { ForEach(names, id: \.self) { KozmosTabsTrigger(value: $0, title: $0, selection: .constant("All")) } }
+                let drawn = try await scene(tabs.background(Color(red: 1, green: 0, blue: 1)).environment(\.layoutDirection, direction), width: 370, height: 60)
+                for name in names {
+                    let text = try XCTUnwrap(drawn.texts.first { $0.words == name }, "\(name) is cut: \(drawn.texts)")
+                    XCTAssertEqual(text.baselines.count, 1, name)
+                }
+                let white: (UInt8, UInt8, UInt8, UInt8) -> Bool = { r, g, b, _ in r == 255 && g == 255 && b == 255 }
+                // Read across its middle, clear of its rounded corners.
+                let chosen = try XCTUnwrap(drawn.pixels.boundingBox(in: CGRect(x: 0, y: 21, width: 370, height: 2), where: white))
+                let long = UIHostingController(rootView: KozmosTabsTrigger(value: "", title: names[1], selection: .constant("")).fixedSize()).sizeThatFits(in: CGSize(width: 900, height: 90)).width
+                XCTAssertEqual(chosen.width, (370 - 8 - long) / CGFloat(names.count - 1), accuracy: 1, "\(names.count), \(direction): a short tab's share")
+                XCTAssertEqual(direction == .leftToRight ? chosen.minX : 370 - chosen.maxX, 4, accuracy: 0.4, "\(direction): the first tab is at the start")
+            }
+        }
+    }
+
+    @MainActor func testATreesRowsAreTheTables() async throws {
+        // Two levels, the second open, and a file with a note.
+        let nodes = [KozmosTreeNode(id: "a", value: "Terminal", children: [KozmosTreeNode(id: "b", value: "Gate", meta: "Draft")]), KozmosTreeNode(id: "c", value: "Annexe")]
+        for (state, density) in [("rest", KozmosTreeDensity.default), ("compact", .compact)] {
+            let height = try XCTUnwrap(Self.table()["Tree row"]?[state]?.height?.points)
+            let drawn = try await scene(KozmosTree(nodes: nodes, density: density, divided: true), width: 320, height: 200)
+            let rules = try drawn.bands(of: "semantics-border-subtle", in: CGRect(x: 200, y: 0, width: 20, height: 200))
+            XCTAssertEqual(rules.count, 2, "\(state): a rule a row")
+            guard rules.count == 2 else { continue }
+            XCTAssertEqual(rules[1].minY - rules[0].maxY, height, accuracy: 0.4, "\(state): a row")
+            XCTAssertEqual(rules[0].minY, height, accuracy: 0.4, "\(state): the first row")
+        }
+    }
+
+    // MARK: Beside the table
+
+    /// A tree's folders are the grey its files are, and a note under a name
+    /// makes the row no taller than its two lines and 6 over and under them.
+    @MainActor func testATreesFoldersAreGreyAndItsNotesStandClose() async throws {
+        for scheme in [ColorScheme.light, .dark] {
+            let drawn = try await scene(KozmosTree(nodes: [KozmosTreeNode(id: "a", value: "Terminal", children: [KozmosTreeNode(id: "b", value: "Gate")])], divided: false),
+                                        width: 320, height: 60, scheme: scheme)
+            let folder = CGRect(x: 30, y: 8, width: 20, height: 28)
+            XCTAssertNotNil(try drawn.box(of: "primitives-colors-foreground-400", in: folder), "\(scheme): the folder")
+            let blue = try DrawnPixels.resolved(KozmosColors.primitivesColorsTheme600, in: scheme)
+            XCTAssertNil(drawn.pixels.boundingBox(in: CGRect(x: 0, y: 0, width: 320, height: 60), where: DrawnPixels.matches(blue, tolerance: 40)), "\(scheme): nothing blue")
+        }
+        let noted = [KozmosTreeNode(id: "a", value: "Terminal", meta: "Changes awaiting publish"), KozmosTreeNode(id: "b", value: "Annexe", meta: "Draft")]
+        for (density, height) in [(KozmosTreeDensity.default, CGFloat(48)), (.compact, 44)] {
+            let drawn = try await scene(KozmosTree(nodes: noted, density: density, divided: true, metaPlacement: .below), width: 320, height: 200)
+            let rules = try drawn.bands(of: "semantics-border-subtle", in: CGRect(x: 280, y: 0, width: 20, height: 200))
+            XCTAssertEqual(rules.count, 2, "\(density)")
+            guard rules.count == 2 else { continue }
+            XCTAssertEqual(rules[1].minY - rules[0].maxY, height, accuracy: 0.4, "\(density): a row with a note")
+        }
+    }
+
+    /// The trail goes on to a new row, 8 from a word to its chevron and on to
+    /// the next word, each chevron on its row's middle.
+    @MainActor func testATrailWrapsWithEightBetween() async throws {
+        let trail = ["Venues", "International airport", "Terminal 2", "Gates and lounges", "Gate 14"]
+        for size in [DynamicTypeSize.large, .accessibility3] {
+            let page = KozmosBreadcrumb(items: trail) { _ in }.frame(width: 300, height: 500, alignment: .topLeading)
+                .background(Color.white).ignoresSafeArea().environment(\.colorScheme, .light)
+            let texts = DrawnTexts.read(page, width: 300, height: 500, at: size)
+            XCTAssertEqual(texts.map(\.words), trail, "\(size): each is drawn, in order")
+            XCTAssertGreaterThan(Set(texts.map { $0.baselines[0] }).count, 1, "\(size): on more than one row")
+            for text in texts { XCTAssertLessThan(text.x, 300, "\(size): \(text.words) is in the room") }
+        }
+        // Two words and the chevron between them, in light and right to left.
+        for direction in [LayoutDirection.leftToRight, .rightToLeft] {
+            let drawn = try await scene(KozmosBreadcrumb(items: ["HHH", "HHH"]) { _ in }.environment(\.layoutDirection, direction), width: 300, height: 40)
+            let isInk: (UInt8, UInt8, UInt8, UInt8) -> Bool = { r, _, _, _ in r < 170 }
+            let columns = Self.columns(of: drawn.pixels, in: CGRect(x: 0, y: 0, width: 300, height: 24), where: isInk)
+            // Letters stand closer than 4; the words and the chevron do not.
+            XCTAssertEqual(columns.count, 3, "\(direction): \(columns)")
+            guard columns.count == 3 else { continue }
+            let own = try XCTUnwrap(DrawnPixels.draw(KozmosPartMark("chevron-right", size: 14, mirrored: true).foregroundColor(.black).background(Color.white)
+                .environment(\.layoutDirection, direction), scale: 3).boundingBox(where: isInk))
+            // How far an H stands in from its word's edges.
+            let word = try DrawnPixels.draw(Text("HHH").kozmosFont(.small).foregroundColor(.black).background(Color.white), scale: 3)
+            let letters = try XCTUnwrap(word.boundingBox(where: isInk))
+            let left = columns[1].minX - own.minX, right = left + 14
+            XCTAssertEqual(left - (columns[0].maxX + word.size.width - letters.maxX), 8, accuracy: 0.8, "\(direction): on the chevron's left")
+            XCTAssertEqual(columns[2].minX - letters.minX - right, 8, accuracy: 0.8, "\(direction): on the chevron's right")
+            let mark = try XCTUnwrap(drawn.pixels.boundingBox(in: CGRect(x: columns[1].minX, y: 0, width: columns[1].width, height: 24), where: isInk))
+            XCTAssertEqual(mark.midY, 10, accuracy: 0.6, "\(direction): on the row's middle")
+        }
+    }
+
+    /// Runs of columns with something in them, those under 4 apart as one.
+    @MainActor private static func columns(of pixels: DrawnPixels, in area: CGRect, where isInk: (UInt8, UInt8, UInt8, UInt8) -> Bool) -> [CGRect] {
+        var runs: [CGRect] = []
+        for x in stride(from: area.minX, to: area.maxX, by: 1 / 3) {
+            guard pixels.boundingBox(in: CGRect(x: x, y: area.minY, width: 1 / 3, height: area.height), where: isInk) != nil else { continue }
+            if let last = runs.last, x - last.maxX < 4 {
+                runs[runs.count - 1].size.width = x + 1 / 3 - last.minX
+            } else {
+                runs.append(CGRect(x: x, y: area.minY, width: 1 / 3, height: area.height))
+            }
+        }
+        return runs
+    }
+
+    /// The bar is as tall as its tiles, 64, or 72 with `inset`, and each tile
+    /// takes its share of the width, 4 from the next.
+    @MainActor func testTheBarIsAsTallAsItsTilesWhichShareIt() async throws {
+        let items: [(icon: String, title: String)] = [("home-line", "Home"), ("search-md", "Search"), ("settings-01", "Settings")]
+        func size(_ inset: Bool) -> CGSize {
+            UIHostingController(rootView: KozmosBottomNavigation(selection: .constant(1), items: items, inset: inset).ignoresSafeArea())
+                .sizeThatFits(in: CGSize(width: 390, height: 400))
+        }
+        XCTAssertEqual(size(false).height, 64, accuracy: 0.1)
+        XCTAssertEqual(size(true).height, 72, accuracy: 0.1)
+        let share = (390 - 2 * 8 - 2 * 4) / CGFloat(3)
+        for scheme in [ColorScheme.light, .dark] {
+            for direction in [LayoutDirection.leftToRight, .rightToLeft] {
+                let drawn = try await scene(KozmosBottomNavigation(selection: .constant(0), items: items).environment(\.layoutDirection, direction), width: 390, height: 64, scheme: scheme)
+                let fill = try DrawnPixels.resolved(KozmosColors.primitivesColorsBackground100, in: scheme)
+                let tile = try XCTUnwrap(drawn.pixels.boundingBox(in: CGRect(x: 0, y: 1, width: 390, height: 63), where: DrawnPixels.matches(fill, tolerance: 1)), "no chosen tile")
+                XCTAssertEqual(tile.width, share, accuracy: 0.7, "\(scheme), \(direction): its share")
+                XCTAssertEqual(direction == .leftToRight ? tile.minX : 390 - tile.maxX, 8, accuracy: 0.4, "\(scheme), \(direction): 8 from the side")
+                XCTAssertEqual(tile.maxY, 64, accuracy: 0.4, "\(scheme), \(direction): to the foot")
+                // The icon and its word, as one, in the tile's middle.
+                let mark = try XCTUnwrap(drawn.box(of: "primitives-colors-theme-600", in: CGRect(x: tile.minX, y: 2, width: tile.width, height: 34)), "no icon")
+                let own = try XCTUnwrap(DrawnPixels.draw(KozmosPartMark("home-line", size: 20).foregroundColor(.black).background(Color.white), scale: 3)
+                    .boundingBox(where: { r, _, _, _ in r < 170 }))
+                XCTAssertEqual(mark.width, own.width, accuracy: 0.7, "\(scheme), \(direction): an icon of 20")
+                XCTAssertEqual(mark.midX, tile.midX, accuracy: 0.7, "\(scheme), \(direction): in the tile's middle")
+            }
+        }
+    }
+
+    /// A tab's icon is 20 whatever size the app gave it, as the web's slot is.
+    @MainActor func testATabsIconIsTwentyWhateverItsOwnSize() async throws {
+        let isInk: (UInt8, UInt8, UInt8, UInt8) -> Bool = { r, _, _, _ in r < 170 }
+        let own = try XCTUnwrap(DrawnPixels.draw(KozmosPartMark("home-line", size: 20).foregroundColor(.black).background(Color.white), scale: 3).boundingBox(where: isInk))
+        for size in [KozmosIconSize.sm, .md, .lg] {
+            let tabs = KozmosTabsList { KozmosTabsTrigger(value: "a", title: "Map", selection: .constant("a")) { KozmosIcon("home-line", size: size) } }
+            let drawn = try await scene(tabs, width: 200, height: 80)
+            let mark = try XCTUnwrap(drawn.pixels.boundingBox(in: CGRect(x: 60, y: 6, width: 80, height: 28), where: isInk), "no icon")
+            XCTAssertEqual(mark.width, own.width, accuracy: 0.5, "\(size)")
+            XCTAssertEqual(mark.height, own.height, accuracy: 0.5, "\(size)")
+        }
+    }
+
+    /// An item's action is on its value's line, at the end, and makes the item
+    /// no taller; items side by side are 24 apart.
+    @MainActor func testAnActionStandsOnItsValuesLine() async throws {
+        let red = Color(.sRGB, red: 1, green: 0, blue: 0, opacity: 1)
+        for direction in [LayoutDirection.leftToRight, .rightToLeft] {
+            let list = KozmosDescriptionList {
+                KozmosDescriptionListItem(label: "FID", value: "f-1042") { red.frame(width: 44, height: 44) }
+                KozmosDescriptionListItem(label: "Level", value: "2")
+            }
+            .environment(\.layoutDirection, direction)
+            let drawn = try await scene(list.padding(.vertical, 20), width: 320, height: 160)
+            let value = try drawn.words("f-1042", line: 20), next = try drawn.words("Level", line: 16)
+            let action = try XCTUnwrap(drawn.pixels.boundingBox(in: CGRect(x: 0, y: 0, width: 320, height: 160)) { r, g, b, _ in r > 240 && g < 20 && b < 20 })
+            XCTAssertEqual(action.midY, value.middle, accuracy: 0.5, "\(direction): on the value's line")
+            XCTAssertEqual(direction == .leftToRight ? action.maxX : 320 - action.minX, 320, accuracy: 0.4, "\(direction): at the end")
+            XCTAssertEqual(next.top - value.bottom, 16, accuracy: 0.4, "\(direction): the next item is where it was")
+        }
+        let row = try await scene(KozmosDescriptionList(layout: .row) {
+            KozmosDescriptionListItem(label: "FID") { red.frame(maxWidth: .infinity, minHeight: 10) }
+            KozmosDescriptionListItem(label: "Level") { red.frame(maxWidth: .infinity, minHeight: 10) }
+        }, width: 370, height: 60)
+        let columns = Self.columns(of: row.pixels, in: CGRect(x: 0, y: 0, width: 370, height: 60)) { r, g, b, _ in r > 240 && g < 20 && b < 20 }
+        XCTAssertEqual(columns.count, 2, "\(columns)")
+        if columns.count == 2 { XCTAssertEqual(columns[1].minX - columns[0].maxX, 24, accuracy: 0.4, "side by side") }
     }
 }
 

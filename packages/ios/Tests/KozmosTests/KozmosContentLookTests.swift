@@ -89,10 +89,11 @@ final class KozmosContentLookTests: XCTestCase {
     /// A leaf's icon is under its parent's icon less the indent, not under
     /// the parent's chevron, and its note is at the row's end.
     @MainActor func testATreesLeavesKeepTheChevronsRoomAndTheirNotesTheEnd() async throws {
-        let theme = try near(KozmosColors.primitivesColorsTheme600, 60), muted = try near(KozmosColors.primitivesColorsForeground400, 60)
+        let muted = try near(KozmosColors.primitivesColorsForeground400, 60)
         let drawn = try await draw(KozmosTree(nodes: [KozmosTreeNode(id: "p", value: "", children: [KozmosTreeNode(id: "c", value: "")]),
                                                       KozmosTreeNode(id: "l", value: "", meta: "HH")]))
-        let folder = try XCTUnwrap(drawn.boundingBox(in: whole, where: theme), "no folder")
+        // Past the parent's chevron, which is 16 wide, 8 in.
+        let folder = try XCTUnwrap(drawn.boundingBox(in: CGRect(x: 28, y: 0, width: 24, height: 44), where: muted), "no folder")
         let row = CGRect(x: 0, y: folder.maxY + 12, width: 200, height: 44)
         let file = try XCTUnwrap(drawn.boundingBox(in: row, where: muted), "no file icon")
         XCTAssertEqual(file.midX, folder.midX, accuracy: 1, "the leaf's icon is under its sibling's")

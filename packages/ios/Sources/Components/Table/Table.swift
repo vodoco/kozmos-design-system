@@ -1,8 +1,20 @@
 import SwiftUI
 
+/// Rows of data in columns, in a frame. `header`, last, names the columns: a
+/// `KozmosTableRow` of `KozmosTableHeaderCell`s, with as many cells as a row.
+///
+/// ```swift
+/// KozmosTable(places) { place in
+///     KozmosTableRow { KozmosTableCell(place.name); KozmosTableCell(place.floor) }
+/// } header: {
+///     KozmosTableRow { KozmosTableHeaderCell("Place"); KozmosTableHeaderCell("Floor") }
+/// }
+/// ```
 public struct KozmosTable<Data: RandomAccessCollection, RowContent: View>: View where Data.Element: Identifiable {
     let data: Data
     let rowContent: (Data.Element) -> RowContent
+    /// The columns' names, else nil.
+    let header: AnyView?
     /// A selectable table's selection (GAP-171), else nil.
     let selection: Binding<Set<Data.Element.ID>>?
     let selectAllLabel: String
@@ -10,8 +22,22 @@ public struct KozmosTable<Data: RandomAccessCollection, RowContent: View>: View 
     let selectionAnnouncement: (Int, Int) -> String
 
     public init(_ data: Data, @ViewBuilder rowContent: @escaping (Data.Element) -> RowContent) {
+        self.init(data, header: nil, rowContent: rowContent)
+    }
+
+    /// A table whose columns have names: `header` is its first row.
+    public init<Header: View>(
+        _ data: Data,
+        @ViewBuilder rowContent: @escaping (Data.Element) -> RowContent,
+        @ViewBuilder header: () -> Header
+    ) {
+        self.init(data, header: AnyView(header()), rowContent: rowContent)
+    }
+
+    private init(_ data: Data, header: AnyView?, rowContent: @escaping (Data.Element) -> RowContent) {
         self.data = data
         self.rowContent = rowContent
+        self.header = header
         self.selection = nil
         self.selectAllLabel = ""
         self.rowSelectLabel = { _ in "" }
@@ -40,8 +66,38 @@ public struct KozmosTable<Data: RandomAccessCollection, RowContent: View>: View 
         selectionAnnouncement: @escaping (Int, Int) -> String = KozmosTableSelection.announcement,
         @ViewBuilder rowContent: @escaping (Data.Element) -> RowContent
     ) {
+        self.init(data, header: nil, selection: selection, selectAllLabel: selectAllLabel, rowSelectLabel: rowSelectLabel,
+                  selectionAnnouncement: selectionAnnouncement, rowContent: rowContent)
+    }
+
+    /// A table whose rows can be selected and whose columns have names: the
+    /// box that selects every row is the header's first, and `selectAllLabel`
+    /// is heard, not drawn, as React's `TableSelectAll`.
+    public init<Header: View>(
+        _ data: Data,
+        selection: Binding<Set<Data.Element.ID>>,
+        selectAllLabel: String = "Select all rows",
+        rowSelectLabel: @escaping (Data.Element) -> String = { _ in "Select row" },
+        selectionAnnouncement: @escaping (Int, Int) -> String = KozmosTableSelection.announcement,
+        @ViewBuilder rowContent: @escaping (Data.Element) -> RowContent,
+        @ViewBuilder header: () -> Header
+    ) {
+        self.init(data, header: AnyView(header()), selection: selection, selectAllLabel: selectAllLabel, rowSelectLabel: rowSelectLabel,
+                  selectionAnnouncement: selectionAnnouncement, rowContent: rowContent)
+    }
+
+    private init(
+        _ data: Data,
+        header: AnyView?,
+        selection: Binding<Set<Data.Element.ID>>,
+        selectAllLabel: String,
+        rowSelectLabel: @escaping (Data.Element) -> String,
+        selectionAnnouncement: @escaping (Int, Int) -> String,
+        rowContent: @escaping (Data.Element) -> RowContent
+    ) {
         self.data = data
         self.rowContent = rowContent
+        self.header = header
         self.selection = selection
         self.selectAllLabel = selectAllLabel
         self.rowSelectLabel = rowSelectLabel
@@ -54,6 +110,9 @@ public struct KozmosTable<Data: RandomAccessCollection, RowContent: View>: View 
         VStack(spacing: KozmosDimensions.primitivesLayoutSpacing0) {
             if let selection {
                 selectAllRow(selection)
+            } else if let header {
+                header
+                KozmosSeparator()
             }
             ForEach(data) { item in
                 if let selection {
@@ -82,22 +141,30 @@ public struct KozmosTable<Data: RandomAccessCollection, RowContent: View>: View 
         let count = ids.filter { selection.wrappedValue.contains($0) }.count
         let words = selectionAnnouncement(selection.wrappedValue.count, ids.count)
         VStack(spacing: KozmosDimensions.primitivesLayoutSpacing0) {
-            HStack {
-                KozmosCheckbox(
-                    checked: Binding(
-                        get: { KozmosTableSelection.headerState(selected: count, total: ids.count) },
-                        set: { next in
-                            selection.wrappedValue = KozmosTableSelection.selectingAll(
-                                next == .checked, rows: ids, in: selection.wrappedValue)
-                        }
-                    ),
-                    label: selectAllLabel,
-                    disabled: ids.isEmpty
-                )
-                .accessibilityValue(Text(verbatim: words))
-                Spacer(minLength: 0)
+            let state = Binding<KozmosCheckboxState>(
+                get: { KozmosTableSelection.headerState(selected: count, total: ids.count) },
+                set: { next in
+                    selection.wrappedValue = KozmosTableSelection.selectingAll(
+                        next == .checked, rows: ids, in: selection.wrappedValue)
+                }
+            )
+            if let header {
+                // Laid out as a row is, so the columns stand under their names.
+                HStack(spacing: KozmosDimensions.primitivesLayoutSpacing0) {
+                    KozmosCheckbox(checked: state, disabled: ids.isEmpty)
+                        .accessibilityLabel(Text(verbatim: selectAllLabel))
+                        .accessibilityValue(Text(verbatim: words))
+                        .padding(.leading)
+                    header
+                }
+            } else {
+                HStack {
+                    KozmosCheckbox(checked: state, label: selectAllLabel, disabled: ids.isEmpty)
+                        .accessibilityValue(Text(verbatim: words))
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal)
             }
-            .padding(.horizontal)
             KozmosSeparator()
         }
         .onChange(of: selection.wrappedValue.count) { _ in
@@ -254,5 +321,23 @@ public struct KozmosTableCell: View {
         Text(text)
             .kozmosFont(.small)
             .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// A column's name, in the table's `header`: 12 on 16, medium, in the muted
+/// grey. VoiceOver hears it as a heading.
+public struct KozmosTableHeaderCell: View {
+    let text: String
+
+    public init(_ text: String) {
+        self.text = text
+    }
+
+    public var body: some View {
+        Text(text)
+            .kozmosFont(.caption, weight: .medium)
+            .foregroundColor(KozmosColors.primitivesColorsForeground400)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityAddTraits(.isHeader)
     }
 }

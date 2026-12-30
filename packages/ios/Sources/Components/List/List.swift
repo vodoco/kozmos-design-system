@@ -1,17 +1,56 @@
 import SwiftUI
 
+/// Rows of `KozmosListItem`. By default it is the system's list, in its plain
+/// style: it scrolls by itself, fills the height it is given and draws the
+/// system's separators. With `scrolls: false` it stands in a page that
+/// scrolls, as tall as its rows, in React's frame: the subtle border with the
+/// control radius, a line between two rows, and each row at least 48 tall.
 public struct KozmosList<Content: View>: View {
+    let scrolls: Bool
     let content: Content
 
     public init(@ViewBuilder content: () -> Content) {
+        self.init(scrolls: true, content: content)
+    }
+
+    /// - Parameter scrolls: Whether the list scrolls by itself. `false` in a
+    ///   page, a card or a sheet that scrolls, where the list is as tall as
+    ///   its rows.
+    public init(scrolls: Bool, @ViewBuilder content: () -> Content) {
+        self.scrolls = scrolls
         self.content = content()
     }
 
     public var body: some View {
-        List {
-            content
+        if scrolls {
+            List { content }
+                .listStyle(PlainListStyle())
+        } else {
+            VStack(spacing: KozmosDimensions.primitivesLayoutSpacing0) { content }
+                .environment(\.kozmosListIsFramed, true)
+                .frame(maxWidth: .infinity)
+                .padding(1)
+                .background(KozmosColors.primitivesColorsBackground0)
+                .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
+                .overlay {
+                    RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
+                        .strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1)
+                }
+                .accessibilityElement(children: .contain)
         }
-        .listStyle(PlainListStyle())
+    }
+}
+
+private struct KozmosListIsFramedKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+private extension EnvironmentValues {
+    /// Whether a row is in a list that draws its own frame, and so keeps its
+    /// own room and line: the system's list gives a row both.
+    var kozmosListIsFramed: Bool {
+        get { self[KozmosListIsFramedKey.self] }
+        set { self[KozmosListIsFramedKey.self] = newValue }
     }
 }
 
@@ -45,6 +84,7 @@ public struct KozmosListItem: View {
     /// Whether the leading status is running: its title is semibold then
     /// (decision 244). The status says so through a preference.
     @State private var leadingRunning = false
+    @Environment(\.kozmosListIsFramed) private var framed
     /// One line of the title, at the reader's text size.
     @ScaledMetric(wrappedValue: KozmosTextStep.small.line, relativeTo: KozmosTextStep.small.curve) private var titleLine: CGFloat
 
@@ -101,6 +141,22 @@ public struct KozmosListItem: View {
     }
 
     public var body: some View {
+        if framed {
+            row
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing200)
+                .padding(.vertical, KozmosDimensions.primitivesLayoutSpacing150)
+                .frame(minHeight: 48)
+                .background(tint)
+                // The line over the row, in the last point of the row above
+                // it. The first row's lies on the frame.
+                .overlay(alignment: .top) { KozmosSeparator().offset(y: -1) }
+        } else {
+            row
+        }
+    }
+
+    @ViewBuilder private var row: some View {
         if isSlotted {
             slotted
         } else {
@@ -140,16 +196,26 @@ public struct KozmosListItem: View {
         .listRowBackground(selected ? KozmosColors.primitivesColorsTheme0 : nil)
     }
 
+    private var title: some View {
+        Text(text)
+            .kozmosFont(.small, weight: titleWeight)
+            .foregroundColor(titleMuted ? KozmosColors.primitivesColorsForeground400 : KozmosInk.default)
+            .fixedSize(horizontal: false, vertical: true)
+            // Where the mark at the row's start stands.
+            .alignmentGuide(.kozmosTitleLine) { _ in titleLine / 2 }
+    }
+
     private var words: some View {
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing25) {
-            HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
-                Text(text)
-                    .kozmosFont(.small, weight: titleWeight)
-                    .foregroundColor(titleMuted ? KozmosColors.primitivesColorsForeground400 : KozmosInk.default)
-                    .fixedSize(horizontal: false, vertical: true)
-                    // Where the mark at the row's start stands.
-                    .alignmentGuide(.kozmosTitleLine) { _ in titleLine / 2 }
-                if let titleAddonView { titleAddonView }
+            if let titleAddonView {
+                // What stands beside the title goes under it where the two do
+                // not fit in one row, as the web's.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) { title; titleAddonView }
+                    VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing50) { title; titleAddonView }
+                }
+            } else {
+                title
             }
             if let descriptionText {
                 Text(descriptionText)
@@ -161,10 +227,13 @@ public struct KozmosListItem: View {
                 metaView
                     .kozmosFont(.caption, lineBox: false)
                     .foregroundColor(KozmosColors.primitivesColorsForeground400)
+                    .padding(.top, KozmosDimensions.primitivesLayoutSpacing25)
             } else if let metaText {
+                // 4 under what is over it, as the web's.
                 Text(metaText)
                     .kozmosFont(.caption)
                     .foregroundColor(KozmosColors.primitivesColorsForeground400)
+                    .padding(.top, KozmosDimensions.primitivesLayoutSpacing25)
             }
         }
     }
