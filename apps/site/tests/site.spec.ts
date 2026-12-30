@@ -4017,6 +4017,33 @@ test.describe("venue explorer example", () => {
   });
 });
 
+/**
+ * A button in the corner of a map shell's panel (decision 316): how far from
+ * the panel's top and from its end side, its 1px edge counted, and how far
+ * from the centre of a sheet's grip, which is drawn over the row the button
+ * is in.
+ */
+async function cornerButton(button: Locator): Promise<PanelInset> {
+  const inset = await button.evaluate((element) => {
+    const aside = element.closest("aside");
+    if (!aside) return null;
+    const panel = aside.getBoundingClientRect();
+    const own = element.getBoundingClientRect();
+    const grip = aside
+      .querySelector(".kozmos-map-sheet-grip")
+      ?.getBoundingClientRect();
+    return {
+      top: Math.round(own.top - panel.top),
+      side: Math.round(panel.right - own.right),
+      fromGrip: grip
+        ? Math.round(own.left - (grip.left + grip.width / 2))
+        : null,
+    };
+  });
+  expect(inset, "the button is in a map shell's panel").not.toBeNull();
+  return inset ?? { top: 0, side: 0, fromGrip: null };
+}
+
 test.describe("wayfinding example", () => {
   function app(page: Page) {
     return page.getByRole("region", { name: "Wayfinding example" });
@@ -4044,15 +4071,25 @@ test.describe("wayfinding example", () => {
         example.getByRole("region", { name: "Where to?" }),
       ).toBeFocused();
       await expectListUnderSearch(page, points);
-      // Walking: the summary is the panel's first row.
+      // Walking: the summary is the panel's first row. It starts at the
+      // panel's very top, a sheet's grip drawn over it, with its contents 16
+      // in and End 8 from the top and the side (decision 316).
       await example
         .getByRole("button", { name: /Bookshop/ })
         .first()
         .click();
       await example.getByRole("button", { name: "Start" }).click();
-      expectPanelContract(
-        await panelInset(page, example.locator(".ex-way-stack > *").first()),
+      const summary = example.locator(".ex-way-stack > *").first();
+      const inset = await panelInset(page, summary);
+      expect(inset.side, "in from the panel's side").toBe(17);
+      expect(inset.top, "as far from its top, grip or none").toBe(17);
+      const end = await cornerButton(
+        summary.getByRole("button", { name: "End" }),
       );
+      expect(end.top, "End, from the panel's top").toBe(9);
+      expect(end.side, "End, as far from its side").toBe(9);
+      if (end.fromGrip !== null)
+        expect(end.fromGrip).toBeGreaterThanOrEqual(12);
     }
   });
 
