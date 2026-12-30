@@ -12,6 +12,8 @@ Compose TabsList, TabsTrigger and TabsContent with matching values; the Radix-ba
 
 Every platform draws the same tabs: a muted track (background/100), and the selected tab as a raised segment inside it, on background/0 with foreground/0 words, while the other tabs' words are foreground/400. Tabs carry no theme colour (decision 65).
 
+A tab is turned off with `disabled` on the web, `.disabled(true)` in SwiftUI and `enabled = false` in Compose, where it is the fifth parameter of the trigger's second form. Its words and icon are foreground/500 (decision 301).
+
 <Canvas>
   <Story of={TabsStories.Default} />
 </Canvas>

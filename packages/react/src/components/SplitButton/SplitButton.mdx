@@ -21,6 +21,9 @@ on iOS too.
 On the web a line 1 wide parts the halves, on the fill, in the words' own colour at 32%, so it shows on every variant.
 The menu half is 44 wide on touch, and 32 under `ThemeProvider density="compact"`.
 
+Compose draws the same line and the same halves, 44 tall and the menu's 44 wide. With a larger font size the caret
+and its half grow as the words do, and both halves stay one height.
+
 <Canvas>
   <Story of={SplitButtonStories.Default} />
 </Canvas>
