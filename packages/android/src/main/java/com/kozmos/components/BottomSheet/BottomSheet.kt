@@ -2,6 +2,7 @@ package com.kozmos.components.bottomsheet
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -170,9 +171,18 @@ fun KozmosBottomSheet(
         modifier = if (name == null) modifier else modifier.semantics { paneTitle = name }
     ) {
         if (!dismissible) RefusedSheetGrabBar(modalBottomSheetState)
-        CompositionLocalProvider(LocalLayoutDirection provides direction) {
+        val inside: @Composable ColumnScope.() -> Unit = {
             if (title != null || showCloseButton) SheetHeader(title, closeLabel, close.takeIf { showCloseButton })
             content()
+        }
+        if (LocalLayoutDirection.current == direction) {
+            inside()
+        } else {
+            // In a column of its own: Material's still starts at the phone's
+            // start, where whatever does not fill the sheet would stand.
+            CompositionLocalProvider(LocalLayoutDirection provides direction) {
+                Column(Modifier.fillMaxWidth(), content = inside)
+            }
         }
     }
 }

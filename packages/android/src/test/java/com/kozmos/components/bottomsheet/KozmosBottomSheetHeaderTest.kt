@@ -12,17 +12,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
@@ -54,16 +51,18 @@ import org.junit.Test
 class KozmosBottomSheetHeaderTest {
     private val frames = KeptFrames()
 
-    @get:Rule val paparazzi = Paparazzi(deviceConfig = DeviceConfig.NEXUS_5.copy(screenHeight = 1440), snapshotHandler = frames.handler, supportsRtl = true)
+    private val phone = DeviceConfig.NEXUS_5.copy(screenHeight = 1440)
+
+    @get:Rule val paparazzi = Paparazzi(deviceConfig = phone, snapshotHandler = frames.handler, supportsRtl = true)
 
     @Composable private fun Words() = Text("On level 2", Modifier.testTag("first").fillMaxWidth().padding(16.dp))
 
     private fun each(scale: Float = 1f, themes: List<Boolean> = listOf(false, true), content: @Composable () -> Unit, read: ListDrawing.(String) -> Unit) {
+        // The phone's own setting: the sheet is a window, and takes no text size from the page.
+        if (scale != 1f) paparazzi.unsafeUpdateConfig(deviceConfig = phone.copy(fontScale = scale))
         for (dark in themes) for (rtl in listOf(false, true)) {
             val roles = paparazzi.rolesDrawn(frames, dark)
-            paparazzi.drawOverlay(frames, dark, rtl, roles = roles) {
-                CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, scale)) { content() }
-            }.read((if (dark) "dark" else "light") + if (rtl) ", right to left" else "")
+            paparazzi.drawOverlay(frames, dark, rtl, roles = roles, content = content).read((if (dark) "dark" else "light") + if (rtl) ", right to left" else "")
         }
     }
 
@@ -130,7 +129,7 @@ class KozmosBottomSheetHeaderTest {
         }) { way ->
             val what = "$way at $scale"
             val (title, node) = wordsOf(long)!!
-            assertTrue("$what: more than one line", node.textLayout!!.lineCount > 1)
+            assertTrue("$what: more than one line", node.textLayout!!.lineCount > scale)
             assertFalse("$what: all of it", node.textLayout!!.hasVisualOverflow)
             // The close is drawn 8 from the side and 44 wide, and the words end 12 before it.
             assertTrue("$what: it ends ${fromStart(if (rtl) title.left else title.right)} in", fromStart(if (rtl) title.left else title.right) <= 360f - 8f - 44f - 12f + 0.7f)
