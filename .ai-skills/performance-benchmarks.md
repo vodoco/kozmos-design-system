@@ -61,7 +61,7 @@ gzipped:
 | -------------------------------------------- | --------- |
 | Any one public export, with its dependencies | 51 KB     |
 | `Button` alone                               | 2 KB      |
-| Every export at once                         | 135.03 KB |
+| Every export at once                         | 135.69 KB |
 | The stylesheet                               | 44 KB     |
 | `./dashboard`, every export at once          | 11.5 KB   |
 | `dashboard.css`                              | 2.5 KB    |
@@ -79,9 +79,9 @@ helpers) left out as the app's own:
 
 | Measure                                                       | Budget    |
 | ------------------------------------------------------------- | --------- |
-| The main entry, every export at once                          | 151.28 KB |
+| The main entry, every export at once                          | 156.90 KB |
 | `KozmosButton` alone                                          | 2 KB      |
-| `./react-bridge`, on its own line (React's parts not counted) | 6.36 KB   |
+| `./react-bridge`, on its own line (React's parts not counted) | 6.30 KB   |
 
 Each is the measurement plus about a tenth, rounded up to the half kilobyte: the main entry's of
 2026-11-06 (2.69 KB), and the bridge's of 2026-11-07 (8.42 KB on a Mac, 8.47 on CI), after #489 gave it v-model through
@@ -385,6 +385,9 @@ The published versions are what `npm view @kozmos-ds/react versions` lists: 0.1.
 | 2026-12-29 | The stylesheet's budget went from 40 to 44 KB (decision 317), for 0.21.0; the one disabled grey, the read-only fields and the corner buttons (decisions 301, 310 and 313) measured 40.20 KB on a Mac                                                        |
 | 2026-12-29 | Everything's budget went from 134.34 to 135.03 KB, by decision 229's rule; the one disabled grey, the read-only fields, the rating stars and the corner buttons (#734, #736) measured 134.53 KB on CI                                                       |
 | 2026-12-29 | `@kozmos-ds/vue`'s main entry budget went from 150.82 to 151.28 KB (decision 229's rule); the same changes, through the shared recipes, measured 150.78 KB on CI                                                                                            |
+| 2026-12-30 | Everything's budget went from 135.03 to 135.69 KB, by decision 229's rule; the recipes SDK S5's four parts share with Vue's (#740) measured 135.19 KB on CI                                                                                                 |
+| 2026-12-30 | `@kozmos-ds/vue`'s main entry budget went from 151.28 to 156.90 KB (decision 229's rule); SDK S5's four native parts (#740) measured 156.40 KB on CI                                                                                                        |
+| 2026-12-30 | `./react-bridge`'s budget went from 6.36 to 6.30 KB (decision 228's rule); with seven parts left on it (#740) it measured 5.80 KB on CI                                                                                                                     |
 
 No render or Core Web Vitals history is recorded.
 
