@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -22,7 +24,10 @@ import com.kozmos.components.alert.KozmosAlertContent
 import com.kozmos.components.alert.KozmosAlertDescription
 import com.kozmos.components.alert.KozmosAlertIcon
 import com.kozmos.components.alert.KozmosAlertTitle
+import com.kozmos.components.dialog.KozmosDialogContent
+import com.kozmos.components.dialog.KozmosDialogPanel
 import com.kozmos.components.icon.KozmosPointrIcons
+import com.kozmos.components.motion.LocalKozmosAnimatorScale
 import com.kozmos.components.pagination.KozmosPagination
 import com.kozmos.components.pagination.KozmosPaginationEllipsis
 import com.kozmos.components.pagination.KozmosPaginationLink
@@ -34,7 +39,11 @@ import com.kozmos.components.timeline.KozmosTimelineDescription
 import com.kozmos.components.timeline.KozmosTimelineItem
 import com.kozmos.components.timeline.KozmosTimelineTime
 import com.kozmos.components.timeline.KozmosTimelineTitle
+import com.kozmos.components.toast.KozmosToastStore
+import com.kozmos.components.toast.KozmosToaster
+import com.kozmos.components.toast.toast
 import kotlin.math.abs
+import kotlin.time.Duration
 
 /**
  * A part of the table as Compose draws it: [draw] in a state, by its name in
@@ -56,7 +65,7 @@ internal class ListPart(
 )
 
 /** A drawing of a part in the room it was given, in either reading direction. */
-internal class ListDrawing(val drawing: PartDrawing, val state: String, val rtl: Boolean, role: (String) -> Int) {
+internal class ListDrawing(val drawing: PartDrawing, val state: String, val rtl: Boolean, val role: (String) -> Int) {
     private val controls = ControlDrawing(drawing, ControlState("rest"), role)
 
     val room: Rect = tagged(Whole)!!
@@ -239,4 +248,49 @@ private val ways = listOf(
     ListPart("Pagination more pages", mark = { morePages()?.let { drawnIn(it.inflate(3f)) } }, icon = KozmosPointrIcons.DotsHorizontal) { Pages(it) }
 )
 
-internal val listTableParts: List<ListPart> = notices + ways
+/** What a dialog's two actions say: the table's own words where they are too long for one row. */
+private fun answers(state: String) =
+    if (state == "long labels") "Keep it and go back to the list" to "Delete it and every pin on it" else "Keep it" to "Delete"
+
+private const val Panel = "panel"
+
+/** What a [KozmosToaster] shows, with no motion, over a page 400 tall. */
+@Composable internal fun Toasts(vararg titles: String, height: Int = 400) {
+    remember {
+        KozmosToastStore.reset()
+        titles.forEach { toast(it, duration = Duration.INFINITE) }
+    }
+    CompositionLocalProvider(LocalKozmosAnimatorScale provides 0f) { Box(Modifier.fillMaxWidth().height(height.dp).testTag(Panel)) { KozmosToaster() } }
+}
+
+internal val toastsShown: ListDrawing.() -> List<Rect> = { drawing.tree.unmerged.filter { it.liveRegion != null }.map(drawing::boxOf).sortedBy { it.top } }
+
+/** What is laid over the page. */
+private val overlays = listOf(
+    ListPart("Dialog footer", measures = {
+        val (keep, delete) = answers(state).let { button(it.first) to button(it.second) }
+        val rows = if (abs(keep.center.y - delete.center.y) < 1f) 1 else 2
+        check(rows == 1 || delete.top < keep.top) { "the main action is not on top" }
+        // A button takes a press 2 past its drawing, above and below.
+        val (above, below) = if (delete.top < keep.top) delete to keep else keep to delete
+        // Inside the dialog's line and its 16.
+        val contents = tagged(Panel)!!.deflate(17f)
+        mapOf(
+            "apart" to if (rows == 1) between(keep, delete) else below.top - above.bottom + (above.height - 44f) / 2 + (below.height - 44f) / 2,
+            "end" to listOf(keep, delete).map { if (rtl) it.left - contents.left else contents.right - it.right }.let { if (rows == 1) it[1] else it.maxByOrNull(::abs)!! },
+            "rows" to rows.toFloat()
+        )
+    }) {
+        val (keep, delete) = answers(it)
+        KozmosDialogPanel(
+            {}, KozmosDialogContent("Delete this map?", "Its pins go too", primaryActionText = delete, secondaryActionText = keep),
+            Modifier.testTag(Panel), {}, {}
+        )
+    },
+    ListPart("Toast", measures = {
+        val (page, toast) = tagged(Panel)!! to toastsShown().single()
+        mapOf("start" to start(if (rtl) toast.right else toast.left), "end" to page.width - start(if (rtl) toast.left else toast.right), "bottom" to page.bottom - toast.bottom)
+    }) { Toasts("Link copied") }
+)
+
+internal val listTableParts: List<ListPart> = notices + ways + overlays

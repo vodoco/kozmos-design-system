@@ -54,7 +54,7 @@ class KozmosModalCloseTest {
 
     @Test fun everyOverlayCloseIsA48TargetAndTheDrawersIsInTheCorner() {
         val wrong = mutableListOf<String>()
-        fun check(part: String, tree: ReadSemantics, name: String, pane: String?) {
+        fun check(part: String, tree: ReadSemantics, name: String, pane: String?, at: Float = 31f) {
             // The close, not the fixed drawer's scrim, which is named as it is.
             val close = tree.merged.filter { it.description == name && it.role != null && it.dp().width < 100f }
             if (close.size != 1) {
@@ -69,8 +69,8 @@ class KozmosModalCloseTest {
                 val panel = tree.panel(pane)
                 val fromTop = target.center.y - panel.top
                 val fromEnd = panel.right - target.center.x
-                if (kotlin.math.abs(fromTop - 31f) > 0.5f || kotlin.math.abs(fromEnd - 31f) > 0.5f) {
-                    wrong += "$part: the close's centre is $fromTop from the panel's top and $fromEnd from its end, not 31"
+                if (kotlin.math.abs(fromTop - at) > 0.5f || kotlin.math.abs(fromEnd - at) > 0.5f) {
+                    wrong += "$part: the close's centre is $fromTop from the panel's top and $fromEnd from its end, not $at"
                 }
             }
         }
@@ -78,7 +78,9 @@ class KozmosModalCloseTest {
             "fixed drawer",
             read { KozmosFixedDrawerLayer(KozmosDrawerSide.Right, true, "Filters", "Close drawer", {}) { Text("Levels") } },
             "Close drawer",
-            "Filters"
+            "Filters",
+            // Its line is on its start edge alone, the one that faces the page.
+            at = 30f
         )
         check(
             "inline drawer",

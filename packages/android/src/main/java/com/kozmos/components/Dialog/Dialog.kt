@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
@@ -108,11 +109,12 @@ data class KozmosDialogContent(
 )
 
 /** The window a dialog is drawn in: back and a tap outside close it only when [dismissible]. */
-internal fun kozmosDialogProperties(dismissible: Boolean, usePlatformDefaultWidth: Boolean = false) =
+internal fun kozmosDialogProperties(dismissible: Boolean) =
     DialogProperties(
         dismissOnBackPress = dismissible,
         dismissOnClickOutside = dismissible,
-        usePlatformDefaultWidth = usePlatformDefaultWidth
+        // Its own width (KozmosDialogSurface), not the one Android's theme gives.
+        usePlatformDefaultWidth = false
     )
 
 @Composable
@@ -126,41 +128,12 @@ fun KozmosDialog(
     dismissible: Boolean = true,
     content: @Composable () -> Unit
 ) {
-    val shape = RoundedCornerShape(KozmosCorner.Radius)
-    if (size == KozmosDialogSize.Full) {
-        Dialog(
-            onDismissRequest = onDismissRequest,
-            properties = kozmosDialogProperties(dismissible)
-        ) {
-            KozmosDialogScrim()
-            Surface(
-                shape = shape,
-                color = KozmosThemeTokens.semanticsSurface0,
-                border = BorderStroke(1.dp, KozmosThemeTokens.semanticsBorderSubtle),
-                modifier = Modifier
-                    .padding(KozmosDimensions.primitivesLayoutSpacing200)
-                    .then(modifier)
-                    .fillMaxSize()
-                    .kozmosShadow(KozmosShadowRole.Overlay, shape)
-            ) {
-                Box(modifier = Modifier.kozmosInsideEdge().padding(KozmosCorner.Pad)) {
-                    content()
-                }
-            }
-        }
-        return
-    }
     Dialog(
         onDismissRequest = onDismissRequest,
-        properties = kozmosDialogProperties(dismissible, usePlatformDefaultWidth = true)
+        properties = kozmosDialogProperties(dismissible)
     ) {
         KozmosDialogScrim()
-        Surface(
-            shape = shape,
-            color = KozmosThemeTokens.semanticsSurface0,
-            border = BorderStroke(1.dp, KozmosThemeTokens.semanticsBorderSubtle),
-            modifier = modifier.kozmosShadow(KozmosShadowRole.Overlay, shape)
-        ) {
+        KozmosDialogSurface(modifier, size) {
             Box(modifier = Modifier.kozmosInsideEdge().padding(KozmosCorner.Pad)) {
                 content()
             }
@@ -267,6 +240,29 @@ private fun Modifier.lessEachSide(side: Dp): Modifier = layout { measurable, con
 }
 
 /**
+ * A dialog's surface at its [size]: the window less 16 on each side, and at
+ * most 512 wide unless it is full (decision 202).
+ */
+@Composable
+private fun KozmosDialogSurface(modifier: Modifier, size: KozmosDialogSize, content: @Composable () -> Unit) {
+    val shape = RoundedCornerShape(KozmosCorner.Radius)
+    val side = KozmosDimensions.primitivesLayoutSpacing200
+    Surface(
+        modifier = if (size == KozmosDialogSize.Full) {
+            Modifier.padding(side).then(modifier).fillMaxSize()
+        } else {
+            // Narrower than the window, not padded in it, so a press beside
+            // the dialog is still outside it.
+            Modifier.lessEachSide(side).then(modifier).widthIn(min = 280.dp, max = 512.dp).fillMaxWidth()
+        }.kozmosShadow(KozmosShadowRole.Overlay, shape),
+        shape = shape,
+        color = KozmosThemeTokens.semanticsSurface0,
+        border = BorderStroke(1.dp, KozmosThemeTokens.semanticsBorderSubtle),
+        content = content
+    )
+}
+
+/**
  * The dialog's surface, as the Dialog window holds it: drawn apart from the
  * window so its layout can be read on its own.
  */
@@ -282,20 +278,7 @@ internal fun KozmosDialogPanel(
 ) {
     val full = size == KozmosDialogSize.Full
     val padding = KozmosCorner.Pad
-    val shape = RoundedCornerShape(KozmosCorner.Radius)
-    Surface(
-        modifier = if (full) {
-            // The window less 16 each side (decision 202).
-            Modifier.padding(KozmosDimensions.primitivesLayoutSpacing200).then(modifier).fillMaxSize()
-        } else {
-            // The window less 16 each side too: narrower than the window, not
-            // padded in it, so a press beside the dialog is still outside it.
-            Modifier.lessEachSide(KozmosDimensions.primitivesLayoutSpacing200).then(modifier).widthIn(min = 280.dp, max = 512.dp)
-        }.kozmosShadow(KozmosShadowRole.Overlay, shape),
-        shape = shape,
-        color = KozmosThemeTokens.semanticsSurface0,
-        border = BorderStroke(1.dp, KozmosThemeTokens.semanticsBorderSubtle)
-    ) {
+    KozmosDialogSurface(modifier, size) {
         Box(modifier = (if (full) Modifier.fillMaxSize() else Modifier).kozmosInsideEdge()) {
             Column(
                 modifier = (if (full) Modifier.fillMaxSize() else Modifier).padding(padding)
@@ -349,12 +332,10 @@ internal fun KozmosDialogPanel(
                     (content.secondaryActionText != null && onSecondaryAction != null)
                 ) {
                     Spacer(modifier = Modifier.defaultMinSize(minHeight = KozmosDimensions.primitivesLayoutSpacing300))
-                    Row(modifier = Modifier.kozmosDrawnHeight(), verticalAlignment = Alignment.CenterVertically) {
-                        Spacer(modifier = Modifier.weight(1f))
-
+                    KozmosDialogActions {
                         if (content.secondaryActionText != null && onSecondaryAction != null) {
                             KozmosButton(
-                                modifier = Modifier.defaultMinSize(minHeight = 44.dp),
+                                modifier = Modifier.kozmosDrawnHeight().defaultMinSize(minHeight = 44.dp),
                                 onClick = onSecondaryAction,
                                 variant = KozmosButtonVariant.Outline
                             ) {
@@ -363,9 +344,8 @@ internal fun KozmosDialogPanel(
                         }
 
                         if (content.primaryActionText != null && onPrimaryAction != null) {
-                            Spacer(modifier = Modifier.defaultMinSize(minWidth = KozmosDimensions.primitivesLayoutSpacing150))
                             KozmosButton(
-                                modifier = Modifier.defaultMinSize(minHeight = 44.dp),
+                                modifier = Modifier.kozmosDrawnHeight().defaultMinSize(minHeight = 44.dp),
                                 onClick = onPrimaryAction,
                                 size = KozmosButtonSize.Lg
                             ) {
@@ -388,6 +368,38 @@ internal fun KozmosDialogPanel(
                     )
                     KozmosDialogCloseButton(onDismissRequest, content.closeLabel)
                 }
+            }
+        }
+    }
+}
+
+/**
+ * A dialog's actions: a row that ends at the contents' end, 8 apart, as
+ * React's footer. Labels that do not fit in one stack there, the last, which
+ * is the main one, on top: side by side each broke over lines of its own.
+ */
+@Composable
+private fun KozmosDialogActions(actions: @Composable () -> Unit) = Layout(actions) { measurables, constraints ->
+    val gap = KozmosDimensions.primitivesLayoutSpacing100.roundToPx()
+    val buttons = measurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
+    val gaps = gap * (buttons.size - 1).coerceAtLeast(0)
+    val row = buttons.sumOf { it.width } + gaps
+    val width = if (constraints.hasBoundedWidth) constraints.maxWidth else row
+    if (row <= width) {
+        val height = buttons.maxOf { it.height }
+        layout(width, height) {
+            var x = width - row
+            for (button in buttons) {
+                button.placeRelative(x, (height - button.height) / 2)
+                x += button.width + gap
+            }
+        }
+    } else {
+        layout(width, buttons.sumOf { it.height } + gaps) {
+            var y = 0
+            for (button in buttons.asReversed()) {
+                button.placeRelative(width - button.width, y)
+                y += button.height + gap
             }
         }
     }
