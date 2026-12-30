@@ -88,7 +88,7 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 - **A `KozmosLink` is underlined,** in both variants, so colour alone does not mark it. The words round it stay as they are.
 - **`KozmosBadge` and `KozmosCounter`:** a ghost badge's words are in full ink, a link badge's in theme 600 with no line under
   them, an outline badge's stand 1 further in, and the counter on a secondary badge is white, where it was the badge's grey.
-- **`KozmosAvatar`'s initials** are 14, medium, in full ink on a pale grey; they were 16, muted. At `.sm` they are 12, regular.
+- **`KozmosAvatar`'s initials** are 14, medium, in full ink on a pale grey; they were 16, white on a darker one. At `.sm` they are 12, regular.
 - **`KozmosProgress` with a value is drawn as the bar that waits is:** 8 tall with round ends on a pale grey track, where it
   was the system's 4. VoiceOver names it "Progress", or your `accessibilityName`, where it said the percentage alone.
 - **`KozmosSkeleton`'s light is its token's,** quieter in dark, and passes from left to right in every language, as on the web.
