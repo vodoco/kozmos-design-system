@@ -52,9 +52,12 @@
   /* One column, the list's width: a grid's implicit column is as wide as
      its widest option, so a long label or description widened every option
      past the list, which scrolled sideways with no ellipsis (site GAP-55).
-     At most the list's width, each option's words end in their ellipsis. */
+     At most the list's width, each option's words end in their ellipsis.
+     The list scrolls with its room inside, so scroll-py-3 is that room again:
+     a row the keys bring into view stops 12 from the edge, not on it
+     (GAP-599). */
   .kozmos-listbox {
-    @apply grid max-h-64 min-w-0 gap-1 overflow-auto rounded-control border bg-popover p-3 text-popover-foreground shadow-overlay ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2;
+    @apply grid max-h-64 min-w-0 scroll-py-3 gap-1 overflow-auto rounded-control border bg-popover p-3 text-popover-foreground shadow-overlay ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2;
     grid-template-columns: minmax(0, 1fr);
   }
   .kozmos-listbox[aria-disabled="true"] {

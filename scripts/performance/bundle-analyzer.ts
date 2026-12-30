@@ -162,7 +162,10 @@ const MAX_BUTTON_GZIP_KB = 2;
 // job, 0.69 over #729's 133.84, so 135.03.
 // SDK S5 (the place, the map's information and the app banner drawn from recipes Vue's ports
 // share, #740) measured 135.16 KB in CI's bundle job, 0.62 over main's 134.54, so 135.66.
-const MAX_TOTAL_GZIP_KB = 135.66;
+// Eight additions the product teams asked for (GAP-499, 503 to 505, 507, 530, 531 and 533:
+// ResizeHandle, a menu's header, a dialog's status and five smaller ones, #745) measured
+// 138.52 KB in CI's bundle job, 2.98 over main's 135.54, so 139.02.
+const MAX_TOTAL_GZIP_KB = 139.02;
 // Olcay approved 30.5 KB on 2026-10-02 for the SDK result presentation.
 // The candidate measured 30.12 KB CSS gzip; a lossless selector simplification
 // saved only 14 bytes. JavaScript total/per-export/Button limits stay unchanged.
@@ -255,7 +258,9 @@ const MIN_ESM_MODULES = 50;
 // #736) measured 150.78 KB in CI's job, against #729's 150.32, so 151.28.
 // SDK S5 (POIDetailPanel, MapInfoPanel, MapInfo and ClientAppBanner, native, #740)
 // measured 156.47 KB in CI's job, against main's 150.82, so 156.97.
-const MAX_VUE_GZIP_KB = 156.97;
+// The eight additions the product teams asked for (the same recipes as React's, #745)
+// measured 159.80 KB in CI's job, against main's 156.84, so 160.30.
+const MAX_VUE_GZIP_KB = 160.3;
 // KozmosButton alone, the canary for Vue's per-module output, as Button is
 // React's (MAX_BUTTON_GZIP_KB). While Vue's ES build was one file, with no
 // sideEffects declared and its top-level calls unmarked, every export alone
