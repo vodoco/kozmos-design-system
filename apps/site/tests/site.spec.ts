@@ -1633,6 +1633,40 @@ test.describe("home", () => {
     await expect(app).toHaveAttribute("data-theme", "dark");
   });
 
+  test("make it yours copies every token it re-points", async ({ page }) => {
+    // No permission to ask for: what Copy hands the clipboard is kept.
+    await page.addInitScript(() => {
+      const copied: string[] = [];
+      Object.assign(window, { copied });
+      Object.defineProperty(navigator, "clipboard", {
+        value: { writeText: async (text: string) => void copied.push(text) },
+      });
+    });
+    await page.goto("/");
+    await scrolled(page);
+    const section = page.getByRole("region", { name: "Make it yours" });
+    await section
+      .getByRole("radiogroup", { name: "Brand ramp" })
+      .getByRole("radio", { name: "Variant 1" })
+      .click();
+    const said = await section.getByText(/variables re-pointed/).textContent();
+    const count = Number(/^(\d+) variables/.exec(said ?? "")?.[1]);
+    expect(count).toBeGreaterThan(4);
+    await section.getByRole("button", { name: "Copy The override" }).click();
+    await expect(section.getByText("Copied")).toBeVisible();
+    const [text] = await page.evaluate(
+      () => (window as unknown as { copied: string[] }).copied,
+    );
+    expect(text.match(/"--[a-z0-9-]+": "var\(--[a-z0-9-]+\)",/g)).toHaveLength(
+      count,
+    );
+    expect(text).not.toContain("more");
+    // The page still shows the first four.
+    await expect(section.locator("pre").first()).toContainText(
+      `… ${count - 4} more`,
+    );
+  });
+
   test("example miniatures mount once in view and stay inert", async ({
     page,
   }) => {
