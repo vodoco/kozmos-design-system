@@ -44,6 +44,7 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     a filled one's fill, an outline's icon and edge, a ghost's and a link's icon. Glass keeps its own.
   - **`KozmosLink`** (GAP-433): `variant = KozmosLinkVariant.Subtle`, muted and underlined, and in full ink under a pointer.
   - **`KozmosMetaStripItem`** (GAP-438): `icon`, drawn 4 before the value in its colour. TalkBack hears the label and the value.
+    And **`KozmosMetaStrip`**'s facts share a strip with room to spare, as the web's do: two were 128 each at its start.
   - **`KozmosSegmentedControl`** (GAP-450): a second function takes `items`, each a `KozmosSegmentedControlItem` with its
     `value`, its `label` and `disabled`, and `value` and `onValueChange` for the chosen item's value: so its words may
     change, and one option may be disabled alone. The one that takes a list of words is as it was.
