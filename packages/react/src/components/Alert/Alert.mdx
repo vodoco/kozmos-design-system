@@ -33,7 +33,9 @@ icon and the room for it are at the right, the inline start.
 `live="polite"` has a screen reader say the alert as it appears and as its words change, once it has
 finished what it is saying; `"assertive"` interrupts it. `off`, the default, is for a notice that is
 part of the page. Compose's `KozmosAlert(live = KozmosAlertLive.Polite)` does the same: the alert is
-then one stop, its title and description read together.
+then one stop, its title and description read together. SwiftUI's `KozmosAlert(live: .polite)` says its
+`KozmosAlertTitle` and `KozmosAlertDescription` together too, and they stay a stop each; words your app
+draws in a `Text` of its own are not said.
 
 ## Implementation
 

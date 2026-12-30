@@ -36,7 +36,7 @@ token was declined, so this is not a gap to close.
 | Components scanned                        | 132    |
 | Declaring at least one React variant axis | 74     |
 | Variations that are compositional only    | 58     |
-| Components with variant gaps — iOS        | 8/74   |
+| Components with variant gaps — iOS        | 5/74   |
 | Components with variant gaps — Android    | 6/74   |
 | Components with variant gaps — Figma      | 25/74  |
 | Components with variant gaps — Vue        | 7/74   |
@@ -70,8 +70,6 @@ AdaptiveMapShell
   - ios missing axes -> panelSizing (fraction, content)
   - android missing axes -> panelSizing (fraction, content)
   - figma missing axes -> panelSurface (solid, glass); panelSizing (fraction, content)
-Alert
-  - ios missing axes -> live (off, polite, assertive)
 ArrivalPanel
   - figma missing axes -> surface (solid, glass)
   - vue: component absent
@@ -96,8 +94,6 @@ Icon
   - figma: component/set absent
 LanguageSwitcher
   - figma missing axes -> dir (ltr, rtl)
-Link
-  - ios missing axes -> variant (default, subtle)
 List
   - ios missing axes -> density (default, compact)
   - android missing axes -> density (default, compact)
@@ -130,8 +126,6 @@ Search
   - ios missing axes -> status (default, error, warning, success)
   - android missing axes -> status (default, error, warning, success)
   - figma missing values -> status: warning, success
-Stepper
-  - ios missing axes -> variant (numbered, dots)
 ThemeProvider
   - figma: component/set absent
 TimePicker

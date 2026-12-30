@@ -330,14 +330,6 @@
     {
       "part": "Accordion",
       "prop": "headingLevel",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-403",
-      "why": "SwiftUI's triggers are not headings at all, so there is no level to set: React's are h3 by default, 2 to 6 by headingLevel (GAP-248), so a screen reader's heading list follows the page."
-    },
-    {
-      "part": "Accordion",
-      "prop": "headingLevel",
       "platform": "android",
       "kind": "decided",
       "decision": 270,
@@ -415,14 +407,6 @@
       "kind": "idiom",
       "source": "LocalAccordionItemDisabled.current",
       "why": "A Compose trigger is disabled by its item, as Radix's is: KozmosAccordionItem's `disabled`, read here, makes it take no tap and draw inert."
-    },
-    {
-      "part": "AccordionTrigger",
-      "prop": "headingLevel",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-403",
-      "why": "SwiftUI's trigger is not a heading, so a trigger's own level has nothing to set: React's trigger is an h3, or 2 to 6 by its headingLevel over the Accordion's (GAP-248)."
     },
     {
       "part": "AccordionTrigger",
@@ -548,43 +532,11 @@
     },
     {
       "part": "Alert",
-      "prop": "live",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-405",
-      "why": "SwiftUI never announces an alert: React's live=\"polite\" or \"assertive\" reads a notice out as it appears, and SwiftUI posts no announcement."
-    },
-    {
-      "part": "Alert",
       "prop": "variant",
       "platform": "android",
       "kind": "idiom",
       "alias": "status",
       "why": "Compose names it `status: KozmosAlertStatus`: Default, Info, Success, Warning and Error, React's default, info, success, warning and destructive."
-    },
-    {
-      "part": "AlertTitle",
-      "prop": "level",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-405",
-      "why": "SwiftUI's title is never a heading: React's level 2 to 6 makes it one, for an alert that is a region of the page. \"none\", React's default, is what SwiftUI draws."
-    },
-    {
-      "part": "AvatarFallback",
-      "prop": "delayMs",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-406",
-      "why": "SwiftUI's avatar draws its fallback at once while the image loads: React's waits `delayMs` first, so a fast image never flashes the initials."
-    },
-    {
-      "part": "AvatarImage",
-      "prop": "onLoadingStatusChange",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-406",
-      "why": "SwiftUI's avatar tells its caller nothing as its image loads, loads or fails."
     },
     {
       "part": "Backdrop",
@@ -601,14 +553,6 @@
       "kind": "idiom",
       "source": ".fillMaxSize()",
       "why": "Placement is the parent's job on native: the dim fills whatever box its parent gives it, the window from the root or a region from a Box over it. React's values exist because a DOM element is trapped by the box it is rendered in unless it is portalled (components:variant:check records the same)."
-    },
-    {
-      "part": "Badge",
-      "prop": "icon",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-407",
-      "why": "SwiftUI's Badge takes words only: no icon beside them, as React's icon draws."
     },
     {
       "part": "BottomNavigation",
@@ -750,14 +694,6 @@
       "why": "Each native's sheet takes no title of its own, drawn and read as the sheet's name."
     },
     {
-      "part": "Breadcrumb",
-      "prop": "separator",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-410",
-      "why": "SwiftUI draws its own chevron between crumbs, chevron.forward: a product cannot give another, as React's separator takes."
-    },
-    {
       "part": "Calendar",
       "prop": "max",
       "platform": "ios",
@@ -801,9 +737,9 @@
       "part": "CardTitle",
       "prop": "as",
       "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-411",
-      "why": "SwiftUI's title is a heading (isHeader) with no level: React's is an h3, or h2 to h6 by `as`, to follow the page's outline (GAP-205). SwiftUI can say a level with accessibilityHeading."
+      "kind": "idiom",
+      "alias": "level",
+      "why": "SwiftUI names it `level: KozmosHeadingLevel`, `.h3` by default as React's h3: `as` is a tag, and no phone has one. What VoiceOver hears, never the size."
     },
     {
       "part": "CardTitle",
@@ -846,36 +782,12 @@
       "why": "Compose's names it `leadingIcon`, a composable slot."
     },
     {
-      "part": "Chip",
-      "prop": "value",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-413",
-      "why": "SwiftUI has no single-choice group for a chip to belong to: a chip is its own toggle, with its own selected and active and its own remove control, so it has no value to pick."
-    },
-    {
       "part": "ChipGroup",
       "prop": "onValueChange",
       "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-413",
-      "why": "SwiftUI's ChipGroup reports no choice: with no single-choice mode, each chip's own action is all there is."
-    },
-    {
-      "part": "ChipGroup",
-      "prop": "selectionMode",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-413",
-      "why": "SwiftUI's ChipGroup only lays chips out: it has no single-choice mode, where the chips are one radio group, one stop, read as a choice of one, as React's selectionMode=\"single\" is."
-    },
-    {
-      "part": "ChipGroup",
-      "prop": "value",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-413",
-      "why": "SwiftUI's ChipGroup holds no chosen value: with no single-choice mode, the caller keeps each chip's selected itself."
+      "kind": "idiom",
+      "binding": "value",
+      "why": "SwiftUI's `value: Binding<String?>` is the chosen chip's value and its change, with `selectionMode: .single`. A press on the chosen chip keeps it and writes nothing."
     },
     {
       "part": "ChipInput",
@@ -916,14 +828,6 @@
       "kind": "idiom",
       "alias": "values",
       "why": "Compose's names it `values`."
-    },
-    {
-      "part": "ClientAppBanner",
-      "prop": "appIconAlt",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-415",
-      "why": "SwiftUI always hides the icon from VoiceOver, React's default: a product whose icon says something its name does not cannot name it."
     },
     {
       "part": "ClientAppBanner",
@@ -2275,59 +2179,11 @@
     },
     {
       "part": "FeedbackCard",
-      "prop": "commentPlaceholder",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-423",
-      "why": "SwiftUI writes the comment's placeholder in English, \"Tell us more about your experience...\", whatever the interface's language: there is no parameter for it."
-    },
-    {
-      "part": "FeedbackCard",
-      "prop": "count",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-423",
-      "why": "SwiftUI draws no character count on the comment, and takes no limit for one."
-    },
-    {
-      "part": "FeedbackCard",
-      "prop": "submitLabel",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-423",
-      "why": "SwiftUI writes \"Submit Feedback\" in English, whatever the interface's language: there is no parameter for it."
-    },
-    {
-      "part": "FeedbackCard",
-      "prop": "submittingLabel",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-423",
-      "why": "SwiftUI writes \"Submitting...\" in English, whatever the interface's language: there is no parameter for it."
-    },
-    {
-      "part": "FeedbackCard",
-      "prop": "titleLevel",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-423",
-      "why": "SwiftUI's title is not a heading: React's is one, its level 2 to 6 by titleLevel, so the card follows the heading above it."
-    },
-    {
-      "part": "FeedbackCard",
       "prop": "titleLevel",
       "platform": "android",
       "kind": "decided",
       "decision": 270,
       "why": "Decision 270, the owner's ruling of 20 Dec: Compose marks the title `semantics { heading() }`, with no rank, as decision 263 rules Compose's headings rankless, so React's `titleLevel` is not taken. SwiftUI's takes it as React's does."
-    },
-    {
-      "part": "FeedbackCard",
-      "prop": "variant",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-423",
-      "why": "SwiftUI's card always asks for stars: the two-option thumbs form React's variant=\"thumbs\" draws, as the Express Maps prompt uses, has no card form, though KozmosRating takes a variant."
     },
     {
       "part": "FileUpload",
@@ -2360,22 +2216,6 @@
       "kind": "idiom",
       "alias": "onFileSelected",
       "why": "The natives name it `onFileSelected`."
-    },
-    {
-      "part": "FloatingActionButton",
-      "prop": "emotion",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-426",
-      "why": "SwiftUI's FloatingActionButton takes only its variant's colours: React's emotion, which decides the colour over the variant (decision 61), has no form there."
-    },
-    {
-      "part": "FloatingActionButton",
-      "prop": "isLoading",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-426",
-      "why": "SwiftUI draws no loading state: no spinner in place of the icon and no busy state, as React's isLoading draws."
     },
     {
       "part": "FloatingActionButton",
@@ -2627,9 +2467,9 @@
       "part": "Heading",
       "prop": "as",
       "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-428",
-      "why": "SwiftUI's `level` sets the size and VoiceOver's heading rank together; React's `as` gives a rank apart from the level's size, which SwiftUI cannot (only `size: .display` changes the size and keeps the rank)."
+      "kind": "idiom",
+      "alias": "rank",
+      "why": "SwiftUI names it `rank: KozmosHeadingLevel?`, the level VoiceOver hears where it is not the one drawn: `level` is the size there, and both where `rank` is not given."
     },
     {
       "part": "Heading",
@@ -2686,14 +2526,6 @@
       "kind": "idiom",
       "source": "accessibilityValue(Text(verbatim: counter.map(counterLabel)",
       "why": "SwiftUI reads the count as the button's accessibility value, after its name, and VoiceOver pauses between a name and a value itself, so there is nothing to put between them (IconButton.swift says so)."
-    },
-    {
-      "part": "IconButton",
-      "prop": "emotion",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-430",
-      "why": "KozmosButton takes `emotion` on SwiftUI; KozmosIconButton does not: its fill is its variant's alone, default the theme, destructive the danger and secondary the neutral."
     },
     {
       "part": "ImageCropper",
@@ -2895,14 +2727,6 @@
       "kind": "idiom",
       "binding": "text",
       "why": "SwiftUI's `text` is a Binding the caller both sets and reads: React's value."
-    },
-    {
-      "part": "Link",
-      "prop": "variant",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-433",
-      "why": "SwiftUI draws a link in the one link colour: React's `subtle`, muted until hovered, has no counterpart."
     },
     {
       "part": "List",
@@ -3895,14 +3719,6 @@
       "uncertain": "SwiftUI's own Menu honours a caller's `.disabled(true)`, so the trigger may already be disabled that way: a test would make it an idiom."
     },
     {
-      "part": "MetaStripItem",
-      "prop": "icon",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-438",
-      "why": "SwiftUI's `systemImage` draws an SF Symbol by its name, and only that: a Kozmos glyph, which React's `icon` draws, cannot be given (decision 263 rules Kozmos glyphs by name, not SF Symbols)."
-    },
-    {
       "part": "MultiSelect",
       "prop": "onSearchValueChange",
       "platform": "ios",
@@ -4547,14 +4363,6 @@
     },
     {
       "part": "Progress",
-      "prop": "getValueLabel",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-445",
-      "why": "SwiftUI says the value as a whole percentage, its accessibility value, with no words of the product's."
-    },
-    {
-      "part": "Progress",
       "prop": "max",
       "platform": "ios",
       "kind": "idiom",
@@ -4899,8 +4707,8 @@
       "prop": "onValueChange",
       "platform": "ios",
       "kind": "idiom",
-      "binding": "selection",
-      "why": "SwiftUI's `selection: Binding<Int>` is the chosen segment and its change; choosing the chosen segment again keeps it, the platform's way (decision 263): React's take-back, which un-chooses it, is not built."
+      "binding": "value",
+      "why": "SwiftUI's `value: Binding<String?>` is the chosen item's value and its change, and `selection: Binding<Int>` its place in a list of words; choosing the chosen segment again keeps it, the platform's way (decision 263): React's take-back, which un-chooses it, is not built."
     },
     {
       "part": "SegmentedControl",
@@ -4919,14 +4727,6 @@
       "decision": 263,
       "row": "GAP-477",
       "why": "Decision 263, the owner's ruling of 19 Dec: on the natives this is the platform's own behaviour. Radix's one-Tab-stop group with arrow keys between segments; the natives leave focus to the system, each segment its own stop."
-    },
-    {
-      "part": "SegmentedControl",
-      "prop": "value",
-      "platform": "ios",
-      "kind": "idiom",
-      "binding": "selection",
-      "why": "SwiftUI's KozmosSegmentedControl holds the chosen segment as `selection: Binding<Int>`, an index into `items`; an index no item has (-1) is nothing chosen, React's `null`."
     },
     {
       "part": "Select",
@@ -5446,22 +5246,6 @@
       "why": "SwiftUI's KozmosSplitButton runs `mainAction` when its main half is pressed."
     },
     {
-      "part": "SplitButton",
-      "prop": "size",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-455",
-      "why": "SwiftUI draws the pair at the default size alone: it takes neither of Button's sm and lg."
-    },
-    {
-      "part": "SplitButton",
-      "prop": "variant",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-455",
-      "why": "SwiftUI draws the pair in the themed fill alone: it takes none of Button's other variants (outline, secondary, ghost, destructive…) as React's does."
-    },
-    {
       "part": "Stack",
       "prop": "align",
       "platform": "ios",
@@ -5529,22 +5313,6 @@
       "decision": 264,
       "row": "GAP-456",
       "why": "Decision 264, the owner's ruling of 19 Dec: layout and type on the natives are the platform's primitives, and placement and sizing are the parent's job. Compose's KozmosStack is a Row or a Column, which never wraps."
-    },
-    {
-      "part": "Stepper",
-      "prop": "positionLabel",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-457",
-      "why": "With no dots, SwiftUI has no \"Step 2 of 5\" group name to set."
-    },
-    {
-      "part": "Stepper",
-      "prop": "variant",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-457",
-      "why": "SwiftUI draws the numbered stepper alone; React's `dots` (GAP-191, built for React with \"SwiftUI and Compose to come\", decision 116) is not drawn there."
     },
     {
       "part": "Surface",
@@ -6261,19 +6029,11 @@
     },
     {
       "part": "Tooltip",
-      "prop": "onOpenChange",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-466",
-      "why": "SwiftUI's KozmosTooltip does not tell its caller when it opens or closes."
-    },
-    {
-      "part": "Tooltip",
       "prop": "open",
       "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-466",
-      "why": "SwiftUI's KozmosTooltip keeps its own state: it opens on hover or a long press, and a caller can neither open it nor hold it open."
+      "kind": "idiom",
+      "binding": "isPresented",
+      "why": "SwiftUI's own word for a thing that is shown: `isPresented: Binding<Bool>?` on KozmosTooltip and `.kozmosTooltip`, as KozmosDialog and KozmosPopover have it. None, and it keeps its own state."
     },
     {
       "part": "Tooltip",
@@ -6303,10 +6063,9 @@
       "part": "TooltipContent",
       "prop": "aria-label",
       "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-466",
-      "why": "SwiftUI's tooltip is read as its own words: React's TooltipContent takes an `aria-label` read in their place.",
-      "uncertain": "Radix reads aria-label in place of the tooltip's words, for words that read badly; a native reads the words: built, or ruled web-only."
+      "kind": "idiom",
+      "alias": "accessibilityLabel",
+      "why": "SwiftUI's word for it: `accessibilityLabel` on KozmosTooltip, the view's hint in place of the tooltip's words."
     },
     {
       "part": "TooltipContent",

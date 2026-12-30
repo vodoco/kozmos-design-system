@@ -11,6 +11,7 @@ public struct KozmosMetaStripItem: Identifiable {
     public let value: String
     public let showLabel: Bool
     public let systemImage: String?
+    let icon: AnyView?
 
     public init(
         id: String? = nil,
@@ -24,6 +25,27 @@ public struct KozmosMetaStripItem: Identifiable {
         self.value = value
         self.showLabel = showLabel
         self.systemImage = systemImage
+        self.icon = nil
+    }
+
+    /// The same, with an `icon` before the value, in its colour (GAP-438):
+    /// pass a `KozmosIcon`. It is decoration: the label says what it shows.
+    /// `systemImage` is for a symbol of the system's instead.
+    public init<Icon: View>(
+        id: String? = nil,
+        label: String,
+        value: String,
+        showLabel: Bool = false,
+        @ViewBuilder icon: () -> Icon
+    ) {
+        self.id = id ?? label
+        self.label = label
+        self.value = value
+        self.showLabel = showLabel
+        self.systemImage = nil
+        // An empty slot is no icon, and leaves no room for one.
+        let icon = icon()
+        self.icon = icon is EmptyView ? nil : AnyView(icon)
     }
 }
 
@@ -74,9 +96,15 @@ public struct KozmosMetaStrip: View {
             .frame(height: 1)
     }
 
-    private func tile(_ item: KozmosMetaStripItem) -> some View {
+    func tile(_ item: KozmosMetaStripItem) -> some View {
         VStack(spacing: 2) {
             HStack(spacing: 4) {
+                if let icon = item.icon {
+                    icon
+                        .foregroundColor(KozmosInk.default)
+                        .environment(\.kozmosIconHostInk, KozmosInk.default)
+                        .accessibilityHidden(true)
+                }
                 if let systemImage = item.systemImage {
                     Image(systemName: systemImage)
                         .font(.system(size: 16))

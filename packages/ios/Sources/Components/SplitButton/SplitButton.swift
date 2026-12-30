@@ -16,26 +16,40 @@ public struct KozmosSplitButton: View {
     let items: [KozmosSplitButtonMenuItem]
     let menuContent: AnyView?
     let menuLabel: String
-    
+    let variant: KozmosButtonVariant
+    let size: KozmosButtonSize
+
     /// `menuLabel` is what VoiceOver calls the menu half, which shows only a
     /// chevron: "More options" by default, as React's `menuLabel`; a product
     /// that translates passes its own.
-    public init(label: String, mainAction: @escaping () -> Void, menuItems: [(String, () -> Void)] = [], menuLabel: String = "More options") {
+    ///
+    /// `variant` and `size` are KozmosButton's (GAP-455), and dress both
+    /// halves: the size is the room beside the words, 16, 12 or 32, and every
+    /// size is 44 tall. `.icon` is drawn as the default, since the pair has
+    /// words. Ghost and link have no fill, so a thin pale edge goes round the
+    /// pair (decision 327); glass is for over a map or a picture.
+    public init(label: String, mainAction: @escaping () -> Void, menuItems: [(String, () -> Void)] = [], menuLabel: String = "More options",
+                variant: KozmosButtonVariant = .default, size: KozmosButtonSize = .default) {
         self.label = label
         self.mainAction = mainAction
         self.items = menuItems.map { .action($0.0, action: $0.1) }
         self.menuContent = nil
         self.menuLabel = menuLabel
+        self.variant = variant
+        self.size = size
     }
 
     /// A split button whose menu takes full items (GAP-168): actions with
     /// an icon or disabled, and separators.
-    public init(label: String, mainAction: @escaping () -> Void, items: [KozmosSplitButtonMenuItem], menuLabel: String = "More options") {
+    public init(label: String, mainAction: @escaping () -> Void, items: [KozmosSplitButtonMenuItem], menuLabel: String = "More options",
+                variant: KozmosButtonVariant = .default, size: KozmosButtonSize = .default) {
         self.label = label
         self.mainAction = mainAction
         self.items = items
         self.menuContent = nil
         self.menuLabel = menuLabel
+        self.variant = variant
+        self.size = size
     }
 
     /// A split button whose menu also draws custom content after `items`
@@ -46,6 +60,8 @@ public struct KozmosSplitButton: View {
         mainAction: @escaping () -> Void,
         items: [KozmosSplitButtonMenuItem] = [],
         menuLabel: String = "More options",
+        variant: KozmosButtonVariant = .default,
+        size: KozmosButtonSize = .default,
         @ViewBuilder menuContent: () -> MenuContent
     ) {
         self.label = label
@@ -53,6 +69,8 @@ public struct KozmosSplitButton: View {
         self.items = items
         self.menuContent = AnyView(menuContent())
         self.menuLabel = menuLabel
+        self.variant = variant
+        self.size = size
     }
 
     /// The menu's rows, as the menu half draws them inside SwiftUI's `Menu`.
@@ -66,14 +84,25 @@ public struct KozmosSplitButton: View {
     /// foreground, not at half.
     @Environment(\.isEnabled) private var isEnabled
 
-    /// A half's fill: the theme fill, or the disabled pair's.
+    private var look: KozmosButtonLook { KozmosButtonLook(variant: variant) }
+
+    /// A half's fill: its variant's, or the disabled pair's.
     private func fill(isPressed: Bool, isFocused: Bool) -> Color {
-        isEnabled ? KozmosFillStates.background(.themed, isPressed: isPressed, isFocused: isFocused) : KozmosDisabledLook.fill
+        look.background(disabled: !isEnabled, isPressed: isPressed, isFocused: isFocused)
     }
 
     /// What sits on a half's fill.
     private func ink(isPressed: Bool, isFocused: Bool) -> Color {
-        isEnabled ? KozmosFillStates.foreground(.themed, isPressed: isPressed, isFocused: isFocused) : KozmosDisabledLook.ink
+        look.foreground(disabled: !isEnabled, isPressed: isPressed, isFocused: isFocused)
+    }
+
+    /// The room beside the words, KozmosButton's.
+    private var beside: CGFloat {
+        switch size {
+        case .sm: return KozmosDimensions.primitivesLayoutSpacing150
+        case .lg: return KozmosDimensions.primitivesLayoutSpacing400
+        case .default, .icon: return KozmosDimensions.primitivesLayoutSpacing200
+        }
     }
 
     /// The action half's shape: rounded at the leading end only, as React's
@@ -91,6 +120,22 @@ public struct KozmosSplitButton: View {
     private static let lineStrength = 0.32
 
     public var body: some View {
+        // The pair has one edge round it, or one glass: a half has none of
+        // its own where it meets the other.
+        let pair = RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl, style: .continuous)
+        switch variant {
+        case .outline: halves.overlay(pair.strokeBorder(look.edge(disabled: !isEnabled), lineWidth: 1))
+        case .glass: halves.kozmosSurface(pair, style: .glass)
+        // Neither has a fill, so the line between the halves stood alone. A
+        // disabled ghost has the disabled fill, and no edge (decision 327).
+        case .ghost, .link:
+            let bare = variant == .link || isEnabled
+            halves.overlay(pair.strokeBorder(bare ? KozmosColors.semanticsBorderSubtle : .clear, lineWidth: 1))
+        default: halves
+        }
+    }
+
+    private var halves: some View {
         KozmosSplitHalvesLayout {
             // The line between the halves, in the words' colour on the fill:
             // no page shows between them. The halves lie over its ends.
@@ -101,7 +146,7 @@ public struct KozmosSplitButton: View {
                 }
 
             Button(action: mainAction) {
-                // Pressed and focused, the themed button's tokens. The menu
+                // Pressed and focused, the button's own tokens. The menu
                 // half is a `Menu`, whose press is the system's on iOS and
                 // the borderless style's dimming on a Mac: neither draws the
                 // pressed token, and keeping the platform's press there is a
@@ -113,7 +158,7 @@ public struct KozmosSplitButton: View {
                         .kozmosFont(.small, weight: .medium)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing200)
+                        .padding(.horizontal, beside)
                         .padding(.vertical, KozmosDimensions.primitivesLayoutSpacing100)
                         .frame(minHeight: 44)
                         .modifier(KozmosWholeWidth())
@@ -121,7 +166,7 @@ public struct KozmosSplitButton: View {
                         .foregroundColor(ink(isPressed: isPressed, isFocused: isFocused))
                 }
             }
-            .buttonStyle(KozmosFillButtonStyle(hoverShape: actionShape))
+            .kozmosFillButtonStyle(look.fillEmotion, hoverShape: actionShape)
             .clipShape(actionShape)
 
             Menu {

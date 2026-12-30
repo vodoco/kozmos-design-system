@@ -39,8 +39,10 @@ ignores the `undefined` and keeps its `value`.
 
 Compose's `KozmosSegmentedControl` takes `items` too, each a
 `KozmosSegmentedControlItem(value, label, disabled)`, with `value`, null for
-nothing chosen, and `onValueChange`. A chosen segment stays chosen there when it
-is pressed again, as a radio does on a phone (decision 263).
+nothing chosen, and `onValueChange`. SwiftUI's takes the same `items` with `value`,
+a binding, nil for nothing chosen; its list of words with `selection`, a place in
+it, stays. A chosen segment stays chosen on both when it is pressed again, as a
+radio does on a phone (decision 263).
 
 ## In a narrow space
 

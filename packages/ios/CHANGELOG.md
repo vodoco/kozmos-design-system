@@ -51,6 +51,52 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     typed in; `KozmosTextarea`'s from iOS 26. From iOS 26 too an Arabic value in an app that reads left to right stands at
     the left, for the same reason.
 
+- **More of React's words and names.** Every option is new, and off until you pass it. What changes without one is in bold.
+  - **Headings have levels** (GAP-403, GAP-411, GAP-428). An accordion's triggers are headings to VoiceOver now, level 3
+    unless `KozmosAccordion(headingLevel:)` or a trigger's own `headingLevel:` says otherwise: **its headings rotor stops on
+    each of them, where it passed them by.** `KozmosCardTitle` takes `level:`, and is heard at level 3 where it had none.
+    `KozmosHeading` takes `rank:`, the level VoiceOver hears where it is not the one the heading is drawn at.
+  - **`KozmosAlert`** (GAP-405): `live`, `.polite` or `.assertive`, has VoiceOver say the alert as it appears and as its
+    words change, after what it is saying or at once; and `KozmosAlertTitle` takes `level:`, which makes it a heading.
+  - **`KozmosAvatar`** (GAP-406): `delayMs`, how long the initials wait for the picture, so that one that comes at once
+    never flashes them; and `onLoadingStatusChange`, told `.loading`, then `.loaded` or `.error`, for each picture.
+  - **`KozmosClientAppBanner`** (GAP-415): `appIconAlt`, what the icon shows, for one that says something the app's name
+    does not: it is then an image with that name.
+  - **`KozmosFeedbackCard`** (GAP-423): `variant`, `.thumbs` for a yes or a no; `count`, the comment's characters under
+    it, as `KozmosTextarea`'s; and the card's own words, `submitLabel`, `submittingLabel` and `commentPlaceholder`. **Its
+    title is a heading to VoiceOver now, and so are the thanks,** level 3 unless `titleLevel:` says otherwise.
+  - **`KozmosProgress`** (GAP-445): `getValueLabel`, given the value and the total, says how far it has got in your words,
+    "11 of 15", in place of the percentage.
+  - **`KozmosTooltip` and `.kozmosTooltip`** (GAP-466): `isPresented`, a binding, for an app that shows the bubble itself:
+    a press anywhere else closes it, as does Escape; `onOpenChange`, told as it opens and as it closes; and
+    `accessibilityLabel`, what VoiceOver reads in place of the bubble's words.
+
+- **Small parts take more of what React's do.** Every option is new, and off until you pass it. What changes without
+  one is in bold.
+  - **`KozmosBadge`** (GAP-407): `icon: { KozmosIcon("check", size: .sm) }`, 16 before the words, in their colour, as far
+    from the round end as from the top and bottom. At `size: .icon` it is drawn in the words' place, and they are its name.
+  - **`KozmosBreadcrumb`** (GAP-410): `separator: { Text("/") }`, your own mark between the titles in place of the chevron,
+    in the muted colour. VoiceOver does not hear it.
+  - **`KozmosChipGroup`** (GAP-413): `selectionMode: .single` with `value`, a binding, makes its chips one choice: each
+    `KozmosChip` with a `value:` is an option, chosen where it is the group's. A press on another moves the choice; one on
+    the chosen chip keeps it. Such a chip has no remove. Name the group with `.accessibilityLabel(_:)`: **a
+    name given to a group, of either kind, is the group's now, where each chip in it took it for its own.**
+  - **`KozmosIconButton`** (GAP-430): `emotion`, as `KozmosButton`'s: the fill of a filled variant, the icon and the edge of
+    an outline, the icon of a ghost or a link. Glass takes none.
+  - **`KozmosFloatingActionButton`** (GAP-426): `emotion`, which decides the fill over the `variant`; and `isLoading`, the
+    spinner in the icon's place, with no press. It keeps its size, its own colours and its name.
+  - **`KozmosLink`** (GAP-433): `variant: .subtle`, muted, and in full ink under a pointer. It is underlined as every link.
+  - **`KozmosMetaStripItem`** (GAP-438): `icon: { KozmosIcon("clock", size: .sm) }`, before the value and in its colour.
+    `systemImage` stays, for a symbol of the system's.
+  - **`KozmosSegmentedControl`** (GAP-450): `items` may be `KozmosSegmentedControlItem(value:label:disabled:)`, with `value`,
+    a binding to the chosen one's, nil for none, in place of `selection`: the words can change with the language, two can be
+    the same, and one alone can be disabled.
+  - **`KozmosSplitButton`** (GAP-455): `variant` and `size`, `KozmosButton`'s own, for both halves. A size is the room
+    beside the words, 12, 16 or 32; every one is 44 tall. `ghost` and `link` have a thin pale edge round the pair, so the
+    halves read as one button.
+  - **`KozmosStepper`** (GAP-457): `variant: .dots`, one dot a step and the current one long, for a tour; and
+    `positionLabel`, what VoiceOver calls them, "Step 2 of 5" unless you say otherwise.
+
 - **Changed look: every text is the size it is on the web (decision 300, GAP-567).** Kozmos drew Apple's text styles, 15
   and 17 where the web and Figma have 14 and 16. A control's label, a field's words and a description are now 14 on a
   line of 20, running text is 16 on 24, a caption 12 on 16 and a panel's title 20 on 28; the headings are 36, 30, 24, 20,

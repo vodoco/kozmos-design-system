@@ -6,7 +6,8 @@ public struct KozmosBadge: View {
     let size: KozmosBadgeSize
     let counter: String?
     let showCounter: Bool
-    
+    let icon: AnyView?
+
     public enum KozmosBadgeVariant {
         case `default`
         case secondary
@@ -36,18 +37,63 @@ public struct KozmosBadge: View {
         self.size = size
         self.counter = counter
         self.showCounter = showCounter
+        self.icon = nil
     }
-    
+
+    /// The same, with an `icon` before the words (GAP-407), 16 square and in
+    /// their colour: pass a `KozmosIcon`. Decoration, as the words are the
+    /// name; at size `.icon` it is drawn in their place, and they are its
+    /// name to VoiceOver.
+    public init<Icon: View>(
+        _ text: String,
+        variant: KozmosBadgeVariant = .default,
+        size: KozmosBadgeSize = .default,
+        counter: String? = nil,
+        showCounter: Bool = false,
+        @ViewBuilder icon: () -> Icon
+    ) {
+        self.text = text
+        self.variant = variant
+        self.size = size
+        self.counter = counter
+        self.showCounter = showCounter
+        // An empty slot is no icon, and leaves no room for one.
+        let icon = icon()
+        self.icon = icon is EmptyView ? nil : AnyView(icon)
+    }
+
     public var body: some View {
+        if icon != nil, size == .icon {
+            badge
+                .accessibilityElement(children: .ignore)
+                .accessibilityAddTraits(.isImage)
+                .accessibilityLabel(text)
+        } else {
+            badge
+        }
+    }
+
+    private static let iconSize: CGFloat = 16
+
+    private var badge: some View {
         HStack(spacing: KozmosDimensions.primitivesLayoutSpacing50) {
-            Text(text)
-                .kozmosFont(.small, weight: .medium)
+            if let icon {
+                icon
+                    .environment(\.kozmosIconHostInk, foregroundColor)
+                    .environment(\.kozmosIconHostSize, Self.iconSize)
+                    .frame(width: Self.iconSize, height: Self.iconSize)
+                    .accessibilityHidden(true)
+            }
+            if icon == nil || size != .icon {
+                Text(text)
+                    .kozmosFont(.small, weight: .medium)
+            }
 
             if hasCounter, let counter {
                 KozmosCounter(counter, tone: counterTone, fill: counterFill)
             }
         }
-            .padding(.leading, horizontalPadding + edge)
+            .padding(.leading, leadingPadding)
             .padding(.trailing, trailingPadding + (hasCounter ? 0 : edge))
             .padding(.vertical, 0)
             .frame(minWidth: size == .icon ? minHeight : nil, minHeight: minHeight)
@@ -71,9 +117,14 @@ public struct KozmosBadge: View {
         }
     }
 
-    /// A counter at the end sits concentric with the Badge's round end
-    /// (decision 238): as far from the end as from the top and bottom,
-    /// (height − 20) / 2. Words keep the size's padding.
+    /// An icon at the start and a counter at the end sit concentric with the
+    /// Badge's round ends (decision 238): as far from the end as from the top
+    /// and bottom, (height − 16) / 2 and (height − 20) / 2. Words keep the
+    /// size's padding.
+    private var leadingPadding: CGFloat {
+        icon == nil || size == .icon ? horizontalPadding + edge : (minHeight - Self.iconSize) / 2
+    }
+
     private var trailingPadding: CGFloat {
         hasCounter ? (minHeight - KozmosCounter.height(.default)) / 2 : horizontalPadding
     }

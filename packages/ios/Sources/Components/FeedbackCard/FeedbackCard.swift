@@ -8,6 +8,12 @@ public struct KozmosFeedbackCard: View {
     private let isSubmitting: Bool
     private let successMessage: String
     private let surface: KozmosSurfaceStyle
+    private let variant: KozmosRatingVariant
+    private let count: KozmosCharacterCount?
+    private let submitLabel: String
+    private let submittingLabel: String
+    private let commentPlaceholder: String
+    private let titleLevel: KozmosHeadingLevel
     private let onSubmitFeedback: ((Int, String) -> Void)?
 
     @State private var rating: Int
@@ -17,6 +23,15 @@ public struct KozmosFeedbackCard: View {
     /// `surface` is what the card is made of, as React's `surface` prop: `.solid`
     /// (the default) or `.glass`, for a card over the map. Until 2026-09-22
     /// SwiftUI drew it solid only.
+    ///
+    /// `variant` is the scale asked with, Rating's own: stars, or the two
+    /// thumbs of a yes or a no, whose rating is 1 down and 2 up. `count`
+    /// draws the comment's characters under it, as Textarea's does: past its
+    /// limit, or under its minimum once something is typed, the comment is in
+    /// error, and Submit still works. `submitLabel`, `submittingLabel` and
+    /// `commentPlaceholder` are the card's own words, for a product that
+    /// translates. The title is a heading at `titleLevel` to VoiceOver, and
+    /// so are the thanks (GAP-423).
     public init(
         title: String = "Rate your experience",
         description: String = "How was your navigation today?",
@@ -25,9 +40,21 @@ public struct KozmosFeedbackCard: View {
         initialRating: Int = 0,
         initialComment: String = "",
         surface: KozmosSurfaceStyle = .solid,
+        variant: KozmosRatingVariant = .stars,
+        count: KozmosCharacterCount? = nil,
+        submitLabel: String = "Submit Feedback",
+        submittingLabel: String = "Submitting...",
+        commentPlaceholder: String = "Tell us more about your experience...",
+        titleLevel: KozmosHeadingLevel = .h3,
         onSubmitFeedback: ((Int, String) -> Void)? = nil
     ) {
         self.surface = surface
+        self.variant = variant
+        self.count = count
+        self.submitLabel = submitLabel
+        self.submittingLabel = submittingLabel
+        self.commentPlaceholder = commentPlaceholder
+        self.titleLevel = titleLevel
         self.title = title
         self.description = description
         self.isSubmitting = isSubmitting
@@ -38,10 +65,14 @@ public struct KozmosFeedbackCard: View {
         self._submitted = State(initialValue: false)
     }
 
+    func commentField(_ comment: Binding<String>) -> KozmosWashedField {
+        KozmosWashedField(text: comment, placeholder: commentPlaceholder, multiline: true, counted: count?.resolve(comment.wrappedValue))
+    }
+
     public var body: some View {
         VStack(spacing: 0) {
             if submitted {
-                KozmosFeedbackThanks(message: successMessage)
+                KozmosFeedbackThanks(message: successMessage, level: titleLevel)
             } else {
                 VStack(spacing: 6) {
                     // React's text-foreground, as the thanks: it was
@@ -50,6 +81,7 @@ public struct KozmosFeedbackCard: View {
                         .kozmosFont(.large, weight: .semibold)
                         .foregroundColor(KozmosInk.default)
                         .multilineTextAlignment(.center)
+                        .kozmosHeading(titleLevel)
 
                     // Muted, and on glass the foreground colour (decision
                     // 48): the card's surface says which.
@@ -59,16 +91,21 @@ public struct KozmosFeedbackCard: View {
                         .multilineTextAlignment(.center)
                 }
 
-                KozmosRating(value: $rating)
+                KozmosRating(value: $rating, variant: variant)
                     .padding(.vertical, KozmosDimensions.primitivesLayoutSpacing400)
 
                 // Washed, as React's comment box is, not the outlined text
                 // area: it was the standard one until 2026-09-22.
-                KozmosWashedField(text: $comment, placeholder: "Tell us more about your experience...", multiline: true)
-                    .padding(.bottom, KozmosDimensions.primitivesLayoutSpacing150)
+                let field = commentField($comment)
+                KozmosFieldFrame(
+                    label: nil,
+                    message: KozmosFieldMessageLine.text(count: field.counted?.text, message: field.counted?.message),
+                    status: field.counted?.invalid == true ? .error : .default
+                ) { field }
+                .padding(.bottom, KozmosDimensions.primitivesLayoutSpacing150)
 
                 KozmosButton(
-                    isSubmitting ? "Submitting..." : "Submit Feedback",
+                    isSubmitting ? submittingLabel : submitLabel,
                     isDisabled: rating == 0 || isSubmitting,
                     fillsWidth: true
                 ) {
@@ -90,9 +127,10 @@ public struct KozmosFeedbackCard: View {
 }
 
 /// The thanks, once sent: the mark over the message, in foreground/0, React's
-/// `text-foreground` (it was foreground/100).
+/// `text-foreground` (it was foreground/100), a heading as the title was.
 struct KozmosFeedbackThanks: View {
     let message: String
+    var level: KozmosHeadingLevel = .h3
 
     var body: some View {
         VStack(spacing: KozmosDimensions.primitivesLayoutSpacing200) {
@@ -102,6 +140,7 @@ struct KozmosFeedbackThanks: View {
                 .kozmosFont(.large, weight: .semibold)
                 .foregroundColor(KozmosInk.default)
                 .multilineTextAlignment(.center)
+                .kozmosHeading(level)
         }
         .frame(maxWidth: .infinity)
         // 48 over the mark and under the words, with the card's own 24.

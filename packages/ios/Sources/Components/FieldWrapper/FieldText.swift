@@ -171,11 +171,13 @@ private struct KozmosWordsAtStart: ViewModifier {
         #endif
     }
 
-    /// Before iOS 26: the leading edge is the words' own, and only the
-    /// trailing one of a field that reads left to right is always the right.
-    /// Left to right, nothing changes: an Arabic value there still goes right.
+    /// Before iOS 26 there is no strategy to ask for, so the field is told the
+    /// side: the trailing edge of one that reads left to right is always the
+    /// right. Left to right, an Arabic value stands at the left, as on iOS 26.
+    /// On iOS 18.4 `.leading` alone draws the same; 16 and 17 were never run.
     /// A text area's trailing edge is its words' own on iOS 26, where Arabic
-    /// would go left by it, and may be before: it is not given it.
+    /// would go left by it, and may be before: it is not given it. Left to
+    /// itself it stands at the start edge on iOS 18.4, in either language.
     @ViewBuilder private func rightInRightToLeft(_ content: Content) -> some View {
         if area {
             content

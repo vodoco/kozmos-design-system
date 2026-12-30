@@ -19,9 +19,10 @@ An image element with a fallback for representing the user.
 ## While the image loads
 
 `delayMs` on AvatarFallback holds the initials back that long, so an image that comes at once never
-flashes them, and AvatarImage's `onLoadingStatusChange` says how the image is doing. Compose's
-`KozmosAvatar` takes both: `delayMs`, and `onLoadingStatusChange` with a `KozmosAvatarLoadingStatus`
-of `Loading`, `Loaded` or `Error`, which it tells nothing for an avatar with no `imageUrl`.
+flashes them, and AvatarImage's `onLoadingStatusChange` says how the image is doing. SwiftUI's and
+Compose's `KozmosAvatar` take both: `delayMs`, and `onLoadingStatusChange` with a
+`KozmosAvatarLoadingStatus` of loading, loaded or error. They tell nothing for an avatar with no
+picture's address.
 
 ## Sizes
 

@@ -187,6 +187,54 @@ public struct KozmosButton: View {
         KozmosPointrGlyph.named(name).map { leadingMark($0, size: size) } ?? self
     }
 
+    private var padding: EdgeInsets {
+        switch size {
+        case .default: return EdgeInsets(top: 0, leading: KozmosDimensions.primitivesLayoutSpacing200, bottom: 0, trailing: KozmosDimensions.primitivesLayoutSpacing200)
+        case .sm: return EdgeInsets(top: 0, leading: KozmosDimensions.primitivesLayoutSpacing150, bottom: 0, trailing: KozmosDimensions.primitivesLayoutSpacing150)
+        case .lg: return EdgeInsets(top: 0, leading: KozmosDimensions.primitivesLayoutSpacing400, bottom: 0, trailing: KozmosDimensions.primitivesLayoutSpacing400)
+        case .icon: return EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0)
+        }
+    }
+    
+    /// Disabled, or disabled from outside: drawn from the disabled pair,
+    /// Semantics.Disabled (decision 197, GAP-218), as React's and Compose's
+    /// are. At half, a white label on the theme fill read 2.24:1 on a white
+    /// card. Loading alone is busy, not unavailable: the button takes no
+    /// touch but keeps its variant's fill, edge and words, the spinner in
+    /// the words' colour. Disabled and loading, it draws the pair.
+    var drawsDisabled: Bool { isDisabled || !isEnabled }
+
+    /// A neutral outline among a place's actions, which has a look of its own
+    /// (decision 303).
+    private var isPlaceButton: Bool { placeButtons && variant == .outline && emotion == .neutral }
+
+    private var look: KozmosButtonLook { KozmosButtonLook(variant: variant, emotion: emotion) }
+
+    /// The emotion that fills the button, or nil when it is not a fill.
+    var fillEmotion: KozmosButtonEmotion? { look.fillEmotion }
+
+    private func backgroundColor(isPressed: Bool, isFocused: Bool) -> Color {
+        isPlaceButton ? KozmosPlaceButtonLook.fill(disabled: drawsDisabled)
+            : look.background(disabled: drawsDisabled, isPressed: isPressed, isFocused: isFocused)
+    }
+
+    private func foregroundColor(isPressed: Bool, isFocused: Bool) -> Color {
+        isPlaceButton ? KozmosPlaceButtonLook.ink(disabled: drawsDisabled)
+            : look.foreground(disabled: drawsDisabled, isPressed: isPressed, isFocused: isFocused)
+    }
+
+    private var borderColor: Color {
+        isPlaceButton ? KozmosPlaceButtonLook.edge(disabled: drawsDisabled) : look.edge(disabled: drawsDisabled)
+    }
+}
+
+/// What a button is drawn in, by its variant and its emotion, for what is
+/// drawn as a button is: KozmosButton itself, a split button's halves and an
+/// icon button's emotion.
+struct KozmosButtonLook {
+    let variant: KozmosButtonVariant
+    var emotion: KozmosButtonEmotion?
+
     /// The emotion whose Primary Buttons tokens fill the button at rest,
     /// pressed and focused, or nil when it is not a fill. A filled variant
     /// takes its emotion; unset, the default variant is the theme fill, the
@@ -230,7 +278,7 @@ public struct KozmosButton: View {
         }
     }
 
-    private static func emotionForeground(_ tier: KozmosButtonTier, _ emotion: KozmosButtonEmotion) -> Color {
+    static func emotionForeground(_ tier: KozmosButtonTier, _ emotion: KozmosButtonEmotion) -> Color {
         switch (tier, emotion) {
         case (.primary, .themed): return KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle
         case (.primary, .neutral): return KozmosColors.componentsPrimaryButtonsNeutralButtonForegroundContentIdle
@@ -248,38 +296,16 @@ public struct KozmosButton: View {
         }
     }
 
-    private var padding: EdgeInsets {
-        switch size {
-        case .default: return EdgeInsets(top: 0, leading: KozmosDimensions.primitivesLayoutSpacing200, bottom: 0, trailing: KozmosDimensions.primitivesLayoutSpacing200)
-        case .sm: return EdgeInsets(top: 0, leading: KozmosDimensions.primitivesLayoutSpacing150, bottom: 0, trailing: KozmosDimensions.primitivesLayoutSpacing150)
-        case .lg: return EdgeInsets(top: 0, leading: KozmosDimensions.primitivesLayoutSpacing400, bottom: 0, trailing: KozmosDimensions.primitivesLayoutSpacing400)
-        case .icon: return EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0)
-        }
-    }
-    
-    /// Disabled, or disabled from outside: drawn from the disabled pair,
-    /// Semantics.Disabled (decision 197, GAP-218), as React's and Compose's
-    /// are. At half, a white label on the theme fill read 2.24:1 on a white
-    /// card. Loading alone is busy, not unavailable: the button takes no
-    /// touch but keeps its variant's fill, edge and words, the spinner in
-    /// the words' colour. Disabled and loading, it draws the pair.
-    var drawsDisabled: Bool { isDisabled || !isEnabled }
-
-    /// A neutral outline among a place's actions, which has a look of its own
-    /// (decision 303).
-    private var isPlaceButton: Bool { placeButtons && variant == .outline && emotion == .neutral }
-
-    private func backgroundColor(isPressed: Bool, isFocused: Bool) -> Color {
-        if isPlaceButton { return KozmosPlaceButtonLook.fill(disabled: drawsDisabled) }
+    func background(disabled: Bool, isPressed: Bool = false, isFocused: Bool = false) -> Color {
         // A filled variant, an emotion's fill included, takes the pair's
         // fill, and so does ghost, so it never reads as an enabled grey
         // ghost. Outline keeps the page's fill; link gains no fill (its
         // enabled words are the theme's, so grey already differs); glass
         // keeps the glass, which is its surface, not this fill.
-        if drawsDisabled {
-            return fillEmotion != nil || variant == .ghost ? KozmosDisabledLook.fill : backgroundColor
+        if disabled {
+            return fillEmotion != nil || variant == .ghost ? KozmosDisabledLook.fill : idleBackground
         }
-        guard let fillEmotion else { return backgroundColor }
+        guard let fillEmotion else { return idleBackground }
         if variant == .subtle {
             return KozmosFillStates.subtleBackground(fillEmotion, isPressed: isPressed, isFocused: isFocused)
         }
@@ -290,18 +316,17 @@ public struct KozmosButton: View {
     /// emotion is the neutral fill and draws the neutral ink, black in light
     /// and white in dark, as React and Compose do (decision 61; Olcay,
     /// 2026-10-08). It drew foreground/100, #17191C and #E8E6E3.
-    private func foregroundColor(isPressed: Bool, isFocused: Bool) -> Color {
-        if isPlaceButton { return KozmosPlaceButtonLook.ink(disabled: drawsDisabled) }
+    func foreground(disabled: Bool, isPressed: Bool = false, isFocused: Bool = false) -> Color {
         // Every variant and emotion: the words, the icon and the spinner.
-        if drawsDisabled { return KozmosDisabledLook.ink }
-        guard let fillEmotion else { return foregroundColor }
+        if disabled { return KozmosDisabledLook.ink }
+        guard let fillEmotion else { return idleForeground }
         if variant == .subtle {
             return KozmosFillStates.subtleForeground(fillEmotion, isPressed: isPressed, isFocused: isFocused)
         }
         return KozmosFillStates.foreground(fillEmotion, isPressed: isPressed, isFocused: isFocused)
     }
 
-    private var backgroundColor: Color {
+    private var idleBackground: Color {
         if let emotion, let tier {
             // Only a filled button takes the emotion's background: a bordered
             // one keeps the page's, and a text one its transparent ground.
@@ -324,8 +349,8 @@ public struct KozmosButton: View {
         case .glass: return Color.clear
         }
     }
-    
-    private var foregroundColor: Color {
+
+    private var idleForeground: Color {
         if let emotion, let tier {
             return Self.emotionForeground(tier, emotion)
         }
@@ -340,11 +365,11 @@ public struct KozmosButton: View {
         case .glass: return KozmosInk.default
         }
     }
-    
-    private var borderColor: Color {
-        if isPlaceButton { return KozmosPlaceButtonLook.edge(disabled: drawsDisabled) }
+
+    /// The outline's line, 1 wide; clear in every other variant.
+    func edge(disabled: Bool) -> Color {
         // The outline's edge takes the foreground too, so the shape stays.
-        if drawsDisabled, variant == .outline { return KozmosDisabledLook.ink }
+        if disabled, variant == .outline { return KozmosDisabledLook.ink }
         if let emotion, let tier, variant == .outline {
             return Self.emotionForeground(tier, emotion)
         }
