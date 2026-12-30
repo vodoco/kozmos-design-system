@@ -2,14 +2,17 @@ package com.kozmos.components.poimediagallery
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.stopScroll
 import androidx.compose.foundation.gestures.snapping.SnapLayoutInfoProvider
 import androidx.compose.foundation.gestures.snapping.SnapPositionInLayout
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListLayoutInfo
 import androidx.compose.foundation.lazy.LazyRow
@@ -36,9 +39,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.kozmos.components.button.KozmosButton
@@ -50,6 +57,7 @@ import com.kozmos.components.surface.KozmosPlaceButtons
 import com.kozmos.components.surface.kozmosMutedForeground
 import com.kozmos.contracts.KozmosPOIMediaPresentation
 import com.kozmos.tokens.KozmosDimensions
+import com.kozmos.tokens.KozmosThemeTokens
 import kotlin.math.abs
 import kotlinx.coroutines.launch
 
@@ -73,6 +81,11 @@ import kotlinx.coroutines.launch
  * whose leading edge is nearest the strip's is the photo shown; at the end of
  * the strip, where the last tile cannot reach the leading edge, that is still
  * the last tile, at any width.
+ *
+ * [controlsLabel] names the two arrows' group, "<label> controls" unless
+ * given. A photo that cannot be loaded says [unavailableLabel] on its tile,
+ * and TalkBack hears its words with it (GAP-441); it was an empty tile that
+ * said its words alone.
  */
 @Composable
 @OptIn(ExperimentalFoundationApi::class)
@@ -85,6 +98,9 @@ fun KozmosPOIMediaGallery(
     defaultActiveIndex: Int = 0,
     previousLabel: String = "Previous image",
     nextLabel: String = "Next image",
+    // Before the callback, so a trailing lambda is still the callback.
+    controlsLabel: String? = null,
+    unavailableLabel: String = "Image unavailable",
     onActiveIndexChange: ((Int) -> Unit)? = null
 ) {
     if (media.isEmpty()) return
@@ -188,7 +204,7 @@ fun KozmosPOIMediaGallery(
                     horizontalArrangement = Arrangement.spacedBy(
                         KozmosDimensions.primitivesLayoutSpacing100
                     ),
-                    modifier = Modifier.semantics { contentDescription = "$label controls" }
+                    modifier = Modifier.semantics { contentDescription = controlsLabel ?: "$label controls" }
                 ) {
                     KozmosPlaceButtons {
                         GalleryArrow(KozmosPartMarks.ChevronBack, previousLabel, currentIndex > 0) { selectWithButton(currentIndex - 1) }
@@ -205,17 +221,66 @@ fun KozmosPOIMediaGallery(
             horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing150)
         ) {
             items(media, key = { it.id }) { item ->
-                AsyncImage(
-                    model = item.src,
-                    contentDescription = item.alt,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
+                GalleryTile(
+                    item,
+                    unavailableLabel,
+                    Modifier
                         .fillParentMaxWidth(GALLERY_TILE_WIDTH_FRACTION)
                         .aspectRatio(GALLERY_TILE_ASPECT_RATIO)
                         .clip(galleryTileShape())
                 )
             }
         }
+    }
+}
+
+/** The call as it was before `controlsLabel`: one that passes all of it by position still compiles. */
+@Composable
+fun KozmosPOIMediaGallery(
+    media: List<KozmosPOIMediaPresentation>,
+    label: String,
+    positionLabel: (Int, Int) -> String,
+    modifier: Modifier,
+    activeIndex: Int?,
+    defaultActiveIndex: Int,
+    previousLabel: String,
+    nextLabel: String,
+    onActiveIndexChange: ((Int) -> Unit)?
+) = KozmosPOIMediaGallery(
+    media, label, positionLabel, modifier, activeIndex, defaultActiveIndex, previousLabel, nextLabel,
+    controlsLabel = null, onActiveIndexChange = onActiveIndexChange
+)
+
+/** A photo; or, once it is known not to load, [unavailableLabel] on the muted fill, one image to TalkBack as the photo is. */
+@Composable
+private fun GalleryTile(item: KozmosPOIMediaPresentation, unavailableLabel: String, modifier: Modifier) {
+    var failed by remember(item.src) { mutableStateOf(false) }
+    if (failed) {
+        Box(
+            modifier
+                .background(KozmosThemeTokens.primitivesColorsBackground100)
+                .clearAndSetSemantics {
+                    contentDescription = if (item.alt.isEmpty()) unavailableLabel else "${item.alt}: $unavailableLabel"
+                    role = Role.Image
+                }
+                .padding(KozmosDimensions.primitivesLayoutSpacing200),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                unavailableLabel,
+                style = MaterialTheme.typography.bodyMedium,
+                color = KozmosThemeTokens.primitivesColorsForeground400,
+                textAlign = TextAlign.Center
+            )
+        }
+    } else {
+        AsyncImage(
+            model = item.src,
+            contentDescription = item.alt,
+            contentScale = ContentScale.Crop,
+            onError = { failed = true },
+            modifier = modifier
+        )
     }
 }
 

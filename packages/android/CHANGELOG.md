@@ -20,6 +20,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     `KozmosCharacterCount` drawn under the comment. Past its limit the comment is in error, and Submit still works.
   - **`KozmosProgress`** (GAP-445): `getValueLabel`, given the fraction, writes how far it has got in your words, "11 of 15",
     which TalkBack says in place of the percentage, for the bar, the bar on top and the ring.
+  - **`KozmosPOIMediaGallery`** (GAP-441): a photo that cannot be loaded says so. **Your app will notice this one:** its tile
+    was empty and said its words alone; now it is muted, with `unavailableLabel` on it, "Image unavailable" by default,
+    and TalkBack hears "The terrace: Image unavailable". Pass it in your language. `controlsLabel` names the arrows' group.
 - **Fields take more of what React's do.** Every option is new, comes after those that were there and before a part's
   content, and is off until you pass it: a call that compiled before draws and says what it did.
   - **`KozmosFieldWrapper` and `KozmosFormField`** (GAP-424): `labelAction`, a link or a button at the end of the label's

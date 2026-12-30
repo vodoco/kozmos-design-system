@@ -76,6 +76,7 @@ import com.kozmos.components.progress.KozmosProgressPlacement
 import com.kozmos.components.progress.KozmosProgressShape
 import com.kozmos.components.progress.KozmosProgressSize
 import com.kozmos.components.emotion.KozmosEmotion
+import com.kozmos.components.poimediagallery.KozmosPOIMediaGallery
 import org.junit.Test
 
 /**
@@ -356,5 +357,8 @@ class KozmosNativePropsCallFormsTest {
         )
         KozmosProgress(0.5f, shape = KozmosProgressShape.Circular) { Text("50%") }
         KozmosProgress(0.5f, getValueLabel = { "$it" })
+        KozmosPOIMediaGallery(emptyList(), "Photos", { a, b -> "$a/$b" }, Modifier, null, 0, "Previous", "Next") { }
+        KozmosPOIMediaGallery(emptyList(), "Photos", { a, b -> "$a/$b" }, Modifier, null, 0, "Previous", "Next", { })
+        KozmosPOIMediaGallery(emptyList(), "Photos", { a, b -> "$a/$b" }, controlsLabel = "Changer", unavailableLabel = "Indisponible") { }
     }
 }
