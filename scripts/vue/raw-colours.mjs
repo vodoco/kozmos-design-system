@@ -10,12 +10,27 @@
  * that draw the raw colour, each held to drawing it; another engine is
  * held to tokens there as everywhere.
  */
-// No part of Kozmos holds a theme's colours written in: FeedbackCard's comment
-// box took the field wash on 2026-11-30 (GAP-311), ColorPicker's colour-area
-// thumb took token roles for its ring and outline (GAP-317), and
-// SaveLocationCard's disc took the background and the subtle border (GAP-537,
-// decision 295).
-const ALL_RAW_COLOURS = [];
+// One part of Kozmos holds a theme's colours written in: RoutingInputGroup's
+// fields. FeedbackCard's comment box took the field wash on 2026-11-30
+// (GAP-311), ColorPicker's colour-area thumb took token roles for its ring
+// and outline (GAP-317), and SaveLocationCard's disc took the background and
+// the subtle border (GAP-537, decision 295).
+const ALL_RAW_COLOURS = [
+  {
+    selector: "input.kozmos-routing-input",
+    property: "background-color",
+    colours: { light: "rgba(0, 0, 0, 0.05)", dark: "rgba(255, 255, 255, 0.1)" },
+    gap: "GAP-311",
+    // WebKit applies no @scope rule to an <input> (GAP-174), so the utilities
+    // never reach it there: the owned .kozmos-washed-field rule
+    // (packages/styles/src/styles/owned-native-fields.css) draws the same
+    // wash from the root's --kozmos-field-wash, which the suites follow as a
+    // token.
+    engines: ["chromium", "firefox"],
+    reason:
+      "React's RoutingInputGroup repeats the field wash as utilities, black at 5% light and white at 10% dark (bg-black/5 dark:bg-white/10, recipes/routing-input-group.ts), over the owned rule that draws it from --kozmos-field-wash; tokens:raw:check already counts them, and Vue draws React's",
+  },
+];
 
 // ColorPicker's default presets (COLOR_PICKER_DEFAULT_PRESETS in
 // recipes/color-picker.ts), each painted as the colour it offers: the

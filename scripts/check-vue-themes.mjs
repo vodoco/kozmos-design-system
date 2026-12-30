@@ -81,6 +81,13 @@ const SIZED_OVER_DENSITY = [
       "WayfindingInputRow's route fields are 40 tall in every density: its owned rule (packages/styles/src/styles/owned-native-fields.css) sets h-10 over the field's --density-field-height-md, inside the row's touch DensityScope (decision 89), and React's check-field-styles.mjs holds the same (wayfinding-input-row, height 40)",
   },
   {
+    selector: ".kozmos-input.kozmos-routing-input",
+    property: "height",
+    px: 40,
+    reason:
+      "RoutingInputGroup's fields are 40 tall in every density: its owned rule (packages/styles/src/styles/owned-native-fields.css, `.kozmos-input.kozmos-routing-input`) sets h-10 over the field's --density-field-height-md, inside the group's touch DensityScope (decision 89), as React's RoutingInputGroup draws them",
+  },
+  {
     selector: ".kozmos-input.kozmos-otp-cell",
     property: "height",
     px: 44,

@@ -98,6 +98,23 @@ const FLEX_SIZED = [
 const flexSized = new Map(FLEX_SIZED.map((allowance) => [allowance, 0]));
 
 /**
+ * Owned declarations that compute otherwise once @scope goes, in React as in
+ * Vue, each with why. Left out of that comparison only, and counted only
+ * where the two readings differ: once the cause goes, the allowance fails.
+ */
+const MOVED_WITHOUT_SCOPE = [
+  {
+    selector: ".kozmos-corner-title",
+    properties: ["padding-block-start"],
+    reason:
+      "the lead over a corner's title is read from the title's own line (1lh), which a text utility makes 28 in RouteSetupPanel (text-xl) and 20 in WayfindingCard (text-sm) where the owned line is 24: each lead is right for its line, and the title level with its button in both",
+  },
+];
+const movedWithoutScope = new Map(
+  MOVED_WITHOUT_SCOPE.map((allowance) => [allowance, 0]),
+);
+
+/**
  * A flex or grid container's children are blockified: an owned
  * `display: inline-flex` computes `flex` inside a utility's flex row, and
  * `inline-flex` again when @scope (and the row) goes. The same declaration.
@@ -159,10 +176,22 @@ try {
                 unscoped &&
                 blockified(property, unscoped.value) !==
                   blockified(property, value)
-              )
-                failures.push(
-                  `${at}: ${key} is ${value}, and ${unscoped.value} without @scope (${selector} { ${declared} })`,
+              ) {
+                const moved = MOVED_WITHOUT_SCOPE.find(
+                  (allowance) =>
+                    allowance.selector === selector &&
+                    allowance.properties.includes(property),
                 );
+                if (moved)
+                  movedWithoutScope.set(
+                    moved,
+                    movedWithoutScope.get(moved) + 1,
+                  );
+                else
+                  failures.push(
+                    `${at}: ${key} is ${value}, and ${unscoped.value} without @scope (${selector} { ${declared} })`,
+                  );
+              }
               if (hosted && hosted.value !== value)
                 failures.push(
                   `${at}: ${key} is ${value}, and ${hosted.value} under a host's rules (${selector} { ${declared} })`,
@@ -193,6 +222,15 @@ for (const [allowance, count] of flexSized)
   else
     failures.push(
       `no story drew ${allowance.selector}'s ${allowance.property}: remove its allowance from FLEX_SIZED`,
+    );
+for (const [{ selector, properties, reason }, count] of movedWithoutScope)
+  if (count)
+    console.log(
+      `${count} reading(s) of ${selector}'s ${properties.join(", ")} differ without @scope: ${reason}`,
+    );
+  else
+    failures.push(
+      `no story's ${selector} differs without @scope in ${properties.join(", ")}: remove its allowance from MOVED_WITHOUT_SCOPE`,
     );
 if (!compared)
   failures.push("no story drew an owned rule: the suite compared nothing");
