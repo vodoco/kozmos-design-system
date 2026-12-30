@@ -431,11 +431,12 @@ private val pins = listOf(
     appearance = if (state == "on a surface") KozmosMapAttributionAppearance.Surface else KozmosMapAttributionAppearance.Map, showCredits = true
 )
 
-@Composable private fun Info(expanded: String? = null) = KozmosMapInfoPanel(
+@Composable private fun Info(expanded: String? = null, credits: Boolean = false) = KozmosMapInfoPanel(
     KozmosMapInfoContent(
         "About this map", "Find the places you need.",
         listOf(KozmosMapInfoFAQ("a", "Which door is step-free?", "The north."), KozmosMapInfoFAQ("b", "How do I change levels?", "Press 1.")),
-        links = listOf(KozmosMapInfoEntry("help", "Help", "https://example.com/help"), KozmosMapInfoEntry("terms", "Terms", "https://example.com/terms"))
+        if (credits) listOf(KozmosMapInfoEntry("owner", "Map data © Quay", "https://example.com/quay"), KozmosMapInfoEntry("tiles", "Tiles © Harbour"), KozmosMapInfoEntry("photos", "Photos © Mole")) else emptyList(),
+        listOf(KozmosMapInfoEntry("help", "Help", "https://example.com/help"), KozmosMapInfoEntry("terms", "Terms", "https://example.com/terms"))
     ), {}, tag, expandedFAQ = expanded, onExpandedFAQChange = {}
 )
 
@@ -495,6 +496,9 @@ private val furniture = listOf(
         val links = listOf("Help", "Terms").map(::words)
         mapOf("apart" to steps(links, ::between), "rows" to links.map { Math.round(it.top) }.distinct().size.toFloat())
     }) { Info() },
+    PlacePart("MapInfoPanel credit", measures = {
+        mapOf("apart" to steps(listOf("Map data © Quay", "Tiles © Harbour", "Photos © Mole").map(::words), below))
+    }) { Info(credits = true) },
     PlacePart("MapOverlay", measures = {
         val map = part()!!
         val at = corners.keys.associateWith { tagged(it)!! }
@@ -625,6 +629,9 @@ private val message: ListDrawing.() -> Rect? = {
     drawing.tree.unmerged.filter { it.liveRegion != null && it.placed }.map(drawing::boxOf).firstOrNull { it.overlaps(words("No route")) }
 }
 
+/** The edge of what a place asks of who enters it. */
+private val restriction: ListDrawing.() -> Rect? = { words("Boarding pass").let { edged(Rect(room.left + 6f, it.top - 20f, room.right - 6f, it.bottom + 20f)) } }
+
 private val placeCard = listOf(
     PlacePart("POICard", box = part, words = { "Quay Bakery" }, seen = { Rect(it.left, words("Quay Bakery").top, it.right, it.bottom) }, measures = {
         val (title, subtitle) = words("Quay Bakery") to words("Level 1, Main Mall")
@@ -680,7 +687,7 @@ private val placeCard = listOf(
         )))
     },
     PlacePart("POIDetailPanel restriction", box = { chip("Boarding pass needed")?.let { edged(Rect(room.left + 6f, it.top - 1f, room.right - 6f, it.bottom + 1f)) } }, words = { "Boarding pass" }, measures = {
-        mapOf("start" to startOf(card(), edged(Rect(room.left + 6f, words("Boarding pass").top - 20f, room.right - 6f, words("Boarding pass").bottom + 20f))!!))
+        mapOf("start" to startOf(card(), restriction()!!))
     }) { Place(place.copy(accessRestrictions = KozmosPOIAccessRestrictions.Present, accessRestrictionsLabel = "Boarding pass needed")) },
     PlacePart("POIDetailPanel logo", box = { node { it.description == "Quay" } }, measures = {
         mapOf("toName" to between(node { it.description == "Quay" }!!, words("Quay Bakery")))
@@ -713,6 +720,20 @@ private val placeCard = listOf(
     PlacePart("POIDetailPanel Read more", box = { bare("Read more") }, words = { "Read more" }, measures = {
         mapOf("start" to startOf(card(), words("Read more")) - startOf(card(), words("Family-run since 1998.")))
     }, draw = details(KozmosPOIDetailsPresentation(description = KozmosPOIDetailDescription("Family-run since 1998.", "Family-run since 1998. Bread is baked here every morning.")))),
+    PlacePart("POIDetailPanel foot", zoom = PixelsWhole, measures = {
+        val last = when (state) {
+            "under a message" -> message()
+            "under a restriction" -> restriction()
+            else -> node { it.description == "The counter" }
+        }
+        mapOf("under" to card().bottom - last!!.bottom)
+    }) {
+        when (it) {
+            "under a message" -> Place(states = mapOf(KozmosPOIAction.Navigate to KozmosPOIActionState(message = "No route from here")))
+            "under a restriction" -> Place(place.copy(accessRestrictions = KozmosPOIAccessRestrictions.Present, accessRestrictionsLabel = "Boarding pass needed"))
+            else -> Place(place.copy(media = listOf(KozmosPOIMediaPresentation("1", "https://example.com/1.png", "The counter"))))
+        }
+    },
     PlacePart(
         "POIMediaGallery arrow", icon = KozmosPartMarks.ChevronForward, box = { drawnButton(if (state == "disabled") "Previous image" else "Next image") },
         mark = { drawnButton(if (state == "disabled") "Previous image" else "Next image")?.let { drawnIn(it.deflate(8f), drawing.at(it.left + 5f, it.center.y)) } },
