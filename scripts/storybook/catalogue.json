@@ -408,7 +408,7 @@
       "id": "components-dialog",
       "title": "Core/Overlays/Dialog",
       "component": "Dialog",
-      "exports": ["Default", "Warning", "WithoutClose"]
+      "exports": ["Default", "Statuses", "Warning", "WithoutClose"]
     },
     {
       "file": "packages/react/src/components/DirectionStep/DirectionStep.stories.tsx",
