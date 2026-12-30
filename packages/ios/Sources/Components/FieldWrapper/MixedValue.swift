@@ -31,7 +31,8 @@ public enum KozmosMixedValue {
 
 /// The reset under a field that is no longer mixed, as React draws it: a
 /// text button at the field's leading edge, in the theme's colour at medium
-/// weight, the size of the field's supporting text.
+/// weight, the size of the field's supporting text. It takes a press 44 tall
+/// and wide, though a line of words is 20.
 struct KozmosMixedReset: View {
     let label: String
     let action: () -> Void
@@ -42,9 +43,18 @@ struct KozmosMixedReset: View {
                 .kozmosFont(.small, weight: .medium)
                 .foregroundColor(KozmosColors.primitivesColorsTheme600)
                 .fixedSize(horizontal: false, vertical: true)
+                .contentShape(.interaction, KozmosMixedResetTarget())
         }
         .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: Rectangle()))
         .accessibilityAddTraits(.isButton)
+    }
+}
+
+/// Where the reset takes a press: 4 over its words, the least any part leaves
+/// between it and the control, and the rest of 44 under them.
+struct KozmosMixedResetTarget: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path(CGRect(x: rect.minX, y: rect.minY - 4, width: max(44, rect.width), height: max(44, rect.height + 4)))
     }
 }
 

@@ -37,6 +37,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **`KozmosSelectItem`** (GAP-451): `disabled`, true for an option that is listed and cannot be chosen.
   - **A required field's mark stays by a long label.** On a label that broke over two lines the "\*" stood at the end of
     the first; it follows the last word now, as on the web, on every field that draws a label.
+  - **"Reset to multiple values" takes a press 44 tall**, on every part that offers it, where it took one on its words
+    alone, 20 tall.
 
 - **Changed look: every text is the size it is on the web (decision 300, GAP-567).** Kozmos drew Apple's text styles, 15
   and 17 where the web and Figma have 14 and 16. A control's label, a field's words and a description are now 14 on a

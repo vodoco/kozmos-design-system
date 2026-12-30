@@ -445,6 +445,15 @@ private struct InteractionFixture: View {
                 popupActions: [.init(id: "map", label: "Map") { events.append("map") }], expanded: .constant(true))
         case "combobox-overlay", "combobox-overlay-keys", "combobox-overlay-sheet", "combobox-overlay-low":
             OverlaidCombobox(mode: scenario) { events.append($0) }
+        case "mixed-reset":
+            // A field no longer mixed, its reset under it, and a button close
+            // under that.
+            VStack(spacing: 12) {
+                KozmosFieldWrapper(label: "Capacity", onResetMixed: { events.append("reset") }) {
+                    Button { events.append("control") } label: { Color.gray.frame(height: 44) }.accessibilityLabel("Control")
+                }
+                Button { events.append("next") } label: { Color.gray.frame(height: 44) }.accessibilityLabel("Next")
+            }
         case "multiselect-limit":
             KozmosMultiSelect(selectedValues: $listSelection, options: ["Lift", "Ramp", "Shower", "Desk"].map {
                 .init(value: $0.lowercased(), label: $0)

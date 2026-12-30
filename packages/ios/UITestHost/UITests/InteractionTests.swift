@@ -292,6 +292,29 @@ final class InteractionTests: XCTestCase {
         XCTAssertTrue(within(3) { chosen.label == "ramp,desk" }, chosen.label)
     }
 
+    /// The reset under a field takes a press round its words, and none that is
+    /// the control's over it or the next one's under it.
+    func testAFieldsResetTakesAPressRoundItsWords() {
+        launch("mixed-reset")
+        let reset = app.buttons["Reset to multiple values"]
+        XCTAssertTrue(reset.waitForExistence(timeout: 3))
+        // Its words are 6 under the control, 20 tall, and 12 over the next.
+        let control = app.buttons["Control"].frame.maxY
+        XCTAssertEqual(app.buttons["Next"].frame.minY - control, 38, accuracy: 1)
+        func press(_ under: CGFloat) {
+            app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: reset.frame.midX, dy: control + under)).tap()
+        }
+        press(35)
+        received("reset")
+        press(3)
+        received("reset|reset")
+        press(41)
+        received("reset|reset|next")
+        press(-3)
+        received("reset|reset|next|control")
+        assertTouchTarget(reset)
+    }
+
     /// XCUI's own snapshot attribute; XCUIElement has no public accessor for it.
     private func hasKeyboardFocus(_ element: XCUIElement) -> Bool {
         (element.value(forKey: "hasKeyboardFocus") as? Bool) ?? false
