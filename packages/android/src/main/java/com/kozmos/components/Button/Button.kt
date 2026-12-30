@@ -214,7 +214,7 @@ internal fun KozmosButton(
             // One of a place's own is black in the subtle edge (decision 303).
             val ofPlace = emotion == KozmosButtonEmotion.Neutral && LocalKozmosPlaceButtons.current
             val outlineColor = when {
-                ofPlace -> KozmosThemeTokens.primitivesColorsForeground0
+                ofPlace -> KozmosInk.Default
                 emotion != null -> emotionSecondaryForeground(emotion)
                 else -> KozmosThemeTokens.componentsSecondaryButtonsThemedButtonForegroundContentIdle
             }

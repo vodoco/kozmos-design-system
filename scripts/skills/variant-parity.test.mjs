@@ -58,6 +58,23 @@ test("Kotlin entries survive a line comment, and members after the semicolon are
   assert.deepEqual(enumBodyValues(block, "kotlin"), ["Default", "Subtle"]);
 });
 
+test("a Kotlin entry with an annotation is an entry, whatever the annotation says", () => {
+  const block = `{
+    Collapsible,
+    @Deprecated(
+        "Retired (decision 304). Use Collapsible, or its \\"tile\\": one, that opens.",
+        ReplaceWith("Collapsible", "com.kozmos.Collapsible")
+    )
+    CompactStepper,
+    @Suppress("unused") @Marked Horizontal
+  }`;
+  assert.deepEqual(enumBodyValues(block, "kotlin"), [
+    "Collapsible",
+    "CompactStepper",
+    "Horizontal",
+  ]);
+});
+
 test("Swift cases are read, several to a line and through a comment", () => {
   const block = `{
     /** Two, three, four of them. */
