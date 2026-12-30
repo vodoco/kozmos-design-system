@@ -88,7 +88,8 @@ region. This behavior does not automatically extend to arbitrary custom popup ch
 `bottomControlsPadCamera` defaults to `false`. Enable it to reserve a conservative
 bottom camera band. React always includes the visible region's bounding envelope in
 `onLayoutChange().occlusions`; that envelope includes the space between corners.
-Native implementations report edge insets, not React's full rectangle snapshot.
+SwiftUI's `onLayoutChange` reports the map's and the panel's boxes, and Compose edge insets alone;
+neither reports occlusions.
 Caller insets are inputs—do not feed the resolved callback back into those inputs.
 
 SwiftUI and Compose expose the same slot names and opt-in flag. Native shells also
@@ -473,6 +474,7 @@ card says it is a surface of its own.
 `usableRegions` accepts host-provided hinge-free rectangles in shell-local CSS pixels.
 Auto mode can separate map and panel across those regions without remounting either.
 This is a geometry input, not automatic foldable-device detection.
+SwiftUI's shell takes the same `usableRegions`, as `CGRect`s, by the same rules.
 
 The `map` slot must be a real supported renderer; this component never draws substitute
 map geometry. `onLayoutChange` reports shell-local renderer/panel bounds and occlusions.
@@ -482,6 +484,23 @@ Resolved padding is **map-local**, exposed through `onCollisionInsetsChange` and
 `safeAreaInsets` reserves edge space (including keyboard overlap supplied by the host);
 do not subtract a keyboard again if it already resized the host. See
 `docs/adaptive-map-layout.md` for the full coordinate and fallback contract.
+
+On iPhone and iPad the shell takes these too, each off until you pass it:
+
+- `panelPresentation: .side` or `.bottom` has the panel beside the map or as a sheet at any width;
+  `.auto` goes by the horizontal size class.
+- `safeAreaInsets` keeps the map, the panel, the controls and the messages out of a strip along an
+  edge, such as your app's own banner. The device's safe areas are kept inside the strip, so a
+  banner 60 tall under the status bar is `KozmosMapCollisionInsets(top: 60, right: 0, bottom: 0, left: 0)`.
+- `onLayoutChange` is told a `KozmosAdaptiveMapLayout`: `mapBounds`, `panelBounds` (nil with no
+  panel) and `presentation`, in points from the shell's top left. It is told once as the shell is laid
+  out and once for each change; a sheet under a finger tells each step, and one let go tells where it
+  will rest, once.
+- `panelHandleLabel`, `panelDetentLabel` and `panelHandleHint` are the grip's name, its value and its
+  hint, for VoiceOver in your reader's language.
+
+A `controls` column too tall for its room is not drawn there, so it never runs past the 16 at the
+map's edge; give it a `ViewThatFits` to have it adapt.
 
 <Canvas of={Stories.PanelAtStart} />
 <Canvas of={Stories.PanelAtEnd} />

@@ -8,7 +8,9 @@ Current baseline: React 0.8.0, release commit
 This describes the React geometry contract, not complete foldable-device support.
 The TypeScript presentation contract is in `@kozmos-ds/product-contracts` 0.7.0. SwiftUI and
 Compose now share logical corner slots, attribution placement and content-fitting panels,
-but report edge insets rather than React's full rectangle snapshots. Their source is in the
+but report edge insets rather than React's full rectangle snapshots. On `main` SwiftUI's shell also
+takes `safeAreaInsets`, `usableRegions` and `panelPresentation`, and `onLayoutChange` tells it the
+map's and the panel's boxes; it reports no occlusions. Their source is in the
 release commit; no native registry package was published. See the
 [embedding guide](embedding-isolation.md) for the separate shipped theme/portal/CSS boundary.
 
@@ -103,7 +105,7 @@ When auto mode receives two disjoint usable regions, each at least 240×120px, m
 separate regions. A horizontal separator puts the map above the panel. A vertical separator
 respects logical `panelPlacement`, including RTL: the panel takes the start unless asked for the end
 (decision 297). Otherwise the largest usable region is chosen. SwiftUI's and Compose's side panels open
-at the start too, but their shells take no regions.
+at the start too. SwiftUI's shell takes regions by these rules; Compose's takes none.
 Explicit side/bottom overrides remain inside one region and never straddle a hinge.
 
 Map and panel stay in the same React tree positions across these presentations. Input and POI
@@ -182,8 +184,8 @@ corner, popup, attribution and information-composition regressions as well.
 
 ## Remaining integration acceptance
 
-1. Assess any need for full native rectangle/region contract parity; current native edge insets
-   are not that contract. Test native rotation/recreation and restoration.
+1. Assess any need for full native rectangle/region contract parity; Compose's edge insets are not
+   that contract, and SwiftUI's lacks occlusions. Test native rotation/recreation and restoration.
 2. Complete real web/Android Pointr adapters and routing acceptance. The iOS QA Info flow has
    simulator evidence; this does not certify every SDK flow or a production app.
 3. Validate actual keyboard, safe-area, fold/posture and accessibility scenarios on devices.

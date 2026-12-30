@@ -1322,6 +1322,57 @@ final class InteractionTests: XCTestCase {
         received("large|medium|large|map")
     }
 
+    /// GAP-404: the shell tells the app of its layout once for each change and
+    /// then falls silent: as it opens, through a drag of its sheet, as a
+    /// keyboard comes and goes, and through a turn of the screen.
+    func testTheShellTellsOfEachLayoutOnceAndSettles() {
+        launch("shell-layout")
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let log = app.staticTexts["told-layouts"]
+        func told() -> [String] { log.label.split(separator: "|").map(String.init) }
+        func panel(_ layout: String) -> Int { layout.split(separator: " ").last.flatMap { Int($0) } ?? -1 }
+        /// What was told once nothing more is for a second.
+        func settled(after count: Int, _ what: String) -> [String] {
+            afterTouch { told().count > count }
+            var last = told()
+            for _ in 0..<10 {
+                sleep(1)
+                let now = told()
+                if now == last { return Array(now.dropFirst(count)) }
+                last = now
+            }
+            XCTFail("\(what): still told after ten seconds: \(last)")
+            return []
+        }
+        XCTAssertTrue(log.waitForExistence(timeout: 5))
+        let first = settled(after: 0, "at first")
+        XCTAssertEqual(first.count, 1, "at first: \(first)")
+
+        let grip = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Resize the places'")).firstMatch
+        XCTAssertTrue(grip.waitForExistence(timeout: 5))
+        let from = grip.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        from.press(forDuration: 0.1, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -220)), withVelocity: .slow, thenHoldForDuration: 0.3)
+        let drag = settled(after: 1, "a drag")
+        XCTAssertGreaterThan(drag.count, 5, "no steps of the drag: \(drag)")
+        XCTAssertEqual(zip(drag, drag.dropFirst()).filter(==).count, 0, "a layout told twice: \(drag)")
+        // The finger's steps only grow the sheet, and letting go is one more.
+        let steps = drag.dropLast().map(panel)
+        XCTAssertEqual(steps, steps.sorted(), "\(drag)")
+        XCTAssertGreaterThan(panel(drag.last ?? ""), panel(first[0]), "the sheet is at rest where it was")
+
+        var count = 1 + drag.count
+        app.textFields["Search"].tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        let up = settled(after: count, "the keyboard")
+        XCTAssertLessThanOrEqual(up.count, 3, "the keyboard: \(up)")
+        count += up.count
+
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let turned = settled(after: count, "a turn")
+        XCTAssertLessThanOrEqual(turned.count, 4, "a turn: \(turned)")
+        XCTAssertEqual(Set(told().map { $0.split(separator: " ")[0] }), ["bottom"], "asked for a sheet at every width")
+    }
+
     /// Decision 316: a place's buttons stand beside the grip, 8 under the
     /// sheet's edge, in the row the grip once had to itself. Each takes a press
     /// to its top edge, and a credit's link over the sheet keeps its own.

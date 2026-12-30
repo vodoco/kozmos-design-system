@@ -61,6 +61,25 @@ enum KozmosNativeOptionsCallForms {
         KozmosSplitButton(label: "Save", mainAction: press, items: [.action("Save a copy", action: press)], menuLabel: "More")
         KozmosSplitButton(label: "Save", mainAction: press) { Button("Save a copy", action: press) }
     }
+
+    @ViewBuilder static func shells(detent: Binding<KozmosMapPanelDetent>) -> some View {
+        KozmosAdaptiveMapShell(
+            mapLabel: "Map", mapStatus: .ready, panelLabel: "Details", panelPlacement: .start, controlsPlacement: .top,
+            panelDetent: detent, panelDetents: [.collapsed, .large], panelSurface: .solid, collisionInsets: .zero,
+            onCollisionInsetsChange: { _ in }, bottomControlsPadCamera: true, attribution: AnyView(Text("Credits")), controlsLabel: "Controls",
+            bottomControlsLabel: "Corners", topControlsLabel: "Top", controlsPadCamera: true,
+            controlsBottomStart: { Text("a") }, controlsBottomEnd: { Text("b") }, status: { Text("c") },
+            controlsTopStart: { Text("d") }, controlsTopEnd: { Text("e") },
+            map: { Color.clear }, mapStatusContent: { Text("Loading") }, controls: { Text("f") }, topBar: { Text("g") },
+            panel: { Text("h") }, panelHeader: { Text("i") })
+        KozmosAdaptiveMapShell(controlsPadCamera: true, map: { Color.clear }, mapStatusContent: { EmptyView() }, controls: { Text("f") }, panel: { Text("h") })
+        KozmosAdaptiveMapShell(onCollisionInsetsChange: { _ in }, map: { Color.clear }, panel: { Text("h") })
+        KozmosAdaptiveMapShell(panelDetent: detent, map: { Color.clear }) { Text("h") }
+        KozmosAdaptiveMapShell { Color.clear } panel: { Text("h") }
+        KozmosAdaptiveMapShell { Color.clear } mapStatusContent: { EmptyView() } controls: { EmptyView() } topBar: { EmptyView() } panel: { Text("h") }
+        KozmosMapOverlay(position: .topEnd) { Text("Level 2") }
+        KozmosMapOverlay { Text("Level 2") }
+    }
 }
 
 final class KozmosNativeOptionsCallFormsTests: XCTestCase {

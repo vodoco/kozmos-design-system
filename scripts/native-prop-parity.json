@@ -454,10 +454,10 @@
     {
       "part": "AdaptiveMapShell",
       "prop": "onLayoutChange",
-      "platform": ["ios", "android"],
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-404",
-      "why": "Neither native reports the shell's layout (its presentation, the panel's box, the usable region) as React's onLayoutChange does: only onCollisionInsetsChange, the map's padding."
+      "why": "Compose's shell does not report its layout (its presentation, the panel's box, the usable region) as React's onLayoutChange does: only onCollisionInsetsChange, the map's padding."
     },
     {
       "part": "AdaptiveMapShell",
@@ -486,18 +486,18 @@
     {
       "part": "AdaptiveMapShell",
       "prop": "panelHandleLabel",
-      "platform": ["ios", "android"],
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-404",
-      "why": "Both natives name the sheet's handle \"Panel height\", in English, whatever the interface's language: there is no parameter for it."
+      "why": "Compose names the sheet's handle \"Panel height\", in English, whatever the interface's language: there is no parameter for it."
     },
     {
       "part": "AdaptiveMapShell",
       "prop": "panelPresentation",
-      "platform": ["ios", "android"],
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-404",
-      "why": "SwiftUI's shell picks a bottom sheet or a side panel by the horizontal size class, Compose's by a width of 600; neither takes React's \"bottom\" or \"side\" to override the choice."
+      "why": "Compose's shell picks a bottom sheet or a side panel by a width of 600 and does not take React's \"bottom\" or \"side\" to override the choice."
     },
     {
       "part": "AdaptiveMapShell",
@@ -518,19 +518,19 @@
     {
       "part": "AdaptiveMapShell",
       "prop": "safeAreaInsets",
-      "platform": ["ios", "android"],
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-404",
-      "why": "Neither native takes a shell-local exclusion that both the map and the panel keep out of (an in-app banner, a bar the system does not report): collisionInsets pads only the map's camera.",
-      "uncertain": "SwiftUI's shell measures its container's safe areas, so `.safeAreaPadding` around it may serve; Compose reads the window's insets directly, so a caller's own exclusion may not reach it. Unverified."
+      "why": "Compose takes no shell-local exclusion that both the map and the panel keep out of (an in-app banner, a bar the system does not report): collisionInsets pads only the map's camera.",
+      "uncertain": "Compose reads the window's insets directly, so a caller's own exclusion may not reach it. Unverified."
     },
     {
       "part": "AdaptiveMapShell",
       "prop": "usableRegions",
-      "platform": ["ios", "android"],
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-404",
-      "why": "Neither native lays out round a hinge: they take no usable regions and read no fold, so on a two-screen device the panel and the controls can straddle it."
+      "why": "Compose does not lay out round a hinge: it takes no usable regions and reads no fold, so on a two-screen device the panel and the controls can straddle it."
     },
     {
       "part": "Alert",

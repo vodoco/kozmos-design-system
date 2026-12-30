@@ -580,6 +580,9 @@ private struct InteractionFixture: View {
             // buttons beside the grip, under a credit that runs over the
             // sheet's middle and a map that says when it is pressed.
             SheetCornerFixture { events.append($0) }
+        case "shell-layout":
+            // GAP-404: what the shell tells the app of its layout, counted.
+            ShellLayoutFixture()
         case "map-overlay-presses":
             // GAP-553: a control in an overlay's corner, over a map that says
             // when it is pressed.
@@ -1238,6 +1241,27 @@ private struct ResultGroupsFixture: View {
                 panel: { KozmosPanelScrollView { list } })
         } else {
             ScrollView { list }
+        }
+    }
+}
+
+/// GAP-404: a shell that fills the screen, a field in its sheet, and each
+/// layout it tells of as `<how> <map width>x<map height> <panel height>`.
+private struct ShellLayoutFixture: View {
+    @State private var detent = KozmosMapPanelDetent.medium
+    @State private var words = ""
+    @State private var told: [String] = []
+
+    var body: some View {
+        VStack(spacing: 4) {
+            KozmosAdaptiveMapShell(
+                panelDetent: $detent, panelDetents: [.medium, .large],
+                panelHandleLabel: "Resize the places", panelPresentation: .bottom,
+                onLayoutChange: {
+                    told.append("\($0.presentation.rawValue) \(Int($0.mapBounds.width))x\(Int($0.mapBounds.height)) \(Int($0.panelBounds?.height ?? 0))")
+                },
+                map: { Color.yellow }, panel: { TextField("Search", text: $words).padding(16) })
+            Text(told.joined(separator: "|")).font(.system(size: 4)).lineLimit(1).frame(height: 8).accessibilityIdentifier("told-layouts")
         }
     }
 }

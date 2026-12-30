@@ -98,6 +98,17 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **`KozmosStepper`** (GAP-457): `variant: .dots`, one dot a step and the current one long, for a tour; and
     `positionLabel`, what VoiceOver calls them, "Step 2 of 5" unless you say otherwise.
 
+- **Places and the map take more of what React's do.** Every option is new, and off until you pass it. What changes without
+  one is in bold.
+  - **`KozmosAdaptiveMapShell`** (GAP-404): `panelPresentation`, `.side` for a panel beside the map or `.bottom` for a sheet
+    at any width, where the width class chose. `safeAreaInsets`, a strip along an edge that the map, the panel, the controls
+    and the messages all keep out of, for an app's own banner; the device's safe areas are kept inside it. `usableRegions`,
+    the parts of the shell either side of a hinge, which your app gives it: the map stands in one and the panel fills the
+    other. `onLayoutChange`, told a `KozmosAdaptiveMapLayout` with the map's box, the panel's and how the panel stands: once
+    as the shell is laid out and once for each change, each step of a sheet under a finger among them. And
+    `panelHandleLabel`, `panelDetentLabel` and `panelHandleHint`, the grip's words to VoiceOver, which were in English
+    whatever the reader's language.
+
 - **Changed look: every text is the size it is on the web (decision 300, GAP-567).** Kozmos drew Apple's text styles, 15
   and 17 where the web and Figma have 14 and 16. A control's label, a field's words and a description are now 14 on a
   line of 20, running text is 16 on 24, a caption 12 on 16 and a panel's title 20 on 28; the headings are 36, 30, 24, 20,
