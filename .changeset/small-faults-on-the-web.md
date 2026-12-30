@@ -7,6 +7,7 @@ Small faults are fixed. No prop is added or taken away, and one thing looks diff
 
 - **DatePicker, DateRangePicker and TimePicker** write an empty field's "dd/mm/yyyy" in the hint's grey, as every other field does. It was the value's black. A date typed in part is in full ink, and the grey follows a value your code sets and a form's reset.
 - **Combobox** opens on every option when it holds a choice, with the choice marked and in view. It opened on that choice alone, until its text was cleared. The click that brings the focus selects the choice's name, as Tab does, so the first letter typed replaces it; it was added to the name. A second click puts the caret, and words the visitor typed are never selected.
+- **Listbox and MultiSelect** keep the list's room, 12, over the first row and under the last one when the arrow keys, Home or End reach it. The row stood on the list's edge.
 - **MapEditToolbar** fits its items again when its field appears, goes or changes size. They ran past the end of the bar.
 - **RadioGroup** is named by its `label`, so a screen reader says which question it asks. Your own `aria-label` or `aria-labelledby` still wins.
 - **Dialog, Drawer, BottomSheet, Popover, Tooltip, Select, Menu and its submenus, and ContextMenu** no longer fade, zoom or slide, opening or closing, when the visitor asks for less motion, by the system's setting or `DesignConfigProvider`'s.
