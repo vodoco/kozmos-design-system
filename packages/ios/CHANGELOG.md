@@ -257,6 +257,10 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 
 - **New: `KozmosIcon` takes `color: .warning` (GAP-531),** the ink `KozmosAlert`'s and `KozmosDialog`'s warnings are in, light
   and dark. A `switch` of your own over every `KozmosIconColor` has one more case to write.
+- **New: `KozmosDialog` says what it is about (GAP-531).** `tone:` is `.warning`, for what may be lost, `.critical`, for what
+  cannot be undone, `.success` or `.info`: the status's mark stands before the title and a tint of its colour fades out
+  behind it, in the title's area alone. VoiceOver hears "Warning", "Critical", "Success" or "Information" before the title;
+  give the word in your language with `toneLabel:`. Under `.media` there is no tint. A dialog with no `tone` is as it was.
 - **Changed look: routes, guidance and the assistant look as the web's do.** Your calls compile as they are. What moves most:
   - **`KozmosRouteLocationField` has its buttons in its label's row.** Clear, Cancel and a chosen place's Clear are words at the
     end of the label's line, where Clear was an outlined button as wide as the field, under it, and Cancel another under that.

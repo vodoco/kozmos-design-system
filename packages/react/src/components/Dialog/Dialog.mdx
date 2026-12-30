@@ -31,7 +31,9 @@ See **Examples / Navigation journey** for five controlled failure states and act
 
 `tone` on `DialogHeader` says what the dialog is about (GAP-531): `warning` for what may be lost, such as changes that are not saved; `critical` for what cannot be undone; `success` and `info`. `default` is the plain header. A tint of the status's colour fades out behind the title, and goes no further down than the title's area; the rest of the dialog, and where everything stands, is the plain dialog's. The status's mark stands before the title. The colour never says it alone: a screen reader hears "Warning", "Critical", "Success" or "Information" before the title, as part of the dialog's name, and `toneLabel` localizes the word. In forced colours the tint goes and the mark stays.
 
-Make the header the dialog's first child and the `DialogTitle` the header's own child, so the tint starts at the dialog's top edge. Put the `DialogDescription` in the header too: it then stands 8 under the title, where the tint ends, not a section's 24. Under `media` there is no tint: the picture is at the top, and the mark and the word say it. `tone` draws the header and nothing else, so name what each button does and let the safe one come first. SwiftUI and Compose have no tone yet.
+Make the header the dialog's first child and the `DialogTitle` the header's own child, so the tint starts at the dialog's top edge. Put the `DialogDescription` in the header too: it then stands 8 under the title, where the tint ends, not a section's 24. Under `media` there is no tint: the picture is at the top, and the mark and the word say it. `tone` draws the header and nothing else, so name what each button does and let the safe one come first. Compose has no tone yet.
+
+SwiftUI takes `tone` and `toneLabel` on the `KozmosDialog` that has a title: the same mark and the same tint, which ends 8 under the title at the description, or 16 under it where there is none. VoiceOver hears "Warning, Leave without saving?" as the title. A `KozmosDialog` given its whole content draws no title, so it has no tone. The mark grows with the title at the larger text sizes.
 
 <Canvas>
   <Story of={DialogStories.Warning} />
@@ -116,6 +118,33 @@ const emit = defineEmits(["discard"])
     </KozmosDialogContent>
   </KozmosDialog>
 </template>
+    `}
+    swift={`
+import SwiftUI
+import Kozmos
+
+// Changes that are not saved: the title says it is a warning. Escape, the
+// close and Keep editing close it; Discard changes closes it and discards.
+struct UnsavedChanges: View {
+    @State private var isPresented = true
+    let onDiscard: () -> Void
+
+    var body: some View {
+        KozmosDialog(
+            isPresented: $isPresented,
+            title: "Leave without saving?",
+            description: "Your changes to this building will be lost.",
+            primaryActionTitle: "Discard changes",
+            secondaryActionTitle: "Keep editing",
+            onPrimaryAction: {
+                isPresented = false
+                onDiscard()
+            },
+            onSecondaryAction: { isPresented = false },
+            tone: .warning
+        )
+    }
+}
     `}
 />
 

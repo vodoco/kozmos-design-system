@@ -2289,18 +2289,18 @@
     {
       "part": "DialogHeader",
       "prop": "tone",
-      "platform": ["ios", "android"],
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-531",
-      "why": "React's `tone` puts a status's mark before the dialog's title and a tint of its colour behind it (GAP-531). Neither native's dialog has a tone: its header is always the plain one."
+      "why": "React's `tone` puts a status's mark before the dialog's title and a tint of its colour behind it (GAP-531). Compose's dialog has no tone: its header is always the plain one."
     },
     {
       "part": "DialogHeader",
       "prop": "toneLabel",
-      "platform": ["ios", "android"],
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-531",
-      "why": "React's `toneLabel` localizes the status read before the title (GAP-531). Neither native's dialog has a tone, so nothing to say."
+      "why": "React's `toneLabel` localizes the status read before the title (GAP-531). Compose's dialog has no tone, so nothing to say."
     },
     {
       "part": "Drawer",
