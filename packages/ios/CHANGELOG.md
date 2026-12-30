@@ -73,6 +73,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     from the round end as from the top and bottom. At `size: .icon` it is drawn in the words' place, and they are its name.
   - **`KozmosBreadcrumb`** (GAP-410): `separator: { Text("/") }`, your own mark between the titles in place of the chevron,
     in the muted colour. VoiceOver does not hear it.
+  - **`KozmosChipGroup`** (GAP-413): `selectionMode: .single` with `value`, a binding, makes its chips one choice: each
+    `KozmosChip` with a `value:` is an option, chosen where it is the group's. A press on another moves the choice; one on
+    the chosen chip keeps it. Such a chip has no remove. Name the group with `.accessibilityLabel(_:)`.
 
 - **Changed look: every text is the size it is on the web (decision 300, GAP-567).** Kozmos drew Apple's text styles, 15
   and 17 where the web and Figma have 14 and 16. A control's label, a field's words and a description are now 14 on a

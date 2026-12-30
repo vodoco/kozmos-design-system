@@ -55,7 +55,10 @@ buttons, each pressed or not.
 Compose's `KozmosChipGroup` takes `selectionMode = KozmosChipGroupSelectionMode.Single`,
 `value` and `onValueChange`, and `KozmosChip(text, value)` is an option of it, a
 radio to TalkBack. Name the choice with the group's `modifier`:
-`Modifier.semantics { contentDescription = "Search in" }`.
+`Modifier.semantics { contentDescription = "Search in" }`. SwiftUI's takes
+`selectionMode: .single` and `value`, a binding, and `KozmosChip(text:value:)` is an
+option of it: a button to VoiceOver, and the chosen one is selected, as SwiftUI has
+no radio. Name the choice with `.accessibilityLabel("Search in")` on the group.
 
 <Canvas of={ChipStories.OneChoice} />
 
