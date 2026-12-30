@@ -11450,7 +11450,7 @@ for (const [key, call] of [
   ["androidButton", "KozmosFillButton("],
   ["androidIconButton", "KozmosFillSurface("],
   ["androidFloatingActionButton", "KozmosFillSurface("],
-  ["androidSplitButton", "KozmosFillButton("],
+  ["androidSplitButton", "KozmosFillSurface("],
   ["androidMapControlButton", "KozmosClickableSurface("],
 ]) {
   assertContains(

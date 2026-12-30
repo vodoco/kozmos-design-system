@@ -67,7 +67,7 @@
     {
       "platform": "android",
       "file": "packages/android/src/main/java/com/kozmos/components/ToggleButton/ToggleButton.kt",
-      "use": "if (variant == KozmosToggleButtonVariant.Outline) KozmosThemeTokens.primitivesColorsForeground100",
+      "use": "if (outline) KozmosThemeTokens.primitivesColorsForeground100",
       "token": "foreground100",
       "why": "GAP-528: the outline variant while on, where React draws `bg-theme-fill text-theme-fill-foreground`, a fill and its ink; decision 284 leaves it."
     },
