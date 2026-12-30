@@ -104,9 +104,9 @@ public struct KozmosIconButton: View {
         return button
     }
 
-    /// A circle, or the corner given: half the side draws the circle.
+    /// The corner given, smooth, or a circle, which half the side draws.
     private var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: corner ?? side / 2, style: .circular)
+        RoundedRectangle(cornerRadius: corner ?? side / 2, style: corner == nil ? .circular : .continuous)
     }
 
     public var body: some View {

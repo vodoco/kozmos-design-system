@@ -16,7 +16,7 @@
  * - Titled, and with no icon: 16 above and 16 below, as before; a titled
  *   alert's icon centred on its title.
  * - Left to right and right to left: the icon 16 from the inline start and
- *   the words 44, so right to left both are at the right. Alert placed them
+ *   the words 40, so right to left both are at the right. Alert placed them
  *   with left-4 and pl-7, so right to left the icon stayed at the left, and
  *   the words, padded from the left, ran over it from the right.
  *
@@ -108,13 +108,13 @@ try {
     for (const variant of VARIANTS) {
       const at = (shape) => `${prefix}${shape}-${variant}`;
       const titled = await read(at("titled"));
-      // The icon 16 from the inline start, and the words 28 past that: the
+      // The icon 16 from the inline start, and the words 24 past that: the
       // right in a right-to-left alert (it stayed at the left, over nothing,
       // with the words padded from the left).
       expect(`${dir} ${variant} titled`, titled, {
         direction: dir,
         iconAtStart: 16,
-        wordsAtStart: 44,
+        wordsAtStart: 40,
         above: 16,
         below: 16,
         iconOffFirstLine: 0,
@@ -123,7 +123,7 @@ try {
         expect(`${dir} ${variant} ${shape}`, await read(at(shape)), {
           direction: dir,
           iconAtStart: 16,
-          wordsAtStart: 44,
+          wordsAtStart: 40,
           above: 14,
           below: 14,
           iconOffFirstLine: 0,
@@ -160,7 +160,7 @@ if (failures.length) {
 }
 console.log(
   `PASS alert spacing in ${engine}: ${checked} alerts, ${VARIANTS.length} variants, left to right and right to left — ` +
-    "the icon 16 and the words 44 from the inline start, a title-less description " +
+    "the icon 16 and the words 40 from the inline start, a title-less description " +
     "14 above and 14 below on one line and two, centred on the icon, as much above as below with an action, " +
     "and a titled or icon-less alert 16 and 16 as before",
 );

@@ -14,9 +14,12 @@ export const alertVariants = cva(
   // around the 16 icon's 16 to 32, and the alert's space is 14 above the words
   // and 14 below them. It was lifted 3 with a transform, which moves the
   // drawing but not the box, so the words had 13 above and 19 below (GAP-269).
+  // Beside a title it is the icon that moves, 2 down, onto the middle of the
+  // title's 20 line. The icon is 16 whatever it is given as, 8 before the
+  // words: a larger one met them.
   // The icon and the room for it are at the inline start: they were left-4
   // and pl-7, so right to left the icon stayed at the left.
-  "relative w-full rounded-container border p-4 [&>svg~*]:ps-7 [&>svg+div]:-my-0.5 [&>svg]:absolute [&>svg]:start-4 [&>svg]:top-4 [&>svg]:text-foreground",
+  "relative w-full rounded-container border p-4 [&>svg~*]:ps-6 [&>svg+div]:-my-0.5 [&>svg]:absolute [&>svg]:size-4 [&>svg]:start-4 [&>svg]:top-4 [&>svg]:text-foreground [&>svg:not(:has(+div))]:top-[1.125rem]",
   {
     variants: {
       // A status's border is its emotion at 50% in light and dark alike
@@ -67,12 +70,9 @@ export type AlertLiveness = "off" | "polite" | "assertive";
  */
 export type AlertTitleLevel = 2 | 3 | 4 | 5 | 6 | "none";
 
-// `text-base` explicitly. The reset makes every heading `font-size:
-// inherit`, and this carried no size at all, so the title came out the size
-// of the surrounding text — and the description below it is `text-sm`.
-// Title and description rendered at the same size, separated only by
-// weight (GAP-007). 16 is what Compose already uses here (titleMedium).
-export const ALERT_TITLE_CLASS =
-  "mb-1 text-base font-medium leading-none tracking-tight";
+// `text-sm` explicitly: the reset makes every heading `font-size: inherit`,
+// so without a size the title is as large as the text round the alert. It is
+// Figma's 14 on 20 medium (decision 300), told from the description by weight.
+export const ALERT_TITLE_CLASS = "mb-1 text-sm font-medium";
 
 export const ALERT_DESCRIPTION_CLASS = "text-sm [&_p]:leading-relaxed";

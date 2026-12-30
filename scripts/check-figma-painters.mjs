@@ -24783,7 +24783,7 @@ section(
   );
 
   // FloatingActionButton: the pair, its icon in the foreground, and its
-  // shadow kept, as React's shadow-lg is.
+  // shadow kept, as React's is.
   const fabIssues = [];
   for (const variant of plugin.FLOATING_ACTION_BUTTON_VARIANTS) {
     const draw = (state) =>

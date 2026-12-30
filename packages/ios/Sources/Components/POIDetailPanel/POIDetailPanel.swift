@@ -763,9 +763,6 @@ struct POIDetailHeaderRow: Layout {
 }
 
 /// Panel outline that can drop its bottom corners for sheet presentation.
-///
-/// `UnevenRoundedRectangle` would express this directly but is iOS 17+, and the
-/// package deploys to iOS 16.
 struct KozmosPanelShape: InsettableShape {
     var radius: CGFloat
     var roundsBottom: Bool
@@ -782,51 +779,8 @@ struct KozmosPanelShape: InsettableShape {
         // An inset outline keeps the corners' centres, so its line is as thick
         // round them as down the sides.
         let r = max(0, min(radius - insetAmount, min(rect.width, rect.height) / 2))
-        let bottomR = roundsBottom ? r : 0
-
-        var path = Path()
-        path.move(to: CGPoint(x: rect.minX, y: rect.minY + r))
-        path.addArc(
-            center: CGPoint(x: rect.minX + r, y: rect.minY + r),
-            radius: r,
-            startAngle: .degrees(180),
-            endAngle: .degrees(270),
-            clockwise: false
-        )
-        path.addLine(to: CGPoint(x: rect.maxX - r, y: rect.minY))
-        path.addArc(
-            center: CGPoint(x: rect.maxX - r, y: rect.minY + r),
-            radius: r,
-            startAngle: .degrees(270),
-            endAngle: .degrees(0),
-            clockwise: false
-        )
-        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY - bottomR))
-
-        if bottomR > 0 {
-            path.addArc(
-                center: CGPoint(x: rect.maxX - bottomR, y: rect.maxY - bottomR),
-                radius: bottomR,
-                startAngle: .degrees(0),
-                endAngle: .degrees(90),
-                clockwise: false
-            )
-        }
-
-        path.addLine(to: CGPoint(x: rect.minX + bottomR, y: rect.maxY))
-
-        if bottomR > 0 {
-            path.addArc(
-                center: CGPoint(x: rect.minX + bottomR, y: rect.maxY - bottomR),
-                radius: bottomR,
-                startAngle: .degrees(90),
-                endAngle: .degrees(180),
-                clockwise: false
-            )
-        }
-
-        path.closeSubpath()
-        return path
+        let bottom = roundsBottom ? r : 0
+        return Path(smooth: rect, topLeft: r, topRight: r, bottomLeft: bottom, bottomRight: bottom)
     }
 }
 

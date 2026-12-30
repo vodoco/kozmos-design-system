@@ -19,7 +19,7 @@ its centre, for a count out of a total (decision 131): see "Circular" below.
 
 `motion="directional"` opts into a decorative dash flow over the selected static interval or from the live value to the interval's end. It never changes the value. Motion defaults to `"none"`; callers use that value to pause guidance or honour their user's preference. Reduced motion leaves stationary dashes; hidden/background views stop their clock. The owning control supplies accessible semantics: static section information is not indeterminate progress. Native counterparts are `KozmosProgressTrack`, `KozmosProgressRange`, `KozmosProgressPositionMode` and `KozmosProgressMotion`.
 
-Web honours both the operating system and `DesignConfigProvider` reduced-motion settings. In forced-colour mode it uses the user's system palette and omits decorative dashes, preserving the distinction between selected/travelled and remaining distance without relying on a gradient.
+Web honours both the operating system and `DesignConfigProvider` reduced-motion settings. In forced-colour mode it uses the user's system palette, as the bar does (Highlight on a GrayText track), and omits decorative dashes, preserving the distinction between selected/travelled and remaining distance without relying on a gradient.
 
 <Canvas>
   <Story of={ProgressStories.Default} />

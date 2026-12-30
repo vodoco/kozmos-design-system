@@ -4,8 +4,8 @@ import XCTest
 @testable import Kozmos
 
 /// How the basic parts look, held to what the web and Figma draw: a wrapped
-/// label, a split button's halves, a badge's corners, an avatar's photo and a
-/// progress track's ends.
+/// label, a split button's halves, a badge's corners, an avatar's photo, a
+/// progress track's ends, a card's header, and an icon Kozmos does not know.
 final class KozmosBasicsLookTests: XCTestCase {
     private static func near(_ want: (r: UInt8, g: UInt8, b: UInt8, a: UInt8), _ tolerance: Int = 3) -> (UInt8, UInt8, UInt8) -> Bool {
         { r, g, b in
@@ -44,7 +44,7 @@ final class KozmosBasicsLookTests: XCTestCase {
             let button = try await draw(KozmosButton("Directions") {}, size, textSize: textSize)
             let whole = CGRect(origin: .zero, size: size)
             let both = try XCTUnwrap(drawn.boundingBox(in: whole, where: fill)), alone = try XCTUnwrap(button.boundingBox(in: whole, where: fill))
-            // The gap between the halves: no fill from top to bottom.
+            // The line between the halves: no fill from top to bottom.
             let columns = Int((both.minX + 30) * drawn.scale)..<Int(both.maxX * drawn.scale)
             let gap = CGFloat(try XCTUnwrap(columns.first {
                 drawn.count(in: CGRect(x: (CGFloat($0) + 0.1) / drawn.scale, y: both.minY, width: 1 / drawn.scale, height: both.height), where: fill) == 0
@@ -86,6 +86,52 @@ final class KozmosBasicsLookTests: XCTestCase {
         let drawn = try XCTUnwrap(pixels.boundingBox(in: CGRect(x: 0, y: 0, width: 40, height: 40)) { r, g, b in b > 200 && r < 60 && g < 60 }, "no photo")
         XCTAssertEqual(drawn.width, 20, accuracy: 1, "half the height, and as wide as it is tall")
         XCTAssertEqual(drawn.height, 20, accuracy: 1)
+    }
+
+    /// A card's description is 6 under its title, in either header, however
+    /// many lines each has.
+    @MainActor func testACardsDescriptionIsSixUnderItsTitle() throws {
+        func height(_ tone: KozmosCardHeaderTone, _ title: String, _ description: String?) -> CGFloat {
+            let header = KozmosCardHeader(tone: tone) { KozmosCardTitle(title, size: .md); if let description { KozmosCardDescription(description) } }
+            return UIHostingController(rootView: header.frame(width: 300)).sizeThatFits(in: CGSize(width: 300, height: CGFloat.infinity)).height
+        }
+        for (words, lines) in [("Three places", 1), ("Three places\non Level 2", 2)] {
+            let gap = height(.default, "Lunch", words) - height(.default, "Lunch", nil) - CGFloat(lines) * KozmosTextStep.small.line
+            XCTAssertEqual(gap, 6, accuracy: 0.4, "\(lines) lines")
+        }
+        // The strip has a height of its own, so there it is read from line to line.
+        func apart(_ tone: KozmosCardHeaderTone) throws -> CGFloat {
+            let texts = DrawnTexts.read(KozmosCardHeader(tone: tone) { KozmosCardTitle("Lunch", size: .md); KozmosCardDescription("Three places") }, width: 300, height: 200)
+            return try XCTUnwrap(texts.first { $0.words == "Three places" }?.baselines.first) - XCTUnwrap(texts.first { $0.words == "Lunch" }?.baselines.first)
+        }
+        XCTAssertEqual(try apart(.subtle), try apart(.default), accuracy: 0.4, "the strip's")
+    }
+
+    /// A name Kozmos does not know draws nothing and takes no room, and a
+    /// debug build says so in the log once: from an icon, an image of one, and
+    /// a part that leaves out an icon it cannot draw.
+    @MainActor func testAnUnknownIconDrawsNothingAndSaysSo() throws {
+        let log = KozmosUnknownIcon.log
+        defer { KozmosUnknownIcon.log = log }
+        var said: [String] = []
+        KozmosUnknownIcon.log = { said.append($0) }
+        func size(_ view: some View) -> CGSize {
+            let host = UIHostingController(rootView: view)
+            host.view.frame = CGRect(x: 0, y: 0, width: 100, height: 100)
+            host.view.layoutIfNeeded()
+            return host.sizeThatFits(in: CGSize(width: 100, height: 100))
+        }
+        XCTAssertEqual(size(HStack(spacing: 8) { Color.clear.frame(width: 10, height: 10); KozmosIcon("no-such-icon-1") }).width, 10)
+        XCTAssertEqual(said.count, 1, "\(said)")
+        XCTAssertTrue(said.first?.contains("\"no-such-icon-1\"") ?? false, "\(said)")
+        _ = size(KozmosIcon("no-such-icon-1"))
+        XCTAssertEqual(said.count, 1, "said once: \(said)")
+        _ = KozmosIcon.image("no-such-icon-2")
+        XCTAssertEqual(said.count, 2, "an image of it")
+        XCTAssertFalse(KozmosIcon.drawsArtwork(for: "no-such-icon-3"))
+        XCTAssertEqual(said.count, 3, "a part that asks first")
+        for name in ["home-line", "home", "trash-01"] { _ = size(KozmosIcon(name)); _ = KozmosIcon.image(name) }
+        XCTAssertEqual(said.count, 3, "a name it knows: \(said.dropFirst(3))")
     }
 
     /// The track and its fill end where their room and their range do: a

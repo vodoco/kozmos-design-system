@@ -66,7 +66,9 @@ import {
   treeDocumentLocale,
   treeHiddenByCollapse,
   treeItemRowClasses,
+  treeDrawnRowHeight,
   treePageSize,
+  treeRowHeight,
   treeRangeIds,
   treeRowBoxClasses,
   treeRowIndent,
@@ -1004,6 +1006,7 @@ export const KozmosTree = defineComponent({
 
     // ---- Virtualisation (GAP-151) ----------------------------------------
     const measuredHeights = new Map<string, number>();
+    let rowHeight = treeRowHeight(props.density === "compact");
     const measureVersion = ref(0);
     const scrollTop = ref(0);
     const viewportHeight = ref(0);
@@ -1012,6 +1015,7 @@ export const KozmosTree = defineComponent({
       if (!props.virtualized) return [];
       return treeVirtualOffsets(visibleItems.value, measuredHeights, {
         compact: props.density === "compact",
+        rowHeight,
         divided: props.divided,
         metaBelow: props.metaPlacement === "below",
         renderMeta: slots.renderMeta !== undefined,
@@ -1156,9 +1160,10 @@ export const KozmosTree = defineComponent({
           : typeof window === "undefined"
             ? 400
             : window.innerHeight;
+        const [row] = itemRefs.values();
         const page = treePageSize(
           view,
-          props.density === "compact",
+          treeDrawnRowHeight(row, props.density === "compact"),
           props.divided,
         );
         const target =
@@ -1279,7 +1284,10 @@ export const KozmosTree = defineComponent({
       const box = scroller.value;
       if (box && box.clientHeight !== viewportHeight.value)
         viewportHeight.value = box.clientHeight;
-      let changed = false;
+      const [row] = itemRefs.values();
+      const least = treeDrawnRowHeight(row, props.density === "compact");
+      let changed = rowHeight !== least;
+      rowHeight = least;
       rowBoxes.forEach((element, id) => {
         const height = element.offsetHeight;
         // 0 is a box with no layout (hidden, or a test's DOM): keep the

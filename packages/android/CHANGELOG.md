@@ -6,6 +6,38 @@ Kozmos is consumed from this repository's `packages/android` source as an Androi
 
 Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is tagged yet.
 
+- **The small parts look as React's do.** Sizes are at the default font size; what was is in brackets.
+  - **`KozmosToggleButton`** is 44 tall at every `size` (32, 36 and 40), as a button is; `size` is the room beside its words,
+    12, 16 or 24. `Outline` has the subtle border on the page's own fill, is 2 wider, and on it is the theme fill, as the other, where it was grey. It is still pressed in 48.
+  - **`KozmosSplitButton`** is 44 tall (40), its words 16 from its sides (24) and the menu's half 44 wide (72). A line of 1
+    parts the halves on their fill, in the words' colour at 32 %, where the page showed between them. The caret and its
+    half grow with the font size, both halves stay one height, and words too long for the room wrap beside the menu's
+    half, which they pushed out.
+  - **`KozmosIconButton`** is a rounded square, its corner 16 as a button's (decision 302), at every size and in every
+    variant, its press too, where it was a circle. The assistant's Send is still round, in its round field.
+  - **An `Outline` `KozmosButton` and `KozmosIconButton`** are filled with the page's own colour, `background/0`, disabled
+    too, as React's and Figma's are. They were clear: the same on a page, but not on a grey card or over a map.
+  - **`KozmosChipGroup`'s rows are 16 apart** (8), so each chip has a target of 48; `verticalSpacing` still sets it. A
+    `KozmosChip`'s line is the subtle border, and a `Brand` chip's words are theme/700.
+  - **`KozmosBadge`**: `Ghost`'s words are in the ink, and `Link`'s in theme/600 with no line under them (both were the
+    themed button's, `Link`'s underlined). A counter on a `Secondary` badge is a white pill in the light, where it was
+    the badge's own grey. `Outline` is 2 wider.
+  - **`KozmosLink`** with `external` has its line under the words alone, not on to the icon.
+  - **`KozmosAvatar`'s initials** are 14 on 20 medium (16 on 24 regular); `Sm`'s are as they were.
+  - **`KozmosCardDescription`** is 6 under the title (4), so a card with one is 2 taller.
+  - **`KozmosSkeleton`'s band** is surface/300 (white at 40 %, which glared in the dark). It takes 1.5 s from left to right,
+    in a right-to-left app too, as it did.
+  - **`KozmosProgress`'s bar** has a round moving end, which was square. `Top` is square as it was.
+  - **What to check.** Screenshot tests; a row that counts on a toggle of 32 or a split button's width; and chips that
+    wrap in a box of a fixed height.
+- **`enabled`, new, on `KozmosToggleButton`, `KozmosFileUpload` and `KozmosTabsTrigger`** (GAP-465, GAP-425, GAP-459). False,
+  the part is grey (decision 301), takes no press, and TalkBack says it is disabled; a file field then picks, changes and
+  removes no file. It is `KozmosToggleButton`'s last parameter and comes before `onFileSelected` on `KozmosFileUpload`. A tab
+  takes it fifth, in a second form of `KozmosTabsTrigger`. Every call that compiled before means what it did.
+- **A double tap opens a place however busy the app is (GAP-569).** On a `KozmosPOIResultCard`, in a `KozmosPOIResultGroup` or
+  on a `KozmosLocationPin` with `onOpen`, the time between two taps is now the time between the touches. It was the time
+  between their handling: an app busy after the first tap selected the place twice and never opened it. TalkBack's and a
+  keyboard's presses are timed as before.
 - **What is disabled is one grey, never faded (decision 301), as React's.** The disabled fill, words and icons in the
   disabled foreground, and a line in the subtle border: chips, tiles, pins, rows, tabs, a slider and a calendar were drawn
   at half, or in a second, paler grey. Nothing disabled is blue. A checkbox or a radio that is off has no fill; one that
@@ -23,8 +55,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 - **What is chosen and what is typed share a line in `KozmosMultiSelect` and `KozmosChipInput`.** With one line of chips
   both are 44 tall, and were 82. A chip stands 8 from the field's top, start and foot, in one row or in several. The hint
   starts 12 in, and was 8.
-- **`KozmosChip`'s words stand 12, 16 and 20 from its ends, by size,** and were 8, 12 and 16; its icon is 6 from them (4).
-  A chip is 8 wider.
+- **`KozmosChip`'s words stand 12, 16 and 20 from the line at its ends, by size,** and were 8, 12 and 16 from its edge; its
+  icon is 6 from them (4). A chip is 10 wider.
 - **`KozmosCheckbox` is Kozmos's own box:** 20, its corner 4 and its line 1, where Material's was squarer with a line of 2.
   A table and a tree draw the same one. A radio's ring is 1 too.
 - **`KozmosSlider` is a track of 8 with a line round it, and a thumb of 20 ringed in the theme,** where it was Material's
@@ -115,9 +147,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   Material's. Each now draws the outline React draws in the same place, from the same path and at React's size: 16
   beside words, in a field and in a row, where many were 18, 20 or 24, 20 in a gallery's and a route preview's buttons,
   and 24 on a map control, a floating action button, an alert and a star. Rows and buttons that a 24 mark made wider are
-  8 narrower: a page's Previous and Next, and a split button's menu half. The location control draws React's mark for
-  each mode. Marks do not grow with the font size, as they did not. The chevrons and arrows that mean back or on still
-  turn round right to left in the parts.
+  8 narrower: a page's Previous and Next. The location control draws React's mark for each mode. Marks do not grow with
+  the font size, as they did not, but for a split button's caret. The chevrons and arrows that mean back or on still turn
+  round right to left in the parts.
 - **`KozmosIcon` never turns an icon round right to left,** as React's and SwiftUI's do not: `chevron-left`, `chevron-right`,
   `arrow-left`, `arrow-right` and `activity` did. An app that draws a back arrow by name turns it itself:
   `Modifier.scale(scaleX = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f, scaleY = 1f)`.
@@ -125,7 +157,7 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   one: `KozmosIconButton(icon = kozmosIconVector("home-line"), ...)`.
 - **`material-icons-extended` is no longer a dependency.** An app that draws Material's icons names it in its own build.
 - **A name `KozmosIcon` does not know draws nothing and takes no room (decision 299), as React's.** It drew Material's
-  filled Info, at the icon's size.
+  filled Info, at the icon's size. A debuggable app logs each such name once, as a warning tagged `Kozmos`.
 - **`KozmosSearchBar` is outlined (GAP-556), as React's,** in the input border's colour, 1 thick. On a dark sheet, where its
   shadow does not show, it had no edge.
 - **A `KozmosEmptyState`'s description is at most 280 wide (GAP-555), as React's.** It ran the whole width of its card.

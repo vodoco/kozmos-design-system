@@ -18,7 +18,6 @@ import {
   SPLIT_BUTTON_ITEM_WITH_ICON_CLASS,
   SPLIT_BUTTON_MAIN_CLASS,
   SPLIT_BUTTON_MENU_CLASS,
-  splitButtonSeamClass,
 } from "../../recipes/menu";
 
 /** An action in a SplitButton's menu (GAP-168). */
@@ -92,13 +91,8 @@ const SplitButton = React.forwardRef<HTMLDivElement, SplitButtonProps>(
     return (
       <div ref={ref} className={cn(SPLIT_BUTTON_CLASS, className)} {...props}>
         <WithoutGenericClick>
-          {/* The seam tints the inline-end side alone (site GAP-73, GAP-200:
-              recipes/menu.ts). */}
           <Button
-            className={cn(
-              SPLIT_BUTTON_MAIN_CLASS,
-              splitButtonSeamClass(variant),
-            )}
+            className={SPLIT_BUTTON_MAIN_CLASS}
             onClick={(e) => {
               trackEvent("SplitButton", "split_button_main_clicked");
               onMainClick?.(e);

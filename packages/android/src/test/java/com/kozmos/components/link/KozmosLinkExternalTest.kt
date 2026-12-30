@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.DrawnPixels
@@ -80,6 +81,17 @@ class KozmosLinkExternalTest {
         assertEquals("im Browser öffnen", link.clickLabel)
         link.click!!.invoke()
         assertEquals("the press is still the product's", 1, opened)
+    }
+
+    /** The line is under the words, and does not run on through the gap to the icon. */
+    @Test fun theLineIsUnderTheWordsAlone() {
+        val tree = paparazzi.readSemantics {
+            KozmosMaterialTheme { KozmosLink(text = "Privacy Policy", onClick = {}, external = true) }
+        }
+        val input = checkNotNull(tree.unmerged.firstNotNullOfOrNull { it.textLayout }) { "no text layout" }.layoutInput
+        assertTrue("the whole text is underlined, its icon with it", input.style.textDecoration != TextDecoration.Underline)
+        val lined = input.text.spanStyles.filter { it.item.textDecoration == TextDecoration.Underline }.map { it.start to it.end }
+        assertEquals("what is underlined", listOf(0 to "Privacy Policy".length), lined)
     }
 
     /** The guard: a link that stays in the app says its words alone, its click unlabelled. */

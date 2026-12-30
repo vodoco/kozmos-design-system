@@ -265,8 +265,8 @@ foreground/400, for its label and its icon. A filled variant (default, destructi
 subtle, or any emotion's fill) takes the pair's fill, background/100, under it: 4.80:1 in light and
 6.51:1 in dark. So does a ghost, icon-only too: an enabled ghost can already be grey, as Pointr
 Cloud's toolbar actions and a field's clear are, and the fill is what says a disabled one is
-unavailable. An outline Button keeps the page under it, where the foreground reads 6.10:1 and
-7.76:1, and its edge takes the foreground too. A link gains no fill, or it would stop reading as a
+unavailable. An outline Button keeps the page's own colour, background/0, inside its edge, where the
+foreground reads 6.10:1 and 7.76:1, and its edge takes the foreground too. A link gains no fill, or it would stop reading as a
 link: an enabled link is the theme's colour, and grey with no underline is what differs. Glass keeps
 its glass, and the foreground differs from its ink. IconButton, FloatingActionButton, MapControlButton
 and SplitButton take Button's props and are drawn the same; a disabled map control's surface takes

@@ -222,9 +222,6 @@ for (const mode of ["light", "dark"]) {
   const ALLOWED = {
     ColorPicker:
       "the handle's hard ring, which must stay visible on any colour beneath it",
-    // Its classes live in its recipe, shared with Vue, since wave V4.
-    "packages/react/src/recipes/floating-action-button.ts":
-      "FloatingActionButton's shadow-lg, Tailwind's own class: its value is overlay's",
   };
   const sources = [];
   for (const entry of fs.readdirSync(path.join(ROOT, dir), {

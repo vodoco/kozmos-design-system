@@ -64,8 +64,10 @@ export const treeItemRowClasses = ({
 }) => [
   "group/treeitem flex w-full cursor-pointer items-center gap-2 px-2 text-start outline-none transition-colors",
   !band && "rounded-control",
-  // On touch a full row is 44 (kozmos-tree-row, GAP-313), else 40.
-  compact ? "min-h-8 py-1" : "kozmos-tree-row py-1.5",
+  // On touch a row is 44 at either density (kozmos-tree-row, GAP-313), else
+  // 40, or 32 compact.
+  "kozmos-tree-row",
+  compact ? "py-1 [--kozmos-tree-row:2rem]" : "py-1.5",
   "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
   // Divided, the ring is drawn inside the row: outside it, the next row's
   // surface covered it, and a panel's edge could cut it.
@@ -537,22 +539,29 @@ export const isTreeTypeAheadKey = (
   !"+-*".includes(event.key) &&
   !(event.key === " " && typed === "");
 
-/** A row's height at a density, with a divided row's stroke. */
-export const treeRowHeight = (compact: boolean) => (compact ? 32 : 40);
+/** A row's height at a density, under a mouse: what one is before any is drawn. */
+export const treeRowHeight = (compact: boolean): number => (compact ? 32 : 40);
+
+/**
+ * The least height of a drawn row, which on touch is 44 at either density:
+ * the stylesheet's, so it is read from the row.
+ */
+export const treeDrawnRowHeight = (
+  row: Element | null | undefined,
+  compact: boolean,
+) =>
+  (row && parseFloat(getComputedStyle(row).minHeight)) ||
+  treeRowHeight(compact);
 
 /**
  * A page of rows for PageUp and PageDown: the rows that fit the view, less
- * one, at the density's row height and a divided row's stroke.
+ * one, at the height of a row and a divided row's stroke.
  */
 export const treePageSize = (
   view: number,
-  compact: boolean,
+  rowHeight: number,
   divided: boolean | undefined,
-) =>
-  Math.max(
-    1,
-    Math.floor(view / (treeRowHeight(compact) + (divided ? 1 : 0))) - 1,
-  );
+) => Math.max(1, Math.floor(view / (rowHeight + (divided ? 1 : 0))) - 1);
 
 /**
  * A virtualised tree's row offsets: each row's height, measured once drawn,
@@ -564,18 +573,20 @@ export const treeVirtualOffsets = (
   measured: Map<string, number>,
   {
     compact,
+    rowHeight,
     divided,
     metaBelow,
     renderMeta,
   }: {
     compact: boolean;
+    /** A row's height, from a drawn one (`treeDrawnRowHeight`). */
+    rowHeight: number;
     divided: boolean | undefined;
     metaBelow: boolean;
     /** A meta for every row, given by the tree. */
     renderMeta: boolean;
   },
 ) => {
-  const rowHeight = treeRowHeight(compact);
   const sums = new Array<number>(visibleItems.length + 1);
   sums[0] = 0;
   visibleItems.forEach((visible, index) => {

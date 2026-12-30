@@ -63,7 +63,7 @@ public struct KozmosSplitButton: View {
     @Environment(\.layoutDirection) private var layoutDirection
     /// False under a `.disabled` set round it: both halves are drawn from
     /// the disabled pair (decision 197), the pair's fill under its
-    /// foreground, not at half. The seam between them is unchanged.
+    /// foreground, not at half.
     @Environment(\.isEnabled) private var isEnabled
 
     /// A half's fill: the theme fill, or the disabled pair's.
@@ -87,8 +87,19 @@ public struct KozmosSplitButton: View {
         KozmosEndRoundedRectangle(radius: KozmosDimensions.semanticsRadiusControl, roundsLeft: layoutDirection == .rightToLeft)
     }
 
+    /// How much of the words' colour the line between the halves is.
+    private static let lineStrength = 0.32
+
     public var body: some View {
-        KozmosSplitHalvesLayout(spacing: KozmosDimensions.primitivesLayoutSpacing25) {
+        KozmosSplitHalvesLayout {
+            // The line between the halves, in the words' colour on the fill:
+            // no page shows between them. The halves lie over its ends.
+            fill(isPressed: false, isFocused: false)
+                .overlay {
+                    ink(isPressed: false, isFocused: false).opacity(Self.lineStrength)
+                        .frame(width: KozmosSplitHalvesLayout.line)
+                }
+
             Button(action: mainAction) {
                 // Pressed and focused, the themed button's tokens. The menu
                 // half is a `Menu`, whose press is the system's on iOS and
@@ -105,13 +116,14 @@ public struct KozmosSplitButton: View {
                         .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing200)
                         .padding(.vertical, KozmosDimensions.primitivesLayoutSpacing100)
                         .frame(minHeight: 44)
+                        .modifier(KozmosWholeWidth())
                         .background(fill(isPressed: isPressed, isFocused: isFocused))
                         .foregroundColor(ink(isPressed: isPressed, isFocused: isFocused))
                 }
             }
             .buttonStyle(KozmosFillButtonStyle(hoverShape: actionShape))
             .clipShape(actionShape)
-            
+
             Menu {
                 menuRows
             } label: {
@@ -133,30 +145,51 @@ public struct KozmosSplitButton: View {
     }
 }
 
-/// The two halves side by side, each as tall as the taller: the words wrap
-/// and grow with the text size, and the menu's mark does not grow as much.
-private struct KozmosSplitHalvesLayout: Layout {
-    let spacing: CGFloat
+/// What it holds, in a whole number of points: words are as wide as they are,
+/// and the line after them is on the screen's own pixels.
+private struct KozmosWholeWidth: ViewModifier {
+    func body(content: Content) -> some View { Rounded { content } }
 
-    private func sizes(_ proposal: ProposedViewSize, _ halves: Subviews) -> (action: CGSize, menu: CGSize, height: CGFloat) {
-        let menu = halves[1].sizeThatFits(.unspecified)
-        let room = proposal.width.map { max(0, $0 - spacing - menu.width) }
+    private struct Rounded: Layout {
+        func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+            guard let size = subviews.first?.sizeThatFits(proposal) else { return .zero }
+            return CGSize(width: min(size.width.rounded(.up), max(proposal.width ?? .infinity, size.width)), height: size.height)
+        }
+
+        func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+            subviews.first?.place(at: CGPoint(x: bounds.midX, y: bounds.midY), anchor: .center, proposal: ProposedViewSize(bounds.size))
+        }
+    }
+}
+
+/// The two halves side by side with a line 1 wide between them, each as tall
+/// as the taller: the words wrap and grow with the text size, and the menu's
+/// mark does not grow as much. The line comes first, under the halves, and is
+/// placed a point longer at either end than it shows: should they stand in
+/// part of a pixel, the fill is there and not the page.
+private struct KozmosSplitHalvesLayout: Layout {
+    static let line: CGFloat = 1
+
+    private func sizes(_ proposal: ProposedViewSize, _ parts: Subviews) -> (action: CGFloat, menu: CGFloat, height: CGFloat) {
+        let menu = parts[2].sizeThatFits(.unspecified)
+        let room = proposal.width.map { max(0, $0 - Self.line - menu.width) }
         // The height is passed on: with none, a Mac window made to fit the
         // button asked how tall it is at no width, a letter a line.
-        let action = halves[0].sizeThatFits(ProposedViewSize(width: room, height: proposal.height))
-        return (action, menu, max(action.height, menu.height))
+        let action = parts[1].sizeThatFits(ProposedViewSize(width: room, height: proposal.height))
+        return (action.width, menu.width, max(action.height, menu.height))
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let sizes = sizes(proposal, subviews)
-        return CGSize(width: sizes.action.width + spacing + sizes.menu.width, height: sizes.height)
+        return CGSize(width: sizes.action + Self.line + sizes.menu, height: sizes.height)
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         let sizes = sizes(ProposedViewSize(width: bounds.width, height: nil), subviews)
-        subviews[0].place(at: bounds.origin, proposal: ProposedViewSize(width: sizes.action.width, height: sizes.height))
-        subviews[1].place(at: CGPoint(x: bounds.minX + sizes.action.width + spacing, y: bounds.minY),
-                          proposal: ProposedViewSize(width: sizes.menu.width, height: sizes.height))
+        let line = bounds.minX + sizes.action
+        for (part, x, width) in [(0, line - 1, Self.line + 2), (1, bounds.minX, sizes.action), (2, line + Self.line, sizes.menu)] {
+            subviews[part].place(at: CGPoint(x: x, y: bounds.minY), proposal: ProposedViewSize(width: width, height: sizes.height))
+        }
     }
 }
 
@@ -192,21 +225,17 @@ struct KozmosSplitButtonMenuRows: View {
 }
 
 /// A rectangle rounded at one end, the left or the right as drawn: the split
-/// button says which from its layout direction. `UnevenRoundedRectangle`
-/// names its corners leading and trailing, but draws them left and right
-/// unless SwiftUI mirrors it, and SwiftUI mirrors a shape right to left only
-/// in an app that deploys to iOS 17 or later: in one that deploys to iOS 16,
-/// a split button right to left was rounded where its halves meet and square
-/// at its ends. So this places its corners itself, and is never mirrored.
+/// button says which from its layout direction. SwiftUI mirrors a shape right
+/// to left only in an app that deploys to iOS 17 or later: in one that deploys
+/// to iOS 16, a split button right to left was rounded where its halves meet
+/// and square at its ends (`Path(smooth:)`).
 struct KozmosEndRoundedRectangle: Shape {
     var radius: CGFloat
     var roundsLeft: Bool
 
     func path(in rect: CGRect) -> Path {
         let left = roundsLeft ? radius : 0, right = roundsLeft ? 0 : radius
-        // Drawn as it is, its leading corners are its left ones.
-        return UnevenRoundedRectangle(topLeadingRadius: left, bottomLeadingRadius: left,
-                                      bottomTrailingRadius: right, topTrailingRadius: right).path(in: rect)
+        return Path(smooth: rect, topLeft: left, topRight: right, bottomLeft: left, bottomRight: right)
     }
 
     @available(iOS 17.0, macOS 14.0, *)

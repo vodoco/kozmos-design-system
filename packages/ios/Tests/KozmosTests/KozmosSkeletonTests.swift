@@ -97,6 +97,23 @@ final class KozmosSkeletonTests: XCTestCase {
     }
 
     #if os(iOS)
+    /// With less motion asked for, nothing passes over it: no band is drawn,
+    /// not one held still. Without, there is one.
+    @MainActor func testNothingPassesUnderReducedMotion() throws {
+        func bands(_ reduceMotion: Bool) -> Int {
+            let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 200, height: 100))
+            window.rootViewController = UIHostingController(rootView: KozmosSkeleton(shape: .block).environment(\._accessibilityReduceMotion, reduceMotion))
+            window.isHidden = false
+            defer { window.isHidden = true; window.rootViewController = nil }
+            window.layoutIfNeeded()
+            RunLoop.main.run(until: Date().addingTimeInterval(0.1))
+            func count(_ layer: CALayer) -> Int { (layer is CAGradientLayer ? 1 : 0) + (layer.sublayers ?? []).map(count).reduce(0, +) }
+            return count(window.layer)
+        }
+        XCTAssertEqual(bands(false), 1, "the band")
+        XCTAssertEqual(bands(true), 0, "a band under reduced motion")
+    }
+
     /// A line stands in for text, so it grows with the text size, as React's
     /// `h-4` — 1rem — follows the browser's. A height the product gives is
     /// kept. iOS only: Dynamic Type does not reach `@ScaledMetric` on a Mac.
