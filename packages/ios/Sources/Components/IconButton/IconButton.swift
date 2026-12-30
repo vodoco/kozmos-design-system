@@ -103,7 +103,7 @@ public struct KozmosIconButton: View {
     }
 
     /// A Button's own corner, 16 and smooth, at every size (decision 302): the
-    /// fill, the edge, the glass, the touch and a pointer's hover all take it.
+    /// fill, the edge, the glass and a pointer's hover all take it.
     private var shape: RoundedRectangle {
         isRound ? RoundedRectangle(cornerRadius: side / 2, style: .circular)
             : RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
