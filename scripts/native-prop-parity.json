@@ -2219,59 +2219,11 @@
     },
     {
       "part": "FeedbackCard",
-      "prop": "commentPlaceholder",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-423",
-      "why": "SwiftUI writes the comment's placeholder in English, \"Tell us more about your experience...\", whatever the interface's language: there is no parameter for it."
-    },
-    {
-      "part": "FeedbackCard",
-      "prop": "count",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-423",
-      "why": "SwiftUI draws no character count on the comment, and takes no limit for one."
-    },
-    {
-      "part": "FeedbackCard",
-      "prop": "submitLabel",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-423",
-      "why": "SwiftUI writes \"Submit Feedback\" in English, whatever the interface's language: there is no parameter for it."
-    },
-    {
-      "part": "FeedbackCard",
-      "prop": "submittingLabel",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-423",
-      "why": "SwiftUI writes \"Submitting...\" in English, whatever the interface's language: there is no parameter for it."
-    },
-    {
-      "part": "FeedbackCard",
-      "prop": "titleLevel",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-423",
-      "why": "SwiftUI's title is not a heading: React's is one, its level 2 to 6 by titleLevel, so the card follows the heading above it."
-    },
-    {
-      "part": "FeedbackCard",
       "prop": "titleLevel",
       "platform": "android",
       "kind": "decided",
       "decision": 270,
       "why": "Decision 270, the owner's ruling of 20 Dec: Compose marks the title `semantics { heading() }`, with no rank, as decision 263 rules Compose's headings rankless, so React's `titleLevel` is not taken. SwiftUI's takes it as React's does."
-    },
-    {
-      "part": "FeedbackCard",
-      "prop": "variant",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-423",
-      "why": "SwiftUI's card always asks for stars: the two-option thumbs form React's variant=\"thumbs\" draws, as the Express Maps prompt uses, has no card form, though KozmosRating takes a variant."
     },
     {
       "part": "FileUpload",

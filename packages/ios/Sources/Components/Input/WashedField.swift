@@ -4,14 +4,24 @@ import SwiftUI
 /// the feedback box: no edge, black at 5 % on light and white at 10 % on dark,
 /// doubled while focused, the control radius, and the standard focus ring —
 /// 2 pt in the ring role, 2 pt out. `multiline` makes it a text area, 80 high
-/// at least and growing with its text, as React's is.
+/// at least and growing with its text, as React's is. A count that is wrong
+/// puts it in error: VoiceOver hears why, and the focus ring is danger 600. At
+/// rest it has no edge to colour, as React's washed field has none.
 struct KozmosWashedField: View {
     @Environment(\.colorScheme) private var colorScheme
     @Binding var text: String
     let placeholder: String
     var multiline: Bool = false
     var label: String? = nil
+    var counted: KozmosResolvedCharacterCount? = nil
     @FocusState private var focused: Bool
+
+    /// What VoiceOver says after the field: its count, and why it is wrong.
+    var hint: String {
+        KozmosFieldState.hint(
+            readOnly: false, readOnlyLabel: "", inError: counted?.invalid == true,
+            errorMessage: counted?.message, leading: [counted?.text].compactMap { $0 })
+    }
 
     var body: some View {
         let radius = KozmosDimensions.semanticsRadiusControl
@@ -36,6 +46,7 @@ struct KozmosWashedField: View {
         .tint(KozmosColors.primitivesColorsTheme600)
         .focused($focused)
         .accessibilityLabel(label ?? placeholder)
+        .accessibilityHint(hint)
         .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing150)
         .background(
             RoundedRectangle(cornerRadius: radius, style: .continuous)
@@ -43,7 +54,8 @@ struct KozmosWashedField: View {
         )
         .overlay(
             RoundedRectangle(cornerRadius: radius + 3, style: .continuous)
-                .stroke(KozmosColors.primitivesColorsTheme600, lineWidth: 2)
+                .stroke(counted?.invalid == true ? KozmosColors.primitivesColorsEmotionalDanger600 : KozmosColors.primitivesColorsTheme600,
+                        lineWidth: 2)
                 .padding(-3)
                 .opacity(focused ? 1 : 0)
         )
