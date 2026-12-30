@@ -14,7 +14,7 @@ export const navigationItemVariants = cva(
     variants: {
       placement: {
         top: "inline-flex items-center justify-center gap-2 whitespace-nowrap",
-        side: "flex w-full items-center justify-start gap-2 text-left",
+        side: "flex w-full items-center justify-start gap-2 text-start",
         // Decision 42: the dashboard side menu's item. It fills its rail, a
         // 96px one, and grows with its label: 16px by 8px of padding, a 24px
         // icon 6px above an 11px regular label on 14px lines, up to two (76px

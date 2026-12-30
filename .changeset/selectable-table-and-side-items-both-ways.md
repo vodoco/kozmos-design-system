@@ -1,0 +1,8 @@
+---
+"@kozmos-ds/react": patch
+"@kozmos-ds/styles": patch
+---
+
+A selectable `Table`'s checkbox stands 16 before its row's first words at any width. The column of checkboxes took a share of the table's spare width, so the words started 35 after the box in a narrow table and 171 in a wide one. A width you give the cell, by a `w-` class or a style, still wins. Right to left, the box is 16 in from the table's edge, where it was at the edge, and a column's header starts where its words start.
+
+A side `NavigationItem`'s words start beside its icon right to left. They stood at the row's far end.
