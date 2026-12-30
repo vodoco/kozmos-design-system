@@ -25,6 +25,7 @@ import com.kozmos.components.KozmosLiveStatusText
 import com.kozmos.components.icon.KozmosPartMarks
 import com.kozmos.components.surface.KozmosDisabled
 import com.kozmos.components.surface.KozmosInk
+import com.kozmos.components.surface.KozmosPlaceButtons
 import com.kozmos.components.surface.KozmosSurfaceStyle
 import com.kozmos.components.surface.LocalKozmosGuidanceForeground
 import com.kozmos.components.surface.LocalKozmosSurfaceStyle
@@ -574,6 +575,7 @@ fun KozmosPOIResultCard(
                                 KozmosDimensions.primitivesLayoutSpacing100
                             )
                         ) {
+                            KozmosPlaceButtons {
                             visibleActions.forEach { entry ->
                                 val canRun = !entry.disabled && onAction != null
                                 KozmosPOIResultActionButton(
@@ -623,6 +625,7 @@ fun KozmosPOIResultCard(
                                         }
                                     }
                                 )
+                            }
                             }
                         }
                     }

@@ -68,6 +68,7 @@ import com.kozmos.components.button.KozmosButtonVariant
 import com.kozmos.components.poimediagallery.KozmosPOIMediaGallery
 import com.kozmos.components.surface.KozmosCorner
 import com.kozmos.components.surface.KozmosInk
+import com.kozmos.components.surface.KozmosPlaceButtons
 import com.kozmos.components.surface.KozmosSurfaceStyle
 import com.kozmos.components.surface.LocalKozmosSurfaceStyle
 import com.kozmos.components.surface.kozmosCornerEnd
@@ -138,7 +139,8 @@ enum class KozmosPOIDetailPanelPresentation {
  *
  * Favourite and bookmark are icon toggles in the header, before the close
  * button, as on iOS and the web. All three are drawn alike, 44dp squares 6dp
- * apart, outlined in the neutral emotion; a pressed toggle is filled with the
+ * apart, black in the subtle edge as every button here but Go is (decision
+ * 303); a pressed toggle is filled with the
  * theme, and TalkBack hears it as selected. Each toggle is named by its
  * [actionLabels] entry. The other actions are labelled buttons in one strip
  * under the header that scrolls sideways, as on iOS and the web: it never
@@ -772,7 +774,7 @@ private fun Header(
 /**
  * One of the header's buttons, drawn as the web's `IconButton` and iOS's
  * quick buttons draw it: a 44dp square with the control radius, outlined in
- * the neutral emotion with a 20dp glyph. A toggle ([pressed] not null) takes
+ * the subtle edge with a black 20dp glyph (decision 303). A toggle ([pressed] not null) takes
  * the themed fill while pressed, and TalkBack hears it as selected. The name
  * is the button's own, so a loader in the icon's place leaves it named.
  * Loading, it says what it waits for ([wait]) or else the panel's
@@ -791,24 +793,26 @@ private fun HeaderButton(
     loadingLabel: String? = null
 ) {
     val filled = pressed == true
-    KozmosButton(
-        onClick = onClick,
-        modifier = Modifier.semantics {
-            contentDescription = label
-            if (pressed != null) selected = pressed
-            if (loading) {
-                (wait ?: loadingLabel)?.let { stateDescription = it }
-                if (wait != null) liveRegion = LiveRegionMode.Polite
+    KozmosPlaceButtons {
+        KozmosButton(
+            onClick = onClick,
+            modifier = Modifier.semantics {
+                contentDescription = label
+                if (pressed != null) selected = pressed
+                if (loading) {
+                    (wait ?: loadingLabel)?.let { stateDescription = it }
+                    if (wait != null) liveRegion = LiveRegionMode.Polite
+                }
+            },
+            variant = if (filled) KozmosButtonVariant.Default else KozmosButtonVariant.Outline,
+            emotion = if (filled) KozmosButtonEmotion.Themed else KozmosButtonEmotion.Neutral,
+            size = KozmosButtonSize.Icon,
+            enabled = enabled,
+            isLoading = loading
+        ) {
+            if (!loading) {
+                Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(20.dp))
             }
-        },
-        variant = if (filled) KozmosButtonVariant.Default else KozmosButtonVariant.Outline,
-        emotion = if (filled) KozmosButtonEmotion.Themed else KozmosButtonEmotion.Neutral,
-        size = KozmosButtonSize.Icon,
-        enabled = enabled,
-        isLoading = loading
-    ) {
-        if (!loading) {
-            Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(20.dp))
         }
     }
 }
@@ -853,51 +857,57 @@ private fun StripButton(
     // its place.
     val secondLine = if (primary && wait != null) wait else estimateParts?.joinToString(" · ")
     val enabled = available && !(state?.disabled ?: false)
-    KozmosButton(
-        // Inert while disabled, however it is pressed: a disabled button's
-        // click action still runs when TalkBack or a test invokes it.
-        onClick = { if (enabled && !loading) onClick() },
-        modifier = Modifier
-            // Go is 56 with a second line or without one, its label alone
-            // centred in it (decision 249), as on iOS and the web: it never
-            // jumps from 44 to 56 as its wait's words appear.
-            .then(if (primary) Modifier.heightIn(min = KozmosDimensions.primitivesLayoutSizing700) else Modifier)
-            .semantics {
-                if (pressed) selected = true
-                if (loading) {
-                    stateDescription = wait ?: loadingLabel
-                    // Each phase of a wait said as it changes, as an action's
-                    // message is, and the button keeps TalkBack's focus.
-                    if (wait != null) liveRegion = LiveRegionMode.Polite
-                } else if (estimateParts != null) {
-                    stateDescription = (estimateParts + listOfNotNull(estimateDetail?.takeIf { it.isNotEmpty() }))
-                        .joinToString(", ")
-                }
-            },
-        variant = if (primary || pressed) KozmosButtonVariant.Default else KozmosButtonVariant.Outline,
-        enabled = enabled,
-        isLoading = loading
-    ) {
-        // The spinner takes the icon's place, never sits beside it.
-        if (!loading && primary) {
-            KozmosIcon("navigation-pointer-01", size = KozmosIconSize.Lg)
-        } else if (!loading && iconName != null) {
-            KozmosIcon(iconName, size = KozmosIconSize.Lg)
-        }
-        // Go's own label is the larger, as iOS's and the web's.
-        val labelStyle = if (primary) kozmosTextStyle(16.sp, weight = FontWeight.SemiBold) else LocalTextStyle.current
-        if (secondLine == null) {
-            Text(label, style = labelStyle)
-        } else {
-            Column {
+    KozmosPlaceButtons {
+        KozmosButton(
+            // Inert while disabled, however it is pressed: a disabled button's
+            // click action still runs when TalkBack or a test invokes it.
+            onClick = { if (enabled && !loading) onClick() },
+            modifier = Modifier
+                // Go is 56 with a second line or without one, its label alone
+                // centred in it (decision 249), as on iOS and the web: it never
+                // jumps from 44 to 56 as its wait's words appear.
+                .then(if (primary) Modifier.heightIn(min = KozmosDimensions.primitivesLayoutSizing700) else Modifier)
+                .semantics {
+                    if (pressed) selected = true
+                    if (loading) {
+                        stateDescription = wait ?: loadingLabel
+                        // Each phase of a wait said as it changes, as an action's
+                        // message is, and the button keeps TalkBack's focus.
+                        if (wait != null) liveRegion = LiveRegionMode.Polite
+                    } else if (estimateParts != null) {
+                        stateDescription = (estimateParts + listOfNotNull(estimateDetail?.takeIf { it.isNotEmpty() }))
+                            .joinToString(", ")
+                    }
+                },
+            variant = if (primary || pressed) KozmosButtonVariant.Default else KozmosButtonVariant.Outline,
+            emotion = if (primary || pressed) null else KozmosButtonEmotion.Neutral,
+            enabled = enabled,
+            isLoading = loading,
+            outlineEdge = null,
+            // 12 inside its edge, as the web's; Go keeps a button's 16.
+            beside = if (primary) null else KozmosDimensions.primitivesLayoutSpacing150 + KozmosCorner.Edge
+        ) {
+            // The spinner takes the icon's place, never sits beside it.
+            if (!loading && primary) {
+                KozmosIcon("navigation-pointer-01", size = KozmosIconSize.Lg)
+            } else if (!loading && iconName != null) {
+                KozmosIcon(iconName, size = KozmosIconSize.Lg)
+            }
+            // Go's own label is the larger, as iOS's and the web's.
+            val labelStyle = if (primary) kozmosTextStyle(16.sp, weight = FontWeight.SemiBold) else LocalTextStyle.current
+            if (secondLine == null) {
                 Text(label, style = labelStyle)
-                Text(
-                    text = secondLine,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Normal,
-                    // Said as the button's state, without the dot.
-                    modifier = Modifier.clearAndSetSemantics {}
-                )
+            } else {
+                Column {
+                    Text(label, style = labelStyle)
+                    Text(
+                        text = secondLine,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Normal,
+                        // Said as the button's state, without the dot.
+                        modifier = Modifier.clearAndSetSemantics {}
+                    )
+                }
             }
         }
     }

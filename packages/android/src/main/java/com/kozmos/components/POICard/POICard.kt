@@ -5,6 +5,7 @@ import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.kozmos.components.surface.KozmosInk
+import com.kozmos.components.surface.KozmosPlaceButtons
 import com.kozmos.components.surface.kozmosShadow
 import com.kozmos.tokens.KozmosDimensions
 
@@ -46,6 +47,11 @@ fun KozmosPOICard(
     category: String? = null,
     description: (@Composable () -> Unit)? = null,
     imageContent: (@Composable () -> Unit)? = null,
+    /**
+     * The place's buttons, on one row. An outlined, neutral KozmosButton here
+     * is black in the subtle edge, as every button of a place but the main one
+     * is (decision 303); one that asks for a colour keeps it.
+     */
     actions: (@Composable androidx.compose.foundation.layout.RowScope.() -> Unit)? = null,
     onClose: (() -> Unit)? = null,
     /**
@@ -107,7 +113,7 @@ fun KozmosPOICard(
                         horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        actions()
+                        KozmosPlaceButtons { actions() }
                     }
                 }
             }

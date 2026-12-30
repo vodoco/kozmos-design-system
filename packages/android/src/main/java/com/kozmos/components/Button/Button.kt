@@ -32,9 +32,11 @@ import com.kozmos.components.KozmosFillStates
 import com.kozmos.components.KozmosFillButton
 import com.kozmos.components.spinner.KozmosSpinner
 import com.kozmos.components.spinner.KozmosSpinnerSize
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
 import com.kozmos.components.surface.KozmosInk
+import com.kozmos.components.surface.LocalKozmosPlaceButtons
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.components.surface.KozmosSurfaceDefaults
 import com.kozmos.components.surface.KozmosSurfaceStyle
@@ -155,6 +157,8 @@ internal fun KozmosButton(
     interactionSource: MutableInteractionSource? = null,
     outlineEdge: Color?,
     startsWithText: Boolean = false,
+    /** What stands beside the words, from the button's outer edge, in place of its size's. */
+    beside: Dp? = null,
     content: @Composable RowScope.() -> Unit
 ) {
     val source = interactionSource ?: remember { MutableInteractionSource() }
@@ -194,20 +198,31 @@ internal fun KozmosButton(
         modifier.minimumInteractiveComponentSize().heightIn(min = height)
     }
     
-    val contentPadding = when (size) {
+    val sizesPadding = when (size) {
         KozmosButtonSize.Default -> PaddingValues(horizontal = KozmosDimensions.primitivesLayoutSpacing200, vertical = KozmosDimensions.primitivesLayoutSpacing100)
         KozmosButtonSize.Sm -> PaddingValues(horizontal = KozmosDimensions.primitivesLayoutSpacing150, vertical = KozmosDimensions.primitivesLayoutSpacing100)
         KozmosButtonSize.Lg -> PaddingValues(horizontal = KozmosDimensions.primitivesLayoutSpacing400, vertical = KozmosDimensions.primitivesLayoutSpacing100)
         KozmosButtonSize.Icon -> PaddingValues(0.dp)
     }
+    val contentPadding = if (beside == null) sizesPadding else PaddingValues(horizontal = beside, vertical = KozmosDimensions.primitivesLayoutSpacing100)
 
     // Dimension token graph synced from build.mjs
     val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
 
     when (variant) {
         KozmosButtonVariant.Outline -> {
-            val outlineColor = if (emotion != null) emotionSecondaryForeground(emotion)
-                else KozmosThemeTokens.componentsSecondaryButtonsThemedButtonForegroundContentIdle
+            // One of a place's own is black in the subtle edge (decision 303).
+            val ofPlace = emotion == KozmosButtonEmotion.Neutral && LocalKozmosPlaceButtons.current
+            val outlineColor = when {
+                ofPlace -> KozmosThemeTokens.primitivesColorsForeground0
+                emotion != null -> emotionSecondaryForeground(emotion)
+                else -> KozmosThemeTokens.componentsSecondaryButtonsThemedButtonForegroundContentIdle
+            }
+            val edge = when {
+                ofPlace -> KozmosThemeTokens.semanticsBorderSubtle
+                disabled -> disabledInk
+                else -> outlineEdge ?: outlineColor
+            }
             OutlinedButton(
                 onClick = onClick,
                 modifier = rootModifier,
@@ -215,12 +230,12 @@ internal fun KozmosButton(
                 shape = shape,
                 interactionSource = source,
                 contentPadding = contentPadding,
-                border = BorderStroke(1.dp, if (disabled) disabledInk else outlineEdge ?: outlineColor),
+                border = BorderStroke(1.dp, edge),
                 // The page's own colour inside the edge, as Figma's and the web's:
                 // on a grey card or a map it is not clear.
                 colors = ButtonDefaults.outlinedButtonColors(
                     containerColor = KozmosThemeTokens.primitivesColorsBackground0,
-                    disabledContainerColor = KozmosThemeTokens.primitivesColorsBackground0,
+                    disabledContainerColor = if (ofPlace && disabled) disabledFill else KozmosThemeTokens.primitivesColorsBackground0,
                     contentColor = outlineColor,
                     disabledContentColor = if (disabled) disabledInk else outlineColor
                 )
