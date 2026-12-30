@@ -90,7 +90,7 @@ export const RouteSetupPanel = React.forwardRef<
               aria-label={closeLabel}
               onClick={onClose}
             >
-              <XClose aria-hidden="true" />
+              <XClose aria-hidden="true" size={20} />
             </IconButton>
           </header>
           {description && (
