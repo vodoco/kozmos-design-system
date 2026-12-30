@@ -33,8 +33,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **`KozmosBadge`** (GAP-407): `icon`, drawn before the words, 16 across in their colour, as far from the end as from the top
     and bottom. TalkBack hears the words alone. In a Badge of size `Icon` it is drawn in the words' place, and they name it.
   - **`KozmosBottomNavigation`** (GAP-408): `inset`, 8 between the bar's line and its places, which meet it otherwise.
-  - **`KozmosBreadcrumb`** (GAP-410): `separator`, drawn between two names in the chevron's place, in its colour. TalkBack
-    does not hear it. One that points is yours to turn right to left.
+  - **`KozmosBreadcrumb`** (GAP-410): `separator`, drawn between two names in the chevron's place, in its colour. A
+    `KozmosIcon` takes the chevron's size, 14. TalkBack does not hear it. One that points is yours to turn right to left.
   - **`KozmosChipGroup` and `KozmosChip`** (GAP-413): `selectionMode = KozmosChipGroupSelectionMode.Single`, with `value` and
     `onValueChange`, makes the group one choice of several, and `KozmosChip(text, value)` is an option of it, which TalkBack
     hears as a radio. A press on the chosen one keeps it, and an option has no remove.

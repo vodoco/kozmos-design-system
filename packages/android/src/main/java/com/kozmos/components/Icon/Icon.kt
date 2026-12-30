@@ -35,6 +35,13 @@ enum class KozmosIconColor {
 internal val LocalKozmosIconMark = compositionLocalOf<Modifier> { Modifier }
 
 /**
+ * The size a part holds every [KozmosIcon] below at, whatever size it was
+ * asked for, as the web's CSS holds an icon: a breadcrumb's separator. None,
+ * the icon's own.
+ */
+internal val LocalKozmosIconHostSize = compositionLocalOf<Dp?> { null }
+
+/**
  * One of Kozmos's own icons, by name: the glyph the web draws under the same
  * name, from the same paths (decision 299). A name Kozmos does not know draws
  * nothing and takes no room, as on the web, and a debuggable app's log says so.
@@ -52,7 +59,7 @@ fun KozmosIcon(
         imageVector = glyph,
         contentDescription = contentDescription,
         tint = resolveIconTint(color),
-        modifier = modifier.size(size.dp).then(LocalKozmosIconMark.current)
+        modifier = modifier.size(LocalKozmosIconHostSize.current ?: size.dp).then(LocalKozmosIconMark.current)
     )
 }
 

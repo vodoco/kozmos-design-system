@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import com.kozmos.components.icon.KozmosPartMarks
+import com.kozmos.components.icon.LocalKozmosIconHostSize
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
@@ -32,7 +33,8 @@ import com.kozmos.tokens.KozmosThemeTokens
  * off. A chevron stays with the name before it.
  *
  * [separator] is drawn in the chevron's place, in its colour (GAP-410), and
- * is decoration as it is. One that points is yours to turn right to left.
+ * is decoration as it is; a KozmosIcon takes the chevron's size, 14. One that
+ * points is yours to turn right to left.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -77,7 +79,10 @@ private fun Crumb(goesOn: Boolean, separator: (@Composable () -> Unit)?, name: @
         name()
         if (goesOn && separator != null) {
             Box(Modifier.clearAndSetSemantics {}) {
-                CompositionLocalProvider(LocalContentColor provides KozmosThemeTokens.primitivesColorsForeground400) {
+                CompositionLocalProvider(
+                    LocalContentColor provides KozmosThemeTokens.primitivesColorsForeground400,
+                    LocalKozmosIconHostSize provides CrumbMark
+                ) {
                     ProvideTextStyle(MaterialTheme.typography.bodyMedium, separator)
                 }
             }
@@ -86,7 +91,7 @@ private fun Crumb(goesOn: Boolean, separator: (@Composable () -> Unit)?, name: @
                 imageVector = KozmosPartMarks.ChevronForward,
                 contentDescription = null,
                 tint = KozmosThemeTokens.primitivesColorsForeground400,
-                modifier = Modifier.size(14.dp)
+                modifier = Modifier.size(CrumbMark)
             )
         }
     }) { measurables, constraints ->
@@ -104,3 +109,6 @@ private fun Crumb(goesOn: Boolean, separator: (@Composable () -> Unit)?, name: @
 
 /** Between a name and a chevron, and between two lines of a trail: Figma's 8. */
 private val CrumbGap = KozmosDimensions.primitivesLayoutSpacing100
+
+/** The chevron, and a KozmosIcon in its place. */
+private val CrumbMark = 14.dp

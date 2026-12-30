@@ -5,6 +5,8 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.graphics.toArgb
 import com.kozmos.components.KeptFrames
 import com.kozmos.components.drawPart
+import com.kozmos.components.icon.KozmosIcon
+import com.kozmos.components.icon.KozmosIconSize
 import com.kozmos.components.pixelsPaparazzi
 import com.kozmos.tokens.KozmosThemeTokens
 import org.junit.Assert.assertEquals
@@ -38,6 +40,20 @@ class KozmosBreadcrumbSeparatorTest {
             val mark = crumbs.extent(gap)!!
             assertTrue("8 from the name before it: $mark in $gap", mark.left - gap.left >= 7.5f)
             assertTrue("8 from the name after it: $mark in $gap", gap.right - mark.right >= 7.5f)
+        }
+    }
+
+    @Test fun aKozmosIconTakesTheChevronsSizeAndColour() {
+        for (size in KozmosIconSize.entries) {
+            var muted = 0
+            val crumbs = paparazzi.drawPart(frames, zoom = 1f) {
+                muted = KozmosThemeTokens.primitivesColorsForeground400.toArgb()
+                KozmosBreadcrumb(trail, {}, separator = { KozmosIcon("arrow-right", size = size) })
+            }
+            val (home, level) = listOf("Home", "Level 1").map { name -> crumbs.boxOf(crumbs.tree.unmerged.last { it.texts == listOf(name) }) }
+            assertEquals("8, the chevron's 14 and 8, asked for at $size", 30f, level.left - home.right, 1f)
+            val gap = androidx.compose.ui.geometry.Rect(home.right, home.top, level.left, home.bottom)
+            assertTrue("muted, at $size", crumbs.count(muted, gap) > 0)
         }
     }
 
