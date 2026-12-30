@@ -119,7 +119,7 @@
       "ContextMenuRadioItem": ["KozmosContextMenuArea", "KozmosMenuItem"],
       "ContextMenuSeparator": "KozmosContextMenuArea",
       "ContextMenuShortcut": "KozmosContextMenuArea",
-      "ContextMenuSub": "KozmosContextMenuArea",
+      "ContextMenuSub": "KozmosMenuItem",
       "ContextMenuSubContent": "KozmosContextMenuArea",
       "ContextMenuSubTrigger": ["KozmosContextMenuArea", "KozmosMenuItem"],
       "ContextMenuTrigger": "KozmosContextMenuArea",

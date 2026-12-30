@@ -2777,6 +2777,11 @@
   .kozmos-loading-mark {
     @apply sr-only;
   }
+  /* A Button of the size `icon` holds one mark too (GAP-600): while it loads,
+     its icon keeps its name and gives the arc its place. */
+  .kozmos-button-size-icon > .kozmos-button-loader ~ :is(svg, img) {
+    @apply sr-only;
+  }
   /* CardHeader's actions (GAP-169): at the header's inline end, after the
      title and description, which keep the room before them and their own
      6px apart. The actions are centred on the title's 24px line whatever

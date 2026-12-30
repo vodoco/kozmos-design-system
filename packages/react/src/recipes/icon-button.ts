@@ -21,8 +21,9 @@ export function iconButtonSizeClass(size: ButtonSize | null | undefined) {
  * What an IconButton or a FloatingActionButton holds while it loads: the
  * spinner Button draws takes its place, in the middle (GAP-594), and a name
  * read from it is still read. Of the parts, not of Button's `icon` size: both
- * are for one mark at every size they pass to Button, and a Button's words
- * stay beside its spinner.
+ * are for one mark, a letter too, at every size they pass to Button. A
+ * Button of the size `icon` gives up its icon by the stylesheet (GAP-600), and
+ * a Button's words stay beside its spinner.
  */
 export const LOADING_MARK_CLASS = "kozmos-loading-mark";
 
