@@ -7,7 +7,8 @@ Kozmos is consumed from this repository's `packages/android` source as an Androi
 Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is tagged yet.
 
 - **What product teams asked for, as React has it.** Every option is new, comes after those that were there and before a part's
-  content, and is off until you pass it: a call that compiled before draws and says what it did.
+  content, and is off until you pass it: a call that compiled before draws and says what it did, but for a
+  checkable tree's menus.
   - **`KozmosIconColor.Warning`** (GAP-531): Alert's warning ink, which reads on a page and on a dialog's warning tint. It comes
     last, so an exhaustive `when` over the colours needs a branch for it.
   - **`KozmosDialog` and `KozmosDialogContent`** (GAP-531): `tone`, `KozmosDialogTone.Warning`, `Critical`, `Success` or `Info`,
@@ -16,6 +17,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     Over media there is no tint. The form whose content is all yours takes neither.
   - **`KozmosRating`** (GAP-507): `size = KozmosRatingSize.Sm`, a star or a thumb of 16 and a thumb's disc of 28, each still 44 to
     touch; and `thumbsUpFirst`, which draws and reads thumbs up before thumbs down. The values keep their meaning.
+  - **For every app: opening a row's menu in a checkable tree leaves the checks as they are.** It checked that row and cleared
+    the others.
 - **Routes and the assistant look as React's do.** Sizes are at the default font size; what was is in brackets.
   - **`KozmosRouteLocationField`'s buttons are drawn on the label's line, over the field, which does not move when they
     appear (decision 321).** Clear, once something is typed, was a button as wide as the field under it, and Cancel was under

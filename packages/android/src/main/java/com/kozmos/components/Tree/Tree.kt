@@ -228,7 +228,8 @@ enum class KozmosTreeDisclosurePosition {
  * (`KozmosContextMenuArea`): a right click, a long press, the Menu key or
  * Shift+F10, or TalkBack's long-press action on a row focuses it, selects it
  * if it is not selected, and opens the items [contextMenu] gives for it; a
- * picked item goes to [onContextMenuSelect] with the row's node.
+ * picked item goes to [onContextMenuSelect] with the row's node. In a
+ * [checkable] tree it leaves the checks as they are.
  *
  * [checkable] draws a checkbox on every row (GAP-277), its checks the
  * [selectedIds] set and [onSelectedIdsChange]: a tap, Space or Enter checks
@@ -688,10 +689,11 @@ internal class KozmosTreeController(private val open: MutableState<Set<String>>)
         if (row.children.isNotEmpty()) setExpanded(id, id !in expanded, setOf(id)) else select(setOf(id))
     }
 
-    /** The row a menu was opened on: focused, and selected if it is not. */
+    /** The row a menu was opened on: focused, and selected if it is not, but not checked. */
     fun chooseForMenu(id: String) {
         if (rows.firstOrNull { it.node.id == id }?.node?.disabled == true) return
-        if (id !in selectedIds) {
+        // A checkable tree's selection is its checks, which its menu leaves as they are.
+        if (!checkable && id !in selectedIds) {
             select(setOf(id))
             anchorId = id
         }
