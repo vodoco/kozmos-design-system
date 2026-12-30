@@ -5,7 +5,7 @@ import XCTest
 /// GAP-458: a table's numbers stand at their column's end, a column's name can
 /// ask for it to be sorted, and a row's checkbox and the one that selects every
 /// row can be disabled; and GAP-601: the first words are 16 after a checkbox,
-/// as on the web and on Compose, where they were 40.
+/// as on Compose, where they were 40.
 final class KozmosTableSortingTests: XCTestCase {
     private struct Floor: Identifiable {
         let name: String
@@ -62,6 +62,33 @@ final class KozmosTableSortingTests: XCTestCase {
         let row = try draw(KozmosTableRow { KozmosTableCell("1204", numeric: true); KozmosTableCell("A") }, width: 114)
         XCTAssertEqual(row.size.height, 52, accuracy: 0.5, "the number was broken over two lines")
         XCTAssertEqual(try ink(row, CGRect(x: 0, y: 1, width: 55, height: 50)).minX, 16, accuracy: 2)
+    }
+
+    /// A row with no number in it is the stack it was, whatever stands in it: a
+    /// divider stands up between two cells, a spacer pushes and a priority wins.
+    /// And a divider beside a number is as tall as the row.
+    @MainActor func testARowWithNoNumberIsTheStackItWas() throws {
+        @ViewBuilder func mixed() -> some View {
+            Text("A name that takes two lines of its own here"); Spacer(); Divider(); Text("Level 1").layoutPriority(1); Image(systemName: "star")
+        }
+        @ViewBuilder func cells() -> some View { KozmosTableCell("Pharmacy"); KozmosButton("Go", variant: .outline) {}; KozmosTableCell("A longer name of a level") }
+        func same<V: View>(_ content: V, _ name: String) throws {
+            for (direction, height) in [(LayoutDirection.leftToRight, CGFloat?.none), (.rightToLeft, nil), (.leftToRight, 140)] {
+                func drawn<R: View>(_ row: R) throws -> DrawnPixels { try draw(row.frame(height: height), direction) }
+                let row = try drawn(KozmosTableRow { content }), stack = try drawn(HStack { content }.padding(.horizontal).padding(.vertical, 16))
+                XCTAssertEqual(row.size, stack.size, "\(name), \(direction)")
+                XCTAssertEqual(row.largestDifference(from: stack), 0, "\(name), \(direction), \(String(describing: height))")
+            }
+        }
+        try same(mixed(), "a divider and a spacer")
+        try same(cells(), "cells")
+        for height in [CGFloat?.none, 140] {
+            let row = try draw(KozmosTableRow { KozmosTableCell("Gate"); Color.red.frame(width: 1); KozmosTableCell("88", numeric: true) }.frame(height: height))
+            let red = try XCTUnwrap(row.boundingBox { r, g, _, _ in r > 200 && g < 90 })
+            XCTAssertEqual(red.height, row.size.height - 32, accuracy: 0.7, "beside a number, \(String(describing: height))")
+            let divided = try draw(KozmosTableRow { KozmosTableCell("Gate"); Divider(); KozmosTableCell("88", numeric: true) }.frame(height: height))
+            XCTAssertEqual(try ink(divided, CGRect(x: 120, y: 1, width: 60, height: divided.size.height - 2), tolerance: 8).width, 0.5, accuracy: 0.7, "a divider lies down beside a number")
+        }
     }
 
     /// A name over a column of numbers ends where they do.

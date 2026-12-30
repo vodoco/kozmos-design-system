@@ -398,7 +398,13 @@ private struct KozmosTableColumns: Layout {
     private let stack = AnyLayout(HStackLayout())
     private let room = KozmosDimensions.primitivesLayoutSpacing200
 
-    static var layoutProperties: LayoutProperties { HStackLayout.layoutProperties }
+    /// What stands in a row is told it is in a horizontal stack: a `Divider`
+    /// stands up in it. `HStackLayout`'s own properties do not say so.
+    static var layoutProperties: LayoutProperties {
+        var properties = LayoutProperties()
+        properties.stackOrientation = .horizontal
+        return properties
+    }
 
     func makeCache(subviews: Subviews) -> AnyLayout.Cache { stack.makeCache(subviews: subviews) }
     func updateCache(_ cache: inout AnyLayout.Cache, subviews: Subviews) { stack.updateCache(&cache, subviews: subviews) }
@@ -417,7 +423,7 @@ private struct KozmosTableColumns: Layout {
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout AnyLayout.Cache) -> CGSize {
         let size = stack.sizeThatFits(proposal: proposal, subviews: subviews, cache: &cache)
         guard hasNumbers(subviews), proposal.width != nil else { return size }
-        let columns = columns(in: size.width, subviews)
+        let columns = columns(in: size.width, height: proposal.height, subviews)
         return CGSize(width: size.width, height: columns.map(\.size.height).max() ?? size.height)
     }
 
@@ -426,9 +432,9 @@ private struct KozmosTableColumns: Layout {
             stack.placeSubviews(in: bounds, proposal: proposal, subviews: subviews, cache: &cache)
             return
         }
-        for (column, subview) in zip(columns(in: bounds.width, subviews), subviews) {
+        for (column, subview) in zip(columns(in: bounds.width, height: bounds.height, subviews), subviews) {
             subview.place(at: CGPoint(x: bounds.minX + column.x, y: bounds.midY), anchor: .leading,
-                          proposal: ProposedViewSize(width: column.size.width, height: column.size.height))
+                          proposal: ProposedViewSize(width: column.size.width, height: bounds.height))
         }
     }
 
@@ -436,18 +442,18 @@ private struct KozmosTableColumns: Layout {
 
     /// The columns' starts and sizes, shared out as a stack shares them: what
     /// stretches least first, and what is left between the rest.
-    private func columns(in width: CGFloat, _ subviews: Subviews) -> [(x: CGFloat, size: CGSize)] {
+    private func columns(in width: CGFloat, height: CGFloat?, _ subviews: Subviews) -> [(x: CGFloat, size: CGSize)] {
         let gaps = subviews.indices.map { i in
             i + 1 < subviews.endIndex ? subviews[i].spacing.distance(to: subviews[i + 1].spacing, along: .horizontal) : 0
         }
-        let stretch = subviews.map { $0.sizeThatFits(ProposedViewSize(width: .infinity, height: nil)).width
-            - $0.sizeThatFits(ProposedViewSize(width: 0, height: nil)).width }
+        let stretch = subviews.map { $0.sizeThatFits(ProposedViewSize(width: .infinity, height: height)).width
+            - $0.sizeThatFits(ProposedViewSize(width: 0, height: height)).width }
         let order = subviews.indices.sorted { (-subviews[$0].priority, stretch[$0], $0) < (-subviews[$1].priority, stretch[$1], $1) }
         var left = max(width - gaps.reduce(0, +), 0)
         var sizes = [CGSize](repeating: .zero, count: subviews.count)
         for (done, i) in order.enumerated() {
             let share = left / CGFloat(order.count - done)
-            sizes[i] = subviews[i].sizeThatFits(ProposedViewSize(width: share, height: nil))
+            sizes[i] = subviews[i].sizeThatFits(ProposedViewSize(width: share, height: height))
             left = max(left - sizes[i].width, 0)
         }
         var x: CGFloat = 0
@@ -458,7 +464,7 @@ private struct KozmosTableColumns: Layout {
             // The number is never cut or broken for its room: the room goes first.
             let whole = subviews[i].sizeThatFits(.unspecified).width
             let kept = min(max(sizes[i].width - max(room - gaps[i], 0), whole), sizes[i].width)
-            return (start, subviews[i].sizeThatFits(ProposedViewSize(width: kept, height: nil)))
+            return (start, subviews[i].sizeThatFits(ProposedViewSize(width: kept, height: height)))
         }
     }
 }
