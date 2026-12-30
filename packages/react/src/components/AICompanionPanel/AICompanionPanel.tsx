@@ -2,7 +2,19 @@ import React from "react";
 import { IconButton } from "../IconButton/IconButton";
 import { Stars01, XClose } from "@kozmos-ds/icons";
 import { cn } from "../../utils";
-import { inertOutside } from "../../utils/modal-inert";
+import {
+  AI_COMPANION_PANEL_BANNER_CLASS,
+  AI_COMPANION_PANEL_CLASS,
+  AI_COMPANION_PANEL_CLOSE_CLASS,
+  AI_COMPANION_PANEL_CLOSE_ICON_SIZE,
+  AI_COMPANION_PANEL_CLOSE_LOOK,
+  AI_COMPANION_PANEL_HEADER_CLASS,
+  AI_COMPANION_PANEL_MARK_CLASS,
+  AI_COMPANION_PANEL_MARK_ICON_CLASS,
+  AI_COMPANION_PANEL_TITLE_CLASS,
+  focusedElement,
+  openAICompanionPanel,
+} from "../../recipes/ai-companion-panel";
 import { Text } from "../Text";
 import { MapShellPanelFillContext } from "../AdaptiveMapShell/map-shell-panel";
 import { DensityScope } from "../../theme/DensityScope";
@@ -57,40 +69,6 @@ export interface AICompanionPanelProps extends Omit<
    * the panel — that choice stands.
    */
   onCloseAutoFocus?: (event: Event) => void;
-}
-
-/** Whatever has focus in the page, where there is a page to ask. */
-const focusedElement = () =>
-  typeof document === "undefined" ? null : document.activeElement;
-
-/**
- * What the open panel covers (GAP-93): the box it is laid over and fills,
- * taken out of flow to cover it — `absolute inset-0` in its positioned
- * container, as its docs place it — or the page, for a panel that fills the
- * viewport (fixed) or the whole page. A panel in flow, or one over only part
- * of its box, covers nothing: what is beside it stays in reach. Read from
- * the layout, not the screen, so a transform the product animates it in with
- * does not change the answer.
- */
-function coveredBy(panel: HTMLElement): Element | null {
-  const doc = panel.ownerDocument;
-  const position = doc.defaultView?.getComputedStyle(panel).position;
-  if (position !== "absolute" && position !== "fixed") return null;
-  const { offsetWidth: width, offsetHeight: height, offsetParent: box } = panel;
-  // Nothing laid out, hidden or without a layout at all, covers nothing.
-  if (!width || !height) return null;
-  if (box && box !== doc.body)
-    return panel.offsetLeft <= 1 &&
-      panel.offsetTop <= 1 &&
-      width >= box.clientWidth - 1 &&
-      height >= box.clientHeight - 1
-      ? box
-      : null;
-  const page = doc.documentElement;
-  return width >= page.clientWidth - 1 &&
-    height >= (position === "fixed" ? page.clientHeight : page.scrollHeight) - 1
-    ? doc.body
-    : null;
 }
 
 /**
@@ -191,95 +169,15 @@ const AICompanionPanel = React.forwardRef<
       wasOpen.current = open;
       const node = root.current;
       if (!open || !node) return;
-      const doc = node.ownerDocument;
-      if (opened && !node.contains(doc.activeElement)) {
-        const opening = new Event("kozmos.aiCompanionPanel.openAutoFocus", {
-          cancelable: true,
-        });
-        onOpenAutoFocus?.(opening);
-        if (!opening.defaultPrevented) node.focus({ preventScroll: true });
-      }
-      // What the panel covers is out of reach while it is open (GAP-93):
-      // stepping back out of it with Shift+Tab landed on the search's tiles
-      // beneath, where nobody could see them (WCAG 2.2, 2.4.11). Only what it
-      // covers, never the page beyond its frame; live regions beneath still
-      // speak, and the page's portals, where a part inside opens its popups,
-      // stay in reach. After focus has moved in, so the button that opened
-      // it does not lose focus to the page on the way.
-      //
-      // Measured again whenever the panel or the box it is laid against
-      // changes size while it is open: a layout that moves it from covering
-      // its frame to half of it gives the other half back, and the other way
-      // takes it (it was decided once, as it opened).
-      let covered: Element | null = null;
-      let release: (() => void) | undefined;
-      const measure = (moved: boolean) => {
-        const next = coveredBy(node);
-        if (next === covered) return;
-        // Native inert may drop focus as soon as it is applied. Remember
-        // what had focus so only a newly unreachable control is moved in.
-        const active = doc.activeElement;
-        const wasInert = active?.closest("[inert]");
-        release?.();
-        covered = next;
-        release = next
-          ? inertOutside(node, { within: next, keep: "[data-kozmos-portal]" })
-          : undefined;
-        // Own children, portals and live regions stay reachable. Sharing
-        // the covered frame does not mean their focus should be taken.
-        if (
-          moved &&
-          next &&
-          active &&
-          next.contains(active) &&
-          !wasInert &&
-          active.closest("[inert]")
-        )
-          node.focus({ preventScroll: true });
-      };
-      measure(false);
-      let against = node.offsetParent;
-      const observer =
-        typeof ResizeObserver === "undefined"
-          ? undefined
-          : new ResizeObserver(() => {
-              if (node.offsetParent !== against) {
-                if (against) observer?.unobserve(against);
-                against = node.offsetParent;
-                if (against) observer?.observe(against);
-              }
-              measure(true);
-            });
-      observer?.observe(node);
-      if (against) observer?.observe(against);
-      return () => {
-        observer?.disconnect();
-        // Given back first: the control focus returns to was under the panel.
-        release?.();
-        // StrictMode's rehearsal runs this with the panel still in the
-        // document. A real close has already taken it out.
-        if (node.isConnected) return;
-        // Only focus that went down with the panel is handed back. A product
-        // that has already put it somewhere — the details of a place picked
-        // from the thread — keeps it there. Radix's Dialog hands focus back
-        // after its exit animation whatever happened meanwhile, and undoes
-        // exactly that.
-        const active = doc.activeElement;
-        const lost =
-          !active ||
-          active === doc.body ||
-          !active.isConnected ||
-          node.contains(active);
-        if (!lost) return;
-        const closing = new Event("kozmos.aiCompanionPanel.closeAutoFocus", {
-          cancelable: true,
-        });
-        closeAutoFocus.current?.(closing);
-        if (closing.defaultPrevented) return;
-        const target = opener as HTMLElement | null;
-        if (target && target !== doc.body && target.isConnected)
-          target.focus?.({ preventScroll: true });
-      };
+      const close = openAICompanionPanel(node, {
+        opened,
+        opener,
+        onOpen: onOpenAutoFocus,
+        onClose: (event) => closeAutoFocus.current?.(event),
+      });
+      // StrictMode's rehearsal runs this with the panel still in the
+      // document. A real close has already taken it out.
+      return () => close(node.isConnected);
       // `open` alone. `onOpenAutoFocus` and the opener are read at the open;
       // the close reads its handler through the ref above.
     }, [open]);
@@ -310,33 +208,23 @@ const AICompanionPanel = React.forwardRef<
           // Named by its title, so a product that translates the title has
           // translated the region. A name the product gives it outright wins.
           aria-labelledby={ariaLabelledBy ?? (ariaLabel ? undefined : titleId)}
-          className={cn(
-            // Focused as it opens so a screen reader announces it, but it is a
-            // region, not a control: no ring round the whole frame.
-            "flex h-full min-h-0 w-full flex-col bg-background text-foreground focus-visible:outline-none",
-            className,
-          )}
+          className={cn(AI_COMPANION_PANEL_CLASS, className)}
           onKeyDown={handleKeyDown}
           ref={root}
           role="region"
           tabIndex={-1}
           {...props}
         >
-          {/* Its top padding is owned (owned-components.css): in a map
-            shell's panel it tops its 12 up to what the shell leaves. */}
-          <div className="kozmos-ai-companion-header flex shrink-0 items-center gap-2 border-b border-border px-4 pb-3">
-            <span
-              aria-hidden="true"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-pill border border-border text-primary"
-            >
-              <Stars01 className="h-4 w-4" />
+          <div className={AI_COMPANION_PANEL_HEADER_CLASS}>
+            <span aria-hidden="true" className={AI_COMPANION_PANEL_MARK_CLASS}>
+              <Stars01 className={AI_COMPANION_PANEL_MARK_ICON_CLASS} />
             </span>
             {/* A heading, so a screen reader moving by headings finds the
               assistant; it was a <p>. Text, not Heading: the size is the
               header's, whatever the level. */}
             <Text
               as={`h${titleLevel}`}
-              className="min-w-0 flex-1"
+              className={AI_COMPANION_PANEL_TITLE_CLASS}
               id={titleId}
               size="base"
               truncate
@@ -345,26 +233,23 @@ const AICompanionPanel = React.forwardRef<
               {title}
             </Text>
             {onClose && (
-              // The details card's close (decision 73, GAP-145): an outline,
-              // neutral IconButton, 44 square, where it was a 36 bordered
-              // pill with an owned 44 target round it.
               <IconButton
                 aria-label={closeLabel}
-                className="shrink-0"
-                emotion="neutral"
+                className={AI_COMPANION_PANEL_CLOSE_CLASS}
                 onClick={onClose}
                 type="button"
-                variant="outline"
+                {...AI_COMPANION_PANEL_CLOSE_LOOK}
               >
-                <XClose aria-hidden="true" size={20} />
+                <XClose
+                  aria-hidden="true"
+                  size={AI_COMPANION_PANEL_CLOSE_ICON_SIZE}
+                />
               </IconButton>
             )}
           </div>
-          {/* Space and a divider under it, as under the header, so the thread
-            no longer scrolls up flush against a pinned notice (GAP-063). */}
           {banner && (
             <div
-              className="shrink-0 border-b border-border px-4 pb-3 pt-4"
+              className={AI_COMPANION_PANEL_BANNER_CLASS}
               data-slot="ai-companion-banner"
             >
               {banner}
