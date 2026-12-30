@@ -88,7 +88,7 @@ export const ConcentricEnds: Story = {
         (["sm", "default", "lg"] as const).map((size) =>
           h(
             KozmosChipGroup,
-            { key: size, style: { marginBottom: "8px" } },
+            { key: size, style: { marginBottom: "16px" } },
             () => [
               h(
                 KozmosChip,

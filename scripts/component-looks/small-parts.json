@@ -1,5 +1,5 @@
 {
-  "about": "What the small parts look like: the same on the web, iPhone and Android, one row for light and dark. It is read as controls.json beside it is, which has these parts disabled and in error, and it adds a few keys. `width` is a part's own where it has one, and `room` for a side that is all the room the part is given. `side` is the room between a part's edge, inside the line where it draws one, and the first thing in it, a mark or its words, and `end` the same after its words at its other edge; `gap` the room between a mark and the words, or from one chip of a ChipGroup to the next, which wrap when they do not fit, `rows` apart so that each keeps its 44 of touch; `markSize` a mark's side. `type` is the words' size, line height and weight; `text` for a size or a line is that of the text round the part. `underline` is a line under the words and never under an icon after them. `shadow` names the token, or is `none`. `line` is the line between a SplitButton's halves, drawn on the fill in the words' colour at a strength. `band` is what passes over a Skeleton while it loads: as wide as the part, clear at both of its ends and the token's colour at its middle, from before the part's left end to past its right end in `seconds` at an even speed, in either reading direction. It is not drawn while motion is reduced. A row leaves out what the platforms do not draw alike yet: an outline ToggleButton that is on (GAP-528), a SplitButton's variants and sizes (GAP-455), a Badge's icon (GAP-407), a subtle Link (GAP-433), and a destructive Chip, whose tint is no token of its own. React's test draws each part and holds it to its row.",
+  "about": "What the small parts look like: the same on the web, iPhone and Android, one row for light and dark. It is read as controls.json beside it is, which has these parts disabled and in error, and it adds a few keys. `width` is a part's own where it has one, and `room` for a side that is all the room the part is given. `side` is the room between a part's edge, inside the line where it draws one, and the first thing in it, a mark or its words, and `end` the same after its words at its other edge; `gap` the room between a mark and the words, or from one chip of a ChipGroup to the next, which wrap when they do not fit, `rows` apart so that each keeps its 44 of touch; `markSize` a mark's side. `type` is the words' size, line height and weight; `text` for a size or a line is that of the text round the part. `underline` is a line under the words and never under an icon after them. `shadow` names the token, or is `none`. `line` is the line between a SplitButton's halves, drawn on the fill in the words' colour at a strength. `band` is what passes over a Skeleton while it loads: as wide as the part, clear at both of its ends and the token's colour at its middle, from before the part's left end to past its right end in `seconds` at an even speed, in either reading direction. It is not drawn while motion is reduced. A row leaves out what the platforms do not draw alike yet: a SplitButton's variants and sizes (GAP-455), a Badge's icon (GAP-407), a subtle Link (GAP-433), and a destructive Chip, whose tint is no token of its own. React's test draws each part and holds it to its row.",
   "parts": {
     "Badge": {
       "rest": {
@@ -327,6 +327,23 @@
         "edge": {
           "width": 1,
           "role": "semantics-border-subtle"
+        }
+      },
+      "outline-on": {
+        "height": 44,
+        "corner": 16,
+        "side": 16,
+        "fill": "primitives-colors-theme-500",
+        "words": "components-primary-buttons-themed-button-foreground-content-idle",
+        "type": {
+          "size": 14,
+          "line": 20,
+          "weight": 500
+        },
+        "shadow": "none",
+        "edge": {
+          "width": 1,
+          "role": "primitives-colors-theme-500"
         }
       },
       "mixed": {
