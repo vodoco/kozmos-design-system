@@ -1104,6 +1104,28 @@ for (const theme of ["light", "dark"] as const)
     expect(apart(far, INK[theme]), "no box round the words").toBeLessThan(12);
   });
 
+for (const dir of ["ltr", "rtl"] as const)
+  test(`${dir}: in a narrow corner a labelled control stays in its group and shortens its words`, async ({
+    mount,
+    page,
+  }) => {
+    await page.setViewportSize({ width: 140, height: 400 });
+    await mount(
+      <PlaceLook
+        part="MapControlsGroup"
+        state="with a labelled control"
+        theme="light"
+        dir={dir}
+      />,
+    );
+    const group = page.locator(".kozmos-map-controls-group");
+    const room = await boxOf(group);
+    for (const control of await boxes(group.locator("> *"))) {
+      expect(control.left).toBeGreaterThanOrEqual(room.left - 0.5);
+      expect(control.right).toBeLessThanOrEqual(room.right + 0.5);
+    }
+  });
+
 test("opening hours turn their chevron as they open, and rest it when motion is reduced", async ({
   mount,
   page,
