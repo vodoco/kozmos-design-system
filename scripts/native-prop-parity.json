@@ -532,27 +532,11 @@
     },
     {
       "part": "Alert",
-      "prop": "live",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-405",
-      "why": "SwiftUI never announces an alert: React's live=\"polite\" or \"assertive\" reads a notice out as it appears, and SwiftUI posts no announcement."
-    },
-    {
-      "part": "Alert",
       "prop": "variant",
       "platform": "android",
       "kind": "idiom",
       "alias": "status",
       "why": "Compose names it `status: KozmosAlertStatus`: Default, Info, Success, Warning and Error, React's default, info, success, warning and destructive."
-    },
-    {
-      "part": "AlertTitle",
-      "prop": "level",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-405",
-      "why": "SwiftUI's title is never a heading: React's level 2 to 6 makes it one, for an alert that is a region of the page. \"none\", React's default, is what SwiftUI draws."
     },
     {
       "part": "AvatarFallback",

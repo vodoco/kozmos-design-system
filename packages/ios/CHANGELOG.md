@@ -52,6 +52,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     unless `KozmosAccordion(headingLevel:)` or a trigger's own `headingLevel:` says otherwise: **its headings rotor stops on
     each of them, where it passed them by.** `KozmosCardTitle` takes `level:`, and is heard at level 3 where it had none.
     `KozmosHeading` takes `rank:`, the level VoiceOver hears where it is not the one the heading is drawn at.
+  - **`KozmosAlert`** (GAP-405): `live`, `.polite` or `.assertive`, has VoiceOver say the alert as it appears and as its
+    words change, after what it is saying or at once; and `KozmosAlertTitle` takes `level:`, which makes it a heading.
 
 - **Changed look: every text is the size it is on the web (decision 300, GAP-567).** Kozmos drew Apple's text styles, 15
   and 17 where the web and Figma have 14 and 16. A control's label, a field's words and a description are now 14 on a
