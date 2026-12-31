@@ -250,7 +250,8 @@ test("a small Button takes a press 44 wide on touch, drawn as it was, and leaves
       "button[] Edit reception",
     ]),
   );
-  expect(targets[0]!.drawn).toEqual([42, 44]);
+  // Outlined, its line inside its padding (GAP-626).
+  expect(targets[0]!.drawn).toEqual([40, 44]);
   // Each takes a press all over its own box, whatever stands beside it, to
   // within the pixel a press is read by (readTargets).
   const taken = await page.evaluate(() =>
