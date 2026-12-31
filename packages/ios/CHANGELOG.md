@@ -274,7 +274,8 @@ building")`, new: until the reply's first word is here the bubble holds those wo
   - **`KozmosChipInput`** (GAP-414): `inputValue`, a binding, for an app that holds the text being typed.
   - **`KozmosCombobox`** (GAP-417): `popupLayout`, `.overlay` for a list that opens over the page as the field takes the
     focus, and moves nothing; the field keeps its keyboard, whose arrows, from iOS 17, open the list and go through its
-    rows and commands. `.inline` is the default and what it was.
+    rows and commands. As on the web, the list fills the row it is on from the start, the choice or else the first option,
+    and Return chooses it. `.inline` is the default and what it was.
   - **`KozmosMultiSelect`** (GAP-439): `maxSelected`, at which every option not chosen is disabled, and
     `maxSelectedLabel`, what VoiceOver hears then, "Limit of 3 reached"; and `filterOption`, your own rule for which
     options are listed for what is typed.

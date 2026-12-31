@@ -277,8 +277,8 @@ final class InteractionTests: XCTestCase {
         XCTAssertTrue(app.buttons["Lobby"].waitForExistence(timeout: 3))
         let last = app.buttons["Toilets"]
         XCTAssertFalse(last.exists && last.isHittable, "the seventh of seven is out of sight")
-        for _ in 0..<6 { app.typeKey(XCUIKeyboardKey.downArrow, modifierFlags: []) }
-        XCTAssertTrue(within(3) { last.isHittable }, "six arrows go to it, and it comes into sight")
+        for _ in 0..<5 { app.typeKey(XCUIKeyboardKey.downArrow, modifierFlags: []) }
+        XCTAssertTrue(within(3) { last.isHittable }, "from the first of six, five arrows go to it, and it comes into sight")
         XCTAssertTrue(hasKeyboardFocus(field))
         escape()
         XCTAssertTrue(gone(app.buttons["Lobby"]), "Escape closes it")
@@ -287,18 +287,19 @@ final class InteractionTests: XCTestCase {
         XCTAssertTrue(app.buttons["Lobby"].waitForExistence(timeout: 3), "the arrow opens it again")
     }
 
-    /// GAP-598: closed, the first press of an arrow opens the list and is on a
-    /// row already, as on the web: six downs reach the sixth that can be
-    /// chosen, and one up the last, past the options to a command.
+    /// GAP-598: closed, the first press of an arrow opens the list and goes on
+    /// from the row it is on already, the first, as on the web: five downs
+    /// reach the sixth that can be chosen, and one up the last, past the
+    /// options to a command.
     func testOneArrowOpensAnOverlaidListAndGoesOnToARow() {
         launch("combobox-overlay-keys")
         app.textFields["From"].tap()
         XCTAssertTrue(app.buttons["Lobby"].waitForExistence(timeout: 3))
         escape()
         XCTAssertTrue(gone(app.buttons["Lobby"]))
-        for _ in 0..<6 { app.typeKey(XCUIKeyboardKey.downArrow, modifierFlags: []) }
+        for _ in 0..<5 { app.typeKey(XCUIKeyboardKey.downArrow, modifierFlags: []) }
         let last = app.buttons["Toilets"]
-        XCTAssertTrue(within(3) { last.exists && last.isHittable }, "the first of the six opened it and was on a row")
+        XCTAssertTrue(within(3) { last.exists && last.isHittable }, "the first of the five opened it and went on a row")
 
         launch("combobox-overlay-commands")
         app.textFields["From"].tap()
@@ -309,6 +310,66 @@ final class InteractionTests: XCTestCase {
         let command = app.buttons["Choose on the map"]
         XCTAssertTrue(within(3) { command.exists && command.isHittable }, "one up opens it at its foot, on the command")
         XCTAssertTrue(hasKeyboardFocus(app.textFields["From"]))
+    }
+
+    /// Which row the first arrow goes to is the web's: an open list is on its
+    /// first option, or on the choice while the field shows its name, and an
+    /// arrow goes on from there; a closed one on a choice opens on the choice
+    /// itself, whichever arrow opens it. The row it is on is drawn, as the
+    /// web draws it, and the choice keeps its own fill.
+    func testTheFirstArrowGoesOnFromTheRowTheListIsOn() {
+        continueAfterFailure = true
+        let down = XCUIKeyboardKey.downArrow, up = XCUIKeyboardKey.upArrow
+        func open(_ scenario: String, closed: Bool = false) {
+            launch(scenario)
+            app.textFields["From"].tap()
+            XCTAssertTrue(app.buttons["Lobby"].waitForExistence(timeout: 3), scenario)
+            guard closed else { return }
+            escape()
+            XCTAssertTrue(gone(app.buttons["Lobby"]), scenario)
+        }
+        func press(_ keys: [XCUIKeyboardKey], _ rows: [String], _ what: String, line: UInt = #line) {
+            for key in keys { app.typeKey(key, modifierFlags: []) }
+            XCTAssertTrue(within(3) { self.filledRows() == rows }, "\(what): \(filledRows())", line: line)
+        }
+        let none = "combobox-overlay-keys", choice = "combobox-overlay-choice"
+        open(none)
+        press([], ["Lobby"], "open, on its first option")
+        press([down], ["Gate 12"], "down from it")
+        press([down], ["Security"], "past a disabled one")
+        escape()
+        XCTAssertTrue(gone(app.buttons["Lobby"]))
+        press([down], ["Lost property"], "opened again, it goes on")
+        app.textFields["From"].typeText("o")
+        XCTAssertTrue(gone(app.buttons["Gate 12"]))
+        press([], ["Lobby"], "typed, on the first that matches")
+        press([down], ["Lost property"], "and down from it")
+        open(none, closed: true)
+        press([down], ["Gate 12"], "closed, with no choice")
+
+        open(choice)
+        press([], ["Security"], "open, on the choice")
+        press([down], ["Security", "Lost property"], "down from the choice")
+        open(choice)
+        press([up], ["Gate 12", "Security"], "up from the choice")
+        for key in [down, up] {
+            open(choice, closed: true)
+            press([key], ["Security"], "closed on a choice")
+        }
+        press([down], ["Security", "Lost property"], "and then on from it")
+    }
+
+    /// The rows of the list under "From" that wear a fill, by their names, in
+    /// order: at a row's start, before its words, against the panel beside it.
+    private func filledRows() -> [String] {
+        let names = ["Lobby", "Gate 12", "Security", "Lost property", "Prayer room", "Toilets"]
+        // A row cut by the list's foot may have its middle past it.
+        let rows = names.map { app.buttons[$0] }.filter { row in
+            row.exists && row.isHittable && scroller(of: row).insetBy(dx: 0, dy: 4).contains(CGPoint(x: row.frame.midX, y: row.frame.midY))
+        }.map { ($0.label, $0.frame) }
+        let screen = app.screenshot().image
+        let colour = { (x: CGFloat, y: CGFloat) in Self.colour(screen, at: CGPoint(x: x, y: y), pointsWide: self.app.frame.width) }
+        return rows.filter { colour($0.1.minX + 6, $0.1.midY) != colour($0.1.minX - 6, $0.1.midY) }.map(\.0)
     }
 
     /// GAP-599: a row the keys bring into view keeps the list's room, 12,
