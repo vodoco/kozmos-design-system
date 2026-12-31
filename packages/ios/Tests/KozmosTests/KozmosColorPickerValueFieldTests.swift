@@ -79,17 +79,14 @@ final class KozmosColorPickerValueFieldTests: XCTestCase {
         try await settle()
     }
 
-    /// Each key counts. An empty box is 0 and one past its end is the end, and
-    /// both stay as they were typed until the box is left.
+    /// Each key counts. One past its end is the end, and stays as it was typed
+    /// until the box is left.
     @MainActor func testANumberCountsAsItIsTypedAndIsShownAsItStandsOnceItIsLeft() async throws {
         let app = App("#135BEC")
         try await inspectAccessibility(Host(app: app, format: .rgb)) { window in
             XCTAssertEqual(try (0..<4).map { try box($0, window).text }, ["19", "91", "236", "100"])
             try await type("1", 0, window)
             XCTAssertEqual(app.value, "#015BEC")
-            try await type("", 0, window)
-            XCTAssertEqual(app.value, "#005BEC", "an empty box is 0")
-            XCTAssertEqual(try box(0, window).text, "", "and is empty while it is typed in")
             try await type("300", 0, window)
             XCTAssertEqual(app.value, "#FF5BEC")
             XCTAssertEqual(try box(0, window).text, "300")
@@ -97,7 +94,31 @@ final class KozmosColorPickerValueFieldTests: XCTestCase {
             XCTAssertEqual(try box(0, window).text, "255")
             try await type("0", 2, window)
             XCTAssertEqual(app.value, "#FF5B00")
-            XCTAssertEqual(app.events, ["#015BEC", "#005BEC", "#FF5BEC", "#FF5B00"].map { "color_changed \($0)" })
+            XCTAssertEqual(app.events, ["#015BEC", "#FF5BEC", "#FF5B00"].map { "color_changed \($0)" })
+        }
+    }
+
+    /// Emptied for another number, a box waits, and the colour with it: "19"
+    /// emptied to type "200" took the red away and brought it back, and the app
+    /// and its analytics were told both. Left empty, it is what it was.
+    @MainActor func testAnEmptiedNumberWaits() async throws {
+        for (format, index, stands, alone) in [(KozmosColorPickerFormat.rgb, 0, "19", "#145BEC"), (.hsl, 2, "50", KozmosColorPicker.hex(HSLColor(h: 220, s: 85, l: 20))), (.hsl, 3, "100", nil)] as [(KozmosColorPickerFormat, Int, String, String?)] {
+            let app = App("#135BEC")
+            try await inspectAccessibility(Host(app: app, format: format)) { window in
+                for text in ["", "."] {
+                    try await type(text, index, window)
+                    XCTAssertEqual(try box(index, window).text, text, "as it was typed")
+                    try await leave(index, window)
+                    XCTAssertEqual(try box(index, window).text, stands, "left with no number in it")
+                }
+                XCTAssertEqual(app.told + app.events, [], "\(format) \(index)")
+                XCTAssertEqual(app.alpha, 100)
+                try await type("", index, window)
+                try await type("20", index, window)
+                XCTAssertEqual(app.told, [alone].compactMap { $0 }, "the number alone")
+                XCTAssertEqual(app.events, [alone].compactMap { $0 }.map { "color_changed \($0)" })
+                XCTAssertEqual(app.alpha, alone == nil ? 20 : 100)
+            }
         }
     }
 
@@ -219,8 +240,8 @@ final class KozmosColorPickerValueFieldTests: XCTestCase {
 
     func testWhatANumbersBoxHoldsAndCounts() {
         let kind = KozmosColorValueKind.number(most: 255)
-        for (typed, held, counts) in [("19", "19", "19"), ("", "", "0"), ("007", "007", "7"), ("256", "256", "255"), ("12.6", "12.6", "13"), ("12,4", "12,4", "12"), ("12.", "12.", "12"), (".", ".", "0"), ("1.2.6", "1.26", "1"), ("-7", "7", "7"),
-                                      ("85%", "85", "85"), ("red", "", "0"), ("٢٢٠", "٢٢٠", "220"), ("٢٫٦", "٢٫٦", "3"), ("99999999999999999999999", "99999999999999999999999", "255")] {
+        for (typed, held, counts) in [("19", "19", "19"), ("", "", nil), ("007", "007", "7"), ("256", "256", "255"), ("12.6", "12.6", "13"), ("12,4", "12,4", "12"), ("12.", "12.", "12"), (".", ".", nil), (".5", ".5", "1"), ("1.2.6", "1.26", "1"), ("-7", "7", "7"),
+                                      ("85%", "85", "85"), ("red", "", nil), ("٢٢٠", "٢٢٠", "220"), ("٢٫٦", "٢٫٦", "3"), ("99999999999999999999999", "99999999999999999999999", "255")] as [(String, String, String?)] {
             XCTAssertEqual(kind.held(typed), held, typed)
             XCTAssertEqual(kind.counted(kind.held(typed)), counts, typed)
         }

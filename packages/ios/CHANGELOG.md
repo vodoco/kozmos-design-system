@@ -49,8 +49,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     and only read. A swipe up or down moves the saturation by ten, and its actions are Lighter, Darker, More saturated and
     Less saturated.
   - Each value is a text field: a number brings the number pad, with Done over it, and a hex the letters in capitals. What
-    is typed counts with each key, held to the value's ends. It stays as it was typed until the field is left, or your
-    app sets another colour. An app's own UI tests find them in `app.textFields`, where they were static texts.
+    is typed counts with each key, held to the value's ends; an emptied field waits for a number, and the colour with it.
+    What was typed stays as it was typed until the field is left, or your app sets another colour. An app's own UI tests
+    find them in `app.textFields`, where they were static texts.
   - In a scroll view the field that is typed in is brought over the keyboard. Without one there is nothing to bring it by:
     give a picker that opens low on a screen a `ScrollView`.
 

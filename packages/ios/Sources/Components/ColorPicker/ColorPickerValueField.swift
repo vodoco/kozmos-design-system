@@ -33,18 +33,23 @@ enum KozmosColorValueKind: Equatable {
     }
 
     /// What `text` counts as, in the box's own words, or nil while it counts
-    /// as nothing: React's `Number(value)` in its bounds, where an empty box is
-    /// 0 and a part of one is rounded, and its `isHexColor`.
+    /// as nothing: React's `Number(value)` in its bounds, where a part of one is
+    /// rounded and a box with no digit in it waits, and its `isHexColor`.
     func counted(_ text: String) -> String? {
         switch self {
         case .hex: return KozmosHexDraft.isColour(text) ? normalizedHexColor(text) : nil
         case .number(let most):
-            let plain = text.map { sign in Self.digit(sign).map(String.init) ?? "." }.joined()
-            return "\(Int(min(Double("0" + plain) ?? 0, Double(most)).rounded()))"
+            return Self.number(text).map { "\(Int(min($0, Double(most)).rounded()))" }
         }
     }
 
     private static let points = ".,٫"
+
+    /// The number in a box's text, nil with no digit in it.
+    private static func number(_ text: String) -> Double? {
+        guard text.contains(where: { digit($0) != nil }) else { return nil }
+        return Double("0" + text.map { sign in digit(sign).map(String.init) ?? "." }.joined())
+    }
 
     private static func digit(_ sign: Character) -> Int? {
         sign.wholeNumberValue.flatMap { (0...9).contains($0) ? $0 : nil }
