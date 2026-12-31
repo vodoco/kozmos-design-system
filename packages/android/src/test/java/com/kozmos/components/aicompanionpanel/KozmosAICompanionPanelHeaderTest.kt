@@ -1,0 +1,141 @@
+package com.kozmos.components.aicompanionpanel
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import com.kozmos.components.KeptFrames
+import com.kozmos.components.PartDrawing
+import com.kozmos.components.button.KozmosButton
+import com.kozmos.components.button.KozmosButtonEmotion
+import com.kozmos.components.button.KozmosButtonSize
+import com.kozmos.components.button.KozmosButtonVariant
+import com.kozmos.components.drawPart
+import com.kozmos.components.heardNodes
+import com.kozmos.components.icon.kozmosIconVector
+import com.kozmos.components.iconbutton.KozmosIconButton
+import com.kozmos.components.iconbutton.KozmosIconButtonVariant
+import com.kozmos.components.pixelsPaparazzi
+import com.kozmos.components.themeprovider.KozmosMaterialTheme
+import com.kozmos.tokens.KozmosThemeTokens
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+
+/**
+ * The header of the assistant's panel on a phone 320 wide: the app's `actions`
+ * before the close (GAP-501), where they and the title stand, and what gives
+ * way. The measures are the web's.
+ */
+class KozmosAICompanionPanelHeaderTest {
+    private val frames = KeptFrames()
+
+    @get:Rule val paparazzi = pixelsPaparazzi(frames)
+
+    private val long = "Assistant for the northern campus"
+
+    @Composable private fun Ask(name: String) =
+        KozmosIconButton(kozmosIconVector("plus"), {}, name, variant = KozmosIconButtonVariant.Ghost)
+
+    private fun draw(rtl: Boolean = false, fontScale: Float = 1f, content: @Composable () -> Unit): PartDrawing = paparazzi.drawPart(frames, zoom = 1f) {
+        CompositionLocalProvider(
+            LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
+            LocalDensity provides Density(LocalDensity.current.density, fontScale)
+        ) { Box(Modifier.requiredWidth(320.dp).height(320.dp)) { content() } }
+    }
+
+    private fun assertNear(what: String, expected: Float, actual: Float) =
+        assertTrue("$what: $actual, not $expected", PartDrawing.near(actual, expected))
+
+    /** A button as it is drawn, 44: its target is 2 larger on every side. */
+    private fun PartDrawing.button(name: String): Rect {
+        val box = boxOf(tree.named(name))
+        return if (box.height > 46f) Rect(box.left + 2f, box.top + 2f, box.right - 2f, box.bottom - 2f) else box
+    }
+
+    private fun PartDrawing.origin(): Rect = boxOf(tree.unmerged.single { it.paneTitle != null })
+
+    @Test fun anActionStandsBeforeTheCloseAndTheTitleGivesWay() {
+        for (rtl in listOf(false, true)) {
+            val drawing = draw(rtl) { KozmosAICompanionPanel(title = long, onClose = {}, actions = { Ask("New conversation") }) {} }
+            val panel = drawing.origin()
+            fun start(box: Rect) = if (rtl) panel.right - box.right else box.left - panel.left
+            fun end(box: Rect) = if (rtl) panel.right - box.left else box.right - panel.left
+            val close = drawing.button("Close assistant")
+            val ask = drawing.button("New conversation")
+            val title = drawing.boxOf(drawing.tree.saying(long))
+            assertNear("rtl $rtl, the close, 16 from the end", 304f, end(close))
+            assertNear("rtl $rtl, 8 before it", 252f, end(ask))
+            assertNear("rtl $rtl, 44 wide", 208f, start(ask))
+            assertNear("rtl $rtl, the title after the mark", 56f, start(title))
+            assertTrue("rtl $rtl, the title ends 8 before the action: ${end(title)}", end(title) <= 200.75f)
+            assertNear("rtl $rtl, level", close.center.y, ask.center.y)
+            assertNear("rtl $rtl, 12 over them", 12f, close.top - panel.top)
+        }
+    }
+
+    @Test fun moreThanFitWrapAtTheHeadersEndAndNoneLeavesIt() {
+        val drawing = draw { KozmosAICompanionPanel(title = long, onClose = {}, actions = { for (n in 1..5) Ask("Action $n") }) {} }
+        val panel = drawing.origin()
+        val boxes = (1..5).map { drawing.button("Action $it") }
+        val lefts = boxes.map { it.left - panel.left }
+        // 188 between the mark and the close hold three.
+        listOf(104f, 156f, 208f, 156f, 208f).forEachIndexed { i, left -> assertNear("action ${i + 1}", left, lefts[i]) }
+        assertNear("8 under the first line", boxes[0].bottom + 8f, boxes[3].top)
+        assertNear("the close keeps its place", 304f, drawing.button("Close assistant").right - panel.left)
+    }
+
+    @Test fun wordsAtTheLargestTextStayInTheHeader() {
+        val drawing = draw(fontScale = 2f) {
+            KozmosAICompanionPanel(title = long, onClose = {}, actions = {
+                KozmosButton({}, variant = KozmosButtonVariant.Ghost, size = KozmosButtonSize.Sm) { Text("New conversation") }
+                Ask("History")
+            }) {}
+        }
+        val panel = drawing.origin()
+        val words = drawing.boxOf(drawing.tree.merged.single { "New conversation" in it.texts })
+        val history = drawing.button("History")
+        for ((name, box) in listOf("the words" to words, "the icon" to history)) {
+            assertTrue("$name start after the mark: ${box.left - panel.left}", box.left - panel.left >= 55f)
+            assertTrue("$name end before the close: ${box.right - panel.left}", box.right - panel.left <= 254.75f)
+        }
+        assertTrue("one under the other", history.top >= words.bottom - 2.5f)
+        assertNear("the close keeps its place", 304f, drawing.button("Close assistant").right - panel.left)
+    }
+
+    @Test fun actionsWithNothingInThemTakeNoRoom() {
+        fun title(actions: (@Composable () -> Unit)?) =
+            draw { KozmosAICompanionPanel(title = long, onClose = {}, actions = actions) {} }.let { it.boxOf(it.tree.saying(long)) }
+        assertEquals(title(null), title { })
+    }
+
+    @Test fun anOutlineActionIsBlackAsTheCloseBesideItIs() {
+        var ink = 0
+        val drawing = draw {
+            ink = KozmosThemeTokens.primitivesColorsForeground0.toArgb()
+            KozmosAICompanionPanel(onClose = {}, actions = {
+                KozmosButton({}, variant = KozmosButtonVariant.Outline, emotion = KozmosButtonEmotion.Neutral, size = KozmosButtonSize.Sm) { Text("New") }
+            }) {}
+        }
+        assertTrue("black words", drawing.count(ink, drawing.boxOf(drawing.tree.merged.single { "New" in it.texts }), 40) > 10)
+    }
+
+    @Test fun talkBackReachesTheActionsAfterTheTitleAndBeforeTheClose() {
+        val heard = paparazzi.heardNodes({
+            KozmosMaterialTheme { Box(Modifier.height(320.dp)) { KozmosAICompanionPanel(onClose = {}, actions = { Ask("New conversation") }) {} } }
+        })
+        val names = listOf("Assistant", "New conversation", "Close assistant")
+        assertEquals(names, heard.mapNotNull { it.said }.filter { it in names }.distinct())
+    }
+}

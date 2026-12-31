@@ -1,5 +1,6 @@
 package com.kozmos.components
 
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Text
@@ -155,6 +156,7 @@ import com.kozmos.components.iconbutton.KozmosIconButton
 import com.kozmos.components.iconbutton.KozmosIconButtonSize
 import com.kozmos.components.iconbutton.KozmosIconButtonVariant
 import com.kozmos.components.link.KozmosLink
+import com.kozmos.components.aicompanionpanel.KozmosAICompanionPanel
 import com.kozmos.components.aimessage.KozmosAIMessage
 import com.kozmos.components.aimessage.KozmosAIMessageText
 import com.kozmos.components.list.KozmosList
@@ -676,6 +678,20 @@ class KozmosNativePropsCallFormsTest {
         KozmosAIMessage("Yes.", trailing = slot) { Text("Card") }
         KozmosAIMessage({ KozmosAIMessageText("Yes.") }) { Text("Card") }
         KozmosAIMessage(content = { KozmosAIMessageText("Yes.", Modifier) }, status = KozmosAIMessageStatus.Streaming, trailing = slot)
+    }
+
+    /** The assistant's panel before its header's options (GAP-501), beside them. */
+    @Composable
+    private fun AssistantForms() {
+        val slot: @Composable () -> Unit = { Text("Slot") }
+        val thread: @Composable ColumnScope.() -> Unit = { Text("Thread") }
+        KozmosAICompanionPanel { Text("Thread") }
+        KozmosAICompanionPanel(content = thread)
+        KozmosAICompanionPanel(Modifier, true, "Assistant", {}, "Close", { false }, { false }, slot, slot) { Text("Thread") }
+        KozmosAICompanionPanel(Modifier, true, "Assistant", {}, "Close", { false }, { false }, slot, slot, thread)
+        KozmosAICompanionPanel(Modifier, true, "Assistant", {}, "Close", null, null, { Text("Notice") }, { Text("Search") }, { Text("Thread") })
+        KozmosAICompanionPanel(Modifier, true, "Assistant", {}, "Close") { Text("Thread") }
+        KozmosAICompanionPanel(onClose = {}, actions = { Text("New") }) { Text("Thread") }
     }
 
     @Composable

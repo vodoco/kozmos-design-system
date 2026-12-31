@@ -213,6 +213,69 @@ fun OpensTheAssistant(onOpen: () -> Unit, aiSearch: FocusRequester) {
     `}
 />
 
+## Buttons of your own in the header
+
+On Vue they are the `#actions` slot. On Compose they are `actions`, which stand,
+give way and wrap as on the web, 8 apart. SwiftUI's header has none yet.
+
+<PlatformSnippets
+    react={`
+import { AICompanionPanel, IconButton } from "@kozmos-ds/react";
+import { MessagePlusSquare } from "@kozmos-ds/icons";
+export function AssistantWithActions({ onNew, onClose, children }) {
+  return (
+    <AICompanionPanel
+      onClose={onClose}
+      actions={
+        <IconButton aria-label="New conversation" onClick={onNew} variant="ghost">
+          <MessagePlusSquare aria-hidden="true" size={20} />
+        </IconButton>
+      }
+    >
+      {children}
+    </AICompanionPanel>
+  );
+}
+    `}
+    vue={`
+<script setup>
+import { KozmosAICompanionPanel, KozmosIconButton } from "@kozmos-ds/vue"
+import { MessagePlusSquare } from "@kozmos-ds/icons/vue"
+const emit = defineEmits(["new", "close"])
+</script>
+
+<template>
+  <KozmosAICompanionPanel @close="emit('close')">
+    <template #actions>
+      <KozmosIconButton aria-label="New conversation" variant="ghost" @click="emit('new')">
+        <MessagePlusSquare aria-hidden="true" :size="20" />
+      </KozmosIconButton>
+    </template>
+    <slot />
+  </KozmosAICompanionPanel>
+</template>
+    `}
+    kotlin={`
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.runtime.Composable
+import com.kozmos.components.aicompanionpanel.KozmosAICompanionPanel
+import com.kozmos.components.icon.kozmosIconVector
+import com.kozmos.components.iconbutton.KozmosIconButton
+import com.kozmos.components.iconbutton.KozmosIconButtonVariant
+
+@Composable
+fun AssistantWithActions(onNew: () -> Unit, onClose: () -> Unit, conversation: @Composable ColumnScope.() -> Unit) {
+    KozmosAICompanionPanel(
+        onClose = onClose,
+        actions = {
+            KozmosIconButton(kozmosIconVector("plus"), onNew, "New conversation", variant = KozmosIconButtonVariant.Ghost)
+        },
+        content = conversation
+    )
+}
+    `}
+/>
+
 ## Finding it, and focus
 
 The panel is a **region** named by its title, and the title is a heading.

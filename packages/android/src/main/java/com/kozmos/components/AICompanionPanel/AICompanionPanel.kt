@@ -5,21 +5,15 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -29,7 +23,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -45,32 +38,24 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.adaptivemapshell.KozmosClaimPanelFill
-import com.kozmos.components.adaptivemapshell.LocalKozmosPanelClearanceTop
-import com.kozmos.components.adaptivemapshell.LocalKozmosPanelInsetTop
 import com.kozmos.components.aiinputbar.KozmosAIInputBar
 import com.kozmos.components.aimessage.KozmosAIMessage
 import com.kozmos.components.aimessagelist.KozmosAIMessageList
 import com.kozmos.components.aimessagelist.LocalKozmosAssistantColumn
 import com.kozmos.components.aimessagelist.kozmosHairline
-import com.kozmos.components.icon.KozmosPointrIcons
-import com.kozmos.components.iconbutton.KozmosPlaceIconButton
 import com.kozmos.components.notice.KozmosNotice
 import com.kozmos.components.notice.KozmosNoticeTone
 import com.kozmos.components.surface.KozmosEdge
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.KozmosSurfaceStyle
 import com.kozmos.components.surface.LocalKozmosSurfaceStyle
-import com.kozmos.components.surface.kozmosDrawnSize
 import com.kozmos.components.surface.kozmosInsideEdge
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
 import com.kozmos.components.usermessage.KozmosUserMessage
@@ -139,6 +124,12 @@ private class KozmosAICompanionPanelMemory {
  * a pane. With no [onClose] there is no close, for a host app that turns the
  * assistant off (Story 18): whatever opened the panel closes it.
  *
+ * [actions] are the app's own buttons in the header, before the close, which
+ * TalkBack and the keyboard reach before it (GAP-501): New conversation, a
+ * ghost KozmosIconButton, or one small ghost KozmosButton with words. The
+ * title gives way to them, cut short; in a panel too narrow for them all they
+ * go on under one another at the header's end, so keep them to one or two.
+ *
  * [open] left out, the panel is open, and composing it is opening it. Given,
  * keep the panel composed and turn it on when the visitor opens it — from
  * KozmosAISearchButton, usually. Closed, it draws nothing. It moves focus in
@@ -184,6 +175,7 @@ fun KozmosAICompanionPanel(
     onCloseAutoFocus: (() -> Boolean)? = null,
     banner: (@Composable () -> Unit)? = null,
     covering: (@Composable () -> Unit)? = null,
+    actions: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val isOpen = open ?: true
@@ -251,7 +243,7 @@ fun KozmosAICompanionPanel(
 
     if (!covers) {
         if (isOpen) {
-            KozmosAICompanionPanelBody(modifier, title, onClose, closeLabel, banner, memory, panelFocus, content)
+            KozmosAICompanionPanelBody(modifier, title, onClose, closeLabel, banner, actions, memory, panelFocus, content)
         }
         return
     }
@@ -285,11 +277,38 @@ fun KozmosAICompanionPanel(
         }
         if (isOpen) {
             KozmosAICompanionPanelBody(
-                Modifier.matchParentSize(), title, onClose, closeLabel, banner, memory, panelFocus, content
+                Modifier.matchParentSize(), title, onClose, closeLabel, banner, actions, memory, panelFocus, content
             )
         }
     }
 }
+
+/** The signature before `actions`, kept for a call that passes everything by position. */
+@Composable
+fun KozmosAICompanionPanel(
+    modifier: Modifier,
+    open: Boolean?,
+    title: String,
+    onClose: (() -> Unit)?,
+    closeLabel: String,
+    onOpenAutoFocus: (() -> Boolean)?,
+    onCloseAutoFocus: (() -> Boolean)?,
+    banner: (@Composable () -> Unit)?,
+    covering: (@Composable () -> Unit)?,
+    content: @Composable ColumnScope.() -> Unit
+) = KozmosAICompanionPanel(
+    modifier = modifier,
+    open = open,
+    title = title,
+    onClose = onClose,
+    closeLabel = closeLabel,
+    onOpenAutoFocus = onOpenAutoFocus,
+    onCloseAutoFocus = onCloseAutoFocus,
+    banner = banner,
+    covering = covering,
+    actions = null,
+    content = content
+)
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -299,6 +318,7 @@ private fun KozmosAICompanionPanelBody(
     onClose: (() -> Unit)?,
     closeLabel: String,
     banner: (@Composable () -> Unit)?,
+    actions: (@Composable () -> Unit)?,
     memory: KozmosAICompanionPanelMemory,
     panelFocus: FocusRequester,
     content: @Composable ColumnScope.() -> Unit
@@ -307,9 +327,6 @@ private fun KozmosAICompanionPanelBody(
     KozmosClaimPanelFill()
     val close by rememberUpdatedState(onClose)
     val rule = KozmosThemeTokens.semanticsBorderSubtle
-    // In a shell's panel, the 12 above the header tops up what the shell
-    // already leaves, and keeps the grip's clearance in a sheet.
-    val headerTop = maxOf(LocalKozmosPanelClearanceTop.current, KozmosDimensions.primitivesLayoutSpacing150 - LocalKozmosPanelInsetTop.current)
     CompositionLocalProvider(
         LocalContentColor provides KozmosInk.Default,
         // Its own fill is solid, even on a glass panel: muted words are muted.
@@ -336,46 +353,7 @@ private fun KozmosAICompanionPanelBody(
                 .focusProperties { canFocus = memory.rootTakesFocus }
                 .focusable()
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .kozmosHairline(rule, top = false)
-                    .kozmosInsideEdge(KozmosEdge.Bottom)
-                    .padding(
-                        start = KozmosDimensions.primitivesLayoutSpacing200,
-                        end = KozmosDimensions.primitivesLayoutSpacing200,
-                        top = headerTop.coerceAtLeast(0.dp),
-                        bottom = KozmosDimensions.primitivesLayoutSpacing150
-                    ),
-                horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    Modifier
-                        .size(32.dp)
-                        .border(1.dp, rule, CircleShape)
-                        .clearAndSetSemantics { },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        KozmosPointrIcons.Stars01,
-                        contentDescription = null,
-                        tint = KozmosThemeTokens.primitivesColorsTheme600,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-                Text(
-                    text = title,
-                    modifier = Modifier.weight(1f).semantics { heading() },
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                if (onClose != null) {
-                    // As it is drawn, 44: 16 from the end, 12 over it and under it.
-                    KozmosPlaceIconButton(KozmosPointrIcons.XClose, closeLabel, { close?.invoke() }, Modifier.kozmosDrawnSize())
-                }
-            }
+            KozmosAICompanionPanelHeader(title, onClose?.let { { close?.invoke() } }, closeLabel, actions)
             if (banner != null) {
                 Box(
                     Modifier
