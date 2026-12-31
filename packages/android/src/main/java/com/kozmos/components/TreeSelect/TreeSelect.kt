@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -33,6 +34,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.fieldwrapper.KozmosFieldDescription
 import com.kozmos.components.fieldwrapper.KozmosFieldLabel
@@ -57,6 +59,18 @@ import com.kozmos.tokens.KozmosDimensions
 
 /** Between two names of the path: drawn, and not said. Right to left it points the other way, as its letters do. */
 private const val PathMark = " › "
+
+/**
+ * [names] as they are drawn. Right to left each is isolated (U+2068 to
+ * U+2069), as the web's is a `bdi`, so the path runs from the right whatever
+ * its letters: names in Latin letters would join into one run that reads from
+ * the left, with the choice at the right. The two marks of direction after
+ * each `›` have no width. Android, putting a line's runs in order, passes over
+ * the second run after one it has turned, which left a name of two scripts in
+ * the wrong order; that run is now one of these.
+ */
+internal fun drawnPath(names: List<String>, rtl: Boolean): String =
+    if (rtl) names.joinToString("$PathMark\u200E\u200F") { "\u2068$it\u2069" } else names.joinToString(PathMark)
 
 /** A tree needs more room than a short field gives it: the web's 16rem. */
 private val PanelMinWidth = 256.dp
@@ -209,16 +223,17 @@ private fun withOwnIconsOnly(nodes: List<KozmosTreeNode>): List<KozmosTreeNode> 
 /**
  * The path on one line, cut at its start where it is too long, between two
  * letters, with the mark of a cut before it. Compose 1.6 cuts at the end
- * alone. The start is where the first name is drawn: at the left for names in
- * Latin letters in a right-to-left layout too. TalkBack hears them whole.
+ * alone. The start is the right in a right-to-left layout ([drawnPath]).
+ * TalkBack hears the names whole, and none of what orders them.
  */
 @Composable
 private fun TreePath(names: List<String>, color: Color) {
     val style = MaterialTheme.typography.bodyMedium
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val cut = rememberTextMeasurer(1).measure("…", style.copy(color = color), softWrap = false)
-    val line = remember { PathLine() }
+    val line = remember(rtl) { PathLine(rtl) }
     Text(
-        text = names.joinToString(PathMark),
+        text = drawnPath(names, rtl),
         style = style,
         color = color,
         maxLines = 1,
@@ -242,10 +257,10 @@ private fun TreePath(names: List<String>, color: Color) {
 }
 
 /** The path as it was laid out. */
-private class PathLine {
+private class PathLine(private val rtl: Boolean) {
     var words: TextLayoutResult? = null
 
-    val endsAtTheLeft: Boolean get() = words?.let { it.layoutInput.text.isNotEmpty() && it.getBoundingBox(it.layoutInput.text.length - 1).left < it.getBoundingBox(0).left } == true
+    val endsAtTheLeft: Boolean get() = rtl || words?.let { it.layoutInput.text.isNotEmpty() && it.getBoundingBox(it.layoutInput.text.length - 1).left < it.getBoundingBox(0).left } == true
 
     /** Where in a [room] this wide it is cut, with [mark] of it for the cut: at the first letter that is whole there. Null where it all fits. */
     fun cutAt(room: Float, mark: Float): Float? {

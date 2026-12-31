@@ -29,7 +29,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     `KozmosSelectTrigger`'s field, showing the path to the choice, "Healthcare › Clinic", and a `KozmosTree` in the panel a
     select opens, with a select's check at the chosen row's end. It opens at the choice, with the branches over it open and its
     row in view. Every row can be chosen and a parent opens by its arrow, 44 by 44; with `leavesOnly` only a row with nothing
-    under it can be, and a press on a parent opens it. A path longer than the field is cut at its start. `value` is a node's `id`
+    under it can be, and a press on a parent opens it. A path longer than the field is cut at its start, which is the
+    right in a right-to-left app, in Latin letters too. `value` is a node's `id`
     or `""`, and `onValueChange` is given the id and its node.
 - **Opened on a choice, a `KozmosCombobox` lists every option** (GAP-588), the chosen one marked and in view, as the web's. For
   every app. It was filtered by the choice's own name, so to change a choice the visitor had to empty the field first. The first
