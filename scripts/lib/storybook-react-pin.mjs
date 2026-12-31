@@ -3,9 +3,10 @@
 // inside and does not document, so an upgrade could stop it applying and
 // let a build draw with whatever React pnpm's hidden hoist holds. Each check
 // that loads a Storybook page reads, in the page, the react-dom that names
-// itself to the devtools hook as it loads, and holds it to the react-dom
-// apps/docs resolves: scripts/check-storybook-vue-smoke.mjs for Vue's, and
-// scripts/audit-storybook.mjs for React's.
+// itself to the devtools hook as it loads: scripts/audit-storybook.mjs holds
+// React's to the react-dom apps/docs resolves, and
+// scripts/check-storybook-vue-smoke.mjs holds Vue's stories to none, as every
+// part there is Vue's own.
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
@@ -14,7 +15,7 @@ const fromDocs = createRequire(
   fileURLToPath(new URL("../../apps/docs/package.json", import.meta.url)),
 );
 
-/** The renderer the Storybooks must draw with: apps/docs's react-dom. */
+/** The renderer React's Storybook must draw with: apps/docs's react-dom. */
 export const PINNED_RENDERER = `react-dom@${fromDocs("react-dom/package.json").version}`;
 
 /**
@@ -55,4 +56,20 @@ export function assertPinnedReact(seen, storybook) {
     `${storybook} draws with ${renderers.join(", ") || "no react-dom"}, not apps/docs's ${PINNED_RENDERER}: the React pin (apps/docs/.storybook/pinned-react.ts, Storybook's resolvedReact) no longer applies`,
   );
   return `${storybook} draws with ${PINNED_RENDERER}, apps/docs's`;
+}
+
+/**
+ * Fails when a story loaded a React renderer: a part of `@kozmos-ds/vue` that
+ * draws with React needs it installed, and none may. `seen` is each story's
+ * id and what it recorded. That the hook records at all is React's audit's to
+ * prove, which fails when it sees none.
+ */
+export function assertNoReact(seen, storybook) {
+  const drawn = seen.filter(([, renderers]) => renderers.length > 0);
+  assert.deepEqual(
+    drawn,
+    [],
+    `${storybook} draws ${drawn.length} stories with React; every part there is Vue's own`,
+  );
+  return `${storybook} draws with no React`;
 }
