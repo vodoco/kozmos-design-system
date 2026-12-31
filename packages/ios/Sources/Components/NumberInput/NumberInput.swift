@@ -259,7 +259,7 @@ public struct KozmosNumberInput: View {
                 // As tall as the field beside it.
                 .frame(minWidth: 44, minHeight: 44, maxHeight: .infinity)
         }
-        .kozmosBorderlessButtonStyle()
+        .kozmosBorderlessButtonStyle(hoverShape: KozmosFieldEndShape())
         .disabled(steppersDisabled)
         .background(fieldBackgroundColor)
         .foregroundColor(stepperColor)

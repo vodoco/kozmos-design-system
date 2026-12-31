@@ -185,7 +185,7 @@ public struct KozmosPaginationPrevious: View {
             // Disabled, on the disabled fill, as a ghost Button is.
             .background(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl).fill(isEnabled ? Color.clear : KozmosDisabledLook.fill))
         }
-        .kozmosBorderlessButtonStyle()
+        .kozmosBorderlessButtonStyle(hoverShape: RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
     }
 }
 
@@ -215,7 +215,7 @@ public struct KozmosPaginationNext: View {
             // Disabled, on the disabled fill, as a ghost Button is.
             .background(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl).fill(isEnabled ? Color.clear : KozmosDisabledLook.fill))
         }
-        .kozmosBorderlessButtonStyle()
+        .kozmosBorderlessButtonStyle(hoverShape: RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
     }
 }
 
