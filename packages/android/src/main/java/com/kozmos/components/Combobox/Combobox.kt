@@ -43,6 +43,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -74,6 +75,8 @@ import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.fieldwrapper.KozmosFieldButton
 import com.kozmos.components.fieldwrapper.kozmosFieldButton
 import com.kozmos.components.fieldwrapper.KozmosFieldSays
+import com.kozmos.providers.KozmosAnalyticsEvent
+import com.kozmos.providers.LocalKozmosAnalytics
 
 /** Where Combobox's open list goes, as React's `popupLayout` (GAP-417). */
 enum class KozmosComboboxPopupLayout {
@@ -302,6 +305,8 @@ fun KozmosCombobox(
     popupLayout: KozmosComboboxPopupLayout = KozmosComboboxPopupLayout.Inline
 ) {
     val named = kozmosFieldName(label)
+    val track = LocalKozmosAnalytics.current
+    val sendsValue = LocalKozmosComboboxSendsValue.current
     var internalExpanded by rememberSaveable { mutableStateOf(defaultExpanded) }
     val isExpanded = (expanded ?: internalExpanded) && enabled && !readOnly
     val inputFocus = remember { FocusRequester() }
@@ -407,6 +412,7 @@ fun KozmosCombobox(
                         // From a list its keys are in, back to the field.
                         if (listTakesFocus && restoresInputFocus) inputFocus.requestFocus()
                         setExpanded(false)
+                        track(KozmosAnalyticsEvent(component = "Combobox", eventName = "option_selected", properties = if (sendsValue) mapOf("value" to option.value) else null))
                         onValueChange(nextValues.firstOrNull().orEmpty(), option)
                         onInputValueChange(option.label)
                     }
@@ -544,7 +550,10 @@ fun KozmosCombobox(
                         // Mixed, there is no choice to clear, only the query:
                         // an empty choice would read as an edit that empties
                         // the property across the selection (GAP-153).
-                        if (!mixed) onValueChange("", null)
+                        if (!mixed) {
+                            track(KozmosAnalyticsEvent(component = "Combobox", eventName = "selection_cleared", properties = emptyMap()))
+                            onValueChange("", null)
+                        }
                         onInputValueChange("")
                         setExpanded(false)
                     },
@@ -626,6 +635,9 @@ fun KozmosCombobox(
         }
     }
 }
+
+/** Whether a choice's event names the option, as React's `includeValueInAnalytics`: a part whose options are the visitor's places says not. */
+internal val LocalKozmosComboboxSendsValue = compositionLocalOf { true }
 
 internal data class SelectionFieldColors(
     val background: androidx.compose.ui.graphics.Color,

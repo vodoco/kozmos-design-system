@@ -40,6 +40,7 @@ import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.button.KozmosButtonVariant
 import com.kozmos.components.combobox.KozmosCombobox
 import com.kozmos.components.combobox.KozmosComboboxLabels
+import com.kozmos.components.combobox.LocalKozmosComboboxSendsValue
 import com.kozmos.components.fieldwrapper.LocalKozmosFieldLabelDrawn
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.input.KozmosInputStatus
@@ -131,7 +132,8 @@ fun KozmosRouteLocationField(
             if (query.isNotEmpty()) LabelAction(clearSearchLabel, enabled, onClear)
             if (onCancelEdit != null) LabelAction(cancelEditLabel, enabled, onCancelEdit)
         }
-        CompositionLocalProvider(LocalKozmosFieldLabelDrawn provides false) {
+        // Which place it is stays with the app, as on the web: the choice is told without it.
+        CompositionLocalProvider(LocalKozmosFieldLabelDrawn provides false, LocalKozmosComboboxSendsValue provides false) {
             KozmosCombobox("", { _, option -> if (enabled && allowed && option != null && !option.disabled) onSelect(option) }, query, onQueryChange, suggestions,
                 controlLabels = KozmosComboboxLabels(clearSearchLabel, openLabel, closeLabel),
                 filterLocally = filterMode == KozmosRouteLocationFilterMode.Local,

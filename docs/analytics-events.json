@@ -137,13 +137,13 @@
       "components": ["MultiSelect"],
       "react": "sent",
       "swiftui": "Not sent yet: SwiftUI's MultiSelect sends no option_removed; a follow-up of GAP-234.",
-      "compose": "Not sent yet: Compose's MultiSelect sends no option_removed; a follow-up of GAP-234."
+      "compose": "sent"
     },
     "option_selected": {
-      "components": ["Combobox"],
+      "components": ["Combobox", "MultiSelect", "TreeSelect"],
       "react": "sent",
       "swiftui": "Not sent yet: SwiftUI's Combobox sends no option_selected; a follow-up of GAP-234.",
-      "compose": "Not sent yet: Compose's Combobox sends no option_selected; a follow-up of GAP-234."
+      "compose": "sent"
     },
     "otp_code_completed": {
       "components": ["OTPInput"],
@@ -251,7 +251,7 @@
       "components": ["Combobox", "MultiSelect"],
       "react": "sent",
       "swiftui": "Not sent yet: SwiftUI's Combobox and MultiSelect send no selection_cleared; a follow-up of GAP-234.",
-      "compose": "Not sent yet: Compose's Combobox and MultiSelect send no selection_cleared; a follow-up of GAP-234."
+      "compose": "sent"
     },
     "slider_value_changed": {
       "components": ["Slider"],

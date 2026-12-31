@@ -48,6 +48,11 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   wide, and a finger over 8 of the check beside it. It reaches 14 past the tree's edge now, into the room you give the tree
   there, and nothing it draws has changed. TalkBack and the Tab key stopped at it, unnamed, after each parent; they stop at the row, which has
   Expand and Collapse and the arrow keys.
+- **More parts send React's analytics events** (GAP-648), to the tracker you give `LocalKozmosAnalytics` or `KozmosAnalyticsProvider`: each once for what
+  the visitor does, never for a change your app makes, with React's names and properties. An app that counts events will see new ones.
+  - `KozmosCombobox` sends `option_selected` with the option's `value`, as React's does unless it is told not to, and `selection_cleared`. If
+    your values are sensitive, drop the property in your tracker. `KozmosRouteLocationField`'s choice is sent without its place.
+  - `KozmosMultiSelect` sends `option_selected` and `option_removed` with the `value`, a chip's remove too, and `selection_cleared`.
 - **Opened on a choice, a `KozmosCombobox` lists every option** (GAP-588), the chosen one marked and in view, as the web's. For
   every app. It was filtered by the choice's own name, so to change a choice the visitor had to empty the field first. The first
   letter typed starts a search. A choice whose option leaves `options` keeps its name. With
