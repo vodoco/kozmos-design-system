@@ -97,8 +97,13 @@ for (const theme of ["light", "dark"] as const) {
       await style(look.getByTestId("page"), "color"),
     );
     // Painted: red at the right and green at the left, two pixels wide on
-    // every side, and the page inside it. A width with a half in it is drawn
-    // 2 on one side and 1 on the other.
+    // every side, and the page inside it. A width with a part of a pixel in
+    // it, as a font's words give it, is drawn 2 on one side and 1 on the
+    // other, so the button is held at a whole one.
+    await button.evaluate((element) => {
+      const { width } = element.getBoundingClientRect();
+      element.style.width = `${Math.ceil(width)}px`;
+    });
     const { width, height } = await boxOf(button);
     const [page] = await coloursAt(look.getByTestId("page"), [[12, 12]]);
     const [right, left] = await coloursAt(button, [

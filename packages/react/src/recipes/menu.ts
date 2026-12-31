@@ -137,10 +137,12 @@ export const splitButtonClass = (variant: ButtonVariant | null | undefined) =>
  * every emotion and while it is disabled (site GAP-73, GAP-200), as in
  * Figma. That side alone: on all four it outranked the outline variant's.
  * Said again for `disabled`, where the outline's own edge, in the full
- * disabled grey, outranks the first (GAP-595).
+ * disabled grey, outranks the first (GAP-595). The owned
+ * `kozmos-split-button-main` keeps its padding whole beside that line, in a
+ * browser without `@scope` too, where no utility is read.
  */
 export const SPLIT_BUTTON_MAIN_CLASS =
-  "rounded-e-none border-e [--kz-button-edge-end:0px] border-e-[color-mix(in_srgb,currentColor_32%,transparent)] disabled:border-e-[color-mix(in_srgb,currentColor_32%,transparent)] focus:z-10";
+  "kozmos-split-button-main rounded-e-none border-e border-e-[color-mix(in_srgb,currentColor_32%,transparent)] disabled:border-e-[color-mix(in_srgb,currentColor_32%,transparent)] focus:z-10";
 /**
  * The menu half: an icon button's width in the density, 44 on touch, and no
  * edge at its start, where an outline would draw a second line. No padding

@@ -2704,6 +2704,10 @@
     height: fit-content;
     min-height: var(--density-control-height-lg, 2.75rem);
   }
+  /* A split button's line stands between its halves, not inside the first. */
+  .kozmos-split-button-main {
+    --kz-button-edge-end: 0px;
+  }
   /* In a row, what stands beside a Button gives way first, as it did while a
      label could not wrap: the label keeps its one line until the button is as
      wide as the row, and two that share a row (`flex-1`) are never narrower
