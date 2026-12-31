@@ -15,6 +15,7 @@ import {
   categoryTileSquareClass,
 } from "../../recipes/category-tile";
 import { cn } from "../../utils";
+import { useKozmosAnalytics } from "../../utils/analytics";
 import { DensityScope } from "../../theme/DensityScope";
 
 export interface CategoryTileProps extends Omit<
@@ -44,6 +45,7 @@ const CategoryTile = React.forwardRef<HTMLButtonElement, CategoryTileProps>(
     },
     ref,
   ) => {
+    const { trackEvent } = useKozmosAnalytics();
     const disabled = category.disabled || disabledProp;
     const tinted = categoryTileTintStyle(tint, category.selected) as
       | React.CSSProperties
@@ -58,7 +60,12 @@ const CategoryTile = React.forwardRef<HTMLButtonElement, CategoryTileProps>(
           className={cn(CATEGORY_TILE_CLASS, className)}
           data-category-id={category.id}
           disabled={disabled}
-          onClick={() => onSelect(category.id)}
+          onClick={() => {
+            trackEvent("CategoryTile", "category_selected", {
+              categoryId: category.id,
+            });
+            onSelect(category.id);
+          }}
           type={type}
           {...props}
         >

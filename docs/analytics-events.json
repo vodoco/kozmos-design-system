@@ -21,7 +21,7 @@
     },
     "category_selected": {
       "components": ["CategoryTile"],
-      "react": "Not sent yet: React's CategoryTile sends no category_selected; a follow-up of GAP-234.",
+      "react": "sent",
       "swiftui": "sent",
       "compose": "sent"
     },
