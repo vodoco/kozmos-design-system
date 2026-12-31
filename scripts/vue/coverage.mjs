@@ -1021,6 +1021,7 @@ export const VUE_STORIES = {
   "vue-core-layout-navigationitem--rail-badges": {
     interaction: "navigation-items",
   },
+  "vue-core-layout-navigationitem--ai": { interaction: "navigation-items" },
   "vue-core-layout-sidebar--default": { interaction: "navigation-items" },
   "vue-core-layout-sidebar--rail": { interaction: "navigation-items" },
   "vue-core-layout-sidebar--flush": { interaction: "navigation-items" },

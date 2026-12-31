@@ -176,6 +176,72 @@ export const RailBadges: Story = {
   }),
 };
 
+// The assistant's place (GAP-529): its icon, and on a rail its selected bar,
+// in AISearchButton's own colours, beside items that keep the item's. On a
+// rail and in a list, selected and not, with a badge and disabled.
+export const AI: Story = {
+  name: "AI, on a rail and in a list",
+  render: () => ({
+    setup: () => () =>
+      h("div", { class: "flex flex-wrap items-start gap-6" }, [
+        h("nav", { "aria-label": "Rail", class: railClassName }, [
+          h(
+            KozmosNavigationItem,
+            { placement: "rail" },
+            { icon: icon(Home, "h-6 w-6"), default: () => "Home" },
+          ),
+          h(
+            KozmosNavigationItem,
+            { placement: "rail", selected: true, variant: "ai" },
+            { icon: icon(Stars, "h-6 w-6"), default: () => "AI Assistant" },
+          ),
+          badgedItem(Stars, "AI Search", "New reply", {
+            badgeVariant: "dot",
+            variant: "ai",
+          }),
+          h(
+            KozmosNavigationItem,
+            { disabled: true, placement: "rail", variant: "ai" },
+            { icon: icon(Stars, "h-6 w-6"), default: () => "AI Insights" },
+          ),
+        ]),
+        h(
+          "nav",
+          {
+            "aria-label": "List",
+            class:
+              "flex w-64 flex-col gap-1 rounded-control border bg-background p-3",
+          },
+          [
+            h(KozmosNavigationItem, null, {
+              icon: icon(Home, "h-5 w-5"),
+              default: () => "Overview",
+            }),
+            h(
+              KozmosNavigationItem,
+              { selected: true, variant: "ai" },
+              { icon: icon(Stars, "h-5 w-5"), default: () => "AI Assistant" },
+            ),
+            h(
+              KozmosNavigationItem,
+              { content: "badge", variant: "ai" },
+              {
+                badge: () => "3",
+                icon: icon(Stars, "h-5 w-5"),
+                default: () => "AI Search",
+              },
+            ),
+            h(
+              KozmosNavigationItem,
+              { disabled: true, variant: "ai" },
+              { icon: icon(Stars, "h-5 w-5"), default: () => "AI Insights" },
+            ),
+          ],
+        ),
+      ]),
+  }),
+};
+
 // The Cloud Dashboard's nine labels, the longest a rail has been asked to
 // hold: in the 96px rail each takes at most two lines and no word splits, in
 // every engine and font measured.

@@ -12,6 +12,10 @@ import {
 } from "vue";
 import { Slot } from "reka-ui";
 import {
+  AI_BAR_STYLE,
+  AI_MARK_CLASS,
+  aiPaintId,
+  aiPaintStyle,
   cn,
   NAVIGATION_ITEM_INDICATOR_CLASS,
   NAVIGATION_ITEM_MARK_SEPARATOR,
@@ -24,6 +28,7 @@ import {
   navigationItemVariants,
   navigationItemVisualState,
 } from "#kozmos-recipes";
+import { aiPaint } from "../shared/aiPaint";
 import { callAll } from "../shared/listeners";
 import { slotText } from "../Progress/slot-text";
 import type {
@@ -32,6 +37,7 @@ import type {
   KozmosNavigationItemDensity,
   KozmosNavigationItemPlacement,
   KozmosNavigationItemState,
+  KozmosNavigationItemVariant,
 } from "./types";
 
 /** The one element an `as-child` item is drawn on: the slot's first. */
@@ -123,6 +129,17 @@ export const KozmosNavigationItem = defineComponent({
       type: String as PropType<KozmosNavigationItemPlacement>,
       default: "side",
     },
+    /**
+     * `ai` is the assistant's place (GAP-529): its icon, and the bar of a
+     * selected rail item, wear AISearchButton's colours. Give it any icon
+     * drawn in `currentColor`, as Kozmos's are; an image keeps its own. The
+     * label, the badge and every state are as an item's, and disabled it is
+     * the grey.
+     */
+    variant: {
+      type: String as PropType<KozmosNavigationItemVariant>,
+      default: "default",
+    },
   },
   slots: Object as SlotsType<{
     /**
@@ -159,6 +176,8 @@ export const KozmosNavigationItem = defineComponent({
         state: props.state,
       });
       const isDisabled = props.disabled || props.state === "disabled";
+      const paintId =
+        props.variant === "ai" && !isDisabled ? aiPaintId(badgeId) : null;
       const isSelected = props.selected || props.state === "selected";
       const content = navigationItemContent(props.content, {
         badge: Boolean(slots.badge),
@@ -206,9 +225,13 @@ export const KozmosNavigationItem = defineComponent({
                 class: cn(
                   navigationItemIconClass(isRail),
                   badgeOnIcon && "relative",
+                  paintId && AI_MARK_CLASS,
                 ),
+                // Only when there is one: an empty one is written style="".
+                ...(paintId ? { style: aiPaintStyle(paintId) } : {}),
               },
               [
+                paintId ? aiPaint(paintId) : null,
                 slots.icon(),
                 badgeOnIcon
                   ? h(
@@ -261,6 +284,7 @@ export const KozmosNavigationItem = defineComponent({
               "aria-hidden": "true",
               class: NAVIGATION_ITEM_INDICATOR_CLASS,
               "data-slot": "navigation-item-indicator",
+              ...(paintId ? { style: AI_BAR_STYLE } : {}),
             })
           : null,
       ];
@@ -282,6 +306,7 @@ export const KozmosNavigationItem = defineComponent({
             density: props.density,
             placement: props.placement,
             state: visualState,
+            variant: props.variant,
           }),
           normalizeClass(className),
         ),

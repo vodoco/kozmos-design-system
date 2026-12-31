@@ -103,6 +103,7 @@ describe("KozmosNavigationItem draws what React's NavigationItem draws", () => {
     "RailRightToLeft",
     "DashboardRail",
     "RailBadges",
+    "AI",
   ])
     it(`${name}: draws what React's story draws`, async () => {
       const { react, vue } = await story(name);
@@ -110,6 +111,20 @@ describe("KozmosNavigationItem draws what React's NavigationItem draws", () => {
       if (name !== "Top") expect(react).toContain("<svg");
       expect(vue).toBe(react);
     });
+
+  // The assistant's colours (GAP-529): the paint in the icon's box, on the
+  // selected bar, and neither on a disabled item.
+  for (const placement of ["rail", "side", "top"])
+    for (const state of [{}, { selected: true }, { disabled: true }])
+      it(`variant ai, ${placement}, ${JSON.stringify(state)} (GAP-529)`, async () => {
+        const { react, vue } = await item(
+          { placement, variant: "ai", ...state },
+          { default: "AI Assistant", icon: "stars" },
+        );
+        expect(react).toContain("kozmos-navigation-item-ai");
+        expect(react.includes("<linearGradient")).toBe(!("disabled" in state));
+        expect(vue).toBe(react);
+      });
 
   it("RailRightToLeft: right to left, with the bar on the selected item", async () => {
     const { react, vue } = await story("RailRightToLeft");

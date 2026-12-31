@@ -28,6 +28,12 @@ export const navigationItemVariants = cva(
         default: "",
         compact: "",
       },
+      // The assistant's place (GAP-529): its icon, and a rail's selected bar,
+      // in AISearchButton's colours. All else is as the item's.
+      variant: {
+        default: "",
+        ai: "kozmos-navigation-item-ai",
+      },
       state: {
         default:
           "text-foreground hover:bg-hover-fill/70 hover:text-foreground active:bg-hover-fill",
@@ -93,6 +99,7 @@ export const navigationItemVariants = cva(
       placement: "side",
       density: "default",
       state: "default",
+      variant: "default",
     },
   },
 );
@@ -105,6 +112,10 @@ export type NavigationItemPlacementValue = NonNullable<
 /** How roomy a top or side item is. */
 export type NavigationItemDensityValue = NonNullable<
   NavigationItemVariants["density"]
+>;
+/** Whose place an item is: any other's, or the assistant's (GAP-529). */
+export type NavigationItemVariantValue = NonNullable<
+  NavigationItemVariants["variant"]
 >;
 /** The state an item is drawn in. */
 export type NavigationItemStateValue = NonNullable<

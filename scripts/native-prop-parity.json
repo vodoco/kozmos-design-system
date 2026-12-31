@@ -3752,6 +3752,14 @@
       "why": "An item navigates in the caller's `onClick`: an app moves between its own screens, with no URL to open."
     },
     {
+      "part": "NavigationItem",
+      "prop": "variant",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-529",
+      "why": "React's `variant=\"ai\"` draws the assistant's icon, and its selected bar on a rail, in AISearchButton's colours (GAP-529). Each native's NavigationItem draws its icon in the item's one ink."
+    },
+    {
       "part": "Notice",
       "prop": "expanded",
       "platform": "ios",

@@ -85,6 +85,13 @@ It forwards its ref to `HTMLElement`. Its props are `NavigationItemProps`, which
 - `selected`: `boolean`, optional, default `false`.
 - `state`: `NavigationItemState`, optional, default `"default"`.
 - `trailing`: `React.ReactNode`, optional.
+- `variant`: `"default" | "ai"`, optional, default `"default"`.
+
+  `ai` is the assistant's place (GAP-529): its icon, and the bar of a
+  selected rail item, wear AISearchButton's colours. Give it any icon drawn
+  in `currentColor`, as Kozmos's are; an image keeps its own. The label,
+  the badge and every state are as an item's, and disabled it is the grey.
+
 - `placement`: `"top" | "side" | "rail" | null`, optional, default `"side"`.
 
 It also takes the attributes React's DOM types give it (`className`, `style`, `id`, `aria-*`, the event handlers among them).
@@ -135,6 +142,7 @@ type NavigationItemState =
       | ({
           placement?: "top" | "side" | "rail" | null | undefined;
           density?: "default" | "compact" | null | undefined;
+          variant?: "default" | "ai" | null | undefined;
           state?:
             | "default"
             | "disabled"

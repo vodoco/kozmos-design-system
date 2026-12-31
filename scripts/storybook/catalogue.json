@@ -855,7 +855,8 @@
         "Rail",
         "RailRightToLeft",
         "DashboardRail",
-        "RailBadges"
+        "RailBadges",
+        "AI"
       ]
     },
     {

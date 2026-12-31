@@ -2072,6 +2072,7 @@ export const PORTS: Port[] = [
       RailRightToLeft: "parity/navigation-item.parity.spec.ts",
       DashboardRail: "parity/navigation-item.parity.spec.ts",
       RailBadges: "parity/navigation-item.parity.spec.ts",
+      AI: "parity/navigation-item.parity.spec.ts",
     },
     drawnIn: "parity/navigation-item.parity.spec.ts",
     sample: { children: "Overview", selected: true },

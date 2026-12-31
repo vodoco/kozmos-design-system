@@ -35,6 +35,11 @@ export const AI_PAINT_COLORS = Object.entries({
     `color-mix(in srgb, var(--kozmos-ai-${name}) ${share}%, var(--primitives-colors-foreground-0))`,
 );
 
+/** A bar beside such an icon, in the same colours the same way up. */
+export const AI_BAR_STYLE = {
+  backgroundImage: `linear-gradient(to top, ${AI_PAINT_COLORS.join(", ")})`,
+};
+
 /** The gradient's id, from the framework's own. */
 export const aiPaintId = (id: string) =>
   `kozmos-ai-paint-${id.replace(/:/g, "")}`;
