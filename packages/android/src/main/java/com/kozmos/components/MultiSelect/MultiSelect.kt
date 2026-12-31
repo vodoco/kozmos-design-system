@@ -50,6 +50,7 @@ import com.kozmos.components.listbox.KozmosOptionList
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.components.icon.KozmosPointrIcons
+import com.kozmos.components.fieldwrapper.KozmosFieldSays
 
 /**
  * [mixed] (GAP-255, decision 188): the field stands for several selections
@@ -313,8 +314,10 @@ fun KozmosMultiSelect(
             }
         }
 
-        // In a polite live region there from the start, as ChipInput's, beside
-        // the column, where it takes no gap under the field.
+        // In live regions there from the start, beside the column, where they
+        // take no gap under the field. The limit's is one of its own: sharing
+        // one, it would be said again as "No results found" came and went.
+        KozmosFieldSays(emptyText.takeIf { isExpanded && filteredOptions.isEmpty() }, Modifier.align(Alignment.TopStart))
         if (maxSelected != null) {
             Box(Modifier.align(Alignment.BottomStart).size(1.dp).clearAndSetSemantics {
                 liveRegion = LiveRegionMode.Polite

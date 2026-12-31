@@ -75,6 +75,7 @@ import com.kozmos.components.fieldwrapper.kozmosFieldLook
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.components.icon.KozmosPointrIcons
+import com.kozmos.components.fieldwrapper.KozmosFieldSays
 
 /** Where Combobox's open list goes, as React's `popupLayout` (GAP-417). */
 enum class KozmosComboboxPopupLayout {
@@ -427,6 +428,8 @@ fun KozmosCombobox(
                 .border(1.dp, colors.border, fieldShape),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            // Words the field shows under it already are not said for the list too.
+            KozmosFieldSays(emptyText.takeIf { isExpanded && filteredOptions.isEmpty() && it != supportingText })
             // At most `maxLength` characters (GAP-471), held with its caret and
             // what a keyboard is composing; a change opens the list.
             val held = rememberKozmosHeldText(inputValue, maxLength) { taken: String ->

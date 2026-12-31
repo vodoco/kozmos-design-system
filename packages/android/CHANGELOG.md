@@ -36,6 +36,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 - **`KozmosBackdrop`'s and `KozmosTourStep`'s cut-out is round to a finger too** (GAP-383). For every app: a tap between a
   corner's curve and the cut-out's box is the dim's, which calls `onTap` or `onInteractOutside`. It went through to what is
   under the dim.
+- **"No results found" is said to TalkBack** (GAP-224), once and politely, as typing leaves nothing in the list of a
+  `KozmosCombobox`, a `KozmosMultiSelect` or a `KozmosRouteLocationField`. For every app. If yours announces it itself, take that out.
 - **TalkBack hears `KozmosFileUpload`'s second line** (GAP-579), "Max 2.0 MB" or your `emptyDescription`, with the drop
   area's name. It was drawn and never read.
 - **What product teams asked for, as React has it.** Every option is new, comes after those that were there and before a part's
