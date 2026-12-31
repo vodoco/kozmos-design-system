@@ -154,6 +154,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 
     What the panel holds is no longer started again when the shell turns from a sheet to a side panel: what was typed or
     scrolled in it stays.
+  - **For every app: a place's opening hours, opened, stand as the web's do.** 4 over and under each day and 12 more before
+    the note, so the box is 8 taller, or 16 with a note. The note is in the card's black (it was the muted grey), a day and
+    its hours keep 16 between them, and hours under their day are 4 below it.
 
 - **Routes and the assistant look as React's do.** Sizes are at the default font size; what was is in brackets.
   - **`KozmosRouteLocationField`'s buttons are drawn on the label's line, over the field, which does not move when they
