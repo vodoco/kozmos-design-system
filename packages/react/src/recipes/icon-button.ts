@@ -9,7 +9,8 @@ import type { ButtonSize } from "./button";
 
 // `min-h-0`: a labelled Button's height is its least, so its label can wrap,
 // and in compact an IconButton's square is smaller than that. The large size
-// draws its icon at 20; its spinner is 16, as in every control. Its corner is
+// draws its icon at 20; its spinner is 16, as in every control. In compact the
+// stylesheet holds an icon to 16 in the two smaller (decision 340). Its corner is
 // its size's (decision 333): 16 in touch, and 10, 12 and 14 on compact's 28,
 // 32 and 40.
 export function iconButtonSizeClass(size: ButtonSize | null | undefined) {

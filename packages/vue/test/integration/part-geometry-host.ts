@@ -19,6 +19,7 @@ import {
   KozmosDrawerHeader,
   KozmosDrawerTitle,
   KozmosFloatingActionButton,
+  KozmosIcon,
   KozmosIconButton,
   KozmosInput,
   KozmosNotice,
@@ -175,6 +176,52 @@ const buttons = (): Drawn => [
   ),
 ];
 
+/** An app's own icon in each button: 24, as it draws itself, and a small one. */
+const symbols = (): Drawn => [
+  ...(["sm", "default", "lg"] as const).map((size) =>
+    h("div", { key: size }, [
+      h(KozmosButton, { "data-testid": `words-${size}`, size }, () => [
+        plus(),
+        "Save",
+      ]),
+      h(KozmosToggleButton, { "data-testid": `toggle-${size}`, size }, () => [
+        plus(),
+        "Labels",
+      ]),
+      h(
+        KozmosSplitButton,
+        {
+          "data-testid": `split-${size}`,
+          size,
+          menuLabel: "More",
+          menuItems: [],
+        },
+        () => [plus(), "Publish"],
+      ),
+      h(
+        KozmosIconButton,
+        { "data-testid": `icon-button-${size}`, size, "aria-label": "Add" },
+        plus,
+      ),
+      h(
+        KozmosIconButton,
+        { "data-testid": `small-${size}`, size, "aria-label": "Add" },
+        () => h(KozmosIcon, { icon: Plus, size: "xs" }),
+      ),
+    ]),
+  ),
+  h(
+    KozmosIconButton,
+    { "data-testid": "icon-button", "aria-label": "Add" },
+    plus,
+  ),
+  h(
+    KozmosButton,
+    { "data-testid": "button-icon", size: "icon", "aria-label": "Add" },
+    plus,
+  ),
+];
+
 /** Decision 89: these keep touch geometry on a compact page. */
 const sdk = (): Drawn => [
   box(
@@ -205,6 +252,8 @@ function draw({ scene, side, dismissible = true, width }: Scene): Drawn {
   switch (scene) {
     case "buttons":
       return buttons();
+    case "symbols":
+      return symbols();
     case "sdk":
       return sdk();
     case "dialog":

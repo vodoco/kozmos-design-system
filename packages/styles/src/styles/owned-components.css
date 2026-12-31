@@ -2772,6 +2772,27 @@
   .kozmos-button-size-icon {
     @apply h-icon-control w-icon-control rounded-icon-control;
   }
+  /* The most a symbol is in compact (decision 340): 16 in a 28 or a 32, 20 in
+     a 40. An icon draws itself at 24, which left 2 round it in a 28. Touch
+     has no most: what the app gives is what is drawn, there and in a smaller
+     size here. */
+  .kozmos-button-size-default {
+    --kz-symbol: var(--kozmos-symbol-md, none);
+  }
+  .kozmos-button-size-sm,
+  .kozmos-button-size-icon,
+  .kozmos-button-size-default[class~="w-icon-control"] {
+    --kz-symbol: var(--kozmos-symbol-sm, none);
+  }
+  :is(
+      .kozmos-button-size-default,
+      .kozmos-button-size-sm,
+      .kozmos-button-size-icon
+    )
+    > svg {
+    max-width: var(--kz-symbol);
+    max-height: var(--kz-symbol);
+  }
   /* The subtle variant (GAP-200, decision 135) is its tier's themed emotion
      until an emotion's own properties, set inline, replace these: its pale
      fill under its words, which step with the fill, as theme 600 on theme
@@ -3623,9 +3644,13 @@
      beside it, and never on another control's. */
   [data-kozmos-density="touch"] {
     --kozmos-tap-target: 2.75rem;
+    --kozmos-symbol-sm: none;
+    --kozmos-symbol-md: none;
   }
   [data-kozmos-density="compact"] {
     --kozmos-tap-target: 0px;
+    --kozmos-symbol-sm: 1rem;
+    --kozmos-symbol-md: 1.25rem;
   }
   .kozmos-tap-target {
     position: relative;

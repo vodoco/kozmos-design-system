@@ -20,6 +20,7 @@ import {
   DrawerHeader,
   DrawerTitle,
   FloatingActionButton,
+  Icon,
   IconButton,
   Input,
   Notice,
@@ -48,7 +49,8 @@ import { Plus } from "@kozmos-ds/icons";
 /**
  * What scripts/check-part-geometry.mjs measures, drawn by React's built
  * package: the buttons whose corner follows their size in compact (decision
- * 333), and a side drawer beside the strip of page it leaves (decision 334).
+ * 333), the symbols in them (decision 340), and a side drawer beside the strip
+ * of page it leaves (decision 334).
  * packages/vue/test/integration/part-geometry-host.ts draws the same under the
  * same test ids. The check draws a scene at a time through `window.drawScene`.
  */
@@ -164,6 +166,53 @@ function Buttons() {
   );
 }
 
+/** An app's own icon in each button: 24, as it draws itself, and a small one. */
+function Symbols() {
+  return (
+    <>
+      {SIZES.map((size) => (
+        <div key={size}>
+          <Button data-testid={`words-${size}`} size={size}>
+            <Plus /> Save
+          </Button>
+          <ToggleButton data-testid={`toggle-${size}`} size={size}>
+            <Plus /> Labels
+          </ToggleButton>
+          <SplitButton
+            data-testid={`split-${size}`}
+            size={size}
+            menuLabel="More"
+            menuItems={[]}
+            onMainClick={nothing}
+          >
+            <Plus /> Publish
+          </SplitButton>
+          <IconButton
+            data-testid={`icon-button-${size}`}
+            size={size}
+            aria-label="Add"
+          >
+            <Plus />
+          </IconButton>
+          <IconButton
+            data-testid={`small-${size}`}
+            size={size}
+            aria-label="Add"
+          >
+            <Icon icon={Plus} size="xs" />
+          </IconButton>
+        </div>
+      ))}
+      <IconButton data-testid="icon-button" aria-label="Add">
+        <Plus />
+      </IconButton>
+      <Button data-testid="button-icon" size="icon" aria-label="Add">
+        <Plus />
+      </Button>
+    </>
+  );
+}
+
 /** Decision 89: these keep touch geometry on a compact page. */
 function Sdk() {
   return (
@@ -192,6 +241,8 @@ function Draw({ scene, side, dismissible = true, width }: Scene) {
   switch (scene) {
     case "buttons":
       return <Buttons />;
+    case "symbols":
+      return <Symbols />;
     case "sdk":
       return <Sdk />;
     case "dialog":

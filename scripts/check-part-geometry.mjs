@@ -10,6 +10,10 @@
  * 313 puts it, as far in as the card's corner less its own: 8 in touch, 12
  * in compact, with its panel's title level with it.
  *
+ * Decision 340: in compact an app's symbol is no larger than its button
+ * leaves room for, 16 in a 28 or a 32 and 20 in a 40, and touch draws it as
+ * the app gives it. A smaller one stays as it is.
+ *
  * Decision 334 (GAP-573): a left or right Drawer leaves 48 of the page beside
  * it at every width, density, direction and text size, a caller's own width
  * class included, and a press there closes it, unless the product keeps it
@@ -256,6 +260,29 @@ const TOASTS = {
     scoped: true,
   },
 };
+/** Decision 340: the symbol in each button, [touch, compact], given at 24. */
+const SYMBOLS = {
+  "Button sm": ["words-sm", 24, 16],
+  Button: ["words-default", 24, 20],
+  "Button lg": ["words-lg", 24, 24],
+  "Button icon": ["button-icon", 24, 16],
+  "ToggleButton sm": ["toggle-sm", 24, 16],
+  ToggleButton: ["toggle-default", 24, 20],
+  "SplitButton sm": ["split-sm", 24, 16],
+  SplitButton: ["split-default", 24, 20],
+  "IconButton sm": ["icon-button-sm", 24, 16],
+  IconButton: ["icon-button", 24, 16],
+  "IconButton default": ["icon-button-default", 24, 16],
+  "IconButton lg": ["icon-button-lg", 20, 20],
+  "a 12 icon in an IconButton sm": ["small-sm", 12, 12],
+  "a 12 icon in an IconButton": ["small-default", 12, 12],
+};
+/** An SDK part's page keeps touch's, and a scope decides for what is in it. */
+const SCOPED_SYMBOLS = {
+  "IconButton in a touch DensityScope": ["scope-touch", 24, 24],
+  "IconButton in a compact DensityScope": ["scope-compact", 16, 16],
+};
+
 /** The closes in a card's corner, and what says the card is there. */
 const CLOSES = {
   dialog: "Close dialog",
@@ -344,6 +371,18 @@ async function parts(page, list, column, where, { scope = true } = {}) {
   }
 }
 
+async function symbols(page, list, column, where) {
+  for (const [name, [at, ...sizes]] of Object.entries(list)) {
+    const drawn = page.locator(`${id(at)} svg:not(.kozmos-button-loader)`);
+    const box = await drawn.first().boundingBox();
+    check(
+      `${where}, ${name}, symbol`,
+      box && [box.width, box.height].map((side) => Math.round(side * 10) / 10),
+      [sizes[column], sizes[column]],
+    );
+  }
+}
+
 try {
   // Decision 333. Without @scope only the owned rules are left: the Button's
   // sizes and what is owned with them. At a reader's larger text a close grows
@@ -361,10 +400,22 @@ try {
         if (root === 16) {
           await draw(page, { scene: "buttons", density, dir }, id("fab"));
           await parts(page, BUTTONS, column, where, { scope });
+          await draw(
+            page,
+            { scene: "symbols", density, dir },
+            id("button-icon"),
+          );
+          // Without @scope an Icon's own size is a utility, so only what is
+          // given at its own 24 is read.
+          const list = Object.entries(SYMBOLS).filter(
+            ([name]) => scope || !/lg$|^a 12/.test(name),
+          );
+          await symbols(page, Object.fromEntries(list), column, where);
         }
         if (scope) {
           await draw(page, { scene: "sdk", density, dir }, id("scope-touch"));
           await parts(page, SDK, column, where);
+          await symbols(page, SCOPED_SYMBOLS, column, where);
           await page.evaluate((given) => window.drawScene(given), {
             scene: "toast",
             density,
@@ -544,5 +595,5 @@ if (failures.length) {
   process.exit(1);
 }
 console.log(
-  `Part geometry, ${framework}: ${reads} reads: in compact every button's corner follows its size (decision 333), and a side drawer leaves 48 of the page, which closes it (decision 334)`,
+  `Part geometry, ${framework}: ${reads} reads: in compact every button's corner (decision 333) and its symbol (decision 340) follow its size, and a side drawer leaves 48 of the page, which closes it (decision 334)`,
 );
