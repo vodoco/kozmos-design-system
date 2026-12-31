@@ -20,6 +20,11 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 - **`KozmosDynamicIsland` says a new state to TalkBack** (GAP-333), politely and once: the words that come in as it grows or
   shrinks, and never words that change in place, a distance counting down. For every app. **If yours says its turns itself,**
   with `KozmosNavigationAnnouncer`, pass `live = false`, new, or a turn is heard twice.
+- **`KozmosAIMessageList` keeps the reader's place as the thread changes above it** (GAP-393). For every app that has
+  `followLatest` on, the default: older turns loaded, the row that said they were loading gone, an earlier turn growing, the
+  turns rewrapping, and what the reader reads stays where it is, at the very top of the thread too. It went down by what
+  was added. None of it brings the jump control's dot any more, and an old message in history taller than the thread is no
+  longer taken for one just sent. Give each turn a `key(id)`, or Compose cannot tell which one it was. **If yours moves `scrollState` itself as it adds older turns, take that out**, or the thread moves twice.
 - **`KozmosBackdrop`'s and `KozmosTourStep`'s cut-out is round to a finger too** (GAP-383). For every app: a tap between a
   corner's curve and the cut-out's box is the dim's, which calls `onTap` or `onInteractOutside`. It went through to what is
   under the dim.
@@ -842,9 +847,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   16 dp from the end, including where decision 262 has stopped following at the visitor's question. Once the turns have
   grown below the reader at the width they had, it carries FloorSelector's dot (decision 38) and TalkBack hears
   `newActivityLabel` ("New messages below") as its state; `jumpToLatestLabel` ("Jump to latest") names it. Rewrapping
-  taller as the thread narrows is not news; older turns inserted above and an earlier turn growing still are, as a
-  scrolling column cannot tell them from a turn added below (GAP-393). Activated, it scrolls to the end, at once with
-  the system's animations off; the dot clears and following resumes as the scroll ends, to the end itself until the
+  taller as the thread narrows is not news, nor are older turns inserted above or an earlier turn growing (GAP-393).
+  Activated, it scrolls to the end, at once with the system's animations off; the dot clears and following resumes as the scroll ends, to the end itself until the
   next send: the reader chose the end, so decision 262's hold at the question is released. A keyboard's focus on it
   goes to the thread as it goes, pressed or not, and the thread is focusable only for that. The three parameters come
   after `scrollState`, defaulted, so a call with its turns as the trailing lambda compiles. FloatingActionButton's Code

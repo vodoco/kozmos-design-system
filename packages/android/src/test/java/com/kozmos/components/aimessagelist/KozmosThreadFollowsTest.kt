@@ -27,9 +27,12 @@ class KozmosThreadFollowsTest {
         scrolling: Boolean = false,
         sends: Int = 0,
         following: Boolean = true,
-        width: Int = 990
+        width: Int = 990,
+        above: Int = 0,
+        moved: Int = 0
     ) = KozmosThreadFrame(
-        extent, scrolled, window, scrolling, sends, content = extent + window, following = following, width = width
+        extent, scrolled, window, scrolling, sends, content = extent + window, following = following, width = width,
+        above = above, moved = moved
     )
 
     private fun KozmosThreadFollowing.next(frame: KozmosThreadFrame, sent: Int? = null) = next(frame, sent, slack, top)
@@ -295,6 +298,26 @@ class KozmosThreadFollowsTest {
         assertFalse(thread.jump.news)
         assertNull("a turn below, at the same width", thread.next(frame(300, extent = 1700)))
         assertEquals(KozmosThreadJump(shown = true, news = true), thread.jump)
+    }
+
+    /**
+     * GAP-393: what changed above moved the scroll with it, down as older
+     * turns came and up as they went. Neither is the reader's doing, who
+     * stays at the end or away from it, and neither is news.
+     */
+    @Test fun theThreadsOwnMovesAreNotTheReaders() {
+        val atEnd = opened()
+        assertEquals("older turns, at the end", 2500, atEnd.next(frame(2500, extent = 2500, above = 900, moved = 900)))
+        assertEquals("they went, and a turn came below", 1700, atEnd.next(frame(1600, extent = 1700, above = 0, moved = 0)))
+        assertEquals(KozmosThreadJump(), atEnd.jump)
+
+        val away = opened()
+        assertNull(away.next(frame(300)))
+        assertNull(away.next(frame(1200, extent = 2500, above = 900, moved = 900)))
+        assertEquals("older turns", KozmosThreadJump(shown = true, news = false), away.jump)
+        assertNull(away.next(frame(300, extent = 1600)))
+        assertNull("still away", away.next(frame(300, extent = 1700)))
+        assertEquals("a turn below", KozmosThreadJump(shown = true, news = true), away.jump)
     }
 
     /** With followLatest off it shows all the same: at the top as it opens, and as the thread's growth leaves a reader at the end. */
