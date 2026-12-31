@@ -113,6 +113,7 @@ export const PORTS: Port[] = [
       Emotions: "parity/button.parity.spec.ts",
       Subtle: "parity/button.parity.spec.ts",
       SubtleEmotions: "parity/button.parity.spec.ts",
+      AI: "parity/button.parity.spec.ts",
     },
   },
   {

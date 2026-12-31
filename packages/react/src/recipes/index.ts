@@ -11,6 +11,7 @@ export * from "./accordion";
 export * from "./action-card";
 export * from "./adaptive-map-layout";
 export * from "./adaptive-map-shell";
+export * from "./ai-colors";
 export * from "./ai-companion-panel";
 export * from "./ai-input-bar";
 export * from "./ai-message";

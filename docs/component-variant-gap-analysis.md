@@ -36,9 +36,9 @@ token was declined, so this is not a gap to close.
 | Components scanned                        | 133    |
 | Declaring at least one React variant axis | 77     |
 | Variations that are compositional only    | 56     |
-| Components with variant gaps — iOS        | 8/77   |
-| Components with variant gaps — Android    | 9/77   |
-| Components with variant gaps — Figma      | 32/77  |
+| Components with variant gaps — iOS        | 9/77   |
+| Components with variant gaps — Android    | 10/77  |
+| Components with variant gaps — Figma      | 33/77  |
 | Components with variant gaps — Vue        | 0/77   |
 | Components absent entirely — iOS          | 1/133  |
 | Components absent entirely — Android      | 1/133  |
@@ -80,6 +80,10 @@ BottomNavigation
   - ios missing axes -> density (default, compact)
   - android missing axes -> density (default, compact)
   - figma missing axes -> density (default, compact)
+Button
+  - ios missing values -> variant: ai
+  - android missing values -> variant: ai
+  - figma missing values -> variant: ai
 Combobox
   - figma missing axes -> popupLayout (overlay, inline)
 DynamicIsland

@@ -110,6 +110,7 @@ test("reads a recipe shared with Vue as the component's own (Button, Vue 3 Phase
     "link",
     "glass",
     "subtle",
+    "ai",
   ]);
   assert.deepEqual(axes.size, ["default", "sm", "lg", "icon"]);
 });

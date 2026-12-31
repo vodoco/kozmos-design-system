@@ -131,6 +131,94 @@ describe("Button", () => {
     });
   });
 
+  describe("ai (GAP-532)", () => {
+    const icon = (
+      <svg stroke="currentColor" viewBox="0 0 24 24">
+        <path d="M4 4h16" />
+      </svg>
+    );
+
+    it("is its own variant, in the ordinary words, and takes no emotion", () => {
+      render(
+        <Button variant="ai" emotion="danger">
+          Summarise
+        </Button>,
+      );
+      const button = screen.getByRole("button", { name: "Summarise" });
+      expect(button).toHaveClass("kozmos-button-ai");
+      expect(button.className).not.toMatch(/kozmos-button-emotion/);
+      expect(button.style.getPropertyValue("--kz-button-bg")).toBe("");
+      expect(buttonVariants({ variant: "ai" })).toContain("kozmos-button-ai");
+    });
+
+    it("gives the icon in it the six colours of the assistant's ring as a paint, and the app nothing to draw", () => {
+      render(
+        <>
+          <Button variant="ai">{icon}One</Button>
+          <Button variant="ai">{icon}Two</Button>
+        </>,
+      );
+      const ids = ["One", "Two"].map((name) => {
+        const button = screen.getByRole("button", { name });
+        const gradient = button.querySelector("linearGradient")!;
+        // Hidden, out of the row, and before what the app gives.
+        const box = gradient.parentElement!;
+        expect(box).toHaveAttribute("aria-hidden", "true");
+        expect(box.style.position).toBe("absolute");
+        expect(button.firstElementChild).toBe(box);
+        // One gradient across the whole icon, not one for each line of it.
+        expect(gradient).toHaveAttribute("gradientUnits", "userSpaceOnUse");
+        expect(gradient.querySelectorAll("stop")).toHaveLength(6);
+        expect(button.style.getPropertyValue("--kozmos-ai-paint")).toBe(
+          `url(#${gradient.id})`,
+        );
+        return gradient.id;
+      });
+      expect(new Set(ids).size).toBe(2);
+    });
+
+    it("runs its colours across the icon's own box, whatever the box is", () => {
+      const { rerender } = render(<Button variant="ai">{icon}Ask</Button>);
+      const ends = () => {
+        const gradient = document.querySelector("linearGradient")!;
+        return ["x1", "y1", "x2", "y2"].map((name) =>
+          Number(gradient.getAttribute(name)),
+        );
+      };
+      expect(ends()).toEqual([3, 21, 21, 3]);
+      rerender(
+        <Button variant="ai">
+          <svg fill="currentColor" viewBox="0 -960 960 960">
+            <path d="M0 0h9v9z" />
+          </svg>
+          Ask
+        </Button>,
+      );
+      expect(ends()).toEqual([120, -120, 840, -840]);
+      // No icon: the box every Kozmos icon is drawn in.
+      rerender(<Button variant="ai">Ask</Button>);
+      expect(ends()).toEqual([3, 21, 21, 3]);
+    });
+
+    it("keeps a caller's own style beside the paint", () => {
+      render(
+        <Button variant="ai" style={{ marginTop: 4 }}>
+          Ask
+        </Button>,
+      );
+      const button = screen.getByRole("button");
+      expect(button.style.marginTop).toBe("4px");
+      expect(button.style.getPropertyValue("--kozmos-ai-paint")).not.toBe("");
+    });
+
+    it("puts nothing in a button of any other variant", () => {
+      render(<Button variant="ghost">{icon}Ask</Button>);
+      const button = screen.getByRole("button");
+      expect(button.querySelector("linearGradient")).toBeNull();
+      expect(button).not.toHaveAttribute("style");
+    });
+  });
+
   describe("emotion", () => {
     it("changes nothing when it is not set", () => {
       render(<Button>Plain</Button>);

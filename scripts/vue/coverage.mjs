@@ -63,6 +63,7 @@ export const VUE_STORIES = {
   "vue-core-actions-button--loading": { interaction: "button-loading" },
   "vue-core-actions-button--disabled": { interaction: "button-disabled" },
   "vue-core-actions-button--emotions": { interaction: "buttons-in-order" },
+  "vue-core-actions-button--ai": { interaction: "buttons-in-order" },
   "vue-core-data-display-badge--default": {
     interaction: null,
     exempt: {

@@ -2345,7 +2345,8 @@
      category's tile on its square. Under a fine pointer only: a finger leaves
      its hover behind it. */
   @media (hover: hover) and (pointer: fine) {
-    .kozmos-quiet-hover:enabled:hover {
+    .kozmos-quiet-hover:enabled:hover,
+    .kozmos-button-ai:hover {
       background-color: var(--semantics-hover-fill);
       color: var(--primitives-colors-foreground-0);
     }
@@ -2369,17 +2370,35 @@
       ) !important;
     }
   }
-  .kozmos-ai-search-ring {
+  /* The assistant's colours, in one list (GAP-532): AISearchButton's ring, an
+     `ai` Button's edge and icon, and an `ai` NavigationItem's icon and bar
+     all draw from it. An icon takes them a little darker or lighter where one
+     is too pale for a mark (recipes/ai-colors.ts). */
+  .kozmos-ai-search-ring,
+  .kozmos-button-ai,
+  .kozmos-split-button-ai {
+    --kozmos-ai-red: var(--semantics-data-red);
+    --kozmos-ai-yellow: var(--semantics-data-yellow);
+    --kozmos-ai-green: var(--primitives-colors-emotional-success-500);
+    --kozmos-ai-teal: var(--semantics-data-teal);
+    --kozmos-ai-blue: var(--semantics-data-blue);
+    --kozmos-ai-purple: var(--semantics-data-purple);
+  }
+  .kozmos-ai-search-ring,
+  .kozmos-button-ai.kozmos-button-ai::before,
+  .kozmos-split-button-ai.kozmos-split-button-ai::before {
     background: conic-gradient(
       from 90deg,
-      var(--semantics-data-red),
-      var(--semantics-data-yellow),
-      var(--primitives-colors-emotional-success-500),
-      var(--semantics-data-teal),
-      var(--semantics-data-blue),
-      var(--semantics-data-purple),
-      var(--semantics-data-red)
+      var(--kozmos-ai-red),
+      var(--kozmos-ai-yellow),
+      var(--kozmos-ai-green),
+      var(--kozmos-ai-teal),
+      var(--kozmos-ai-blue),
+      var(--kozmos-ai-purple),
+      var(--kozmos-ai-red)
     );
+  }
+  .kozmos-ai-search-ring {
     animation: ai-search-spin 3.6s linear infinite;
     /* The band is cut out of this one element, not left over between two.
        Stacked as a 43 disc inside a 48 circle it measured 1.83 to 3.14 wide
@@ -2584,6 +2603,60 @@
      centred, as SwiftUI's and Compose's do. It ran past both ends in the
      button's own ink until 2026-12-24. `fit-content`, not `auto`, so a row
      taller than the button still does not stretch it. */
+  /* The assistant's button (GAP-532): the ordinary words on no fill, as a
+     ghost's, in an edge of the ring's colours that stands still and takes no
+     room, with the icon in the same colours (recipes/ai-colors.ts). A
+     SplitButton wears the edge once, round its two halves. */
+  .kozmos-button-ai {
+    @apply text-foreground;
+  }
+  .kozmos-button-ai,
+  .kozmos-split-button-ai {
+    position: relative;
+  }
+  .kozmos-button-ai.kozmos-button-ai::before,
+  .kozmos-split-button-ai.kozmos-split-button-ai::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    padding: 2px;
+    border-radius: inherit;
+    pointer-events: none;
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+  }
+  .kozmos-split-button-ai > .kozmos-button-ai::before,
+  .kozmos-split-button-ai:has(> :disabled)::before {
+    display: none;
+  }
+  /* What is drawn in `currentColor` takes the paint; --kozmos-ai-ink is the
+     plain colour in its place. */
+  .kozmos-ai-mark [stroke="currentColor" i] {
+    stroke: var(--kozmos-ai-ink, var(--kozmos-ai-paint, currentColor));
+  }
+  .kozmos-ai-mark [fill="currentColor" i] {
+    fill: var(--kozmos-ai-ink, var(--kozmos-ai-paint, currentColor));
+  }
+  .kozmos-ai-mark > .kozmos-button-loader {
+    --kozmos-ai-ink: currentColor;
+  }
+  @media print, (forced-colors: active) {
+    .kozmos-ai-mark {
+      --kozmos-ai-ink: currentColor;
+    }
+    .kozmos-button-ai.kozmos-button-ai::before,
+    .kozmos-split-button-ai.kozmos-split-button-ai::before {
+      border: 1px solid;
+      background: none;
+      -webkit-mask: none;
+      mask: none;
+    }
+  }
   .kozmos-button-size-default {
     @apply px-4 py-2;
     height: fit-content;
@@ -2715,6 +2788,7 @@
     :disabled:not([data-loading]),
     [aria-disabled="true"]
   ),
+  .kozmos-button-ai:is(:disabled:not([data-loading]), [aria-disabled="true"]),
   .kozmos-button-emotion-filled:is(
     :disabled:not([data-loading]),
     [aria-disabled="true"]
@@ -2724,6 +2798,15 @@
     [aria-disabled="true"]
   ) {
     background-color: var(--semantics-disabled-fill);
+  }
+  .kozmos-button-ai:is(:disabled:not([data-loading]), [aria-disabled="true"]) {
+    --kozmos-ai-ink: currentColor;
+  }
+  .kozmos-button-ai:is(
+      :disabled:not([data-loading]),
+      [aria-disabled="true"]
+    )::before {
+    display: none;
   }
   /* SearchBar's clear, inert while the bar is disabled or read only, takes
      the natives' look (decision 267, the owner's ruling of 20 Dec 2026,

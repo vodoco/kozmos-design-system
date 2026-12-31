@@ -6,6 +6,7 @@
  * nothing that renders (`recipes.framework-free.test.ts`).
  */
 import { cva } from "class-variance-authority";
+import { AI_MARK_CLASS } from "./ai-colors";
 
 /**
  * The six emotions the product drives, and which `Components.{Primary,
@@ -32,7 +33,8 @@ export type ButtonVariant =
   | "ghost"
   | "link"
   | "glass"
-  | "subtle";
+  | "subtle"
+  | "ai";
 
 export type ButtonSize = "default" | "sm" | "lg" | "icon";
 
@@ -46,7 +48,8 @@ export type ButtonSize = "default" | "sm" | "lg" | "icon";
  * palest step under its words, theme 0 under theme 600 unset, and the
  * destructive tone's rose under red with `emotion="danger"` (decision 139).
  *
- * `glass` is an effect rather than a weight and takes no emotion.
+ * `glass` is an effect rather than a weight and takes no emotion. Nor does
+ * `ai` (GAP-532), whose edge and icon wear the assistant's own colours.
  */
 export type ButtonTier = "primary" | "secondary" | "subtle";
 
@@ -65,6 +68,7 @@ export const VARIANT_TOKENS: Record<
   link: { tier: "secondary", treatment: "text" },
   subtle: { tier: "subtle", treatment: "filled" },
   glass: null,
+  ai: null,
 };
 
 /**
@@ -100,7 +104,7 @@ export function emotionCustomProperties(
 
 /**
  * The tier and treatment an explicit emotion draws with on a variant, or null
- * when it draws the variant's own colours: no emotion given, or `glass`.
+ * when it draws the variant's own colours: no emotion given, `glass` or `ai`.
  */
 export function buttonEmotionTokens(
   variant: ButtonVariant | null | undefined,
@@ -123,6 +127,7 @@ export const buttonVariants = cva("kozmos-reset kozmos-button", {
       link: "kozmos-button-link",
       glass: "kozmos-button-glass",
       subtle: "kozmos-button-subtle",
+      ai: `kozmos-button-ai ${AI_MARK_CLASS}`,
     },
     size: {
       default: "kozmos-button-size-default",

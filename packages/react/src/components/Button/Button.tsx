@@ -4,6 +4,8 @@ import { cn } from "../../utils";
 import { SpinnerArc } from "../Spinner/SpinnerArc";
 import { useKozmosAnalytics } from "../../utils/analytics";
 import { GenericClickTracking } from "../../utils/generic-click";
+import { AIPaint } from "../../utils/ai-paint";
+import { aiPaintId, aiPaintStyle } from "../../recipes/ai-colors";
 import {
   buttonEmotionTokens,
   buttonVariants,
@@ -39,7 +41,7 @@ export interface ButtonProps
    * under its words, and `emotion="danger"` is the destructive tone of
    * Pointr Cloud's Delete Feature (decision 139).
    *
-   * `glass` takes no emotion.
+   * `glass` and `ai` take no emotion.
    */
   emotion?: ButtonEmotion;
 }
@@ -65,6 +67,10 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     const genericClick = React.useContext(GenericClickTracking);
 
     const emotional = buttonEmotionTokens(variant as ButtonVariant, emotion);
+    // The assistant's button (GAP-532) paints the icon it is given with a
+    // gradient of its own, by its id.
+    const ownId = React.useId();
+    const paintId = variant === "ai" ? aiPaintId(ownId) : null;
 
     const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
       if (genericClick)
@@ -84,12 +90,11 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
           className,
         )}
         style={
-          emotional
+          emotional || paintId
             ? {
-                ...(emotionCustomProperties(
-                  emotional.tier,
-                  emotion!,
-                ) as React.CSSProperties),
+                ...((emotional
+                  ? emotionCustomProperties(emotional.tier, emotion!)
+                  : aiPaintStyle(paintId!)) as React.CSSProperties),
                 ...style,
               }
             : style
@@ -103,6 +108,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         onClick={handleClick}
         {...props}
       >
+        {paintId && <AIPaint id={paintId} />}
         {isLoading && (
           <SpinnerArc className="kozmos-reset kozmos-button-loader" size={16} />
         )}

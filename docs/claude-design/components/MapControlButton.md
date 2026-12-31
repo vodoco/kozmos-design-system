@@ -114,7 +114,7 @@ It forwards its ref to `HTMLButtonElement`. Its props are `MapControlButtonProps
   that is off, drawn grey, and `true` one that is on.
 
 - `size`: `"sm" | "lg" | "default" | "icon" | null`, optional.
-- `variant`: `"link" | "default" | "destructive" | "outline" | "secondary" | "ghost" | "glass" | "subtle" | null`, optional.
+- `variant`: `"link" | "default" | "destructive" | "outline" | "secondary" | "ghost" | "glass" | "subtle" | "ai" | null`, optional.
 - `isLoading`: `boolean`, optional.
 - `emotion`: `ButtonEmotion`, optional.
 
@@ -128,7 +128,7 @@ It forwards its ref to `HTMLButtonElement`. Its props are `MapControlButtonProps
   under its words, and `emotion="danger"` is the destructive tone of
   Pointr Cloud's Delete Feature (decision 139).
 
-  `glass` takes no emotion.
+  `glass` and `ai` take no emotion.
 
 It also takes the attributes React's DOM types give it (`className`, `style`, `id`, `aria-*`, the event handlers among them).
 

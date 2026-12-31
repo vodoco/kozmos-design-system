@@ -256,6 +256,57 @@ emotion = KozmosButtonEmotion.Danger
 `}
 />
 
+## The assistant's colours
+
+`variant="ai"` (GAP-532) is for what calls the assistant: Summarise, Write it for me. It is a ghost
+in the ordinary ink with AISearchButton's ring for an edge, 2px and still, and the icon in it takes
+the same six colours. The edge takes no room, so an `ai` Button is a ghost's size at every size and
+density; hovered, it takes the hover fill, and disabled it is the one grey. It takes no emotion. Use
+it for one or two actions on a page: a page of them says nothing.
+
+<Canvas>
+  <Story of={ButtonStories.AI} />
+</Canvas>
+
+Give it any icon and draw nothing yourself. What the icon draws in `currentColor`, its lines or its
+fills, takes the colours, across the whole of its `viewBox`, as every Kozmos icon does. An icon with
+colours of its own, and an `<img>`, keep them. Yellow, green and teal are taken toward the ink on an
+icon, so that every colour along it reads 3:1 or more on the page and on the hover fill, in both
+themes. On paper and in forced colours the edge and the icon are the words' colour.
+
+IconButton draws it as Button does, and SplitButton draws one edge round its two halves. It has no
+fill, so over a map use AISearchButton. `buttonVariants` on an anchor draws the edge and leaves the
+icon in the ink. It is React's and Vue's alone so far.
+
+<PlatformSnippets
+    react={`
+import { Stars01 } from "@kozmos-ds/icons";
+import { Button } from "@kozmos-ds/react";
+export function Example({ summarise }: { summarise: () => void }) {
+  return (
+    <Button variant="ai" onClick={summarise}>
+      <Stars01 width={20} height={20} />
+      Summarise
+    </Button>
+  );
+}
+    `}
+    vue={`
+<script setup lang="ts">
+import { Stars01 } from '@kozmos-ds/icons/vue';
+import { KozmosButton } from '@kozmos-ds/vue';
+const emit = defineEmits<{ summarise: [] }>();
+</script>
+
+<template>
+  <KozmosButton variant="ai" @click="emit('summarise')">
+    <Stars01 :width="20" :height="20" />
+    Summarise
+  </KozmosButton>
+</template>
+    `}
+/>
+
 ## Disabled
 
 A disabled Button is drawn from the disabled pair, `Semantics.Disabled` (decision 197, GAP-218),
