@@ -112,6 +112,8 @@ test("a tap target the viewport cuts says so, and is read whole in view", async 
 // RouteLocationField's Clear search, at the top of a phone's page: its target
 // goes 12 over it and 4 under (decision 321), and only 8 of the 12 are on the
 // screen. No scroll brings the rest, so the page makes room over it.
+// Its words are one short line: CI draws them in DejaVu Sans, and wrapped they
+// hang out of the button, where a press hits it too.
 test("a tap target the page's own top cuts is read whole, with room over it", async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 600 } });
   try {
@@ -119,7 +121,7 @@ test("a tap target the page's own top cuts is read whole, with room over it", as
       `<!doctype html><html><body style="margin:0;padding:8px">
         <style>
           div { display: flex; gap: 8px }
-          button { position: relative; width: 100px; height: 28px; border: 0; padding: 0 }
+          button { position: relative; width: 100px; height: 28px; border: 0; padding: 0; font: 12px/16px sans-serif; white-space: nowrap }
           .target::after { content: ""; position: absolute; inset: -12px 0 -4px }
         </style>
         <div>

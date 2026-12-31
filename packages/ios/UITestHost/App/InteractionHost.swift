@@ -1352,10 +1352,12 @@ private struct ResultGroupsFixture: View {
 }
 
 /// GAP-442: sixty results, one chosen at once or a second and a half later,
-/// and how the list moved: `<moves> <moves back> <moves under a still finger>`.
+/// and how the list moved: `<moves> <moves back> <moves under a still finger>
+/// <points moved> <the longest move, in points>`.
 private struct ResultListScrollFixture: View {
     @State private var chosen: String?
-    @State private var moves = [0, 0, 0]
+    private static let still = [0, 0, 0, 0, 0]
+    @State private var moves = Self.still
     @State private var watch: NSKeyValueObservation?
 
     private let items: [KozmosPOIResultListEntry] = (0..<60).map { index in
@@ -1368,8 +1370,8 @@ private struct ResultListScrollFixture: View {
     var body: some View {
         VStack(spacing: 8) {
             HStack {
-                ForEach(["40", "2", "in 15"], id: \.self) { id in Button("Choose \(id)") { moves = [0, 0, 0]; chosen = id } }
-                Button("Later") { moves = [0, 0, 0]; DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { chosen = "30" } }
+                ForEach(["40", "2", "in 15"], id: \.self) { id in Button("Choose \(id)") { moves = Self.still; chosen = id } }
+                Button("Later") { moves = Self.still; DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { chosen = "30" } }
             }
             Text(moves.map(String.init).joined(separator: " ")).accessibilityIdentifier("list-moves")
             ScrollView {
@@ -1384,6 +1386,8 @@ private struct ResultListScrollFixture: View {
                                 moves[0] += 1
                                 if (chosen == "2") != (now < last) { moves[1] += 1 }
                                 if list.isTracking { moves[2] += 1 }
+                                moves[3] += Int(abs(now - last))
+                                moves[4] = max(moves[4], Int(abs(now - last)))
                                 last = now
                             }
                         }

@@ -1379,10 +1379,17 @@ final class InteractionTests: XCTestCase {
             app.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch.frame
         }
         let go = app.buttons["Go"]
+        /// A jump covers its way in one move, whatever small ones follow it, and
+        /// is not always heard; a busy machine draws a movement in few moves,
+        /// and none of them is most of it.
+        func moved(_ log: [Int], line: UInt = #line) {
+            XCTAssertGreaterThan(log[3], 300, "it jumped, unheard: \(log)", line: line)
+            XCTAssertLessThan(Double(log[4]), 0.7 * Double(log[3]), "it jumped: \(log)", line: line)
+        }
 
         app.buttons["Choose 40"].tap()
         let down = settled()
-        XCTAssertGreaterThan(down[0], 5, "it jumped: \(down)")
+        moved(down)
         XCTAssertEqual(down[1], 0, "it went back: \(down)")
         XCTAssertTrue(go.exists)
         XCTAssertEqual(list.frame.maxY - go.frame.maxY, 12 + 16, accuracy: 6, "12 under the card, whose button is 16 from its edge")
@@ -1391,7 +1398,7 @@ final class InteractionTests: XCTestCase {
 
         app.buttons["Choose 2"].tap()
         let up = settled()
-        XCTAssertGreaterThan(up[0], 5, "it jumped: \(up)")
+        moved(up)
         XCTAssertEqual(up[1], 0, "it went back: \(up)")
         XCTAssertEqual(row("Pod 2").minY - list.frame.minY, 12, accuracy: 4)
 
