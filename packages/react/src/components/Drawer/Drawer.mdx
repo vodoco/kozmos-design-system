@@ -83,6 +83,12 @@ On Compose a fixed drawer at a side is at most 384 wide and always leaves 48 of 
 334), clear of a cutout or a bar there: on a phone 360 wide it is 312. A press there closes it, unless
 `dismissible = false`. The width is the drawer's own; `modifier` is the box's it is drawn from.
 
+On a phone and a tablet a fixed drawer at a side starts 16 under the status bar, or under an app's own bar
+there, on SwiftUI and Compose (decision 341): the line the tall bottom sheet stops at. The clock stays on the
+page's one colour. The drawer runs to the foot, under the home indicator or the navigation bar, and what it
+holds keeps clear of that. With nothing at the top to keep clear, a phone on its side, it is as tall as the
+screen, as the web's is.
+
 On Compose a drawer moves as `open` changes, by the web's times: in from its edge in 300 ms and out in
 200, its scrim fading, and still under reduced motion (GAP-620). Keep the drawer composed and change
 `open`; one composed only while it is open comes and goes at once. Its contents stay composed until it has
@@ -117,7 +123,8 @@ its corners at the screen's edge square, on logical sides: right to left, a left
 right and rounds its left corners. SwiftUI's drawer drew all four round until 0.17.0 (GAP-252). A
 floating inline side drawer rounds all four on every platform.
 
-A fixed drawer draws its line on that edge alone, on every platform; a floating one is outlined all round.
+A fixed drawer draws its line on that edge alone, on every platform, and along its top too where it starts under
+a phone's status bar; a floating one is outlined all round.
 
 ## Implementation
 

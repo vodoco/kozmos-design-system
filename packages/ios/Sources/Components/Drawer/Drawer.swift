@@ -89,8 +89,17 @@ struct KozmosDrawerShape: InsettableShape {
     var layoutDirectionBehavior: LayoutDirectionBehavior { .fixed }
 }
 
+/// What the screen keeps clear over a drawer: a clock's bar, or an app's own.
+/// A key of its own, so a map shell round the drawer does not hear it.
+private struct KozmosDrawerBarKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
 public struct KozmosDrawer<Content: View>: View {
     @Binding private var isPresented: Bool
+    /// The bar over it, 0 where there is none.
+    @State private var bar: CGFloat = 0
     @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.kozmosAnalytics) private var trackEvent
     @KozmosReduceMotion private var reduceMotion
@@ -305,6 +314,9 @@ public struct KozmosDrawer<Content: View>: View {
                     .onTapGesture {
                         if dismissible { close() }
                     }
+                    .background {
+                        GeometryReader { Color.clear.preference(key: KozmosDrawerBarKey.self, value: $0.safeAreaInsets.top) }
+                    }
 
                 drawerSurface
                     .kozmosOverHotspotCover()
@@ -322,7 +334,14 @@ public struct KozmosDrawer<Content: View>: View {
             }
         }
         .animation(KozmosPartMotion.drawer(opening: isPresented, reduceMotion: reduceMotion), value: isPresented)
+        .onPreferenceChange(KozmosDrawerBarKey.self) { bar = $0 }
     }
+
+    /// A side drawer starts 16 under the bar, where the tall bottom sheet
+    /// stops (decision 341): the clock stays on the page's one colour, where
+    /// half of it was on the drawer. With no bar, a phone on its side, it is
+    /// as tall as the screen.
+    private var underBar: Bool { side.horizontal && bar > 0 }
 
     private var drawerSurface: some View {
         Group {
@@ -351,18 +370,29 @@ public struct KozmosDrawer<Content: View>: View {
             }
         }
         // The words keep to the safe area, clear of the clock and the home
-        // indicator; the surface behind them runs to the screen's edge. The
-        // corner its close follows, 24, as React's (decision 313), on the two
-        // corners that face the page only (GAP-252).
-        .mask { fixedOutline.ignoresSafeArea() }
+        // indicator; the surface behind them runs to the screen's edge, but
+        // for a side drawer's top. The corner its close follows, 24, as
+        // React's (decision 313), on the two corners that face the page only
+        // (GAP-252).
+        .mask { fixedOutline.ignoresSafeArea(edges: surfaceEdges) }
         .background {
             fixedOutline
                 .fill(KozmosColors.semanticsSurface0)
-                .overlay(fixedOutline.strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1).mask(pageEdge))
+                .overlay {
+                    // On the screen's own edge it is 1 past it, so its top's
+                    // line ends there and does not turn down.
+                    fixedOutline
+                        .strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1)
+                        .padding(side == .left ? .leading : side == .right ? .trailing : [], -1)
+                        .mask(pageEdge)
+                }
                 .kozmosElevation(KozmosShadows.semanticsElevationOverlay)
-                .ignoresSafeArea()
+                .ignoresSafeArea(edges: surfaceEdges)
         }
+        .padding(.top, underBar ? KozmosDimensions.primitivesLayoutSpacing200 : 0)
     }
+
+    private var surfaceEdges: Edge.Set { underBar ? [.horizontal, .bottom] : .all }
 
     /// The contents' 16, from the line on the edge that has one and from the
     /// screen's edge on the others, as the web's.
@@ -374,11 +404,13 @@ public struct KozmosDrawer<Content: View>: View {
         case .top: room.bottom = KozmosCorner.padding
         case .bottom: room.top = KozmosCorner.padding
         }
+        if underBar { room.top = KozmosCorner.padding }
         return room
     }
 
     /// The edge that faces the page and its two corners, where a fixed drawer
-    /// has a line: its others are the screen's.
+    /// has a line, and a side one's top under a bar: its others are the
+    /// screen's.
     private var pageEdge: some View {
         let toPage: Alignment
         switch side {
@@ -387,9 +419,16 @@ public struct KozmosDrawer<Content: View>: View {
         case .top: toPage = .bottom
         case .bottom: toPage = .top
         }
-        return Rectangle()
-            .frame(width: side.horizontal ? KozmosCorner.card : nil, height: side.horizontal ? nil : KozmosCorner.card)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: toPage)
+        return ZStack {
+            Rectangle()
+                .frame(width: side.horizontal ? KozmosCorner.card : nil, height: side.horizontal ? nil : KozmosCorner.card)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: toPage)
+            if underBar {
+                Rectangle()
+                    .frame(height: KozmosCorner.card)
+                    .frame(maxHeight: .infinity, alignment: .top)
+            }
+        }
     }
 
     private var fixedOutline: KozmosDrawerShape {

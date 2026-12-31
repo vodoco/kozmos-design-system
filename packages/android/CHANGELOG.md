@@ -37,6 +37,11 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   drawer is 312, where it covered the whole screen; from 432 up it is 384, as it was. With `dismissible = false` the strip is there and
   a press does nothing. A drawer at the top or the bottom, one in place and `KozmosBottomSheet` are as they were. The drawer that takes
   Material's `DrawerState` still leaves 64, and now 48 where a bar or a cutout hides some of that.
+- **A `KozmosDrawer` at a side starts 16 under the status bar and runs to the foot** (decision 341). For every app. It started on the
+  status bar's own edge and stopped over the navigation bar, with the dimmed page above and under it. Its top has the drawer's line
+  now, and what it holds keeps clear of the navigation bar, as does a drawer at the bottom, which runs to the foot too. The phone's own
+  buttons are dark on a light drawer and light on a dark one. With no status bar it is as tall as the window. The drawer that takes
+  Material's `DrawerState` starts there too, but where a page's own bar already keeps it under the phone's.
 - **`KozmosTree` says its rows' states in your language** (GAP-644): `stateLabels`, new, a `KozmosTreeStateLabels`, on
   `KozmosTree`, `KozmosTreeItem` and `KozmosTreeSelect`, as SwiftUI's. A parent's "Not checked, Collapsed" and "Selected, Expanded" were English in every
   app. Given, every row says your words, and the actions that open and close one have your names, as `showMenu` names the long press of a `contextMenu`. What you leave out is in
