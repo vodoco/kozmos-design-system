@@ -630,7 +630,8 @@ private val hours = details(
     KozmosPOIDetailsPresentation(openingHours = KozmosPOIOpeningHoursPresentation("Opening hours", "Open until 21:00", listOf(KozmosPOIOpeningHoursRow("mon", "Monday", "08:00-21:00"))))
 )
 private val hoursBox: ListDrawing.() -> Rect? = {
-    words("Open until").let { edged(Rect(room.left + 8f, it.center.y - 30f, room.right - 8f, if (state == "open") words("Monday").bottom + 14f else it.center.y + 30f)) }
+    // Open, the box's line is 4 and 12 under the last day.
+    words("Open until").let { edged(Rect(room.left + 8f, it.center.y - 30f, room.right - 8f, if (state == "open") words("Monday").bottom + 18f else it.center.y + 30f)) }
 }
 private val hoursMark: ListDrawing.() -> Rect? = {
     hoursBox()?.let { box -> words("Open until").center.y.let { y -> drawnIn(if (rtl) Rect(box.left + 4f, y - 12f, box.left + 36f, y + 12f) else Rect(box.right - 36f, y - 12f, box.right - 4f, y + 12f)) } }
