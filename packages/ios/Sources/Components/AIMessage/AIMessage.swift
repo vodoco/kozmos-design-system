@@ -187,7 +187,7 @@ public extension KozmosAIMessage where ActionCard == EmptyView {
 /// strength while the reader asks for less motion. Hidden from VoiceOver: the
 /// bubble says `streamingLabel`.
 struct KozmosStreamingDots: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @KozmosReduceMotion private var reduceMotion
     @Environment(\.kozmosAssistantMotion) private var motion
     @State private var start = Date()
     /// A dot's side and the space between dots, scaled with the words.

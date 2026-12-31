@@ -21,7 +21,7 @@ public struct KozmosAISearchButton: View {
     /// The button's own footprint is the ring: nothing overflows the row.
     static let footprint: CGFloat = 48
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @KozmosReduceMotion private var reduceMotion
     /// The ring's gradient turns in place, the prototype's 3.6 seconds a
     /// turn, unless motion is reduced; the first frame is the resting one.
     @State private var ringAngle: Double = 0

@@ -10,7 +10,7 @@ import SwiftUI
 /// on the close, then on each action.
 public struct KozmosPOICard<ImageContent: View, DescriptionContent: View, ActionsContent: View>: View {
     @Environment(\.kozmosAnalytics) var trackEvent
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @KozmosReduceMotion private var reduceMotion
     /// A pointer is over the press: the picture grows, as the web's does.
     @State private var isHovered = false
     let title: String

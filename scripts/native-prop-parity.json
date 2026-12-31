@@ -1809,10 +1809,10 @@
     {
       "part": "DesignConfigProvider",
       "prop": "config",
-      "platform": ["ios", "android"],
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-462",
-      "why": "Each native's KozmosThemeProvider takes its content alone: no configuration, theme or persistence, as ThemeProvider's row records."
+      "why": "Compose's KozmosThemeProvider takes its content alone: no configuration, theme or persistence, as ThemeProvider's row records."
     },
     {
       "part": "DesignConfigProvider",
@@ -1825,50 +1825,66 @@
     {
       "part": "DesignConfigProvider",
       "prop": "initialConfig",
-      "platform": ["ios", "android"],
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-462",
-      "why": "Each native's KozmosThemeProvider takes its content alone: no configuration, theme or persistence, as ThemeProvider's row records."
+      "why": "Compose's KozmosThemeProvider takes its content alone: no configuration, theme or persistence, as ThemeProvider's row records."
     },
     {
       "part": "DesignConfigProvider",
       "prop": "onConfigChange",
-      "platform": ["ios", "android"],
+      "platform": "ios",
+      "kind": "idiom",
+      "binding": "config",
+      "why": "SwiftUI's KozmosThemeProvider takes the settings as `config: Binding<KozmosDesignConfig>`, which the caller both sets and hears: React's config and onConfigChange."
+    },
+    {
+      "part": "DesignConfigProvider",
+      "prop": "onConfigChange",
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-462",
-      "why": "Each native's KozmosThemeProvider takes its content alone: no configuration, theme or persistence, as ThemeProvider's row records."
+      "why": "Compose's KozmosThemeProvider takes its content alone: no configuration, theme or persistence, as ThemeProvider's row records."
     },
     {
       "part": "DesignConfigProvider",
       "prop": "onThemeChange",
-      "platform": ["ios", "android"],
+      "platform": "ios",
+      "kind": "idiom",
+      "binding": "theme",
+      "why": "SwiftUI's KozmosThemeProvider takes the theme as `theme: Binding<KozmosThemeMode>`, which the caller both sets and hears: React's theme and onThemeChange."
+    },
+    {
+      "part": "DesignConfigProvider",
+      "prop": "onThemeChange",
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-462",
-      "why": "Each native's KozmosThemeProvider takes its content alone: no configuration, theme or persistence, as ThemeProvider's row records."
+      "why": "Compose's KozmosThemeProvider takes its content alone: no configuration, theme or persistence, as ThemeProvider's row records."
     },
     {
       "part": "DesignConfigProvider",
       "prop": "persistKey",
-      "platform": ["ios", "android"],
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-462",
-      "why": "Each native's KozmosThemeProvider takes its content alone: no configuration, theme or persistence, as ThemeProvider's row records."
+      "why": "Compose's KozmosThemeProvider takes its content alone: no configuration, theme or persistence, as ThemeProvider's row records."
     },
     {
       "part": "DesignConfigProvider",
       "prop": "storageKey",
-      "platform": ["ios", "android"],
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-462",
-      "why": "Each native's KozmosThemeProvider takes its content alone: no configuration, theme or persistence, as ThemeProvider's row records."
+      "why": "Compose's KozmosThemeProvider takes its content alone: no configuration, theme or persistence, as ThemeProvider's row records."
     },
     {
       "part": "DesignConfigProvider",
       "prop": "theme",
-      "platform": ["ios", "android"],
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-462",
-      "why": "Each native's KozmosThemeProvider takes its content alone: no configuration, theme or persistence, as ThemeProvider's row records."
+      "why": "Compose's KozmosThemeProvider takes its content alone: no configuration, theme or persistence, as ThemeProvider's row records."
     },
     {
       "part": "DesignConfigProvider",
@@ -1876,7 +1892,7 @@
       "platform": ["ios", "android"],
       "kind": "gap",
       "row": "GAP-462",
-      "why": "Each native's KozmosThemeProvider takes its content alone: no configuration, theme or persistence, as ThemeProvider's row records."
+      "why": "Neither native ThemeProvider takes token overrides: both draw from the generated KozmosColors and KozmosThemeTokens alone. On SwiftUI a part reads its colours as statics, which a view's environment does not reach."
     },
     {
       "part": "Dialog",
@@ -5504,18 +5520,18 @@
     {
       "part": "ThemeProvider",
       "prop": "onThemeChange",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-462",
-      "why": "Neither native tells its caller when the theme changes."
+      "platform": "ios",
+      "kind": "idiom",
+      "binding": "theme",
+      "why": "SwiftUI's KozmosThemeProvider takes the theme as `theme: Binding<KozmosThemeMode>`, which the caller both sets and hears: React's theme and onThemeChange."
     },
     {
       "part": "ThemeProvider",
-      "prop": "storageKey",
-      "platform": "ios",
+      "prop": "onThemeChange",
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-462",
-      "why": "SwiftUI's KozmosThemeManager always keeps the preference, under the one fixed AppStorage key it names, where React keeps it only under a key the product gives."
+      "why": "Compose does not tell its caller when the theme changes."
     },
     {
       "part": "ThemeProvider",
@@ -5528,11 +5544,10 @@
     {
       "part": "ThemeProvider",
       "prop": "theme",
-      "platform": ["ios", "android"],
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-462",
-      "why": "Neither native ThemeProvider takes the theme from its caller: each keeps its own manager, which its content can set.",
-      "uncertain": "Both natives can switch light, dark and system, but only from inside the provider: SwiftUI through the `KozmosThemeManager` environment object (`selectedTheme`), Compose through `LocalThemeManager.current.setThemeMode`. Neither takes the preference from its caller. components:variant:check records the theme as the platform's (colorScheme, LocalKozmosUseDarkTokens) with no decision number: a decision candidate."
+      "why": "Compose's ThemeProvider does not take the theme from its caller: it keeps its own manager, which its content can set through `LocalThemeManager.current.setThemeMode`."
     },
     {
       "part": "ThemeProvider",
@@ -5540,7 +5555,7 @@
       "platform": ["ios", "android"],
       "kind": "gap",
       "row": "GAP-462",
-      "why": "Neither native ThemeProvider takes token overrides: both draw from the generated KozmosColors and KozmosThemeTokens alone."
+      "why": "Neither native ThemeProvider takes token overrides: both draw from the generated KozmosColors and KozmosThemeTokens alone. On SwiftUI a part reads its colours as statics, which a view's environment does not reach."
     },
     {
       "part": "TimePicker",

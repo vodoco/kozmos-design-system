@@ -41,6 +41,15 @@ The Density toolbar above the canvas shows any story at either density.
 </ThemeProvider>
 ```
 
+## SwiftUI
+
+`KozmosThemeProvider` is React's `ThemeProvider` and `DesignConfigProvider` in one. Given its content alone it is as it was.
+
+- **`theme`** is a binding to `.light`, `.dark` or `.system` that your app holds: nothing is remembered then. Without it the provider remembers the theme under `storageKey`, `"selectedTheme"` unless you name another; `nil` remembers nothing.
+- **`config`** is a binding to a `KozmosDesignConfig` your app holds; `initialConfig` is what the provider starts with where it holds its own, and `persistKey` is where it remembers it.
+- **`reduceMotion`** keeps every part still, as the phone's own Reduce Motion does; false never turns the phone's setting off. **`glassEnabled`** false, or **`reduceTransparency`** true, draws a glass surface whole, in its own edge. The settings carry down to a provider inside that is given none of its own.
+- **Token overrides are not taken.**
+
 ## Implementation
 
 <div className="subheading">Code</div>
@@ -69,14 +78,19 @@ import { KozmosThemeProvider } from "@kozmos-ds/vue"
 import SwiftUI
 import Kozmos
 
-// The provider follows the system until KozmosThemeManager's selectedTheme, kept in
-// the app's user defaults, says "light" or "dark". The scheme it sets is its
-// presentation's, the window or sheet it is in, not this subtree's alone.
+// The app holds the theme and the settings its parts draw by, so it keeps them
+// itself; a part inside that sets KozmosThemeManager's selectedTheme or config
+// writes to these. Given neither, the provider follows the system until
+// selectedTheme, kept in the app's user defaults, says "light" or "dark". The
+// scheme it sets is its presentation's, the window or sheet it is in, not this
+// subtree's alone.
 struct ThemedScreen: View {
+    @Binding var theme: KozmosThemeMode
+    @Binding var design: KozmosDesignConfig
     let onContinue: () -> Void
 
     var body: some View {
-        KozmosThemeProvider {
+        KozmosThemeProvider(theme: $theme, config: $design) {
             KozmosButton("Continue", action: onContinue)
         }
     }

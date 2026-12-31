@@ -46,7 +46,7 @@ public struct KozmosSpinner: View {
     private let color: Color
     private let label: String
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @KozmosReduceMotion private var reduceMotion
     @State private var angle: Double = 0
 
     /// One turn a second, linear — the same turn React's `kozmos-spin` takes.

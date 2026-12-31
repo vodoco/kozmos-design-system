@@ -33,6 +33,15 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     what is chosen tells nothing.
   - VoiceOver hears the hue as its number, "220", where it said how far along the track that is.
 
+- **`KozmosThemeProvider` takes the theme and the design settings from your app** (GAP-462). Given its content alone it
+  is as it was: the phone's theme, until something inside sets another, which is remembered under `"selectedTheme"`. New:
+  - `theme: Binding<KozmosThemeMode>`, `.light`, `.dark` or `.system`, held by your app and then not remembered; or
+    `storageKey`, where the provider remembers its own, nil for nowhere.
+  - `config: Binding<KozmosDesignConfig>`, held by your app, or `initialConfig` and `persistKey` for one the provider
+    holds and remembers. `reduceMotion` keeps every part still, beside the phone's own Reduce Motion, which it never turns
+    off; `glassEnabled: false` or `reduceTransparency: true` draws glass whole, in its own edge.
+  - `KozmosThemeManager.config`, for a part inside to read and set.
+
 - **Fields take more of what React's do.** Every option is new and is off until you pass it: a call that compiled before
   draws and says what it did.
   - **`KozmosFieldWrapper` and `KozmosFormField`** (GAP-424): `.labelAction { }`, a link or a button at the end of the

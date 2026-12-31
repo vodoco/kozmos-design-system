@@ -195,6 +195,17 @@ enum KozmosNativeOptionsCallForms {
         }
     }
 
+    /// The provider given its content alone, by its label and trailing, and
+    /// with each of the settings that stand before it.
+    @ViewBuilder static func themes(mode: Binding<KozmosThemeMode>, config: Binding<KozmosDesignConfig>, content: @escaping () -> Text) -> some View {
+        let _: KozmosThemeProvider<Text> = KozmosThemeProvider { Text("Map") }
+        let _: KozmosThemeProvider<Text> = KozmosThemeProvider(content: content)
+        KozmosThemeProvider(theme: mode) { Text("Map") }
+        KozmosThemeProvider(storageKey: "theme", persistKey: "design") { Text("Map") }
+        KozmosThemeProvider(storageKey: nil, initialConfig: KozmosDesignConfig(reduceMotion: true)) { Text("Map") }
+        KozmosThemeProvider(theme: mode, config: config, content: content)
+    }
+
     /// The new ones, each with a closure at the end where one can stand.
     @ViewBuilder static func newSliders(value: Binding<Double>, values: Binding<[Double]>, range: Binding<ClosedRange<Double>>) -> some View {
         KozmosSlider(value: value, range: 0...100, step: 5, showValueTooltip: true, inverted: true)
