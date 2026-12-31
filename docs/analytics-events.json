@@ -55,6 +55,30 @@
       "swiftui": "Not sent yet: SwiftUI's Calendar and DatePicker send no date_selected; a follow-up of GAP-234.",
       "compose": "sent"
     },
+    "dialog_closed": {
+      "components": ["Dialog"],
+      "react": "sent",
+      "swiftui": "Not sent yet: SwiftUI's Dialog sends no dialog_closed; a follow-up of GAP-234.",
+      "compose": "Not sent yet: Compose's Dialog sends no dialog_closed; a follow-up of GAP-234."
+    },
+    "dialog_opened": {
+      "components": ["Dialog"],
+      "react": "sent",
+      "swiftui": "Not sent yet: SwiftUI's Dialog sends no dialog_opened; a follow-up of GAP-234.",
+      "compose": "Not sent yet: Compose's Dialog sends no dialog_opened; a follow-up of GAP-234."
+    },
+    "drawer_closed": {
+      "components": ["Drawer"],
+      "react": "sent",
+      "swiftui": "Not sent yet: SwiftUI's Drawer sends no drawer_closed; a follow-up of GAP-234.",
+      "compose": "Not sent yet: Compose's Drawer sends no drawer_closed; a follow-up of GAP-234."
+    },
+    "drawer_opened": {
+      "components": ["Drawer"],
+      "react": "sent",
+      "swiftui": "Not sent yet: SwiftUI's Drawer sends no drawer_opened; a follow-up of GAP-234.",
+      "compose": "Not sent yet: Compose's Drawer sends no drawer_opened; a follow-up of GAP-234."
+    },
     "entry_added": {
       "components": ["ChipInput"],
       "react": "sent",
@@ -305,7 +329,7 @@
       "components": ["Toast"],
       "react": "sent",
       "swiftui": "Not sent yet: SwiftUI's Toast sends no toast_shown; a follow-up of GAP-234.",
-      "compose": "Never sent: the app shows a toast, not the visitor. The web's own never sends it either: Radix's onOpenChange only tells of a toast closing."
+      "compose": "Not sent yet: Compose's Toast sends no toast_shown; the web sends it once as each toast appears; a follow-up of GAP-234."
     },
     "toggle_pressed": {
       "components": ["ToggleButton"],
