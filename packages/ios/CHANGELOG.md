@@ -52,6 +52,9 @@ building")`, new: until the reply's first word is here the bubble holds those wo
 
 - **`KozmosPasswordInput`'s reveal works in a read-only field** (GAP-639), for every app. It was disabled there, so a
   password that is only to be read could not be. In a disabled field it is disabled, as it was.
+- **Changed look: `KozmosTree`'s selected band has a mark at its start** (GAP-329), for every app with `divided: true` and
+  `rowFill: .band`: 2 wide, the row's height, in the theme's colour, at the bleed's edge. The fill alone hardly showed
+  beside an open row. No other tree changes.
 - **A drawer, a dialog and a tooltip are still under Reduce Motion** (GAP-637), the phone's or `KozmosDesignConfig`'s: they
   come and go at once, where they slid and grew. For every app.
   - **Changed motion:** a drawer slides in in 0.3 s and out in 0.2, a dialog grows from 95 % in 0.3 s, a tooltip in 0.15,

@@ -643,7 +643,7 @@ row square and across the bleed; it now draws React's pill unless asked for the 
 With `divided`, an open row stands on a surface of its own, and the selected fill is only 1.13:1 against it in light and
 1.49:1 in dark. So a divided tree's selected band also has a mark at its start (GAP-329): NavigationItem's bar on a rail, 2
 wide and the row's height, in the theme's colour, 5.57:1 against an open row in light and 5.72:1 in dark. The fill stays
-what it is everywhere else (decision 173). Only React and Vue draw the mark so far.
+what it is everywhere else (decision 173). SwiftUI's tree draws the mark too; Compose's does not yet.
 
 <Canvas>
   <Story of={TreeStories.BandRows} />

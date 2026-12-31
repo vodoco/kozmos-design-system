@@ -101,6 +101,14 @@ public enum KozmosTreeRowFill: Hashable, Sendable {
         if self == .band, selected { return .hoverFill }
         return divided && open ? .openSurface : .none
     }
+
+    /// The mark at the start of a divided tree's selected band (GAP-329), a
+    /// rail item's bar: 2 wide in theme 600, the row's height without its
+    /// stroke, at the bleed's edge. Beside an open row's surface the band's
+    /// fill alone hardly shows.
+    static let markWidth: CGFloat = 2
+
+    func isMarked(selected: Bool, divided: Bool) -> Bool { self == .band && selected && divided }
 }
 
 /// Where a row's disclosure is drawn (GAP-277).
@@ -1180,7 +1188,12 @@ struct KozmosTreeDividedRow: View {
             // The open row's surface, and the stroke under the row, outside its
             // height: the row and its stroke, as a row and a separator.
             // A band's selected fill is here too, over the surface, across the
-            // bleed with no corners (GAP-217).
+            // bleed with no corners (GAP-217), and over that its mark.
+            .background(alignment: .leading) {
+                if rowFill.isMarked(selected: selected, divided: divided) {
+                    KozmosColors.primitivesColorsTheme600.frame(width: KozmosTreeRowFill.markWidth)
+                }
+            }
             .background(outerFill)
             .padding(.bottom, divided ? 1 : 0)
             // No stroke under a selected row (decision 207, GAP-250): its fill is
