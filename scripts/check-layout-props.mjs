@@ -690,8 +690,8 @@ for (const m of MATRIX) {
             .then(({ x, width }) => ({ left: x, right: x + width }));
           near(
             rtl ? close.left - drawerBox.left : drawerBox.right - close.right,
-            m.density === "compact" ? 15 : 9,
-            "the close in the panel's corner, 8 inside the border, 14 at compact (decision 313)",
+            m.density === "compact" ? 13 : 9,
+            "the close in the panel's corner, 8 inside the border (decision 313), 12 at compact, where its own corner is 12 (decision 333)",
             0.5,
           );
           const header = await page.evaluate(() => {
