@@ -42,6 +42,7 @@ public struct KozmosFileUploadFile: Hashable, Sendable {
 /// `value`, the app's, as React's two are (GAP-425).
 public struct KozmosFileUpload: View {
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var isImporting = false
     @State private var picked: [KozmosFileUploadFile]
     /// Each held file's size in bytes, read as it is picked, or once it is
@@ -575,15 +576,7 @@ public struct KozmosFileUpload: View {
         // Inside the edge, as CSS pads inside its border.
         .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing150 + 1)
         .padding(.vertical, KozmosDimensions.primitivesLayoutSpacing100 + 1)
-        .frame(minHeight: 44)
-        .background(
-            RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusContainer)
-                .fill(KozmosColors.primitivesColorsBackground0)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusContainer)
-                .strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1)
-        )
+        .modifier(KozmosFileRowSurface())
     }
 
     /// A file's size under its name, 12 and muted; none until it is known.
@@ -683,43 +676,68 @@ public struct KozmosFileUpload: View {
     /// The chosen image, avatar-sized and round as KozmosAvatar, then its
     /// name over its size, Change and the remove button, each of the two
     /// named with the file, as React's (GAP-400), on the file row's surface.
+    /// Change is as wide as its word, and the name is cut short for it; at the
+    /// accessibility sizes, where that leaves no name, the buttons go under it.
     private func imagePreview(of file: KozmosFileUploadFile) -> some View {
-        HStack(spacing: KozmosDimensions.primitivesLayoutSpacing150) {
-            ZStack {
-                Circle().fill(KozmosColors.primitivesColorsBackground300)
-                if let image {
-                    Image(image, scale: 1, label: Text(verbatim: previewAlt ?? name(of: file)))
-                        .resizable()
-                        .scaledToFill()
-                }
-            }
-            .frame(width: KozmosDimensions.primitivesLayoutSizing500, height: KozmosDimensions.primitivesLayoutSizing500)
-            .clipShape(Circle())
-            VStack(alignment: .leading, spacing: 0) {
-                Text(verbatim: name(of: file))
-                    .kozmosFont(.small, weight: .medium)
-                    .kozmosLines()
-                    .truncationMode(.middle)
-                size(of: file)
-            }
-            Spacer(minLength: 0)
-            KozmosButton(changeLabel, variant: .outline, size: .sm) { isImporting = true }
-                .accessibilityLabel(Text(verbatim: Self.removeName(changeLabel, named: name(of: file))))
-                .accessibilityHint(Text(verbatim: triggerHint))
-                .kozmosFieldError(errorWords)
-            // Pointr's x-close at 16 in the ghost icon button, as the web's
-            // remove, where a grey filled disc was (decision 253).
-            KozmosIconButton(closeMarkSize: 16, action: { remove(file.url) })
-                .accessibilityLabel(Text(verbatim: Self.removeName(removeLabel, named: name(of: file))))
+        let spacing = KozmosDimensions.primitivesLayoutSpacing150
+        let row = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: spacing)) : AnyLayout(HStackLayout(spacing: spacing))
+        return row {
+            HStack(spacing: spacing) { thumbnailAndName(of: file) }
+            HStack(spacing: spacing) { changeAndRemove(file) }
         }
-        .padding()
-        .background(KozmosColors.primitivesColorsBackground100)
-        .cornerRadius(KozmosDimensions.semanticsRadiusControl)
+        .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing150 + 1)
+        .padding(.vertical, KozmosDimensions.primitivesLayoutSpacing100 + 1)
         // In a status, edged in the status's colour, as React's preview row.
-        .overlay(
-            RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                .strokeBorder(statusEdge ?? .clear, lineWidth: 1)
-        )
+        .modifier(KozmosFileRowSurface(edge: statusEdge))
+    }
+
+    @ViewBuilder private func thumbnailAndName(of file: KozmosFileUploadFile) -> some View {
+        ZStack {
+            Circle().fill(KozmosColors.primitivesColorsBackground100)
+            if let image {
+                Image(image, scale: 1, label: Text(verbatim: previewAlt ?? name(of: file)))
+                    .resizable()
+                    .scaledToFill()
+            }
+        }
+        .frame(width: KozmosDimensions.primitivesLayoutSizing500, height: KozmosDimensions.primitivesLayoutSizing500)
+        .clipShape(Circle())
+        VStack(alignment: .leading, spacing: 0) {
+            Text(verbatim: name(of: file))
+                .kozmosFont(.small, weight: .medium)
+                .foregroundColor(KozmosInk.default)
+                .kozmosLines()
+                .truncationMode(.middle)
+            size(of: file)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder private func changeAndRemove(_ file: KozmosFileUploadFile) -> some View {
+        KozmosButton(changeLabel, variant: .outline, size: .sm) { isImporting = true }
+            .fixedSize()
+            .accessibilityLabel(Text(verbatim: Self.removeName(changeLabel, named: name(of: file))))
+            .accessibilityHint(Text(verbatim: triggerHint))
+            .kozmosFieldError(errorWords)
+        // Pointr's x-close at 16 in the ghost icon button, as the web's
+        // remove, where a grey filled disc was (decision 253).
+        KozmosIconButton(closeMarkSize: 16, action: { remove(file.url) })
+            .accessibilityLabel(Text(verbatim: Self.removeName(removeLabel, named: name(of: file))))
+    }
+}
+
+/// What a file's row stands on, in the list and as an image's preview: the
+/// web's `bg-card` in its edge, with a container's corners.
+private struct KozmosFileRowSurface: ViewModifier {
+    var edge: Color?
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusContainer)
+        content
+            .frame(minHeight: 44)
+            .background(shape.fill(KozmosColors.primitivesColorsBackground0))
+            .overlay(shape.strokeBorder(edge ?? KozmosColors.semanticsBorderSubtle, lineWidth: 1))
     }
 }
 

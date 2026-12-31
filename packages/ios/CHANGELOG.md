@@ -21,7 +21,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   the Kozmos field inside that has no label of its own, and is read just before any other control.
 - **`KozmosFileUpload`'s image preview names Change with its file and shows its size** (GAP-400), as the web's: VoiceOver
   says "Change: acme-logo.svg", as it does Remove, and the size stands under the name, 12 and muted. A test of yours that
-  finds the button by "Change" finds it by its whole name.
+  finds the button by "Change" finds it by its whole name. It stands on what a listed file does, the web's edge with no
+  fill, where it was a grey box; Change keeps its word on one line on a narrow phone, and at the accessibility text
+  sizes the two buttons go under the name.
 - **`KozmosAIMessageList` keeps the reader's place as older turns come above them** (GAP-393), at the very top of the
   thread too, where a product loads them: the turn at the top of their view stays where it was, and an earlier turn that
   grows or goes, or turns that rewrap, move it no more. None of it brings the jump's dot now; a turn below, or the last

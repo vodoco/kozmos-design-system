@@ -29,7 +29,8 @@ that is not an image as it turns away one over `maxSize`, keeping the image it s
 The thumbnail's alt text is `previewAlt`, the file's name if you leave it out. Change's words are
 `changeLabel`, "Change", and Remove is named by `removeLabel`; each adds the file's name to its
 spoken name. Focus moves to Change once an image is chosen, and back to the drop area once it is
-removed. The thumbnail is an object URL, revoked when the image changes or the part goes.
+removed. The thumbnail is an object URL, revoked when the image changes or the part goes. In SwiftUI,
+at the accessibility text sizes, Change and Remove go under the name.
 
 <Canvas>
   <Story of={FileUploadStories.ImagePreview} />
