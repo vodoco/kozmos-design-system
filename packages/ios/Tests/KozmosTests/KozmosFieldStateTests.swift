@@ -89,6 +89,12 @@ final class KozmosFieldStateTests: XCTestCase {
         XCTAssertEqual(helped.message, "PNG or SVG.")
         try assertSameColour(helped.statusEdge, KozmosColors.primitivesColorsEmotionalAlert800, "warning's edge")
         XCTAssertEqual(helped.triggerHint, "PNG or SVG.")
+        XCTAssertEqual(helped.dropzoneTriggerHint, "PNG or SVG.")
+        // The drop area's second line is inside the button, whose name hides
+        // it: said first, as it is drawn (GAP-579).
+        let limited = KozmosFileUpload(maxSizeLabel: KozmosFileUpload.defaultMaxSizeLabel, maxSize: 2_097_152, helperText: "PNG or SVG.")
+        XCTAssertEqual(limited.dropzoneTriggerHint, "Max 2.0 MB. PNG or SVG.")
+        XCTAssertEqual(KozmosFileUpload().dropzoneTriggerHint, "")
         let success = KozmosFileUpload(status: .success)
         try assertSameColour(success.statusEdge, KozmosColors.primitivesColorsEmotionalSuccess800, "success's edge")
         let worded = KozmosFileUpload(helperText: "PNG or SVG.", status: .success, errorMessage: "Upload a logo.")

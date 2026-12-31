@@ -87,6 +87,15 @@ class KozmosFileUploadOptionsTest {
         assertEquals("the button has no room for one", listOf("Choose file"), said { KozmosFileUpload(variant = KozmosFileUploadVariant.Button, emptyDescription = "PDF") {} })
     }
 
+    /** GAP-579: the line is drawn in the button, whose name hides it, so the button says it after its name. */
+    @Test fun theDropAreaSaysItsSecondLine() {
+        fun state(content: @Composable () -> Unit) = drawn(content = content).tree.merged.single { it.description?.startsWith("Add") == true }.stateDescription
+        assertEquals("Max 2.0 MB", state { KozmosFileUpload(label = "Plans", browseLabel = "Add", maxSize = 2_097_152, maxSizeLabel = ::kozmosFileUploadMaxSize) {} })
+        assertEquals("PDF", state { KozmosFileUpload(browseLabel = "Add", emptyDescription = "PDF", errorMessage = "Add a plan.", error = true) {} })
+        assertEquals("nothing drawn, nothing said", null, state { KozmosFileUpload(browseLabel = "Add") {} })
+        assertEquals("the button draws no line", null, state { KozmosFileUpload(browseLabel = "Add", variant = KozmosFileUploadVariant.Button, emptyDescription = "PDF") {} })
+    }
+
     /** React's hint class: 4 under the words, 12 on a 20 line, muted; the disabled grey, disabled. */
     @Test fun theSecondLineIsDrawnAsReacts() {
         for (dark in listOf(false, true)) for (enabled in listOf(true, false)) {
