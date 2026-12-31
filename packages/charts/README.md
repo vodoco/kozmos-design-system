@@ -32,8 +32,8 @@ stand inside a `ThemeProvider`, whose tokens their stylesheet reads.
   with a `tone` takes that state's colour, and always its glyph too: no state is told by colour alone.
 - **Reading.** A pointer over a chart, a finger on it, or the arrows from its one Tab stop say a step's numbers. Escape
   ends it.
-- **Words.** `label` names the chart and `summary` says it in a sentence; left out, an English one is written from the
-  highest and the lowest. A screen reader always has the numbers as a table, and `view="table"` shows it to everyone.
+- **Words.** `label` names the chart and `summary` says it in a sentence; left out, an English one is written from
+  its numbers. A screen reader always has the numbers as a table, and `view="table"` shows it to everyone.
 - **Numbers** are written in the page's language, or in `locale`, or by `formatValue`.
 - Lengths that hold words grow with the text size.
 

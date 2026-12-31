@@ -56,7 +56,7 @@ const chartProps = {
   label: { type: String, required: true },
   /**
    * The chart in a sentence or two, said with its name. Written in English
-   * when it is left out, from the highest and the lowest of each series.
+   * when it is left out, from the chart's numbers.
    */
   summary: { type: String, default: undefined },
   /** The drawing, or the same numbers as a table. A screen reader always has the table too. */

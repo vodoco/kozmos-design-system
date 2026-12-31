@@ -32,7 +32,7 @@ export interface ChartProps extends Omit<
   label: string;
   /**
    * The chart in a sentence or two, said with its name. Written in English
-   * when it is left out, from the highest and the lowest of each series.
+   * when it is left out, from the chart's numbers.
    */
   summary?: string;
   /**

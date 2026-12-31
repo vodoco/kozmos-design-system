@@ -3,8 +3,14 @@ import { renderToString as renderReact } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { createSSRApp, h } from "vue";
 import { renderToString as renderVue } from "vue/server-renderer";
-import { BarChart, DonutChart, LineChart } from "../src";
-import { KozmosBarChart, KozmosDonutChart, KozmosLineChart } from "../src/vue";
+import { BarChart, DonutChart, LineChart, MapChartLegend } from "../src";
+import { spacesByValue } from "../src/map";
+import {
+  KozmosBarChart,
+  KozmosDonutChart,
+  KozmosLineChart,
+  KozmosMapChartLegend,
+} from "../src/vue";
 
 const data = [
   { id: "mon", label: "Mon", values: { visits: 820 } },
@@ -46,6 +52,39 @@ describe("on a server", () => {
     expect(page.match(/kozmos-chart-segment/g)).toHaveLength(2);
     expect(page).toMatch(
       /<th scope="row">Failed<\/th><td><bdi>500<\/bdi><\/td><td><bdi>25%<\/bdi><\/td>/,
+    );
+  });
+
+  const legend = {
+    label: "Visits by space",
+    stepLabel: "Space",
+    valueLabel: "Visits",
+    chart: spacesByValue({
+      id: "visits",
+      source: "map",
+      idProperty: "fid",
+      spaces: [
+        { id: "cafe", label: "Café", value: 180 },
+        { id: "gate", label: "Gate A", value: 460 },
+      ],
+      limits: [200],
+      colours: {
+        ramp: ["#cad9fc", "#7ea2f6", "#5887f3", "#1051e8", "#0b369c"],
+        mark: "#2563eb",
+        surface: "#ffffff",
+        empty: "#e3e4e8",
+      },
+    }),
+  };
+  it.each([
+    ["React's", async () => renderReact(createElement(MapChartLegend, legend))],
+    ["Vue's", () => vue(KozmosMapChartLegend, legend)],
+  ])("%s legend of a map, with its places", async (_, render) => {
+    const page = await render();
+    expect(page).toContain('aria-label="Visits by space"');
+    expect(page).toContain("Highest 460, Gate A; lowest 180, Café.");
+    expect(page).toMatch(
+      /<th scope="row">Gate A<\/th><td><bdi>460<\/bdi><\/td>/,
     );
   });
 });
