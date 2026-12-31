@@ -123,6 +123,9 @@ importers:
 
   apps/docs:
     dependencies:
+      "@kozmos-ds/charts":
+        specifier: workspace:*
+        version: link:../../packages/charts
       "@kozmos-ds/icons":
         specifier: workspace:*
         version: link:../../packages/icons

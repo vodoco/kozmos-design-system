@@ -1,6 +1,6 @@
-import type { ChartPoint, ChartSeries, DonutPart } from "../../src";
+import type { ChartPoint, ChartSeries, DonutPart } from "../src";
 
-/** The numbers every drawing of the charts is made with, React's and Vue's. */
+/** The numbers every drawing of the charts is made with: the browser tests' and the stories', React's and Vue's. */
 export const levels: DonutPart[] = [
   { id: "published", label: "Published", value: 11, tone: "success" },
   { id: "review", label: "In review", value: 4, tone: "alert" },
@@ -90,4 +90,15 @@ export const walks = [
     value: 80,
     path: [near(4, 2), near(8, 2)],
   },
+];
+/** More kinds than colours can tell apart. */
+export const causes: DonutPart[] = [
+  { id: "battery", label: "Flat battery", value: 48 },
+  { id: "moved", label: "Moved", value: 31 },
+  { id: "network", label: "Off the network", value: 22 },
+  { id: "firmware", label: "Old firmware", value: 17 },
+  { id: "damaged", label: "Damaged", value: 9 },
+  { id: "signal", label: "Weak signal", value: 6 },
+  { id: "missing", label: "Missing", value: 4 },
+  { id: "unknown", label: "Not known", value: 2 },
 ];

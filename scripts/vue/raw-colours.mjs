@@ -58,6 +58,38 @@ for (const preset of [
     reason: `React's ColorPicker paints its ${preset} preset as the colour it offers (style backgroundColor, its default presets in recipes/color-picker.ts): the product's data, not a theme's, as GAP-317's row keeps it; Vue draws React's`,
   });
 
+// A chart on a map: the map's layers take hexes, never a token's name, so its
+// legend has the very colours the map was given, read from the page's theme
+// (packages/charts/src/map/colours.ts) and read again when that changes. Each
+// key by its own place, at its own colour only.
+for (const [selector, light, dark] of [
+  ...[
+    ["#CAD9FC", "#082975"],
+    ["#7EA2F6", "#0D44C2"],
+    ["#5887F3", "#1051E8"],
+    ["#1051E8", "#5887F3"],
+    ["#0B369C", "#A4BEF9"],
+    ["#E3E4E8", "#17191C"],
+  ].map((colours, at) => [
+    `[aria-label="Visits by space"] .kozmos-chart-keys > :nth-child(${at + 1}) > *`,
+    ...colours,
+  ]),
+  ...["Visits by place", "Walks between places"].map((label) => [
+    `[aria-label="${label}"] .kozmos-chart-keys .kozmos-chart-swatch`,
+    "#1051E8",
+    "#5887F3",
+  ]),
+])
+  ALL_RAW_COLOURS.push({
+    selector,
+    property: "background-color",
+    colours: { light: hexToRgb(light), dark: hexToRgb(dark) },
+    gap: "GAP-038",
+    engines: ["chromium", "firefox", "webkit"],
+    reason:
+      "a map's legend has the colours the map itself was given, which MapLibre reads as hexes and never as a token's name",
+  });
+
 /** What an allowance says it allows, for a suite's report. */
 export const describeRawColour = ({ selector, property, colours, gap }) =>
   `${selector}'s ${property} at ${colours.light} light and ${colours.dark} dark (${gap})`;

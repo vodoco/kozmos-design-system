@@ -11,7 +11,7 @@ import {
   spacesByValue,
   type MapChartColours,
 } from "../../src/map";
-import * as sample from "./samples";
+import * as sample from "../../fixtures/samples";
 
 /** A chart of the page, told once and drawn by React or by Vue. */
 export type Shown = { id: string } & (

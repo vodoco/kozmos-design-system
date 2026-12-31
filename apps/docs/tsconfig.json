@@ -30,6 +30,7 @@
     ".storybook/**/*.tsx",
     ".storybook-vue/**/*.ts",
     ".storybook-vue/**/*.tsx",
-    "stories" // Storybook stories
+    "stories", // Storybook stories
+    "stories-vue" // The Vue Storybook's, where the package has none of its own
   ]
 }

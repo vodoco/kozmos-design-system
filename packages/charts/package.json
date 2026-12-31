@@ -52,7 +52,7 @@
     "build": "tsc --noEmit && node build.mjs",
     "test": "vitest run",
     "test:browser": "playwright test",
-    "lint": "eslint src tests e2e",
+    "lint": "eslint src fixtures tests e2e",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json --noEmit"
   },
   "peerDependencies": {

@@ -10,7 +10,11 @@ const config: StorybookConfig & PinsReact = {
   // The bridged parts draw with apps/docs's React, never the hoist's
   // (../.storybook/pinned-react.ts).
   resolvedReact,
-  stories: ["../../../packages/vue/src/**/*.stories.@(js|jsx|mjs|ts|tsx)"],
+  stories: [
+    "../../../packages/vue/src/**/*.stories.@(js|jsx|mjs|ts|tsx)",
+    // The charts', a package of its own.
+    "../stories-vue/**/*.stories.@(js|jsx|mjs|ts|tsx)",
+  ],
   // SpriteIcon's story draws from the small atlas React's Storybook serves
   // (../.storybook/main.ts), cut from Pointr's published 10.17.0 light
   // sprite, so its picture never waits on the network.
