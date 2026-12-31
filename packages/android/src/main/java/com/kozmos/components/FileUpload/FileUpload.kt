@@ -88,6 +88,7 @@ import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.iconbutton.KozmosIconButton
 import com.kozmos.components.surface.kozmosDrawnHeight
 import androidx.compose.ui.tooling.preview.Preview
+import com.kozmos.components.button.KozmosWithoutGenericClick
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
 import com.kozmos.providers.KozmosAnalyticsEvent
 import com.kozmos.providers.LocalKozmosAnalytics
@@ -699,23 +700,27 @@ private fun FileUploadBody(
             }
         }
         val changeAndRemove: @Composable () -> Unit = {
-            KozmosButton(
-                onClick = openPicker,
-                // Its 48 target reaches into the row's padding, so the row is
-                // as tall as the remove button makes it.
-                modifier = said.kozmosDrawnHeight(),
-                variant = KozmosButtonVariant.Outline,
-                size = KozmosButtonSize.Sm,
-                enabled = enabled
-            ) {
-                // Named for its file, as the web's and the remove button beside
-                // it (GAP-400). On its words, which it stands in place of: on
-                // the button TalkBack would say the word again after it.
-                Text(changeLabel, Modifier.semantics { contentDescription = fileUploadFileActionName(changeLabel, fileName) })
+            KozmosWithoutGenericClick {
+                KozmosButton(
+                    onClick = openPicker,
+                    // Its 48 target reaches into the row's padding, so the row is
+                    // as tall as the remove button makes it.
+                    modifier = said.kozmosDrawnHeight(),
+                    variant = KozmosButtonVariant.Outline,
+                    size = KozmosButtonSize.Sm,
+                    enabled = enabled
+                ) {
+                    // Named for its file, as the web's and the remove button beside
+                    // it (GAP-400). On its words, which it stands in place of: on
+                    // the button TalkBack would say the word again after it.
+                    Text(changeLabel, Modifier.semantics { contentDescription = fileUploadFileActionName(changeLabel, fileName) })
+                }
             }
             // Pointr's x-close at 16 in the ghost icon button, as the web's
             // remove (decision 253).
-            KozmosIconButton(KozmosPointrIcons.XClose, onClick = remove, enabled = enabled, contentDescription = fileUploadFileActionName(removeLabel, fileName))
+            KozmosWithoutGenericClick {
+                KozmosIconButton(KozmosPointrIcons.XClose, onClick = remove, enabled = enabled, contentDescription = fileUploadFileActionName(removeLabel, fileName))
+            }
         }
         // The list's row with the image where a file's mark is; in a status,
         // edged in the status's colour, as React's preview row.
@@ -742,22 +747,24 @@ private fun FileUploadBody(
         // picker for the same files (GAP-274). In a status its own outline
         // is the status's colour, as React's `border-destructive` swaps it:
         // one edge, the 44dp button's, never a second round its 48dp target.
-        KozmosButton(
-            onClick = openPicker,
-            modifier = trigger,
-            variant = KozmosButtonVariant.Outline,
-            enabled = enabled,
-            outlineEdge = statusEdge
-        ) {
-            // Pointr's upload-01 at 16, as React's `Upload01`
-            // (`FILE_UPLOAD_BUTTON_ICON_CLASS`).
-            Icon(
-                KozmosPointrIcons.Upload01,
-                contentDescription = null,
-                modifier = Modifier.size(KozmosDimensions.primitivesLayoutSizing200)
-            )
-            // The Button's own row spaces the icon 8 from the words.
-            Text(words)
+        KozmosWithoutGenericClick {
+            KozmosButton(
+                onClick = openPicker,
+                modifier = trigger,
+                variant = KozmosButtonVariant.Outline,
+                enabled = enabled,
+                outlineEdge = statusEdge
+            ) {
+                // Pointr's upload-01 at 16, as React's `Upload01`
+                // (`FILE_UPLOAD_BUTTON_ICON_CLASS`).
+                Icon(
+                    KozmosPointrIcons.Upload01,
+                    contentDescription = null,
+                    modifier = Modifier.size(KozmosDimensions.primitivesLayoutSizing200)
+                )
+                // The Button's own row spaces the icon 8 from the words.
+                Text(words)
+            }
         }
     } else {
         // React's drop area (`fileUploadDropzoneClass`): at least 144 tall
@@ -876,7 +883,9 @@ private fun FileUploadRow(modifier: Modifier, file: HeldFile, removeLabel: Strin
         FileUploadFileText(file, Modifier.weight(1f))
         // Pointr's x-close at 16 in the ghost icon button, as the web's
         // remove (decision 253).
-        KozmosIconButton(KozmosPointrIcons.XClose, onClick = remove, enabled = enabled, contentDescription = fileUploadFileActionName(removeLabel, file.name))
+        KozmosWithoutGenericClick {
+            KozmosIconButton(KozmosPointrIcons.XClose, onClick = remove, enabled = enabled, contentDescription = fileUploadFileActionName(removeLabel, file.name))
+        }
     }
 }
 

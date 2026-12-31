@@ -26,6 +26,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.em
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.surface.KozmosInk
+import com.kozmos.providers.KozmosAnalyticsEvent
+import com.kozmos.providers.LocalKozmosAnalytics
 import com.kozmos.tokens.KozmosThemeTokens
 
 /**
@@ -60,6 +62,7 @@ fun KozmosLink(
     // Last, so a call by position still compiles.
     variant: KozmosLinkVariant = KozmosLinkVariant.Default
 ) {
+    val press = kozmosLinkClick(onClick = onClick)
     val source = remember { MutableInteractionSource() }
     val hovered by source.collectIsHoveredAsState()
     // Theme-coloured text on a surface is theme/600, as React's is
@@ -75,7 +78,7 @@ fun KozmosLink(
             color = color,
             fontWeight = FontWeight.Medium,
             textDecoration = TextDecoration.Underline,
-            modifier = modifier.clickable(source, LocalIndication.current) { onClick() }
+            modifier = modifier.clickable(source, LocalIndication.current, onClick = press)
         )
         return
     }
@@ -107,8 +110,22 @@ fun KozmosLink(
         ),
         color = color,
         fontWeight = FontWeight.Medium,
-        modifier = modifier.clickable(source, LocalIndication.current, onClickLabel = externalLabel.ifEmpty { null }) { onClick() }
+        modifier = modifier.clickable(source, LocalIndication.current, onClickLabel = externalLabel.ifEmpty { null }, onClick = press)
     )
+}
+
+/**
+ * [onClick], after telling analytics that a link was pressed, as React's Link
+ * does. [href] is where it goes, told where the part knows it: [KozmosLink]
+ * leaves that to its app.
+ */
+@Composable
+internal fun kozmosLinkClick(href: String? = null, onClick: () -> Unit): () -> Unit {
+    val trackEvent = LocalKozmosAnalytics.current
+    return {
+        trackEvent(KozmosAnalyticsEvent(component = "Link", eventName = "link_clicked", properties = href?.let { mapOf("href" to it) }))
+        onClick()
+    }
 }
 
 /** The inline content's key for the new-tab icon. */

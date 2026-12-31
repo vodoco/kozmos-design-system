@@ -1,42 +1,94 @@
 package com.kozmos.components.analytics
 
 import android.net.Uri
+import android.view.inputmethod.EditorInfo
 import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.result.ActivityResultRegistry
 import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityOptionsCompat
 import com.kozmos.components.LiveSemantics
 import com.kozmos.components.Press
 import com.kozmos.components.ReadNode
+import com.kozmos.components.aicompanionpanel.KozmosAICompanionPanel
+import com.kozmos.components.aiinputbar.KozmosAIInputBar
+import com.kozmos.components.aimessagelist.KozmosThreadJumpControl
+import com.kozmos.components.arrivalpanel.KozmosArrivalPanel
 import com.kozmos.components.bottomnavigation.KozmosBottomNavigation
 import com.kozmos.components.bottomnavigation.KozmosBottomNavigationItem
+import com.kozmos.components.button.KozmosButton
+import com.kozmos.components.button.KozmosButtonEmotion
+import com.kozmos.components.button.KozmosButtonVariant
 import com.kozmos.components.calendar.KozmosCalendar
+import com.kozmos.components.categoryfield.KozmosCategoryField
+import com.kozmos.components.clientappbanner.KozmosClientAppBanner
+import com.kozmos.components.codeblock.KozmosCodeBlock
 import com.kozmos.components.combobox.KozmosCombobox
 import com.kozmos.components.contextmenu.KozmosContextMenuPanel
 import com.kozmos.components.datepicker.KozmosDatePicker
 import com.kozmos.components.daterangepicker.KozmosDateRangePicker
 import com.kozmos.components.daterangepicker.KozmosDateRangeValue
+import com.kozmos.components.descriptionlist.KozmosDescriptionList
+import com.kozmos.components.descriptionlist.KozmosDescriptionListItem
+import com.kozmos.components.dialog.KozmosDialog
+import com.kozmos.components.feedbackcard.KozmosFeedbackCard
 import com.kozmos.components.fileupload.KozmosFileUpload
+import com.kozmos.components.fileupload.KozmosFileUploadFile
+import com.kozmos.components.fileupload.KozmosFileUploadPreview
+import com.kozmos.components.fileupload.KozmosFileUploadVariant
+import com.kozmos.components.floatingactionbutton.KozmosFloatingActionButton
+import com.kozmos.components.floatingactionbutton.KozmosFloatingActionButtonVariant
+import com.kozmos.components.floorselector.KozmosFloorSelector
+import com.kozmos.components.floorselector.KozmosFloorSelectorVariant
 import com.kozmos.components.icon.KozmosPointrIcons
+import com.kozmos.components.iconbutton.KozmosIconButton
+import com.kozmos.components.iconbutton.KozmosIconButtonVariant
+import com.kozmos.components.imagecropper.KozmosImageCrop
+import com.kozmos.components.imagecropper.KozmosImageCropper
+import com.kozmos.components.itinerary.KozmosItinerary
+import com.kozmos.components.languageswitcher.KozmosLanguageOption
+import com.kozmos.components.languageswitcher.KozmosLanguageSwitcher
+import com.kozmos.components.link.KozmosLink
 import com.kozmos.components.listbox.KozmosListboxOption
 import com.kozmos.components.live
 import com.kozmos.components.locationpin.KozmosLocationPin
 import com.kozmos.components.looks.compositionsIn
+import com.kozmos.components.mapattribution.KozmosMapAttribution
+import com.kozmos.components.mapattribution.KozmosMapAttributionCredit
+import com.kozmos.components.mapcontrolbutton.KozmosMapControlButton
+import com.kozmos.components.mapcontrolbutton.KozmosMapControlButtonEmphasis
+import com.kozmos.components.mapcontrolsgroup.KozmosMapControlsGroup
+import com.kozmos.components.mapinfopanel.KozmosMapInfoContent
+import com.kozmos.components.mapinfopanel.KozmosMapInfoEntry
+import com.kozmos.components.mapinfopanel.KozmosMapInfoPanel
 import com.kozmos.components.menu.KozmosMenu
 import com.kozmos.components.menu.KozmosMenuContent
 import com.kozmos.components.menu.KozmosMenuContentType
 import com.kozmos.components.menu.KozmosMenuItem
 import com.kozmos.components.multiselect.KozmosMultiSelect
 import com.kozmos.components.navigationannouncer.KozmosNavigationAnnouncer
+import com.kozmos.components.poidetailpanel.KozmosPOIActionState
+import com.kozmos.components.poidetailpanel.KozmosPOIDetailPanel
+import com.kozmos.components.poimediagallery.KozmosPOIMediaGallery
+import com.kozmos.components.poiresultcard.KozmosPOIResultCard
+import com.kozmos.components.poiresultcard.KozmosPOIResultPresentationStyle
 import com.kozmos.components.popupWindows
 import com.kozmos.components.press
 import com.kozmos.components.rating.KozmosRating
@@ -44,6 +96,14 @@ import com.kozmos.components.rating.KozmosRatingVariant
 import com.kozmos.components.rating.kozmosRatingItemLabel
 import com.kozmos.components.readSemanticsOf
 import com.kozmos.components.routelocationfield.KozmosRouteLocationField
+import com.kozmos.components.routepreviewpanel.KozmosRoutePreviewPanel
+import com.kozmos.components.routesetuppanel.KozmosRouteSetupPanel
+import com.kozmos.components.routesummary.KozmosRouteSummary
+import com.kozmos.components.routesummary.KozmosRouteSummaryState
+import com.kozmos.components.routinginputgroup.KozmosRoutePoint
+import com.kozmos.components.routinginputgroup.KozmosRoutingInputGroup
+import com.kozmos.components.savelocationcard.KozmosSaveLocationCard
+import com.kozmos.components.searchbar.KozmosSearchBar
 import com.kozmos.components.segmentedcontrol.KozmosSegmentedControl
 import com.kozmos.components.segmentedcontrol.KozmosSegmentedControlItem
 import com.kozmos.components.semanticsPaparazzi
@@ -53,7 +113,22 @@ import com.kozmos.components.tag.KozmosTag
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
 import com.kozmos.components.timepicker.KozmosTimePicker
 import com.kozmos.components.timepicker.KozmosTimePickerHourCycle
+import com.kozmos.components.tourstep.KozmosTourStep
 import com.kozmos.components.wayfindingcard.KozmosWayfindingCard
+import com.kozmos.components.wayfindingcard.KozmosWayfindingInputRow
+import com.kozmos.contracts.KozmosFloorPresentation
+import com.kozmos.contracts.KozmosPOIAction
+import com.kozmos.contracts.KozmosPOIDetailDescription
+import com.kozmos.contracts.KozmosPOIDetailsPresentation
+import com.kozmos.contracts.KozmosPOIHostActionPresentation
+import com.kozmos.contracts.KozmosPOIMediaPresentation
+import com.kozmos.contracts.KozmosPOIPresentation
+import com.kozmos.contracts.KozmosPOIResultAction
+import com.kozmos.contracts.KozmosPOIResultActionPresentation
+import com.kozmos.contracts.KozmosPOIResultPresentation
+import com.kozmos.contracts.KozmosRouteOptionPresentation
+import com.kozmos.contracts.KozmosRoutePreference
+import com.kozmos.contracts.KozmosRouteReadiness
 import com.kozmos.providers.KozmosAnalyticsEvent
 import com.kozmos.providers.LocalKozmosAnalytics
 import java.time.LocalDate
@@ -347,6 +422,209 @@ class KozmosAnalyticsEventsTest {
     @Test fun aPinSendsItsPressAndItsOpening() = run({ KozmosLocationPin(label = "Gate 7", number = 7, onClick = {}, onOpen = {}) }) {
         assertEquals(listOf(event("LocationPin", "location_pin_clicked", "kind" to "result", "number" to "7", "selected" to "false")), pressing("Gate 7"))
         assertEquals(listOf(event("LocationPin", "location_pin_opened", "kind" to "result", "number" to "7")), pressing("Gate 7"))
+    }
+
+    /** A Button's own press: its look by React's names, and the emotion where it has one. */
+    private fun button(variant: String, emotion: String? = null) =
+        KozmosAnalyticsEvent("Button", "button_clicked", listOfNotNull("variant" to variant, emotion?.let { "emotion" to it }, "disabled" to "false").toMap())
+
+    @Test fun aButtonSendsItsVariantAndItsEmotion() {
+        run({
+            for (variant in KozmosButtonVariant.entries) KozmosButton({ sent += plain("App", "ran") }, variant = variant) { Text(variant.name) }
+            for (emotion in KozmosButtonEmotion.entries) KozmosButton({}, emotion = emotion) { Text(emotion.name) }
+            for (variant in KozmosIconButtonVariant.entries) KozmosIconButton(KozmosPointrIcons.Plus, {}, "Icon ${variant.name}", variant = variant)
+            KozmosIconButton(KozmosPointrIcons.Plus, {}, "Clear", emotion = KozmosButtonEmotion.Neutral)
+            KozmosFloatingActionButton({}, contentDescription = "Add")
+            KozmosFloatingActionButton({}, contentDescription = "Stop", variant = KozmosFloatingActionButtonVariant.Secondary, emotion = KozmosButtonEmotion.Danger)
+            KozmosMapControlButton("Focus", {}, pressed = true)
+            KozmosMapControlButton("Layers", {}, pressed = true, emphasis = KozmosMapControlButtonEmphasis.Filled)
+            KozmosMapControlButton("Traffic", {}, pressed = false, emphasis = KozmosMapControlButtonEmphasis.Filled)
+        }) {
+            for (variant in listOf("default", "destructive", "outline", "secondary", "ghost", "link", "glass", "subtle", "ai"))
+                assertEquals("before what it does", listOf(button(variant), plain("App", "ran")), pressing(KozmosButtonVariant.entries.single { it.name.equals(variant, ignoreCase = true) }.name))
+            for (emotion in listOf("themed", "neutral", "success", "danger", "informative", "alert"))
+                assertEquals(listOf(button("default", emotion)), pressing(KozmosButtonEmotion.entries.single { it.name.equals(emotion, ignoreCase = true) }.name))
+            for (variant in listOf("default", "destructive", "outline", "secondary", "ghost", "link", "glass", "ai"))
+                assertEquals(listOf(button(variant)), pressing("Icon ${KozmosIconButtonVariant.entries.single { it.name.equals(variant, ignoreCase = true) }.name}"))
+            assertEquals(listOf(button("ghost", "neutral")), pressing("Clear"))
+            assertEquals(listOf(button("default")), pressing("Add"))
+            assertEquals(listOf(button("secondary", "danger")), pressing("Stop"))
+            assertEquals("tinted, its words carry it", listOf(button("ghost")), pressing("Focus"))
+            assertEquals("filled and on", listOf(button("default")), pressing("Layers"))
+            assertEquals("filled and off", listOf(button("ghost")), pressing("Traffic"))
+        }
+    }
+
+    @Test fun aButtonThatIsOffOrBusySendsNothing() {
+        var on by mutableStateOf(true)
+        run({
+            KozmosButton({}, enabled = on) { Text("Save") }
+            KozmosIconButton(KozmosPointrIcons.Plus, {}, "Edit", enabled = on)
+            KozmosFloatingActionButton({}, contentDescription = "Add", enabled = on)
+            KozmosMapControlButton("Focus", {}, enabled = on)
+            KozmosIconButton(KozmosPointrIcons.Plus, {}, "Send", isLoading = !on)
+        }) {
+            val all = listOf("Save", "Edit", "Add", "Focus", "Send")
+            for (words in all) assertEquals(words, 1, tapping(words).size)
+            on = false
+            frames(3)
+            for (words in all) assertEquals(words, emptyList<KozmosAnalyticsEvent>(), tapping(words))
+        }
+    }
+
+    /** A link says where it goes when the part knows: KozmosLink leaves that to the app. */
+    @Test fun aLinkSendsWhereItGoesWhenItKnows() = run({
+        CompositionLocalProvider(LocalUriHandler provides object : UriHandler { override fun openUri(uri: String) { sent += plain("App", uri) } }) {
+            KozmosLink("Terms", {})
+            KozmosLink("Help", {}, external = true)
+            KozmosMapAttribution(listOf(KozmosMapAttributionCredit("a", "OpenStreetMap", "https://example.com/osm")), showCredits = true)
+            KozmosMapInfoPanel(KozmosMapInfoContent("About", links = listOf(KozmosMapInfoEntry("p", "Privacy", "https://example.com/privacy"))), {})
+        }
+    }) {
+        // An external one's words end in its icon.
+        for (words in listOf("Terms", "Help\u00a0\u2060")) assertEquals(listOf(plain("Link", "link_clicked")), pressing(words))
+        for ((words, to) in listOf("OpenStreetMap" to "https://example.com/osm", "Privacy" to "https://example.com/privacy"))
+            assertEquals(listOf(event("Link", "link_clicked", "href" to to), plain("App", to)), pressing(words))
+    }
+
+    private val place = KozmosPOIPresentation("coffee", "Harbour Coffee", floorId = "1", floorLabel = "Level 1", actions = listOf(KozmosPOIAction.Navigate, KozmosPOIAction.Share, KozmosPOIAction.Bookmark))
+    private val option = KozmosRouteOptionPresentation("q", "Quickest", 360.0, "6 min", 420.0, "420 m", KozmosRoutePreference.Quickest, true, true, null)
+    private val long = "Roasted on the quay since 1998, and served to the ferries, the market and everyone who waits for either of them. ".repeat(3)
+
+    /**
+     * Each part built of Kozmos's buttons, with the presses it takes and what
+     * React's sends for each: the button's own event beside the part's where
+     * React's sends both, and the part's alone where its `WithoutGenericClick`
+     * holds the button's back.
+     */
+    @Test fun aPartsOwnButtonsSendWhatReactsDo() {
+        val wrong = mutableListOf<String>()
+        fun part(name: String, vararg presses: Pair<String, List<KozmosAnalyticsEvent>>, content: @Composable () -> Unit) = run(content) {
+            for ((words, events) in presses) {
+                val said = runCatching { pressing(words) }
+                if (said.getOrNull() != events) wrong += "$name, $words: ${said.getOrElse { it.message }}, where React's sends $events"
+            }
+        }
+        fun own(component: String, name: String, vararg properties: Pair<String, String>) = listOf(if (properties.isEmpty()) plain(component, name) else event(component, name, *properties))
+        val outlined = listOf(button("outline", "neutral"))
+        val ghost = listOf(button("ghost"))
+        val filled = listOf(button("default"))
+
+        // The button's event alone.
+        part("AICompanionPanel", "Close assistant" to outlined) { KozmosAICompanionPanel(Modifier.height(300.dp), onClose = {}) { } }
+        part("AIInputBar", "Send" to filled) { KozmosAIInputBar("Where is gate 7", {}, {}) }
+        part("AIMessageList", "Latest" to listOf(button("secondary"))) { KozmosThreadJumpControl("Latest", null, {}) }
+        part("ArrivalPanel", "Done" to filled) { KozmosArrivalPanel("Gate 7", {}) }
+        part("CategoryField", "Clear category" to listOf(button("ghost", "neutral"))) { KozmosCategoryField("Coffee", {}) }
+        part("ClientAppBanner", "Open" to filled, "Dismiss" to ghost) { KozmosClientAppBanner("App", "Open", {}, onDismiss = {}) }
+        part("CodeBlock", "Copy" to ghost) { KozmosCodeBlock("fid: 0f3c", "YAML", copyable = true) }
+        part("DescriptionList", "Read more" to listOf(button("link"))) { KozmosDescriptionList { KozmosDescriptionListItem("Notes", long, maxLines = 2) } }
+        part("Dialog", "Delete" to listOf(button("destructive")), "Keep" to listOf(button("outline"))) {
+            KozmosDialog({}, "Delete it?", primaryActionText = "Delete", secondaryActionText = "Keep", onPrimaryAction = {}, onSecondaryAction = {}, primaryActionVariant = KozmosButtonVariant.Destructive)
+        }
+        part("ImageCropper", "Zoom in" to listOf(button("outline")), "Zoom out" to listOf(button("outline"))) {
+            var crop by remember { mutableStateOf<KozmosImageCrop?>(null) }
+            KozmosImageCropper(remember { BitmapPainter(ImageBitmap(1600, 1200)) }, null, crop, { crop = it }, Modifier.width(300.dp))
+        }
+        part("Itinerary", "Change From" to ghost) { KozmosItinerary("Main entrance", emptyList(), "Gate 7", onEditOrigin = {}) }
+        part("LanguageSwitcher", "Retry" to ghost) { KozmosLanguageSwitcher(listOf(KozmosLanguageOption("en", "English")), "en", {}, error = "It did not change", onRetry = {}) }
+        part("MapInfoPanel", "Close information" to ghost) { KozmosMapInfoPanel(KozmosMapInfoContent("About"), {}, closeLabel = "Close information") }
+        part("POIDetailPanel", "Go" to listOf(button("default", "themed")), "Share" to outlined, "Save" to listOf(button("default", "themed")), "Close details" to outlined, "Read more" to listOf(button("link"))) {
+            KozmosPOIDetailPanel(
+                place, mapOf(KozmosPOIAction.Navigate to "Go", KozmosPOIAction.Share to "Share", KozmosPOIAction.Bookmark to "Save"), { _, _ -> },
+                actionStates = mapOf(KozmosPOIAction.Bookmark to KozmosPOIActionState(pressed = true)), onClose = {},
+                details = KozmosPOIDetailsPresentation(description = KozmosPOIDetailDescription("Roasted on the quay.", long))
+            )
+        }
+        part("POIMediaGallery", "Next image" to outlined) {
+            KozmosPOIMediaGallery(listOf(KozmosPOIMediaPresentation("1", "a", "A"), KozmosPOIMediaPresentation("2", "b", "B")), "Photos", { a, b -> "$a of $b" })
+        }
+        part("RouteLocationField", "Clear search" to ghost, "Cancel" to ghost) {
+            KozmosRouteLocationField("From", null, "gate", emptyList(), {}, {}, {}, onCancelEdit = {})
+        }
+        part("RouteLocationField", "Clear location" to ghost) { KozmosRouteLocationField("From", gates[0], "", emptyList(), {}, {}, {}) }
+        part("RouteLocationField", "Change From" to ghost) { KozmosRouteLocationField("From", gates[0], "", emptyList(), {}, {}, {}, onEdit = {}) }
+        part("RoutePreviewPanel", "Back" to outlined, "Start" to filled) {
+            KozmosRoutePreviewPanel("Gate 7", listOf(option), KozmosRouteReadiness.Ready, "Back", "Start", {}, {}, {}, Modifier.height(460.dp))
+        }
+        part("RouteSetupPanel", "Close route setup" to outlined, "Continue" to filled) { KozmosRouteSetupPanel(true, {}, {}) { } }
+        part("RouteSummary", "End route" to listOf(button("destructive"))) { KozmosRouteSummary("6 min", "420 m", {}) }
+        part("RouteSummary", "Start navigation" to filled) { KozmosRouteSummary("6 min", "420 m", {}, state = KozmosRouteSummaryState.Preview, onStartNavigation = {}) }
+        part("RouteSummary", "End" to listOf(button("outline", "danger"))) { KozmosRouteSummary("Gate 7", "6 min", "420 m", {}) }
+        part("TourStep", "Close" to ghost, "Don't show again" to listOf(button("link")), "Back" to ghost, "Not now" to listOf(button("outline")), "Next" to filled) {
+            KozmosTourStep("Welcome", onClose = {}, onDismiss = {}, onBack = {}, onSecondary = {}, onNext = {})
+        }
+        part("SplitButton", "More options" to listOf(button("outline"))) { KozmosSplitButton("Save", {}, emptyList(), variant = KozmosButtonVariant.Outline) }
+
+        // The button's and then the part's own.
+        part(
+            "MapControlsGroup", "Zoom in" to ghost + own("MapControlsGroup", "zoom_in"), "Zoom out" to ghost + own("MapControlsGroup", "zoom_out"),
+            "Reset bearing" to ghost + own("MapControlsGroup", "compass_reset"), "Locate me" to ghost + own("MapControlsGroup", "my_location_triggered")
+        ) { KozmosMapControlsGroup(compassBearing = 40f, onZoomIn = {}, onZoomOut = {}, onCompassReset = {}, onMyLocation = {}) }
+        part("MapControlsGroup", "Step-free, Off" to ghost + own("MapControlsGroup", "step_free_toggled", "stepFree" to "true")) { KozmosMapControlsGroup(onStepFreeChange = {}) }
+
+        // The part's own alone.
+        part("FeedbackCard", "Rate 4 out of 5 stars" to own("Rating", "rating_changed", "value" to "4", "max" to "5", "variant" to "stars"), "Submit Feedback" to own("FeedbackCard", "feedback_submitted", "rating" to "4")) { KozmosFeedbackCard() }
+        val noPicker = object : ActivityResultRegistryOwner {
+            override val activityResultRegistry = object : ActivityResultRegistry() {
+                override fun <I, O> onLaunch(requestCode: Int, contract: ActivityResultContract<I, O>, input: I, options: ActivityOptionsCompat?) = Unit
+            }
+        }
+        val held = listOf(KozmosFileUploadFile(Uri.parse("file:///plans/logo.png"), "logo.png", 2048))
+        run({ CompositionLocalProvider(LocalActivityResultRegistryOwner provides noPicker) { KozmosFileUpload(variant = KozmosFileUploadVariant.Button) {} } }) {
+            // With a finger: TalkBack's press is the picker's own.
+            if (tapping("Choose file").isNotEmpty()) wrong += "FileUpload, Choose file: $sent, where React's sends none until a file is picked"
+        }
+        part("FileUpload", "Remove file: logo.png" to own("FileUpload", "file_removed", "name" to "logo.png")) {
+            CompositionLocalProvider(LocalActivityResultRegistryOwner provides noPicker) { KozmosFileUpload(value = held, variant = KozmosFileUploadVariant.Button) {} }
+        }
+        part("FileUpload", "Change: logo.png" to emptyList(), "Remove file: logo.png" to own("FileUpload", "file_removed", "name" to "logo.png")) {
+            CompositionLocalProvider(LocalActivityResultRegistryOwner provides noPicker) { KozmosFileUpload(value = held, preview = KozmosFileUploadPreview.Image) {} }
+        }
+        part("FloorSelector", "Level 1" to own("FloorSelector", "floor_selector_expanded", "floor" to "1")) {
+            KozmosFloorSelector(listOf(KozmosFloorPresentation("2", "Level 2", "2"), KozmosFloorPresentation("1", "Level 1", "1")), "1", {}, variant = KozmosFloorSelectorVariant.Collapsible)
+        }
+        part("POIResultCard", "Go" to own("POIResultCard", "poi_result_action", "poiId" to "coffee", "resultIndex" to "1", "action" to "navigate"), "Reserve" to own("POIResultCard", "poi_result_action", "poiId" to "coffee", "resultIndex" to "1", "action" to "host", "hostActionId" to "reserve")) {
+            KozmosPOIResultCard(
+                place,
+                KozmosPOIResultPresentation("coffee", 1, selected = true, actions = listOf(KozmosPOIResultActionPresentation(KozmosPOIResultAction.Navigate, "Go", primary = true)), hostActions = listOf(KozmosPOIHostActionPresentation("reserve", "Reserve"))),
+                {}, presentationStyle = KozmosPOIResultPresentationStyle.Sdk, onHostAction = { _, _ -> }, onAction = { _, _ -> }
+            )
+        }
+        part("RoutingInputGroup", "Add route point" to own("RoutingInputGroup", "point_added"), "Remove Café" to own("RoutingInputGroup", "point_removed", "pointId" to "b")) {
+            KozmosRoutingInputGroup(points = listOf(KozmosRoutePoint("a", "Main entrance"), KozmosRoutePoint("b", "Café"), KozmosRoutePoint("c", "Gate 7")), onPointChange = { _: String, _: String -> }, onSwap = {}, onAddPoint = {}, onRemovePoint = {})
+        }
+        part("RoutingInputGroup", "Swap route points" to own("RoutingInputGroup", "points_swapped")) {
+            KozmosRoutingInputGroup(points = listOf(KozmosRoutePoint("a", "Main entrance"), KozmosRoutePoint("c", "Gate 7")), onPointChange = { _: String, _: String -> }, onSwap = {})
+        }
+        part("SaveLocationCard", "Edit location note" to ghost, "Remove Location" to own("SaveLocationCard", "save_toggled", "isSaved" to "false"), "Guide Me" to own("SaveLocationCard", "route_requested")) {
+            KozmosSaveLocationCard(isSaved = true, onSaveToggle = {}, onRouteToLocation = {}, onEditNote = {})
+        }
+        part("SaveLocationCard", "Save Location" to own("SaveLocationCard", "save_toggled", "isSaved" to "true")) { KozmosSaveLocationCard(onSaveToggle = {}) }
+        part("SearchBar", "Clear search" to own("SearchBar", "search_cleared")) { KozmosSearchBar("gate", {}) }
+        part("WayfindingInputRow", "Swap origin and destination" to own("WayfindingInputRow", "wayfinding_route_swapped")) { KozmosWayfindingInputRow("Lobby", {}, "Gallery", {}, {}) }
+        assertEquals("", wrong.joinToString("\n"))
+    }
+
+    /** On the web Enter in the field presses Send, so a question sent either way is one press of it. */
+    @Test fun theKeyboardsSendIsTheSendButtons() {
+        var asked = 0
+        run({ KozmosAIInputBar("Where is gate 7", {}, { asked += 1 }) }) {
+            read().merged.single { it.setText != null }.requestFocus!!()
+            frames(4)
+            checkNotNull(view.onCreateInputConnection(EditorInfo())).performEditorAction(EditorInfo.IME_ACTION_SEND)
+            frames(3)
+            assertEquals(1, asked)
+            assertEquals(listOf(button("default")), sent)
+        }
+        run({ KozmosAIInputBar(" ", {}, { asked += 1 }) }) {
+            read().merged.single { it.setText != null }.requestFocus!!()
+            frames(4)
+            checkNotNull(view.onCreateInputConnection(EditorInfo())).performEditorAction(EditorInfo.IME_ACTION_SEND)
+            frames(3)
+            assertEquals("nothing to send", 1, asked)
+            assertEquals("nothing to send", emptyList<KozmosAnalyticsEvent>(), sent)
+        }
     }
 
     @Test fun aSelectingFieldThatIsOffSendsNothing() {

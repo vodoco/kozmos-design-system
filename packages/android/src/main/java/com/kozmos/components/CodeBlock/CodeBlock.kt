@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.kozmos.components.button.kozmosButtonClick
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
@@ -155,14 +156,14 @@ private fun KozmosCodeBlockCopy(
         Box(
             modifier = Modifier
                 .matchParentSize()
-                .clickable(role = Role.Button) {
+                .clickable(role = Role.Button, onClick = kozmosButtonClick("ghost") {
                     clipboard.setText(AnnotatedString(code))
                     // The same words twice are not read twice: a second copy
                     // changes them by a no-break space, as the web's.
                     said = if (said == copiedLabel) "$copiedLabel\u00a0" else copiedLabel
                     copies += 1
                     onCopy?.invoke(code)
-                }
+                })
                 .semantics { contentDescription = copyLabel },
             contentAlignment = Alignment.Center
         ) {

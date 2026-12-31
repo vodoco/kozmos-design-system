@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.button.KozmosButtonVariant
+import com.kozmos.components.button.kozmosButtonClick
 import com.kozmos.components.combobox.KozmosCombobox
 import com.kozmos.components.combobox.KozmosComboboxLabels
 import com.kozmos.components.combobox.LocalKozmosComboboxSendsValue
@@ -225,7 +226,7 @@ private fun LabelActionBox(words: String, enabled: Boolean, onClick: () -> Unit)
                 val target = measurable.measure(constraints.offset(vertical = over + under))
                 layout(target.width, (target.height - over - under).coerceAtLeast(0)) { target.place(0, -over) }
             }
-            .clickable(source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
+            .clickable(source, indication = null, enabled = enabled, role = Role.Button, onClick = kozmosButtonClick("ghost", enabled = enabled, onClick = onClick))
             .padding(top = PressOver - margin, bottom = PressUnder - margin)
             .widthIn(min = KozmosCorner.Target)
             .clip(RoundedCornerShape(KozmosDimensions.semanticsRadiusControl))

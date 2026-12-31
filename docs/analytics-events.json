@@ -17,7 +17,7 @@
       "components": ["Button"],
       "react": "sent",
       "swiftui": "Not sent yet: SwiftUI's Button sends no button_clicked; a follow-up of GAP-234.",
-      "compose": "Not sent yet: Compose's Button sends no button_clicked; a follow-up of GAP-234."
+      "compose": "sent"
     },
     "category_selected": {
       "components": ["CategoryTile"],
@@ -101,7 +101,7 @@
       "components": ["Link"],
       "react": "sent",
       "swiftui": "Not sent yet: SwiftUI's Link sends no link_clicked; a follow-up of GAP-234.",
-      "compose": "Not sent yet: Compose's Link sends no link_clicked; a follow-up of GAP-234."
+      "compose": "sent"
     },
     "location_pin_clicked": {
       "components": ["LocationPin"],

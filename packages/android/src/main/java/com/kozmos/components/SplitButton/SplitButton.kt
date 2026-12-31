@@ -51,6 +51,7 @@ import com.kozmos.components.KozmosFillStates
 import com.kozmos.components.KozmosFillSurface
 import com.kozmos.components.button.KozmosButtonSize
 import com.kozmos.components.button.KozmosButtonVariant
+import com.kozmos.components.button.kozmosButtonClick
 import com.kozmos.components.menu.KozmosMenuPopup
 import com.kozmos.components.menu.KozmosMenuRow
 import com.kozmos.components.menu.KozmosMenuSeparator
@@ -202,7 +203,7 @@ fun KozmosSplitButton(
             SplitHalf(
                 variant = variant,
                 main = false,
-                onClick = { expanded = true },
+                onClick = kozmosButtonClick(variant.name.lowercase(), enabled = enabled) { expanded = true },
                 enabled = enabled,
                 shape = RoundedCornerShape(topStart = square, bottomStart = square, topEnd = corner, bottomEnd = corner),
                 source = menuSource

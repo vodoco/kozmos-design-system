@@ -15,6 +15,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import com.kozmos.components.button.kozmosButtonClick
 import com.kozmos.components.surface.kozmosEdgeLine
 import com.kozmos.components.surface.KozmosEdge
 import com.kozmos.components.icon.KozmosIconSize
@@ -315,7 +316,7 @@ private fun MapControlIconButton(
     modifier: Modifier = Modifier
 ) {
     IconButton(
-        onClick = onClick,
+        onClick = kozmosButtonClick("ghost", onClick = onClick),
         modifier = modifier
             .size(KozmosDimensions.primitivesLayoutSizing600)
             .semantics { this.contentDescription = contentDescription }

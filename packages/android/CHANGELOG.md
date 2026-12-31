@@ -64,6 +64,13 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     `KozmosFeedbackCard` too; `KozmosSegmentedControl` `segmented_control_toggled` with the item's `value`, or its words where it has none;
     `KozmosTag` `tag_removed` with the `label`; `KozmosWayfindingCard` `wayfinding_card_closed`; and `KozmosNavigationAnnouncer`
     `navigation_announced` with the `message`, once for each message it speaks.
+  - Every Kozmos button sends `button_clicked` as the component `Button`, with its `variant`, its `emotion` where it has one, and `disabled`, always
+    `false`: `KozmosButton`, `KozmosIconButton`, `KozmosFloatingActionButton`, `KozmosMapControlButton`, and the buttons Kozmos's own parts draw, such
+    as a panel's close or `KozmosAIInputBar`'s Send, by the keyboard too. It comes before your `onClick` runs. A button that is off or loading sends nothing.
+  - A press its part has an event for is sent as that event alone, as on the web: `KozmosSaveLocationCard`'s Save, `KozmosPOIResultCard`'s actions,
+    `KozmosFeedbackCard`'s Submit, `KozmosWayfindingCard`'s close, `KozmosFileUpload`'s buttons and a collapsible `KozmosFloorSelector`'s tile.
+    `KozmosMapControlsGroup`'s controls send both, as the web's do: count by the component.
+  - `KozmosLink` sends `link_clicked`. `KozmosMapAttribution`'s credits and `KozmosMapInfoPanel`'s links send it with their `href`.
 - **Opened on a choice, a `KozmosCombobox` lists every option** (GAP-588), the chosen one marked and in view, as the web's. For
   every app. It was filtered by the choice's own name, so to change a choice the visitor had to empty the field first. The first
   letter typed starts a search. A choice whose option leaves `options` keeps its name. With

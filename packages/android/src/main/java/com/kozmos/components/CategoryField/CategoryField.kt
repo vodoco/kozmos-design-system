@@ -35,6 +35,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kozmos.components.button.KozmosButtonEmotion
+import com.kozmos.components.button.kozmosButtonClick
 import com.kozmos.components.categorytile.KozmosCategoryTint
 import com.kozmos.components.counter.KozmosInkedFill
 import com.kozmos.components.surface.KozmosInk
@@ -161,7 +163,7 @@ fun KozmosCategoryField(
                         interactionSource = clearInteraction,
                         indication = null,
                         role = Role.Button,
-                        onClick = onClear
+                        onClick = kozmosButtonClick("ghost", KozmosButtonEmotion.Neutral, onClick = onClear)
                     )
                     .semantics { contentDescription = clearLabel },
                 contentAlignment = Alignment.Center
