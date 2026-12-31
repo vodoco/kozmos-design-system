@@ -124,8 +124,8 @@ describe("readStoryArgs reads a stories file's own args", () => {
       isLoading: true,
       children: "Please wait",
     });
-    // Subtle draws its Button the width of a form; SubtleEmotions and
-    // Emotions lay a row of Buttons out (GAP-200).
-    expect(rendered).toEqual(["Subtle", "SubtleEmotions", "Emotions"]);
+    // Subtle draws its Button the width of a form; SubtleEmotions, AI and
+    // Emotions lay rows of Buttons out (GAP-200, GAP-532).
+    expect(rendered).toEqual(["Subtle", "SubtleEmotions", "AI", "Emotions"]);
   });
 });
