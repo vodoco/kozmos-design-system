@@ -17,111 +17,23 @@
 // `[Boolean, String]` one; a text's "" and name are its strings, as Vue
 // reads a `[String, Boolean]` one. Every spelling is React's prop. A prop
 // that takes any ReactNode is a slot, and none of them.
-import {
-  WayfindingCard,
-  WayfindingInputRow,
-  DirectionStep,
-  RouteSummary,
-  RoutingInputGroup,
-  RouteOptionCard,
-  RoutePreviewPanel,
-} from "@kozmos-ds/react";
+//
+// None is listed: every part has its Vue port, in the main entry.
 import type { Booleans, Takes } from "./react-adapter";
 
-/** Every React DOM event, and nothing of its own: most parts. */
-const D: Takes = { dom: true, own: [] };
-
 /** By React part. */
-export const PART_TAKES: ReadonlyMap<unknown, Takes> = new Map<unknown, Takes>([
-  [WayfindingCard, { dom: true, own: ["onClose"] }],
-  [
-    WayfindingInputRow,
-    { dom: true, own: ["onDestinationChange", "onOriginChange", "onSwap"] },
-  ],
-  [DirectionStep, D],
-  [RouteSummary, { dom: true, own: ["onEndRoute", "onStartNavigation"] }],
-  [
-    RoutingInputGroup,
-    {
-      dom: true,
-      own: ["onAddPoint", "onPointChange", "onRemovePoint", "onSwap"],
-    },
-  ],
-  [RouteOptionCard, { dom: true, except: ["onClick"], own: [] }],
-  [
-    RoutePreviewPanel,
-    { dom: true, own: ["onBack", "onContinue", "onOptionSelect"] },
-  ],
-]);
+export const PART_TAKES: ReadonlyMap<unknown, Takes> = new Map<unknown, Takes>(
+  [],
+);
 
 /** By the adapter in index.ts that hands its props on to React parts. */
 export const ADAPTER_TAKES: Readonly<Record<string, Takes>> = {};
-
-/**
- * React's `HTMLAttributes`' boolean props, which most parts take: `flags`,
- * whose type is `boolean`; `unions`, boolean in a union with literals; and
- * `texts`, boolean in a union with free text, a number or an object.
- */
-const HTML: Booleans = {
-  flags: [
-    "autoFocus",
-    "defaultChecked",
-    "hidden",
-    "itemScope",
-    "suppressContentEditableWarning",
-    "suppressHydrationWarning",
-  ],
-  unions: [
-    "aria-atomic",
-    "aria-busy",
-    "aria-checked",
-    "aria-current",
-    "aria-disabled",
-    "aria-expanded",
-    "aria-grabbed",
-    "aria-haspopup",
-    "aria-hidden",
-    "aria-invalid",
-    "aria-modal",
-    "aria-multiline",
-    "aria-multiselectable",
-    "aria-pressed",
-    "aria-readonly",
-    "aria-required",
-    "aria-selected",
-    "contentEditable",
-    "draggable",
-    "spellCheck",
-  ],
-  texts: [],
-};
-/** A part's booleans: React's `HTMLAttributes`', and its own. */
-const html = (
-  flags: readonly string[] = [],
-  unions: readonly string[] = [],
-  texts: readonly string[] = [],
-): Booleans => ({
-  flags: [...HTML.flags, ...flags],
-  unions: [...HTML.unions, ...unions],
-  texts: [...HTML.texts, ...texts],
-});
-
-/** React's `HTMLAttributes`' booleans, and none of its own: most parts. */
-const H = html();
 
 /** By React part. */
 export const PART_BOOLEANS: ReadonlyMap<unknown, Booleans> = new Map<
   unknown,
   Booleans
->([
-  [WayfindingCard, H],
-  [WayfindingInputRow, H],
-  [DirectionStep, H],
-  [RouteSummary, H],
-  [RoutingInputGroup, H],
-  [RouteOptionCard, html(["disabled", "formNoValidate"])],
-  [RoutePreviewPanel, H],
-]);
+>([]);
 
 /** By the adapter in index.ts that hands its props on to React parts. */
 export const ADAPTER_BOOLEANS: Readonly<Record<string, Booleans>> = {};

@@ -246,3 +246,60 @@ export const PersonaVisibility: Story = {
     `,
   }),
 };
+
+/**
+ * Steps in order (GAP-502): a list of words, not of rows. The numbers are the
+ * list's own, so they stand dot under dot, a wrapped line hangs under its
+ * words, and a screen reader hears a list of so many. A step may hold a list
+ * of its own.
+ */
+export const Numbered: Story = {
+  render: () => ({
+    components: { KozmosList, KozmosListItem },
+    template: `
+      <div class="max-w-mobile text-foreground">
+        <KozmosList marker="number">
+          <KozmosListItem>Open the app on the day you need a desk.</KozmosListItem>
+          <KozmosListItem>Choose a desk on the map:<KozmosList marker="bullet">
+              <KozmosListItem>green is free all day;</KozmosListItem>
+              <KozmosListItem>striped is free for a part of it, and its card says which.</KozmosListItem>
+            </KozmosList>
+          </KozmosListItem>
+          <KozmosListItem>Press Book. Your desk is held for fifteen minutes after its start.</KozmosListItem>
+        </KozmosList>
+      </div>
+    `,
+  }),
+};
+
+/** A list that goes on from another: `start` is its first number (GAP-502). */
+export const NumberedFrom: Story = {
+  render: () => ({
+    components: { KozmosList, KozmosListItem },
+    template: `
+      <div class="max-w-mobile text-foreground">
+        <KozmosList marker="number" :start="9">
+          <KozmosListItem>Leave the lift on the second floor.</KozmosListItem>
+          <KozmosListItem>Turn left at the reception.</KozmosListItem>
+          <KozmosListItem>The room is the last door on the right.</KozmosListItem>
+        </KozmosList>
+      </div>
+    `,
+  }),
+};
+
+/** Things in no order (GAP-502). */
+export const Bulleted: Story = {
+  render: () => ({
+    components: { KozmosList, KozmosListItem },
+    template: `
+      <div class="max-w-mobile text-foreground">
+        <KozmosList marker="bullet">
+          <KozmosListItem>A window seat</KozmosListItem>
+          <KozmosListItem>Two screens, one of them on an arm that turns to stand upright</KozmosListItem>
+          <KozmosListItem>A socket at the desk</KozmosListItem>
+        </KozmosList>
+      </div>
+    `,
+  }),
+};

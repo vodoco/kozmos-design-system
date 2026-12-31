@@ -37,7 +37,7 @@ class KozmosUserLocationMarkerPixelsTest {
             pixels.argb((x + dx * dp).toInt(), (y + dy * dp).toInt())
     }
 
-    private fun drawn(animationsOn: Boolean): Marker {
+    private fun drawn(animationsOn: Boolean, compact: Boolean = false): Marker {
         var bounds = Rect.Zero
         var rootWidth = 0
         val pixels = paparazzi.drawn(frames) {
@@ -50,6 +50,7 @@ class KozmosUserLocationMarkerPixelsTest {
                     Box(Modifier.fillMaxSize().background(Color.White), contentAlignment = Alignment.Center) {
                         KozmosUserLocationMarker(
                             showHeading = false,
+                            compact = compact,
                             modifier = Modifier.onGloballyPositioned {
                                 bounds = it.boundsInRoot()
                                 rootWidth = view.width
@@ -60,7 +61,7 @@ class KozmosUserLocationMarkerPixelsTest {
             }
         }
         val scale = pixels.width.toFloat() / rootWidth
-        return Marker(pixels, bounds.center.x * scale, bounds.center.y * scale, bounds.width * scale / 64f)
+        return Marker(pixels, bounds.center.x * scale, bounds.center.y * scale, bounds.width * scale / (if (compact) 18f else 64f))
     }
 
     private fun red(argb: Int) = argb shr 16 and 255
@@ -82,5 +83,19 @@ class KozmosUserLocationMarkerPixelsTest {
         // With animations on, the first frame is the pulse's start: 0.6 of 48.
         val moving = drawn(animationsOn = true)
         assertEquals("the pulse's first frame", 14.4f, (pulseRadius(moving) ?: 0).toFloat(), 1.5f)
+    }
+    /**
+     * The compact dot's ring is the surface it sits on, so on white there is
+     * nothing round the dot: the blue under the ring showed as a hairline
+     * along its outer edge.
+     */
+    @Test fun nothingOfTheDotShowsRoundItsRing() {
+        val marker = drawn(animationsOn = false, compact = true)
+        assertTrue("the dot is blue", red(marker.at(0f, 0f)) < 80)
+        val stray = (0 until 360).flatMap { turn ->
+            val angle = Math.toRadians(turn.toDouble())
+            listOf(7f, 8f, 8.5f, 8.8f, 9f, 9.2f).map { r -> red(marker.at((r * kotlin.math.cos(angle)).toFloat(), (r * kotlin.math.sin(angle)).toFloat())) }
+        }
+        assertEquals("the least red round it", 255, stray.min())
     }
 }

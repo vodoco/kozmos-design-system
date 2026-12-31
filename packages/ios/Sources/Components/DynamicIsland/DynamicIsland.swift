@@ -46,7 +46,7 @@ public struct KozmosDynamicIsland<Expanded: View, CompactLeading: View, CompactT
     let compactLeadingIsIcon: Bool
 
     /// GAP-344: under Reduce Motion the island changes state at once.
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @KozmosReduceMotion private var reduceMotion
     
     public init(
         state: IslandState = .compact,

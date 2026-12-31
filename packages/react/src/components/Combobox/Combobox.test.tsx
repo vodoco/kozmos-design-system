@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import * as React from "react";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { Combobox } from "./Combobox";
@@ -478,6 +478,195 @@ function activeOptionNow() {
   const disabled = option.getAttribute("aria-disabled") === "true";
   return `${option.textContent?.trim()}${disabled ? " (disabled)" : ""}`;
 }
+
+// The text of a chosen option is its name, not a search: it hid every other
+// choice, so a visitor had to empty the field to change their mind.
+describe("Combobox: a chosen option's text searches for nothing (GAP-588)", () => {
+  const all = ["Overview", "Details", "Activity"];
+  const field = () => screen.getByRole("combobox") as HTMLInputElement;
+  const drawn = () =>
+    screen.queryAllByRole("option").map((option) => option.textContent);
+  const active = () =>
+    document.getElementById(field().getAttribute("aria-activedescendant") ?? "")
+      ?.textContent;
+  const marked = () =>
+    screen
+      .queryAllByRole("option", { selected: true })
+      .map((option) => option.textContent);
+
+  it("opened by a click, shows every option, the chosen one marked and active; the first letter typed filters", async () => {
+    const user = userEvent.setup();
+    render(<Combobox label="View" options={options} defaultValue="activity" />);
+    await user.click(field());
+    expect(drawn()).toEqual(all);
+    expect(marked()).toEqual(["Activity"]);
+    expect(active()).toBe("Activity");
+    await user.keyboard("{ArrowUp}");
+    expect(active()).toBe("Details");
+    // The letter takes the place of the text, as after a Tab into the field.
+    await user.keyboard("o");
+    expect(drawn()).toEqual(["Overview"]);
+    expect(active()).toBe("Overview");
+    await user.keyboard("{Enter}");
+    expect(field()).toHaveValue("Overview");
+  });
+
+  it.each(["{ArrowDown}", "{ArrowUp}"])(
+    "opened by %s, shows every option and starts on the chosen one",
+    async (key) => {
+      const user = userEvent.setup();
+      render(
+        <Combobox label="View" options={options} defaultValue="details" />,
+      );
+      await user.tab();
+      await user.keyboard("{Escape}");
+      expect(drawn()).toEqual([]);
+      await user.keyboard(key);
+      expect(drawn()).toEqual(all);
+      expect(active()).toBe("Details");
+      await user.keyboard("{ArrowDown}");
+      expect(active()).toBe("Activity");
+    },
+  );
+
+  it("opened by typing, or again on what was typed, filters by it", async () => {
+    const user = userEvent.setup();
+    render(<Combobox label="View" options={options} defaultValue="activity" />);
+    await user.tab();
+    await user.keyboard("{Escape}");
+    await user.keyboard("det");
+    expect(drawn()).toEqual(["Details"]);
+    await user.keyboard("{Escape}{ArrowDown}");
+    expect(drawn()).toEqual(["Details"]);
+    // Typed in full, the chosen option's name is a search too, until the
+    // list closes on it.
+    await user.clear(field());
+    await user.keyboard("Activity");
+    expect(drawn()).toEqual(["Activity"]);
+    await user.keyboard("{Escape}{ArrowDown}");
+    expect(drawn()).toEqual(all);
+  });
+
+  it("asks the product's filterOption for no text until some is typed", async () => {
+    const user = userEvent.setup();
+    const asked: string[] = [];
+    render(
+      <Combobox
+        label="View"
+        options={options}
+        defaultValue="details"
+        filterOption={(option, text) => {
+          asked.push(text);
+          return option.label.startsWith(text);
+        }}
+      />,
+    );
+    await user.tab();
+    expect(drawn()).toEqual(all);
+    expect(new Set(asked)).toEqual(new Set([""]));
+    await user.keyboard("A");
+    expect(drawn()).toEqual(["Activity"]);
+    expect(asked.at(-1)).toBe("A");
+  });
+
+  it("keeps commands after every option, none of them active", async () => {
+    const user = userEvent.setup();
+    render(
+      <Combobox
+        label="View"
+        options={options}
+        defaultValue="details"
+        popupActions={[{ id: "new", label: "New view", onAction: () => {} }]}
+      />,
+    );
+    await user.click(field());
+    expect(drawn()).toEqual([...all, "New view"]);
+    expect(active()).toBe("Details");
+  });
+
+  it("marks a chosen option that is disabled, and starts on the next that is not", async () => {
+    const user = userEvent.setup();
+    const list = options.map((option) => ({
+      ...option,
+      disabled: option.value === "details",
+    }));
+    const { unmount } = render(
+      <Combobox label="View" options={list} defaultValue="details" />,
+    );
+    await user.click(field());
+    expect(drawn()).toEqual(all);
+    expect(marked()).toEqual(["Details"]);
+    expect(active()).toBe("Activity");
+    unmount();
+    render(
+      <Combobox
+        label="View"
+        options={list.slice(0, 2)}
+        defaultValue="details"
+      />,
+    );
+    await user.click(field());
+    expect(active()).toBe("Overview");
+  });
+
+  it("shows every option for a value that is not one of them", async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(
+      <Combobox label="View" options={options} defaultValue="gone" />,
+    );
+    await user.click(field());
+    expect(drawn()).toEqual(all);
+    expect(marked()).toEqual([]);
+    expect(active()).toBe("Overview");
+    unmount();
+    // The product holds the text too, of an option it no longer lists.
+    render(
+      <Combobox
+        label="View"
+        options={options}
+        value="gone"
+        inputValue="Gone"
+      />,
+    );
+    await user.click(field());
+    expect(drawn()).toEqual(all);
+  });
+
+  it("shows every option when the product holds the value and the text", async () => {
+    const user = userEvent.setup();
+    function Host() {
+      const [value, setValue] = React.useState("details");
+      const [text, setText] = React.useState("Details");
+      return (
+        <Combobox
+          label="View"
+          options={options}
+          value={value}
+          onValueChange={setValue}
+          inputValue={text}
+          onInputValueChange={setText}
+        />
+      );
+    }
+    render(<Host />);
+    await user.tab();
+    expect(drawn()).toEqual(all);
+    await user.keyboard("act");
+    expect(drawn()).toEqual(["Activity"]);
+    await user.keyboard("{Enter}");
+    expect(drawn()).toEqual([]);
+    await user.keyboard("{ArrowDown}");
+    expect(drawn()).toEqual(all);
+    expect(active()).toBe("Activity");
+  });
+
+  it("without a value, still filters by the text it opens with", async () => {
+    const user = userEvent.setup();
+    render(<Combobox label="View" options={options} defaultInputValue="det" />);
+    await user.click(field());
+    expect(drawn()).toEqual(["Details"]);
+  });
+});
 
 describe("Combobox: the active option moves in the commit that changes it (GAP-231)", () => {
   describe.each(strictModes)("%s", (_, wrapper) => {
@@ -992,5 +1181,122 @@ describe("an option's media and trailing slot (decision 215, GAP-260, GAP-282)",
     expect(screen.getByRole("combobox", { name: "Switch client" })).toHaveValue(
       "Acme Airport",
     );
+  });
+});
+
+describe("Combobox: the click that brings the focus selects the chosen name (GAP-593)", () => {
+  const field = () => screen.getByRole("combobox") as HTMLInputElement;
+  const selected = () =>
+    field().value.slice(field().selectionStart!, field().selectionEnd!);
+
+  it("so the first letter typed replaces it; a second click puts the caret", async () => {
+    const user = userEvent.setup();
+    render(<Combobox label="View" options={options} defaultValue="activity" />);
+    await user.click(field());
+    expect(selected()).toBe("Activity");
+    await user.pointer({ keys: "[MouseLeft]", target: field(), offset: 3 });
+    expect(selected()).toBe("");
+    expect(field().selectionStart).toBe(3);
+    await user.tab();
+    await user.click(field());
+    await user.keyboard("d");
+    expect(field()).toHaveValue("d");
+  });
+
+  it("by its label too, and by a click once Tab has been in the field and left", async () => {
+    const user = userEvent.setup();
+    render(<Combobox label="View" options={options} defaultValue="activity" />);
+    await user.click(screen.getByText("View"));
+    expect(selected()).toBe("Activity");
+    await user.tab();
+    await user.tab({ shift: true });
+    field().setSelectionRange(2, 2);
+    // Already in the field, however the focus came: the caret.
+    await user.pointer({ keys: "[MouseLeft]", target: field(), offset: 5 });
+    expect(selected()).toBe("");
+  });
+
+  it("keeps what a drag selected", async () => {
+    const user = userEvent.setup();
+    render(<Combobox label="View" options={options} defaultValue="activity" />);
+    await user.pointer([
+      { keys: "[MouseLeft>]", target: field(), offset: 0 },
+      { target: field(), offset: 3 },
+      { keys: "[/MouseLeft]", target: field(), offset: 3 },
+    ]);
+    expect(selected()).toBe("Act");
+  });
+
+  it.each([
+    ["part of a name", "act"],
+    ["the chosen name, typed in full", "Activity"],
+  ])("never selects what the visitor typed: %s", async (_, text) => {
+    const user = userEvent.setup();
+    // The field's own text and choice, then ones the product holds.
+    function Held() {
+      const [value, setValue] = React.useState("activity");
+      const [inputValue, setInputValue] = React.useState("Activity");
+      return (
+        <Combobox
+          label="View"
+          options={options}
+          value={value}
+          onValueChange={setValue}
+          inputValue={inputValue}
+          onInputValueChange={setInputValue}
+        />
+      );
+    }
+    const Own = () => (
+      <Combobox label="View" options={options} defaultValue="activity" />
+    );
+    for (const One of [Own, Held]) {
+      const { unmount } = render(<One />);
+      await user.tab();
+      await user.keyboard(text);
+      expect(field()).toHaveValue(text);
+      act(() => field().blur());
+      await user.click(field());
+      expect(selected()).toBe("");
+      expect(field()).toHaveValue(text);
+      // Once an option is chosen, the text is its name again, not typed.
+      await user.clear(field());
+      await user.keyboard("over{Enter}");
+      act(() => field().blur());
+      await user.click(field());
+      expect(selected()).toBe("Overview");
+      unmount();
+    }
+  });
+
+  it("leaves an empty and a read-only field, and a click the product keeps, as they are", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Combobox label="View" options={options} />);
+    await user.click(field());
+    expect(selected()).toBe("");
+    await user.tab();
+    rerender(
+      <Combobox label="View" options={options} value="activity" readOnly />,
+    );
+    await user.click(field());
+    expect(selected()).toBe("");
+    await user.tab();
+    const heard: string[] = [];
+    rerender(
+      <Combobox
+        label="View"
+        options={options}
+        value="activity"
+        onMouseDown={() => heard.push("down")}
+        onFocus={() => heard.push("focus")}
+        onClick={(event) => {
+          heard.push("click");
+          event.preventDefault();
+        }}
+      />,
+    );
+    await user.click(field());
+    expect(heard).toEqual(["down", "focus", "click"]);
+    expect(selected()).toBe("");
   });
 });

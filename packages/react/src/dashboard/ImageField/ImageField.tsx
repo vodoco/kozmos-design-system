@@ -14,6 +14,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from "../../components/Dialog/Dialog";
+import {
+  IMAGE_FIELD_LABELS,
+  imageFieldAction,
+  imageFieldFramedStyle,
+  imageFieldHint,
+  imageFieldRefusal,
+  imageFieldUrls,
+  isWebAddress,
+} from "../recipes/image-field";
 
 /**
  * Where an image is framed: a rectangle of the image, each side a fraction
@@ -93,41 +102,6 @@ export interface ImageFieldLabels {
   close: string;
 }
 
-const LABELS: ImageFieldLabels = {
-  count: (count, max) => `${count} of ${max} ${max === 1 ? "image" : "images"}`,
-  upload: "Upload an image",
-  browse: "Browse",
-  drop: "or drag an image here",
-  urlLabel: "Image URL",
-  urlPlaceholder: "https://",
-  addUrl: "Add",
-  invalidUrl: "Enter a web address that starts with https:// or http://.",
-  wrongType: (name, allowed) => `${name} is not one of ${allowed}.`,
-  tooLarge: (name, limit) => `${name} is larger than ${limit}.`,
-  tooMany: (left) =>
-    left === 1
-      ? "Add one more image at most."
-      : `Add ${left} more images at most.`,
-  altText: (n) => `Alt text, image ${n}`,
-  preview: (n) => `Preview image ${n}`,
-  frame: (n) => `Frame image ${n}`,
-  remove: (n) => `Remove image ${n}`,
-  previewTitle: (n) => `Image ${n}`,
-  noAlt: "No alt text yet.",
-  cropTitle: "Frame the image",
-  cropHelp:
-    "Drag the image, or use the arrow keys to move the frame and plus and minus to zoom.",
-  cropRegion: "Image frame",
-  cropStatus: ({ left, top, zoom }) =>
-    `Frame ${left}% from the left, ${top}% from the top, zoom ${zoom}%.`,
-  zoomIn: "Zoom in",
-  zoomOut: "Zoom out",
-  zoom: "Zoom",
-  apply: "Apply",
-  cancel: "Cancel",
-  close: "Close",
-};
-
 export interface ImageFieldProps extends Omit<
   React.HTMLAttributes<HTMLDivElement>,
   "onChange" | "defaultValue"
@@ -162,85 +136,6 @@ export interface ImageFieldProps extends Omit<
 }
 
 const DEFAULT_ACCEPT = "image/jpeg,image/png";
-
-function formatBytes(bytes: number) {
-  const units = ["B", "KB", "MB", "GB"];
-  let value = bytes;
-  let unit = 0;
-  while (value >= 1024 && unit < units.length - 1) {
-    value /= 1024;
-    unit += 1;
-  }
-  return `${Number.isInteger(value) ? value : value.toFixed(1)} ${units[unit]}`;
-}
-
-function acceptTokens(accept: string) {
-  return accept
-    .split(",")
-    .map((token) => token.trim().toLowerCase())
-    .filter(Boolean);
-}
-
-/** What a person reads for the allowed types: "JPG, PNG". */
-function typeNames(accept: string) {
-  const names = acceptTokens(accept).map((token) => {
-    if (token === "image/jpeg" || token === ".jpg" || token === ".jpeg")
-      return "JPG";
-    if (token.endsWith("/*")) return token.slice(0, -2);
-    return token.replace(/^.*[/.]/, "").toUpperCase();
-  });
-  return Array.from(new Set(names)).join(", ");
-}
-
-/** Whether a file is one `accept` allows, as the picker reads it. */
-function accepts(accept: string, file: File) {
-  const tokens = acceptTokens(accept);
-  if (tokens.length === 0) return true;
-  const name = file.name.toLowerCase();
-  const type = file.type.toLowerCase();
-  return tokens.some((token) =>
-    token.startsWith(".")
-      ? name.endsWith(token)
-      : token.endsWith("/*")
-        ? type.startsWith(token.slice(0, -1))
-        : type === token,
-  );
-}
-
-/** 16 / 9 as "16:9". */
-function ratioName(ratio: number) {
-  for (let height = 1; height <= 32; height += 1) {
-    const width = ratio * height;
-    if (Math.abs(width - Math.round(width)) < 1e-6)
-      return `${Math.round(width)}:${height}`;
-  }
-  return ratio.toFixed(2);
-}
-
-function isWebAddress(text: string) {
-  try {
-    const url = new URL(text);
-    return (
-      (url.protocol === "https:" || url.protocol === "http:") && !!url.host
-    );
-  } catch {
-    return false;
-  }
-}
-
-/**
- * The image drawn so that `crop` fills its box: the box has the crop's
- * shape, and the image is scaled and moved under it. Physical left and top,
- * not logical sides: an image's pixels do not mirror right to left.
- */
-function framedStyle(crop: ImageFieldCrop): React.CSSProperties {
-  return {
-    width: `${100 / crop.width}%`,
-    height: `${100 / crop.height}%`,
-    left: `${(-crop.x / crop.width) * 100}%`,
-    top: `${(-crop.y / crop.height) * 100}%`,
-  };
-}
 
 interface CropperProps {
   image: ImageFieldImage;
@@ -333,16 +228,17 @@ const ImageField = React.forwardRef<HTMLDivElement, ImageFieldProps>(
     },
     ref,
   ) => {
-    const labels = { ...LABELS, ...given };
+    const labels: ImageFieldLabels = { ...IMAGE_FIELD_LABELS, ...given };
     const baseId = React.useId();
     const legendId = `${baseId}-legend`;
     const countId = `${baseId}-count`;
     const made = React.useRef(0);
-    const objectUrls = React.useRef(new Set<string>());
+    const [urls] = React.useState(imageFieldUrls);
     const list = React.useRef<HTMLUListElement>(null);
     const urlInput = React.useRef<HTMLInputElement>(null);
     const returnFocus = React.useRef<HTMLElement | null>(null);
-    const focusAfterRemove = React.useRef<string | null | undefined>(undefined);
+    /** The image Remove was pressed on, and the one beside it. */
+    const removing = React.useRef<{ id: string; beside?: string } | null>(null);
 
     const [inner, setInner] = React.useState<ImageFieldImage[]>(
       defaultValue ?? [],
@@ -350,28 +246,11 @@ const ImageField = React.forwardRef<HTMLDivElement, ImageFieldProps>(
     const images = value ?? inner;
 
     // An object URL the field made is revoked once it has been drawn and
-    // left the images (removed, or the product swapped in its uploaded URL),
-    // and every one when the field goes. Not before it is drawn: a product
-    // may commit the new image a render later.
-    const drawn = React.useRef(new Set<string>());
-    React.useEffect(() => {
-      const now = new Set(images.map((image) => image.src));
-      for (const src of objectUrls.current) {
-        if (now.has(src)) drawn.current.add(src);
-        else if (drawn.current.has(src)) {
-          URL.revokeObjectURL(src);
-          objectUrls.current.delete(src);
-          drawn.current.delete(src);
-        }
-      }
-    }, [images]);
-    React.useEffect(() => {
-      const made = objectUrls.current;
-      return () => {
-        for (const src of made) URL.revokeObjectURL(src);
-        made.clear();
-      };
-    }, []);
+    // left the images, and every one when the field goes. Not as Remove is
+    // pressed: a product may refuse the removal, and keep the image drawn
+    // (GAP-577).
+    React.useEffect(() => urls.drew(images), [urls, images]);
+    React.useEffect(() => () => urls.revokeAll(), [urls]);
     const left = Math.max(max - images.length, 0);
     const full = left === 0;
     const [uploadError, setUploadError] = React.useState<string | null>(null);
@@ -402,26 +281,16 @@ const ImageField = React.forwardRef<HTMLDivElement, ImageFieldProps>(
       // FileUpload empties its input after each pick, so the same file picked
       // again is a change.
       if (files.length === 0) return;
-      const wrong = files.find((file) => !accepts(accept, file));
-      const large = maxSize
-        ? files.find((file) => file.size > maxSize)
-        : undefined;
-      const error =
-        files.length > left
-          ? labels.tooMany(left)
-          : wrong
-            ? labels.wrongType(wrong.name, typeNames(accept))
-            : large && maxSize
-              ? labels.tooLarge(large.name, formatBytes(maxSize))
-              : null;
+      const error = imageFieldRefusal(files, { left, accept, maxSize, labels });
       setUploadError(error);
       if (error) return;
       add(
-        files.map((file) => {
-          const src = URL.createObjectURL(file);
-          objectUrls.current.add(src);
-          return { id: nextId(), src, alt: "", file };
-        }),
+        files.map((file) => ({
+          id: nextId(),
+          src: urls.make(file),
+          alt: "",
+          file,
+        })),
       );
     };
 
@@ -437,25 +306,16 @@ const ImageField = React.forwardRef<HTMLDivElement, ImageFieldProps>(
     };
 
     const remove = (index: number) => {
-      const image = images[index];
-      const neighbour = images[index + 1] ?? images[index - 1];
-      focusAfterRemove.current = neighbour?.id ?? null;
-      if (objectUrls.current.has(image.src)) {
-        URL.revokeObjectURL(image.src);
-        objectUrls.current.delete(image.src);
-        drawn.current.delete(image.src);
-      }
+      removing.current = {
+        id: images[index].id,
+        beside: (images[index + 1] ?? images[index - 1])?.id,
+      };
       setUploadError(null);
       commit(images.filter((_, i) => i !== index));
     };
 
-    /** An image's button, found by the image's id and the button's job. */
-    const action = (id: string, job: "remove" | "crop") => {
-      const item = Array.from(
-        list.current?.querySelectorAll<HTMLElement>("[data-image-id]") ?? [],
-      ).find((element) => element.dataset.imageId === id);
-      return item?.querySelector<HTMLElement>(`[data-action="${job}"]`) ?? null;
-    };
+    const action = (id: string, job: "remove" | "crop") =>
+      imageFieldAction(list.current, id, job);
 
     const update = (id: string, change: Partial<ImageFieldImage>) =>
       commit(
@@ -465,14 +325,18 @@ const ImageField = React.forwardRef<HTMLDivElement, ImageFieldProps>(
       );
 
     // Focus does not fall to the page when a Remove goes: it moves to the
-    // next image's Remove, or the one before, or the URL field.
+    // next image's Remove, or the one before, or the URL field. Only once the
+    // image has left, which a product may refuse or take its time over, and
+    // never from what the visitor has gone on to meanwhile (GAP-591).
     React.useEffect(() => {
-      const target = focusAfterRemove.current;
-      if (target === undefined) return;
-      focusAfterRemove.current = undefined;
-      const button = target === null ? null : action(target, "remove");
-      (button ?? urlInput.current)?.focus();
-    });
+      const gone = removing.current;
+      if (!gone || images.some((image) => image.id === gone.id)) return;
+      removing.current = null;
+      const active = document.activeElement;
+      if (active && active !== document.body) return;
+      const button = gone.beside && action(gone.beside, "remove");
+      (button || urlInput.current)?.focus();
+    }, [images]);
 
     const openWith =
       (kind: "preview" | "crop", id: string) =>
@@ -496,15 +360,7 @@ const ImageField = React.forwardRef<HTMLDivElement, ImageFieldProps>(
       target?.focus();
     };
 
-    const hint =
-      labels.hint ??
-      [
-        typeNames(accept),
-        maxSize ? `Max ${formatBytes(maxSize)}` : null,
-        aspectRatio ? ratioName(aspectRatio) : null,
-      ]
-        .filter(Boolean)
-        .join(" · ");
+    const hint = labels.hint ?? imageFieldHint(accept, maxSize, aspectRatio);
 
     return (
       <div
@@ -555,7 +411,7 @@ const ImageField = React.forwardRef<HTMLDivElement, ImageFieldProps>(
                       data-framed={image.crop && aspectRatio ? "" : undefined}
                       style={
                         image.crop && aspectRatio
-                          ? framedStyle(image.crop)
+                          ? imageFieldFramedStyle(image.crop)
                           : undefined
                       }
                     />
@@ -652,7 +508,6 @@ const ImageField = React.forwardRef<HTMLDivElement, ImageFieldProps>(
             type="button"
             variant="outline"
             disabled={disabled || full}
-            className="kozmos-image-field-url-add"
             onClick={addUrl}
           >
             {labels.addUrl}

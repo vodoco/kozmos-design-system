@@ -11,10 +11,10 @@ import { POPPED_LIST_CLASS } from "./popped-list";
 /**
  * The closed field: the trigger, bordered by default. `kozmos-select-trigger`
  * draws its placeholder in foreground/400 (owned CSS, keyed off Radix's and
- * Reka's `data-placeholder`).
+ * Reka's `data-placeholder`). A long value is cut 8 before the chevron.
  */
 export const SELECT_TRIGGER_CLASS =
-  "kozmos-select-trigger flex h-field w-full items-center justify-between rounded-control border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:bg-disabled disabled:text-disabled-foreground [&:disabled>svg]:text-disabled-foreground [&>span]:line-clamp-1";
+  "kozmos-select-trigger flex h-field w-full items-center justify-between gap-2 rounded-control border border-input bg-background px-3 py-2 text-start text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:bg-disabled disabled:text-disabled-foreground [&:disabled>svg]:text-disabled-foreground [&>span]:line-clamp-1";
 /**
  * `ghost`: no edge and no fill at rest, as wide as its words, the hover
  * fill under the pointer and while open (decision 151, CLOUD-UI-009).
@@ -27,8 +27,11 @@ export const SELECT_TRIGGER_GHOST_CLASS =
  */
 export const SELECT_TRIGGER_ERROR_CLASS =
   "border-destructive focus:ring-destructive";
-/** The trigger's chevron, in the muted foreground, as every other field's. */
-export const SELECT_ICON_CLASS = "h-4 w-4 text-muted-foreground";
+/**
+ * The trigger's chevron, in the muted foreground, as every other field's,
+ * and never squeezed by a long value.
+ */
+export const SELECT_ICON_CLASS = "h-4 w-4 shrink-0 text-muted-foreground";
 
 export const SELECT_SCROLL_BUTTON_CLASS =
   "flex cursor-default items-center justify-center py-1";

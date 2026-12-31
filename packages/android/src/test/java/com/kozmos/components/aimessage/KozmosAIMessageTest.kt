@@ -32,7 +32,7 @@ import org.junit.Test
 /**
  * The assistant's turn, React's AIMessage (decision 70, row 61): what
  * TalkBack reads for each status, where the product's control and the action
- * card sit, and the streaming dots' clock with the system's animations off.
+ * card sit, and what it says it is doing before its first word (decision 330).
  */
 class KozmosAIMessageTest {
     @get:Rule val paparazzi = semanticsPaparazzi()
@@ -43,25 +43,31 @@ class KozmosAIMessageTest {
     private val timedOut = "The assistant did not reply in time."
     private val speaker = "Assistant said"
 
-    private fun reply(text: String?, status: KozmosAIMessageStatus) =
-        KozmosAssistantAnnouncement.reply(text, status, streaming, timedOut, speaker)
+    private fun reply(text: String?, status: KozmosAIMessageStatus, activity: String? = null) =
+        KozmosAssistantAnnouncement.reply(text, status, streaming, timedOut, speaker, activity)
 
     @Test fun whatEachStatusSays() {
         val words = "Boots, on Level 1."
         assertEquals("Assistant said, Boots, on Level 1.", reply(words, KozmosAIMessageStatus.Complete))
         assertEquals("Assistant said, Assistant is replying, Boots, on Level 1.", reply(words, KozmosAIMessageStatus.Streaming))
         assertEquals("before its first word", "Assistant said, Assistant is replying", reply(null, KozmosAIMessageStatus.Streaming))
+        assertEquals("with what it is doing", "Assistant said, Assistant is replying, Looking", reply(null, KozmosAIMessageStatus.Streaming, "Looking"))
+        assertEquals("a space is no word", "Assistant said, Assistant is replying, Looking", reply(" ", KozmosAIMessageStatus.Streaming, "Looking"))
+        assertEquals("from the first word, the words", "Assistant said, Assistant is replying, Boots", reply("Boots", KozmosAIMessageStatus.Streaming, "Looking"))
+        assertEquals("nor once it is over", "Assistant said", reply(null, KozmosAIMessageStatus.Complete, "Looking"))
         assertEquals("timed out with nothing said", "Assistant said, The assistant did not reply in time.", reply(null, KozmosAIMessageStatus.TimedOut))
         assertEquals("timed out after some words, React's children ?? label: the words", "Assistant said, Boots, on", reply("Boots, on", KozmosAIMessageStatus.TimedOut))
         assertEquals("an empty speaker is left out", "Boots, on Level 1.", KozmosAssistantAnnouncement.reply(words, KozmosAIMessageStatus.Complete, streaming, timedOut, ""))
     }
 
     @Test fun whatAStatusChangeSaysOnce() {
-        fun change(from: KozmosAIMessageStatus, to: KozmosAIMessageStatus, text: String?) =
-            KozmosAssistantAnnouncement.forStatusChange(from, to, text, streaming, timedOut, speaker)
+        fun change(from: KozmosAIMessageStatus, to: KozmosAIMessageStatus, text: String?, activity: String? = "Looking") =
+            KozmosAssistantAnnouncement.forStatusChange(from, to, text, streaming, timedOut, speaker, activity)
         assertNull("no change, nothing", change(KozmosAIMessageStatus.Streaming, KozmosAIMessageStatus.Streaming, "Boots"))
         assertEquals("starting to stream: that it is replying, not the words so far", "Assistant said, Assistant is replying",
             change(KozmosAIMessageStatus.Complete, KozmosAIMessageStatus.Streaming, "Boots"))
+        assertEquals("and what it is doing, before its first word", "Assistant said, Assistant is replying, Looking",
+            change(KozmosAIMessageStatus.TimedOut, KozmosAIMessageStatus.Streaming, null))
         assertEquals("done: the whole reply", "Assistant said, Boots, on Level 1.",
             change(KozmosAIMessageStatus.Streaming, KozmosAIMessageStatus.Complete, "Boots, on Level 1."))
         assertEquals("timed out", "Assistant said, The assistant did not reply in time.",
@@ -85,7 +91,7 @@ class KozmosAIMessageTest {
     // Frames, not bounds: the window clips bounds at its 360 edge.
     private fun ReadSemantics.thread() = unmerged.single { it.tag == THREAD }.frame
 
-    @Test fun theBubbleIsOneElementAndTheDotsAreNotRead() {
+    @Test fun theBubbleIsOneElement() {
         for (status in KozmosAIMessageStatus.values()) {
             val tree = read { KozmosAIMessage("Boots, on Level 1.", status = status) }
             val name = reply("Boots, on Level 1.", status)
@@ -94,6 +100,10 @@ class KozmosAIMessageTest {
             assertEquals("$status: the bubble is all there is to read", listOf(name), tree.merged.mapNotNull { it.words })
         }
         read { KozmosAIMessage(status = KozmosAIMessageStatus.TimedOut) }.named("Assistant said, The assistant did not reply in time.")
+        for ((activity, name) in listOf("Looking" to "Assistant said, Assistant is replying, Looking", null to "Assistant said, Assistant is replying")) {
+            val tree = read { KozmosAIMessage(activity = activity, status = KozmosAIMessageStatus.Streaming) }
+            assertEquals("what it is doing is read with it, and our own word for it is not", listOf(name), tree.merged.mapNotNull { it.words })
+        }
     }
 
     @Test fun theBubbleStartsAtTheStartSideAtMostEightyFivePerCentWide() {
@@ -145,24 +155,23 @@ class KozmosAIMessageTest {
     }
 
     /**
-     * The dots pulse on an infinite clock; with the system's animations off
+     * The light passes on an infinite clock; with the system's animations off
      * (LocalKozmosAnimatorScale, as Paparazzi keeps no Settings.Global
-     * write) they rest at full and nothing waits on a frame. At scale 1 the
-     * same reading sees the clock. React's still pulse under reduced motion,
-     * until a later change rests them too.
+     * write) there is none and nothing waits on a frame. At scale 1 the same
+     * reading sees the clock, and from the first word there is none either.
      */
-    @Test fun withAnimationsOffTheDotsRunNoClock() {
-        for (scale in listOf(1f, 0f)) {
+    @Test fun theLightRunsAClockUntilTheFirstWordAndNoneWithAnimationsOff() {
+        for (scale in listOf(1f, 0f)) for (words in listOf(null, "Boots")) {
             paparazzi.live(content = {
                 KozmosMaterialTheme {
                     CompositionLocalProvider(LocalKozmosAnimatorScale provides scale) {
-                        KozmosAIMessage("Looking", status = KozmosAIMessageStatus.Streaming)
+                        KozmosAIMessage(words, activity = "Looking", status = KozmosAIMessageStatus.Streaming)
                     }
                 }
             }) {
                 frames(5)
                 repeat(3) { yield() }
-                assertEquals("a clock waits on frames at animator scale $scale", scale > 0f, hasPendingWork)
+                assertEquals("a clock waits on frames at animator scale $scale, words $words", scale > 0f && words == null, hasPendingWork)
             }
         }
     }

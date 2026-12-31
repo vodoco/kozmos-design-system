@@ -36,7 +36,18 @@ For several individually labelled controls, React's `group` prop makes the wrapp
 a named ARIA group and renders its heading as text rather than a second input
 label. Give each child its own label; do not pass `inputId` for the group.
 `DateRangePicker` uses this mode for the range heading and keeps separate start/end
-labels. This additive React prop does not imply equivalent native or Vue support.
+labels. `KozmosFieldWrapper` takes `group` too, in SwiftUI and Compose: VoiceOver and
+TalkBack are given one group named by the label, and each control is still its own
+stop.
+
+On iOS and Android the wrapper also takes `labelAction`, a link or a button at the end
+of the label's line (in SwiftUI a modifier, `.labelAction { }`); `count`, the words of a
+count ("28/512"), ahead of the message; and `mixed`, `mixedLabel`, `onResetMixed` and
+`resetMixedLabel`, for a control of your own that stands for several values. The control
+draws the mixed words and the wrapper says them, after the control or, in Compose, as
+the group's state; the reset is drawn under the control while it is not mixed, and hands
+it the focus, VoiceOver's on iOS. Leave `onResetMixed` nil or null while the control is
+read-only, and in Compose while it is disabled. `KozmosFormField` takes the same.
 
 ## Implementation
 
@@ -153,10 +164,12 @@ fun VenueField(venue: String, onVenueChange: (String) -> Unit) {
   `required` on the control too, which the browser enforces and a screen
   reader says. `optionalText` is the inverse convention if you mark optional
   fields instead.
-- On iOS and Android the wrapper only draws. It has no `inputId` and ties no
-  label, description or message to the control, so the control names itself;
-  `hideLabel` removes the label for VoiceOver and TalkBack too, and `required`
-  is a drawn mark, never heard: pass `required` to the control too, which says
+- On iOS and Android the wrapper only draws, but for `group`, `mixed` and `hideLabel`. It has no
+  `inputId` and ties no description or message to the control, and its drawn label is words before it, so the
+  control names itself. A hidden label names the Kozmos field in it that has none of its own, as the
+  web's does (GAP-493), and is read before any other control; on Android that is so of `KozmosInput`,
+  `KozmosPasswordInput`, `KozmosNumberInput`, `KozmosMultiSelect` and `KozmosSelect` too, which their label
+  does not name. `required` is a drawn mark, never heard: pass `required` to the control too, which says
   "Required" to VoiceOver and TalkBack.
 
 ## Stories

@@ -4,6 +4,7 @@ import {
   h,
   isVNode,
   normalizeClass,
+  useId,
   type PropType,
   type SlotsType,
   type VNode,
@@ -13,16 +14,20 @@ import { Slot } from "reka-ui";
 import {
   cn,
   NAVIGATION_ITEM_INDICATOR_CLASS,
+  NAVIGATION_ITEM_MARK_SEPARATOR,
   navigationItemBadgeClass,
   navigationItemContent,
   navigationItemIconClass,
   navigationItemLabelClass,
+  navigationItemMarkClass,
   navigationItemTrailingClass,
   navigationItemVariants,
   navigationItemVisualState,
 } from "#kozmos-recipes";
 import { callAll } from "../shared/listeners";
+import { slotText } from "../Progress/slot-text";
 import type {
+  KozmosNavigationItemBadgeVariant,
   KozmosNavigationItemContent,
   KozmosNavigationItemDensity,
   KozmosNavigationItemPlacement,
@@ -81,6 +86,19 @@ export const KozmosNavigationItem = defineComponent({
   inheritAttrs: false,
   props: {
     asChild: { type: Boolean, default: false },
+    /**
+     * How the badge is drawn. `pill`, the default, stands after the label.
+     * `count` and `dot` are for a rail, where they stand on the icon's top
+     * end corner whatever `content` says (GAP-504): `count` draws the badge
+     * as a Counter, "3" or "99+", and `dot` draws a dot in its place. The
+     * badge's words are read after the item's name either way, so with `dot`
+     * they are what it means. Off a rail, or with no icon, an item draws the
+     * pill.
+     */
+    badgeVariant: {
+      type: String as PropType<KozmosNavigationItemBadgeVariant>,
+      default: "pill",
+    },
     content: {
       type: String as PropType<KozmosNavigationItemContent>,
       default: undefined,
@@ -107,7 +125,10 @@ export const KozmosNavigationItem = defineComponent({
     },
   },
   slots: Object as SlotsType<{
-    /** The badge, with `content="badge"`. */
+    /**
+     * The badge, with `content="badge"`, or on a rail item's icon with
+     * `badge-variant="count"` or `"dot"`.
+     */
     badge?: () => VNode[];
     /** The label, as React's `children`; with `as-child`, the one child. */
     default?: () => VNode[];
@@ -119,10 +140,13 @@ export const KozmosNavigationItem = defineComponent({
     trailing?: () => VNode[];
   }>,
   setup(props, { attrs, slots }) {
+    const badgeId = useId();
     return () => {
       const {
         class: className,
         "aria-current": ariaCurrent,
+        "aria-label": ariaLabel,
+        "aria-labelledby": ariaLabelledBy,
         onClick,
         tabindex,
         tabIndex,
@@ -151,6 +175,20 @@ export const KozmosNavigationItem = defineComponent({
           ? childContent(child)
           : defaultNodes;
 
+      // A badge on the icon is read after the item's name, wherever the name
+      // comes from: from a hidden line after the label, which a name from
+      // aria-labelledby joins, or in aria-label itself.
+      const badgeOnIcon =
+        isRail &&
+        props.badgeVariant !== "pill" &&
+        content !== "label" &&
+        Boolean(slots.icon) &&
+        !isEmpty(slots.badge?.());
+      const badgeText =
+        badgeOnIcon && ariaLabel && !ariaLabelledBy
+          ? slotText(slots.badge?.())
+          : undefined;
+
       const handleClick = (event: Event) => {
         if (isDisabled) {
           event.preventDefault();
@@ -163,8 +201,31 @@ export const KozmosNavigationItem = defineComponent({
         content !== "label" && slots.icon
           ? h(
               "span",
-              { "aria-hidden": "true", class: navigationItemIconClass(isRail) },
-              slots.icon(),
+              {
+                "aria-hidden": "true",
+                class: cn(
+                  navigationItemIconClass(isRail),
+                  badgeOnIcon && "relative",
+                ),
+              },
+              [
+                slots.icon(),
+                badgeOnIcon
+                  ? h(
+                      "span",
+                      {
+                        class: navigationItemMarkClass(
+                          props.badgeVariant === "dot",
+                          isDisabled,
+                        ),
+                        "data-slot": "navigation-item-mark",
+                      },
+                      props.badgeVariant === "dot"
+                        ? undefined
+                        : slots.badge?.(),
+                    )
+                  : null,
+              ],
             )
           : null,
         !isIconOnly && !isEmpty(labelContent)
@@ -174,7 +235,14 @@ export const KozmosNavigationItem = defineComponent({
               labelContent as VNodeArrayChildren,
             )
           : null,
-        content === "badge" && slots.badge && !isIconOnly
+        badgeOnIcon && badgeText === undefined
+          ? h(
+              "span",
+              { class: "sr-only", id: ariaLabelledBy ? badgeId : undefined },
+              [NAVIGATION_ITEM_MARK_SEPARATOR, slots.badge?.()],
+            )
+          : null,
+        content === "badge" && slots.badge && !isIconOnly && !badgeOnIcon
           ? h(
               "span",
               { class: navigationItemBadgeClass(isRail) },
@@ -201,6 +269,14 @@ export const KozmosNavigationItem = defineComponent({
       const drawn = {
         "aria-current": isSelected ? (ariaCurrent ?? "page") : ariaCurrent,
         "aria-disabled": isDisabled || undefined,
+        "aria-label":
+          badgeText === undefined
+            ? ariaLabel
+            : `${ariaLabel as string}${NAVIGATION_ITEM_MARK_SEPARATOR}${badgeText}`,
+        "aria-labelledby":
+          badgeOnIcon && ariaLabelledBy
+            ? `${ariaLabelledBy as string} ${badgeId}`
+            : ariaLabelledBy,
         class: cn(
           navigationItemVariants({
             density: props.density,

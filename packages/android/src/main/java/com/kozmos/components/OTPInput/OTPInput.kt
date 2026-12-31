@@ -6,6 +6,7 @@ import androidx.compose.ui.unit.sp
 import com.kozmos.components.fieldwrapper.kozmosFieldLabelColor
 import com.kozmos.components.fieldwrapper.kozmosFieldLabelStyle
 import com.kozmos.components.fieldwrapper.kozmosFieldMessageColor
+import com.kozmos.components.fieldwrapper.kozmosFieldName
 import com.kozmos.components.fieldwrapper.KozmosFieldState
 import com.kozmos.components.fieldwrapper.kozmosFieldState
 import androidx.compose.foundation.background
@@ -51,6 +52,8 @@ import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.input.fieldEdge
 import com.kozmos.components.input.fieldWords
 import com.kozmos.components.fieldwrapper.kozmosFieldLook
+import com.kozmos.components.input.KozmosAutoComplete
+import com.kozmos.components.input.kozmosAutofill
 import com.kozmos.providers.KozmosAnalyticsEvent
 import com.kozmos.providers.LocalKozmosAnalytics
 import com.kozmos.tokens.KozmosDimensions
@@ -93,6 +96,7 @@ fun KozmosOTPInput(
     /** Said as a read-only field's state, after the digit count (GAP-235); a product that translates passes its own. */
     readOnlyLabel: String = KozmosFieldState.READ_ONLY_LABEL
 ) {
+    val named = kozmosFieldName(label)
     val cellCount = length.coerceAtLeast(1)
     var focused by remember { mutableStateOf(false) }
     val effectiveStatus = if (error) KozmosInputStatus.Error else status
@@ -217,9 +221,19 @@ fun KozmosOTPInput(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier
                     .fillMaxWidth()
+                    // The code of a message, offered as the web's
+                    // `one-time-code` is (GAP-632): in place of what the
+                    // field held, and no digit in it changes nothing.
+                    .kozmosAutofill(KozmosAutoComplete.OneTimeCode, enabled && !readOnly) { filled ->
+                        val code = kozmosOtpCode(filled, cellCount)
+                        if (code.isNotEmpty()) {
+                            edits = generation + 1
+                            enter(code)
+                        }
+                    }
                     .onFocusChanged { focused = it.isFocused }
                     .semantics {
-                        contentDescription = label ?: fieldLabel
+                        contentDescription = named ?: fieldLabel
                         // The digit count, then read only; in error, the
                         // message on the field itself (GAP-235, GAP-236).
                         kozmosFieldState(

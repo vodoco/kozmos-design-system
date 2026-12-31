@@ -48,6 +48,13 @@ export interface EmptyStateProgress {
 export interface EmptyStateProps extends React.HTMLAttributes<HTMLDivElement> {
   icon?: React.ReactNode;
   title: string;
+  /**
+   * The heading level the title takes, for an empty state that is a page's
+   * main message ("Page not found"): someone going by headings finds it, one
+   * level under the heading above it (GAP-326). Unset, the title is text and
+   * no heading. It looks the same either way.
+   */
+  titleLevel?: 2 | 3 | 4 | 5 | 6;
   description?: string;
   action?: React.ReactNode;
   /** A wait it explains, drawn under the description and above the action. */
@@ -92,6 +99,7 @@ const EmptyState = React.forwardRef<HTMLDivElement, EmptyStateProps>(
       className,
       icon,
       title,
+      titleLevel,
       description,
       action,
       progress,
@@ -130,6 +138,7 @@ const EmptyState = React.forwardRef<HTMLDivElement, EmptyStateProps>(
           description wrapped to two lines and the second sat against the
           leading edge. */}
         <Text
+          as={titleLevel && `h${titleLevel}`}
           align="center"
           size="base"
           weight="medium"

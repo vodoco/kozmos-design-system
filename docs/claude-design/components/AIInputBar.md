@@ -68,6 +68,14 @@ It forwards its ref to `HTMLFormElement`. Its props are `AIInputBarProps`, which
   The microphone shows as unavailable, unless a conversation is live: that
   one can always be ended.
 
+- `density`: `"touch" | "compact" | "inherit"`, optional.
+
+  How large its controls are (GAP-500). Left out, the bar is its
+  AICompanionPanel's, and touch outside one, whatever the page is: 44, as
+  the SDK draws it. A desktop product may ask for `compact`: a field, a
+  microphone and a send of 40 in a slimmer bar. `inherit` follows the page,
+  or the DensityScope it is in.
+
 - `trailing`: `React.ReactNode`, optional.
 
   Inside the field, at its end: a control of the product's own.

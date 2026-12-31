@@ -8,6 +8,7 @@ import {
 } from "../../../../scripts/skills/claude-design-api.mjs";
 import {
   COMPONENTS,
+  DASHBOARD,
   defaultsOf,
   exportOwners,
   readModules,
@@ -16,7 +17,14 @@ import {
   compilerOptions as shared,
   hostWith,
 } from "../../../../scripts/skills/claude-design-typescript.mjs";
-import { COMPOSABLES, PORTS, REPOSITORY, VUE_DIST, type Port } from "../ports";
+import {
+  COMPOSABLES,
+  entryOf,
+  PORTS,
+  REPOSITORY,
+  VUE_DIST,
+  type Port,
+} from "../ports";
 
 /**
  * The API contract of Vue 3 Phase 0 (P0.4): what each Vue part takes, read
@@ -236,11 +244,14 @@ export function planOf(contract: PortContract) {
  * default is read, however long: one left out would read as none.
  */
 function reactDefaultsReader(api: { entries: Map<string, unknown> }) {
-  const componentNames = fs
-    .readdirSync(path.join(REPOSITORY, COMPONENTS))
-    .filter((dir: string) =>
-      fs.existsSync(path.join(REPOSITORY, COMPONENTS, dir, `${dir}.tsx`)),
-    );
+  // The core parts' directories, and the Dashboard modules'.
+  const componentNames = [COMPONENTS, DASHBOARD].flatMap((parts: string) =>
+    fs
+      .readdirSync(path.join(REPOSITORY, parts))
+      .filter((dir: string) =>
+        fs.existsSync(path.join(REPOSITORY, parts, dir, `${dir}.tsx`)),
+      ),
+  );
   const { declarer } = exportOwners(
     readModules(REPOSITORY, componentNames),
     new Set(api.entries.keys()),
@@ -453,10 +464,17 @@ function program(text: string) {
   });
 }
 
-const VUE_ENTRY = path
-  .relative(path.dirname(CONTRACT_FILE), path.join(VUE_DIST, "index"))
-  .split(path.sep)
-  .join("/");
+const vueEntry = (declarations: string) =>
+  path
+    .relative(path.dirname(CONTRACT_FILE), path.join(VUE_DIST, declarations))
+    .split(path.sep)
+    .join("/");
+
+/** Each entry's namespaces in the program: React's and Vue's. */
+const NAMESPACE = {
+  main: { react: "R", vue: "V" },
+  dashboard: { react: "RD", vue: "VD" },
+};
 
 // `PropOf` reads a prop of a union of props (Accordion's single or multiple)
 // from every member that has it; `NotRefs` names a composable's values that
@@ -465,7 +483,9 @@ const IMPORTS = `
 import type { ComponentProps } from "react";
 import type { Ref, UnwrapRef } from "vue";
 import type * as R from "@kozmos-ds/react";
-import type * as V from "${VUE_ENTRY}";
+import type * as RD from "@kozmos-ds/react/dashboard";
+import type * as V from "${vueEntry("index")}";
+import type * as VD from "${vueEntry("dashboard/index")}";
 `;
 
 /** The helper types every comparison is written in, needing no import. */
@@ -543,10 +563,11 @@ function compareTypes(contracts: PortContract[]): {
   const declarations: string[] = [];
   contracts.forEach((contract, n) => {
     const { port } = contract;
+    const from = NAMESPACE[entryOf(port)];
     declarations.push(
-      `export type R_${n} = ComponentProps<typeof R.${port.react}>;`,
-      `export type V_${n} = VueProps<typeof V.${port.vue}>;`,
-      `export type S_${n} = VueSlots<typeof V.${port.vue}>;`,
+      `export type R_${n} = ComponentProps<typeof ${from.react}.${port.react}>;`,
+      `export type V_${n} = VueProps<typeof ${from.vue}.${port.vue}>;`,
+      `export type S_${n} = VueSlots<typeof ${from.vue}.${port.vue}>;`,
     );
     const plan = planOf(contract);
     const handlers = new Set(contract.vueEmits.map(handlerOf));

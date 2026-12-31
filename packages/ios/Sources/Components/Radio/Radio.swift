@@ -14,7 +14,15 @@ import SwiftUI
 ///
 /// `required` (decision 265, GAP-469): an answer is needed. The group is no
 /// element VoiceOver stops on, so each of its options says "Required",
-/// `requiredLabel`, after its name, as React's group says it on the way in.
+/// `requiredLabel`, after its name, as React's group says it on the way in,
+/// and the mark is drawn after `label`; where a `KozmosFieldWrapper` around
+/// the group draws the label, give it `required` too.
+///
+/// `label` (GAP-446) is drawn over the options, as a field's is, and names the
+/// group to VoiceOver, once. `error`, a flag, or an `errorMessage` that says
+/// something, draws the label in the danger text, and the message under the
+/// group, read after the options. An option's ring is its own to put in error,
+/// by its `error`, as on the web.
 public struct KozmosRadioGroup<Content: View>: View {
     let content: Content
     let mixed: Bool
@@ -24,6 +32,9 @@ public struct KozmosRadioGroup<Content: View>: View {
     let disabled: Bool
     let required: Bool
     let requiredLabel: String
+    let label: String?
+    let error: Bool
+    let errorMessage: String?
     @AccessibilityFocusState private var chosenFocused: Bool
     @Environment(\.isEnabled) private var isEnabled
 
@@ -35,8 +46,14 @@ public struct KozmosRadioGroup<Content: View>: View {
         disabled: Bool = false,
         required: Bool = false,
         requiredLabel: String = KozmosFieldState.requiredLabel,
+        label: String? = nil,
+        error: Bool = false,
+        errorMessage: String? = nil,
         @ViewBuilder content: () -> Content
     ) {
+        self.label = label
+        self.error = error
+        self.errorMessage = errorMessage
         self.required = required
         self.requiredLabel = requiredLabel
         self.content = content()
@@ -52,25 +69,25 @@ public struct KozmosRadioGroup<Content: View>: View {
     }
 
     public var body: some View {
-        if mixed || showsReset {
+        // The same layout with its words or without, so an option keeps its
+        // focus as an error comes and goes.
+        KozmosFieldFrame(label: label, message: errorMessage, status: KozmosFieldState.inError(error, message: errorMessage) ? .error : .default,
+                         required: required, labelSaid: false) {
+            options
+                .environment(\.kozmosRadioGroupMixed, mixed || showsReset ? KozmosRadioGroupMixed(mixed: mixed, chosenFocus: $chosenFocused) : nil)
+                .kozmosNamedRegion(label)
             // A line under the options, as a field draws its reset.
-            VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing75) {
-                options
-                    .environment(\.kozmosRadioGroupMixed, KozmosRadioGroupMixed(mixed: mixed, chosenFocus: $chosenFocused))
-                if mixed {
-                    KozmosMixedGroupLabel(mixedLabel)
-                } else {
-                    KozmosMixedReset(label: resetMixedLabel) {
-                        // The reset goes as the group turns mixed again:
-                        // VoiceOver goes to the option chosen, read in the
-                        // group with its several values.
-                        chosenFocused = true
-                        onResetMixed?()
-                    }
+            if mixed {
+                KozmosMixedGroupLabel(mixedLabel)
+            } else if showsReset {
+                KozmosMixedReset(label: resetMixedLabel) {
+                    // The reset goes as the group turns mixed again:
+                    // VoiceOver goes to the option chosen, read in the
+                    // group with its several values.
+                    chosenFocused = true
+                    onResetMixed?()
                 }
             }
-        } else {
-            options
         }
     }
 

@@ -1,5 +1,15 @@
 import SwiftUI
 
+/// Picks several of its options.
+///
+/// `maxSelected` (GAP-439) is how many may be chosen: once they are, every
+/// other is disabled, and can be chosen again when one is let go. VoiceOver
+/// hears `maxSelectedLabel`, given the limit, politely and once, as the choice
+/// reaches it, whoever made it; never as the field appears.
+///
+/// `filterOption` says whether an option is listed for what is typed, given
+/// the text as it stands. Left out, one is whose label, value or description
+/// holds it, its case and the spaces round it aside.
 public struct KozmosMultiSelect: View {
     @Binding public var selectedValues: [String]
     @Binding public var searchValue: String
@@ -26,8 +36,15 @@ public struct KozmosMultiSelect: View {
     public let mixedLabel: String
     public let onResetMixed: (() -> Void)?
     public let resetMixedLabel: String
+    public let maxSelected: Int?
+    let maxSelectedLabel: (Int) -> String
+    let filterOption: ((KozmosListboxOption, String) -> Bool)?
 
     @State private var internalOpen: Bool
+    /// The limit as it was last drawn, and whether it was said.
+    @State private var limitSeen: KozmosMultiSelectLimit?
+    @State private var limitSaid = false
+    @FocusState private var fieldFocused: Bool
     @AccessibilityFocusState private var fieldAccessibilityFocused: Bool
     @Environment(\.isEnabled) private var isEnabled
 
@@ -59,8 +76,14 @@ public struct KozmosMultiSelect: View {
         resetMixedLabel: String = KozmosMixedValue.resetLabel,
         readOnlyLabel: String = KozmosFieldState.readOnlyLabel,
         required: Bool = false,
-        requiredLabel: String = KozmosFieldState.requiredLabel
+        requiredLabel: String = KozmosFieldState.requiredLabel,
+        maxSelected: Int? = nil,
+        maxSelectedLabel: @escaping (Int) -> String = { "Limit of \($0) reached" },
+        filterOption: ((KozmosListboxOption, String) -> Bool)? = nil
     ) {
+        self.maxSelected = maxSelected
+        self.maxSelectedLabel = maxSelectedLabel
+        self.filterOption = filterOption
         self.readOnlyLabel = readOnlyLabel
         self.required = required
         self.requiredLabel = requiredLabel
@@ -108,12 +131,20 @@ public struct KozmosMultiSelect: View {
                             onRemove: { remove(option.value) }
                         )
                         .readOnly(readOnly && !drawsDisabled)
+                        .inField(onPress: pressField)
                     }
                     typingLine
                         .padding(.leading, KozmosChipFieldLayout.typingInset)
                 }
                 .padding(.leading, KozmosChipFieldLayout.padding)
                 .padding(.vertical, KozmosChipFieldLayout.padding)
+                // The room round the chips and the typing line is the field's.
+                .background {
+                    Color.clear
+                        .contentShape(Rectangle())
+                        .onTapGesture(perform: pressField)
+                        .accessibilityHidden(true)
+                }
 
                 // The clear and the chevron, 44 targets at the field's end,
                 // beside the middle of its rows, as Combobox's are.
@@ -149,9 +180,10 @@ public struct KozmosMultiSelect: View {
                 RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
                     .strokeBorder(fieldBorderColor, lineWidth: 1)
             )
+            .kozmosOverKeyboard(fieldFocused)
 
             if isOpen {
-                if filteredOptions.isEmpty {
+                if listedOptions.isEmpty {
                     Text(emptyText)
                         .kozmosFont(.small)
                         .foregroundColor(KozmosColors.primitivesColorsForeground400)
@@ -161,7 +193,7 @@ public struct KozmosMultiSelect: View {
                         .kozmosOptionPanel()
                 } else {
                     KozmosListbox(
-                        options: filteredOptions,
+                        options: listedOptions,
                         selectedValues: listSelection,
                         multiple: true,
                         disabled: disabled || readOnly,
@@ -191,9 +223,18 @@ public struct KozmosMultiSelect: View {
         // an effect. `onChange` does not run on appearance, so a field that
         // started disabled or read-only with `defaultOpen` stayed open
         // underneath its hidden list.
-        .onAppear { if disabled || readOnly { internalOpen = false } }
+        .onAppear {
+            if disabled || readOnly { internalOpen = false }
+            limitSeen = limit
+        }
         .onChange(of: disabled || readOnly) { locked in
             if locked { internalOpen = false }
+        }
+        .onChange(of: limit) { now in
+            let says = now.isSaid(after: limitSeen ?? now, said: limitSaid)
+            limitSeen = now
+            limitSaid = now.isReached && (limitSaid || says)
+            if says, let words = now.words { KozmosVoiceOver.say(words, true) }
         }
     }
 
@@ -220,6 +261,8 @@ public struct KozmosMultiSelect: View {
         } else {
             TextField("", text: $searchValue,
                       prompt: .kozmosHint(mixed ? mixedLabel : (shownValues.isEmpty ? placeholder : ""), disabled: drawsDisabled))
+                .kozmosWordsAtStart()
+                .focused($fieldFocused)
                 .accessibilityFocused($fieldAccessibilityFocused)
                 .disabled(disabled || readOnly)
                 // Required, read only and in error, said on the field
@@ -228,9 +271,7 @@ public struct KozmosMultiSelect: View {
                 .kozmosFont(.small, lineBox: false)
                 .foregroundColor(textColor)
                 .frame(minHeight: 44)
-                .onTapGesture {
-                    if !disabled && !readOnly { internalOpen = true }
-                }
+                .kozmosFieldPress(pressField)
                 .onChange(of: searchValue) { _ in
                     if !disabled && !readOnly { internalOpen = true }
                 }
@@ -260,7 +301,22 @@ public struct KozmosMultiSelect: View {
         shownValues.compactMap { value in options.first { $0.value == value } }
     }
 
+    private var limit: KozmosMultiSelectLimit {
+        KozmosMultiSelectLimit(words: maxSelected.map(maxSelectedLabel), isReached: maxSelected.map { shownValues.count >= $0 } ?? false)
+    }
+
+    /// The options listed; at the limit, those not chosen disabled.
+    var listedOptions: [KozmosListboxOption] {
+        guard limit.isReached else { return filteredOptions }
+        return filteredOptions.map { option in
+            guard !shownValues.contains(option.value) else { return option }
+            return KozmosListboxOption(value: option.value, label: option.label, description: option.description, disabled: true,
+                                       media: option.media, trailing: option.trailing)
+        }
+    }
+
     private var filteredOptions: [KozmosListboxOption] {
+        if let filterOption { return options.filter { filterOption($0, searchValue) } }
         let query = searchValue.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !query.isEmpty else { return options }
         return options.filter { option in
@@ -278,6 +334,13 @@ public struct KozmosMultiSelect: View {
         selectedValues = []
         searchValue = ""
         internalOpen = false
+    }
+
+    /// A press anywhere in the field's box opens the list, with the keyboard.
+    private func pressField() {
+        guard !drawsDisabled, !readOnly else { return }
+        fieldFocused = true
+        internalOpen = true
     }
 
     private func toggleOpen() {
@@ -344,5 +407,19 @@ public struct KozmosMultiSelect: View {
     /// the label and the message carry the status.
     var textColor: Color {
         KozmosFieldLook.words(disabled: drawsDisabled)
+    }
+}
+
+/// What there is to say of MultiSelect's limit.
+struct KozmosMultiSelectLimit: Equatable {
+    /// None without a limit.
+    let words: String?
+    let isReached: Bool
+
+    /// Said as the choice reaches it, and again where its words change, in
+    /// another language say; not where a limit is given that is met already.
+    func isSaid(after before: Self, said: Bool) -> Bool {
+        guard isReached, words != nil, before.words != nil else { return false }
+        return before.isReached ? said && words != before.words : true
     }
 }

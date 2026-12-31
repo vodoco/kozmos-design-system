@@ -80,6 +80,25 @@ describe("Pagination", () => {
   });
 });
 
+describe("Previous and Next (GAP-488)", () => {
+  it("are drawn at the steps' one size, whatever an app hands them", () => {
+    // An app in JavaScript, or one written before the prop went.
+    const size = { size: "lg" } as object;
+    render(
+      <>
+        <PaginationPrevious href="#" />
+        <PaginationPrevious href="#" aria-label="Back" {...size} />
+        <PaginationNext href="#" />
+        <PaginationNext href="#" aria-label="On" {...size} />
+      </>,
+    );
+    const looks = (name: string) =>
+      screen.getByRole("link", { name }).className;
+    expect(looks("Back")).toBe(looks("Go to previous page"));
+    expect(looks("On")).toBe(looks("Go to next page"));
+  });
+});
+
 describe("PaginationEllipsis (GAP-305)", () => {
   it('hides its mark and says "More pages"', () => {
     const { container } = render(

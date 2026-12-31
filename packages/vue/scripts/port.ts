@@ -22,7 +22,9 @@
  * It refuses a part that is already native, a name React does not export,
  * and any file that already exists: it never overwrites, but for a stories
  * file that drew the bridge's wrapper while the part was bridged, which it
- * replaces with React's stories, naming what it drew. Build React first
+ * replaces with React's stories, naming what it drew. A Dashboard module
+ * (ImageField) goes to the Dashboard's entry, `src/dashboard`, by the folder
+ * React's is in. Build React first
  * (`pnpm --filter "@kozmos-ds/react..." build`): it reads React's `dist`.
  */
 import fs from "node:fs";
@@ -36,10 +38,60 @@ import {
   type ReactMember,
 } from "../test/contract/read-contract";
 import { readStoryArgs, type StoryCase } from "../test/parity/story-args";
+import type { Entry } from "../test/ports";
 
 const PACKAGE = path.resolve(__dirname, "..");
 const REPOSITORY = path.resolve(PACKAGE, "../..");
 const REACT_SOURCE = path.join(REPOSITORY, "packages/react/src");
+
+/**
+ * Where a part of each entry lives, and what names it. `folder` is React's
+ * and Vue's alike, under each package's `src`.
+ */
+const PLACES: Record<
+  Entry,
+  {
+    folder: string;
+    /** Vue's file that exports the part, and the export's path from it. */
+    index: string;
+    exportFrom: string;
+    /** What the part's stories import it from. */
+    storiesImport: string;
+    /** Each package's entry, as an app writes it. */
+    react: string;
+    vue: string;
+    /** React's framework-free modules, and Vue's alias for them. */
+    recipes: string;
+    title: string;
+  }
+> = {
+  main: {
+    folder: "components",
+    index: "src/index.ts",
+    exportFrom: "./components",
+    storiesImport: "../../index",
+    react: "@kozmos-ds/react",
+    vue: "@kozmos-ds/vue",
+    recipes: "packages/react/src/recipes",
+    title: "Core",
+  },
+  dashboard: {
+    folder: "dashboard",
+    index: "src/dashboard/index.ts",
+    exportFrom: ".",
+    storiesImport: "../index",
+    react: "@kozmos-ds/react/dashboard",
+    vue: "@kozmos-ds/vue/dashboard",
+    recipes: "packages/react/src/dashboard/recipes",
+    title: "Dashboard",
+  },
+};
+
+/** The entry React ships a part from, by the folder its source is in. */
+const entryIn = (react: string): Entry =>
+  fs.existsSync(path.join(REACT_SOURCE, "dashboard", react, `${react}.tsx`))
+    ? "dashboard"
+    : "main";
 
 /** The tag React's ref reaches, by its element type. */
 const TAGS: Record<string, string> = {
@@ -226,15 +278,16 @@ export const storyNameId = (name: string) =>
 
 /** React's stories file for a part, relative to its source, or null. */
 function storiesFile(react: string): string | null {
-  const file = `components/${react}/${react}.stories.tsx`;
+  const file = `${PLACES[entryIn(react)].folder}/${react}/${react}.stories.tsx`;
   return fs.existsSync(path.join(REACT_SOURCE, file)) ? file : null;
 }
 
 function storiesTitle(file: string | null, react: string): string {
-  if (!file) return `Vue/Core/${react}`;
+  const lane = PLACES[entryIn(react)].title;
+  if (!file) return `Vue/${lane}/${react}`;
   const source = fs.readFileSync(path.join(REACT_SOURCE, file), "utf8");
   const title = source.match(/\btitle:\s*["'`]([^"'`]+)["'`]/)?.[1];
-  return `Vue/${title ?? `Core/${react}`}`;
+  return `Vue/${title ?? `${lane}/${react}`}`;
 }
 
 /**
@@ -316,10 +369,12 @@ export function planPort(react: string, root = PACKAGE): PortPlan {
       `"${react}" is not a React export's name: give it as React exports it (Badge).`,
     );
   const vue = `Kozmos${react}`;
-  const index = fs.readFileSync(path.join(root, "src/index.ts"), "utf8");
+  const entry = entryIn(react);
+  const place = PLACES[entry];
+  const index = fs.readFileSync(path.join(root, place.index), "utf8");
   if (new RegExp(`\\b${vue}\\b`).test(index))
     throw new PortRefusal(
-      `${vue} is already native: src/index.ts exports it. Change its port by hand.`,
+      `${vue} is already native: ${place.index} exports it. Change its port by hand.`,
     );
   const ports = fs.readFileSync(path.join(root, "test/ports.ts"), "utf8");
   const register = fs.readFileSync(path.join(root, REGISTER), "utf8");
@@ -337,7 +392,7 @@ export function planPort(react: string, root = PACKAGE): PortPlan {
   }
   if (!side.react.length && !side.reactElement) throw missing;
   const contract = {
-    port: { vue, react, stories: null },
+    port: { vue, react, entry, stories: null },
     vueProps: [],
     vueEmits: [],
     vueSlots: [],
@@ -431,7 +486,7 @@ ${slotLines.join("\n") || "    // React's part takes no node."}
     return () => {
       const { class: className, ...rest } = attrs;
       // TODO(port): draw the <${tag}> React's ${react} draws, from its recipe
-      // in packages/react/src/recipes (move it there first: PORTING.md, step 1).
+      // in ${place.recipes} (move it there first: PORTING.md, step 2).
       return h(
         "${tag}",
         { class: cn(normalizeClass(className)), ...rest },
@@ -448,7 +503,7 @@ ${slotLines.join("\n") || "    // React's part takes no node."}
   });
   const storiesSource = `import type { Meta, StoryObj } from "@storybook/vue3";
 import { h } from "vue";
-import { ${vue} } from "../../index";
+import { ${vue} } from "${place.storiesImport}";
 
 /**
  * Vue's ${react}: the stories React's has, with the same names and args,
@@ -493,10 +548,11 @@ ${[
   // ports.ts
   const needsSpec =
     elsewhere.length > 0 || events.length > 0 || !drawable.length;
-  const entry = [
+  const portEntry = [
     "  {",
     `    vue: "${vue}",`,
     `    react: "${react}",`,
+    ...(entry === "main" ? [] : [`    entry: "${entry}",`]),
     `    stories: ${stories ? JSON.stringify(stories) : "null"},`,
     ...(elsewhere.length
       ? [
@@ -524,21 +580,25 @@ ${[
   const portsAt = ports.indexOf("\n];", ports.indexOf("export const PORTS"));
   if (portsAt < 0)
     throw new PortRefusal("test/ports.ts has no PORTS list to add to.");
-  const newPorts = `${ports.slice(0, portsAt)}\n${entry}${ports.slice(portsAt)}`;
+  const newPorts = `${ports.slice(0, portsAt)}\n${portEntry}${ports.slice(portsAt)}`;
 
-  // src/index.ts: after the last part's export.
-  const exportLine = `export { ${vue} } from "./components/${react}/${react}";`;
+  // The entry's index: after the last part's export.
+  const exportLine = `export { ${vue} } from "${place.exportFrom}/${react}/${react}";`;
   const lines = index.split("\n");
   let last = -1;
   lines.forEach((line, i) => {
-    if (/^export \{ Kozmos\w+ \} from "\.\/components\//.test(line)) last = i;
+    if (
+      /^export \{ Kozmos\w+ \} from "/.test(line) &&
+      line.includes(`"${place.exportFrom}/`)
+    )
+      last = i;
   });
   lines.splice(last + 1, 0, exportLine);
   const newIndex = lines.join("\n");
 
   // A bridged part's old stories file is replaced, and its stories leave
   // the register.
-  const storiesPath = `src/components/${react}/${react}.stories.ts`;
+  const storiesPath = `src/${place.folder}/${react}/${react}.stories.ts`;
   const bridged = bridgedStories(root, storiesPath, vue, register);
   let kept = register;
   for (const { id } of bridged ?? []) {
@@ -565,12 +625,12 @@ ${[
 
   const files: PortFile[] = [
     {
-      file: `src/components/${react}/${react}.ts`,
+      file: `src/${place.folder}/${react}/${react}.ts`,
       content: component,
       edit: false,
     },
     { file: storiesPath, content: storiesSource, edit: bridged !== null },
-    { file: "src/index.ts", content: newIndex, edit: true },
+    { file: place.index, content: newIndex, edit: true },
     { file: "test/ports.ts", content: newPorts, edit: true },
     { file: REGISTER, content: newRegister, edit: true },
   ];
@@ -598,7 +658,13 @@ ${[
       content: `// @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import * as KozmosReact from "@kozmos-ds/react";
-import { KozmosThemeProvider, ${vue} } from "../../src/index";
+${
+  entry === "main"
+    ? `import { KozmosThemeProvider, ${vue} } from "../../src/index";`
+    : `import * as KozmosReactDashboard from "${place.react}";
+import { KozmosThemeProvider } from "../../src/index";
+import { ${vue} } from "../../src/dashboard/index";`
+}
 import { renderBoth } from "./render";
 
 /**
@@ -613,7 +679,7 @@ describe("${vue} draws what React's ${react} draws", () => {
     renderBoth({
       react: KozmosReact.ThemeProvider,
       vue: KozmosThemeProvider,
-      children: [{ react: KozmosReact.${react}, vue: ${vue}, props }],
+      children: [{ react: ${entry === "main" ? "KozmosReact" : "KozmosReactDashboard"}.${react}, vue: ${vue}, props }],
     });
 
 ${cases
@@ -636,14 +702,14 @@ ${cases
     if (!f.edit && fs.existsSync(path.join(root, f.file)))
       throw new PortRefusal(`${f.file} exists: the scaffold never overwrites.`);
 
-  const bridge = path.join(PACKAGE, "src/react-bridge/index.ts");
+  const bridge = path.join(root, "src/react-bridge/index.ts");
   const bridgeLine = fs
     .readFileSync(bridge, "utf8")
     .split("\n")
     .findIndex((l) => l.startsWith(`export const ${vue} =`));
   const next = [
-    `1. Move React's recipe for ${react} into packages/react/src/recipes (React's dist/index.d.ts and style.css must not change).`,
-    `2. Draw the element in src/components/${react}/${react}.ts from that recipe, and fix every TODO(port).`,
+    `1. Move React's recipe for ${react} into ${place.recipes} (React's dist/index.d.ts and style.css must not change).`,
+    `2. Draw the element in src/${place.folder}/${react}/${react}.ts from that recipe, and fix every TODO(port).`,
     ...(elsewhere.length
       ? [
           `3. Write the stories React draws by hand (${elsewhere.join(", ")}) in the stories file and in test/${spec}.`,
@@ -660,13 +726,13 @@ ${cases
         ]
       : []),
     ...(fs.existsSync(
-      path.join(root, `src/components/${react}/${react}.spec.ts`),
+      path.join(root, `src/${place.folder}/${react}/${react}.spec.ts`),
     )
       ? [
-          `4b. src/components/${react}/${react}.spec.ts exists: it tested the bridge's ${vue}; move its checks onto the native part.`,
+          `4b. src/${place.folder}/${react}/${react}.spec.ts exists: it tested the bridge's ${vue}; move its checks onto the native part.`,
         ]
       : []),
-    `5. Point the Vue tab of packages/react/src/components/${react}/${react}.mdx at "@kozmos-ds/vue".`,
+    `5. Point the Vue tab of packages/react/src/${place.folder}/${react}/${react}.mdx at "${place.vue}".`,
     "6. pnpm --filter @kozmos-ds/vue build && pnpm --filter @kozmos-ds/vue test: the contract, parity and coverage checks name what is left.",
     "Then PORTING.md's checklist.",
   ];

@@ -22,6 +22,39 @@ keeps with `event.preventDefault()`, or one a part inside has used to dismiss
 something of its own, a field clearing itself or a list of suggestions
 closing, and marked the same way.
 
+`actions` stand at the header's end, before the close, and focus reaches them
+before it (GAP-501): New conversation, as a ghost `IconButton`, or one small
+ghost `Button` with words. They take the panel's size. The title gives way to
+them, cut short with an ellipsis; in a panel too narrow for them all they wrap
+at the header's end, so keep them to one or two. Where the reader's text is
+large for the panel, one and a half times on a phone, they stand on a line under
+the title, which takes the lines it needs.
+
+<Canvas of={Stories.HeaderActions} />
+
+An assistant that takes its turn with a product's other side panels takes
+`headerVariant="panel"` (GAP-506): no assistant's mark, no line under the
+header, and the title in a level 5 `Heading`'s type, 16 from the panel's top and
+side. Beside a panel composed from a `Container` with `inset="panel"` and
+`block={{ start: "sm" }}`, its title and its close stand where that panel's do.
+Over a map, and wherever nothing else says this is the assistant, keep the
+default, whose mark does.
+
+<Canvas of={Stories.SidePanel} />
+
+On Compose it is `headerVariant = KozmosAICompanionPanelHeaderVariant.Panel`.
+SwiftUI's header is the default, always.
+
+The assistant is touch on any page, as every SDK part is (decision 89). In a
+desktop product whose page is compact, ask the panel for the page's sizes
+(GAP-500): `density="inherit"` follows the page, or the `DensityScope` the panel
+is in, and `density="compact"` asks outright. Its `AIInputBar`, its thread and
+what they open in a portal follow the panel. The field, the microphone and send
+are then 40 in a bar 12 slimmer, and the header's icon buttons 32. A place's
+card, a route and the other SDK parts a reply may hold stay touch.
+
+<Canvas of={Stories.Compact} />
+
 Put the thread and its input inside, in that order. `banner` sits above the
 thread, for a `Notice` or an offline `EmptyState`.
 
@@ -30,6 +63,13 @@ thread, for a `Notice` or an offline `EmptyState`.
 <Canvas of={Stories.TimedOut} />
 
 ## Implementation
+
+On Vue the thread and its input are the default slot, and `#title`, `#actions`
+and `#banner` the panel's others. Listening for `close` draws the close button
+and closes on Escape, as passing `onClose` does on React. `open-auto-focus` and
+`close-auto-focus` are events, each told first, and `event.preventDefault()`
+leaves focus to the product. Inside a `<Transition>` the panel hands focus back
+and gives back what it covered as it starts to leave, not once it has gone.
 
 On SwiftUI `open` is a binding and on Compose a Boolean, each left out to mean
 open, as React's. On SwiftUI `.kozmosAICompanionPanel(open:...)` lays the panel
@@ -43,6 +83,12 @@ calls `preventDefault()`, and in `AdaptiveMapShell`'s panel the assistant fills
 the panel as React's does. Compose's headings have no level, so `titleLevel` is
 SwiftUI's alone.
 
+On SwiftUI `actions` is a block after `content`, laid out in the header as here.
+At the accessibility text sizes the title takes every line it needs, so the
+actions have a line of their own under it, and are still reached before the
+close. `headerVariant: .panel` heads the panel where a `KozmosContainer(inset:
+.panel, block: .init(start: .sm))` heads its own.
+
 Closing, SwiftUI sets a bound `open` to `false` itself and then calls
 `onClose`, where React only calls `onClose`. SwiftUI hands VoiceOver's focus
 back to what had it as the panel opened, or to what took its place on screen;
@@ -55,6 +101,47 @@ back with `onCloseAutoFocus`: the second Kotlin example gives it to
 <div className="subheading">Code</div>
 
 <PlatformSnippets
+    vue={`
+<script setup lang="ts">
+import { ref } from "vue";
+import {
+  KozmosAICompanionPanel,
+  KozmosAIInputBar,
+  KozmosAIMessage,
+  KozmosAIMessageList,
+  KozmosAISearchButton,
+  KozmosUserMessage,
+} from "@kozmos-ds/vue";
+// Kept mounted, and turned on when the visitor opens it: focus moves in then,
+// and back to the button as it closes.
+const open = ref(false);
+const question = ref("");
+const emit = defineEmits<{ ask: [question: string] }>();
+const send = (words: string) => {
+  emit("ask", words);
+  question.value = "";
+};
+</script>
+
+<template>
+  <!-- What it is laid over and fills is out of reach while it is open. -->
+  <div style="position: relative; height: 100%">
+    <slot name="search" />
+    <KozmosAISearchButton @click="open = true" />
+    <KozmosAICompanionPanel
+      :open="open"
+      style="position: absolute; inset: 0"
+      @close="open = false"
+    >
+      <KozmosAIMessageList>
+        <KozmosUserMessage>Where's the nearest pharmacy?</KozmosUserMessage>
+        <KozmosAIMessage>Boots, on Level 1, about 2 minutes' walk.</KozmosAIMessage>
+      </KozmosAIMessageList>
+      <KozmosAIInputBar v-model="question" @submit="send" />
+    </KozmosAICompanionPanel>
+  </div>
+</template>
+    `}
     swift={`
 import SwiftUI
 import Kozmos
@@ -75,6 +162,26 @@ struct AssistantPanel<Covered: View>: View {
                 KozmosAIMessage("Boots, on Level 1, about 2 minutes' walk.")
             }
             KozmosAIInputBar(text: $question, onSubmit: { _ in question = "" })
+        }
+    }
+}
+
+// Beside a page and not over it, headed as the product's own side panels are,
+// with New conversation before the close.
+struct AssistantBesideThePage: View {
+    let startAgain: () -> Void
+    let close: () -> Void
+    @State private var question = ""
+
+    var body: some View {
+        KozmosAICompanionPanel(onClose: close, headerVariant: .panel) {
+            KozmosAIMessageList {
+                KozmosAIMessage("What are you looking for?")
+            }
+            KozmosAIInputBar(text: $question, onSubmit: { _ in question = "" })
+        } actions: {
+            KozmosIconButton(iconName: "plus", variant: .ghost, action: startAgain)
+                .accessibilityLabel("New conversation")
         }
     }
 }
@@ -133,6 +240,79 @@ fun AssistantInTheShellPanel(open: Boolean, onClose: () -> Unit, aiSearch: Focus
 @Composable
 fun OpensTheAssistant(onOpen: () -> Unit, aiSearch: FocusRequester) {
     KozmosAISearchButton(onClick = onOpen, modifier = Modifier.focusRequester(aiSearch))
+}
+    `}
+/>
+
+## Buttons of your own in the header
+
+On Vue they are the `#actions` slot. On Compose they are `actions`, which stand,
+give way and wrap as on the web, 8 apart; at a text size of 1.5 or more they stand
+under the title. On SwiftUI they are `actions` too, a block after `content`.
+
+<PlatformSnippets
+    react={`
+import type { ReactNode } from "react";
+import { AICompanionPanel, IconButton } from "@kozmos-ds/react";
+import { MessagePlusSquare } from "@kozmos-ds/icons";
+export function AssistantWithActions({
+  onNew,
+  onClose,
+  children,
+}: {
+  onNew: () => void;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <AICompanionPanel
+      onClose={onClose}
+      actions={
+        <IconButton aria-label="New conversation" onClick={onNew} variant="ghost">
+          <MessagePlusSquare aria-hidden="true" size={20} />
+        </IconButton>
+      }
+    >
+      {children}
+    </AICompanionPanel>
+  );
+}
+    `}
+    vue={`
+<script setup>
+import { KozmosAICompanionPanel, KozmosIconButton } from "@kozmos-ds/vue"
+import { MessagePlusSquare } from "@kozmos-ds/icons/vue"
+const emit = defineEmits(["new", "close"])
+</script>
+
+<template>
+  <KozmosAICompanionPanel @close="emit('close')">
+    <template #actions>
+      <KozmosIconButton aria-label="New conversation" variant="ghost" @click="emit('new')">
+        <MessagePlusSquare aria-hidden="true" :size="20" />
+      </KozmosIconButton>
+    </template>
+    <slot />
+  </KozmosAICompanionPanel>
+</template>
+    `}
+    kotlin={`
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.runtime.Composable
+import com.kozmos.components.aicompanionpanel.KozmosAICompanionPanel
+import com.kozmos.components.icon.kozmosIconVector
+import com.kozmos.components.iconbutton.KozmosIconButton
+import com.kozmos.components.iconbutton.KozmosIconButtonVariant
+
+@Composable
+fun AssistantWithActions(onNew: () -> Unit, onClose: () -> Unit, conversation: @Composable ColumnScope.() -> Unit) {
+    KozmosAICompanionPanel(
+        onClose = onClose,
+        actions = {
+            KozmosIconButton(kozmosIconVector("plus"), onNew, "New conversation", variant = KozmosIconButtonVariant.Ghost)
+        },
+        content = conversation
+    )
 }
     `}
 />
@@ -214,7 +394,7 @@ screen from the start needs no `preventDefault()` to keep the page's focus.
 the details of a place picked from the thread — is never taken back, and the
 callback is not called.
 
-Close is drawn at 36px, as the header was drawn round it, with a 44px target.
+Close is an outlined icon button, 44px square, and all of it is its target.
 
 <Canvas of={Stories.OpenAndClose} />
 

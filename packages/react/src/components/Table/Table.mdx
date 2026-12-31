@@ -31,6 +31,141 @@ divider's own colour in dark. The 1px stays, drawn in no colour, so no row moves
 
 <Controls of={TableStories.Framed} />
 
+## Density
+
+`density="compact"` pads a cell by 8 above and below its words where the default pads it by 16 (GAP-503), so a
+row of one line is 36, not 52, and the header is 36, not 48. The words keep their size and the columns their 16 at
+each side. Left out, `density` follows the density the table is in, as a Button does: compact in a compact
+ThemeProvider or DensityScope. `density="default"` keeps a table roomy there.
+
+It sizes the table alone. On touch the controls in it keep their 44: a header is then 44, and so is a selectable
+row, as tall as its checkbox's target, so no two rows' targets meet.
+
+SwiftUI's `KozmosTable(rows, density: .compact)` and Compose's `KozmosTable(density = KozmosTableDensity.Compact)` are
+the web's on touch: a row of words 36, the header and a row with a checkbox 44. A phone app has no density around the
+table to follow, so it is the parameter's alone, and a table given none is the roomy one.
+
+<Canvas>
+  <Story of={TableStories.Compact} />
+</Canvas>
+
+<PlatformSnippets
+    react={`
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@kozmos-ds/react";
+
+export function SuggestedChanges() {
+  return (
+    <Table density="compact">
+      <TableHeader>
+        <TableRow>
+          <TableHead>Place</TableHead>
+          <TableHead>Change</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        <TableRow>
+          <TableCell>Pharmacy</TableCell>
+          <TableCell>Opening hours</TableCell>
+        </TableRow>
+      </TableBody>
+    </Table>
+  );
+}
+    `}
+    vue={`
+<script setup>
+import {
+  KozmosTable,
+  KozmosTableBody,
+  KozmosTableCell,
+  KozmosTableHead,
+  KozmosTableHeader,
+  KozmosTableRow,
+} from "@kozmos-ds/vue"
+</script>
+
+<template>
+  <KozmosTable density="compact">
+    <KozmosTableHeader>
+      <KozmosTableRow>
+        <KozmosTableHead>Place</KozmosTableHead>
+        <KozmosTableHead>Change</KozmosTableHead>
+      </KozmosTableRow>
+    </KozmosTableHeader>
+    <KozmosTableBody>
+      <KozmosTableRow>
+        <KozmosTableCell>Pharmacy</KozmosTableCell>
+        <KozmosTableCell>Opening hours</KozmosTableCell>
+      </KozmosTableRow>
+    </KozmosTableBody>
+  </KozmosTable>
+</template>
+    `}
+    swift={`
+import SwiftUI
+import Kozmos
+
+struct SuggestedChanges: View {
+    struct Change: Identifiable {
+        let id: String
+        let place: String
+        let change: String
+    }
+
+    private let changes = [
+        Change(id: "pharmacy", place: "Pharmacy", change: "Opening hours"),
+    ]
+
+    var body: some View {
+        KozmosTable(changes, density: .compact) { change in
+            KozmosTableRow {
+                KozmosTableCell(change.place)
+                KozmosTableCell(change.change)
+            }
+        } header: {
+            KozmosTableRow {
+                KozmosTableHeaderCell("Place")
+                KozmosTableHeaderCell("Change")
+            }
+        }
+    }
+}
+    `}
+    kotlin={`
+import androidx.compose.runtime.Composable
+import com.kozmos.components.table.KozmosTable
+import com.kozmos.components.table.KozmosTableCell
+import com.kozmos.components.table.KozmosTableDensity
+import com.kozmos.components.table.KozmosTableHeaderCell
+import com.kozmos.components.table.KozmosTableRow
+
+@Composable
+fun SuggestedChanges() {
+    KozmosTable(
+        density = KozmosTableDensity.Compact,
+        header = {
+            KozmosTableRow {
+                KozmosTableHeaderCell("Place")
+                KozmosTableHeaderCell("Change")
+            }
+        }
+    ) {
+        KozmosTableRow {
+            KozmosTableCell("Pharmacy")
+            KozmosTableCell("Opening hours")
+        }
+    }
+}
+    `}
+/>
+
 ## Highlighting a new row
 
 A row just added to Access Permissions, or to a new client's users, scrolls into view with a short tint so the eye finds
@@ -136,10 +271,14 @@ rows" and "Select row" by default.
 
 On SwiftUI, `KozmosTable(data, selection:)` draws each row's checkbox, and the select-all box in its `header`, or in a
 first row of its own, with its words, where the table has none; the count is that box's value and is announced when it
-changes. On Compose, `KozmosTableRow(selected:, onSelectedChange:)`
+changes. `rowSelectDisabled` says which rows' boxes are disabled, and `selectAllDisabled` disables the one that takes them
+all. On Compose, `KozmosTableRow(selected:, onSelectedChange:)`
 draws a row's checkbox and `KozmosTableSelectAllCell` the header's, with the count in a polite live region. Vue's
 `KozmosTable` is native, with React's parts: `v-model:selected-ids` holds the selected rows' `row-id`s, and
 `KozmosTableRowSelect` and `KozmosTableSelectAll` draw the boxes.
+
+A row's box is disabled alone with `disabled` on `TableRowSelect`, and the header's with it on `TableSelectAll`; Compose's
+are `KozmosTableRow(selectEnabled = false)` and `KozmosTableSelectAllCell(enabled = false)`.
 
 <Canvas>
   <Story of={TableStories.Selectable} />
@@ -317,8 +456,11 @@ and the caller passes the new direction and the rows in their new order.
 `numeric` on a `TableHead` and its column's `TableCell`s aligns them to the end and draws tabular figures, so counts and
 percentages line up. A numeric header that sorts puts its arrow before its words, at the column's end.
 
-SwiftUI's and Compose's tables have no sortable header or numeric column: GAP-037 is for the web and Vue. Their tabs
-below order the rows themselves.
+On both phones `KozmosTableHeaderCell` takes `onSort` and `sortDirection`, and it and `KozmosTableCell` take `numeric`,
+drawn as the web's. A number ends 16 before the next column's words, and the last column's ends the row. The order is said
+in the words `sortLabel` gives: "Sorted ascending", "Sorted descending" or "Not sorted". VoiceOver hears the name as a
+heading and a button and the order as its value; TalkBack hears the order as the button's state. The app orders the
+rows, on every platform.
 
 <Canvas>
   <Story of={TableStories.SortableNumeric} />
@@ -425,8 +567,8 @@ const sort = () =>
 import SwiftUI
 import Kozmos
 
-// SwiftUI's table has no sortable header or numeric column (GAP-037 is for
-// the web and Vue): order the rows before you hand them over.
+// A press on the name asks, and the app sorts: pass the new direction, and
+// the rows in their new order.
 struct FloorCounts: View {
     struct Floor: Identifiable {
         let name: String
@@ -434,13 +576,21 @@ struct FloorCounts: View {
         var id: String { name }
     }
 
-    let floors = [Floor(name: "Roof", pois: 3), Floor(name: "Ground", pois: 1204)]
+    let floors = [Floor(name: "Ground", pois: 1204), Floor(name: "Roof", pois: 3)]
+    @State private var direction = KozmosTableSortDirection.descending
 
     var body: some View {
-        KozmosTable(floors.sorted { $0.pois > $1.pois }) { floor in
+        KozmosTable(floors.sorted { direction == .ascending ? $0.pois < $1.pois : $0.pois > $1.pois }) { floor in
             KozmosTableRow {
                 KozmosTableCell(floor.name)
-                KozmosTableCell(floor.pois.formatted())
+                KozmosTableCell(floor.pois.formatted(), numeric: true)
+            }
+        } header: {
+            KozmosTableRow {
+                KozmosTableHeaderCell("Floor")
+                KozmosTableHeaderCell("POIs", numeric: true, sortDirection: direction) {
+                    direction = direction == .ascending ? .descending : .ascending
+                }
             }
         }
     }
@@ -448,28 +598,42 @@ struct FloorCounts: View {
 `}
     kotlin={`
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import com.kozmos.components.table.KozmosTable
 import com.kozmos.components.table.KozmosTableCell
 import com.kozmos.components.table.KozmosTableHeaderCell
 import com.kozmos.components.table.KozmosTableRow
+import com.kozmos.components.table.KozmosTableSortDirection
+import java.text.NumberFormat
 
-// Compose's table has no sortable header or numeric column (GAP-037 is for
-// the web and Vue): order the rows before you draw them.
 @Composable
 fun FloorCounts() {
-    val floors = listOf("Roof" to 3, "Ground" to 1204)
+    val floors = listOf("Ground" to 1204, "Roof" to 3)
+    var direction by remember { mutableStateOf(KozmosTableSortDirection.Descending) }
+    val ascending = direction == KozmosTableSortDirection.Ascending
     KozmosTable(
         header = {
             KozmosTableRow {
                 KozmosTableHeaderCell(text = "Floor")
-                KozmosTableHeaderCell(text = "POIs")
+                KozmosTableHeaderCell(
+                    text = "POIs",
+                    numeric = true,
+                    sortDirection = direction,
+                    onSort = {
+                        direction = if (ascending) KozmosTableSortDirection.Descending else KozmosTableSortDirection.Ascending
+                    }
+                )
             }
         }
     ) {
-        floors.sortedByDescending { it.second }.forEach { (name, pois) ->
+        val rows = if (ascending) floors.sortedBy { it.second } else floors.sortedByDescending { it.second }
+        rows.forEach { (name, pois) ->
             KozmosTableRow {
                 KozmosTableCell(text = name)
-                KozmosTableCell(text = pois.toString())
+                KozmosTableCell(text = NumberFormat.getIntegerInstance().format(pois), numeric = true)
             }
         }
     }

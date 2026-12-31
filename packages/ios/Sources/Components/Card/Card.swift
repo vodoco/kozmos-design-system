@@ -367,8 +367,8 @@ extension VerticalAlignment {
 /// The card's title, and a heading: VoiceOver says "heading" after it, and
 /// its headings rotor stops on it, as a screen reader stops on React's
 /// `CardTitle`, an `h3` (GAP-205). It was plain text, so a visitor could not
-/// move from card to card by its title. SwiftUI's header trait has no level:
-/// React's `as` sets one on the web.
+/// move from card to card by its title. `level` is the level it is heard at,
+/// `.h3` unless you say otherwise, as React's `as` is.
 public struct KozmosCardTitle: View {
     @Environment(\.kozmosCardHeaderTone) private var tone
     // Each size's line, growing with Dynamic Type: a header's actions are
@@ -378,12 +378,15 @@ public struct KozmosCardTitle: View {
     @ScaledMetric(relativeTo: KozmosTextStep.smallTight.curve) private var smLine = KozmosTextStep.smallTight.line
     let title: String
     let size: KozmosCardTitleSize?
+    let level: KozmosHeadingLevel
 
     /// `size` is how large the title is drawn (GAP-035). Unset, it is `.lg`,
-    /// and `.sm` in a `tone: .subtle` header, the strip's title.
-    public init(_ title: String, size: KozmosCardTitleSize? = nil) {
+    /// and `.sm` in a `tone: .subtle` header, the strip's title. `level` is
+    /// what VoiceOver hears, never the size.
+    public init(_ title: String, size: KozmosCardTitleSize? = nil, level: KozmosHeadingLevel = .h3) {
         self.title = title
         self.size = size
+        self.level = level
     }
 
     /// The size the title is drawn at, in the header it is in.
@@ -396,7 +399,7 @@ public struct KozmosCardTitle: View {
             .kozmosFont(drawnSize.step, weight: .semibold)
             .foregroundColor(KozmosInk.default)
             .fixedSize(horizontal: false, vertical: true)
-            .accessibilityAddTraits(.isHeader)
+            .kozmosHeading(level)
             .alignmentGuide(.kozmosCardTitleLine) { _ in line / 2 }
     }
 

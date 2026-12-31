@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/vue3";
 import { h } from "vue";
+import { ChevronRight, Stars01 as Stars } from "@kozmos-ds/icons/vue";
 import { KozmosButton } from "../../index";
 
 /**
@@ -36,6 +37,7 @@ const meta: Meta<Args> = {
         "link",
         "glass",
         "subtle",
+        "ai",
       ],
     },
     size: { control: "select", options: ["default", "sm", "lg", "icon"] },
@@ -136,6 +138,56 @@ export const SubtleEmotions: Story = {
           ),
         ],
       ),
+  }),
+};
+
+const stars = (size: string) => h(Stars, { class: size });
+
+/**
+ * What calls the assistant (GAP-532): the ordinary words on no fill, in an
+ * edge of AISearchButton's own colours, which stands still, with the icon in
+ * the same colours. The icon is any the app has, drawn in `currentColor`; the
+ * app draws nothing. Every size and state is a Button's.
+ */
+export const AI: Story = {
+  parameters: { layout: "padded" },
+  render: () => ({
+    setup: () => () =>
+      h("div", { class: "flex flex-col gap-4" }, [
+        h("div", { class: "flex flex-wrap items-center gap-3" }, [
+          h(KozmosButton, { variant: "ai", size: "sm" }, () => [
+            stars("h-4 w-4"),
+            "Shorten",
+          ]),
+          h(KozmosButton, { variant: "ai" }, () => [
+            stars("h-5 w-5"),
+            "Summarise",
+          ]),
+          h(KozmosButton, { variant: "ai", size: "lg" }, () => [
+            stars("h-5 w-5"),
+            "Ask the assistant",
+          ]),
+          h(
+            KozmosButton,
+            { variant: "ai", size: "icon", "aria-label": "Ask the assistant" },
+            () => stars("h-5 w-5"),
+          ),
+        ]),
+        h("div", { class: "flex flex-wrap items-center gap-3" }, [
+          h(KozmosButton, { variant: "ai" }, () => [
+            "Write it for me",
+            h(ChevronRight, { class: "h-4 w-4" }),
+          ]),
+          h(KozmosButton, { variant: "ai", isLoading: true }, () => [
+            stars("h-5 w-5"),
+            "Writing",
+          ]),
+          h(KozmosButton, { variant: "ai", disabled: true }, () => [
+            stars("h-5 w-5"),
+            "Summarise",
+          ]),
+        ]),
+      ]),
   }),
 };
 

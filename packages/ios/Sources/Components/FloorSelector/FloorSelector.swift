@@ -83,7 +83,7 @@ public struct KozmosFloorSelector: View {
     @Environment(\.kozmosAnalytics) private var trackEvent
     /// Someone who has asked iOS to reduce motion still needs the column; they
     /// just should not watch it spring out of the tile.
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @KozmosReduceMotion private var reduceMotion
 
     /// A fixed 40pt button truncates every level to an ellipsis once Dynamic
     /// Type is turned up, which leaves the control unreadable — and a floor

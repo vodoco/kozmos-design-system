@@ -462,25 +462,27 @@ private fun HoursDisclosure(hours: KozmosPOIOpeningHoursPresentation, poiId: Str
                         start = KozmosDimensions.primitivesLayoutSpacing150,
                         end = KozmosDimensions.primitivesLayoutSpacing150,
                         bottom = KozmosDimensions.primitivesLayoutSpacing150
-                    ),
-                verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)
+                    )
             ) {
                 hours.rows.forEach { row ->
-                    // The day and its hours on one line, apart, where they
-                    // fit, and the hours under the day where they do not;
-                    // one stop for TalkBack.
+                    // The day and its hours on one line, 16 apart at least,
+                    // where they fit, and the hours 4 under the day where
+                    // they do not; one stop for TalkBack. 4 over and under
+                    // each, as the web's and iOS's.
                     FlowRow(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .padding(vertical = KozmosDimensions.primitivesLayoutSpacing50)
                             .semantics(mergeDescendants = true) {},
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing50)
                     ) {
-                        Text(text = row.day, style = body, color = ink)
+                        Text(text = row.day, style = body, color = ink, modifier = Modifier.padding(end = KozmosDimensions.primitivesLayoutSpacing200))
                         Text(text = row.hours, style = body, color = ink)
                     }
                 }
                 hours.note?.let { note ->
-                    Text(text = note, style = body, color = kozmosMutedForeground())
+                    Text(text = note, style = body, color = ink, modifier = Modifier.padding(top = KozmosDimensions.primitivesLayoutSpacing150))
                 }
             }
         }

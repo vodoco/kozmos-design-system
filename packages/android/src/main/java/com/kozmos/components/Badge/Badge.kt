@@ -7,12 +7,19 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -34,6 +41,13 @@ enum class KozmosBadgeSize {
     Default, Sm, Lg, Icon
 }
 
+/**
+ * A status or a category in a word or two.
+ *
+ * [icon], React's (GAP-407), is drawn before the words, 16 across in their
+ * colour, and is decoration: the words say it. In an [KozmosBadgeSize.Icon]
+ * Badge it is drawn in the words' place, and [text] is its name.
+ */
 @Composable
 fun KozmosBadge(
     text: String,
@@ -41,7 +55,9 @@ fun KozmosBadge(
     modifier: Modifier = Modifier,
     size: KozmosBadgeSize = KozmosBadgeSize.Default,
     counter: String? = null,
-    showCounter: Boolean = false
+    showCounter: Boolean = false,
+    // Last, so a call by position still compiles.
+    icon: (@Composable () -> Unit)? = null
 ) {
     // Destructive is React's recipe (`packages/react/src/recipes/badge.ts`,
     // decision 256): `bg-destructive`, the danger fill, danger 600, under
@@ -81,6 +97,7 @@ fun KozmosBadge(
         KozmosBadgeSize.Lg -> 36.dp
     }
 
+    val iconAlone = icon != null && size == KozmosBadgeSize.Icon
     val hasCounter = size != KozmosBadgeSize.Icon && showCounter && counter != null
 
     Box(
@@ -94,11 +111,18 @@ fun KozmosBadge(
                 color = if (outlined) KozmosThemeTokens.semanticsBorderInput else Color.Transparent,
                 shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
             )
-            // A counter at the end sits concentric with the Badge's round
-            // end (decision 238): as far from the end as from the top and
-            // bottom, (height − 20) / 2. Words keep the size's padding.
+            .then(
+                if (iconAlone) Modifier.clearAndSetSemantics {
+                    contentDescription = text
+                    role = Role.Image
+                } else Modifier
+            )
+            // An icon at the start and a counter at the end sit concentric
+            // with the Badge's round ends (decision 238): as far from the end
+            // as from the top and bottom, (height − 16) / 2 and
+            // (height − 20) / 2. Words keep the size's padding.
             .padding(
-                start = wordsPadding,
+                start = if (icon != null && !iconAlone) (height - KozmosDimensions.primitivesLayoutSizing200) / 2 else wordsPadding,
                 end = if (hasCounter) (height - KozmosCounterDefaultHeight) / 2 else wordsPadding
             ),
         contentAlignment = Alignment.Center
@@ -107,12 +131,23 @@ fun KozmosBadge(
             horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing50),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = text,
-                color = contentColor,
-                style = kozmosTextStyle(14.sp),
-                fontWeight = FontWeight.Medium
-            )
+            if (icon != null) {
+                Box(
+                    Modifier.size(KozmosDimensions.primitivesLayoutSizing200).clearAndSetSemantics {},
+                    contentAlignment = Alignment.Center,
+                    propagateMinConstraints = true
+                ) {
+                    CompositionLocalProvider(LocalContentColor provides contentColor) { icon() }
+                }
+            }
+            if (!iconAlone) {
+                Text(
+                    text = text,
+                    color = contentColor,
+                    style = kozmosTextStyle(14.sp),
+                    fontWeight = FontWeight.Medium
+                )
+            }
 
             if (hasCounter) {
                 KozmosCounter(

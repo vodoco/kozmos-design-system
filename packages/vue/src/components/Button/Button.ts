@@ -3,12 +3,15 @@ import {
   h,
   inject,
   normalizeClass,
+  useId,
   type PropType,
   type SlotsType,
   type StyleValue,
   type VNode,
 } from "vue";
 import {
+  aiPaintId,
+  aiPaintStyle,
   buttonEmotionTokens,
   buttonVariants,
   cn,
@@ -16,6 +19,7 @@ import {
   TREATMENT_CLASSES,
 } from "#kozmos-recipes";
 import { spinnerArc } from "../Spinner/SpinnerArc";
+import { aiPaint } from "../shared/aiPaint";
 import { useKozmosAnalytics } from "../AnalyticsProvider/AnalyticsProvider";
 import { GenericClickKey } from "../../theme/injection";
 import type {
@@ -49,7 +53,7 @@ export const KozmosButton = defineComponent({
     /**
      * What the button means. Leave it unset and the variant keeps its own
      * colours; set it and the emotion decides the colour, whatever the
-     * variant. `glass` takes no emotion.
+     * variant. `glass` and `ai` take no emotion.
      */
     emotion: {
       type: String as PropType<KozmosButtonEmotion>,
@@ -62,6 +66,8 @@ export const KozmosButton = defineComponent({
   slots: Object as SlotsType<{ default?: () => VNode[] }>,
   setup(props, { attrs, slots }) {
     const { trackEvent } = useKozmosAnalytics();
+    // What names the paint an `ai` button gives its icon (GAP-532).
+    const ownId = aiPaintId(useId());
     // Off where a part reports this press with its own event, or with none
     // (the Dialog's close), as React's GenericClickTracking.
     const genericClick = inject(GenericClickKey, true);
@@ -76,9 +82,16 @@ export const KozmosButton = defineComponent({
       const { class: className, style, onClick, ...rest } = attrs;
       const emotional = buttonEmotionTokens(props.variant, props.emotion);
       // A style only when there is one: an empty one is written as style="".
-      const drawnStyle = emotional
-        ? [emotionCustomProperties(emotional.tier, props.emotion!), style]
-        : style;
+      const ai = props.variant === "ai";
+      const drawnStyle =
+        emotional || ai
+          ? [
+              emotional
+                ? emotionCustomProperties(emotional.tier, props.emotion!)
+                : aiPaintStyle(ownId),
+              style,
+            ]
+          : style;
       return h(
         "button",
         {
@@ -98,6 +111,7 @@ export const KozmosButton = defineComponent({
           onClick: onClick ? [track, onClick] : track,
         },
         [
+          ai ? aiPaint(ownId) : null,
           props.isLoading
             ? spinnerArc({
                 className: "kozmos-reset kozmos-button-loader",

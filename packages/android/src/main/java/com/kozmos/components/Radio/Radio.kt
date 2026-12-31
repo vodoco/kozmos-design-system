@@ -1,5 +1,10 @@
 package com.kozmos.components.radio
 
+import com.kozmos.components.kozmosNamedRegion
+import com.kozmos.components.input.KozmosInputStatus
+import com.kozmos.components.fieldwrapper.kozmosInError
+import com.kozmos.components.fieldwrapper.kozmosFieldModifier
+import com.kozmos.components.fieldwrapper.KozmosFieldFrame
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
@@ -53,6 +58,7 @@ import com.kozmos.components.fieldwrapper.KozmosMixedValue
 import com.kozmos.components.fieldwrapper.KozmosFieldState
 import com.kozmos.components.fieldwrapper.KozmosUnseenWords
 import com.kozmos.components.icon.KozmosPointrIcons
+import com.kozmos.components.motion.kozmosMoving
 import com.kozmos.components.surface.KozmosDisabled
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
@@ -72,11 +78,17 @@ import com.kozmos.tokens.KozmosThemeTokens
  * product sets `mixed` again. Not [enabled], every option is drawn disabled
  * and takes no choice, whatever its own `enabled`.
  *
- * [required] (decision 265, GAP-469): an answer is needed. The group has no
- * label of its own to mark, so each option says [requiredLabel] after its
- * name, as React's group says it on the way in; a
- * [com.kozmos.components.fieldwrapper.KozmosFieldWrapper] around it, given
- * `required`, draws the mark after its label.
+ * [required] (decision 265, GAP-469): an answer is needed. Each option says
+ * [requiredLabel] after its name, as React's group says it on the way in, and
+ * the mark is drawn after [label]; where a
+ * [com.kozmos.components.fieldwrapper.KozmosFieldWrapper] around the group
+ * draws the label, give it `required` too.
+ *
+ * [label] (GAP-446) is drawn over the options, as a field's is, and names the
+ * group to TalkBack, which hears it once, on the way in. [error], a flag, or
+ * an [errorMessage] that says something, draws the label in the danger text,
+ * and the message under the group, read after the options. An option's ring
+ * is its own to put in error, by its `error`, as on the web.
  */
 @Composable
 fun KozmosRadioGroup(
@@ -88,54 +100,63 @@ fun KozmosRadioGroup(
     enabled: Boolean = true,
     required: Boolean = false,
     requiredLabel: String = KozmosFieldState.REQUIRED_LABEL,
+    label: String? = null,
+    error: Boolean = false,
+    errorMessage: String? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val showsReset = KozmosMixedValue.showsReset(mixed, onResetMixed, enabled)
-    // Only a group with a line under it is drawn apart from its options:
-    // without one, it is the column it always was.
-    if (!mixed && !showsReset) {
-        Column(modifier = modifier.selectableGroup(), verticalArrangement = optionsApart) {
-            CompositionLocalProvider(
-                LocalKozmosRadioGroupRequired provides requiredLabel.takeIf { required },
-                LocalKozmosRadioGroupEnabled provides enabled
-            ) {
-                content()
-            }
-        }
-        return
-    }
     val chosenFocus = remember { FocusRequester() }
     val state = remember(mixed, chosenFocus) { KozmosRadioGroupState(mixed, chosenFocus) }
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing75)
+    val parts = modifier.kozmosFieldModifier()
+    // The same layout with its words or without, so an option keeps its focus
+    // as an error comes and goes.
+    KozmosFieldFrame(
+        label = label,
+        labelSaid = false,
+        message = errorMessage,
+        status = if (kozmosInError(error, errorMessage)) KozmosInputStatus.Error else KozmosInputStatus.Default,
+        modifier = parts.frame,
+        required = required,
+        below = when {
+            // Drawn and read after the options, as a field's helper text.
+            mixed -> { -> Text(text = mixedLabel, style = MaterialTheme.typography.bodyMedium, color = KozmosThemeTokens.primitivesColorsForeground400) }
+            showsReset -> { ->
+                KozmosMixedReset(label = resetMixedLabel, onClick = {
+                    // The reset goes as the group turns mixed again: focus goes
+                    // back to the option chosen, as on the web.
+                    chosenFocus.requestFocus()
+                    onResetMixed?.invoke()
+                })
+            }
+            else -> null
+        }
     ) {
-        Column(modifier = Modifier.selectableGroup(), verticalArrangement = optionsApart) {
+        Column(modifier = parts.semantics.kozmosNamedRegion(label).selectableGroup(), verticalArrangement = optionsApart) {
             CompositionLocalProvider(
-                LocalKozmosRadioGroupState provides state,
+                LocalKozmosRadioGroupState provides state.takeIf { mixed || showsReset },
                 LocalKozmosRadioGroupRequired provides requiredLabel.takeIf { required },
                 LocalKozmosRadioGroupEnabled provides enabled
             ) {
                 content()
             }
-        }
-        if (mixed) {
-            // Drawn and read after the options, as a field's helper text.
-            Text(
-                text = mixedLabel,
-                style = MaterialTheme.typography.bodyMedium,
-                color = KozmosThemeTokens.primitivesColorsForeground400
-            )
-        } else {
-            KozmosMixedReset(label = resetMixedLabel, onClick = {
-                // The reset goes as the group turns mixed again: focus goes
-                // back to the option chosen, as on the web.
-                chosenFocus.requestFocus()
-                onResetMixed?.invoke()
-            })
         }
     }
 }
+
+/** RadioGroup as it was before its label and its error (GAP-446), for a call that passes every parameter by position. */
+@Composable
+fun KozmosRadioGroup(
+    modifier: Modifier,
+    mixed: Boolean,
+    mixedLabel: String,
+    onResetMixed: (() -> Unit)?,
+    resetMixedLabel: String,
+    enabled: Boolean,
+    required: Boolean,
+    requiredLabel: String,
+    content: @Composable ColumnScope.() -> Unit
+) = KozmosRadioGroup(modifier, mixed, mixedLabel, onResetMixed, resetMixedLabel, enabled, required, requiredLabel, label = null, content = content)
 
 /** One option to the next, a row, a card or a tile: 8, as React's `gap-2`. Cards touched. */
 private val optionsApart = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)
@@ -437,9 +458,9 @@ private fun KozmosRadioBox(
 @Composable
 private fun KozmosRadioMark(selected: Boolean, ring: Color, dot: Color, enabled: Boolean) {
     val fill = if (selected && !enabled) KozmosDisabled.Fill else Color.Transparent
-    val dotRadius by animateDpAsState(if (selected) 5.dp else 0.dp, tween(100), label = "kozmos-radio-dot")
-    val ringColor by animateColorAsState(ring, tween(100), label = "kozmos-radio-ring")
-    val dotColor by animateColorAsState(dot, tween(100), label = "kozmos-radio-dot-colour")
+    val dotRadius by animateDpAsState(if (selected) 5.dp else 0.dp, kozmosMoving(tween(100)), label = "kozmos-radio-dot")
+    val ringColor by animateColorAsState(ring, kozmosMoving(tween(100)), label = "kozmos-radio-ring")
+    val dotColor by animateColorAsState(dot, kozmosMoving(tween(100)), label = "kozmos-radio-dot-colour")
     Canvas(Modifier.wrapContentSize(Alignment.Center).padding(vertical = 2.dp).requiredSize(20.dp)) {
         val stroke = 1.dp.toPx()
         drawCircle(fill, radius = 10.dp.toPx() - stroke / 2)

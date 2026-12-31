@@ -21,27 +21,23 @@ public struct KozmosAISearchButton: View {
     /// The button's own footprint is the ring: nothing overflows the row.
     static let footprint: CGFloat = 48
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @KozmosReduceMotion private var reduceMotion
     /// The ring's gradient turns in place, the prototype's 3.6 seconds a
     /// turn, unless motion is reduced; the first frame is the resting one.
     @State private var ringAngle: Double = 0
     static let spinDuration: Double = 3.6
-    static let rainbow: [Color] = [
-        KozmosColors.semanticsDataRed,
-        KozmosColors.semanticsDataYellow,
-        KozmosColors.primitivesColorsEmotionalSuccess500,
-        KozmosColors.semanticsDataTeal,
-        KozmosColors.semanticsDataBlue,
-        KozmosColors.semanticsDataPurple,
-        KozmosColors.semanticsDataRed,
-    ]
 
     @Environment(\.isEnabled) private var isEnabled
 
     public var body: some View {
         Button(action: action) {
             ZStack {
-                KozmosAISearchRing(angle: ringAngle)
+                if isEnabled {
+                    KozmosAISearchRing(angle: ringAngle)
+                } else {
+                    // Off, it is a pale ring and still.
+                    Circle().fill(KozmosDisabledLook.edge).frame(width: Self.ring, height: Self.ring)
+                }
                 Circle()
                     .fill(isEnabled ? KozmosColors.primitivesColorsBackground0 : KozmosDisabledLook.fill)
                     .frame(width: Self.disc, height: Self.disc)
@@ -80,7 +76,7 @@ struct KozmosAISearchRing: View {
 
     var body: some View {
         Circle()
-            .fill(AngularGradient(colors: KozmosAISearchButton.rainbow, center: .center))
+            .fill(KozmosAIColors.ring)
             .frame(width: KozmosAISearchButton.ring, height: KozmosAISearchButton.ring)
             .rotationEffect(.degrees(angle))
             .environment(\.layoutDirection, .leftToRight)

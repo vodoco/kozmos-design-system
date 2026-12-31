@@ -112,6 +112,8 @@ extension KozmosSelect {
     /// The field and nothing round it, as iOS draws it: a Mac drew AppKit's
     /// pull-down button, 24 tall, in place of the default field.
     @ViewBuilder var menu: some View {
+        // An option asks whether the field is mixed, where any choice is new.
+        let content = content.environment(\.kozmosSelectIsMixed, mixed)
         if ghost {
             Menu { content } label: { trigger }
                 .kozmosMenuTriggerStyle(KozmosSelectGhostPressStyle())
@@ -192,6 +194,15 @@ public struct KozmosSelectField: View {
     /// FieldWrapper's mark beside the label (GAP-469); the Select says
     /// "Required" on its trigger.
     let required: Bool
+    /// The colour picker's panel's two: 36 tall as its value boxes are, this
+    /// far in at each end, and named with no label drawn. Read only, its
+    /// words are at full strength.
+    struct InPanel {
+        let name: String
+        var inset = KozmosDimensions.primitivesLayoutSpacing150
+        var readOnly = false
+    }
+    var inPanel: InPanel?
 
     public init(
         value: String?,
@@ -227,7 +238,7 @@ public struct KozmosSelectField: View {
     public var body: some View {
         // Named only when given a label: an empty name hides nothing VoiceOver
         // would say, but it is no name either.
-        if let label {
+        if let label = label ?? inPanel?.name {
             column.accessibilityLabel(label)
         } else {
             column
@@ -249,7 +260,7 @@ public struct KozmosSelectField: View {
     /// disabled.
     var fillColor: Color {
         if variant == .ghost { return .clear }
-        return KozmosFieldLook.fill(disabled: disabled)
+        return KozmosFieldLook.fill(disabled: disabled, readOnly: inPanel?.readOnly ?? false)
     }
 
     /// The field's edge: danger/600 in error, whatever the form; none on a
@@ -271,9 +282,9 @@ public struct KozmosSelectField: View {
             KozmosPartMark("chevron-down", size: 16, growsWith: .footnote, upTo: KozmosPartMark.boxLimit)
                 .foregroundColor(placeholderColor)
         }
-        .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing150)
+        .padding(.horizontal, inPanel?.inset ?? KozmosDimensions.primitivesLayoutSpacing150)
         // 44 tall, and taller where the reader's text is.
-        .frame(minHeight: 44)
+        .frame(minHeight: inPanel == nil ? 44 : 36)
         .background(fillColor)
         .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
         .overlay(
@@ -284,7 +295,7 @@ public struct KozmosSelectField: View {
     }
 
     private var placeholderColor: Color {
-        KozmosFieldLook.muted(disabled: disabled)
+        KozmosFieldLook.muted(disabled: disabled || inPanel?.readOnly ?? false)
     }
 
     /// The label: the danger text role in error, as every field's label in a
@@ -315,14 +326,24 @@ public struct KozmosSelectField: View {
 /// subtitle; only the checkmark, the item's image, comes and goes. The menu
 /// starts the subtitle where it starts the title, so a count never moves
 /// when the choice does.
+///
+/// `disabled` (GAP-451): the option is listed and cannot be chosen. The menu
+/// draws it in the system's own grey, and VoiceOver says it is dimmed.
+///
+/// Choosing the option already chosen closes the menu and tells the app
+/// nothing, as React's Select (GAP-617). In a mixed Select every option is
+/// told: what `selection` holds there is one of several values.
 public struct KozmosSelectItem: View {
     let value: String
     let label: String
     let count: Int?
+    let disabled: Bool
     @Binding var selection: String
     @Environment(\.kozmosAnalytics) var trackEvent
+    @Environment(\.kozmosSelectIsMixed) private var isMixed
     
-    public init(value: String, label: String, count: Int? = nil, selection: Binding<String>) {
+    public init(value: String, label: String, count: Int? = nil, selection: Binding<String>, disabled: Bool = false) {
+        self.disabled = disabled
         self.value = value
         self.label = label
         self.count = count
@@ -334,6 +355,7 @@ public struct KozmosSelectItem: View {
     
     public var body: some View {
         Button(action: {
+            guard isMixed || selection != value else { return }
             trackEvent(KozmosAnalyticsEvent(eventName: "select_value_changed", component: "Select", properties: ["value": value]))
             selection = value
         }) {
@@ -355,6 +377,7 @@ public struct KozmosSelectItem: View {
                 }
             }
         }
+        .disabled(disabled)
         .modifier(KozmosSelectItemCountLabel(label: label, countText: countText))
     }
 }
@@ -376,6 +399,18 @@ extension View {
         } else {
             accessibilityHint(Text(verbatim: hint))
         }
+    }
+}
+
+private struct KozmosSelectIsMixedKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    /// Whether the Select round an option stands for several values.
+    var kozmosSelectIsMixed: Bool {
+        get { self[KozmosSelectIsMixedKey.self] }
+        set { self[KozmosSelectIsMixedKey.self] = newValue }
     }
 }
 

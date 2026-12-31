@@ -1,6 +1,15 @@
 import React from "react";
 import { cn } from "../../utils";
+import {
+  AI_MESSAGE_ACTIVITY,
+  AI_MESSAGE_ACTIVITY_CLASS,
+  AI_MESSAGE_CLASS,
+  AI_MESSAGE_READ_CLASS,
+  AI_MESSAGE_ROW_CLASS,
+  aiMessageBubbleClass,
+} from "../../recipes/ai-message";
 import { DensityScope } from "../../theme/DensityScope";
+import { useAssistantDensity } from "../../theme/assistant-density";
 import type { AIMessageStatus } from "@kozmos-ds/product-contracts";
 
 // The status is a shared contract (`@kozmos-ds/product-contracts`), so
@@ -9,11 +18,18 @@ export type { AIMessageStatus };
 
 export interface AIMessageProps extends React.HTMLAttributes<HTMLDivElement> {
   /**
-   * The reply's state. Streaming, three dots pulse before the words, one
-   * after another; they rest, drawn and still, while either the system or
-   * DesignConfigProvider's `motion: "reduced"` asks for less motion.
+   * The reply's state. Streaming, it says what the assistant is doing
+   * (`activity`) until the first word arrives, and then the words alone.
    */
   status?: AIMessageStatus;
+  /**
+   * What the assistant is doing, in a few words: "Looking through this
+   * building". Drawn while the reply streams and has no word yet, a light in
+   * the assistant's colours passing over it; the words rest, plain and still,
+   * while either the system or DesignConfigProvider's `motion: "reduced"`
+   * asks for less motion. "Thinking" when you give none.
+   */
+  activity?: string;
   children?: React.ReactNode;
   /**
    * Rich content under the bubble — an ActionCard holding results. A slot
@@ -23,7 +39,7 @@ export interface AIMessageProps extends React.HTMLAttributes<HTMLDivElement> {
   actionCard?: React.ReactNode;
   /** Beside the bubble: a read-aloud control, for example. */
   trailing?: React.ReactNode;
-  /** Announced while streaming, in place of the dots. */
+  /** Read while streaming, before what is drawn; never drawn. */
   streamingLabel?: string;
   timedOutLabel?: string;
   /**
@@ -36,8 +52,11 @@ export interface AIMessageProps extends React.HTMLAttributes<HTMLDivElement> {
   speakerLabel?: string;
 }
 
-/** A streaming dot: 6 by 6 in the primary colour, pulsing unless motion is reduced. */
-const DOT_CLASS = "kozmos-ai-message-dot h-1.5 w-1.5 rounded-pill bg-primary";
+/** Whether a word of the reply is here: a template's spaces are none. */
+const arrived = (reply: React.ReactNode) =>
+  React.Children.toArray(reply).some(
+    (part) => typeof part !== "string" || part.trim() !== "",
+  );
 
 const AIMessage = React.forwardRef<HTMLDivElement, AIMessageProps>(
   (
@@ -45,6 +64,7 @@ const AIMessage = React.forwardRef<HTMLDivElement, AIMessageProps>(
       className,
       status = "complete",
       children,
+      activity,
       actionCard,
       trailing,
       streamingLabel = "Assistant is replying",
@@ -53,58 +73,61 @@ const AIMessage = React.forwardRef<HTMLDivElement, AIMessageProps>(
       ...props
     },
     ref,
-  ) => (
-    // The SDK's touch geometry under any density (decision 89).
-    <DensityScope density="touch" asChild>
-      <div
-        className={cn("flex w-full flex-col gap-2", className)}
-        data-status={status}
-        ref={ref}
-        {...props}
-      >
-        <div className="flex items-start gap-2">
-          <div
-            className={cn(
-              "max-w-[85%] rounded-container border border-border bg-card px-4 py-3 text-sm text-foreground",
-              status === "timedOut" && "text-muted-foreground",
-            )}
-          >
-            {/* First, and on every turn: a label added only once a reply
+  ) => {
+    const density = useAssistantDensity();
+    return (
+      // The SDK's touch geometry under any density (decision 89), or its
+      // panel's (GAP-500).
+      <DensityScope density={density} asChild>
+        <div
+          className={cn(AI_MESSAGE_CLASS, className)}
+          data-status={status}
+          ref={ref}
+          {...props}
+        >
+          <div className={AI_MESSAGE_ROW_CLASS}>
+            <div className={aiMessageBubbleClass(status)}>
+              {/* First, and on every turn: a label added only once a reply
               completed would be announced by the thread's log on its own.
               The space after it is what keeps it a word of its own: WebKit
               runs a hidden span into the text that follows it ("Assistant
               saidThe assistant…"), where Chromium and Firefox break the
               line. It sits at the start of the line, so it is never drawn. */}
-            {speakerLabel && (
-              <>
-                <span className="sr-only">{speakerLabel}</span>{" "}
-              </>
-            )}
-            {/* The dots sit BESIDE the text, not instead of it: the prototype
-              streams "••• Looking through this building…", where the
-              acknowledgement is the thing that arrives within 2.5s. */}
-            {status === "streaming" && (
-              // `me-2`, not `mr-2`: right to left the dots sit on the right,
-              // and a physical margin put the gap on their far side.
-              <span className="me-2 inline-flex items-center gap-1 align-middle">
-                <span className="sr-only">{streamingLabel}</span>
-                {/* The pulse and its stagger are the owned
-                  `kozmos-ai-message-dot`, which rests under either
-                  reduced-motion signal, the system's and the config's
-                  (decision 260): a utility here would outweigh that rule. */}
-                <span aria-hidden="true" className={DOT_CLASS} />
-                <span aria-hidden="true" className={DOT_CLASS} />
-                <span aria-hidden="true" className={DOT_CLASS} />
-              </span>
-            )}
-            {children ?? (status === "timedOut" ? timedOutLabel : null)}
+              {speakerLabel && (
+                <>
+                  <span className={AI_MESSAGE_READ_CLASS}>
+                    {speakerLabel}
+                  </span>{" "}
+                </>
+              )}
+              {status === "streaming" && (
+                <>
+                  <span className={AI_MESSAGE_READ_CLASS}>
+                    {streamingLabel}
+                  </span>{" "}
+                </>
+              )}
+              {/* Until its first word: what the assistant is doing. The app's
+              words are read; the one drawn without them is not, since
+              `streamingLabel` has just said it. */}
+              {status === "streaming" && !arrived(children) ? (
+                <span
+                  aria-hidden={activity ? undefined : "true"}
+                  className={AI_MESSAGE_ACTIVITY_CLASS}
+                >
+                  {activity || AI_MESSAGE_ACTIVITY}
+                </span>
+              ) : (
+                (children ?? (status === "timedOut" ? timedOutLabel : null))
+              )}
+            </div>
+            {trailing}
           </div>
-          {trailing}
+          {actionCard}
         </div>
-        {actionCard}
-      </div>
-    </DensityScope>
-  ),
+      </DensityScope>
+    );
+  },
 );
 AIMessage.displayName = "AIMessage";
 

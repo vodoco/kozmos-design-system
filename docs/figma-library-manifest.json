@@ -24,8 +24,8 @@
   },
   "tokens": {
     "summary": {
-      "light": 755,
-      "dark": 755
+      "light": 756,
+      "dark": 756
     },
     "light": [
       {
@@ -3688,6 +3688,13 @@
         "name": "Semantics/Motion/easing/emphasised",
         "type": "other",
         "value": "cubic-bezier(0.34, 1.56, 0.64, 1)",
+        "scopes": [],
+        "recommendedFigmaScopes": []
+      },
+      {
+        "name": "Semantics/Motion/easing/in-out",
+        "type": "other",
+        "value": "cubic-bezier(0.42, 0, 0.58, 1)",
         "scopes": [],
         "recommendedFigmaScopes": []
       },
@@ -11634,6 +11641,13 @@
         "recommendedFigmaScopes": []
       },
       {
+        "name": "Semantics/Motion/easing/in-out",
+        "type": "other",
+        "value": "cubic-bezier(0.42, 0, 0.58, 1)",
+        "scopes": [],
+        "recommendedFigmaScopes": []
+      },
+      {
         "name": "Semantics/Effect/glass/opacity",
         "type": "number",
         "value": 0.699999988079071,
@@ -15914,10 +15928,10 @@
   },
   "components": {
     "summary": {
-      "total": 132,
-      "stories": 132,
-      "tests": 132,
-      "exported": 132,
+      "total": 135,
+      "stories": 135,
+      "tests": 135,
+      "exported": 135,
       "codeConnectFiles": 126,
       "codeConnectScaffolds": 0,
       "codeConnectLinked": 126
@@ -16202,6 +16216,7 @@
           "unmappedProps": []
         },
         "props": [
+          "actions",
           "aria-describedby",
           "aria-invalid",
           "aria-label",
@@ -16209,6 +16224,8 @@
           "banner",
           "children",
           "closeLabel",
+          "density",
+          "headerVariant",
           "id",
           "open",
           "role",
@@ -16236,6 +16253,7 @@
           "unmappedProps": []
         },
         "props": [
+          "density",
           "disabled",
           "inputLabel",
           "inputRef",
@@ -16274,6 +16292,7 @@
         },
         "props": [
           "actionCard",
+          "activity",
           "aria-describedby",
           "aria-invalid",
           "aria-label",
@@ -16754,6 +16773,7 @@
         "variants": {
           "size": ["default", "icon", "lg", "sm"],
           "variant": [
+            "ai",
             "default",
             "destructive",
             "ghost",
@@ -17177,6 +17197,7 @@
           "helperText",
           "id",
           "label",
+          "labels",
           "name",
           "open",
           "paletteLabel",
@@ -17309,6 +17330,7 @@
           "aria-label",
           "children",
           "forceMount",
+          "header",
           "id",
           "modal",
           "portalContainer",
@@ -17727,6 +17749,7 @@
           "size",
           "tabIndex",
           "title",
+          "titleLevel",
           "tone"
         ],
         "variants": {}
@@ -18050,6 +18073,37 @@
         "variants": {}
       },
       {
+        "name": "Hotspot",
+        "source": "packages/react/src/components/Hotspot/Hotspot.tsx",
+        "story": "packages/react/src/components/Hotspot/Hotspot.stories.tsx",
+        "test": "packages/react/src/components/Hotspot/Hotspot.test.tsx",
+        "exported": true,
+        "codeConnect": {
+          "file": null,
+          "linked": false,
+          "figmaUrl": null,
+          "needsNodeId": false,
+          "status": "missing",
+          "issues": [],
+          "connectedComponents": [],
+          "mappedProps": [],
+          "unmappedProps": []
+        },
+        "props": [
+          "aria-describedby",
+          "aria-invalid",
+          "aria-label",
+          "children",
+          "id",
+          "role",
+          "tabIndex",
+          "target",
+          "title",
+          "visible"
+        ],
+        "variants": {}
+      },
+      {
         "name": "Icon",
         "source": "packages/react/src/components/Icon/Icon.tsx",
         "story": "packages/react/src/components/Icon/Icon.stories.tsx",
@@ -18068,7 +18122,7 @@
         },
         "props": ["color", "icon", "name", "size"],
         "variants": {
-          "color": ["default", "destructive", "muted", "primary"],
+          "color": ["default", "destructive", "muted", "primary", "warning"],
           "size": ["lg", "md", "sm", "xl", "xs"]
         }
       },
@@ -18427,7 +18481,9 @@
           "children",
           "density",
           "id",
+          "marker",
           "role",
+          "start",
           "tabIndex",
           "title"
         ],
@@ -19049,8 +19105,10 @@
           "aria-describedby",
           "aria-invalid",
           "aria-label",
+          "aria-labelledby",
           "asChild",
           "badge",
+          "badgeVariant",
           "children",
           "content",
           "density",
@@ -19266,6 +19324,7 @@
           "id",
           "info",
           "inset",
+          "leading",
           "role",
           "size",
           "tabIndex",
@@ -19826,11 +19885,50 @@
           "max",
           "readOnly",
           "role",
+          "size",
           "tabIndex",
+          "thumbsUpFirst",
           "title",
           "value",
           "valueLabel",
           "variant"
+        ],
+        "variants": {}
+      },
+      {
+        "name": "ResizeHandle",
+        "source": "packages/react/src/components/ResizeHandle/ResizeHandle.tsx",
+        "story": "packages/react/src/components/ResizeHandle/ResizeHandle.stories.tsx",
+        "test": "packages/react/src/components/ResizeHandle/ResizeHandle.test.tsx",
+        "exported": true,
+        "codeConnect": {
+          "file": null,
+          "linked": false,
+          "figmaUrl": null,
+          "needsNodeId": false,
+          "status": "missing",
+          "issues": [],
+          "connectedComponents": [],
+          "mappedProps": [],
+          "unmappedProps": []
+        },
+        "props": [
+          "aria-describedby",
+          "aria-invalid",
+          "aria-label",
+          "children",
+          "collapsible",
+          "defaultValue",
+          "id",
+          "label",
+          "max",
+          "min",
+          "panelPlacement",
+          "role",
+          "step",
+          "tabIndex",
+          "title",
+          "value"
         ],
         "variants": {}
       },
@@ -20881,6 +20979,7 @@
           "aria-label",
           "children",
           "defaultSelectedIds",
+          "density",
           "framed",
           "id",
           "role",
@@ -21378,6 +21477,7 @@
           "ariaLabel",
           "bleed",
           "checkable",
+          "checkDisabled",
           "checked",
           "checkRule",
           "children",
@@ -21416,6 +21516,53 @@
           "tabIndex",
           "title",
           "virtualized"
+        ],
+        "variants": {}
+      },
+      {
+        "name": "TreeSelect",
+        "source": "packages/react/src/components/TreeSelect/TreeSelect.tsx",
+        "story": "packages/react/src/components/TreeSelect/TreeSelect.stories.tsx",
+        "test": "packages/react/src/components/TreeSelect/TreeSelect.test.tsx",
+        "exported": true,
+        "codeConnect": {
+          "file": null,
+          "linked": false,
+          "figmaUrl": null,
+          "needsNodeId": false,
+          "status": "missing",
+          "issues": [],
+          "connectedComponents": [],
+          "mappedProps": [],
+          "unmappedProps": []
+        },
+        "props": [
+          "aria-describedby",
+          "aria-invalid",
+          "aria-label",
+          "autoFocus",
+          "children",
+          "data",
+          "defaultOpen",
+          "defaultValue",
+          "description",
+          "disabled",
+          "error",
+          "form",
+          "id",
+          "label",
+          "leavesOnly",
+          "name",
+          "open",
+          "placeholder",
+          "readOnly",
+          "required",
+          "role",
+          "tabIndex",
+          "title",
+          "type",
+          "value",
+          "wrapperClassName"
         ],
         "variants": {}
       },

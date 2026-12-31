@@ -45,7 +45,7 @@ public struct KozmosProgressTrack: View {
     /// (decision 237).
     private(set) var thickness: CGFloat = 6
     @Environment(\.layoutDirection) private var direction
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @KozmosReduceMotion private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     public init(activeRange: KozmosProgressRange?, value: Double?, appearance: KozmosProgressTrackAppearance = .theme,
                 positionMode: KozmosProgressPositionMode = .live, motion: KozmosProgressMotion = .none) {
@@ -294,7 +294,8 @@ public struct KozmosProgress: View {
     let indeterminate: Bool
     let spokenLabel: String
     let accessibilityName: String
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let getValueLabel: ((Double, Double) -> String)?
+    @KozmosReduceMotion private var reduceMotion
     /// This bar's wait, while it is indeterminate: kept in the bar's own
     /// state object, so it outlives the bar leaving the screen and coming
     /// back, and leaves the registry when the bar goes for good.
@@ -326,6 +327,7 @@ public struct KozmosProgress: View {
         self.indeterminate = true
         self.spokenLabel = label
         self.accessibilityName = label
+        self.getValueLabel = nil
     }
 
     /// A bar, or with `shape: .circular` a ring of `size` whose arc is
@@ -335,6 +337,11 @@ public struct KozmosProgress: View {
     /// (GAP-159); a ring ignores it. The top bar is a progress bar to
     /// VoiceOver, as the inline one is: named `accessibilityName`
     /// ("Progress" unless given), with its value as a percentage.
+    ///
+    /// `getValueLabel`, React's own (GAP-445), says the value in your words
+    /// in place of the percentage: `{ value, total in "\(Int(value)) of
+    /// \(Int(total))" }`, "11 of 15". It is given the value as it is drawn,
+    /// so never one past the total, and is drawn nowhere.
     public init(
         value: Double,
         total: Double = 1.0,
@@ -342,7 +349,8 @@ public struct KozmosProgress: View {
         size: KozmosProgressSize = .md,
         tone: KozmosEmotion = .themed,
         placement: KozmosProgressPlacement = .inline,
-        accessibilityName: String = "Progress"
+        accessibilityName: String = "Progress",
+        getValueLabel: ((Double, Double) -> String)? = nil
     ) {
         self.value = value
         self.total = total
@@ -355,6 +363,7 @@ public struct KozmosProgress: View {
         self.indeterminate = false
         self.spokenLabel = ""
         self.accessibilityName = accessibilityName
+        self.getValueLabel = getValueLabel
     }
 
     /// A ring with `label` in its centre, or beside it with
@@ -362,7 +371,7 @@ public struct KozmosProgress: View {
     /// It is the caption step, 12 on 16, unless its content says otherwise.
     /// The label's words name the ring for VoiceOver, with its value; an
     /// `accessibilityLabel` of the caller's replaces them. A bar draws no
-    /// label.
+    /// label. `getValueLabel` says the value in your words, as above.
     public init<Label: View>(
         value: Double,
         total: Double = 1.0,
@@ -370,6 +379,7 @@ public struct KozmosProgress: View {
         size: KozmosProgressSize = .md,
         tone: KozmosEmotion = .themed,
         labelPlacement: KozmosProgressLabelPlacement = .center,
+        getValueLabel: ((Double, Double) -> String)? = nil,
         @ViewBuilder label: () -> Label
     ) {
         self.value = value
@@ -383,6 +393,7 @@ public struct KozmosProgress: View {
         self.indeterminate = false
         self.spokenLabel = ""
         self.accessibilityName = ""
+        self.getValueLabel = getValueLabel
     }
 
     /// How much of the turn is done, from 0 to 1, as `ProgressView` clamps
@@ -392,8 +403,17 @@ public struct KozmosProgress: View {
         return min(max(value / total, 0), 1)
     }
 
-    /// What VoiceOver says for a ring's value: its percentage, as the bar's.
-    var spokenValue: String { "\(Int((fraction * 100).rounded()))%" }
+    /// What VoiceOver says for a ring's value: its percentage, as the bar's,
+    /// unless the product has words of its own.
+    var spokenValue: String { ownSpokenValue ?? "\(Int((fraction * 100).rounded()))%" }
+
+    /// The value in the product's words, given what is drawn: never past the
+    /// total, and none done where `fraction` is none.
+    var ownSpokenValue: String? {
+        guard let getValueLabel else { return nil }
+        guard total > 0, value.isFinite, total.isFinite else { return getValueLabel(0, total) }
+        return getValueLabel(min(max(value, 0), total), total)
+    }
 
     /// "100%" is 31.8 wide at 12, in the 28.28 square an `.sm` hole holds
     /// (owner, 2 Nov), so a whole `.sm` ring with no label of the product's
@@ -424,7 +444,8 @@ public struct KozmosProgress: View {
                 }
                 .onAppear { appear() }
         } else {
-            KozmosValueBar(placement: resolvedPlacement, fraction: fraction, accessibilityName: accessibilityName)
+            KozmosValueBar(placement: resolvedPlacement, fraction: fraction, accessibilityName: accessibilityName,
+                           spokenValue: ownSpokenValue)
                 .onAppear { endWait() }
         }
     }
@@ -531,7 +552,7 @@ extension KozmosProgress {
 struct KozmosIndeterminateBar: View {
     let placement: KozmosProgressPlacement
     @Environment(\.layoutDirection) private var direction
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @KozmosReduceMotion private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -581,11 +602,12 @@ struct KozmosIndeterminateBar: View {
 /// round ends, the fill's too, and at the top (GAP-159) 4 tall and square. The
 /// system's bar was 4 tall in the flow, on a grey of the system's own. To
 /// VoiceOver it is still the system's progress bar: named, with its value as
-/// a percentage.
+/// a percentage, or in the product's words.
 struct KozmosValueBar: View {
     let placement: KozmosProgressPlacement
     let fraction: Double
     var accessibilityName: String = "Progress"
+    var spokenValue: String?
 
     var body: some View {
         GeometryReader { geometry in
@@ -602,7 +624,8 @@ struct KozmosValueBar: View {
         .frame(maxWidth: .infinity)
         .frame(height: placement.height)
         .accessibilityRepresentation {
-            ProgressView(value: fraction) { Text(accessibilityName) }
+            let bar = ProgressView(value: fraction) { Text(accessibilityName) }
+            if let spokenValue { bar.accessibilityValue(spokenValue) } else { bar }
         }
     }
 }

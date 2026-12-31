@@ -209,29 +209,29 @@ public struct KozmosRouteProgressRail: View {
             let disc = min(Self.disc, max(width, 0) * 0.6)
             ZStack(alignment: .leading) {
                 Capsule()
-                    .fill(KozmosColors.primitivesColorsBackground300)
+                    .fill(KozmosColors.primitivesColorsBackground100)
                     .frame(width: max(width - dot * 2, 0), height: Self.track)
                     .offset(x: dot)
                 // The travelled part, its start dot and the disc are theme
                 // 600, as Progress and React's are (decision 59); the disc's
-                // glyph stays background/0, the ink 600 takes.
+                // glyph is foreground/1000, the ink 600 takes.
                 if showCompletedTrack && progress != nil && clamped > 0 {
                     Capsule().fill(KozmosColors.primitivesColorsTheme600)
                         .frame(width: disc / 2 + max(width - dot * 2 - disc, 0) * clamped, height: Self.track)
                         .offset(x: dot)
                 }
                 Circle()
-                    .fill(progress == nil ? KozmosColors.primitivesColorsBackground300 : KozmosColors.primitivesColorsTheme600)
+                    .fill(progress == nil ? KozmosColors.primitivesColorsBackground100 : KozmosColors.primitivesColorsTheme600)
                     .frame(width: dot, height: dot)
                 Circle()
-                    .fill(KozmosColors.primitivesColorsBackground300)
+                    .fill(KozmosColors.primitivesColorsBackground100)
                     .frame(width: dot, height: dot)
                     .offset(x: max(width - dot, 0))
                 ForEach(Self.visibleWaypoints(waypoints, width: width, progress: progress == nil ? nil : clamped)) { point in
-                    Circle().fill(KozmosColors.primitivesColorsBackground300)
-                        .overlay(Circle().strokeBorder(KozmosColors.primitivesColorsBackground400, lineWidth: 1))
+                    Circle().fill(KozmosColors.primitivesColorsBackground100)
+                        .overlay(Circle().strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1))
                         .frame(width: 24, height: 24)
-                        .overlay(KozmosDirectionGlyph(type: point.type, size: 14)
+                        .overlay(KozmosDirectionGlyph(type: point.type, size: 16)
                             .foregroundColor(KozmosInk.default))
                         .offset(x: 15 + max(width - 54, 0) * point.position)
                 }
@@ -240,7 +240,7 @@ public struct KozmosRouteProgressRail: View {
                     .frame(width: disc, height: disc)
                     .overlay(
                         KozmosDirectionGlyph(type: type, size: disc * 16 / Self.disc)
-                            .foregroundColor(KozmosColors.primitivesColorsBackground0)
+                            .foregroundColor(KozmosColors.primitivesColorsForeground1000)
                     )
                     .offset(x: Self.discLeading(progress: clamped, width: width))
                 }
@@ -369,7 +369,7 @@ private struct KozmosRouteTravellerMarker: View {
     /// A static rail, or guidance paused: the figure stands still whatever
     /// the clock last saw.
     let paused: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @KozmosReduceMotion private var reduceMotion
     @Environment(\.layoutDirection) private var direction
     @Environment(\.kozmosRouteWalkProbe) private var probe
 

@@ -41,6 +41,13 @@ It forwards its ref to `HTMLDivElement`. Its props are `EmptyStateProps`, which 
 
 - `icon`: `React.ReactNode`, optional.
 - `title`: `string`, **required**.
+- `titleLevel`: `2 | 3 | 4 | 5 | 6`, optional.
+
+  The heading level the title takes, for an empty state that is a page's
+  main message ("Page not found"): someone going by headings finds it, one
+  level under the heading above it (GAP-326). Unset, the title is text and
+  no heading. It looks the same either way.
+
 - `description`: `string`, optional.
 - `action`: `React.ReactNode`, optional.
 - `progress`: `EmptyStateProgress`, optional.

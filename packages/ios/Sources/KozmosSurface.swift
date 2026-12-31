@@ -70,7 +70,9 @@ extension View {
 /// saturation are the system's, where the web draws the token's numbers —
 /// and an edge in the glass edge's colour token (white in both themes,
 /// decision 208) at the token's border opacity. With
-/// Reduce Transparency on, glass is solid: a preference, not a look.
+/// Reduce Transparency on, glass is solid: a preference, not a look. Where the
+/// app's `KozmosDesignConfig` asks for no glass or for less transparency, it
+/// is whole: the background colour alone in the glass's edge, as the web's.
 ///
 /// Glass is not the system's own (`glassEffect`, iOS 26): a hosted snapshot
 /// renders it black, so every surface on it would be invisible to the
@@ -85,6 +87,7 @@ public struct KozmosSurfaceModifier<S: InsettableShape>: ViewModifier {
     /// Tests set this; products leave it to the environment.
     let reduceTransparencyOverride: Bool?
     @Environment(\.accessibilityReduceTransparency) private var environmentReduceTransparency
+    @Environment(\.kozmosDesignConfig) private var config
 
     public init(shape: S, style: KozmosSurfaceStyle = .solid) {
         self.shape = shape
@@ -117,8 +120,8 @@ public struct KozmosSurfaceModifier<S: InsettableShape>: ViewModifier {
             content
                 .background(
                     ZStack {
-                        shape.fill(.ultraThinMaterial)
-                        shape.fill(KozmosColors.primitivesColorsBackground0.opacity(glass.opacity))
+                        if !config.wholeGlass { shape.fill(.ultraThinMaterial) }
+                        shape.fill(KozmosColors.primitivesColorsBackground0.opacity(config.wholeGlass ? 1 : glass.opacity))
                     }
                 )
                 .clipShape(shape)

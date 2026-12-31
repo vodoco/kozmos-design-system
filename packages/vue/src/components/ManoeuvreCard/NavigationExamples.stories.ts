@@ -1,0 +1,393 @@
+import type { Meta, StoryObj } from "@storybook/vue3";
+import { computed, defineComponent, h, ref, type PropType } from "vue";
+import { Accessibility } from "@kozmos-ds/icons/vue";
+// The routes are one set of data, React's stories' own, which names no React:
+// the two Storybooks walk the same way.
+import {
+  english,
+  german,
+  japanese,
+  minutes,
+  route,
+  type PhoneRoute,
+} from "../../../../react/src/components/ManoeuvreCard/NavigationExamples.fixtures";
+import {
+  KozmosAdaptiveMapShell,
+  KozmosButton,
+  KozmosFloorSelector,
+  KozmosItinerary,
+  KozmosManoeuvreCard,
+  KozmosMapControlButton,
+  KozmosMapStatusPill,
+  KozmosRouteProgressRail,
+  KozmosRouteSummary,
+} from "../../index";
+
+/**
+ * Vue's navigation screens: the stories React's "Examples/Navigation/Guidance"
+ * has, with the same names. The manoeuvre card is in the shell's top slot,
+ * opening into the itinerary, and the summary in its sheet, whose surface is
+ * the shell's. test/parity/story-renders.parity.spec.ts draws each in both and
+ * holds Vue's render to React's.
+ */
+const sum = (values: readonly number[]) =>
+  values.reduce((total, value) => total + value, 0);
+const total = sum(route.steps.map((step) => step.metres));
+const LARGE_BUTTON = "h-auto min-h-11 max-w-full whitespace-normal";
+
+/**
+ * The navigation screen. The buttons below the map simulate the product's
+ * updates and are explicitly not navigation UI.
+ */
+const NavigationExample = defineComponent({
+  name: "NavigationExample",
+  setup() {
+    const index = ref(0);
+    const expanded = ref(false);
+    const legFraction = ref(0);
+    const live = ref(true);
+    const animate = ref(true);
+    const step = computed(() => route.steps[index.value]);
+    const rest = computed(() => route.steps.slice(index.value));
+    const metres = computed(() => sum(rest.value.map((each) => each.metres)));
+    const seconds = computed(() => sum(rest.value.map((each) => each.seconds)));
+    const last = computed(() => index.value === route.steps.length - 1);
+    const waypoints = route.steps.map((each, i) => ({
+      id: each.id,
+      position: sum(route.steps.slice(0, i + 1).map((s) => s.metres)) / total,
+      type: i === 0 ? ("lift-down" as const) : each.type,
+      label: i === 0 ? "Elevator down to First Floor" : each.instruction,
+    }));
+    const go = (to: number) => {
+      index.value = to;
+      legFraction.value = 0;
+    };
+
+    const rail = () => {
+      const start = (total - metres.value) / total;
+      const end = start + step.value.metres / total;
+      return h(KozmosRouteProgressRail, {
+        progress: start + (end - start) * legFraction.value,
+        positionMode: live.value ? "live" : "static",
+        motion: animate.value ? "directional" : "none",
+        valueText: live.value
+          ? undefined
+          : `Selected section: ${step.value.instruction}`,
+        activeLeg: { start, end },
+        activeWaypointId: step.value.id,
+        appearance: "gradient",
+        waypoints,
+        type: step.value.type,
+        label: `Step ${index.value + 1} of ${route.steps.length}`,
+      });
+    };
+    const card = () =>
+      h(
+        KozmosManoeuvreCard,
+        {
+          type: step.value.type,
+          instruction: step.value.instruction,
+          detail: `${step.value.metres} m · ${step.value.floor}`,
+          expanded: expanded.value,
+          onToggle: () => (expanded.value = !expanded.value),
+        },
+        () => [
+          h(KozmosItinerary, {
+            origin: route.origin,
+            steps: route.steps.map((each, i) => ({
+              id: each.id,
+              instruction: each.instruction,
+              type: each.type,
+              current: i === index.value,
+            })),
+            destination: route.destination,
+          }),
+        ],
+      );
+    const summary = () =>
+      h(
+        KozmosRouteSummary,
+        {
+          "data-navigation-summary": true,
+          destination: route.destination,
+          durationText: minutes(
+            seconds.value - step.value.seconds * legFraction.value,
+          ),
+          distanceText: `${Math.round(metres.value - step.value.metres * legFraction.value)} m`,
+          arrivalText: "Arrive 12:58",
+          onEndRoute: () => go(0),
+        },
+        { progress: () => [rail()] },
+      );
+
+    return () => [
+      h(
+        KozmosAdaptiveMapShell,
+        {
+          class: "h-[720px]",
+          mapLabel: "Example map",
+          panelLabel: "Directions",
+          panelPresentation: "bottom",
+          panelSizing: "content",
+          panelSurface: "glass",
+        },
+        {
+          map: () => h("div", { class: "h-full w-full bg-muted/40" }),
+          topBar: card,
+          panel: () =>
+            h("div", { class: "flex flex-col gap-4 px-4" }, [summary()]),
+        } as never,
+      ),
+      h(
+        "div",
+        {
+          class: "flex flex-col gap-3 p-4",
+          role: "group",
+          "aria-label": "Fixture controls — not product navigation",
+        },
+        [
+          h(
+            "p",
+            { class: "m-0 text-sm text-muted-foreground" },
+            "Fixture controls — simulate distance along a leg and host-confirmed transitions, not live positioning.",
+          ),
+          h("div", { class: "flex flex-wrap items-center gap-3" }, [
+            h(
+              KozmosButton,
+              {
+                variant: "outline",
+                "aria-pressed": live.value,
+                onClick: () => (live.value = !live.value),
+              },
+              () => "Live position",
+            ),
+            h(
+              KozmosButton,
+              {
+                variant: "outline",
+                "aria-pressed": animate.value,
+                onClick: () => (animate.value = !animate.value),
+              },
+              () => "Directional motion",
+            ),
+            h(
+              KozmosButton,
+              {
+                type: "button",
+                variant: "outline",
+                class: LARGE_BUTTON,
+                disabled: index.value === 0,
+                onClick: () => go(Math.max(index.value - 1, 0)),
+              },
+              () => "Previous step",
+            ),
+            h(
+              KozmosButton,
+              {
+                variant: "outline",
+                disabled: legFraction.value === 1,
+                onClick: () =>
+                  (legFraction.value = Math.min(1, legFraction.value + 0.25)),
+              },
+              () => "Advance within leg",
+            ),
+            h(
+              KozmosButton,
+              {
+                type: "button",
+                class: "h-auto min-h-11 max-w-full flex-1 whitespace-normal",
+                onClick: () => go(last.value ? 0 : index.value + 1),
+              },
+              () => (last.value ? "Finish" : "Next step"),
+            ),
+          ]),
+        ],
+      ),
+    ];
+  },
+});
+
+/**
+ * The navigation screen on a 390 phone, in the visitor's language: the card
+ * in the shell's top slot, grown to the whole instruction, over the summary
+ * in the sheet.
+ */
+const PhoneNavigation = defineComponent({
+  name: "PhoneNavigation",
+  props: {
+    route: { type: Object as PropType<PhoneRoute>, required: true },
+    initiallyExpanded: { type: Boolean, default: false },
+    /** A route notice in the status slot, between the corners (GAP-338). */
+    notice: { type: String, default: undefined },
+  },
+  setup(props) {
+    const expanded = ref(props.initiallyExpanded);
+    const phone = props.route;
+    const { labels, legMetres, routeMetres } = phone;
+    const step = phone.steps[phone.current];
+    const card = () =>
+      h(
+        KozmosManoeuvreCard,
+        {
+          type: step.type,
+          instruction: step.instruction,
+          detail: phone.detail,
+          expanded: expanded.value,
+          onToggle: () => (expanded.value = !expanded.value),
+          manoeuvreLabel: labels.manoeuvre,
+          expandLabel: labels.showItinerary,
+          collapseLabel: labels.hideItinerary,
+          itineraryLabel: labels.itinerary,
+        },
+        () => [
+          h(KozmosItinerary, {
+            origin: phone.origin,
+            steps: phone.steps.map((each, i) => ({
+              ...each,
+              current: i === phone.current,
+            })),
+            destination: phone.destination,
+            originLabel: labels.from,
+            destinationLabel: labels.to,
+            label: labels.itinerary,
+          }),
+        ],
+      );
+    const rail = () =>
+      h(KozmosRouteProgressRail, {
+        progress: phone.travelledMetres / routeMetres,
+        motion: "directional",
+        activeLeg: {
+          start: legMetres.start / routeMetres,
+          end: legMetres.end / routeMetres,
+        },
+        activeWaypointId: step.id,
+        appearance: "gradient",
+        waypoints: [
+          {
+            id: step.id,
+            position: legMetres.end / routeMetres,
+            type: step.type,
+            label: step.instruction,
+          },
+          {
+            id: "destination",
+            position: 1,
+            type: "destination",
+            label: phone.destination,
+          },
+        ],
+        type: step.type,
+        label: phone.progress,
+      });
+    // While navigating the bottom-start corner is step-free alone, and the
+    // end the floors (decision 233's screen).
+    const corners = {
+      status: () =>
+        h(KozmosMapStatusPill, { tone: "info" }, () => props.notice),
+      controlsBottomStart: () =>
+        h(
+          KozmosMapControlButton,
+          { label: "Step-free" },
+          { icon: () => h(Accessibility, { class: "h-5 w-5" }) },
+        ),
+      controlsBottomEnd: () =>
+        h(KozmosFloorSelector, {
+          floors: ["2", "1", "G"],
+          selectedFloor: "G",
+          variant: "collapsible",
+        }),
+    };
+    return () =>
+      h("div", { lang: phone.lang }, [
+        h(
+          KozmosAdaptiveMapShell,
+          {
+            style: { width: "390px", height: "844px", maxWidth: "100%" },
+            mapLabel: labels.map,
+            panelLabel: labels.panel,
+            panelPresentation: "bottom",
+            panelSizing: "content",
+            panelSurface: "glass",
+          },
+          {
+            ...(props.notice ? corners : {}),
+            map: () => h("div", { class: "h-full w-full bg-muted/40" }),
+            topBar: card,
+            panel: () =>
+              h("div", { class: "px-4" }, [
+                h(
+                  KozmosRouteSummary,
+                  {
+                    "data-navigation-summary": true,
+                    destination: phone.destination,
+                    durationText: phone.duration,
+                    distanceText: phone.distance,
+                    arrivalText: phone.arrival,
+                    endLabel: labels.end,
+                    onEndRoute: () => (expanded.value = false),
+                  },
+                  { progress: () => [rail()] },
+                ),
+              ]),
+          } as never,
+        ),
+      ]);
+  },
+});
+
+const meta: Meta = {
+  title: "Vue/Examples/Navigation/Guidance",
+  component: NavigationExample,
+  parameters: { layout: "fullscreen" },
+  render: () => NavigationExample,
+};
+
+export default meta;
+type Story = StoryObj;
+
+const phone = (props: InstanceType<typeof PhoneNavigation>["$props"]) => ({
+  setup: () => () => h(PhoneNavigation, props),
+});
+
+export const Directions: Story = {};
+
+/** US1-Escalator on a 390 phone: the level, "Level 1", is on the card. */
+export const PhoneEnglish: Story = {
+  name: "Phone: the whole instruction, English",
+  render: () => phone({ route: english }),
+};
+
+/**
+ * US3-EC3 on a 390 phone: a route notice in the status slot, between
+ * step-free and the floors, under the manoeuvre card (GAP-338).
+ */
+export const PhoneEnglishNotice: Story = {
+  name: "Phone: a route notice, English",
+  render: () =>
+    phone({
+      route: english,
+      notice: "Phone Pod 2.14 might be unavailable now. You can keep going.",
+    }),
+};
+
+/** US1-DE-Turn on a 390 phone: the turn, "rechts ab", is on the card. */
+export const PhoneGerman: Story = {
+  name: "Phone: the whole instruction, German",
+  render: () => phone({ route: german }),
+};
+
+/** US1-JA-Turn on a 390 phone: three lines of Japanese, all of them shown. */
+export const PhoneJapanese: Story = {
+  name: "Phone: the whole instruction, Japanese",
+  render: () => phone({ route: japanese }),
+};
+
+/**
+ * US1-DE-List on a 390 phone: the German itinerary is taller than the open
+ * card's cap, so it scrolls in a group the keyboard reaches (GAP-100).
+ */
+export const PhoneGermanItinerary: Story = {
+  name: "Phone: the German itinerary, scrolling",
+  render: () => phone({ route: german, initiallyExpanded: true }),
+};

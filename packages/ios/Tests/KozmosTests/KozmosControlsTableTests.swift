@@ -17,15 +17,13 @@ final class KozmosControlsTableTests: KozmosLooksTableTestCase {
         var why: [String: String] = [:]
         func name(_ rows: [String], _ reason: String) { for row in rows { why[row] = reason } }
 
-        name(["Slider track / rest", "Slider track / disabled", "Slider range / rest", "Slider range / disabled", "Slider range / error",
-              "Slider thumb / rest", "Slider thumb / disabled", "Slider thumb / error"],
-             "the system draws the slider from one colour: testADisabledSliderIsGrey reads it")
         name(["Menu item / rest", "Menu item / disabled", "Menu shortcut / disabled"],
              "the system draws the menu's rows, in a window of its own")
-        name(["SegmentedControl one segment / disabled"], "a segmented control's items are words: none is disabled alone")
         name(["SegmentedControl / error / edge"], "2 wide where the web has an edge of 1 and a ring of 1 round it: the same line")
         name(["Listbox option / rest / height", "Listbox option / rest / corner", "Listbox option / disabled / height",
               "Listbox option / disabled / corner"], "a row at rest is its list's own ground: the chosen one shows both")
+        name(["SegmentedControl one segment / disabled / height", "SegmentedControl one segment / disabled / corner"],
+             "a segment that is not chosen has no fill: the chosen one shows both")
         name(["Tabs tab / rest / corner", "Tabs tab / disabled / corner"],
              "a tab that is not chosen has no fill to show a corner: KozmosTabsMetrics has it")
         name(["Calendar day / rest / height", "Calendar day / rest / corner", "Calendar day / disabled / height", "Calendar day / disabled / corner"],
@@ -43,32 +41,12 @@ final class KozmosControlsTableTests: KozmosLooksTableTestCase {
 
     @MainActor func testTextFieldsAreTheTables() async throws { try await check(Self.fields) }
     @MainActor func testPickersAreTheTables() async throws { try await check(Self.pickers) }
+    @MainActor func testSlidersAreTheTables() async throws { try await check(Self.sliders) }
     @MainActor func testChoicesAreTheTables() async throws { try await check(Self.choices) }
     @MainActor func testListsAreTheTables() async throws { try await check(Self.lists) }
     @MainActor func testPlacesAreTheTables() async throws { try await check(Self.places) }
 
-    /// The system's slider takes one colour, its range's: the theme's 600, and
-    /// a grey once disabled. Nothing disabled is blue.
-    @MainActor func testADisabledSliderIsGrey() async throws {
-        let box = CGRect(x: 0, y: 0, width: 240, height: 60)
-        for scheme in [ColorScheme.light, .dark] {
-            let theme = try DrawnPixels.resolved(KozmosColors.primitivesColorsTheme600, in: scheme)
-            let half = (Int(theme.b) - Int(theme.r)) / 2
-            func blue(disabled: Bool) async throws -> CGRect? {
-                let slider = KozmosSlider(value: .constant(0.6)).disabled(disabled).padding(10)
-                    .frame(width: box.width, height: box.height)
-                    .background(KozmosColors.primitivesColorsBackground0).environment(\.colorScheme, scheme)
-                return try await RenderedPixels.render(slider, size: box.size)
-                    .boundingBox(in: box) { r, _, b in Int(b) - Int(r) > half }
-            }
-            let working = try await blue(disabled: false)
-            XCTAssertGreaterThan(working?.width ?? 0, 60, "\(scheme): the range")
-            let dead = try await blue(disabled: true)
-            XCTAssertNil(dead, "\(scheme): blue in a disabled slider")
-        }
-    }
-
-    @MainActor private static var all: [Drawing] { fields + pickers + choices + lists + places }
+    @MainActor private static var all: [Drawing] { fields + pickers + sliders + choices + lists + places }
 
     @MainActor func testEveryRowIsDrawnOrNamed() throws { try accountForEveryRow(Self.all, atLeast: 131) }
 }
@@ -83,6 +61,26 @@ extension KozmosControlsTableTests {
         var parts = DateComponents()
         parts.year = 2026; parts.month = 12; parts.day = day; parts.hour = 9; parts.minute = 30
         return Calendar(identifier: .gregorian).date(from: parts)!
+    }
+
+    /// The slider's track, its filled part and its thumb, each where nothing of
+    /// another's colour touches it: run from the end and at nothing, its track
+    /// is bare from its start to the thumb at its end.
+    @MainActor static var sliders: [Drawing] {
+        var all: [Drawing] = []
+        for (state, off, wrong) in [("rest", false, false), ("disabled", true, false), ("error", false, true)] {
+            func slider(_ value: Double, inverted: Bool) -> AnyView {
+                AnyView(KozmosSlider(value: .constant(value), error: wrong, inverted: inverted).disabled(off))
+            }
+            // The table has no row for the track in error: KozmosSliderOptionsTests reads it.
+            if !wrong {
+                all.append(Drawing(part: "Slider track", state: state, within: CGRect(x: -2, y: -2, width: 212, height: 24)) { slider(0, inverted: true) })
+            }
+            all.append(Drawing(part: "Slider range", state: state, within: CGRect(x: 2, y: 7, width: 210, height: 6)) { slider(1, inverted: false) })
+            // Past the thumb's soft first pixel, beside which the track's line shows, in error of one colour with its ring.
+            all.append(Drawing(part: "Slider thumb", state: state, within: CGRect(x: 220.4, y: -2, width: 22, height: 24)) { slider(0, inverted: true) })
+        }
+        return all
     }
 
     /// The four states a field has, and whether each is disabled, read-only
@@ -221,6 +219,13 @@ extension KozmosControlsTableTests {
                 })
             }
         }
+        // An option disabled alone, on the track beside the chosen one.
+        all.append(draw("SegmentedControl one segment", "disabled", width: 300, within: CGRect(x: 104, y: 2, width: 92, height: 48),
+                        on: "primitives-colors-background-100") {
+            KozmosSegmentedControl(value: .constant("list"), items: [
+                .init(value: "list", label: "List"), .init(value: "map", label: "Map", disabled: true), .init(value: "both", label: "Both"),
+            ], fullWidth: true)
+        })
         for (state, on, off) in [("rest", false, false), ("disabled", false, true), ("disabled-on", true, true)] {
             all.append(draw("ToggleButton", state, mark: .leading(24)) {
                 KozmosToggleButton(isOn: .constant(on), label: "Labels", iconName: "marker-pin-01").disabled(off)

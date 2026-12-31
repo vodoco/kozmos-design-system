@@ -37,7 +37,6 @@ final class KozmosPlacesTableTests: KozmosLooksTableTestCase {
         name(["POIDetailPanel Read more / rest / height"], "a link has no fill: testReadMoreStartsWithItsText reads its target")
         name(["POIResultList / rest"], "testAListOfResultsIsTheTables reads it")
         name(["MapStatusPill / progress / markSize"], "a spinner turns: its colour is read, not its size")
-        name(["UserLocationMarker / on another level"], "SwiftUI's marker has no look for another level (GAP-468)")
         name(["AdaptiveMapShell sheet / rest", "AdaptiveMapShell sheet / at its tallest", "AdaptiveMapShell sheet / with a place", "AdaptiveMapShell side panel / rest", "AdaptiveMapShell top bar / rest",
               "POIDetailPanel quick action / in a sheet", "POIDetailPanel quick action / in a side panel",
               "RouteSetupPanel close / in a sheet", "RouteSetupPanel close / in a side panel", "RouteSummary End / in a sheet", "RouteSummary End / in a side panel"],
@@ -372,10 +371,10 @@ final class KozmosPlacesTableTests: KozmosLooksTableTestCase {
             })
         }
 
-        let you: [(String, Bool, Bool)] = [("rest", false, false), ("small", true, false)]
-        for (state, compact, _) in you {
+        let you: [(String, Bool, Bool)] = [("rest", false, false), ("small", true, false), ("on another level", false, true)]
+        for (state, compact, offFloor) in you {
             all.append(draw("UserLocationMarker", state, width: 60, height: 90, within: CGRect(x: 20, y: 20, width: 20, height: 20), on: compact ? nil : ground, also: [ground]) {
-                KozmosUserLocationMarker(showHeading: false, compact: compact).frame(width: 60, height: 60)
+                KozmosUserLocationMarker(showHeading: false, compact: compact, offFloor: offFloor).frame(width: 60, height: 60)
             })
         }
         return all
@@ -980,7 +979,7 @@ struct PlaceScene {
 
     /// More of the role's colour than of the page's, or within `tolerance`.
     @MainActor private func isInk(_ role: String, _ tolerance: Int?) throws -> (UInt8, UInt8, UInt8, UInt8) -> Bool {
-        let ink = try DrawnPixels.resolved(XCTUnwrap(KozmosLooksTableTestCase.roles[role]), in: scheme)
+        let ink = try KozmosLooksTableTestCase.resolve(role, on: "primitives-colors-background-0", in: scheme)
         if let tolerance { return DrawnPixels.matches(ink, tolerance: tolerance) }
         let page = try DrawnPixels.resolved(KozmosColors.primitivesColorsBackground0, in: scheme)
         let far = max(abs(Int(ink.r) - Int(page.r)), abs(Int(ink.g) - Int(page.g)), abs(Int(ink.b) - Int(page.b)))

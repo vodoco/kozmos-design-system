@@ -221,6 +221,22 @@ private val forms = listOf(
     TextPart("FieldWrapper", "count" to "4/40") {
         KozmosInput("Cafe", {}, label = "Title", count = KozmosCharacterCount(limit = 40))
     },
+    TextPart("FieldWrapper", "optional" to "Copy", "count" to "4/40") { KozmosFieldWrapper(label = "Name", labelAction = { Text("Copy") }, count = "4/40") {} },
+    TextPart("FieldWrapper", "description" to "Shut on Mondays.") { KozmosDatePicker(null, {}, description = "Shut on Mondays.") },
+    TextPart("FieldWrapper", "description" to "Shut at night.") { KozmosTimePicker(null, {}, description = "Shut at night.") },
+    TextPart("FieldWrapper", "description" to "Up to a week.") { KozmosDateRangePicker(KozmosDateRangeValue(), {}, description = "Up to a week.") },
+    TextPart("FieldWrapper", "description" to "Used on buttons.") { KozmosColorPicker("", {}, description = "Used on buttons.") },
+    TextPart("ColorPicker", "value" to "#135BEC") { KozmosColorPicker("#135BEC", {}, showPickerPanel = false) },
+    TextPart("FileUpload", "limits" to "Max 2.0 MB") {
+        CompositionLocalProvider(LocalActivityResultRegistryOwner provides noPicker) {
+            KozmosFileUpload(maxSize = 2_097_152, maxSizeLabel = ::kozmosFileUploadMaxSize) {}
+        }
+    },
+    TextPart("FieldWrapper", "description" to "One for each floor.") {
+        CompositionLocalProvider(LocalActivityResultRegistryOwner provides noPicker) { KozmosFileUpload(description = "One for each floor.") {} }
+    },
+    TextPart("FieldWrapper", "message" to "Choose the floor.") { KozmosRadioGroup(errorMessage = "Choose the floor.") { KozmosRadioGroupItem("a", "a", {}, label = "Ground") } },
+    TextPart("Input", "mixed reset" to "Reset") { KozmosFieldWrapper(label = "Name", onResetMixed = {}, resetMixedLabel = "Reset") {} },
     TextPart("Input", "value" to "olivia", "mixed reset" to "Reset") {
         KozmosInput("olivia", {}, label = "Email", onResetMixed = {}, resetMixedLabel = "Reset")
     },
@@ -279,11 +295,8 @@ private val forms = listOf(
     },
     TextPart("Calendar", "month" to "May 2026", "weekday" to "Mon", "day" to "14") { KozmosCalendar(may(25), {}, locale = US, today = may(22)) },
     TextPart("FileUpload", "action" to "Tap to upload file", "file name" to "ground.pdf", "file size" to "240 KB") {
-        CompositionLocalProvider(
-            LocalActivityResultRegistryOwner provides noPicker,
-            LocalKozmosFileUploadHeldAtStart provides listOf(KozmosFileUploadHeldFile(Uri.parse("content://a"), "ground.pdf", 245760))
-        ) {
-            KozmosFileUpload(label = "Attachment", multiple = true) {}
+        CompositionLocalProvider(LocalActivityResultRegistryOwner provides noPicker) {
+            KozmosFileUpload(label = "Attachment", multiple = true, defaultFiles = listOf(KozmosFileUploadFile(Uri.parse("content://a"), "ground.pdf", 245760))) {}
         }
     },
     TextPart("FileUpload", "button" to "Add logo") {
@@ -355,7 +368,7 @@ private val content = listOf(
         Box(Modifier.height(240.dp)) {
             KozmosTree(
                 listOf(KozmosTreeNode("s", "Structural", listOf(KozmosTreeNode("g", "Gate A12", meta = "Draft")), count = 7, section = true)),
-                metaPlacement = KozmosTreeMetaPlacement.Below, expandedIds = setOf("s")
+                metaPlacement = KozmosTreeMetaPlacement.Below, initiallyExpandedIds = setOf("s")
             )
         }
     },
@@ -511,7 +524,7 @@ private val routes = listOf(
     TextPart("RouteSetupPanel", "title" to "Set up a route", "description" to "Choose where you start.") {
         KozmosRouteSetupPanel(true, {}, {}, description = "Choose where you start.") {}
     },
-    TextPart("RouteSummary", "time" to "6 min", "distance" to "420 m", "start" to "Start Navigation") {
+    TextPart("RouteSummary", "time" to "6 min", "distance" to "420 m", "start" to "Start navigation") {
         KozmosRouteSummary("6 min", "420 m", {}, state = KozmosRouteSummaryState.Preview, onStartNavigation = {})
     },
     TextPart(

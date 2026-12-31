@@ -21,6 +21,7 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger,
 } from "../ContextMenu/ContextMenu";
+import { Tag } from "../Tag/Tag";
 
 const meta: Meta<typeof Tree> = {
   id: "data-display-tree",
@@ -149,6 +150,30 @@ export const WithRowActions: Story = {
       ]}
       activationMode="select"
     />
+  ),
+};
+
+/**
+ * Every row's actions at rest (GAP-608): for a screen with no pointer to
+ * hover with, or an action a person has to know is there. A row selected or
+ * not looks the same but for its fill.
+ */
+export const ActionsAlways: Story = {
+  render: () => (
+    <div style={{ width: "100%", maxWidth: 360 }}>
+      <Tree
+        ariaLabel="Map content"
+        data={dashboardTree}
+        defaultExpandedIds={[
+          "outdoor",
+          "terminal-c",
+          "ground-floor",
+          "fast-food",
+        ]}
+        activationMode="select"
+        actionsVisibility="always"
+      />
+    </div>
   ),
 };
 
@@ -289,6 +314,28 @@ export const Divided: Story = {
   ),
 };
 
+// GAP-217 and GAP-329: the same tree with its fills as bands to the panel's
+// edges. The selected building stands between open ones, on whose surface its
+// fill alone is hard to see, so it has a mark at its start.
+export const BandRows: Story = {
+  render: () => (
+    <div
+      className="border bg-background"
+      style={{ maxWidth: 440, paddingInline: 16 }}
+    >
+      <Tree
+        ariaLabel="Map content"
+        data={venueTree}
+        defaultExpandedIds={["terminal-a", "terminal-b"]}
+        defaultSelectedId="terminal-b"
+        divided
+        rowFill="band"
+        bleed={16}
+      />
+    </div>
+  ),
+};
+
 // GAP-151 and GAP-107: Map Content's tree, a level's items in sections, each
 // with its count; a set of selected rows, with Shift and Ctrl or Cmd ranges;
 // a right-click menu on a row; a row's meta on a line under its name.
@@ -376,6 +423,38 @@ const SectionsTree = () => {
 
 export const SectionsAndRanges: Story = {
   render: () => <SectionsTree />,
+};
+
+// GAP-505: a status under each name, one step of space, 4, below it: a Tag
+// stands clear of the name, and so does a line of words.
+const reviewTree: TreeItem[] = [
+  {
+    id: "terminal-a",
+    name: "Terminal A",
+    count: 2,
+    meta: <Tag emotion="alert">Changes to review</Tag>,
+    children: [
+      {
+        id: "terminal-a-1",
+        name: "Level 1",
+        meta: <Tag emotion="success">Published</Tag>,
+      },
+      { id: "terminal-a-2", name: "Level 2", meta: "Edited two days ago" },
+    ],
+  },
+  { id: "car-park", name: "Car park" },
+];
+
+export const MetaBelow: Story = {
+  render: () => (
+    <Tree
+      ariaLabel="Buildings"
+      className="max-w-sm"
+      data={reviewTree}
+      defaultExpandedIds={["terminal-a"]}
+      metaPlacement="below"
+    />
+  ),
 };
 
 // Map Content's real size: 13,031 items under one level, in four sections.
@@ -491,4 +570,39 @@ const AccessScopeTree = () => {
 
 export const Checkable: Story = {
   render: () => <AccessScopeTree />,
+};
+
+// GAP-533: a client the person already has a role in cannot be checked, but
+// its sites can: the row opens, and only its check is off. Contoso's role is
+// checked and stays so.
+const scopesWithRoles: TreeItem[] = [
+  {
+    ...accessScopes[0],
+    checkDisabled: true,
+    meta: "Has a role",
+  },
+  accessScopes[1],
+  { ...accessScopes[2], checkDisabled: true, meta: "Has a role" },
+];
+
+const CheckDisabledTree = () => {
+  const [checked, setChecked] = useState<string[]>(["acme-saw", "contoso"]);
+  return (
+    <div style={{ width: "100%", maxWidth: 360 }}>
+      <Tree
+        ariaLabel="Access scope"
+        data={scopesWithRoles}
+        checkable
+        selectedIds={checked}
+        onSelectedIdsChange={setChecked}
+        defaultExpandedIds={["acme"]}
+        disclosurePosition="end"
+        divided
+      />
+    </div>
+  );
+};
+
+export const CheckDisabled: Story = {
+  render: () => <CheckDisabledTree />,
 };

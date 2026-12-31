@@ -15,9 +15,13 @@ import com.kozmos.components.poidetailpanel.KozmosPOIActionState
 import com.kozmos.components.poidetailpanel.KozmosPOIDetailPanel
 import com.kozmos.components.poiresultcard.KozmosPOIResultCard
 import com.kozmos.components.poiresultcard.KozmosPOIResultPresentationStyle
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
 import com.kozmos.contracts.KozmosPOIAction
 import com.kozmos.contracts.KozmosPOIAvailability
+import com.kozmos.contracts.KozmosPOIDetailsPresentation
+import com.kozmos.contracts.KozmosPOIOpeningHoursPresentation
+import com.kozmos.contracts.KozmosPOIOpeningHoursRow
 import com.kozmos.contracts.KozmosPOIPresentation
 import com.kozmos.contracts.KozmosPOIResultPresentation
 import com.kozmos.tokens.KozmosThemeTokens
@@ -117,5 +121,43 @@ class KozmosPOIStatusWordsTest {
             }
         }
         assertEquals("POIResultCard's opening hours not in their text roles", emptyList<String>(), wrong)
+    }
+
+    /** The hours' note is the card's own black, as the days over it are on the web and iOS: it was the muted grey. */
+    @Test fun theOpenHoursNoteIsInkedAsItsDaysAre() {
+        val wrong = mutableListOf<String>()
+        for (dark in listOf(false, true)) {
+            var ink = 0
+            paparazzi.live(content = {
+                CompositionLocalProvider(LocalKozmosUseDarkTokens provides dark) {
+                    KozmosMaterialTheme {
+                        ink = KozmosInk.Default.toArgb()
+                        Box(Modifier.fillMaxSize().background(KozmosThemeTokens.primitivesColorsBackground0)) {
+                            KozmosPOIDetailPanel(
+                                poi = KozmosPOIPresentation(id = "cafe", name = "Harbour Coffee", floorLabel = "Level 2"),
+                                actionLabels = emptyMap(),
+                                onAction = { _, _ -> },
+                                details = KozmosPOIDetailsPresentation(
+                                    openingHours = KozmosPOIOpeningHoursPresentation("Hours", "Open today", listOf(KozmosPOIOpeningHoursRow("m", "Monday", "Closed")), note = "Venue hours.")
+                                )
+                            )
+                        }
+                    }
+                }
+            }) {
+                read().merged.single { "Open today" in it.texts }.click!!.invoke()
+                frames(3)
+                val drawn = DrawnPixels(frames.last!!)
+                val scale = drawn.width / view.width.toFloat()
+                for (words in listOf("Monday", "Venue hours.")) {
+                    val at = read().merged.single { words in it.texts }.frame
+                    var inked = 0
+                    for (y in (at.top * scale).toInt() until (at.bottom * scale).toInt()) for (x in (at.left * scale).toInt() until (at.right * scale).toInt())
+                        if (DrawnPixels.matches(drawn.argb(x, y), ink, 10)) inked++
+                    if (inked <= 10) wrong += "\"$words\", ${if (dark) "dark" else "light"}: $inked pixels of the ink"
+                }
+            }
+        }
+        assertEquals("the opening hours not in the card's ink", emptyList<String>(), wrong)
     }
 }

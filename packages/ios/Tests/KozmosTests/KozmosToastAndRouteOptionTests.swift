@@ -93,6 +93,7 @@ final class KozmosToastAndRouteOptionTests: XCTestCase {
         let cross = try XCTUnwrap(drawn.boundingBox(in: CGRect(x: button.maxX + 4, y: box.minY + 10, width: box.maxX - button.maxX - 14, height: box.height - 20)) {
             r, g, b in r < 160 && g < 160 && b < 200 }, "no cross")
         XCTAssertEqual(cross.midY, box.midY, accuracy: 0.7)
+        XCTAssertEqual(box.maxX - cross.midX, 24 + 8, accuracy: 0.7, "the cross's 16, 24 from the end as the words are from the start")
 
         let old = try XCTUnwrap(setAutomation(1))
         defer { _ = setAutomation(old) }
@@ -129,29 +130,29 @@ final class KozmosToastAndRouteOptionTests: XCTestCase {
         UIHostingController(rootView: view).sizeThatFits(in: CGSize(width: width, height: 2000)).height
     }
 
-    /// The name's line is 12 from the card's top and the time's 12 from its
-    /// foot, however tall a parent offers to make it.
+    /// The name's line is 12 inside the card's line at its top, and the
+    /// time's as far from its foot, however tall a parent offers to make it.
     @MainActor func testAnOptionsNameIsAtItsTopAndItsTimeAtItsFoot() throws {
         for offered in [CGFloat(96), 300] {
             let card = KozmosRouteOptionCard(option: option(), onSelect: { _ in })
             let texts = DrawnTexts.read(card.frame(width: 208).frame(height: offered, alignment: .top), width: 208, height: 400)
             let name = try XCTUnwrap(texts.first { $0.words == "Fastest" }), time = try XCTUnwrap(texts.first { $0.words == "4 min" })
-            XCTAssertEqual(middle(name), 12 + 10, accuracy: 0.7, "offered \(offered)")
-            XCTAssertEqual(middle(time), 96 - 12 - 10, accuracy: 0.7, "offered \(offered)")
+            XCTAssertEqual(middle(name), 13 + 10, accuracy: 0.7, "offered \(offered)")
+            XCTAssertEqual(middle(time), 96 - 13 - 10, accuracy: 0.7, "offered \(offered)")
         }
     }
 
-    /// The warning is 8 under the time and makes the card taller: 12, the
-    /// name's 20, 12, the time's 20, 8, the warning's 16 and 12.
+    /// The warning is 8 under the time and makes the card taller: 13, the
+    /// name's 20, 12, the time's 20, 8, the warning's 16 and 13.
     @MainActor func testAnOptionsWarningIsUnderItsTime() throws {
         let card = KozmosRouteOptionCard(option: option(warning: "Uses stairs"), onSelect: { _ in })
-        XCTAssertEqual(height(card), 100, accuracy: 0.7)
+        XCTAssertEqual(height(card), 102, accuracy: 0.7)
         let texts = DrawnTexts.read(card.frame(width: 208), width: 208, height: 400)
         let name = try XCTUnwrap(texts.first { $0.words == "Fastest" }), time = try XCTUnwrap(texts.first { $0.words == "4 min" })
         let warning = try XCTUnwrap(texts.first { $0.words == "Uses stairs" })
-        XCTAssertEqual(middle(name), 22, accuracy: 0.7)
-        XCTAssertEqual(middle(time), 54, accuracy: 0.7)
-        XCTAssertEqual(middle(warning), 80, accuracy: 0.7)
+        XCTAssertEqual(middle(name), 23, accuracy: 0.7)
+        XCTAssertEqual(middle(time), 55, accuracy: 0.7)
+        XCTAssertEqual(middle(warning), 81, accuracy: 0.7)
     }
 
     /// Large text grows the card, and cuts none of its words.

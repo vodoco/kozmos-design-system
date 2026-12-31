@@ -43,7 +43,7 @@ describe("PlatformSnippets", () => {
       "main entry is native Vue on Reka UI, imports no React and renders on the server",
     );
     expect(panel).toHaveTextContent(
-      "@kozmos-ds/vue/react-bridge wraps the React parts not yet ported",
+      "@kozmos-ds/vue/react-bridge mounts a React part of your own in Vue",
     );
     expect(panel).not.toHaveTextContent("React-wrapper package");
     expect(panel).toHaveTextContent("<KozmosButton />");

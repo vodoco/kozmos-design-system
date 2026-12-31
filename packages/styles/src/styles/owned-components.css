@@ -632,15 +632,46 @@
   .kozmos-field-optional {
     @apply shrink-0 text-xs leading-5 text-muted-foreground;
   }
-  /* EmptyState's list (GAP-165): bulleted, the bullets inside the 280
-     column at its start, 4 between items. Owned, as the reset clears a
-     list's style and its padding. */
-  .kozmos-empty-state-list {
+  /* EmptyState's list (GAP-165) and List's of words (GAP-502): bulleted,
+     the bullets inside the list's own box at its start, 4 between items and
+     over a list inside one. Owned, as the reset clears a list's style and
+     its padding. Numbered, the room at the start is for 99 and its dot from
+     the first item on, so a tenth step moves nothing: the browser sets each
+     mark at the end of that room, dot under dot. */
+  .kozmos-empty-state-list,
+  .kozmos-text-list {
     list-style: disc;
     padding-inline-start: 1.25rem;
   }
-  .kozmos-empty-state-list > li + li {
+  ol.kozmos-text-list {
+    list-style: decimal;
+    padding-inline-start: 1.75rem;
+  }
+  .kozmos-empty-state-list > li + li,
+  .kozmos-text-list > li + li,
+  .kozmos-text-list .kozmos-text-list {
     margin-top: 0.25rem;
+  }
+  /* ListItem's row, a scoped flex box over a line, is an item of words. */
+  .kozmos-text-list.kozmos-text-list > li {
+    display: list-item;
+    border: 0;
+  }
+  /* A list that is one of a reply's own lines stands 8 from the words
+     before and after it, and 12 from the bubble's edge where it is the
+     first or the last. No selector sees a bare word beside it, so the
+     bubble's inset is two margins there, which the list's 8 goes into. */
+  .kozmos-ai-message-bubble > .kozmos-text-list {
+    margin-block: 0.5rem;
+  }
+  div.kozmos-ai-message-bubble:has(> .kozmos-text-list) {
+    padding-block: 0;
+  }
+  div.kozmos-ai-message-bubble:has(> .kozmos-text-list)::before,
+  div.kozmos-ai-message-bubble:has(> .kozmos-text-list)::after {
+    content: "";
+    display: block;
+    margin-top: 0.75rem;
   }
   /* A mixed field's way back to its several values (GAP-153): a text
      button under the field, at its start, in Link's colour and weight. */
@@ -1106,7 +1137,8 @@
     margin-block-end: calc(-1 * var(--kozmos-panel-inset-bottom, 0px));
   }
   .kozmos-browse-categories-first-row,
-  .kozmos-route-preview-first-row {
+  .kozmos-route-preview-first-row,
+  .kozmos-ai-companion-panel-header {
     padding-top: max(
       var(--kozmos-panel-clearance-top, 0px),
       calc(1rem - var(--kozmos-panel-inset-top, 0px))
@@ -1120,6 +1152,29 @@
       var(--kozmos-panel-clearance-top, 0px),
       calc(0.75rem - var(--kozmos-panel-inset-top, 0px))
     );
+  }
+  /* The assistant's actions beside its title left it no letter at twice the
+     text size (GAP-501). In a header under 18rem, which a phone's is from one
+     and a half, they take a line of their own under the title and the close,
+     at its end, and the title the lines it needs, as SwiftUI's and Compose's
+     do. At the usual size no phone's is so narrow. */
+  .kozmos-ai-companion-head {
+    container: kozmos-ai-companion-head / inline-size;
+  }
+  @container kozmos-ai-companion-head (width < 18rem) {
+    .kozmos-ai-companion-head > :has(> .kozmos-ai-companion-actions) {
+      flex-wrap: wrap;
+    }
+    .kozmos-ai-companion-head > * > .kozmos-ai-companion-actions {
+      flex-basis: 100%;
+      order: 1;
+    }
+    .kozmos-ai-companion-head
+      > :has(> .kozmos-ai-companion-actions)
+      > .kozmos-text-truncate {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
   }
   /* The same rule for a part that brings no top padding of its own: a result
      list, whose holder pads it. Hosted at the top of a sheet with a grip, bare
@@ -1310,11 +1365,14 @@
      box: 343 less the 16 inside at each side, 311 (19.4375rem). It is the
      row and not the card, so the caller's itinerary inside the card keeps
      its own containers, and a card whose width comes from its parent is
-     never collapsed. Every size is in rem, as the classes it replaced were,
-     so the card follows the reader's text size and the switch with it.
+     never collapsed. A size container is not as wide as its words, so the
+     row's width is owned too: by a utility alone, a host without @scope drew
+     it 16 wide (GAP-582). Every size is in rem, as the classes it replaced
+     were, so the card follows the reader's text size and the switch with it.
      24/30 and 17/22 are off the type scale; the component contract
      `manoeuvreCard` holds them. */
   .kozmos-manoeuvre-row {
+    width: 100%;
     container: kozmos-manoeuvre / inline-size;
   }
   .kozmos-manoeuvre-glyph {
@@ -2310,7 +2368,8 @@
      category's tile on its square. Under a fine pointer only: a finger leaves
      its hover behind it. */
   @media (hover: hover) and (pointer: fine) {
-    .kozmos-quiet-hover:enabled:hover {
+    .kozmos-quiet-hover:enabled:hover,
+    .kozmos-button-ai:hover {
       background-color: var(--semantics-hover-fill);
       color: var(--primitives-colors-foreground-0);
     }
@@ -2334,17 +2393,35 @@
       ) !important;
     }
   }
-  .kozmos-ai-search-ring {
+  /* The assistant's colours, in one list (GAP-532): AISearchButton's ring and
+     an `ai` Button's edge and icon draw from it. An icon takes them a little
+     darker or lighter where one is too pale for a mark (recipes/ai-colors.ts). */
+  .kozmos-ai-search-ring,
+  .kozmos-ai-activity,
+  .kozmos-button-ai,
+  .kozmos-split-button-ai {
+    --kozmos-ai-red: var(--semantics-data-red);
+    --kozmos-ai-yellow: var(--semantics-data-yellow);
+    --kozmos-ai-green: var(--primitives-colors-emotional-success-500);
+    --kozmos-ai-teal: var(--semantics-data-teal);
+    --kozmos-ai-blue: var(--semantics-data-blue);
+    --kozmos-ai-purple: var(--semantics-data-purple);
+  }
+  .kozmos-ai-search-ring,
+  .kozmos-button-ai.kozmos-button-ai::before,
+  .kozmos-split-button-ai.kozmos-split-button-ai::before {
     background: conic-gradient(
       from 90deg,
-      var(--semantics-data-red),
-      var(--semantics-data-yellow),
-      var(--primitives-colors-emotional-success-500),
-      var(--semantics-data-teal),
-      var(--semantics-data-blue),
-      var(--semantics-data-purple),
-      var(--semantics-data-red)
+      var(--kozmos-ai-red),
+      var(--kozmos-ai-yellow),
+      var(--kozmos-ai-green),
+      var(--kozmos-ai-teal),
+      var(--kozmos-ai-blue),
+      var(--kozmos-ai-purple),
+      var(--kozmos-ai-red)
     );
+  }
+  .kozmos-ai-search-ring {
     animation: ai-search-spin 3.6s linear infinite;
     /* The band is cut out of this one element, not left over between two.
        Stacked as a 43 disc inside a 48 circle it measured 1.83 to 3.14 wide
@@ -2410,32 +2487,68 @@
       100% / 200% var(--primitives-colors-background-200);
     animation: skeleton 1.5s linear infinite;
   }
-  /* AIMessage's three streaming dots pulse one after another (decision
-     260). Owned, with the stagger, so the rule that rests every loop below
-     rests them too: an `animate-pulse` utility on the element is scoped, and
-     a scoped rule outweighs an owned one of the same specificity, so the
-     dots kept pulsing under both signals. At rest they are drawn and still
-     at full strength, as SwiftUI's and Compose's rest: `animation: none`
-     takes the delay with it, so no dot is left at another strength. */
-  .kozmos-ai-message-dot {
-    @apply animate-pulse;
+  /* What the assistant is doing, before its first word (decision 330): muted
+     words, with a light in the assistant's colours passing over them. Plain
+     and still unless motion is welcome, and where a fill is not drawn at all,
+     in forced colours and on paper: words are never left without a colour.
+     Each colour is mixed with the page's ink until words in it read 4.6 to 1
+     or more on the bubble, in light and in dark. */
+  .kozmos-ai-activity {
+    @apply text-muted-foreground;
+    display: inline-block;
   }
-  .kozmos-ai-message-dot + .kozmos-ai-message-dot {
-    animation-delay: 150ms;
+  @media screen and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    .kozmos-ai-activity {
+      --kozmos-activity-still: var(--primitives-colors-foreground-400);
+      --kozmos-activity-ink: var(--primitives-colors-foreground-0);
+      color: transparent;
+      background: linear-gradient(
+          90deg,
+          var(--kozmos-activity-still) 34%,
+          var(--kozmos-ai-red) 40%,
+          color-mix(
+              in srgb,
+              var(--kozmos-ai-yellow) 80%,
+              var(--kozmos-activity-ink)
+            )
+            44%,
+          color-mix(
+              in srgb,
+              var(--kozmos-ai-green) 64%,
+              var(--kozmos-activity-ink)
+            )
+            48%,
+          color-mix(
+              in srgb,
+              var(--kozmos-ai-teal) 87%,
+              var(--kozmos-activity-ink)
+            )
+            52%,
+          var(--kozmos-ai-blue) 56%,
+          var(--kozmos-ai-purple) 60%,
+          var(--kozmos-activity-still) 66%
+        )
+        100% 0 / 300% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      animation: ai-activity 2.8s linear infinite;
+    }
   }
-  .kozmos-ai-message-dot + .kozmos-ai-message-dot + .kozmos-ai-message-dot {
-    animation-delay: 300ms;
+  /* The build prefixes keyframe names with kozmos-, as for the ring's. */
+  @keyframes ai-activity {
+    to {
+      background-position-x: 0;
+    }
   }
   /* Forced colours repaint every fill in the page's own, and these parts,
-     what stands on a plain rail and a coming answer's dots are drawn by a
-     fill alone: each takes a line in its words' colour. */
+     and what stands on a plain rail, are drawn by a fill alone: each takes a
+     line in its words' colour. */
   @media (forced-colors: active) {
     .kozmos-route-rail > span,
     .kozmos-manoeuvre-card,
     .kozmos-wayfinding-input,
     .kozmos-dynamic-island,
     .kozmos-user-bubble,
-    .kozmos-ai-message-dot,
     .kozmos-ai-search {
       outline: 1px solid;
       outline-offset: -1px;
@@ -2471,7 +2584,10 @@
   .kozmos-button-destructive {
     @apply bg-[var(--components-primary-buttons-danger-button-background-idle)] text-[var(--components-primary-buttons-danger-button-foreground-content-idle)] hover:bg-[var(--components-primary-buttons-danger-button-background-hover)] focus-visible:bg-[var(--components-primary-buttons-danger-button-background-focus)] active:bg-[var(--components-primary-buttons-danger-button-background-pressed)];
   }
+  /* An edge stands inside the padding, as SwiftUI's, Compose's and Figma's
+     do: the button is as wide as a filled one (GAP-626). */
   .kozmos-button-outline {
+    --kz-button-edge: 1px;
     @apply border border-[var(--components-secondary-buttons-themed-button-foreground-content-idle)] bg-background text-[var(--components-secondary-buttons-themed-button-foreground-content-idle)] hover:border-[var(--components-secondary-buttons-themed-button-foreground-content-hover)] hover:text-[var(--components-secondary-buttons-themed-button-foreground-content-hover)];
   }
   /* The secondary variant is the neutral fill: the neutral emotion's Primary
@@ -2493,6 +2609,7 @@
      owned class; tokens:glass:check holds the two together — with the
      spotlight the design config drives; hovered, a tenth more of the tint. */
   .kozmos-button-glass {
+    --kz-button-edge: 1px;
     @apply glass-spotlight text-foreground active:scale-[0.98];
     background-color: rgba(
       var(--kozmos-glass-rgb),
@@ -2543,6 +2660,60 @@
      while transparency is reduced; otherwise the token is the value. The
      element also carries kozmos-reset, or the scoped legacy preflight keeps
      its border reset over the edge. */
+  /* The assistant's button (GAP-532): the ordinary words on no fill, as a
+     ghost's, in an edge of the ring's colours that stands still and takes no
+     room, with the icon in the same colours (recipes/ai-colors.ts). A
+     SplitButton wears the edge once, round its two halves. */
+  .kozmos-button-ai {
+    @apply text-foreground;
+  }
+  .kozmos-button-ai,
+  .kozmos-split-button-ai {
+    position: relative;
+  }
+  .kozmos-button-ai.kozmos-button-ai::before,
+  .kozmos-split-button-ai.kozmos-split-button-ai::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    padding: 2px;
+    border-radius: inherit;
+    pointer-events: none;
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+  }
+  .kozmos-split-button-ai > .kozmos-button-ai::before,
+  .kozmos-split-button-ai:has(> :disabled)::before {
+    display: none;
+  }
+  /* What is drawn in `currentColor` takes the paint; --kozmos-ai-ink is the
+     plain colour in its place. */
+  .kozmos-ai-mark [stroke="currentColor" i] {
+    stroke: var(--kozmos-ai-ink, var(--kozmos-ai-paint, currentColor));
+  }
+  .kozmos-ai-mark [fill="currentColor" i] {
+    fill: var(--kozmos-ai-ink, var(--kozmos-ai-paint, currentColor));
+  }
+  .kozmos-ai-mark > .kozmos-button-loader {
+    --kozmos-ai-ink: currentColor;
+  }
+  @media print, (forced-colors: active) {
+    .kozmos-ai-mark {
+      --kozmos-ai-ink: currentColor;
+    }
+    .kozmos-button-ai.kozmos-button-ai::before,
+    .kozmos-split-button-ai.kozmos-split-button-ai::before {
+      border: 1px solid;
+      background: none;
+      -webkit-mask: none;
+      mask: none;
+    }
+  }
   /* The density's sizes (decision 82): 44 in touch; 40, 32 and 48 in
      compact, and the icon size 32. A size is the least a Button is tall: a
      label with no room for one line wraps inside the button, its lines
@@ -2550,19 +2721,29 @@
      button's own ink until 2026-12-24. `fit-content`, not `auto`, so a row
      taller than the button still does not stretch it. */
   .kozmos-button-size-default {
-    @apply px-4 py-2;
+    @apply py-2;
+    padding-inline: calc(1rem - var(--kz-button-edge, 0px))
+      calc(1rem - var(--kz-button-edge-end, var(--kz-button-edge, 0px)));
     height: fit-content;
     min-height: var(--density-control-height-md, 2.75rem);
   }
   .kozmos-button-size-sm {
-    @apply rounded-control px-3 py-1;
+    @apply rounded-control py-1;
+    padding-inline: calc(0.75rem - var(--kz-button-edge, 0px))
+      calc(0.75rem - var(--kz-button-edge-end, var(--kz-button-edge, 0px)));
     height: fit-content;
     min-height: var(--density-control-height-sm, 2.75rem);
   }
   .kozmos-button-size-lg {
-    @apply rounded-control px-8 py-2;
+    @apply rounded-control py-2;
+    padding-inline: calc(2rem - var(--kz-button-edge, 0px))
+      calc(2rem - var(--kz-button-edge-end, var(--kz-button-edge, 0px)));
     height: fit-content;
     min-height: var(--density-control-height-lg, 2.75rem);
+  }
+  /* A split button's line stands between its halves, not inside the first. */
+  .kozmos-split-button-main {
+    --kz-button-edge-end: 0px;
   }
   /* In a row, what stands beside a Button gives way first, as it did while a
      label could not wrap: the label keeps its one line until the button is as
@@ -2680,6 +2861,7 @@
     :disabled:not([data-loading]),
     [aria-disabled="true"]
   ),
+  .kozmos-button-ai:is(:disabled:not([data-loading]), [aria-disabled="true"]),
   .kozmos-button-emotion-filled:is(
     :disabled:not([data-loading]),
     [aria-disabled="true"]
@@ -2689,6 +2871,15 @@
     [aria-disabled="true"]
   ) {
     background-color: var(--semantics-disabled-fill);
+  }
+  .kozmos-button-ai:is(:disabled:not([data-loading]), [aria-disabled="true"]) {
+    --kozmos-ai-ink: currentColor;
+  }
+  .kozmos-button-ai:is(
+      :disabled:not([data-loading]),
+      [aria-disabled="true"]
+    )::before {
+    display: none;
   }
   /* SearchBar's clear, inert while the bar is disabled or read only, takes
      the natives' look (decision 267, the owner's ruling of 20 Dec 2026,
@@ -2722,6 +2913,25 @@
   ) {
     text-decoration-line: none;
   }
+  /* A SplitButton with no fill, ghost or link (decision 327): one thin pale
+     edge round the pair, so its halves read as one button. Drawn over them
+     and taking no room, and under the ring of the half in focus, which is
+     raised. A disabled ghost has the disabled fill to hold it together. The
+     element in the selector outweighs the scoped preflight's ::after reset. */
+  .kozmos-split-button-edge {
+    position: relative;
+  }
+  div.kozmos-split-button-edge::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 1px solid var(--semantics-border-subtle);
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  div.kozmos-split-button-edge:has(> .kozmos-button-ghost:disabled)::after {
+    display: none;
+  }
   .kozmos-button:is(:disabled:not([data-loading]), [aria-disabled="true"])
     .kozmos-icon-button-counter {
     background-color: var(--semantics-disabled-foreground);
@@ -2749,6 +2959,19 @@
   }
   .kozmos-button-loader {
     @apply h-4 w-4;
+    /* An icon button's own box is utilities, which go where @scope is
+       dropped: its row then squeezed the arc, to nothing in compact. */
+    flex-shrink: 0;
+  }
+  /* What a loading icon button or round button keeps for its name: read by a
+     screen reader, never drawn beside the arc, with or without @scope. */
+  .kozmos-loading-mark {
+    @apply sr-only;
+  }
+  /* A Button of the size `icon` holds one mark too (GAP-600): while it loads,
+     its icon keeps its name and gives the arc its place. */
+  .kozmos-button-size-icon > .kozmos-button-loader ~ :is(svg, img) {
+    @apply sr-only;
   }
   /* CardHeader's actions (GAP-169): at the header's inline end, after the
      title and description, which keep the room before them and their own
@@ -2920,6 +3143,39 @@
     min-inline-size: 0;
     overflow-wrap: anywhere;
   }
+  /* What stands before the title (GAP-327), a logo or an Avatar: its middle
+     is on the middle of the title's first line, and the line grows to hold
+     it. A line of the title's own type with nothing on it, in it and in the
+     actions, gives them the title's baseline to stand on. */
+  .kozmos-page-header-lead {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+  }
+  .kozmos-page-header-leading {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    max-inline-size: 50%;
+  }
+  .kozmos-page-header-row[data-leading] {
+    align-items: baseline;
+  }
+  .kozmos-page-header-leading::before,
+  [data-leading] > .kozmos-page-header-actions::before {
+    content: "\200b";
+    @apply text-2xl;
+  }
+  [data-leading] > .kozmos-page-header-actions::before {
+    margin-inline-end: -0.5rem;
+  }
+  .kozmos-page-header[data-size="lg"]
+    :is(
+      .kozmos-page-header-leading,
+      [data-leading] > .kozmos-page-header-actions
+    )::before {
+    @apply text-3xl;
+  }
   /* The info button and the actions are centred on the title's line, 32 for
      md and 36 for lg, and spill past it evenly, so a 40 button makes the
      header no taller. */
@@ -2972,8 +3228,14 @@
     pointer-events: none;
   }
   @media (forced-colors: active) {
-    .kozmos-icon-button-counter {
+    .kozmos-icon-button-counter,
+    .kozmos-navigation-item-mark {
       outline: 1px solid CanvasText;
+    }
+    /* A rail item's dot (GAP-504) has no number to be seen by. The element in
+       the selector outweighs its fill's own utility. */
+    span.kozmos-navigation-item-mark:empty {
+      background-color: CanvasText;
     }
   }
   .kozmos-popover {
@@ -3188,6 +3450,50 @@
     animation: none;
     transition: none;
   }
+  /* What opens over the page is there whole, under either signal, and gone as
+     it closes: a popped list (Select's, Menu's and its submenus',
+     ContextMenu's; GAP-589), Popover, Tooltip, Dialog, Drawer and so
+     BottomSheet, and the scrim under the last three (GAP-590). `data-state`,
+     which each always carries, is written three times to outweigh their
+     utilities (:scope, a class and an attribute), whatever element `asChild`
+     makes of them. */
+  @media (prefers-reduced-motion: reduce) {
+    :is(
+        .kozmos-popped-list,
+        .kozmos-popover,
+        .kozmos-tooltip,
+        .kozmos-dialog-content,
+        .kozmos-drawer-content,
+        .kozmos-modal-overlay,
+        .kozmos-hotspot
+      )[data-state][data-state][data-state] {
+      animation: none;
+    }
+  }
+  [data-kozmos-motion="reduced"]
+    :is(
+      .kozmos-popped-list,
+      .kozmos-popover,
+      .kozmos-tooltip,
+      .kozmos-dialog-content,
+      .kozmos-drawer-content,
+      .kozmos-modal-overlay,
+      .kozmos-hotspot
+    )[data-state][data-state][data-state] {
+    animation: none;
+  }
+  /* FeedbackCard's thanks fade and grow in where its question was, and are
+     there whole under either signal. The duration is a transition's too, and
+     React draws them in the question's own element, whose padding it eased. */
+  @media (prefers-reduced-motion: no-preference) {
+    .kozmos-feedback-thanks {
+      @apply animate-in fade-in zoom-in duration-300;
+    }
+  }
+  [data-kozmos-motion="reduced"] .kozmos-feedback-thanks {
+    animation: none;
+    transition: none;
+  }
   /* Last in the owned block on purpose: these rules and the animations
      they stop are all one class, so source order is what decides, and a
      `@apply animate-spin` declared later would simply win. */
@@ -3201,15 +3507,18 @@
   @media (prefers-reduced-motion: reduce) {
     .kozmos-ai-search-ring,
     .kozmos-spinner-arc,
-    .kozmos-skeleton,
-    .kozmos-ai-message-dot {
+    .kozmos-skeleton {
       animation: none;
     }
+  }
+  [data-kozmos-motion="reduced"] .kozmos-ai-activity {
+    @apply text-muted-foreground;
+    background: none;
+    animation: none;
   }
   [data-kozmos-motion="reduced"] .kozmos-ai-search-ring,
   [data-kozmos-motion="reduced"] .kozmos-spinner-arc,
   [data-kozmos-motion="reduced"] .kozmos-skeleton,
-  [data-kozmos-motion="reduced"] .kozmos-ai-message-dot,
   [data-kozmos-motion="reduced"] .kozmos-poi-result-actions {
     animation: none;
   }
@@ -3413,11 +3722,40 @@
      so that a star keeps its target where no scoped utility applies. */
   .kozmos-rating-option {
     flex: none;
-    inline-size: 2.75rem;
-    block-size: 2.75rem;
+    inline-size: var(--density-icon-control-size-md, 2.75rem);
+    block-size: var(--density-icon-control-size-md, 2.75rem);
+  }
+  /* One is an icon button's: 44 on touch, 32 in compact density, and a small
+     one 28 there (GAP-146, GAP-507). */
+  .kozmos-rating-option[data-size="sm"] {
+    inline-size: var(--density-icon-control-size-sm, 2.75rem);
+    block-size: var(--density-icon-control-size-sm, 2.75rem);
   }
   .kozmos-tree-row {
     min-block-size: var(--kozmos-tree-row, 2.5rem);
+  }
+  .kozmos-tree-row-compact {
+    --kozmos-tree-row: 2rem;
+  }
+  /* A row in TreeSelect's list has an open list's corner, the marker's 4, as
+     Select's row has: the panel's 16 less the 12 round its rows (decision
+     326). Its focus ring is a shadow and follows. Three classes' weight, to
+     beat the row's own corner, a scoped utility. */
+  .kozmos-tree-select-list > [role="tree"] .kozmos-tree-row {
+    border-radius: calc(var(--semantics-radius-marker) * 1px);
+  }
+  /* A divided tree's selected band (GAP-329): NavigationItem's rail bar, at
+     the row's start, at the bleed's edge. */
+  .kozmos-tree-marked {
+    position: relative;
+  }
+  .kozmos-tree-marked::before {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    inline-size: 2px;
+    background-color: var(--primitives-colors-theme-600);
+    content: "";
   }
   .kozmos-chip-group {
     row-gap: 0.5rem;
@@ -3447,15 +3785,56 @@
         calc((1.25rem - var(--kozmos-tap-target, 2.75rem)) / 2)
       );
     }
-    /* A Tree row's actions, the app's own buttons in its action slot (28 in
-       Kozmos's stories): each a 44 target, 16 apart, so two 28 actions'
-       targets meet and do not cross. Only here: 4 apart under a fine
-       pointer, their targets would cover each other's drawn boxes. */
+    /* Chrome gives a finger's press to the nearest thing it takes for one to
+       press: a control that takes focus, or one that changes when pressed. A
+       slider's track is neither, so a press under it went to a button 12
+       away (GAP-606). A rule for the press makes it one. */
+    .kozmos-slider:not([data-disabled]):active {
+      cursor: pointer;
+    }
+    /* A Tree row's actions stand 44 apart, and the last one's target ends
+       where the row does, as the phones draw them (GAP-607): an app's own, 28
+       in Kozmos's stories, has 8 at each side, and an IconButton what its own
+       size leaves of 44, none at 44. So two targets meet and do not cross.
+       Under the compact mark, where a target is the button's own box, they
+       stand 4 apart. Only here: under a fine pointer, 4 apart, a target of 44
+       would cover the next one's drawn box. */
     .kozmos-tree-actions {
-      column-gap: max(
-        0.25rem,
-        calc(var(--kozmos-tap-target, 2.75rem) - 1.75rem)
+      column-gap: 0;
+      margin-inline-end: calc(
+        -1 * max(0.125rem, (var(--kozmos-tap-target, 2.75rem) - 1.75rem) / 2)
       );
+    }
+    .kozmos-tree-actions > * {
+      margin-inline: max(
+        0px,
+        (
+            var(--kozmos-tap-target, 2.75rem) -
+              var(--kozmos-tree-action, 1.75rem)
+          ) /
+          2,
+        0.125rem - var(--kozmos-tap-target, 2.75rem)
+      );
+    }
+    /* The row's own 8 before the first counts towards its room: a target of
+       44 begins where what stands before it ends, as on the phones. */
+    .kozmos-tree-actions > :first-child {
+      margin-inline-start: max(
+        (
+            var(--kozmos-tap-target, 2.75rem) -
+              var(--kozmos-tree-action, 1.75rem)
+          ) /
+          2 - 0.5rem,
+        -1 * var(--kozmos-tap-target, 2.75rem)
+      );
+    }
+    /* By the attribute: Tailwind never ends a build that has its own class
+       here as a selector. */
+    .kozmos-tree-actions > [class~="w-icon-control-sm"] {
+      --kozmos-tree-action: var(--density-icon-control-size-sm, 2.75rem);
+    }
+    .kozmos-tree-actions > [class~="w-icon-control"] {
+      --kozmos-tree-action: var(--density-icon-control-size-md, 2.75rem);
     }
     .kozmos-tree-actions > :is(button, a[href]) {
       position: relative;
@@ -3959,12 +4338,20 @@
     background-color: var(--semantics-disabled-fill);
   }
   /* Forced colours (Windows' high contrast) repaint a fill in the page's own.
-     What a fill alone draws takes a line there: a ToggleButton at rest, in
-     its words' colour, and a Skeleton. A pressed one, a chosen chip and a
-     chosen segment are the system's Highlight, and disabled a heavier edge
-     in its grey. !important: a scoped utility outweighs these. */
+     What a fill alone draws takes a line there: a filled Button and a
+     ToggleButton at rest, in its words' colour, and a Skeleton. A focused
+     one has its ring instead. A pressed toggle, a chosen chip and a chosen
+     segment are the system's Highlight, and disabled a heavier edge in its
+     grey. !important: a scoped utility outweighs these. */
   @media (forced-colors: active) {
-    .kozmos-toggle-button[aria-pressed="false"]:not(:focus-visible),
+    :is(
+      .kozmos-button-default,
+      .kozmos-button-secondary,
+      .kozmos-button-destructive,
+      .kozmos-button-subtle,
+      .kozmos-button-emotion-filled,
+      .kozmos-toggle-button[aria-pressed="false"]
+    ):not(:focus-visible),
     .kozmos-skeleton {
       outline: 1px solid;
       outline-offset: -1px;
@@ -4141,6 +4528,21 @@
     }
   }
 }
+/* GAP-503: how roomy a Table is, a cell's padding above and below its words
+   and its header's height. Custom properties, so the nearest density mark
+   wins, as the density tokens' do, and a table's own `density` over it. */
+@kozmos-owned {
+  [data-kozmos-density="touch"],
+  .kozmos-table[data-density="default"] {
+    --kozmos-table-cell: 1rem;
+    --kozmos-table-head: 3rem;
+  }
+  [data-kozmos-density="compact"],
+  .kozmos-table[data-density="compact"] {
+    --kozmos-table-cell: 0.5rem;
+    --kozmos-table-head: 2.25rem;
+  }
+}
 /* GAP-276: TableRow's highlight="new", a row just added. It shows on the
    informative surface, holds three deliberate durations and fades over the
    fourth (1.84 s in all), so the eye finds it. Under reduced motion, the
@@ -4182,6 +4584,7 @@
     border-width: 0;
     background-color: transparent;
     padding: 0;
+    scroll-padding-block: 0;
     color: inherit;
     --tw-shadow: 0 0 #0000;
     --tw-shadow-colored: 0 0 #0000;
@@ -4237,6 +4640,18 @@
     gap: calc(var(--primitives-layout-spacing-50) * 1px);
     min-width: 0;
     overflow-wrap: anywhere;
+  }
+  /* A value held to its first lines, and the link under it (GAP-331), whose
+     words start where the value's do (owned-poi-detail.css). */
+  .kozmos-description-list-long {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .kozmos-description-list-content[data-clamped] {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: var(--kz-lines);
+    overflow: hidden;
   }
   .kozmos-description-list-action {
     display: inline-flex;
@@ -4332,6 +4747,8 @@
     );
   }
   .kozmos-code-block-copy {
+    /* As a button at a field's end, not a ghost Button's blue. */
+    @apply text-muted-foreground hover:text-foreground;
     position: absolute;
     inset-block-start: calc(var(--primitives-layout-spacing-50) * 1px);
     inset-inline-end: calc(var(--primitives-layout-spacing-50) * 1px);
@@ -4339,5 +4756,95 @@
   .kozmos-code-block-copy-icon {
     width: 1rem;
     height: 1rem;
+  }
+  /* ResizeHandle (GAP-530): a panel's edge, a line 1 wide in the border's
+     colour that takes no more of the row than that. It is pressed 13 wide,
+     past the line on both sides, and its grip 44 round on touch: only the
+     grip, half way down, so the strip never takes a press meant for what
+     stands along the panel's edge. */
+  .kozmos-resize-handle {
+    @apply relative z-10 shrink-0 cursor-col-resize touch-none select-none self-stretch bg-border outline-none;
+    inline-size: 1px;
+  }
+  .kozmos-resize-handle::before {
+    content: "";
+    position: absolute;
+    inset: 0 -0.375rem;
+  }
+  .kozmos-resize-handle-line,
+  .kozmos-resize-handle-grip {
+    @apply absolute bg-ring opacity-0;
+  }
+  .kozmos-resize-handle-line {
+    inset: 0 -0.5px;
+  }
+  .kozmos-resize-handle-grip {
+    @apply rounded-pill;
+    inset-block-start: calc(50% - 1.25rem);
+    inset-inline-start: calc(50% - 0.1875rem);
+    inline-size: 0.375rem;
+    block-size: 2.5rem;
+  }
+  @media (pointer: coarse) {
+    .kozmos-resize-handle-grip {
+      @apply bg-muted-foreground opacity-100;
+    }
+    .kozmos-resize-handle-grip::before {
+      content: "";
+      position: absolute;
+      inset: calc(50% - max(50%, var(--kozmos-tap-target, 2.75rem) / 2))
+        calc(50% - max(50%, var(--kozmos-tap-target, 2.75rem) / 2));
+    }
+  }
+  /* A panel put away leaves the handle at the page's edge: what is pressed
+     and the grip stand inside it, on what is beside the panel, and the grip
+     stays, or nothing would say that a panel is there. */
+  .kozmos-resize-handle[data-collapsed]::before {
+    inset-inline: 0 -0.75rem;
+  }
+  .kozmos-resize-handle[data-collapsed] > .kozmos-resize-handle-grip {
+    @apply bg-muted-foreground opacity-100;
+    inset-inline-start: 0;
+  }
+  .kozmos-resize-handle[data-collapsed] > .kozmos-resize-handle-grip::before {
+    inset-inline: 0 calc(100% - max(100%, var(--kozmos-tap-target, 2.75rem)));
+  }
+  .kozmos-resize-handle[data-collapsed][data-panel="end"]::before {
+    inset-inline: -0.75rem 0;
+  }
+  .kozmos-resize-handle[data-collapsed][data-panel="end"]
+    > .kozmos-resize-handle-grip {
+    inset-inline: auto 0;
+  }
+  .kozmos-resize-handle[data-collapsed][data-panel="end"]
+    > .kozmos-resize-handle-grip::before {
+    inset-inline: calc(100% - max(100%, var(--kozmos-tap-target, 2.75rem))) 0;
+  }
+  .kozmos-resize-handle:is(:focus-visible, [data-dragging]) > span {
+    @apply bg-ring opacity-100;
+  }
+  @media (hover: hover) {
+    .kozmos-resize-handle:hover > span {
+      @apply bg-ring opacity-100;
+    }
+  }
+  .kozmos-resize-handle:focus-visible > .kozmos-resize-handle-grip {
+    outline: 2px solid var(--primitives-colors-theme-600);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .kozmos-resize-handle > span {
+      transition: opacity var(--semantics-motion-duration-quick)
+        var(--semantics-motion-easing-standard);
+    }
+  }
+  @media (forced-colors: active) {
+    .kozmos-resize-handle {
+      background: CanvasText;
+    }
+    .kozmos-resize-handle > span {
+      forced-color-adjust: none;
+      background: Highlight !important;
+    }
   }
 }

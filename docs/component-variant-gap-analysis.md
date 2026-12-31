@@ -33,17 +33,17 @@ token was declined, so this is not a gap to close.
 
 | Measure                                   | Result |
 | ----------------------------------------- | ------ |
-| Components scanned                        | 132    |
-| Declaring at least one React variant axis | 74     |
-| Variations that are compositional only    | 58     |
-| Components with variant gaps — iOS        | 9/74   |
-| Components with variant gaps — Android    | 10/74  |
-| Components with variant gaps — Figma      | 25/74  |
-| Components with variant gaps — Vue        | 7/74   |
-| Components absent entirely — iOS          | 0/132  |
-| Components absent entirely — Android      | 0/132  |
-| Components absent entirely — Figma        | 4/132  |
-| Components absent entirely — Vue          | 10/132 |
+| Components scanned                        | 135    |
+| Declaring at least one React variant axis | 78     |
+| Variations that are compositional only    | 57     |
+| Components with variant gaps — iOS        | 8/78   |
+| Components with variant gaps — Android    | 9/78   |
+| Components with variant gaps — Figma      | 33/78  |
+| Components with variant gaps — Vue        | 0/78   |
+| Components absent entirely — iOS          | 3/135  |
+| Components absent entirely — Android      | 3/135  |
+| Components absent entirely — Figma        | 7/135  |
+| Components absent entirely — Vue          | 0/135  |
 
 <!-- /generated:headline -->
 
@@ -62,27 +62,27 @@ component gains an axis on one platform before another.
 <!-- generated:gaps -->
 
 ```
+AICompanionPanel
+  - ios missing axes -> density (touch, compact, inherit)
+  - android missing axes -> density (touch, compact, inherit)
+  - figma missing axes -> density (touch, compact, inherit); headerVariant (default, panel)
 AIInputBar
-  - vue: component absent
-AIMessage
-  - vue: component absent
+  - ios missing axes -> density (touch, compact, inherit)
+  - android missing axes -> density (touch, compact, inherit)
+  - figma missing axes -> density (touch, compact, inherit)
 AdaptiveMapShell
   - ios missing axes -> panelSizing (fraction, content)
   - android missing axes -> panelSizing (fraction, content)
   - figma missing axes -> panelSurface (solid, glass); panelSizing (fraction, content)
-Alert
-  - ios missing axes -> live (off, polite, assertive)
-  - android missing axes -> live (off, polite, assertive)
 ArrivalPanel
   - figma missing axes -> surface (solid, glass)
-  - vue: component absent
 BottomNavigation
   - ios missing axes -> density (default, compact)
   - android missing axes -> density (default, compact)
   - figma missing axes -> density (default, compact)
+Button
+  - figma missing values -> variant: ai
 Combobox
-  - ios missing axes -> popupLayout (overlay, inline)
-  - android missing axes -> popupLayout (overlay, inline)
   - figma missing axes -> popupLayout (overlay, inline)
 DynamicIsland
   - android missing axes -> islandState (compact, expanded, minimal)
@@ -99,33 +99,34 @@ Icon
   - figma: component/set absent
 LanguageSwitcher
   - figma missing axes -> dir (ltr, rtl)
-Link
-  - ios missing axes -> variant (default, subtle)
-  - android missing axes -> variant (default, subtle)
 List
   - ios missing axes -> density (default, compact)
   - android missing axes -> density (default, compact)
+  - figma missing axes -> marker (number, bullet)
 ManoeuvreCard
   - figma missing axes -> surface (solid, glass)
-  - vue: component absent
 MapControlButton
   - figma missing axes -> emphasis (tinted, filled); labelPlacement (inline, stacked)
 MapControlsGroup
   - figma missing axes -> locationLabelPlacement (inline, stacked)
 MapView
   - figma missing axes -> variant (framed, fill)
+NavigationItem
+  - figma missing axes -> badgeVariant (pill, count, dot)
 Notice
   - figma missing axes -> live (off, polite, assertive); iconAlign (start, center)
 POIResultCard
   - figma missing axes -> presentationStyle (legacy, sdk)
-RouteLocationField
-  - vue: component absent
+Rating
+  - figma missing axes -> size (default, sm)
+ResizeHandle
+  - ios: component/set absent
+  - android: component/set absent
+  - figma: component/set absent
 RouteProgressRail
   - figma missing axes -> appearance (theme, gradient); positionMode (static, live); motion (none, directional); traveller (walking, wheelchair)
-  - vue: component absent
 RouteSetupPanel
   - figma missing axes -> surface (solid, glass)
-  - vue: component absent
 RoutingInputGroup
   - figma missing axes -> surface (solid, glass)
 SaveLocationCard
@@ -134,9 +135,6 @@ Search
   - ios missing axes -> status (default, error, warning, success)
   - android missing axes -> status (default, error, warning, success)
   - figma missing values -> status: warning, success
-Stepper
-  - ios missing axes -> variant (numbered, dots)
-  - android missing axes -> variant (numbered, dots)
 ThemeProvider
   - figma: component/set absent
 TimePicker
@@ -146,6 +144,7 @@ TourStep
 Tree
   - ios missing axes -> activationMode (select, toggle, select-toggle)
   - android missing axes -> activationMode (select, toggle, select-toggle)
+  - figma missing axes -> actionsVisibility (auto, always)
 ```
 
 <!-- /generated:gaps -->
@@ -215,21 +214,21 @@ The design-system contract here is the **spacing token**, not the container.
 
 <!-- generated:absent -->
 
-### iOS — 0 of 132
+### iOS — 3 of 135
+
+Hotspot, ResizeHandle, TreeSelect.
+
+### Android — 3 of 135
+
+Hotspot, ResizeHandle, TreeSelect.
+
+### Figma — 7 of 135
+
+FieldWrapper, Hotspot, Icon, NavigationAnnouncer, ResizeHandle, ThemeProvider, TreeSelect.
+
+### Vue — 0 of 135
 
 None.
-
-### Android — 0 of 132
-
-None.
-
-### Figma — 4 of 132
-
-FieldWrapper, Icon, NavigationAnnouncer, ThemeProvider.
-
-### Vue — 10 of 132
-
-AICompanionPanel, AIInputBar, AIMessage, AIMessageList, ArrivalPanel, Itinerary, ManoeuvreCard, RouteLocationField, RouteProgressRail, RouteSetupPanel.
 
 <!-- /generated:absent -->
 
@@ -271,9 +270,8 @@ Remaining:
    `SegmentedControlSize`, `StackDirection`) and reconcile `AlertStatus.Error`
    with React's `destructive`. Cosmetic, breaking, so do it with deprecated
    aliases.
-4. **Vue** — the components §3 lists as absent from Vue. Vue is built on Reka UI (decision 76)
-   and published only as prereleases on npm's `next` tag (decision 162), the first 0.17.0-next.0;
-   a part not ported yet is drawn through `@kozmos-ds/vue/react-bridge`.
+4. **Vue** — nothing: §3 lists no component as absent from Vue. Vue is built on Reka UI (decision 76)
+   and published only as prereleases on npm's `next` tag (decision 162), the first 0.17.0-next.0.
 
 ## 5. Known Limits Of This Analysis
 

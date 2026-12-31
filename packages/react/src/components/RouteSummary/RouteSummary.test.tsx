@@ -212,6 +212,37 @@ describe("RouteSummary", () => {
     expect(container.firstChild).toHaveClass("kozmos-surface-glass");
   });
 
+  it("writes none of the estimate's props on the navigation layout's element", () => {
+    // The types keep the two layouts apart; a product in JavaScript, or one
+    // that spreads what it has, gives both (GAP-584).
+    const complained = vi.spyOn(console, "error").mockImplementation(() => {});
+    const everything = {
+      etaText: "12 min",
+      state: "active",
+      endRouteLabel: "End route",
+      startNavigationLabel: "Start navigation",
+      onStartNavigation: () => {},
+      transportModeIcon: <span>walk</span>,
+      id: "summary",
+    } as object;
+    const { container } = render(
+      <RouteSummary
+        destination="Gate 3"
+        distanceText="201 m"
+        {...everything}
+      />,
+    );
+    const summary = container.querySelector("[data-presentation]")!;
+    expect(summary.getAttributeNames().sort()).toEqual([
+      "class",
+      "data-kozmos-density",
+      "data-presentation",
+      "id",
+    ]);
+    expect(complained).not.toHaveBeenCalled();
+    complained.mockRestore();
+  });
+
   it("takes its own End label", () => {
     render(
       <RouteSummary

@@ -3,8 +3,12 @@
  * recipe's (`#kozmos-recipes`). vue-tsc fails here when they differ; nothing
  * here is exported or bundled.
  */
-import type { RatingLabel, RatingVariant } from "#kozmos-recipes";
-import type { KozmosRatingLabel, KozmosRatingVariant } from "./types";
+import type { RatingLabel, RatingSize, RatingVariant } from "#kozmos-recipes";
+import type {
+  KozmosRatingLabel,
+  KozmosRatingSize,
+  KozmosRatingVariant,
+} from "./types";
 
 type Equal<A, B> =
   (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2
@@ -15,4 +19,5 @@ type Expect<T extends true> = T;
 export type RatingTypesMatchTheRecipe = [
   Expect<Equal<KozmosRatingVariant, RatingVariant>>,
   Expect<Equal<KozmosRatingLabel, RatingLabel>>,
+  Expect<Equal<KozmosRatingSize, RatingSize>>,
 ];

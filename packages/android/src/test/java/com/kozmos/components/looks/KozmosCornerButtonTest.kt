@@ -175,9 +175,9 @@ class KozmosCornerButtonTest {
             it.click != null && (it.description == card.button || card.button in it.texts) && drawn.boxOf(it).width < 200f
         }
 
-        /** The button as it is drawn, 44 about its node's middle: its node is its 48 target, or Material's 40, or as wide as its words. */
+        /** The button as it is drawn, 44 about its node's middle: its node is its 48 target, or Material's 40. A word's is as wide as its node. */
         val shown: Rect = drawn.boxOf(button).let {
-            val half = if (it.width < 48.5f) 22f else it.width / 2
+            val half = if (card.button in button.texts) it.width / 2 else 22f
             Rect(it.center.x - half, it.center.y - 22f, it.center.x + half, it.center.y + 22f)
         }
 

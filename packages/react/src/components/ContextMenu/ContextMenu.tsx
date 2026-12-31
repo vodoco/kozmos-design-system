@@ -24,6 +24,13 @@ import {
   openContextMenuAt,
   opensContextMenuFromKeyboard,
 } from "../../recipes/menu";
+import {
+  createMenuHeader,
+  MENU_HEADER_CLASS,
+  MENU_HEADER_POPUP,
+  menuHeadedContentClass,
+  menuHeadedRowsClass,
+} from "../../recipes/menu-header";
 
 // A context menu (GAP-155): Menu's panel and rows, opened where it is asked
 // for: a right click at the pointer, a long press on touch, and the
@@ -107,16 +114,85 @@ const ContextMenuSubContent = React.forwardRef<
 ));
 ContextMenuSubContent.displayName = ContextMenuPrimitive.SubContent.displayName;
 
+type MenuNaming = Pick<
+  React.HTMLAttributes<HTMLElement>,
+  "aria-label" | "aria-labelledby"
+>;
+
+/**
+ * A panel's header and, under it, the rows, which are the menu (GAP-499): a
+ * field in `role="menu"` is no child a menu may have.
+ */
+const HeadedRows = ({
+  children,
+  header,
+  keys,
+  ...naming
+}: MenuNaming & {
+  children?: React.ReactNode;
+  header: React.ReactNode;
+  keys: ReturnType<typeof createMenuHeader>;
+}) => {
+  const name = naming["aria-label"];
+  const named = React.useRef(name);
+  const [said, setSaid] = React.useState<string>();
+  React.useEffect(() => {
+    if (name === named.current) return;
+    named.current = name;
+    setSaid(keys.says(name, document));
+  }, [keys, name]);
+  const keyDownCapture = (event: React.KeyboardEvent<HTMLElement>) => {
+    keys.keyDownCapture(event, event.currentTarget.parentElement!);
+  };
+  return (
+    <>
+      <div
+        className={MENU_HEADER_CLASS}
+        onClick={keys.click}
+        onFocusCapture={keys.focusCapture}
+        onKeyDown={keys.keyDown}
+        onKeyDownCapture={keyDownCapture}
+      >
+        {header}
+      </div>
+      <div
+        role="menu"
+        aria-orientation="vertical"
+        className={menuHeadedRowsClass}
+        onKeyDownCapture={keyDownCapture}
+        {...naming}
+      >
+        {children}
+      </div>
+      <div role="status" aria-live="polite" className="sr-only">
+        {said}
+      </div>
+    </>
+  );
+};
+
 const ContextMenuContent = React.forwardRef<
   React.ElementRef<typeof ContextMenuPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof ContextMenuPrimitive.Content> & {
     portalContainer?: React.ComponentPropsWithoutRef<
       typeof ContextMenuPrimitive.Portal
     >["container"];
+    /**
+     * What the menu acts on, above its items: a Combobox or a Select of the
+     * features under the pointer (GAP-499). It takes the focus as the menu
+     * opens; the down arrow goes from it to the first item and the up arrow
+     * back, and choosing in it leaves the menu open. Name the menu for the
+     * one chosen with `aria-label`, "Actions for Gate A12": a screen reader
+     * hears the new name once.
+     */
+    header?: React.ReactNode;
   }
->(({ className, portalContainer, onContextMenu, ...props }, ref) => {
+>(({ className, portalContainer, onContextMenu, header, ...props }, ref) => {
   const modal = React.useContext(ContextMenuModalContext);
+  const headed = header != null && header !== false;
+  const [keys] = React.useState(createMenuHeader);
   const release = React.useRef<(() => void) | undefined>();
+  const unhead = React.useRef<(() => void) | undefined>();
   const contentRef = React.useCallback(
     (node: HTMLDivElement | null) => {
       release.current?.();
@@ -127,21 +203,46 @@ const ContextMenuContent = React.forwardRef<
         node && modal && !props.forceMount
           ? inertOutside(node, {
               mirrorAriaHidden: true,
-              keep: "[data-radix-menu-content]",
+              keep: `[data-radix-menu-content]${headed ? `, ${MENU_HEADER_POPUP}` : ""}`,
             })
           : undefined;
+      unhead.current?.();
+      unhead.current = node && headed ? keys.head(node) : undefined;
       if (typeof ref === "function") ref(node);
       else if (ref) ref.current = node;
     },
-    [ref, modal, props.forceMount],
+    [ref, modal, props.forceMount, headed, keys],
   );
   // A tap outside heard in mobile WebKit (GAP-315).
   const touchRef = useTouchClicksRef(contentRef);
+  // With a header the rows are the menu, not the panel around them both.
+  const { children, "aria-label": label, "aria-labelledby": by } = props;
+  const headedProps = headed && {
+    role: undefined,
+    asChild: false,
+    "aria-label": undefined,
+    "aria-labelledby": undefined,
+    "aria-orientation": undefined,
+    children: (
+      <HeadedRows
+        aria-label={label}
+        aria-labelledby={by}
+        header={header}
+        keys={keys}
+      >
+        {children}
+      </HeadedRows>
+    ),
+  };
   return (
     <ContextMenuPortal container={portalContainer}>
       <ContextMenuPrimitive.Content
         ref={touchRef}
-        className={cn(menuContentClass, className)}
+        className={cn(
+          menuContentClass,
+          headed && menuHeadedContentClass,
+          className,
+        )}
         // Chromium on Windows fires `contextmenu` on the menu key's keyup,
         // after its keydown opened this menu and moved focus into it: the
         // browser's own menu would open on top of it. Nothing in the menu
@@ -151,6 +252,7 @@ const ContextMenuContent = React.forwardRef<
           event.preventDefault();
         }}
         {...props}
+        {...headedProps}
       />
     </ContextMenuPortal>
   );

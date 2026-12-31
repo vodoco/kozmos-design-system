@@ -26,13 +26,28 @@ import { NavigationPointer01 } from '@kozmos-ds/icons';
 />
 ```
 
+On Vue it is the slot of the same name, `#transportModeIcon`:
+
+```vue
+<script setup lang="ts">
+import { KozmosRouteSummary } from '@kozmos-ds/vue';
+import { NavigationPointer01 } from '@kozmos-ds/icons/vue';
+</script>
+
+<template>
+  <KozmosRouteSummary eta-text="7 min" distance-text="500 ft" state="active">
+    <template #transportModeIcon><NavigationPointer01 /></template>
+  </KozmosRouteSummary>
+</template>
+```
+
 `transportModeIcon` is drawn 24 in the theme's primary, in the middle of a 32 box with no circle behind it (decision 315). An `svg` in it is 24 whatever its own classes say, so a product passes its icon with no size of its own.
 
-The estimate layout draws End only when `onEndRoute` is passed, and only while `state` is `active`, on every platform. It is an icon button in the middle of the card's height, 8 from the top, the foot and the side, so that its corner runs along the card's (decision 314). Without it the card is 16 in all round. On Compose, name the words when you leave `onEndRoute` out: `KozmosRouteSummary(etaText = "6 min", distanceText = "320 m")`.
+The estimate layout draws End only when `onEndRoute` is passed (on Vue, while `@end-route` is listened for), and only while `state` is `active`, on every platform. It is an icon button in the middle of the card's height, 8 from the top, the foot and the side, so that its corner runs along the card's (decision 314). Without it the card is 16 in all round. On Compose, name the words when you leave `onEndRoute` out: `KozmosRouteSummary(etaText = "6 min", distanceText = "320 m")`.
 
 <Canvas of={RouteSummaryStories.ActiveWithEnd} />
 
-The estimate layout's words are the product's to translate, on every platform: `endRouteLabel` names the End icon button and `startNavigationLabel` is Start's label. SwiftUI and Compose take them under the same names, before the transport mode's trailing closure or lambda, and keep "End route" and "Start Navigation" when they are left out. On Compose, End keeps Material's 48dp touch target.
+The estimate layout's words are the product's to translate, on every platform: `endRouteLabel` names the End icon button and `startNavigationLabel` is Start's label. SwiftUI and Compose take them under the same names, before the transport mode's trailing closure or lambda, and keep "End route" and "Start navigation" when they are left out. On Compose, End keeps Material's 48dp touch target.
 
 ## Navigation
 
@@ -68,6 +83,27 @@ export function Example() {
     />
   );
 }
+    `}
+    vue={`
+<script setup lang="ts">
+import { KozmosRouteProgressRail, KozmosRouteSummary } from "@kozmos-ds/vue";
+const emit = defineEmits<{ end: [] }>();
+</script>
+
+<template>
+  <!-- End is drawn while @end-route is listened for. -->
+  <KozmosRouteSummary
+    destination="Airport Shuttles"
+    duration-text="4 min"
+    distance-text="201 m"
+    arrival-text="Arrive 12:58"
+    @end-route="emit('end')"
+  >
+    <template #progress>
+      <KozmosRouteProgressRail :progress="0.16" type="straight" label="Step 1 of 4" />
+    </template>
+  </KozmosRouteSummary>
+</template>
     `}
     swift={`
 import SwiftUI
@@ -137,6 +173,29 @@ export function NavigationWithStatus({ status }: { status?: LiveStatusPresentati
     />
   );
 }
+    `}
+    vue={`
+<script setup>
+import { KozmosRouteProgressRail, KozmosRouteSummary } from "@kozmos-ds/vue";
+// The place's liveStatus, as the product has it: none once it has expired.
+defineProps({ status: Object });
+const emit = defineEmits(["end"]);
+</script>
+
+<template>
+  <KozmosRouteSummary
+    destination="Meeting Room 3B"
+    :destination-status="status"
+    duration-text="2 min"
+    distance-text="120 m"
+    arrival-text="Arrive 12:58"
+    @end-route="emit('end')"
+  >
+    <template #progress>
+      <KozmosRouteProgressRail :progress="0.4" type="straight" label="Step 2 of 4" />
+    </template>
+  </KozmosRouteSummary>
+</template>
     `}
     swift={`
 import SwiftUI
@@ -302,6 +361,80 @@ export function RoutePreviewSummary({
     />
   );
 }
+    `}
+    vue={`
+<script setup lang="ts">
+import { computed, ref } from "vue";
+import {
+  KozmosButton,
+  KozmosNavigationAnnouncer,
+  KozmosRouteProgressRail,
+  KozmosRouteSummary,
+} from "@kozmos-ds/vue";
+// Static wayfinding: Previous and Next in the summary's actions. The host
+// owns the step, makes the ends unavailable without losing focus, and says
+// the new step through its announcer, the one announcement owner. Before the
+// journey starts the same part is the route preview: no End, the place's line
+// under the destination, and Go and Details.
+const props = defineProps<{ steps: string[]; started: boolean }>();
+const emit = defineEmits<{ go: []; details: []; end: [] }>();
+const step = ref(0);
+const first = computed(() => step.value === 0);
+const last = computed(() => step.value === props.steps.length - 1);
+const previous = () => {
+  if (!first.value) step.value -= 1;
+};
+const next = () => {
+  if (!last.value) step.value += 1;
+};
+</script>
+
+<template>
+  <template v-if="started">
+    <KozmosRouteSummary
+      destination="Airport Shuttles"
+      duration-text="4 min"
+      distance-text="201 m"
+      @end-route="emit('end')"
+    >
+      <template #progress>
+        <KozmosRouteProgressRail
+          :progress="step / Math.max(steps.length - 1, 1)"
+          type="straight"
+          :label="steps[step]"
+        />
+      </template>
+      <template #actions>
+        <KozmosButton
+          type="button"
+          variant="outline"
+          :aria-disabled="first || undefined"
+          @click="previous"
+        >
+          Previous
+        </KozmosButton>
+        <KozmosButton type="button" :aria-disabled="last || undefined" @click="next">
+          Next
+        </KozmosButton>
+      </template>
+    </KozmosRouteSummary>
+    <KozmosNavigationAnnouncer :message="steps[step]" />
+  </template>
+  <KozmosRouteSummary
+    v-else
+    destination="Tessel Shoes"
+    location-text="Store · Level 1 · Harbour Point Mall"
+    duration-text="3 min"
+    distance-text="205 m"
+  >
+    <template #actions>
+      <KozmosButton type="button" @click="emit('go')">Go</KozmosButton>
+      <KozmosButton type="button" variant="outline" @click="emit('details')">
+        Details
+      </KozmosButton>
+    </template>
+  </KozmosRouteSummary>
+</template>
     `}
     swift={`
 import SwiftUI

@@ -46,6 +46,12 @@ Local substring filtering remains the default, and both previous Compose overloa
 retain their positional and trailing-lambda signatures. For places, prefer
 RouteLocationField's `filterMode` so identity and readiness guards remain in place.
 
+Opened on a choice, the list on React and Vue has every option, the chosen one marked,
+active and in view: the text is then the choice's name, not a search, and `filterOption`
+is given an empty text. The first change to the text starts a search. The click that
+brings the focus selects that name, as Tab does, so the first letter typed replaces it; a
+second click puts the caret, and text the visitor typed is never selected for them.
+
 `defaultInputValue` is an initial search draft, not a selected entity. A later selection
 change updates uncontrolled display text. Controlled `inputValue` remains host-owned.
 Text the visitor has typed, and a `defaultInputValue` draft, are kept until a new choice
@@ -148,9 +154,9 @@ its open state still owns the first Escape before an enclosing overlay can close
 SwiftUI and Compose also accept `popupActions: [KozmosPickerAction]` / `List<KozmosPickerAction>`.
 Each command has a stable, nonblank, unique `id`, localized `label`, `disabled` flag and
 callback (`action` in Swift, `onAction` in Kotlin). Blank and duplicate IDs are omitted.
-Commands are drawn inside Core Listbox, below suggestions: on Compose as rows like the
-options, the first under a line, each with an optional decorative `icon` as React's; on
-SwiftUI as Core ghost Buttons. Both are buttons to assistive technology, and
+Commands are drawn inside Core Listbox, below suggestions, as rows like the options, the
+first under a line, each with an optional decorative icon as React's: `icon` on Compose,
+`iconName` on SwiftUI. They are buttons to assistive technology, and
 they remain available for unmatched queries and empty/error suggestion states. They
 never write a selected value or query, or acquire selected-option semantics.
 Identical supporting and empty-state text is rendered once, below the field/popup,
@@ -158,13 +164,28 @@ instead of repeating the same loading/error message. Native lists fit short cont
 and retain a height-capped scrolling viewport for longer results.
 
 SwiftUI optionally accepts `expanded: Binding<Bool>`; Compose retains `expanded` and
-`onExpandedChange`. User edits can open the picker; host query updates alone do not
-reopen it after a selection or command. Commands request input focus and request closure **before** invoking
+`onExpandedChange`. A press on the field and what is typed open the picker; host query updates alone do
+not reopen it after a selection or command. Commands request input focus and request closure **before** invoking
 the callback. A controlling host must honour that closure request and owns focus in any
 new map/dialog it opens. Disabled/read-only fields hide the popup even if forced open.
 Native keyboard/assistive-technology behavior uses native controls; the React arrow-key
 and overlay-layer implementation is not a claim of identical native behavior. Verify
 VoiceOver/TalkBack, keyboard insets and focus transfer in the integrating application.
+
+SwiftUI's and Compose's `popupLayout` says where the open list goes. `inline` (`KozmosComboboxPopupLayout.Inline`),
+their default, is in the layout under the field; `overlay` (`Overlay`) is React's default: under the field, as
+wide, over the page, and over the field where there is more room. It opens as the field takes the focus,
+as on the web, and the field keeps the focus and its keyboard. A choice, a press outside, Escape and focus
+that leaves the field close it, as Back does on Android. A press outside leaves the focus in the field on
+Android: the list stays closed until the field is pressed or typed in, or its button or an arrow, down or up,
+is pressed. The arrows go through the rows and the commands under them, open or not: one press opens the list
+and goes to the row after or before the one they were last on, or to the first or the last, as it does once
+something is typed. They go round its ends, as on the web; on Android in `Overlay` only, since in the page they go on
+to what follows. On Android, with Alt or without, the focus goes into the rows; on iPhone, from iOS 17, it stays in the field, as on the web, and Return chooses. Opened by the field's button, VoiceOver and TalkBack go into its rows. The natives' Combobox sends no
+analytics, so it takes no `includeValueInAnalytics`.
+
+`Inline` opens by a press on the field too, but not by focus alone, which would move the page as a
+keyboard passes, and focus that leaves does not close it.
 
 Compose's new action overload requires `controlLabels`, `filterLocally` and `popupActions`;
 all three older overloads retain positional and trailing-lambda compatibility. Swift's
@@ -307,7 +328,8 @@ strength and selectable, never dimmed, as React's and Compose's; so are its date
   first render, since a screen reader reads only a change in a live region
   already in the page. The popup's copy is plain text, so it is said once. When
   the field's supporting text already says the same words, the status stays
-  silent.
+  silent. On Compose the field has a live region of its own from the start, and
+  TalkBack hears the words once, politely, as the list comes to nothing.
 - Grouped options sit in a `role="group"` named by its label, so the group is announced
   as the active option enters it; the label itself is never an option.
 

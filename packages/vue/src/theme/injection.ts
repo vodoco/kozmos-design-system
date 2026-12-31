@@ -1,4 +1,10 @@
-import { inject, type ComputedRef, type InjectionKey, type Ref } from "vue";
+import {
+  computed,
+  inject,
+  type ComputedRef,
+  type InjectionKey,
+  type Ref,
+} from "vue";
 
 /** The colour theme a provider is asked for; `system` follows the OS. */
 export type KozmosTheme = "dark" | "light" | "system";
@@ -53,6 +59,29 @@ export const MotionKey: InjectionKey<ComputedRef<"reduced" | undefined>> =
  */
 export function useKozmosDensity(): ComputedRef<KozmosDensity> | undefined {
   return inject(DensityKey, undefined);
+}
+
+/** The density of the AICompanionPanel a part renders in, if any. */
+export const AssistantDensityKey: InjectionKey<ComputedRef<KozmosDensity>> =
+  Symbol("KozmosAssistantDensity");
+
+/**
+ * The density a part of the assistant draws at (GAP-500), as React's
+ * `useAssistantDensity`: its panel's, and touch outside one, whatever the
+ * page is (decision 89), unless the product asks. `inherit` is the density
+ * around it, touch where there is none.
+ */
+export function useAssistantDensity(
+  asked: () => KozmosDensity | "inherit" | undefined = () => undefined,
+): ComputedRef<KozmosDensity> {
+  const around = useKozmosDensity();
+  const panel = inject(AssistantDensityKey, undefined);
+  return computed(() => {
+    const own = asked();
+    return (
+      (own === "inherit" ? around?.value : (own ?? panel?.value)) ?? "touch"
+    );
+  });
 }
 
 /** The nearest ThemeProvider's theme, as React's `useTheme`. */

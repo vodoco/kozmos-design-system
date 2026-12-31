@@ -190,3 +190,35 @@ describe("PageHeader titleAddon", () => {
     ).toBeNull();
   });
 });
+
+describe("PageHeader leading (GAP-327)", () => {
+  it("puts it before the title, on its line, outside the h1", () => {
+    render(
+      <PageHeader
+        title="Northgate Health"
+        leading={<img alt="" src="logo.svg" data-testid="logo" />}
+        titleAddon={<span>Live</span>}
+      />,
+    );
+    const title = screen.getByRole("heading", { name: "Northgate Health" });
+    const slot = screen.getByTestId("logo").parentElement!;
+    expect(slot).toHaveAttribute("data-slot", "page-header-leading");
+    expect(title).not.toContainElement(slot);
+    // Read first, and beside the title's line, which it holds whole.
+    expect(slot.nextElementSibling).toBe(title.parentElement);
+    expect(title.parentElement).toContainElement(screen.getByText("Live"));
+  });
+
+  it("draws the header as it was when it is not given", () => {
+    const { container } = render(
+      <PageHeader title="Home" leading={null} actions={<button>Go</button>} />,
+    );
+    expect(
+      container.querySelector('[data-slot="page-header-leading"]'),
+    ).toBeNull();
+    expect(container.querySelector("[data-leading]")).toBeNull();
+    expect(
+      screen.getByRole("heading").parentElement!.parentElement,
+    ).toHaveClass("kozmos-page-header-text");
+  });
+});

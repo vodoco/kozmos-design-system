@@ -1,0 +1,162 @@
+import SwiftUI
+
+/// How `KozmosAdaptiveMapShell` places its panel.
+public enum KozmosMapPanelPresentation: String, Sendable, Hashable, CaseIterable {
+    /// Beside the map in a regular width, a sheet in a compact one; and with
+    /// two `usableRegions`, in one of them with the map in the other.
+    case auto
+    /// A sheet at the bottom, at any width.
+    case bottom
+    /// Beside the map, at any width: 42% of it, and at most 416.
+    case side
+}
+
+/// Where the shell has put its map and its panel, as `onLayoutChange` is told:
+/// in points from the shell's own top left corner. The shell runs under the
+/// device's safe areas, so on a whole screen that is the screen's corner.
+public struct KozmosAdaptiveMapLayout: Sendable, Equatable {
+    /// How the panel stands to the map.
+    public enum Presentation: String, Sendable, Hashable, CaseIterable {
+        /// A sheet over the bottom of the map.
+        case bottom
+        /// A panel over one side of the map.
+        case side
+        /// Each in a region of its own, either side of a hinge.
+        case separated
+    }
+
+    /// What is left for the map: the shell less `safeAreaInsets`, or the one
+    /// of the `usableRegions` it has. The panel may stand over it.
+    public let mapBounds: CGRect
+    /// The panel as it stands, a sheet under a finger included; nil with none.
+    public let panelBounds: CGRect?
+    public let presentation: Presentation
+
+    public init(mapBounds: CGRect, panelBounds: CGRect?, presentation: Presentation) {
+        self.mapBounds = mapBounds
+        self.panelBounds = panelBounds
+        self.presentation = presentation
+    }
+}
+
+/// A region of the shell that something is laid out in: its size, and where it
+/// is on the screen, for what is placed outside the shell.
+struct KozmosMapShellSpace {
+    let size: CGSize
+    let global: CGRect
+}
+
+/// The shell divided before anything is laid out in it, by the web's rules
+/// (`resolveAdaptiveMapLayout`): what `safeAreaInsets` and `usableRegions`
+/// leave the map, and the panel's own region when it has one. Rectangles are
+/// physical, from the shell's top left; safe areas follow the reading
+/// direction, as SwiftUI's do.
+struct KozmosMapShellRegions: Equatable {
+    /// Both map and panel need this much for one each.
+    static let leastSeparate = CGSize(width: 240, height: 120)
+    /// A region cut out by a hinge is narrower than its size class says: a
+    /// panel stands beside the map in one from Compose's own width for it.
+    static let leastSide: CGFloat = 600
+
+    private(set) var map: CGRect
+    private(set) var panel: CGRect?
+    /// The device's safe areas, as far as each region meets them.
+    private(set) var mapSafeArea = EdgeInsets()
+    private(set) var panelSafeArea = EdgeInsets()
+
+    init(
+        size: CGSize, safeArea: EdgeInsets, layoutDirection: LayoutDirection,
+        keepingOutOf strip: KozmosMapCollisionInsets, usable: [CGRect]?,
+        separates: Bool, panelAtEnd: Bool
+    ) {
+        let left = min(size.width, Self.length(strip.left)), top = min(size.height, Self.length(strip.top))
+        // What is left once the strip is taken. The device's safe areas are
+        // kept inside it as well, as SwiftUI's own `safeAreaInset` keeps them.
+        let bounds = CGRect(
+            x: left, y: top,
+            width: max(0, size.width - left - Self.length(strip.right)),
+            height: max(0, size.height - top - Self.length(strip.bottom)))
+        let regions = (usable ?? [bounds])
+            .filter { [$0.origin.x, $0.origin.y, $0.size.width, $0.size.height].allSatisfy(\.isFinite) }
+            .map { $0.intersection(bounds) }
+            .filter { !$0.isNull && $0.width > 0 && $0.height > 0 }
+            .sorted {
+                let one = $0.width * $0.height, other = $1.width * $1.height
+                if one != other { return one > other }
+                return $0.minY != $1.minY ? $0.minY < $1.minY : $0.minX < $1.minX
+            }
+        map = regions.first ?? CGRect(origin: bounds.origin, size: .zero)
+        if separates, Self.isRoomy(map),
+           let other = regions.dropFirst().first(where: { Self.isRoomy($0) && !Self.meet($0, map) }) {
+            // One above the other, the map is above; side by side, the panel
+            // is at its own side.
+            let stacked = min(map.maxY, other.maxY) <= max(map.minY, other.minY)
+            let panelOnRight = panelAtEnd == (layoutDirection == .leftToRight)
+            let panelFirst = stacked ? map.minY > other.minY : panelOnRight ? map.minX > other.minX : map.minX < other.minX
+            panel = panelFirst ? map : other
+            map = panelFirst ? other : map
+        }
+        func kept(by region: CGRect) -> EdgeInsets {
+            let rtl = layoutDirection == .rightToLeft
+            let left = max(0, (rtl ? safeArea.trailing : safeArea.leading) - (region.minX - bounds.minX))
+            let right = max(0, (rtl ? safeArea.leading : safeArea.trailing) - (bounds.maxX - region.maxX))
+            return EdgeInsets(
+                top: max(0, safeArea.top - (region.minY - bounds.minY)), leading: rtl ? right : left,
+                bottom: max(0, safeArea.bottom - (bounds.maxY - region.maxY)), trailing: rtl ? left : right)
+        }
+        mapSafeArea = kept(by: map)
+        panelSafeArea = panel.map(kept(by:)) ?? EdgeInsets()
+    }
+
+    /// Nothing the shell may use: an empty list, or none that is left.
+    var isEmpty: Bool { map.width <= 0 || map.height <= 0 }
+
+    private static func isRoomy(_ region: CGRect) -> Bool {
+        region.width >= leastSeparate.width && region.height >= leastSeparate.height
+    }
+
+    private static func meet(_ one: CGRect, _ other: CGRect) -> Bool {
+        let both = one.intersection(other)
+        return !both.isNull && both.width > 0 && both.height > 0
+    }
+
+    private static func length(_ value: Double) -> CGFloat { value.isFinite ? CGFloat(max(0, value)) : 0 }
+}
+
+/// Stands what it holds in `region` of a shell `size` big. By padding, which is
+/// logical: SwiftUI lays the shell out from the reading direction's start.
+struct KozmosMapShellPlace: ViewModifier {
+    let region: CGRect
+    let size: CGSize
+    @Environment(\.layoutDirection) private var layoutDirection
+
+    func body(content: Content) -> some View {
+        content
+            .frame(width: region.width, height: region.height)
+            .padding(.leading, layoutDirection == .leftToRight ? region.minX : size.width - region.maxX)
+            .padding(.top, region.minY)
+            .frame(width: size.width, height: size.height, alignment: .topLeading)
+    }
+}
+
+/// Tells the app the shell's layout: once in a turn of the run loop, so that
+/// what the shell measures in its first passes is one layout and not three,
+/// and never the same one twice.
+@MainActor
+final class KozmosMapShellReport {
+    private var told: KozmosAdaptiveMapLayout?
+    private var next: (layout: KozmosAdaptiveMapLayout, tell: (KozmosAdaptiveMapLayout) -> Void)?
+
+    func tell(_ layout: KozmosAdaptiveMapLayout, to tell: @escaping (KozmosAdaptiveMapLayout) -> Void) {
+        let waits = next != nil
+        next = (layout, tell)
+        guard !waits else { return }
+        DispatchQueue.main.async { [weak self] in
+            guard let self, let last = next else { return }
+            next = nil
+            guard last.layout != told else { return }
+            told = last.layout
+            last.tell(last.layout)
+        }
+    }
+}

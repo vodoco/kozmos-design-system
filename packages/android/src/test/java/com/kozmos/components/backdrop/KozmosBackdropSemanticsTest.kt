@@ -15,6 +15,7 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalView
+import com.kozmos.components.film
 import com.kozmos.components.readSemantics
 import com.kozmos.components.semanticsPaparazzi
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
@@ -86,7 +87,7 @@ class KozmosBackdropSemanticsTest {
             }
         }
         view.setLayerType(View.LAYER_TYPE_SOFTWARE, null)
-        paparazzi.gif(view, "tap", start = 0L, end = 1000L, fps = 20)
+        paparazzi.film(view, "tap", end = 1000L)
         assertTrue("the scrim was never laid out", frame.width > 0f)
         assertEquals("taps the scrim's onTap received", 1, dismissed)
         assertEquals("taps that went through to the page under the scrim", 0, under)

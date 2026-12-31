@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -290,23 +291,55 @@ fun ExposedDropdownMenuBoxScope.KozmosSelectTrigger(
     errorMessage: String? = null,
     required: Boolean = false,
     requiredLabel: String = KozmosFieldState.REQUIRED_LABEL
+) = SelectTriggerField(
+    value, placeholder, modifier, enabled, readOnly = false, error, mixed, mixedLabel, onResetMixed, resetMixedLabel,
+    variant, errorMessage, required, requiredLabel,
+    height = Modifier.height(44.dp),
+    padding = PaddingValues(horizontal = KozmosDimensions.primitivesLayoutSpacing150)
+)
+
+/**
+ * [KozmosSelectTrigger], with what only Kozmos's own parts ask of it: how tall
+ * it is, what it keeps round its words, and [readOnly], which opens nothing
+ * and leaves its words their ink. ColorPicker's panel has two such, 36 tall.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun ExposedDropdownMenuBoxScope.SelectTriggerField(
+    value: String?,
+    placeholder: String,
+    modifier: Modifier,
+    enabled: Boolean,
+    readOnly: Boolean,
+    error: Boolean = false,
+    mixed: Boolean = false,
+    mixedLabel: String = KozmosMixedValue.LABEL,
+    onResetMixed: (() -> Unit)? = null,
+    resetMixedLabel: String = KozmosMixedValue.RESET_LABEL,
+    variant: KozmosSelectTriggerVariant = KozmosSelectTriggerVariant.Default,
+    errorMessage: String? = null,
+    required: Boolean = false,
+    requiredLabel: String = KozmosFieldState.REQUIRED_LABEL,
+    height: Modifier,
+    padding: PaddingValues
 ) {
+    val opens = enabled && !readOnly
     val inError = kozmosInError(error, errorMessage)
     val message = errorMessage?.takeIf { it.isNotBlank() }
     val colors = selectionFieldColors(
         status = if (inError) KozmosInputStatus.Error else KozmosInputStatus.Default,
         enabled = enabled,
-        readOnly = false
+        readOnly = readOnly
     )
     val link = LocalKozmosSelectLink.current
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val hovered by interaction.collectIsHoveredAsState()
     val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
-    val look = selectTriggerLook(variant, colors.background, colors.border, focused, hovered, enabled, inError)
+    val look = selectTriggerLook(variant, colors.background, colors.border, focused, hovered, opens, inError)
 
     val shown = if (mixed) null else value
-    val showsReset = KozmosMixedValue.showsReset(mixed, onResetMixed, enabled)
+    val showsReset = KozmosMixedValue.showsReset(mixed, onResetMixed, opens)
     val fieldFocus = remember { FocusRequester() }
     // The caller's modifier is the field's, as it always was: its tag and
     // size are the one TalkBack stop's, and its description is said there.
@@ -315,29 +348,30 @@ fun ExposedDropdownMenuBoxScope.KozmosSelectTrigger(
     Row(
         modifier = modifier
             // Disabled, it is no anchor: Material's would still open on a tap.
-            .then(if (enabled) Modifier.menuAnchor() else Modifier)
-            .onGloballyPositioned { link?.field = IntRect(it.positionInWindow().round(), it.size) }
+            .then(if (opens) Modifier.menuAnchor() else Modifier)
             .then(if (look.hugs) Modifier.width(IntrinsicSize.Max) else Modifier.fillMaxWidth())
-            .height(44.dp)
+            .then(height)
+            // As it is drawn, which is what its list stands under.
+            .onGloballyPositioned { link?.field = IntRect(it.positionInWindow().round(), it.size) }
             .background(look.fill, shape)
             .border(1.dp, look.edge, shape)
-            .hoverable(interaction, enabled = enabled)
+            .hoverable(interaction, enabled = opens)
             .semantics(mergeDescendants = true) {
                 role = Role.DropdownList
-                if (!enabled) disabled()
+                if (!opens) disabled()
                 // In error, said on the trigger with its words (GAP-377), as
                 // KozmosInput says its own.
                 kozmosFieldState(readOnly = false, readOnlyLabel = "", inError = inError, errorMessage = message)
             }
             .onKeyEvent { event ->
-                val opens = enabled && event.type == KeyEventType.KeyUp &&
+                val pressed = opens && event.type == KeyEventType.KeyUp &&
                     event.key in setOf(Key.Enter, Key.NumPadEnter, Key.Spacebar, Key.DirectionCenter)
-                if (opens) link?.toggle?.invoke()
-                opens
+                if (pressed) link?.toggle?.invoke()
+                pressed
             }
             .focusRequester(fieldFocus)
-            .focusable(enabled = enabled, interactionSource = interaction)
-            .padding(horizontal = KozmosDimensions.primitivesLayoutSpacing150),
+            .focusable(enabled = opens, interactionSource = interaction)
+            .padding(padding),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)
     ) {
@@ -399,6 +433,9 @@ fun ExposedDropdownMenuBoxScope.KozmosSelectTrigger(
  *
  * The count belongs to the open list only: pass [KozmosSelectTrigger] the
  * label alone as its value, so the closed select never repeats it.
+ *
+ * Not [enabled] (GAP-451), as React's `disabled`: its words are the disabled
+ * grey, it takes no press, and TalkBack says it is disabled.
  */
 @Composable
 fun KozmosSelectItem(
@@ -408,7 +445,8 @@ fun KozmosSelectItem(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     count: Int? = null,
-    selected: Boolean? = null
+    selected: Boolean? = null,
+    enabled: Boolean = true
 ) {
     val trackEvent = com.kozmos.providers.LocalKozmosAnalytics.current
     val locale = LocalConfiguration.current.locales[0]
@@ -424,9 +462,10 @@ fun KozmosSelectItem(
         // in place of the two texts.
         modifier = if (countText == null) modifier else modifier.semantics { contentDescription = "$label, $countText" },
         selected = selected,
+        enabled = enabled,
         keepsCheck = true
     ) {
-        KozmosOptionWords(AnnotatedString(label), Modifier.weight(1f))
+        KozmosOptionWords(AnnotatedString(label), Modifier.weight(1f), enabled = enabled)
         if (countText != null) KozmosCounter(text = countText, tone = KozmosCounterTone.Neutral)
     }
 }

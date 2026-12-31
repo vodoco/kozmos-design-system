@@ -31,7 +31,7 @@ The count beside the label, "2 of 7 images", is a polite live region, so adding 
 
 ## Alt text, preview and remove
 
-Each image's alt text is a field of its own: Pointr Cloud has none. Preview opens the image in a dialog over the window with its alt text, and Escape or Close gives focus back to the Preview button. Remove is named for its image ("Remove image 2"), and focus moves to the next image's Remove, or the URL field when none is left. An object URL the field made for a picked file is revoked once its image leaves the field, removed or given the product's own URL, and when the field unmounts. The same file can be picked again after it was removed.
+Each image's alt text is a field of its own: Pointr Cloud has none. Preview opens the image in a dialog over the window with its alt text, and Escape or Close gives focus back to the Preview button. Remove is named for its image ("Remove image 2"), and once the image has left, focus moves to the next image's Remove, or the URL field when none is left. A removal the product refuses leaves the focus where it is. An object URL the field made for a picked file is revoked once its image leaves the field, removed or given the product's own URL, and when the field unmounts. The same file can be picked again after it was removed.
 
 ## Framing
 
@@ -55,6 +55,8 @@ Every word the field draws or says is in `labels`, with an English default.
 
 ## Implementation
 
+In Vue it is `KozmosImageField`, from `@kozmos-ds/vue/dashboard`, with `@kozmos-ds/styles/dashboard.css` loaded after that package's `style.css`. The images are its `v-model`: every change, a picked `File` with it, comes back through it.
+
 <div className="subheading">Code</div>
 
 <PlatformSnippets
@@ -75,5 +77,23 @@ export function Example() {
     />
   );
 }
+    `}
+    vue={`
+<script setup>
+import { KozmosImageField } from "@kozmos-ds/vue/dashboard"
+import { ref } from "vue"
+
+const images = ref([])
+</script>
+
+<template>
+  <KozmosImageField
+    v-model="images"
+    label="Images"
+    :max="7"
+    :max-size="2 * 1024 * 1024"
+    :aspect-ratio="16 / 9"
+  />
+</template>
     `}
 />

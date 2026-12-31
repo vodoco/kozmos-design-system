@@ -42,6 +42,19 @@ enum class KozmosRatingVariant {
     Thumbs
 }
 
+/** How large a rating's marks are, as React's `size` (GAP-507). */
+enum class KozmosRatingSize {
+    /** A star of 24, a thumb's disc of 40. */
+    Default,
+
+    /**
+     * For a rating in a line of small controls: a star or a thumb of 16, a
+     * thumb's disc of 28. Each option is 44 to touch, as at [Default], so
+     * small stars to choose stand no nearer than large ones do.
+     */
+    Sm
+}
+
 /**
  * Mirrors the React `Rating` and SwiftUI's `KozmosRating`.
  *
@@ -60,10 +73,19 @@ fun KozmosRating(
     readOnly: Boolean = false,
     label: String = "Rating",
     itemLabel: (Int, Int, KozmosRatingVariant) -> String = ::kozmosRatingItemLabel,
+    /** How large the marks are (GAP-507). */
+    size: KozmosRatingSize = KozmosRatingSize.Default,
+    /**
+     * Thumbs up before thumbs down, drawn and read so (GAP-507). What each
+     * means stays: 1 is down and 2 is up. Stars take no notice of it.
+     */
+    thumbsUpFirst: Boolean = false,
     valueLabel: (Int, Int, KozmosRatingVariant) -> String = ::kozmosRatingValueLabel
 ) {
     val thumbs = variant == KozmosRatingVariant.Thumbs
+    val small = size == KozmosRatingSize.Sm
     val steps = if (thumbs) 2 else max
+    val options = (1..steps).toList().let { if (thumbs && thumbsUpFirst) it.reversed() else it }
     val filled: (Int) -> Boolean = { item -> if (thumbs) item == value else item <= value }
 
     // Read-only is not a control: it reads as one thing whose description is
@@ -76,15 +98,13 @@ fun KozmosRating(
 
     Row(
         modifier = rowModifier,
-        // The stars space themselves, each in its own box ([RatingStar]). The
-        // thumbs are two circles and need the gap.
-        horizontalArrangement =
-            if (thumbs) Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)
-            else Arrangement.Start,
+        // The stars space themselves, each in its own box ([RatingStar]). Two
+        // thumbs' rooms stand 4 apart, as the web's.
+        horizontalArrangement = if (thumbs) Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing50)
+        else Arrangement.Start,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        repeat(steps) { index ->
-            val item = index + 1
+        options.forEach { item ->
             val itemModifier = if (readOnly) {
                 Modifier
             } else {
@@ -99,12 +119,19 @@ fun KozmosRating(
             }
             // A star to choose is a target of 44, and the next one touches it
             // (decision 311); one to read is as wide as its glyph and a gap.
-            val room = if (thumbs) Modifier else Modifier.size(if (readOnly) ReadStar else ChosenStar)
-            Box(modifier = room.then(itemModifier), contentAlignment = Alignment.Center) {
+            // A thumb to choose is the same 44 round its disc, and one to read
+            // its disc alone.
+            val disc = if (small) 28.dp else 40.dp
+            val room = when {
+                !readOnly -> ChosenMark
+                thumbs -> disc
+                else -> readStar(small)
+            }
+            Box(modifier = Modifier.size(room).then(itemModifier), contentAlignment = Alignment.Center) {
                 if (thumbs) {
                     Box(
                         modifier = Modifier
-                            .size(40.dp)
+                            .size(disc)
                             .background(
                                 if (filled(item)) KozmosThemeTokens.primitivesColorsTheme0
                                 else KozmosThemeTokens.primitivesColorsBackground100,
@@ -123,18 +150,35 @@ fun KozmosRating(
                             contentDescription = null,
                             tint = if (filled(item)) KozmosThemeTokens.primitivesColorsTheme600
                             else KozmosThemeTokens.primitivesColorsForeground400,
-                            modifier = Modifier
+                            modifier = if (small) Modifier.size(KozmosDimensions.primitivesLayoutSizing200) else Modifier
                             .size(KozmosDimensions.primitivesLayoutSizing300)
                             .padding(KozmosDimensions.primitivesLayoutSpacing25)
                         )
                     }
                 } else {
-                    RatingStar(if (filled(item)) RatingStarFill.Full else RatingStarFill.Empty)
+                    RatingStar(if (filled(item)) RatingStarFill.Full else RatingStarFill.Empty, small)
                 }
             }
         }
     }
 }
+
+/** The signature before `size` and `thumbsUpFirst` (GAP-507), kept for a call that passes everything by position. */
+@Composable
+fun KozmosRating(
+    value: Int,
+    onValueChange: (Int) -> Unit,
+    modifier: Modifier,
+    variant: KozmosRatingVariant,
+    max: Int,
+    readOnly: Boolean,
+    label: String,
+    itemLabel: (Int, Int, KozmosRatingVariant) -> String,
+    valueLabel: (Int, Int, KozmosRatingVariant) -> String
+) = KozmosRating(
+    value, onValueChange, modifier, variant, max, readOnly, label, itemLabel,
+    size = KozmosRatingSize.Default, thumbsUpFirst = false, valueLabel = valueLabel
+)
 
 /**
  * A read-only star rating of a score that need not be whole, an average of
@@ -147,8 +191,11 @@ fun KozmosRating(
     rating: Float,
     modifier: Modifier = Modifier,
     max: Int = 5,
+    /** How large the stars are (GAP-507). */
+    size: KozmosRatingSize = KozmosRatingSize.Default,
     valueLabel: (Float, Int) -> String = ::kozmosRatingScoreLabel
 ) {
+    val small = size == KozmosRatingSize.Sm
     val shown = kozmosRatingRoundedToHalf(rating)
     Row(
         // Not a control: one thing whose description is the score, as the
@@ -159,28 +206,36 @@ fun KozmosRating(
     ) {
         repeat(max) { index ->
             val item = index + 1
-            Box(Modifier.size(ReadStar), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(readStar(small)), contentAlignment = Alignment.Center) {
                 RatingStar(
                     when {
                         item <= shown -> RatingStarFill.Full
                         item - 0.5f == shown -> RatingStarFill.Half
                         else -> RatingStarFill.Empty
-                    }
+                    },
+                    small
                 )
             }
         }
     }
 }
 
-/** From one star's middle to the next: to choose, and only to read. */
-private val ChosenStar = 44.dp
-private val ReadStar = 28.dp
+/** The score's signature before `size` (GAP-507), kept for a call that passes everything by position. */
+@Composable
+fun KozmosRating(rating: Float, modifier: Modifier, max: Int, valueLabel: (Float, Int) -> String) =
+    KozmosRating(rating, modifier, max, size = KozmosRatingSize.Default, valueLabel = valueLabel)
+
+/** The room of a star or a thumb to choose, square. */
+private val ChosenMark = 44.dp
+
+/** From one star's middle to the next only to read: its glyph and 4. */
+private fun readStar(small: Boolean) = if (small) 20.dp else 28.dp
 
 private enum class RatingStarFill { Full, Half, Empty }
 
 @Composable
-private fun RatingStar(fill: RatingStarFill) {
-    val glyph = Modifier.size(KozmosDimensions.primitivesLayoutSizing300)
+private fun RatingStar(fill: RatingStarFill, small: Boolean) {
+    val glyph = Modifier.size(if (small) KozmosDimensions.primitivesLayoutSizing200 else KozmosDimensions.primitivesLayoutSizing300)
     if (fill != RatingStarFill.Half) {
         Icon(
             imageVector = if (fill == RatingStarFill.Full) KozmosPartMarks.StarFilled else KozmosPointrIcons.Star01,

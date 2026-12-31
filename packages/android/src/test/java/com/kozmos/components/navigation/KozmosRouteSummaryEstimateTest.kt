@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.kozmos.components.film
 import com.kozmos.components.readSemantics
 import com.kozmos.components.routesummary.KozmosRouteSummary
 import com.kozmos.components.routesummary.KozmosRouteSummaryState
@@ -75,7 +76,7 @@ class KozmosRouteSummaryEstimateTest {
             }
         }
         assertEquals(Role.Button, english.named("End route").role)
-        assertTrue(english.merged.any { it.role == Role.Button && it.texts == listOf("Start Navigation") })
+        assertTrue(english.merged.any { it.role == Role.Button && it.texts == listOf("Start navigation") })
     }
 
     /** A one-finger touchscreen event at [x], [y], as KozmosButtonTouchTest sends it. */
@@ -139,7 +140,7 @@ class KozmosRouteSummaryEstimateTest {
             }
         }
         view.setLayerType(View.LAYER_TYPE_SOFTWARE, null)
-        paparazzi.gif(view, "touch", start = 0L, end = 2000L, fps = 20)
+        paparazzi.film(view, "touch", end = 2000L)
         assertEquals("density $density", listOf("centre", "inside start", "inside end", "inside top", "inside bottom"), hits)
     }
 

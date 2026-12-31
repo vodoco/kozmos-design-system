@@ -40,7 +40,10 @@ import {
 import { useKozmosAnalytics } from "../AnalyticsProvider/AnalyticsProvider";
 import { KozmosCalendar } from "../Calendar/Calendar";
 import type { KozmosDateRangeValue } from "../Calendar/types";
-import { useCanReplaceDatePicker } from "../DatePicker/DatePicker";
+import {
+  useCanReplaceDatePicker,
+  useEmptyMark,
+} from "../DatePicker/DatePicker";
 import { KozmosFieldWrapper } from "../FieldWrapper/FieldWrapper";
 import { useListens } from "../FieldWrapper/fieldModel";
 import type { KozmosInputStatus } from "../Input/types";
@@ -169,6 +172,10 @@ export const KozmosDateRangePicker = defineComponent({
       start: null,
       end: null,
     };
+    useEmptyMark(
+      () => inputs.start,
+      () => inputs.end,
+    );
 
     const startControlled = () =>
       props.modelValue?.start !== undefined || props.startValue !== undefined;

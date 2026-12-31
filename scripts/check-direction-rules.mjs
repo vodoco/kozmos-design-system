@@ -384,36 +384,39 @@ try {
       picker[`open${end}`] + picker.openWidth <= picker[`padding${end}`] + 0.5,
       `${where}: the open button reaches past the room the text keeps at the inline end`,
     );
-    // The panel's hue and opacity sliders are native ranges, which run from
-    // the inline start: right to left, the lowest value is at the right. Each
-    // gradient must run the same way. Drawn "to right", the opacity slider
-    // showed clear under a thumb that said opaque, and the hue under the
-    // thumb was not the hue it set.
+    // The panel's hue and opacity sliders run from the inline start: right to
+    // left, the lowest value is at the right. Each track's gradient must run
+    // the same way. Drawn "to right", the opacity slider showed clear under a
+    // thumb that said opaque, and the hue under the thumb was not the hue it
+    // set.
     for (const name of ["Hue", "Opacity"]) {
       const range = await page
         .locator(`[data-direction="${dir}"]`)
         .getByRole("slider", { name, exact: true })
-        .evaluate((input) => {
-          const style = getComputedStyle(input);
+        .evaluate((thumb) => {
+          const track = thumb
+            .closest(".kozmos-slider")
+            .querySelector(".kozmos-slider-track");
+          const style = getComputedStyle(track);
           return { direction: style.direction, image: style.backgroundImage };
         });
       const there = `ColorPicker ${dir}, ${name}: ${JSON.stringify(range)}`;
       assert.equal(
         range.direction,
         dir,
-        `${there}: the range does not read ${dir}`,
+        `${there}: the slider does not read ${dir}`,
       );
       assert.equal(
         gradientAngle(range.image),
         dir === "rtl" ? 270 : 90,
-        `${there}: the gradient does not run from the inline start, as the range does`,
+        `${there}: the gradient does not run from the inline start, as the slider does`,
       );
     }
     checked += 1;
   }
-  // Toast: the close sits 20 from the inline end, its cross 24 in, the
-  // toast keeps 56 there for it and 24 at the start, and its words and
-  // action are 16 apart. A
+  // Toast, from its edge, the 1px line in it: the close sits 20 from the
+  // inline end, its cross 24 in, the toast keeps 56 there for it and 24 at
+  // the start, and its words and action are 16 apart. A
   // physical pr-8 / right-2 put the close and its room at the inline start
   // of a right-to-left toast, and space-x-4's left margin put the space
   // outside the action, which touched the words.
@@ -431,14 +434,13 @@ try {
         .find((button) => button.textContent === "Undo")
         .getBoundingClientRect();
       const style = getComputedStyle(root);
-      // From the padding edge, which `end-5` is measured from, inside the
-      // toast's 1px border.
       return {
-        closeLeft: close.left - box.left - parseFloat(style.borderLeftWidth),
-        closeRight:
-          box.right - parseFloat(style.borderRightWidth) - close.right,
-        paddingLeft: parseFloat(style.paddingLeft),
-        paddingRight: parseFloat(style.paddingRight),
+        closeLeft: close.left - box.left,
+        closeRight: box.right - close.right,
+        paddingLeft:
+          parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft),
+        paddingRight:
+          parseFloat(style.borderRightWidth) + parseFloat(style.paddingRight),
         // Along the reading direction: from the words to the action.
         between:
           getComputedStyle(root).direction === "rtl"

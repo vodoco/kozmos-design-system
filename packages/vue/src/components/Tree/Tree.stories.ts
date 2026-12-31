@@ -14,6 +14,7 @@ import {
   KozmosContextMenuLabel,
   KozmosContextMenuSeparator,
   KozmosContextMenuTrigger,
+  KozmosTag,
   KozmosTree,
   KozmosTreeChildItemRow,
   KozmosTreeParentItemRow,
@@ -145,6 +146,31 @@ export const WithRowActions: Story = {
         ],
         activationMode: "select",
       }),
+  }),
+};
+
+/**
+ * Every row's actions at rest (GAP-608): for a screen with no pointer to
+ * hover with, or an action a person has to know is there. A row selected or
+ * not looks the same but for its fill.
+ */
+export const ActionsAlways: Story = {
+  render: () => ({
+    setup: () => () =>
+      h("div", { style: { width: "100%", maxWidth: "360px" } }, [
+        h(KozmosTree, {
+          ariaLabel: "Map content",
+          data: dashboardTree,
+          defaultExpandedIds: [
+            "outdoor",
+            "terminal-c",
+            "ground-floor",
+            "fast-food",
+          ],
+          activationMode: "select",
+          actionsVisibility: "always",
+        }),
+      ]),
   }),
 };
 
@@ -302,6 +328,33 @@ export const Divided: Story = {
   }),
 };
 
+// GAP-217 and GAP-329: the same tree with its fills as bands to the panel's
+// edges. The selected building stands between open ones, on whose surface its
+// fill alone is hard to see, so it has a mark at its start.
+export const BandRows: Story = {
+  render: () => ({
+    setup: () => () =>
+      h(
+        "div",
+        {
+          class: "border bg-background",
+          style: { maxWidth: "440px", paddingInline: "16px" },
+        },
+        [
+          h(KozmosTree, {
+            ariaLabel: "Map content",
+            data: venueTree,
+            defaultExpandedIds: ["terminal-a", "terminal-b"],
+            defaultSelectedId: "terminal-b",
+            divided: true,
+            rowFill: "band",
+            bleed: 16,
+          }),
+        ],
+      ),
+  }),
+};
+
 // GAP-151 and GAP-107: Map Content's tree, a level's items in sections, each
 // with its count; a set of selected rows, with Shift and Ctrl or Cmd ranges;
 // a right-click menu on a row; a row's meta on a line under its name.
@@ -394,6 +447,39 @@ export const SectionsAndRanges: Story = {
           ],
         );
     },
+  }),
+};
+
+// GAP-505: a status under each name, one step of space, 4, below it: a Tag
+// stands clear of the name, and so does a line of words.
+const reviewTree = (): KozmosTreeItem[] => [
+  {
+    id: "terminal-a",
+    name: "Terminal A",
+    count: 2,
+    meta: h(KozmosTag, { emotion: "alert" }, () => "Changes to review"),
+    children: [
+      {
+        id: "terminal-a-1",
+        name: "Level 1",
+        meta: h(KozmosTag, { emotion: "success" }, () => "Published"),
+      },
+      { id: "terminal-a-2", name: "Level 2", meta: "Edited two days ago" },
+    ],
+  },
+  { id: "car-park", name: "Car park" },
+];
+
+export const MetaBelow: Story = {
+  render: () => ({
+    setup: () => () =>
+      h(KozmosTree, {
+        ariaLabel: "Buildings",
+        class: "max-w-sm",
+        data: reviewTree(),
+        defaultExpandedIds: ["terminal-a"],
+        metaPlacement: "below",
+      }),
   }),
 };
 
@@ -505,6 +591,40 @@ export const Checkable: Story = {
           h(KozmosTree, {
             ariaLabel: "Access scope",
             data: accessScopes,
+            checkable: true,
+            selectedIds: checked.value,
+            "onUpdate:selectedIds": (ids: string[]) => (checked.value = ids),
+            defaultExpandedIds: ["acme"],
+            disclosurePosition: "end",
+            divided: true,
+          }),
+        ]);
+    },
+  }),
+};
+
+// GAP-533: a client the person already has a role in cannot be checked, but
+// its sites can: the row opens, and only its check is off. Contoso's role is
+// checked and stays so.
+const scopesWithRoles: KozmosTreeItem[] = [
+  {
+    ...accessScopes[0],
+    checkDisabled: true,
+    meta: "Has a role",
+  },
+  accessScopes[1],
+  { ...accessScopes[2], checkDisabled: true, meta: "Has a role" },
+];
+
+export const CheckDisabled: Story = {
+  render: () => ({
+    setup: () => {
+      const checked = ref<string[]>(["acme-saw", "contoso"]);
+      return () =>
+        h("div", { style: { width: "100%", maxWidth: "360px" } }, [
+          h(KozmosTree, {
+            ariaLabel: "Access scope",
+            data: scopesWithRoles,
             checkable: true,
             selectedIds: checked.value,
             "onUpdate:selectedIds": (ids: string[]) => (checked.value = ids),

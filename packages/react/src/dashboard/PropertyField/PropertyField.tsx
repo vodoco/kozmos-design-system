@@ -8,6 +8,10 @@ import {
   PopoverTrigger,
 } from "../../components/Popover/Popover";
 import { Text } from "../../components/Text/Text";
+import {
+  aboutPropertyLabel,
+  removePropertyLabel,
+} from "../recipes/property-field";
 
 export interface PropertyFieldProps extends Omit<
   React.HTMLAttributes<HTMLDivElement>,
@@ -81,7 +85,7 @@ const PropertyField = React.forwardRef<HTMLDivElement, PropertyFieldProps>(
                 <PopoverTrigger asChild>
                   <IconButton
                     size="sm"
-                    aria-label={infoLabel ?? `About ${name}`}
+                    aria-label={infoLabel ?? aboutPropertyLabel(name)}
                   >
                     <InfoCircle aria-hidden="true" />
                   </IconButton>
@@ -99,7 +103,7 @@ const PropertyField = React.forwardRef<HTMLDivElement, PropertyFieldProps>(
         {onRemove ? (
           <IconButton
             emotion="danger"
-            aria-label={removeLabel ?? `Remove ${name}`}
+            aria-label={removeLabel ?? removePropertyLabel(name)}
             onClick={onRemove}
           >
             <Trash01 aria-hidden="true" />

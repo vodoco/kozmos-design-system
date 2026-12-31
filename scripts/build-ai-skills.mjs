@@ -205,11 +205,12 @@ lines.push(
   "`latest` tag. `@kozmos-ds/vue`, Kozmos for Vue 3 on Reka UI, publishes only",
 );
 lines.push(
-  "as a prerelease on `next` (`npm install @kozmos-ds/vue@next`): its ported",
+  "as a prerelease on `next` (`npm install @kozmos-ds/vue@next`): its parts are",
 );
 lines.push(
-  "parts are Vue's own, and the rest mount from React through its `./react-bridge`.",
+  "Vue's own, Pointr Cloud's Dashboard modules from its `./dashboard`, and its",
 );
+lines.push("`./react-bridge` mounts a React part of an app's own.");
 lines.push(
   "SwiftUI (`packages/ios`) and Compose (`packages/android`) are used from a",
 );

@@ -43,6 +43,57 @@ export const DIALOG_HEADER_CLASS = "flex min-w-0 flex-col gap-2 text-start";
 /** The header's illustration or photo above the title (decision 195). */
 export const DIALOG_MEDIA_CLASS = "kozmos-dialog-media";
 
+/**
+ * What a dialog's header says of it (GAP-531), in Toast's and Notice's names:
+ * nothing, or the status it is about.
+ */
+export type DialogHeaderTone =
+  | "default"
+  | "warning"
+  | "critical"
+  | "success"
+  | "info";
+
+/**
+ * Each status's mark, Toast's for it, by its icon's name, and its word, which
+ * a screen reader hears before the title until the app gives its own.
+ */
+export const DIALOG_TONES = {
+  warning: ["AlertTriangle", "Warning"],
+  critical: ["AlertCircle", "Critical"],
+  success: ["Check", "Success"],
+  info: ["InfoCircle", "Information"],
+} as const;
+
+/** The status's mark and word, or none for no tone or `default`. */
+export function dialogTone(tone: DialogHeaderTone | undefined) {
+  return (tone && tone !== "default" && DIALOG_TONES[tone]) || undefined;
+}
+
+/**
+ * A status's header (decision 323): the plain one, with a tint of the status's
+ * colour behind the title that is gone where the title's area ends. Its title
+ * holds the mark, in the status's ink, and the word, so the dialog's name says
+ * what the colour does. Owned, as the media that bleeds is.
+ */
+export const DIALOG_TONE_CLASSES = {
+  warning: "kozmos-dialog-tone kozmos-dialog-tone-warning",
+  critical: "kozmos-dialog-tone kozmos-dialog-tone-critical",
+  success: "kozmos-dialog-tone kozmos-dialog-tone-success",
+  info: "kozmos-dialog-tone kozmos-dialog-tone-info",
+} as const;
+export const DIALOG_TITLE_MARK_CLASS = "kozmos-dialog-mark";
+export const DIALOG_TITLE_TONE_CLASS = "sr-only";
+
+/** The tone in words, before the title's own. */
+export const dialogToneWords = (label: string) => `${label}, `;
+
+/** The header's classes: a status's, or the plain ones. */
+export function dialogHeaderClass(tone: DialogHeaderTone | undefined) {
+  const own = tone && tone !== "default" && DIALOG_TONE_CLASSES[tone];
+  return own ? `${DIALOG_HEADER_CLASS} ${own}` : DIALOG_HEADER_CLASS;
+}
+
 export const DIALOG_FOOTER_CLASS =
   "kozmos-dialog-footer flex min-w-0 gap-2 [overflow-wrap:anywhere]";
 

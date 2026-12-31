@@ -96,6 +96,100 @@ wide, its items in a column with no gap between them.
 
 <Canvas of={NavigationItemStories.RailRightToLeft} />
 
+### A badge on the icon
+
+A badge stands after the label, as a pill, and on a rail that is a third line under it. With
+`badgeVariant="count"` a rail item draws its badge on the icon's top end corner instead, in Counter's
+pill, whatever `content` says; with `badgeVariant="dot"` it draws a dot there. A count hangs from its
+start edge, so "3", "12" and "99+" cover the same 8 by 8 corner of the 24 icon and grow away from it,
+inside the rail.
+
+The badge is read after the item's name, "Notifications, 3". A dot says nothing by itself, so its
+`badge` is the words it stands for: `badge="New reply"` is read "AI Assistant, New reply". Give no
+badge when there is nothing to show.
+
+Off a rail, and on an item with no icon, the badge is the pill whatever `badgeVariant` is.
+
+SwiftUI's `KozmosNavigationItem` takes `badgeVariant: .count` and `.dot`, and Compose's takes
+`badgeVariant = KozmosNavigationItemBadgeVariant.Count` and `Dot`, drawn and read the same. Neither rail draws a pill, so
+the default, `.pill` and `Pill`, shows none there. In SwiftUI a badge whose `@ViewBuilder` gives nothing draws no mark, and
+the count grows with the reader's text up to two sizes, as an IconButton's does, so it never covers the icon. Compose's item
+shows the icon it is told to, so give it a `content` other than `Label`, its default.
+
+<Canvas of={NavigationItemStories.RailBadges} />
+
+<PlatformSnippets
+    react={`
+import { Icon, NavigationItem } from "@kozmos-ds/react";
+
+export function AssistantItem({ unread }: { unread: number }) {
+  return (
+    <NavigationItem
+      badge={unread}
+      badgeVariant="count"
+      icon={<Icon name="stars-01" size="lg" />}
+      placement="rail"
+    >
+      AI Assistant
+    </NavigationItem>
+  );
+}
+    `}
+    vue={`
+<script setup>
+import { KozmosIcon, KozmosNavigationItem } from "@kozmos-ds/vue"
+
+defineProps({ unread: Number })
+</script>
+
+<template>
+  <KozmosNavigationItem badge-variant="count" placement="rail">
+    <template #icon><KozmosIcon name="stars-01" size="lg" /></template>
+    <template v-if="unread" #badge>{{ unread }}</template>
+    AI Assistant
+  </KozmosNavigationItem>
+</template>
+    `}
+    swift={`
+import SwiftUI
+import Kozmos
+
+struct AssistantItem: View {
+    let unread: Int
+
+    var body: some View {
+        KozmosNavigationItem(label: "AI Assistant", placement: .rail, badgeVariant: .count) {
+            KozmosIcon("stars-01", size: .lg)
+        } badge: {
+            if unread > 0 { Text(unread, format: .number) }
+        }
+    }
+}
+    `}
+    kotlin={`
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import com.kozmos.components.icon.KozmosIcon
+import com.kozmos.components.icon.KozmosIconSize
+import com.kozmos.components.navigationitem.KozmosNavigationItem
+import com.kozmos.components.navigationitem.KozmosNavigationItemBadgeVariant
+import com.kozmos.components.navigationitem.KozmosNavigationItemContent
+import com.kozmos.components.navigationitem.KozmosNavigationItemPlacement
+
+@Composable
+fun AssistantItem(unread: Int) {
+    KozmosNavigationItem(
+        label = "AI Assistant",
+        placement = KozmosNavigationItemPlacement.Rail,
+        content = KozmosNavigationItemContent.IconLabel,
+        icon = { KozmosIcon(name = "stars-01", size = KozmosIconSize.Lg) },
+        badge = if (unread > 0) ({ Text("$unread") }) else null,
+        badgeVariant = KozmosNavigationItemBadgeVariant.Count
+    )
+}
+    `}
+/>
+
 ### Long labels
 
 These nine labels, a web dashboard's, are the longest a rail has been asked to hold. In the 96px rail

@@ -10,10 +10,12 @@ import com.kozmos.contracts.KozmosAIMessageStatus
 
 // The product moves status along as the model answers: streaming while the
 // words arrive, complete when they stop, timed out when none come in time.
+// Until the first word, doing says what it is at: "Looking through this building".
 @Composable
-fun AssistantReply(words: String?, status: KozmosAIMessageStatus, results: (@Composable () -> Unit)?) {
+fun AssistantReply(words: String?, doing: String?, status: KozmosAIMessageStatus, results: (@Composable () -> Unit)?) {
     KozmosAIMessage(
         text = words,
+        activity = doing,
         status = status,
         actionCard = if (results == null) null else ({ KozmosActionCard(title = "2 results") { results() } })
     )

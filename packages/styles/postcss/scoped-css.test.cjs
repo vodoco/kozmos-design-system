@@ -307,6 +307,17 @@ test("a compiler default the registration table does not know stops the build", 
   );
 });
 
+test("an owned rule that names one of Tailwind's own classes stops the build", async () => {
+  // What Tailwind makes of `.kozmos-grip + .sr-only + .kozmos-room` once
+  // `.kozmos-name` applies sr-only.
+  await assert.rejects(
+    compile(
+      "@kozmos-owned {.kozmos-name {position:absolute} @kozmos-owned {.kozmos-grip + .kozmos-name + .kozmos-room {margin:0}}}",
+    ),
+    /names one of Tailwind's own classes.*\.kozmos-grip \+ \.kozmos-name \+ \.kozmos-room/,
+  );
+});
+
 test("owned CSS rejects a native scope dependency", async () => {
   await assert.rejects(
     compile("@kozmos-owned {@scope (.root) {.kozmos-input {color:red}}}"),

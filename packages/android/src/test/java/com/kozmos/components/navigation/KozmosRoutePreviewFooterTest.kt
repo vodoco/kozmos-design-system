@@ -18,6 +18,7 @@ import com.kozmos.components.KeptFrames
 import com.kozmos.components.drawn
 import com.kozmos.components.pixelsPaparazzi
 import com.kozmos.components.routepreviewpanel.KozmosRoutePreviewPanel
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
 import com.kozmos.contracts.KozmosRouteOptionPresentation
 import com.kozmos.contracts.KozmosRoutePreference
@@ -112,7 +113,7 @@ class KozmosRoutePreviewFooterTest {
         val pixels = paparazzi.drawn(frames) {
             density = LocalDensity.current.density
             CompositionLocalProvider(LocalKozmosUseDarkTokens provides false, LocalLayoutDirection provides direction) {
-                ink = KozmosThemeTokens.componentsSecondaryButtonsThemedButtonForegroundContentIdle.toArgb()
+                ink = KozmosInk.Default.toArgb()
                 KozmosMaterialTheme {
                     Box(Modifier.fillMaxSize().onGloballyPositioned { root = it.boundsInRoot() }) {
                         Box(Modifier.width(360.dp).onGloballyPositioned { panel = it.boundsInRoot() }) {
@@ -129,8 +130,7 @@ class KozmosRoutePreviewFooterTest {
         val camera = pixels.width / root.width
         val px = { dp: Float -> (dp * density * camera).toInt() }
         // The middle 28 of Back, 44dp square and 16 in from the panel's start
-        // edge, in a 44dp row 16 over its foot: inside its ring, which is the
-        // arrow's ink too.
+        // edge, in a 44dp row 16 over its foot: inside its edge.
         val across = if (direction == LayoutDirection.Ltr) (panel.left * camera).toInt() + px(38f) else (panel.right * camera).toInt() - px(38f)
         val middle = (panel.bottom * camera).toInt() - px(38f)
         val columnsInside = (across - px(14f))..(across + px(14f))

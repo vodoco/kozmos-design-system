@@ -101,17 +101,30 @@ function noteTargets(read) {
 
 /**
  * Reads again, whole, each target the viewport cut when it was first read
- * (`cut`), scrolled to its middle. It runs last, since it scrolls the story.
+ * (`cut`), scrolled to its middle. It runs last, since it scrolls the story,
+ * and one the interaction has taken away by then (Clear search, once a place
+ * is chosen) is read on the story drawn again.
  */
-async function rereadCutTargets(page) {
-  const cut = [...targets.values()].filter((target) => target.cut);
-  if (!cut.length) return;
-  const read = await page.evaluate(
-    ([names, selectors]) =>
-      window.__kozmosVue.tapTargetsInView(names, selectors),
-    [cut.map(({ element }) => element), exceptionSelectors],
+async function rereadCutTargets(page, id) {
+  const cut = new Set(
+    [...targets.values()].filter(({ cut }) => cut).map((t) => t.element),
   );
-  for (const target of read) targets.set(target.element, target);
+  const read = async () => {
+    const whole = await page.evaluate(
+      ([names, selectors]) =>
+        window.__kozmosVue.tapTargetsInView(names, selectors),
+      [[...cut], exceptionSelectors],
+    );
+    for (const target of whole) {
+      targets.set(target.element, target);
+      cut.delete(target.element);
+    }
+  };
+  if (cut.size) await read();
+  if (!cut.size) return;
+  await openStory(page, base, id, { theme: "light" });
+  await settle(page);
+  await read();
 }
 
 const exceptionSelectors = TAP_TARGET_EXCEPTIONS.map(
@@ -200,9 +213,15 @@ async function pressAt(page, x, y, options) {
   );
 }
 
-/** Takes the pointer away from the story; on a phone nothing points. */
+/**
+ * Takes the mouse away from the story, on a phone too: a finger leaves
+ * nothing behind, but a check's click(), hover() or right click is a mouse's
+ * there as well, and one page draws every story. Left where it was, it rests
+ * on what the next one draws under it: PropertyPicker's list took the option
+ * there for its own, and its keys began from it.
+ */
 async function away(page) {
-  if (!PHONE) await page.mouse.move(0, 0);
+  await page.mouse.move(0, 0);
 }
 
 /**
@@ -364,6 +383,83 @@ async function settle(page) {
   await settleLayout(page);
 }
 
+/**
+ * Reads the last `selector` in every frame from the first it is drawn in, and
+ * gives a check to call once it is open: these stories are drawn under
+ * reduced motion, so what opens over the page is opaque, its full size and in
+ * its place from the first (GAP-589, GAP-590).
+ */
+async function arriving(page, selector) {
+  await page.evaluate((selector) => {
+    const frames = (window.__kozmosVueFrames = []);
+    const drawn = document.querySelectorAll(selector).length;
+    const read = () => {
+      if (window.__kozmosVueFrames !== frames) return;
+      const all = document.querySelectorAll(selector);
+      if (all.length > drawn) {
+        const list = all[all.length - 1];
+        const { x, y, width, height } = list.getBoundingClientRect();
+        // Above the window, the popper has not placed it yet.
+        if (y + height > 0)
+          frames.push(
+            [x, y, width, height, getComputedStyle(list).opacity].map(
+              (value) => Math.round(value * 100) / 100,
+            ),
+          );
+      }
+      requestAnimationFrame(read);
+    };
+    requestAnimationFrame(read);
+  }, selector);
+  return async (what) => {
+    await settle(page);
+    const [frames, pixel] = await page.evaluate(() => {
+      const read = window.__kozmosVueFrames;
+      window.__kozmosVueFrames = null;
+      return [read, 1 / devicePixelRatio];
+    });
+    assert(frames.length > 0, `${what} was read as it was drawn`);
+    // Its popper places it again as the control under a press springs back,
+    // which can round to the next pixel of the screen: one is no motion.
+    const rest = frames.at(-1);
+    assert.deepEqual(
+      frames.filter(
+        (frame) =>
+          frame[4] !== rest[4] ||
+          frame.some((value, i) => Math.abs(value - rest[i]) > pixel + 0.01),
+      ),
+      [],
+      `${what} moves as it opens (x, y, width, height and opacity, frame by frame)`,
+    );
+  };
+}
+
+/**
+ * Counts the frames `selector` is still drawn in once it is told to close,
+ * and gives a check to call after: none, under reduced motion (GAP-590).
+ */
+async function leaving(page, selector) {
+  await page.evaluate((selector) => {
+    const leaving = (window.__kozmosVueLeaving = { frames: 0 });
+    const read = () => {
+      if (window.__kozmosVueLeaving !== leaving) return;
+      if (document.querySelector(`:is(${selector})[data-state="closed"]`))
+        leaving.frames += 1;
+      requestAnimationFrame(read);
+    };
+    requestAnimationFrame(read);
+  }, selector);
+  return async (what) => {
+    await settle(page);
+    const frames = await page.evaluate(() => {
+      const read = window.__kozmosVueLeaving.frames;
+      window.__kozmosVueLeaving = null;
+      return read;
+    });
+    assert.equal(frames, 0, `${what} is gone as it closes, not frames later`);
+  };
+}
+
 /** Puts focus at the page's start, so the next Tab is the story's first stop. */
 /**
  * Puts a focusable stand-in after the story, so a Tab out of its last stop
@@ -399,17 +495,210 @@ async function focusStart(page) {
   });
   // A tap moves WebKit's sequential focus starting point to where it
   // landed, and a blur leaves it there: a tap on the backdrop sends the next
-  // Tab out of the page. On a phone, focus a stand-in at the page's start
-  // and take it away, so the next Tab starts from the top again.
-  if (PHONE)
-    await page.evaluate(() => {
-      const start = document.createElement("span");
-      start.tabIndex = -1;
-      document.body.prepend(start);
-      start.focus();
-      start.remove();
-    });
+  // Tab out of the page. On a phone, start from the page's top again.
+  if (PHONE) await fromTheTop(page);
   await away(page);
+}
+
+/** Tab, from the page's start, reaches each of these, in their order. */
+async function tabThrough(page, stops) {
+  await focusStart(page);
+  for (const [index, stop] of stops.entries()) {
+    await page.keyboard.press("Tab");
+    await settle(page);
+    assert.equal(
+      await stop.evaluate((el) => el === document.activeElement),
+      true,
+      `Tab ${index + 1} reaches ${await stop.evaluate((el) => window.__kozmosVue.describe(el))} (focus is on ${await focused(page)})`,
+    );
+  }
+}
+
+/**
+ * A phone's keyboard, up: the page keeps what is over it, as Android's
+ * resizes its window and as much as an iPhone's leaves in view. Playwright
+ * draws no keyboard, so its room is taken from the viewport: 336 on the
+ * iPhone (its portrait keyboard with the suggestions), and 300 on the Pixel.
+ * `down` gives it back.
+ */
+async function phoneKeyboard(page) {
+  const { width, height } = page.viewportSize();
+  const left = height - (CHROMIUM ? 300 : 336);
+  await page.setViewportSize({ width, height: left });
+  await settle(page);
+  return { height: left, down: () => page.setViewportSize({ width, height }) };
+}
+
+/**
+ * Where a horizontal scroller of options rests: at its start, at its end or
+ * between, whether it is right to left or not, how far it can go, and which
+ * option's start edge is on its own (its snap), or null for none.
+ */
+const carouselRest = (list) =>
+  list.evaluate((el) => {
+    const rtl = getComputedStyle(el).direction === "rtl";
+    const room = el.scrollWidth - el.clientWidth;
+    const from = Math.abs(el.scrollLeft);
+    const box = el.getBoundingClientRect();
+    const snapped = [...el.children].findIndex((item) => {
+      const own = item.getBoundingClientRect();
+      return Math.abs(rtl ? box.right - own.right : own.left - box.left) <= 1.5;
+    });
+    return {
+      room,
+      from,
+      place: from <= 1.5 ? "start" : from >= room - 1.5 ? "end" : "between",
+      snapped: snapped < 0 ? null : snapped,
+    };
+  });
+
+/**
+ * A route's options scroll sideways (RoutePreviewPanel), and Firefox makes a
+ * scroll container a Tab stop of its own, before what it holds: the
+ * platform's, and kept, as a scrolling overlay's is
+ * (buttons-in-scrolling-overlay). After a Tab toward `control`, goes on from
+ * that stop, and returns 1 when there was one.
+ */
+async function pastRouteScroller(page, control) {
+  const stopped = await control.evaluate((el) => {
+    const list = el.closest(".kozmos-route-preview ul");
+    return list !== null && list === document.activeElement;
+  });
+  if (!stopped) return 0;
+  assert.equal(ENGINE, "firefox", `no Tab stop on the options in ${ENGINE}`);
+  await page.keyboard.press("Tab");
+  await settle(page);
+  return 1;
+}
+
+/**
+ * Runs `act`, and waits for a horizontal scroller to come to rest. With
+ * `moves`, it must have moved first: a key's scroll may start after the
+ * press returns, and a scroller yet to start is at rest too.
+ */
+async function listRests(list, act, { moves } = {}) {
+  const rest = await readingSettled(list, (el) => el.scrollLeft, {
+    act,
+    moves,
+  });
+  assert(rest.settled, `the options ${rest.why}: ${rest.timeline}`);
+}
+
+/**
+ * A button drawn as a place's buttons are (decisions 303 and 319): 44 square,
+ * its corner 16, its icon 20 and black in the pale edge, so the one button in
+ * colour is the one that goes on.
+ */
+async function drawnAsAPlaces(button) {
+  const [drawn, held] = await button.evaluate((el) => {
+    const role = (name) => {
+      const probe = document.createElement("i");
+      probe.style.color = `var(${name})`;
+      el.parentElement.append(probe);
+      const { color } = getComputedStyle(probe);
+      probe.remove();
+      return color;
+    };
+    const style = getComputedStyle(el);
+    const box = el.getBoundingClientRect();
+    const icon = el.querySelector("svg").getBoundingClientRect();
+    return [
+      {
+        size: [box.width, box.height],
+        corner: style.borderTopLeftRadius,
+        edge: `${style.borderTopWidth} ${style.borderTopColor}`,
+        ink: style.color,
+        icon: [icon.width, icon.height],
+      },
+      {
+        size: [44, 44],
+        corner: "16px",
+        edge: `1px ${role("--semantics-border-subtle")}`,
+        ink: role("--primitives-colors-foreground-0"),
+        icon: [20, 20],
+      },
+    ];
+  });
+  assert.deepEqual(
+    drawn,
+    held,
+    "the button is black in the pale edge, as a place's are",
+  );
+}
+
+/**
+ * A route's marks (RoutingInputGroup, decision 320): each stands level with
+ * its own field, and the line from one to the next, drawn in halves, runs
+ * from 8 under the first to 8 over the second with no gap in it.
+ */
+async function marksStandLevel(page) {
+  const rows = await controls(page, "input").evaluateAll((fields) =>
+    fields.map((field) => {
+      const { top, bottom } = field.getBoundingClientRect();
+      const rail = field.closest("label").previousElementSibling;
+      const mark = rail?.querySelector("svg, .border-2");
+      if (!mark) return { field: [top, bottom], mark: null, lines: [] };
+      const box = mark.getBoundingClientRect();
+      return {
+        field: [top, bottom],
+        mark: [box.top, box.bottom],
+        lines: [...rail.querySelectorAll(".bg-border")].map((line) => {
+          const own = line.getBoundingClientRect();
+          return [own.top, own.bottom];
+        }),
+      };
+    }),
+  );
+  const near = (a, b) => Math.abs(a - b) <= 0.5;
+  for (const [index, { field, mark, lines }] of rows.entries()) {
+    const at = `point ${index + 1} of ${rows.length} (${JSON.stringify(rows)})`;
+    assert(mark, `a mark stands in its field's row: ${at}`);
+    assert(
+      near(mark[0] + mark[1], field[0] + field[1]),
+      `the mark is level with its field: ${at}`,
+    );
+    if (index === 0) continue;
+    const from = rows[index - 1];
+    const under = from.lines.at(-1);
+    assert(
+      near(under[0], from.mark[1] + 8) &&
+        near(under[1], lines[0][0]) &&
+        near(lines[0][1], mark[0] - 8),
+      `a whole line comes down to it, 8 clear of both marks: ${at}`,
+    );
+  }
+  return rows.length;
+}
+
+/**
+ * The next Tab starts at the top of the page, wherever focus or a press was
+ * last: a blur alone leaves the starting point there. A stand-in at the
+ * page's start is focused and taken away.
+ */
+async function fromTheTop(page) {
+  await page.evaluate(() => {
+    const start = document.createElement("span");
+    start.tabIndex = -1;
+    document.body.prepend(start);
+    start.focus();
+    start.remove();
+  });
+}
+
+/** Tab, from the top of the page, until it reaches `control`. */
+async function tabTo(page, control, what) {
+  await focusStart(page);
+  await fromTheTop(page);
+  const here = () => control.evaluate((el) => el === document.activeElement);
+  for (let stops = 0; stops < 20 && !(await here()); stops++) {
+    await page.keyboard.press("Tab");
+    await settle(page);
+  }
+  assert.equal(
+    await here(),
+    true,
+    `Tab reaches ${what} (focus is on ${await focused(page)})`,
+  );
 }
 
 /** The element focus is on, as the probes name it. */
@@ -431,6 +720,13 @@ const HOVER_DRAWN_ON = {
   ".kozmos-category-tile": ".kozmos-category-tile-square",
 };
 
+/**
+ * The buttons that draw no hover, which is then held too: a chosen route
+ * option, whose fill and line already say it is the chosen one, as React's
+ * (recipes/route-option-card.ts).
+ */
+const DRAWS_NO_HOVER = '.kozmos-route-option[aria-pressed="true"]';
+
 /** What a hover may change of a button: its look, or its covering part's. */
 async function hoverLookOf(button) {
   for (const [selector, part] of Object.entries(HOVER_DRAWN_ON))
@@ -442,9 +738,15 @@ async function hoverLookOf(button) {
 /**
  * One enabled button: Tab reaches it and draws a focus that differs from its
  * rest; Enter and Space each fire one click; the pointer's hover changes its
- * look; a click fires one click. `tabbed` says Tab already put focus on it.
+ * look, unless it draws none (DRAWS_NO_HOVER, or `hovers: false`, as React's
+ * does not); a click fires one click. `tabbed` says Tab already put focus on
+ * it.
  */
-async function pressButton(page, button, { tabbed = false } = {}) {
+async function pressButton(
+  page,
+  button,
+  { tabbed = false, hovers = true } = {},
+) {
   const name = await button.evaluate((el) => window.__kozmosVue.describe(el));
   await away(page);
   if (!tabbed) {
@@ -483,11 +785,18 @@ async function pressButton(page, button, { tabbed = false } = {}) {
   await pointAt(page, at.x, at.y);
   await settle(page);
   if (PHONE) skip(`${name}'s hover`, NO_HOVER);
-  else
-    assert(
+  else {
+    const draws =
+      hovers &&
+      !(await button.evaluate((el, own) => el.matches(own), DRAWS_NO_HOVER));
+    assert.equal(
       !same(await hoverLookOf(button), unpointed),
-      `${name} draws no hover: its look is the same under the pointer and at rest`,
+      draws,
+      draws
+        ? `${name} draws no hover: its look is the same under the pointer and at rest`
+        : `${name} draws a hover, which React's does not`,
     );
+  }
   const before = await clicks(page);
   await pressHere(page);
   await settle(page);
@@ -723,9 +1032,11 @@ async function modal(page, closeName) {
     true,
     `Tab reaches the trigger (focus is on ${await focused(page)})`,
   );
+  const whole = await arriving(page, "[role=dialog]");
   await page.keyboard.press("Enter");
   await settle(page);
   assert.equal(await overlay.count(), 1, "Enter opens it");
+  await whole("the overlay");
   assert.equal(
     await inside(),
     true,
@@ -738,9 +1049,11 @@ async function modal(page, closeName) {
     true,
     `Tab stays inside (focus is on ${await focused(page)})`,
   );
+  const gone = await leaving(page, "[role=dialog], .kozmos-modal-overlay");
   await page.keyboard.press("Escape");
   await settle(page);
   assert.equal(await overlay.count(), 0, "Escape closes it");
+  await gone("the overlay, or its scrim,");
   assert.equal(
     await trigger.evaluate((el) => el === document.activeElement),
     true,
@@ -868,6 +1181,65 @@ async function calendarSteps(page, { range }) {
 }
 
 /**
+ * A date or time field that holds nothing writes its "dd/mm/yyyy" in the
+ * hint's grey, and a value in full ink (GAP-580).
+ */
+async function inkOfItsValue(field) {
+  const { value, colour, wanted } = await field.evaluate((input) => {
+    const probe = document.createElement("span");
+    probe.style.color = `var(--primitives-colors-foreground-${input.value ? 0 : 400})`;
+    input.parentElement.append(probe);
+    const wanted = getComputedStyle(probe).color;
+    probe.remove();
+    return {
+      value: input.value,
+      // The fill, which WebKit draws an empty part in, not `color`.
+      colour: getComputedStyle(input).webkitTextFillColor,
+      wanted,
+    };
+  });
+  assert.equal(
+    colour,
+    wanted,
+    `the field's words are ${value ? `${value}, in full ink` : "a hint, in its grey"}`,
+  );
+}
+
+/**
+ * A focused control's ring is drawn at both its sides, 2 to 4 out from it,
+ * over the controls beside it (GAP-592). Read from the picture: the computed
+ * shadow is whole however much of it a neighbour covers.
+ */
+async function ringAtBothSides(control, what) {
+  const { x, y, width, height } = await control.boundingBox();
+  const png = await control.page().screenshot({
+    clip: { x: x - 8, y: y + height / 2, width: width + 16, height: 1 },
+  });
+  const cut = await control.evaluate(async (element, png) => {
+    const ring = getComputedStyle(element).boxShadow.match(
+      /rgb\((\d+), (\d+), (\d+)\) 0px 0px 0px 4px/,
+    );
+    if (!ring) return ["no ring"];
+    const image = new Image();
+    image.src = `data:image/png;base64,${png}`;
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = image.width;
+    canvas.height = 1;
+    const context = canvas.getContext("2d");
+    context.drawImage(image, 0, 0);
+    const scale = image.width / (element.getBoundingClientRect().width + 16);
+    return Object.entries({ left: 5, right: image.width / scale - 5 })
+      .filter(([, at]) => {
+        const drawn = context.getImageData(at * scale, 0, 1, 1).data;
+        return ring.slice(1).some((value, i) => Math.abs(value - drawn[i]) > 8);
+      })
+      .map(([side]) => side);
+  }, png.toString("base64"));
+  assert.deepEqual(cut, [], `${what}'s focus ring is cut: ${cut.join(", ")}`);
+}
+
+/**
  * The browser's own date field, where its picker button cannot give way
  * (Firefox 146): no button of Kozmos's is drawn, and Tab reaches the field.
  */
@@ -877,6 +1249,7 @@ async function browserDateField(page, field) {
     0,
     "the browser's field draws no button of Kozmos's",
   );
+  await inkOfItsValue(field);
   await focusStart(page);
   for (let i = 0; i < 3; i++) {
     if (await field.evaluate((el) => el === document.activeElement)) break;
@@ -1091,6 +1464,43 @@ const INTERACTIONS = {
     assert.deepEqual(problems, [], "every end part is concentric");
     return `${measured} end parts concentric with their pills' ends`;
   },
+  /**
+   * A value held to its first lines (GAP-331): the link under it, there for
+   * the long value alone, shows the rest by keyboard and folds it by
+   * pointer, and keeps the focus as its words change.
+   */
+  async "read-more"(page) {
+    const link = controls(page, "button");
+    assert.equal(await link.count(), 1, "only the long value has a link");
+    const value = page.locator(
+      `[id="${await link.getAttribute("aria-controls")}"]`,
+    );
+    const read = async () => {
+      await settle(page);
+      return {
+        tall: await value.evaluate((el) => el.clientHeight),
+        name: (await link.textContent()).trim(),
+        expanded: await link.getAttribute("aria-expanded"),
+        focused: await link.evaluate((el) => el === document.activeElement),
+      };
+    };
+    const folded = await read();
+    assert.equal(folded.name, "Read more");
+    assert.equal(folded.expanded, "false");
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter");
+    const open = await read();
+    assert(open.tall > folded.tall, "the rest of the value shows");
+    assert.equal(open.name, "Read less");
+    assert.equal(open.expanded, "true");
+    assert.equal(open.focused, true, "the focus stays on the link");
+    await press(link);
+    const again = await read();
+    assert.equal(again.tall, folded.tall, "it is folded as it was");
+    assert.equal(again.name, "Read more");
+    return `${folded.tall} tall, ${open.tall} by Tab and Enter, ${again.tall} by a press`;
+  },
   /** The story's one button, by keyboard and pointer. */
   async button(page) {
     const buttons = controls(page, "button");
@@ -1135,6 +1545,59 @@ const INTERACTIONS = {
       "the loading arc is hidden from assistive technology",
     );
     return `${did}, its arc before the label`;
+  },
+
+  /**
+   * Icon buttons that load: each unavailable and still named, and its spinner
+   * the one thing drawn in it but its count, in the middle, where the icon
+   * was (GAP-594).
+   */
+  async "loading-marks"(page) {
+    const buttons = await controls(page, "button").evaluateAll((all) =>
+      all.map((button) => {
+        const box = button.getBoundingClientRect();
+        const drawn = [...button.childNodes].flatMap((node) => {
+          const range = document.createRange();
+          range.selectNode(node);
+          const { x, y, width, height } =
+            node instanceof Element
+              ? node.getBoundingClientRect()
+              : range.getBoundingClientRect();
+          // What is hidden but read is 1 square.
+          return width <= 1 || node.dataset?.slot === "counter"
+            ? []
+            : [
+                {
+                  loader: !!node.matches?.(".kozmos-button-loader"),
+                  size: [width, height],
+                  off: [
+                    x + width / 2 - box.x - box.width / 2,
+                    y + height / 2 - box.y - box.height / 2,
+                  ].map((value) => Math.round(value * 10) / 10 + 0),
+                },
+              ];
+        });
+        return {
+          disabled: button.disabled,
+          name: button.getAttribute("aria-label"),
+          square: box.width === box.height,
+          drawn,
+        };
+      }),
+    );
+    assert(buttons.length > 1, "the story draws more than one button");
+    for (const button of buttons)
+      assert.deepEqual(
+        { ...button, name: !!button.name },
+        {
+          disabled: true,
+          name: true,
+          square: true,
+          drawn: [{ loader: true, size: [16, 16], off: [0, 0] }],
+        },
+        `${button.name}: named, unavailable, its spinner alone in the middle`,
+      );
+    return `${buttons.length} loading buttons, each named, its spinner alone in the middle`;
   },
 
   /** Every button, Tab after Tab in reading order, each pressed and hovered. */
@@ -1309,6 +1772,19 @@ const INTERACTIONS = {
       await control.focus();
     }
     return `${done.link} link(s), ${done.button} button(s) and ${done.field} field(s), Tab after Tab in reading order`;
+  },
+
+  /**
+   * A NumberInput with its steppers: every control as `controls-in-order`
+   * reads it, and the number's focus ring whole between the two steppers.
+   */
+  async "number-input"(page) {
+    const done = await INTERACTIONS["controls-in-order"](page);
+    const number = controls(page, "input[type=number]").first();
+    await number.focus();
+    await settle(page);
+    await ringAtBothSides(number, "the number");
+    return `${done}; the number's ring is whole`;
   },
 
   /**
@@ -1658,9 +2134,11 @@ const INTERACTIONS = {
       `Tab reaches the trigger (focus is on ${await focused(page)})`,
     );
     const before = await words();
+    const whole = await arriving(page, "[role=listbox]");
     await page.keyboard.press("Enter");
     await settle(page);
     assert.equal(await list.count(), 1, "Enter opens the list");
+    await whole("the list");
     assert.equal(
       await page.evaluate(
         () => document.activeElement?.getAttribute("role") ?? "",
@@ -1798,9 +2276,88 @@ const INTERACTIONS = {
    * (in the theme's portal), focus staying in the field; typing filters the
    * list and makes the first match active; ArrowDown moves the active row
    * (aria-activedescendant); Enter chooses it, closing the list, and the
-   * field shows its label; Escape closes a list opened again. A field that
+   * field shows its label; opened again, the list holds every option, the
+   * chosen one marked, active and in view (GAP-588); Escape closes it. The
+   * press that brings the focus back selects the chosen name, so a letter
+   * replaces it, and a second one puts the caret (GAP-593). A field that
    * ignores a key or a press fails.
    */
+  /**
+   * TreeSelect (GAP-322): its field opens a tree at the choice, or the first
+   * row. The arrows move and never choose; Escape closes, a row chosen shows
+   * its path, and both give focus back; a press opens it, one outside closes.
+   */
+  async "tree-select"(page) {
+    const field = controls(page, "[role=combobox][aria-haspopup=tree]").first();
+    const tree = page.locator("[role=tree]");
+    const words = async () => (await field.textContent()).trim();
+    const onField = async (when) =>
+      assert.equal(
+        await field.evaluate((el) => el === document.activeElement),
+        true,
+        `${when} gives focus to the field (focus is on ${await focused(page)})`,
+      );
+    const active = () =>
+      page.evaluate(() => {
+        const row = document.activeElement?.closest("[role=treeitem]");
+        return (
+          row && {
+            words: row.textContent.trim(),
+            chosen: row.getAttribute("aria-selected") === "true",
+          }
+        );
+      });
+    if (await tree.count()) {
+      assert.equal((await active())?.chosen, true, "it starts at the choice");
+      await page.keyboard.press("Escape");
+      await settle(page);
+      assert.equal(await tree.count(), 0, "Escape closes the list");
+      await onField("Escape");
+    } else {
+      await focusStart(page);
+      await page.keyboard.press("Tab");
+      await settle(page);
+      await onField("Tab");
+    }
+    const before = await words();
+    const whole = await arriving(page, ".kozmos-popover");
+    await page.keyboard.press("Enter");
+    await settle(page);
+    assert.equal(await tree.count(), 1, "Enter opens the list");
+    await whole("the list");
+    const first = await active();
+    assert(first, `focus is on a row (it is on ${await focused(page)})`);
+    if (first.chosen)
+      assert(before.endsWith(first.words), `the row is the choice, ${before}`);
+    await page.keyboard.press("End");
+    await settle(page);
+    assert.notEqual((await active()).words, first.words, "End moves");
+    await page.keyboard.press("Escape");
+    await settle(page);
+    assert.equal(await tree.count(), 0, "Escape closes the list");
+    await onField("Escape");
+    assert.equal(await words(), before, "moving chose nothing");
+    await page.keyboard.press("ArrowDown");
+    await settle(page);
+    await page.keyboard.press("Home");
+    await settle(page);
+    const top = await active();
+    if (!top.chosen) {
+      await page.keyboard.press("Enter");
+      await settle(page);
+      assert.equal(await tree.count(), 0, "Enter on a row closes the list");
+      await onField("a choice");
+      assert.equal(await words(), top.words, "the field shows the choice");
+    }
+    await press(field);
+    await settle(page);
+    assert.equal(await tree.count(), 1, "a press opens the list");
+    await page.mouse.click(2, page.viewportSize().height - 2);
+    await settle(page);
+    assert.equal(await tree.count(), 0, "a press outside closes it");
+    return `opened at ${first.words}, chose ${top.words}, closed by Escape and a press outside`;
+  },
+
   async combobox(page) {
     const field = controls(page, "input[role=combobox]").first();
     const list = page.locator("[role=listbox]");
@@ -1819,6 +2376,10 @@ const INTERACTIONS = {
     assert(labels.length > 1, "the list draws its options");
     await field.fill("");
     await settle(page);
+    // The grouped story opens on a query: every option is here.
+    const every = await list
+      .locator("[role=option] .kozmos-option-label")
+      .allTextContents();
     const query = labels[1].slice(0, 2);
     await page.keyboard.type(query);
     await settle(page);
@@ -1854,6 +2415,60 @@ const INTERACTIONS = {
     await page.keyboard.press("ArrowDown");
     await settle(page);
     assert.equal(await list.count(), 1, "ArrowDown opens the list again");
+    // GAP-588: the chosen option's name searches for nothing, so every
+    // option is there, the chosen one marked, active and in view.
+    assert.deepEqual(
+      await list
+        .locator("[role=option] .kozmos-option-label")
+        .allTextContents(),
+      every,
+      `with ${chosen} chosen, the list opens on every option`,
+    );
+    const kept = list.locator("[role=option][aria-selected=true]");
+    const inView = async (where) => {
+      const seen = await kept.evaluate((row) => {
+        const box = row.closest("[role=listbox]").getBoundingClientRect();
+        const at = row.getBoundingClientRect();
+        return {
+          above: box.top - at.top,
+          below: at.bottom - Math.min(box.bottom, innerHeight),
+        };
+      });
+      assert(
+        seen.above <= 0.5 && seen.below <= 0.5,
+        `the chosen option is in view${where} (${JSON.stringify(seen)})`,
+      );
+    };
+    assert.equal(
+      await kept.locator(".kozmos-option-label").textContent(),
+      chosen,
+      "the chosen option is marked",
+    );
+    assert.equal(
+      await field.getAttribute("aria-activedescendant"),
+      await kept.getAttribute("id"),
+      "the list starts on the chosen option",
+    );
+    await inView("");
+    // The last option chosen, and a window too short for the list: it is
+    // fitted to the room as it is placed, after it is drawn.
+    await page.keyboard.press("End");
+    await page.keyboard.press("Enter");
+    await settle(page);
+    const size = page.viewportSize();
+    const under = await field.evaluate(
+      (el) => el.getBoundingClientRect().bottom,
+    );
+    await page.setViewportSize({
+      width: size.width,
+      height: Math.ceil(under) + 110,
+    });
+    await page.keyboard.press("ArrowDown");
+    await settle(page);
+    assert.equal(await list.count(), 1, "the list opens in a short window");
+    await inView(" in a short window");
+    await page.setViewportSize(size);
+    await settle(page);
     await page.keyboard.press("Escape");
     await settle(page);
     assert.equal(await list.count(), 0, "Escape closes the list");
@@ -1862,7 +2477,32 @@ const INTERACTIONS = {
       true,
       "focus stays in the field",
     );
-    return `Tab to the field and its list, "${query}" typed and filtered, ArrowDown and Enter to choose ${chosen}, ArrowDown and Escape`;
+    const name = await field.inputValue();
+    const selected = () =>
+      field.evaluate((el) =>
+        el.value.slice(el.selectionStart, el.selectionEnd),
+      );
+    await field.evaluate((el) => el.blur());
+    await settle(page);
+    await press(field);
+    await settle(page);
+    assert.equal(await selected(), name, "a press into the field selects it");
+    // Each past a double click's time, which would select a word. A finger's
+    // first tap on selected words keeps them in Chromium, in any field, and
+    // draws their handles; the next puts the caret.
+    for (let taps = PHONE && CHROMIUM ? 2 : 1; taps; taps--) {
+      await page.waitForTimeout(600);
+      await press(field);
+    }
+    await settle(page);
+    assert.equal(await selected(), "", "the next press puts the caret");
+    await field.evaluate((el) => el.blur());
+    await settle(page);
+    await press(field);
+    await page.keyboard.type(query[0]);
+    await settle(page);
+    assert.equal(await field.inputValue(), query[0], "a letter replaces it");
+    return `Tab to the field and its list, "${query}" typed and filtered, ArrowDown and Enter to choose ${chosen}, ArrowDown and Escape; a press selected ${name}, the next put the caret, a letter replaced it`;
   },
 
   /**
@@ -2027,15 +2667,19 @@ const INTERACTIONS = {
       "answered, the submit can be pressed",
     );
     await submit.focus();
+    const still = await arriving(
+      page,
+      '#storybook-root :has(> [tabindex="-1"]:is(h2, h3, h4))',
+    );
     await page.keyboard.press("Enter");
-    await settle(page);
+    await still("the thanks");
     assert.equal(await radios.count(), 0, "sent, the question goes");
     assert.equal(
       await controls(page, ":is(h2, h3, h4, h5, h6)").count(),
       1,
       "sent, the card thanks the visitor under its heading",
     );
-    return `Tab to the scale, then the comment, typed into; a click chose the top answer, and Enter on "${words}" sent it, the thanks in its place`;
+    return `Tab to the scale, then the comment, typed into; a click chose the top answer, and Enter on "${words}" sent it, the thanks in its place, still under reduced motion`;
   },
 
   /**
@@ -2142,7 +2786,7 @@ const INTERACTIONS = {
    * focus; a hex typed whole reaches the swatch; Enter on the toggle opens
    * the panel (aria-expanded), whose colour area moves its thumb by the
    * arrow keys (Shift by ten) and by a press, whose hue and opacity sliders
-   * step by the arrow keys, whose format menu shows RGB's and HEX's fields,
+   * step by the arrow keys, whose format list shows RGB's and HEX's fields,
    * and whose presets choose and press their colour; Enter closes it. A
    * story that starts open is worked the same way.
    */
@@ -2241,22 +2885,29 @@ const INTERACTIONS = {
       ["Opacity", "ArrowLeft"],
     ]) {
       const slider = named(label);
-      const value = await slider.inputValue();
+      const value = await slider.getAttribute("aria-valuenow");
       await slider.focus();
       await page.keyboard.press(key);
       await settle(page);
       assert.notEqual(
-        await slider.inputValue(),
+        await slider.getAttribute("aria-valuenow"),
         value,
         `${key} steps the ${label} slider`,
       );
     }
     const format = named("Color format");
-    await format.selectOption("rgb");
-    await settle(page);
+    const choose = async (name) => {
+      await format.focus();
+      await page.keyboard.press("Enter");
+      const option = page.getByRole("option", { name, exact: true });
+      await option.focus();
+      await page.keyboard.press("Enter");
+      await option.waitFor({ state: "detached" });
+      await settle(page);
+    };
+    await choose("RGB");
     assert.equal(await named("Red value").isVisible(), true, "RGB shows Red");
-    await format.selectOption("hex");
-    await settle(page);
+    await choose("HEX");
     assert.equal(
       (await named("Hex value").inputValue()).toUpperCase(),
       (await field.inputValue()).toUpperCase(),
@@ -2788,7 +3439,7 @@ const INTERACTIONS = {
     return "Enter and a comma added entries, Backspace and a chip's remove took them away, focus in the field";
   },
 
-  /** Typing into the search field, its value held in Vue through the bridge. */
+  /** Typing into the search field, its value held in Vue. */
   async "search-typing"(page) {
     const field = controls(page, "input").first();
     await focusStart(page);
@@ -2838,10 +3489,16 @@ const INTERACTIONS = {
     return "a click on the label moved focus into the field it names";
   },
 
-  /** WayfindingCard's swap, in Vue's state through @swap and v-model. */
+  /**
+   * WayfindingCard's close, black in the pale edge (decision 319), and its
+   * swap, in Vue's state through @swap and v-model.
+   */
   async "wayfinding-swap"(page) {
     const [origin, destination] = await values(page);
     assert(origin && destination, "the card shows an origin and a destination");
+    await drawnAsAPlaces(
+      page.getByRole("button", { name: "Close navigation" }),
+    );
     const swap = page.getByRole("button", { name: /swap/i });
     await press(swap);
     await settle(page);
@@ -2874,7 +3531,462 @@ const INTERACTIONS = {
       [destination, "Gate 42"],
       "what was typed is what the swap moves: Vue holds it (v-model:originValue)",
     );
-    return "swapped by pointer and by Enter, and a typed origin swapped from Vue's state";
+    const last = controls(page, "input").nth(1);
+    await last.fill("");
+    await last.pressSequentially("Lounge");
+    await press(swap);
+    await settle(page);
+    assert.deepEqual(
+      await values(page),
+      ["Lounge", destination],
+      "and the other end is Vue's too (v-model:destinationValue)",
+    );
+    return "the close drawn as a place's; swapped by pointer and by Enter, and what was typed at either end swapped from Vue's state";
+  },
+
+  /**
+   * A route's two points (RoutingInputGroup, SDK S6): Tab reaches each
+   * field, then the swap, then the add; the swap turns them round by a press
+   * and by Enter; what is typed is the product's; a stop is added between
+   * them, which takes the swap away, and typed in. Each point's mark is level
+   * with its field, before the stop and after (decision 320).
+   */
+  async "routing-points"(page) {
+    const swap = page.getByRole("button", { name: "Swap route points" });
+    const add = page.getByRole("button", { name: "Add route point" });
+    const fields = controls(page, "input");
+    const [origin, destination] = await values(page);
+    await marksStandLevel(page);
+    await tabThrough(page, [fields.nth(0), fields.nth(1), swap, add]);
+    await press(swap);
+    await settle(page);
+    assert.deepEqual(
+      await values(page),
+      [destination, origin],
+      "the swap turns the two points round",
+    );
+    await swap.focus();
+    await page.keyboard.press("Enter");
+    await settle(page);
+    assert.deepEqual(
+      await values(page),
+      [origin, destination],
+      "Enter on the swap turns them back",
+    );
+    await fields.nth(0).fill("");
+    await fields.nth(0).pressSequentially("Lobby");
+    await press(add);
+    await settle(page);
+    assert.deepEqual(
+      await values(page),
+      ["Lobby", "", destination],
+      "a stop is added between what was typed and the destination",
+    );
+    assert.equal(await swap.count(), 0, "three points draw no swap");
+    assert.equal(await marksStandLevel(page), 3, "three points, three marks");
+    await fields.nth(1).pressSequentially("Coffee bar");
+    await settle(page);
+    assert.deepEqual(
+      await values(page),
+      ["Lobby", "Coffee bar", destination],
+      "the stop holds what is typed in it",
+    );
+    return "the marks level with their fields, two and three; Tab to both fields, the swap and the add; swapped by a press and by Enter; typed; a stop added and typed in";
+  },
+
+  /**
+   * A route with a stop (RoutingInputGroup, SDK S6): Tab reaches the stop's
+   * remove between its field and the next, and Enter on it takes the stop
+   * away, its field and its remove with it. Each point's mark is level with
+   * its field, with the stop and without (decision 320).
+   */
+  async "routing-stop"(page) {
+    const remove = page.getByRole("button", { name: /^Remove/ });
+    const fields = controls(page, "input");
+    const [origin, stop, destination] = await values(page);
+    assert(stop, "the story draws a stop");
+    await marksStandLevel(page);
+    assert.equal(await remove.count(), 1, "the stop alone has a remove");
+    await tabThrough(page, [
+      fields.nth(0),
+      fields.nth(1),
+      remove,
+      fields.nth(2),
+    ]);
+    if (PHONE) await press(remove);
+    else {
+      await remove.focus();
+      await page.keyboard.press("Enter");
+    }
+    await settle(page);
+    assert.deepEqual(
+      await values(page),
+      [origin, destination],
+      "the stop is gone, and the ends are kept",
+    );
+    assert.equal(await remove.count(), 0, "and its remove with it");
+    assert.equal(await marksStandLevel(page), 2, "two points, two marks");
+    return `the marks level with their fields, with the stop and without; Tab over the stop's remove, and ${PHONE ? "a tap" : "Enter"} on it took the stop away`;
+  },
+
+  /**
+   * A place searched for (RouteLocationField, SDK S6), its options in the
+   * flow under it: Tab reaches the field and ArrowDown opens them, End is on
+   * the last, the map, and Escape closes them; what is typed filters the
+   * places and never the map; a press chooses one, which is drawn in the
+   * search's place; its clear gives the empty search back, and the keyboard
+   * alone chooses it again. A phone's keyboard then covers the foot of the
+   * page (phoneKeyboard): the field and its first option stay in view above it.
+   * Clear search comes with the first letter, on the label's line: the field
+   * stays where it was, and a press on the clear reaches 44 (decision 321).
+   */
+  async "route-search"(page) {
+    const field = controls(page, "input[role=combobox]");
+    const options = controls(page, "[role=option]");
+    const active = () =>
+      field.evaluate(
+        (el) =>
+          document
+            .getElementById(el.getAttribute("aria-activedescendant") ?? "")
+            ?.textContent?.trim() ?? "nothing",
+      );
+    const map = "Select from the map";
+    const clearSearch = page.getByRole("button", { name: "Clear search" });
+    // From the top of its label's line: what is typed may scroll the page.
+    const top = () =>
+      field.evaluate(
+        (el) =>
+          el.getBoundingClientRect().top -
+          el.labels[0].parentElement.getBoundingClientRect().top,
+      );
+    assert.equal(await clearSearch.count(), 0, "nothing typed, no clear");
+    const before = await top();
+    await tabThrough(page, [field]);
+    await field.focus();
+    await page.keyboard.press("Escape");
+    await settle(page);
+    assert.equal(await options.count(), 0, "Escape closes the options");
+    await page.keyboard.press("ArrowDown");
+    await settle(page);
+    const all = await options.count();
+    assert(all > 1, `ArrowDown opens the options (${all})`);
+    await page.keyboard.press("End");
+    await settle(page);
+    assert.equal(await active(), map, "End is on the last option, the map");
+    await page.keyboard.type("zzz");
+    await settle(page);
+    assert(
+      (await options.allTextContents()).every(
+        (words) => !words.includes("lobby"),
+      ) && (await options.allTextContents()).includes(map),
+      "what matches no place leaves the map, and no place",
+    );
+    assert.equal(await clearSearch.count(), 1, "what is typed has a clear");
+    assert.equal(await top(), before, "the clear does not move the field");
+    // Its target goes 12 over it, past the top of a phone's page.
+    const target = await clearSearch.evaluate((el) => {
+      const { describe, tapTargetsInView } = window.__kozmosVue;
+      return tapTargetsInView([describe(el)])[0];
+    });
+    assert(
+      target.width >= TAP_TARGET_PX && target.height >= TAP_TARGET_PX,
+      `the clear takes a press over 44 (${target.width}×${target.height}, ${target.from})`,
+    );
+    await field.fill("");
+    await page.keyboard.type("North");
+    await settle(page);
+    const place = options.filter({ hasText: "North terminal lobby" });
+    if (PHONE) {
+      const lift = await phoneKeyboard(page);
+      await field.evaluate((el) => el.scrollIntoView({ block: "nearest" }));
+      await settle(page);
+      for (const [what, box] of [
+        ["the field", await field.boundingBox()],
+        ["the place", await place.boundingBox()],
+      ])
+        assert(
+          box.y >= 0 && box.y + box.height <= lift.height,
+          `${what} is in view over the keyboard (${box.y.toFixed(0)} to ${(box.y + box.height).toFixed(0)} of ${lift.height})`,
+        );
+      await press(place);
+      await lift.down();
+    } else await press(place);
+    await settle(page);
+    const clear = page.getByRole("button", { name: "Clear location" });
+    assert.equal(await field.count(), 0, "the place takes the search's place");
+    assert.match(
+      await controls(page, "p").first().textContent(),
+      /North terminal lobby/,
+      "the place chosen is drawn",
+    );
+    await press(clear);
+    await settle(page);
+    assert.equal(await field.inputValue(), "", "its clear empties the search");
+    await field.focus();
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Home");
+    await settle(page);
+    const first = await active();
+    await page.keyboard.press("Enter");
+    await settle(page);
+    assert.equal(
+      await field.count(),
+      0,
+      `Enter chooses the first option (${first})`,
+    );
+    return `the field still under its clear, which takes ${target.width}×${target.height}; Tab to the field, ${all} options opened by ArrowDown, End on the map, filtered by what was typed, a place chosen by a press${PHONE ? " over the phone's keyboard" : ""}, cleared, and the first chosen by Enter`;
+  },
+
+  /**
+   * A search the host answers (RouteLocationField HostFiltered, SDK S6): a
+   * place whose words hold nothing of the query is offered as the host found
+   * it, and chosen by a press.
+   */
+  async "route-search-host"(page) {
+    const field = controls(page, "input[role=combobox]");
+    const options = controls(page, "[role=option]");
+    assert.equal(await field.inputValue(), "lift", "the story searches: lift");
+    await field.focus();
+    await page.keyboard.press("ArrowDown");
+    await settle(page);
+    const found = options.filter({ hasText: "Elevator" });
+    assert.equal(await found.count(), 1, "the host's place is offered");
+    await press(found);
+    await settle(page);
+    assert.match(
+      await controls(page, "p").first().textContent(),
+      /Elevator/,
+      "the place chosen is drawn",
+    );
+    return "Elevator offered for lift, as the host found it, and chosen";
+  },
+
+  /**
+   * A search with no place to offer (RouteLocationField Loading, Empty and
+   * Error, SDK S6): Tab reaches its clear, then the field; the map is the
+   * only option, whatever the search's state, and Enter on it closes the
+   * options.
+   */
+  async "route-search-waiting"(page) {
+    const field = controls(page, "input[role=combobox]");
+    const options = controls(page, "[role=option]");
+    const clear = page.getByRole("button", { name: "Clear search" });
+    await tabThrough(page, [clear, field]);
+    await field.focus();
+    await page.keyboard.press("ArrowDown");
+    await settle(page);
+    assert.deepEqual(
+      (await options.allTextContents()).map((words) => words.trim()),
+      ["Select from the map"],
+      "the map is the only option",
+    );
+    await page.keyboard.press("End");
+    await page.keyboard.press("Enter");
+    await settle(page);
+    assert.equal(await options.count(), 0, "Enter on it closes the options");
+    return "Tab to the clear and the field, the map its one option, chosen by Enter";
+  },
+
+  /**
+   * A route set up (RouteSetupPanel, SDK S6): Tab reaches Close, each
+   * place's clear and Continue; clearing a place turns Continue off, and
+   * finding one again turns it on.
+   */
+  async "route-setup"(page) {
+    const close = page.getByRole("button", { name: "Close route setup" });
+    const clear = page.getByRole("button", { name: "Clear origin" });
+    const other = page.getByRole("button", { name: "Clear destination" });
+    const go = page.getByRole("button", { name: "Continue" });
+    const field = controls(page, "input[role=combobox]");
+    await tabThrough(page, [close, clear, other, go]);
+    await press(clear);
+    await settle(page);
+    assert.equal(await go.isDisabled(), true, "no origin: Continue is off");
+    await field.focus();
+    await page.keyboard.type("Gall");
+    await settle(page);
+    await press(controls(page, "[role=option]").filter({ hasText: "Gallery" }));
+    await settle(page);
+    assert.equal(await go.isDisabled(), false, "an origin found: it is on");
+    const before = await clicks(page);
+    await press(go);
+    await settle(page);
+    assert.equal((await clicks(page)) - before, 1, "Continue is pressed once");
+    return "Tab to Close, both clears and Continue; the origin cleared, Continue off; found again, on and pressed";
+  },
+
+  /**
+   * One button to press among some that are not available (a route being
+   * worked out, whose Cancel alone is left; SDK S6): Tab reaches it alone,
+   * it is pressed, and no other takes a press.
+   */
+  async "one-button-available"(page) {
+    const buttons = await controls(page, "button").all();
+    const open = [];
+    const shut = [];
+    for (const button of buttons)
+      ((await button.isDisabled()) ? shut : open).push(button);
+    assert.equal(open.length, 1, "one button is available");
+    assert(shut.length > 0, "another is not");
+    await tabThrough(page, open);
+    const name = await pressButton(page, open[0], { tabbed: true });
+    await open[0].focus();
+    await page.keyboard.press("Tab");
+    await settle(page);
+    for (const button of shut) {
+      assert.equal(
+        await button.evaluate((el) => el === document.activeElement),
+        false,
+        "Tab passes over an unavailable button",
+      );
+      await button.scrollIntoViewIfNeeded();
+      const box = await button.boundingBox();
+      const before = await clicks(page);
+      await pressAt(page, box.x + box.width / 2, box.y + box.height / 2);
+      await settle(page);
+      const landed = await page.evaluate(
+        (from) => window.__kozmosVue.clicks.slice(from),
+        before,
+      );
+      assert(
+        !landed.some((target) => target.includes("button.")),
+        `a press on an unavailable button reaches it (${landed.join("; ")})`,
+      );
+    }
+    return `${name} alone reached and pressed, ${shut.length} unavailable`;
+  },
+
+  /**
+   * The ways to a place (RoutePreviewPanel, SDK S6): Tab reaches each
+   * option, Back and Continue, each pressed. Back is black in the pale edge
+   * (decision 319). The options are the browser's
+   * own scroller: with focus in it the arrow that reads forward moves to
+   * the last option and the other back to the first, and a scroll that stops
+   * between two rests on one of them, where it snaps, left to right and
+   * right to left; so does a finger's swipe.
+   */
+  async "route-preview"(page) {
+    const list = controls(page, "ul");
+    const options = await controls(page, "ul button").all();
+    const back = page.getByRole("button", { name: "Back" });
+    const go = page.getByRole("button", { name: "Continue" });
+    assert(options.length > 1, "the story draws more than one option");
+    await drawnAsAPlaces(back);
+    await focusStart(page);
+    let stops = 0;
+    for (const button of [...options, back, go]) {
+      await page.keyboard.press("Tab");
+      await settle(page);
+      stops += await pastRouteScroller(page, button);
+      // An option that showed in part is whole in view once Tab is on it
+      // (GAP-587), so a finger reaches its middle on an iPhone too.
+      await listRests(list, () => {});
+      const past = await button.evaluate((el) => {
+        const item = el.closest("li")?.getBoundingClientRect();
+        const box = el.closest("ul")?.getBoundingClientRect();
+        return item
+          ? Math.max(0, box.left - item.left, item.right - box.right)
+          : 0;
+      });
+      assert(
+        past <= 1.5,
+        `Tab brings ${await button.textContent()} whole into view (${past} past the edge)`,
+      );
+      await pressButton(page, button, { tabbed: true });
+      await button.focus();
+    }
+    assert.equal(
+      stops,
+      ENGINE === "firefox" ? 1 : 0,
+      "the scroller is a stop of its own in Firefox alone, once",
+    );
+    const did = [];
+    for (const dir of ["ltr", "rtl"]) {
+      // Turned round, they start again from their new start, in WebKit too,
+      // which snapped them to their far end (GAP-587).
+      await listRests(list, () =>
+        list.evaluate((el, dir) => {
+          el.scrollLeft = 0;
+          el.closest("[data-kozmos-root]").setAttribute("dir", dir);
+        }, dir),
+      );
+      const at = () => carouselRest(list);
+      const start = await at();
+      assert(start.room > 0, "the options are wider than the panel");
+      assert.equal(
+        start.snapped,
+        0,
+        `${dir}: it starts on the first option (${JSON.stringify(start)})`,
+      );
+      const [on, off] =
+        dir === "rtl"
+          ? ["ArrowLeft", "ArrowRight"]
+          : ["ArrowRight", "ArrowLeft"];
+      await options[0].focus();
+      for (const [key, end] of [
+        [on, "end"],
+        [off, "start"],
+      ]) {
+        await listRests(list, () => page.keyboard.press(key), {
+          moves: true,
+        });
+        const now = await at();
+        assert.equal(
+          now.place,
+          end,
+          `${dir}: ${key} takes it to its ${end} (${JSON.stringify(now)})`,
+        );
+      }
+      did.push(`${on} and ${off} ${dir}`);
+      for (const [share, end] of [
+        [0.7, "end"],
+        [0.3, "start"],
+      ]) {
+        await listRests(list, () =>
+          list.evaluate((el, share) => {
+            const way = getComputedStyle(el).direction === "rtl" ? -1 : 1;
+            el.scrollLeft = way * share * (el.scrollWidth - el.clientWidth);
+          }, share),
+        );
+        const now = await at();
+        assert.equal(
+          now.place,
+          end,
+          `${dir}: stopped at ${share} of its way, it rests at its ${end} (${JSON.stringify(now)})`,
+        );
+      }
+      if (!PHONE) continue;
+      if (!CHROMIUM) {
+        skip(
+          "a finger's swipe over the options",
+          "Playwright has no touch swipe in WebKit",
+        );
+        continue;
+      }
+      await list.evaluate((el) => {
+        document.activeElement?.blur();
+        el.scrollLeft = 0;
+      });
+      await settle(page);
+      const box = await list.boundingBox();
+      const way = await swipe(
+        page,
+        box.x + box.width / 2,
+        box.y + 40,
+        dir === "rtl" ? 140 : -140,
+        0,
+        async () => (await at()).place !== "start",
+      );
+      assert(way, `${dir}: a finger's swipe moves the options`);
+      await listRests(list);
+      assert.equal(
+        (await at()).place,
+        "end",
+        `${dir}: and they rest on the last (${JSON.stringify(await at())})`,
+      );
+      did.push(`${way} ${dir}`);
+    }
+    return `${options.length} options, Back and Continue, Tab after Tab, each pressed; the options moved by ${did.join(", ")}`;
   },
 
   /**
@@ -3748,6 +4860,64 @@ const INTERACTIONS = {
     );
     return "Tab to the first row; Space checked a site, then its client, clearing the site; a click cleared another";
   },
+  /**
+   * A row that opens but cannot be checked (GAP-533): the arrows reach it,
+   * Space and a click open and close it and never check it, its rows check,
+   * and a checked one keeps its check.
+   */
+  async "tree-check-disabled"(page) {
+    const row = (name) =>
+      controls(page, "[role=treeitem]").filter({ hasText: name }).first();
+    const read = async (name, attribute) => row(name).getAttribute(attribute);
+    // The row says its check is off (aria-disabled), and still takes a press.
+    const open = (name) => press(row(name), { force: true });
+    // The first checked row is the tab stop; Home is the client that is off.
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Home");
+    await settle(page);
+    assert.equal(
+      await row("Acme Airports").evaluate(
+        (el) => el === document.activeElement,
+      ),
+      true,
+      `Home reaches the row that is off (focus is on ${await focused(page)})`,
+    );
+    assert.equal(await read("Acme Airports", "aria-disabled"), "true");
+    await page.keyboard.press("Space");
+    await settle(page);
+    assert.equal(
+      await read("Acme Airports", "aria-expanded"),
+      "false",
+      "Space closes it",
+    );
+    assert.equal(
+      await read("Acme Airports", "aria-checked"),
+      "false",
+      "and does not check it",
+    );
+    await open("Acme Airports");
+    await settle(page);
+    assert.equal(
+      await read("Acme Airports", "aria-expanded"),
+      "true",
+      "a click opens it",
+    );
+    await press(row("Istanbul Terminal 1"));
+    await open("Contoso Retail");
+    await settle(page);
+    assert.equal(
+      await read("Istanbul Terminal 1", "aria-checked"),
+      "true",
+      "its rows check",
+    );
+    assert.equal(
+      await read("Contoso Retail", "aria-checked"),
+      "true",
+      "a check that is off keeps what it has",
+    );
+    return "Home to the row that is off; Space closed it and a click opened it, unchecked; its site checked; a checked one that is off kept its check";
+  },
 
   /**
    * A ScrollArea: Tab reaches its viewport, which draws the keyboard's
@@ -4072,6 +5242,44 @@ const INTERACTIONS = {
       "ArrowRight chooses as it moves",
     );
     return "Tab to the first thumb, a click chooses up and a second clears it, ArrowRight chooses as it moves, held by v-model";
+  },
+
+  /**
+   * The thumbs drawn up first (GAP-507): Tab reaches up, Enter chooses it as
+   * 2, and the arrows, Home and End follow the order drawn, down after up,
+   * while each keeps its value.
+   */
+  async "rating-thumbs-up-first"(page) {
+    const radios = controls(page, "[role=radio]");
+    const words = () => controls(page, "p").first().textContent();
+    assert.deepEqual(
+      await radios.evaluateAll((all) =>
+        all.map((el) => el.getAttribute("aria-label")),
+      ),
+      ["Good", "Poor"],
+      "up is drawn before down",
+    );
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter");
+    await settle(page);
+    assert.match(await words(), /value: 2 \(up\)/, "Tab reaches up, still 2");
+    for (const [key, place, value] of [
+      ["ArrowRight", 1, /value: 1 \(down\)/],
+      ["ArrowLeft", 0, /value: 2 \(up\)/],
+      ["End", 1, /value: 1 \(down\)/],
+      ["Home", 0, /value: 2 \(up\)/],
+    ]) {
+      await page.keyboard.press(key);
+      await settle(page);
+      assert.equal(
+        await radios.nth(place).evaluate((el) => el === document.activeElement),
+        true,
+        `${key} moves along the order drawn (focus is on ${await focused(page)})`,
+      );
+      assert.match(await words(), value, `${key} chooses as it moves`);
+    }
+    return "Tab to thumbs up, drawn first, Enter chose it as 2; the arrows, Home and End followed the order drawn";
   },
 
   /**
@@ -4469,11 +5677,168 @@ const INTERACTIONS = {
     assert.equal(await overlay.count(), 0, "Escape closes it");
     return `${done}; no close is drawn`;
   },
+  /**
+   * A warning's header (GAP-531): the same modal, whose name says the status
+   * before the title, the tint reaching the dialog's edges and no further
+   * down than the title's own area (decision 323), which ends where the
+   * words under it begin, 8 below (decision 325).
+   */
+  async "dialog-warning"(page) {
+    const done = await modal(page, "Close dialog");
+    await press(controls(page, "button").first());
+    await settle(page);
+    const overlay = page.getByRole("dialog", {
+      name: "Warning, Leave without saving?",
+    });
+    assert.equal(await overlay.count(), 1, "its name says the warning");
+    const tint = await overlay.evaluate((dialog) => {
+      const title = dialog.querySelector(".kozmos-corner-title");
+      const { left, right, bottom } = getComputedStyle(title, "::before");
+      const reach = (side) => Number.parseFloat(side);
+      const words = dialog.querySelector(
+        `#${CSS.escape(dialog.getAttribute("aria-describedby"))}`,
+      );
+      return {
+        beside: Math.round(
+          dialog.clientWidth - title.offsetWidth + reach(left) + reach(right),
+        ),
+        under: -reach(bottom),
+        words: Math.round(
+          words.getBoundingClientRect().top -
+            title.getBoundingClientRect().bottom,
+        ),
+      };
+    });
+    assert.deepEqual(
+      tint,
+      { beside: 0, under: 8, words: 8 },
+      "the tint's edges",
+    );
+    await page.keyboard.press("Escape");
+    await settle(page);
+    return `${done}; named "Warning, Leave without saving?"`;
+  },
+  /** The four statuses (decision 323): each opens named for its own. */
+  async "dialog-statuses"(page) {
+    const triggers = controls(page, "button");
+    const names = [
+      "Warning, Leave without saving?",
+      "Critical, Delete this building?",
+      "Success, Building published",
+      "Information, A new map version is ready",
+    ];
+    assert.equal(await triggers.count(), names.length, "one trigger each");
+    for (const [index, name] of names.entries()) {
+      await press(triggers.nth(index));
+      await settle(page);
+      const overlay = page.getByRole("dialog", { name, exact: true });
+      assert.equal(await overlay.count(), 1, `opened as "${name}"`);
+      await page.keyboard.press("Escape");
+      await settle(page);
+      assert.equal(await page.getByRole("dialog").count(), 0, "Escape closes");
+    }
+    return `opens ${names.join("; ")}`;
+  },
   async drawer(page) {
     return modal(page, "Close drawer");
   },
   async "bottom-sheet"(page) {
     return modal(page, "Close bottom sheet");
+  },
+
+  /**
+   * A panel's edge (GAP-530): Tab reaches it and shows its grip; the arrows
+   * move it the way they point, End and Home take it to its limits; a drag
+   * takes the panel with it, by the mouse, or a finger in Chromium. One that
+   * can be put away goes by a press and by Enter, and comes back as it was.
+   */
+  async "resize-handle"(page) {
+    const handle = controls(page, "[role=separator]");
+    const read = async (name) => Number(await handle.getAttribute(name));
+    const id = await handle.getAttribute("aria-controls");
+    const panel = page.locator(`[id="${id}"]`);
+    const at = async (width, by) => {
+      await settle(page);
+      assert.equal(await read("aria-valuenow"), width, by);
+      const drawn = await panel.evaluate((el) => el.offsetWidth);
+      assert.equal(drawn, width, `the panel is as wide as it says: ${by}`);
+    };
+    const grows =
+      (await handle.getAttribute("data-panel")) === "end" ? "Left" : "Right";
+    const grip = handle.locator("span").nth(1);
+    const [least, most, start] = [
+      160,
+      await read("aria-valuemax"),
+      await read("aria-valuenow"),
+    ];
+    await focusStart(page);
+    const atRest = await lookOf(grip);
+    await page.keyboard.press("Tab");
+    await settle(page);
+    assert.equal(
+      await handle.evaluate((el) => el === document.activeElement),
+      true,
+      `Tab reaches it (focus is on ${await focused(page)})`,
+    );
+    assert.equal(
+      await handle.getAttribute("aria-label"),
+      "Resize the assistant",
+      "it is named for the panel",
+    );
+    assert(!same(atRest, await lookOf(grip)), "its grip shows the focus");
+    await page.keyboard.press(`Arrow${grows}`);
+    await at(start + 16, "an arrow moves it a step");
+    await page.keyboard.press("End");
+    await at(most, "End");
+    await page.keyboard.press("Home");
+    await at(least, "Home");
+    const middle = async () => {
+      const box = await handle.boundingBox();
+      return [box.x + box.width / 2, box.y + box.height / 2];
+    };
+    const [x, y] = await middle();
+    const by = grows === "Right" ? 40 : -40;
+    let dragged = "";
+    if (!PHONE) {
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + by, y, { steps: 5 });
+      await page.mouse.up();
+      await at(least + 40, "a drag");
+      dragged = ", dragged by the mouse";
+    } else if (CHROMIUM) {
+      const cdp = await page.context().newCDPSession(page);
+      const touch = (type, ...touchPoints) =>
+        cdp.send("Input.dispatchTouchEvent", { type, touchPoints });
+      await touch("touchStart", { x, y });
+      for (let step = 1; step <= 5; step++)
+        await touch("touchMove", { x: x + (by * step) / 5, y });
+      // The finger rests before it lifts, as one that has set a width does.
+      // Lifted on the move it flicks, and Chromium on Linux takes a tap in
+      // the next 50 ms for the hand that stops the flick: no click follows.
+      await page.waitForTimeout(200);
+      await touch("touchEnd");
+      await cdp.detach();
+      await at(least + 40, "a finger's drag");
+      dragged = ", dragged by a finger";
+    } else skip("a drag", "Playwright draws no finger's drag in WebKit");
+    const width = await read("aria-valuenow");
+    if ((await read("aria-valuemin")) > 0) {
+      await page.keyboard.press("Enter");
+      await at(width, "Enter leaves a panel that cannot be put away");
+      return `Tab, an arrow, End and Home from ${least} to ${most}${dragged}`;
+    }
+    const pressed = async () => press(handle);
+    await pressed();
+    await at(0, "a press puts it away");
+    await pressed();
+    await at(width, "a press brings it back as it was");
+    await handle.focus();
+    await page.keyboard.press("Enter");
+    await at(0, "Enter puts it away");
+    await page.keyboard.press("Enter");
+    await at(width, "Enter brings it back");
+    return `Tab, an arrow, End and Home from ${least} to ${most}${dragged}; a press and Enter put it away and bring it back at ${width}`;
   },
 
   /**
@@ -4539,9 +5904,11 @@ const INTERACTIONS = {
       true,
       `Tab reaches the trigger (focus is on ${await focused(page)})`,
     );
+    const whole = await arriving(page, "[role=menu]");
     await page.keyboard.press("Enter");
     await settle(page);
     assert.equal(await menu.count(), 1, "Enter opens the menu");
+    await whole("the menu");
     const first = await row();
     assert(
       first,
@@ -4629,9 +5996,11 @@ const INTERACTIONS = {
       true,
       `Tab reaches the area (focus is on ${await focused(page)})`,
     );
+    const whole = await arriving(page, "[role=menu]");
     await page.keyboard.press("Shift+F10");
     await settle(page);
     assert.equal(await menus.count(), 1, "Shift+F10 opens the menu");
+    await whole("the menu");
     const first = await row();
     assert(
       first,
@@ -4650,9 +6019,11 @@ const INTERACTIONS = {
       await settle(page);
     }
     assert.equal(await row(), sub, `ArrowDown reaches ${sub}`);
+    const subWhole = await arriving(page, "[role=menu]");
     await page.keyboard.press(open);
     await settle(page);
     assert.equal(await menus.count(), 2, `${open} opens the submenu`);
+    await subWhole("the submenu");
     const inSub = await row();
     assert(inSub && inSub !== sub, "focus moves into the submenu");
     await page.keyboard.press(close);
@@ -4751,6 +6122,101 @@ const INTERACTIONS = {
     await settle(page);
     assert.equal(await menus.count(), 0, "Escape closes it");
     return "ArrowDown from the open panel focused a row, Escape closed it";
+  },
+
+  /**
+   * A context menu headed by the picker of what it acts on (GAP-499): the
+   * field has the focus and its list is shut; typing stays in it, Down goes
+   * to the first item and Up back; a choice in the list, by keyboard and by
+   * press, leaves the menu open, names it anew and says so; an item acts on
+   * the one chosen; Escape shuts the list, then the menu.
+   */
+  async "context-menu-header"(page) {
+    const area = controls(page, "[tabindex='0']").first();
+    const menu = page.locator("[role=menu]");
+    const field = page.locator("input[role=combobox]");
+    const said = field.locator(
+      "xpath=ancestor::*[@data-reka-menu-content][1]/*[@role='status']",
+    );
+    const read = async () => ({
+      field: await field.evaluate((el) => el === document.activeElement),
+      list: await field.getAttribute("aria-expanded"),
+      row: await page.evaluate(() =>
+        document.activeElement?.getAttribute("role") === "menuitem"
+          ? document.activeElement.textContent.trim()
+          : null,
+      ),
+    });
+    const inField = { field: true, list: "false", row: null };
+    const name = () => menu.getAttribute("aria-label");
+    const key = async (pressed) => {
+      await page.keyboard.press(pressed);
+      await settle(page);
+    };
+    assert.equal(await menu.count(), 1, "the menu is drawn open");
+    assert.equal(
+      await menu.locator("input").count(),
+      0,
+      "the field is outside the menu",
+    );
+    assert.deepEqual(await read(), inField, "the field has the focus, shut");
+    await key("ArrowDown");
+    const first = await menu.locator("[role=menuitem]").first().textContent();
+    assert.equal((await read()).row, first.trim(), "Down goes to the first");
+    await key("ArrowUp");
+    assert.deepEqual(await read(), inField, "Up from it goes back, still shut");
+    await page.keyboard.type("gate a14");
+    await settle(page);
+    assert.deepEqual(
+      await read(),
+      { ...inField, list: "true" },
+      "typing stays in the field and opens the list",
+    );
+    await key("Enter");
+    assert.equal(await menu.count(), 1, "a choice leaves the menu open");
+    assert.equal(await name(), "Actions for Gate A14", "and names it anew");
+    assert.equal(await said.textContent(), "Actions for Gate A14", "said once");
+    await press(field);
+    await settle(page);
+    assert.equal((await read()).list, "true", "a press opens the list");
+    await key("Escape");
+    assert.deepEqual(await read(), inField, "Escape shuts the list first");
+    await press(field);
+    await settle(page);
+    const options = page.locator("[role=option]");
+    assert.equal(await options.count(), 3, "a press lists every feature");
+    await press(options.last());
+    await settle(page);
+    assert.equal(await menu.count(), 1, "a press on a choice leaves it open");
+    assert.equal(await name(), "Actions for Security desk");
+    if (PHONE) skip("a row the pointer rests on and leaves", NO_HOVER);
+    else {
+      await menu.locator("[role=menuitem]").nth(1).hover();
+      await settle(page);
+      assert.match((await read()).row ?? "", /^Copy/, "the pointer takes it");
+      await page.mouse.move(2, 2);
+      await settle(page);
+      assert.deepEqual(await read(), inField, "and gives it back as it leaves");
+    }
+    await press(menu.locator("[role=menuitem]").first());
+    await settle(page);
+    assert.equal(await menu.count(), 0, "an item closes the menu");
+    assert.match(
+      await area.textContent(),
+      /Last: Edit Security desk$/,
+      "it acted on the one chosen",
+    );
+    await area.focus();
+    await key("Shift+F10");
+    assert.deepEqual(await read(), inField, "Shift+F10 opens it at the field");
+    await key("Escape");
+    assert.equal(await menu.count(), 0, "Escape closes the menu");
+    assert.equal(
+      await area.evaluate((el) => el === document.activeElement),
+      true,
+      `and hands the focus back (focus is on ${await focused(page)})`,
+    );
+    return "the field had the focus; Down went to the first item and Up back; typing chose Gate A14 and a press Security desk, the menu open and named for each; Edit acted on it; Shift+F10 opened it again, Escape closed it";
   },
 
   /**
@@ -5034,12 +6500,16 @@ const INTERACTIONS = {
   async popover(page) {
     const trigger = controls(page, "button").first();
     const panel = page.locator("[role=dialog]");
+    const whole = await arriving(page, "[role=dialog]");
     await press(trigger);
     await settle(page);
     assert.equal(await panel.count(), 1, "a click opens it");
+    await whole("the panel");
+    const gone = await leaving(page, "[role=dialog]");
     await page.keyboard.press("Escape");
     await settle(page);
     assert.equal(await panel.count(), 0, "Escape closes it");
+    await gone("the panel");
     assert.equal(
       await trigger.evaluate((el) => el === document.activeElement),
       true,
@@ -5069,17 +6539,21 @@ const INTERACTIONS = {
       true,
       `focus is inside it (focus is on ${await focused(page)})`,
     );
+    const gone = await leaving(page, "[role=dialog]");
     await page.keyboard.press("Escape");
     await settle(page);
     assert.equal(await panel.count(), 0, "Escape closes it");
+    await gone("the panel");
     assert.equal(
       await trigger.evaluate((el) => el === document.activeElement),
       true,
       `Escape hands focus back to the trigger (focus is on ${await focused(page)})`,
     );
+    const whole = await arriving(page, "[role=dialog]");
     await press(trigger);
     await settle(page);
     assert.equal(await panel.count(), 1, "a click opens it again");
+    await whole("the panel");
     await pressAt(page, 2, 2);
     await settle(page);
     assert.equal(await panel.count(), 0, "a click outside closes it");
@@ -5233,6 +6707,74 @@ const INTERACTIONS = {
    * Next or on the card; the cut-out lit beside it. With a Close, Escape
    * closes it; with none (the welcome card), Escape leaves it open.
    */
+  /**
+   * Hotspot (GAP-324): a dot on the control's top corner at the line's end,
+   * hidden from readers, that rests with a still circle, ripples once more
+   * when the control is hovered or focused, and leaves the press to it.
+   */
+  async hotspot(page) {
+    const layer = page.locator(".kozmos-hotspot");
+    const dot = layer.locator(".kozmos-hotspot-dot");
+    const control = controls(page, "button").nth(1);
+    assert.equal(await layer.count(), 1, "one dot is drawn");
+    assert.equal(await layer.getAttribute("aria-hidden"), "true");
+    const middle = async () => {
+      const [mark, box] = [
+        await dot.boundingBox(),
+        await control.boundingBox(),
+      ];
+      const rtl = await control.evaluate(
+        (el) => getComputedStyle(el).direction === "rtl",
+      );
+      return {
+        x: mark.x + mark.width / 2 - (rtl ? box.x : box.x + box.width),
+        y: mark.y + mark.height / 2 - box.y,
+      };
+    };
+    const { x, y } = await middle();
+    assert(Math.abs(x) < 0.6 && Math.abs(y) < 0.6, `on the corner: ${x}, ${y}`);
+    const ripples = () => dot.getAttribute("data-ripples");
+    const finish = async () => {
+      await dot.evaluate((mark) => {
+        for (const ripple of mark.getAnimations({ subtree: true }))
+          ripple.finish();
+      });
+      await settle(page);
+    };
+    await finish();
+    assert.equal(await ripples(), null, "it rests after three ripples");
+    assert.equal(
+      await dot.evaluate((mark) => getComputedStyle(mark, "::before").opacity),
+      "0.25",
+      "the still circle is drawn",
+    );
+    const moves = await page.evaluate(
+      () => !matchMedia("(prefers-reduced-motion: reduce)").matches,
+    );
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    assert.equal(
+      await control.evaluate((el) => el === document.activeElement),
+      true,
+      `Tab reaches the control, and never the dot (focus is on ${await focused(page)})`,
+    );
+    assert.equal(
+      await ripples(),
+      moves ? "1" : null,
+      "focus asks for one more",
+    );
+    await finish();
+    await control.hover();
+    assert.equal(
+      await ripples(),
+      moves ? "1" : null,
+      "hover asks for one more",
+    );
+    await finish();
+    return `a dot on the control's corner, ${moves ? "one ripple more on focus and on hover" : "still, motion reduced"}`;
+  },
+
   async "tour-step"(page) {
     const step = page.locator("[role=dialog].kozmos-tour-step");
     if ((await step.count()) === 0) {
@@ -5355,9 +6897,12 @@ const INTERACTIONS = {
       await away(page);
     }
     await focusStart(page);
+    const drawn = "[data-side]:has([role=tooltip])";
+    const whole = await arriving(page, drawn);
     await page.keyboard.press("Tab");
     await settle(page);
     assert.equal(await tip.count(), 1, "Tab onto the trigger opens it");
+    await whole("the tooltip");
     const describedBy = await trigger.getAttribute("aria-describedby");
     assert.equal(
       await page.evaluate(
@@ -5367,8 +6912,10 @@ const INTERACTIONS = {
       "tooltip",
       "the trigger is described by the tooltip",
     );
+    const gone = await leaving(page, drawn);
     await page.keyboard.press("Escape");
     await settle(page);
+    await gone("the tooltip");
     return PHONE
       ? "Tab opened it, describing the trigger"
       : "the pointer resting opened it, Escape closed it; Tab opened it, describing the trigger";
@@ -5519,6 +7066,7 @@ const INTERACTIONS = {
     const field = controls(page, "input[type=date]").first();
     const trigger = controls(page, ".kozmos-date-picker-trigger").first();
     if (!(await trigger.count())) return browserDateField(page, field);
+    await inkOfItsValue(field);
     const panel = page.locator("[role=dialog]");
     await trigger.click();
     await settle(page);
@@ -5562,6 +7110,7 @@ const INTERACTIONS = {
     await settle(page);
     assert.equal(await panel.count(), 0, "Enter on a day closes it");
     assert.equal(await field.inputValue(), day, `the field holds ${day}`);
+    await inkOfItsValue(field);
     assert.equal(
       await trigger.evaluate((el) => el === document.activeElement),
       true,
@@ -5610,6 +7159,8 @@ const INTERACTIONS = {
       );
       return "the browser's own fields: Tab reaches the start, then, past its segments, the end";
     }
+    await inkOfItsValue(fields.nth(0));
+    await inkOfItsValue(fields.nth(1));
     const panel = page.locator("[role=dialog]");
     await trigger.click();
     await settle(page);
@@ -5637,6 +7188,8 @@ const INTERACTIONS = {
       [first, last],
       "both fields hold the range",
     );
+    await inkOfItsValue(fields.nth(0));
+    await inkOfItsValue(fields.nth(1));
     assert.equal(
       await trigger.evaluate((el) => el === document.activeElement),
       true,
@@ -5685,6 +7238,7 @@ const INTERACTIONS = {
     const field = controls(page, "input[type=time]").first();
     const trigger = controls(page, ".kozmos-date-picker-trigger").first();
     const list = page.locator("[role=listbox]");
+    await inkOfItsValue(field);
     await trigger.click();
     await settle(page);
     assert.equal(await list.count(), 1, "a click on its button opens the list");
@@ -5710,6 +7264,7 @@ const INTERACTIONS = {
       before,
       `the field holds ${label}'s time, not ${before || "nothing"}`,
     );
+    await inkOfItsValue(field);
     assert.equal(
       await trigger.evaluate((el) => el === document.activeElement),
       true,
@@ -7124,6 +8679,855 @@ const INTERACTIONS = {
   },
 
   /**
+   * AIInputBar's question (SDK S8): Tab reaches the field, whose pill draws
+   * the focus the field itself does not. Send is disabled until there is
+   * something to ask, spaces are nothing, and with a question Enter in the
+   * field and a press each submit once, never leaving the page. A bar its
+   * app holds empty keeps nothing typed; a disabled one takes no focus.
+   */
+  async "assistant-question"(page) {
+    const form = controls(page, "form");
+    const field = form.locator("input");
+    const send = form.getByRole("button", { name: "Send" });
+    const has = (control) =>
+      control.evaluate((el) => el === document.activeElement);
+    assert.equal(await send.isDisabled(), true, "nothing to send yet");
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await settle(page);
+    if (await field.isDisabled()) {
+      assert.equal(
+        await form.evaluate((el) => el.contains(document.activeElement)),
+        false,
+        `Tab passes a disabled bar (focus is on ${await focused(page)})`,
+      );
+      return "disabled, the field and send both: Tab passes it";
+    }
+    assert(
+      await has(field),
+      `Tab reaches the field (focus is on ${await focused(page)})`,
+    );
+    const pill = field.locator("xpath=..");
+    const focusLook = await lookOf(pill);
+    await field.evaluate((el) => el.blur());
+    await settle(page);
+    assert(
+      !same(focusLook, await lookOf(pill)),
+      "the field's pill draws no focus: it looks the same focused and at rest",
+    );
+    await field.focus();
+    await page.keyboard.type("   ");
+    await settle(page);
+    const held = (await field.inputValue()) === "";
+    assert.equal(await send.isDisabled(), true, "spaces are no question");
+    await page.keyboard.type("Gate B4?");
+    await settle(page);
+    if (held) {
+      assert.equal(await field.inputValue(), "", "its app holds it empty");
+      assert.equal(await send.isDisabled(), true, "and nothing to send");
+      return "Tab to the field, its pill draws the focus; its app holds it empty, whatever is typed, and send disabled";
+    }
+    assert.equal(await field.inputValue(), "   Gate B4?");
+    await page.evaluate(() => {
+      window.__kozmosSubmits = [];
+      addEventListener("submit", (event) =>
+        window.__kozmosSubmits.push(event.defaultPrevented),
+      );
+    });
+    await page.keyboard.press("Enter");
+    await settle(page);
+    assert.deepEqual(
+      await page.evaluate(() => window.__kozmosSubmits),
+      [true],
+      "Enter in the field submits once, and leaves the page where it is",
+    );
+    await page.keyboard.press("Tab");
+    await settle(page);
+    await pressButton(page, send, { tabbed: true });
+    assert.deepEqual(
+      await page.evaluate(() => window.__kozmosSubmits),
+      Array(4).fill(true),
+      "Enter, Space and a press on send submit once each",
+    );
+    await field.fill("");
+    await settle(page);
+    assert.equal(await send.isDisabled(), true, "emptied, nothing to send");
+    return "Tab to the field, its pill draws the focus; send disabled for spaces, then Enter in the field, and Enter, Space and a press on send, each submitted once";
+  },
+
+  /**
+   * AIInputBar's microphone in each state its app holds it in (SDK S8,
+   * decision 22): Tab reaches it after the field, unavailable or not, and
+   * Enter, Space and a press each fire one click, focus kept. It hovers only
+   * where a press starts a conversation, as React's. Its region says nothing
+   * for the state it is drawn in.
+   */
+  async "assistant-voice"(page) {
+    const form = controls(page, "form");
+    const mic = form.locator("button[type=button]");
+    const region = form.locator("[role=status]");
+    assert.equal(await mic.count(), 1, "one microphone");
+    const name = await mic.getAttribute("aria-label");
+    const unavailable = (await mic.getAttribute("aria-disabled")) === "true";
+    assert.equal(unavailable, name === "Voice conversation unavailable");
+    assert.equal(await mic.getAttribute("aria-pressed"), null);
+    await focusStart(page);
+    for (const stop of [form.locator("input"), mic]) {
+      await page.keyboard.press("Tab");
+      await settle(page);
+      assert(
+        await stop.evaluate((el) => el === document.activeElement),
+        `Tab reaches the field, then the microphone (focus is on ${await focused(page)})`,
+      );
+    }
+    await pressButton(page, mic, {
+      tabbed: true,
+      hovers: name === "Start voice conversation",
+    });
+    assert.equal(await mic.getAttribute("aria-label"), name, "its app's state");
+    assert.equal(await region.textContent(), "", "and nothing said");
+    return `Tab to the field, then to "${name}"${unavailable ? ", there though a press does nothing" : ""}; pressed by Enter, Space and a press, and nothing said for the state it is drawn in`;
+  },
+
+  /**
+   * A spoken conversation from the keyboard (SDK S8, decision 22), as
+   * check-storybook-interactions.mjs works React's: the microphone's name
+   * says what a press does, one polite region says each change once, focus
+   * stays on the microphone, and the empty field says the live state.
+   * Everything the region comes to hold is recorded as it happens.
+   */
+  async "assistant-conversation"(page) {
+    const region = controls(page, "form [role=status]");
+    const start = page.getByRole("button", {
+      name: "Start voice conversation",
+    });
+    const end = page.getByRole("button", { name: "End voice conversation" });
+    const has = (control) =>
+      control.evaluate((el) => el === document.activeElement);
+    const says = (words) =>
+      page.waitForFunction(
+        (expected) =>
+          document.querySelector(".kozmos-story-surface form [role=status]")
+            ?.textContent === expected,
+        words,
+      );
+    const said = () => region.evaluate((el) => el.kozmosSaid);
+    assert.equal(await region.getAttribute("aria-live"), "polite");
+    assert.equal(await region.textContent(), "", "nothing said as it draws");
+    await region.evaluate((el) => {
+      el.kozmosSaid = [];
+      new MutationObserver(() => el.kozmosSaid.push(el.textContent)).observe(
+        el,
+        { characterData: true, childList: true, subtree: true },
+      );
+    });
+    await start.focus();
+    await page.keyboard.press("Enter");
+    await end.waitFor();
+    await says("Listening…");
+    assert(await has(end), "focus stays on the microphone as it starts");
+    assert.equal(
+      await controls(page, "input").getAttribute("placeholder"),
+      "Listening…",
+      "the empty field says so too",
+    );
+    await page.keyboard.press("Space");
+    await start.waitFor();
+    await says("Voice conversation ended");
+    assert(await has(start), "focus stays on the microphone as it ends");
+    const spoken = ["Connecting…", "Listening…", "Voice conversation ended"];
+    assert.deepEqual(await said(), spoken, "each change is said once");
+    await press(start);
+    await end.waitFor();
+    await press(end);
+    await start.waitFor();
+    await says("Voice conversation ended");
+    assert.deepEqual(
+      await said(),
+      [...spoken, "Connecting…", "Voice conversation ended"],
+      "called off before it connects, by a press",
+    );
+    return "Enter started it and Space ended it with focus on the microphone, a press started it and another called it off; each change said once";
+  },
+
+  /**
+   * AIMessageList (SDK S8): the thread is a Tab stop that draws its focus.
+   * Scrolled up from its end it floats "Jump to latest" in its middle, a
+   * dot and "New messages below" on it once something new is below
+   * (decision 261). Activated from the keyboard it takes the thread to its
+   * end, goes, and hands its focus to the thread; a turn that grows is then
+   * followed (decision 259), and one that grows while the reader is up the
+   * thread leaves them there and puts the dot on the jump. A press on it
+   * takes the thread back to its end.
+   */
+  async "assistant-thread"(page) {
+    const thread = controls(page, "[role=log]");
+    const jump = page.getByRole("button", { name: "Jump to latest" });
+    const has = (control) =>
+      control.evaluate((el) => el === document.activeElement);
+    const place = () =>
+      thread.evaluate((el) => ({
+        at: el.scrollTop,
+        toEnd: el.scrollHeight - el.clientHeight - el.scrollTop,
+      }));
+    const ends = async (why) => {
+      await page
+        .waitForFunction(() => {
+          const el = document.querySelector(".kozmos-story-surface [role=log]");
+          return el.scrollHeight - el.clientHeight - el.scrollTop <= 1;
+        })
+        .catch(async () => {
+          assert.fail(`${why}: it is ${(await place()).toEnd} px short`);
+        });
+      await settle(page);
+    };
+    const news = async () => {
+      const described = await jump.evaluate(
+        (el) =>
+          document.getElementById(el.getAttribute("aria-describedby"))
+            .textContent,
+      );
+      assert.equal(
+        described,
+        (await jump.locator("span[aria-hidden].bg-primary").count())
+          ? "New messages below"
+          : "",
+        "the dot and the words go together",
+      );
+      return described !== "";
+    };
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await settle(page);
+    assert(
+      await has(thread),
+      `Tab reaches the thread (focus is on ${await focused(page)})`,
+    );
+    const focusLook = await lookOf(thread);
+    await thread.evaluate((el) => el.blur());
+    await settle(page);
+    assert(
+      !same(focusLook, await lookOf(thread)),
+      "the thread draws no focus: it looks the same focused and at rest",
+    );
+    if (!(await jump.count())) {
+      assert((await place()).toEnd <= 1, "at its end, it draws no jump");
+      return "a Tab stop that draws its focus, at its end with no jump";
+    }
+    const drawn = await news();
+    const [own, around] = await Promise.all([
+      jump.boundingBox(),
+      thread.boundingBox(),
+    ]);
+    assert(
+      Math.abs(own.x + own.width / 2 - around.x - around.width / 2) <= 1 &&
+        own.y >= around.y &&
+        own.y + own.height <= around.y + around.height,
+      `the jump floats in the thread's middle (${JSON.stringify({ own, around })})`,
+    );
+    await thread.focus();
+    await page.keyboard.press("Tab");
+    await settle(page);
+    assert(
+      await has(jump),
+      `Tab reaches the jump (focus is on ${await focused(page)})`,
+    );
+    const jumpFocus = await lookOf(jump);
+    await jump.evaluate((el) => el.blur());
+    await settle(page);
+    assert(!same(jumpFocus, await lookOf(jump)), "the jump draws no focus");
+    await jump.focus();
+    await page.keyboard.press("Enter");
+    await ends("Enter on the jump takes the thread to its end");
+    await jump.waitFor({ state: "detached" });
+    assert(
+      await has(thread),
+      `the jump hands its focus to the thread (it is on ${await focused(page)})`,
+    );
+    const grow = (words) =>
+      thread.evaluate((el, more) => {
+        const turn = el.lastElementChild.querySelector(".rounded-container");
+        turn.lastChild.after(` ${more}`);
+      }, words);
+    const words = "It is a quiet walk, and there is a lift. ".repeat(6);
+    await grow(words);
+    await ends("a turn that grows is followed at the end");
+    assert.equal(await jump.count(), 0, "and draws no jump");
+    await thread.evaluate((el) => {
+      el.scrollTop = 0;
+    });
+    await jump.waitFor();
+    assert.equal(await news(), false, "up the thread, nothing new yet");
+    await grow(words);
+    await jump.locator("span[aria-hidden].bg-primary").waitFor();
+    assert.equal(await news(), true, "a turn that grows below is news");
+    assert.equal(
+      (await place()).at,
+      0,
+      "and leaves the reader where they were",
+    );
+    await press(jump);
+    await ends("a press on the jump takes the thread to its end");
+    await jump.waitFor({ state: "detached" });
+    return `the thread and its jump each a Tab stop, the jump ${drawn ? "with" : "without"} its dot; Enter went to the end with focus on the thread, a turn that grew was followed there and left alone up the thread, and a press went back to the end`;
+  },
+
+  /**
+   * AICompanionPanel on screen from the start (SDK S8): it takes no focus
+   * (decision 16), only its thread scrolls, and its controls are each a Tab
+   * stop in reading order: its close, the thread, a result's select, the
+   * field and the microphone, buttons pressed and hovered.
+   */
+  async "assistant-panel"(page) {
+    const panel = page.getByRole("region", { name: "Assistant" });
+    assert.equal(
+      await focused(page),
+      "the page",
+      "a panel on screen from the start leaves focus where it was",
+    );
+    assert.deepEqual(
+      await panel.evaluate((el) =>
+        [el, ...el.querySelectorAll("*")]
+          .filter(
+            (each) =>
+              each.clientHeight &&
+              each.scrollHeight - each.clientHeight > 1 &&
+              /auto|scroll/.test(getComputedStyle(each).overflowY),
+          )
+          .map((each) => each.getAttribute("role"))
+          .filter((role) => role !== "log"),
+      ),
+      [],
+      "nothing but the thread scrolls",
+    );
+    const count = await panel
+      .locator(
+        ":is(button:not([disabled]), input:not([disabled]), [tabindex='0']):visible",
+      )
+      .evaluateAll((all) => {
+        all.forEach((el, index) => (el.dataset.kozmosStop = String(index)));
+        return all.length;
+      });
+    const did = [];
+    await focusStart(page);
+    for (let index = 0; index < count; index++) {
+      const control = panel.locator(`[data-kozmos-stop="${index}"]`);
+      await page.keyboard.press("Tab");
+      await settle(page);
+      const { name, kind } = await control.evaluate((el) => ({
+        name: window.__kozmosVue.describe(el),
+        kind: el.matches(".kozmos-poi-result-select")
+          ? "select"
+          : el.localName === "button"
+            ? "button"
+            : el.localName === "input"
+              ? "field"
+              : "thread",
+      }));
+      assert(
+        await control.evaluate((el) => el === document.activeElement),
+        `Tab reaches ${name} (focus is on ${await focused(page)})`,
+      );
+      if (kind === "select") did.push(await pressSelect(page, control, name));
+      else if (kind === "button")
+        did.push(
+          await pressButton(page, control, {
+            tabbed: true,
+            hovers:
+              (await control.getAttribute("aria-label")) !==
+              "End voice conversation",
+          }),
+        );
+      else {
+        const surface =
+          kind === "field" ? control.locator("xpath=..") : control;
+        const focusLook = await lookOf(surface);
+        await control.evaluate((el) => el.blur());
+        await settle(page);
+        assert(
+          !same(focusLook, await lookOf(surface)),
+          `${name} draws no focus: its look is the same focused and at rest`,
+        );
+        did.push(kind);
+      }
+      await control.focus();
+    }
+    await away(page);
+    return `no focus taken; ${count} stop(s), Tab after Tab in reading order: ${did.join("; ")}`;
+  },
+
+  /**
+   * AICompanionPanel opened and closed (SDK S8), as
+   * check-storybook-interactions.mjs works React's: Enter on the button
+   * beneath opens it with focus in it, the button it covers is then out of
+   * reach, by Tab and by script, and Escape closes it, gives the button back
+   * and hands it focus; its close does the same, opened by a press, but in
+   * WebKit, whose press leaves no focus on the button to hand back. The close
+   * is black in the pale edge (decision 319).
+   */
+  async "assistant-opens"(page) {
+    const ask = page.getByRole("button", { name: "AI search" });
+    const panel = page.getByRole("region", { name: "Assistant" });
+    const close = panel.getByRole("button", { name: "Close assistant" });
+    const has = (control) =>
+      control.evaluate((el) => el === document.activeElement);
+    const beneath = controls(page, "button").first();
+    assert.equal(await panel.count(), 0, "closed, it draws nothing");
+    const opens = async (act, how) => {
+      await act();
+      await panel.waitFor();
+      await settle(page);
+      assert(
+        await has(panel),
+        `${how} opens it with focus in it (it is on ${await focused(page)})`,
+      );
+      assert.equal(
+        await beneath.evaluate((el) => {
+          el.focus();
+          return el === document.activeElement;
+        }),
+        false,
+        "the button it covers is out of reach",
+      );
+      assert(await has(panel), "and focus stays in the panel");
+      assert(
+        await beneath.evaluate((el) => el.closest("[inert]") !== null),
+        "and inert, so a reader is not told of it either",
+      );
+      await page.keyboard.press("Shift+Tab");
+      await settle(page);
+      assert.notEqual(
+        await beneath.evaluate((el) => el === document.activeElement),
+        true,
+        "nor does Shift+Tab reach it",
+      );
+    };
+    const closes = async (act, how, onto = ask) => {
+      await act();
+      await panel.waitFor({ state: "detached" });
+      await settle(page);
+      assert.equal(
+        await beneath.evaluate((el) => el.closest("[inert]") === null),
+        true,
+        "what it covered is given back",
+      );
+      if (onto)
+        assert(
+          await has(onto),
+          `${how} hands focus back to the button (it is on ${await focused(page)})`,
+        );
+      else
+        assert.equal(
+          await focused(page),
+          "the page",
+          `${how} leaves focus where the press had put it`,
+        );
+    };
+    await ask.focus();
+    await opens(() => page.keyboard.press("Enter"), "Enter on the button");
+    await drawnAsAPlaces(close);
+    await close.focus();
+    await closes(() => page.keyboard.press("Escape"), "Escape in it");
+    // WebKit gives a button that is pressed no focus, and takes it from one
+    // that had it: there is then none to hand back, as in React's.
+    await page.evaluate(() =>
+      addEventListener(
+        "click",
+        (event) => {
+          window.__kozmosOpenerFocused =
+            event.target.closest("button") === document.activeElement;
+        },
+        { capture: true, once: true },
+      ),
+    );
+    await opens(() => press(ask), "a press on the button");
+    const pressedFocused = await page.evaluate(
+      () => window.__kozmosOpenerFocused,
+    );
+    assert(
+      pressedFocused || ENGINE === "webkit",
+      "a press focuses the button, but in WebKit",
+    );
+    await closes(() => press(close), "its close", pressedFocused ? ask : null);
+    return `Enter opened it with focus in it and the button beneath out of reach, and Escape closed it onto the button; a press opened it and its close closed it${pressedFocused ? " the same" : ", with no focus to hand back"}`;
+  },
+
+  /**
+   * ManoeuvreCard (SDK S7), as check-navigation-examples.mjs works React's.
+   * Closed, its instruction is the one stop: Enter, Space and a press each
+   * open the itinerary, and the grab bar, silent then and no stop, opens it
+   * by a press and takes no focus. Open, focus is on the itinerary's group,
+   * which scrolls to its end by keyboard where it is taller than its room,
+   * and the bar is the next stop, which closes the card with focus back on
+   * the instruction. A card its story draws open is closed by its bar first.
+   */
+  async "manoeuvre-card"(page) {
+    const card = controls(page, ".kozmos-manoeuvre-card");
+    assert.equal(await card.count(), 1, "the story draws one card");
+    const row = card.locator(".kozmos-manoeuvre-row");
+    const list = card.locator(".kozmos-manoeuvre-itinerary");
+    const bar = card.locator(".kozmos-manoeuvre-disclosure");
+    const has = async (control, when) =>
+      assert.equal(
+        (await control.count()) === 1 &&
+          (await control.evaluate((el) => el === document.activeElement)),
+        true,
+        `${when} (focus is on ${await focused(page)})`,
+      );
+    const drawsFocus = async (control, what) => {
+      const own = await lookOf(control);
+      await control.evaluate((el) => el.blur());
+      await settle(page);
+      assert(
+        !same(own, await lookOf(control)),
+        `${what} draws no focus: its look is the same focused from the keyboard and at rest`,
+      );
+      await control.focus();
+    };
+    // Its top: the bar's 44 reaches up over the row's foot (decision 74).
+    const pressRow = () => press(row, { position: { x: 16, y: 6 } });
+    const did = [];
+    if (await list.count()) {
+      await focusStart(page);
+      await page.keyboard.press("Tab");
+      await settle(page);
+      await has(list, "Tab reaches the open itinerary");
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Enter");
+      await settle(page);
+      await has(row, "Enter on the bar closes the card onto its instruction");
+      did.push("drawn open, closed by its bar");
+    }
+    const silent = () =>
+      bar.evaluate((el) => [el.getAttribute("aria-hidden"), el.tabIndex]);
+    assert.deepEqual(await silent(), ["true", -1], "the closed bar is silent");
+    await focusStart(page);
+    await fromTheTop(page);
+    await page.keyboard.press("Tab");
+    await settle(page);
+    await has(row, "Tab reaches the instruction");
+    await drawsFocus(row, "the instruction");
+    for (const key of ["Enter", "Space"]) {
+      await page.keyboard.press(key);
+      await settle(page);
+      assert.equal(await row.count(), 0, `${key} opens the itinerary`);
+      await has(list, `${key} on the instruction gives the itinerary focus`);
+      if (key === "Enter") {
+        await drawsFocus(list, "the itinerary");
+        const most = await list.evaluate(
+          (el) => el.scrollHeight - el.clientHeight,
+        );
+        if (most > 1) {
+          await readingSettled(list, (el) => el.scrollTop, {
+            act: () => page.keyboard.press("End"),
+            moves: true,
+          });
+          const at = await list.evaluate((el) => el.scrollTop);
+          assert(
+            at >= most - 1,
+            `End takes the itinerary to its end (it is at ${at} of ${most})`,
+          );
+          did.push(`its itinerary ${Math.round(most)} px to its end`);
+        }
+      }
+      await page.keyboard.press("Tab");
+      await settle(page);
+      await has(bar, "Tab goes from the itinerary to the bar");
+      if (key === "Enter") await drawsFocus(bar, "the bar");
+      assert.deepEqual(await silent(), [null, 0], "the open bar is a stop");
+      await page.keyboard.press(key);
+      await settle(page);
+      assert.equal(await list.count(), 0, `${key} on the bar closes the card`);
+      await has(row, `${key} on the bar gives the instruction focus`);
+    }
+    did.push("opened and closed by Enter and by Space");
+    await row.evaluate((el) => el.blur());
+    for (const [what, open] of [
+      ["its instruction", pressRow],
+      ["its silent bar", () => press(bar)],
+    ]) {
+      await open();
+      await settle(page);
+      assert.equal(await list.count(), 1, `a press on ${what} opens the card`);
+      assert.equal(
+        await bar.evaluate(
+          (el, byBar) => byBar && el === document.activeElement,
+          open !== pressRow,
+        ),
+        false,
+        "the bar took no focus while it was silent",
+      );
+      await press(bar);
+      await settle(page);
+      assert.equal(await row.count(), 1, "a press on the bar closes it");
+    }
+    did.push("and by a press on its instruction and on its bar");
+    await away(page);
+    return did.join(", ");
+  },
+
+  /**
+   * The navigation screen of "Examples/Navigation/Guidance" (SDK S7), over
+   * the shell: its card, as manoeuvre-card; then the product's own updates.
+   * Next step changes the instruction, and the itinerary's current step with
+   * it; an advance takes the visitor along the rail and off the distance;
+   * without a live position the rail is an image with nobody on it; and End
+   * is a stop that takes the journey back to its first step.
+   */
+  async guidance(page) {
+    const did = [await INTERACTIONS["manoeuvre-card"](page)];
+    const summary = controls(page, "[data-navigation-summary]");
+    const words = () =>
+      controls(page, ".kozmos-manoeuvre-instruction").textContent();
+    const fixture = (name) => page.getByRole("button", { name, exact: true });
+    const visitor = summary.locator(".kozmos-route-track-location");
+    const position = async () =>
+      Number(await visitor.getAttribute("data-position"));
+    const first = await words();
+    await press(fixture("Next step"));
+    await settle(page);
+    const second = await words();
+    assert.notEqual(second, first, "Next step changes the instruction");
+    await press(controls(page, ".kozmos-manoeuvre-row"), {
+      position: { x: 16, y: 6 },
+    });
+    await settle(page);
+    assert.equal(
+      (await controls(page, '[aria-current="step"]').textContent()).trim(),
+      second.trim(),
+      "the itinerary's current step is the card's",
+    );
+    await press(controls(page, ".kozmos-manoeuvre-disclosure"));
+    await settle(page);
+    did.push(`on to "${second.trim()}"`);
+    const at = await position();
+    const left = await summary.textContent();
+    const from = await visitor.boundingBox();
+    await press(fixture("Advance within leg"));
+    await settle(page);
+    assert((await position()) > at, "an advance moves the visitor on");
+    assert((await visitor.boundingBox()).x > from.x, "along the rail");
+    assert.notEqual(await summary.textContent(), left, "and off the distance");
+    did.push("a quarter of the leg along the rail");
+    await press(fixture("Live position"));
+    await settle(page);
+    assert.equal(await visitor.count(), 0, "with no live position, nobody");
+    assert.equal(
+      await summary.getByRole("img", { name: /Selected section/ }).count(),
+      1,
+      "is on a rail that is an image of its section",
+    );
+    await press(fixture("Live position"));
+    await settle(page);
+    assert.equal(await visitor.count(), 1, "and somebody again with one");
+    did.push("its position taken away and given back");
+    const end = summary.getByRole("button", { name: "End", exact: true });
+    await tabTo(page, end, "End");
+    await pressButton(page, end, { tabbed: true });
+    assert.equal(await words(), first, "End takes it to its first step");
+    did.push("End back to its start");
+    return did.join("; ");
+  },
+
+  /**
+   * A guidance screen on a 390 phone, in the visitor's language (SDK S7):
+   * the card, a notice over the map, the corners and the sheet stand clear of
+   * one another as they are drawn (GAP-338); then the card, as
+   * manoeuvre-card, and End, a stop pressed and hovered.
+   */
+  async "guidance-phone"(page) {
+    // As drawn, before a press scrolls anything into view.
+    const parts = await controls(
+      page,
+      ":is(.kozmos-manoeuvre-card, .kozmos-map-status-pill, [aria-label='Map corner controls'] button, aside)",
+    ).evaluateAll((all) =>
+      all
+        .map((el) => {
+          const { left, top, right, bottom } = el.getBoundingClientRect();
+          return {
+            what: window.__kozmosVue.describe(el),
+            left,
+            top,
+            right,
+            bottom,
+          };
+        })
+        .filter((box) => box.right > box.left && box.bottom > box.top),
+    );
+    assert(parts.length >= 2, "the screen draws a card and a sheet");
+    for (const [index, a] of parts.entries())
+      for (const b of parts.slice(index + 1))
+        assert(
+          a.right <= b.left + 0.5 ||
+            b.right <= a.left + 0.5 ||
+            a.bottom <= b.top + 0.5 ||
+            b.bottom <= a.top + 0.5,
+          `nothing stands on another (${JSON.stringify([a, b])})`,
+        );
+    const did = [await INTERACTIONS["manoeuvre-card"](page)];
+    const end = controls(page, "[data-navigation-summary] h2 ~ button");
+    await tabTo(page, end, "End");
+    did.push(await pressButton(page, end, { tabbed: true }));
+    return `${did.join("; ")} pressed and hovered; ${parts.length} parts clear of one another`;
+  },
+
+  /**
+   * RouteSummary (SDK S7): each button, Tab after Tab in reading order,
+   * pressed and hovered. One that is unavailable (`aria-disabled`) is a stop
+   * that keeps its focus and draws nothing for the pointer. On a card of its
+   * own, End is as far in from the side as from the top (decision 314): in
+   * the middle of an estimate, in the corner of the navigation layout.
+   */
+  async "route-summary"(page) {
+    const all = await controls(page, "button").all();
+    assert(all.length > 0, "the summary draws a button");
+    const did = [];
+    await focusStart(page);
+    for (const button of all) {
+      await page.keyboard.press("Tab");
+      await settle(page);
+      if ((await button.getAttribute("aria-disabled")) !== "true")
+        did.push(await pressButton(page, button, { tabbed: true }));
+      else {
+        const name = await button.evaluate((el) =>
+          window.__kozmosVue.describe(el),
+        );
+        const stays = async (when) =>
+          assert.equal(
+            await button.evaluate((el) => el === document.activeElement),
+            true,
+            `${when} ${name} (focus is on ${await focused(page)})`,
+          );
+        await stays("Tab reaches");
+        await page.keyboard.press("Enter");
+        await settle(page);
+        await stays("Enter leaves focus on");
+        await button.evaluate((el) => el.blur());
+        await settle(page);
+        const rest = await hoverLookOf(button);
+        const at = await middleOf(button);
+        await pointAt(page, at.x, at.y);
+        await settle(page);
+        if (PHONE) skip(`${name}'s hover`, NO_HOVER);
+        else
+          assert(
+            same(await hoverLookOf(button), rest),
+            `${name}, unavailable, draws nothing for the pointer`,
+          );
+        await away(page);
+        did.push(`${name}, unavailable`);
+      }
+      await button.focus();
+    }
+    const ends = await page.evaluate(() =>
+      [
+        ...document.querySelectorAll(
+          '[data-presentation="standalone"] h2 ~ button, [data-presentation="standalone"] div:has(> h2) ~ button, .kozmos-story-surface [aria-label="End route"]',
+        ),
+      ].map((end) => {
+        const card = end.closest(
+          ".kozmos-surface-solid, .kozmos-surface-glass",
+        );
+        const [own, box] = [end, card].map((el) => el.getBoundingClientRect());
+        const line = parseFloat(getComputedStyle(card).borderTopWidth);
+        const rtl = getComputedStyle(card).direction === "rtl";
+        return {
+          over: own.top - box.top - line,
+          side: (rtl ? own.left - box.left : box.right - own.right) - line,
+        };
+      }),
+    );
+    for (const { over, side } of ends)
+      assert(
+        Math.abs(over - side) <= 1,
+        `End is as far in from the side as from the top (${side} and ${over})`,
+      );
+    return `${did.join(", then ")}, Tab after Tab${ends.length ? `; End ${ends.map(({ side }) => side).join(", ")} in from the corner` : ""}`;
+  },
+
+  /**
+   * ArrivalPanel (SDK S7): Done, its one button and as wide as the panel's
+   * inside, a stop pressed and hovered, or unavailable while the product
+   * finishes. A photo that cannot load leaves a mark in its place.
+   */
+  async "arrival-panel"(page) {
+    const panel = controls(page, ".kozmos-arrival-panel");
+    const done = panel.locator("button");
+    assert.equal(await done.count(), 1, "the panel draws one button");
+    const [outer, own] = await panel.evaluate((el) => {
+      const style = getComputedStyle(el);
+      const sides = [
+        style.paddingLeft,
+        style.paddingRight,
+        style.borderLeftWidth,
+        style.borderRightWidth,
+      ].reduce((total, each) => total + parseFloat(each), 0);
+      return [
+        el.getBoundingClientRect().width - sides,
+        el.querySelector("button").getBoundingClientRect().width,
+      ];
+    });
+    assert(
+      Math.abs(outer - own) <= 1,
+      `Done is as wide as the panel's inside (${own} of ${outer})`,
+    );
+    const photo = panel.locator("[data-destination-media]");
+    const drawn = [];
+    if (await photo.count()) {
+      await panel.locator('[data-destination-media="fallback"]').waitFor();
+      assert.equal(await photo.locator("svg").count(), 1, "it draws a mark");
+      drawn.push("a mark for the photo that is missing");
+    }
+    drawn.push(
+      (await done.isDisabled())
+        ? `Done ${await unavailable(page)}`
+        : `${await pressButton(page, done)}: Tab, a focus, Enter, Space, a hover and a click`,
+    );
+    return drawn.join("; ");
+  },
+
+  /**
+   * RouteProgressRail's Walking (SDK S7): the position its story steps along
+   * moves the visitor on along the rail, and the figure walks while it does
+   * (decision 237), its frames turning.
+   */
+  async "route-rail-walk"(page) {
+    const visitor = controls(page, ".kozmos-route-track-location");
+    const read = () =>
+      visitor.evaluate((el) => ({
+        at: Number(el.dataset.position),
+        x: el.getBoundingClientRect().x,
+        walks: el.hasAttribute("data-moving"),
+        turns: el
+          .getAnimations({ subtree: true })
+          .some((each) => each.playState === "running"),
+      }));
+    const first = await read();
+    // The story goes back to its start once it is at the next waypoint.
+    await page.waitForFunction(
+      (before) =>
+        Number(
+          document.querySelector(".kozmos-route-track-location").dataset
+            .position,
+        ) >
+        before + 0.004,
+      first.at,
+    );
+    const then = await read();
+    assert(then.x > first.x, `it moves along (${first.x} to ${then.x})`);
+    assert.equal(then.walks, true, "the figure walks while it moves");
+    const still = await page.evaluate(
+      () => matchMedia("(prefers-reduced-motion: reduce)").matches,
+    );
+    assert.equal(
+      then.turns,
+      !still,
+      "its frames turn, unless motion is reduced",
+    );
+    return `${first.at} to ${then.at}, the figure walking`;
+  },
+
+  /**
    * AdaptiveMapShell (SDK S9): every control the shell hosts, Tab after Tab
    * in reading order, the map's regions first and the panel last. The
    * sheet's handle is driven by driveHandle; a button is pressed and
@@ -7161,6 +9565,7 @@ const INTERACTIONS = {
         link && ENGINE === "webkit" ? "Alt+Tab" : "Tab",
       );
       await settle(page);
+      await pastRouteScroller(page, control);
       const { name, kind } = await control.evaluate((el) => ({
         name: window.__kozmosVue.describe(el),
         kind: el.matches(".kozmos-map-sheet-handle")
@@ -7695,6 +10100,1208 @@ const INTERACTIONS = {
     assert.equal(await list.count(), 0, "widened again, its list is closed");
     return "Tab to it, its list opened by a press inside the map, Arabic chosen, the corner turned right to left with focus kept; narrowed to a phone's layout with the list open, both go and the map has focus";
   },
+
+  /**
+   * BrandLoader over a page that loads (Vue Dashboard D1): its words are
+   * said by its status region; the page under it is inert and busy, so Tab
+   * reaches none of it; and the scrim takes a press meant for its button.
+   */
+  async "brand-loader-overlay"(page) {
+    const status = page.locator("[role=status].kozmos-brand-loader");
+    await page.waitForFunction(
+      () =>
+        document.querySelector(".kozmos-brand-loader")?.textContent.trim() ===
+        "Loading Pointr Cloud",
+    );
+    assert.equal(await status.count(), 1, "one loader says the wait");
+    // By its box: an inert button has no role to find it by.
+    const open = controls(page, "button").first();
+    assert.equal(
+      await open.evaluate(
+        (el) =>
+          !!el.closest("[inert]") &&
+          el.closest("[inert]").getAttribute("aria-busy") === "true",
+      ),
+      true,
+      "the page under it is inert and busy",
+    );
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await settle(page);
+    assert.equal(
+      await open.evaluate((el) => el === document.activeElement),
+      false,
+      "Tab does not reach the page's button",
+    );
+    const box = await open.boundingBox();
+    const before = await clicks(page);
+    await pressAt(page, box.x + box.width / 2, box.y + box.height / 2);
+    await settle(page);
+    const landed = await page.evaluate(
+      (from) => window.__kozmosVue.clicks.slice(from),
+      before,
+    );
+    assert(
+      !landed.some((at) => at.includes("button.")),
+      `a press on the page's button does not reach it (${landed.join("; ")})`,
+    );
+    return "its words said once, the page under it inert and busy, out of Tab's way, and a press on its button taken by the scrim";
+  },
+
+  /**
+   * Properties in their frames (PropertyField's Default, Vue Dashboard D1):
+   * each is a group named by its caption; the info button opens what the
+   * property is by Enter and Escape closes it back to the button; each
+   * remove button, named for its property, takes Enter, Space and a press;
+   * and the options show their labels, never their raw keys.
+   */
+  async "property-field"(page) {
+    const groups = controls(page, ".kozmos-property-field-box[role=group]");
+    const names = await groups.evaluateAll((all) =>
+      all.map(
+        (el) =>
+          document.getElementById(el.getAttribute("aria-labelledby"))
+            ?.textContent,
+      ),
+    );
+    assert.deepEqual(
+      names,
+      ["Capacity", "Occupancy Status", "Access Restrictions"],
+      "each frame is a group named by its caption",
+    );
+    const info = page.getByRole("button", { name: "About Capacity" });
+    const panel = page.locator("[role=dialog]");
+    await info.focus();
+    await page.keyboard.press("Enter");
+    await settle(page);
+    assert.equal(
+      (await panel.textContent()).trim(),
+      "How many people the space holds at once.",
+      "Enter opens what the property is",
+    );
+    await page.keyboard.press("Escape");
+    await settle(page);
+    assert.equal(await panel.count(), 0, "Escape closes it");
+    assert.equal(
+      await info.evaluate((el) => el === document.activeElement),
+      true,
+      `Escape hands focus back to the button (focus is on ${await focused(page)})`,
+    );
+    await press(info);
+    await settle(page);
+    assert.equal(await panel.count(), 1, "a press opens it too");
+    await page.keyboard.press("Escape");
+    await settle(page);
+    for (const name of names) {
+      const remove = page.getByRole("button", {
+        name: `Remove ${name}`,
+        exact: true,
+      });
+      // Reached by Tab from the stop before it, so its focus is a keyboard's.
+      await remove.focus();
+      await page.keyboard.press("Shift+Tab");
+      await page.keyboard.press("Tab");
+      await pressButton(page, remove, { tabbed: true });
+    }
+    const words = await page
+      .locator(".kozmos-story-surface")
+      .evaluate((el) => el.innerText);
+    assert(
+      words.includes("Under construction") &&
+        !/underConstruction|invite-only/.test(words),
+      "the options show their labels, never their raw keys",
+    );
+    return `${names.length} groups named by their captions, the info opened by Enter and a press and closed to its button, each remove button pressed`;
+  },
+
+  /**
+   * Properties whose values differ across a selection (PropertyField's
+   * MultiSelection and RatingEditor's Mixed): each mixed field shows
+   * "Multiple values" and holds none. The story holds them mixed, as an app
+   * does until it takes the edit, so a field typed into is still its app's;
+   * a field beside them that is not mixed holds its number.
+   */
+  async "property-fields-mixed"(page) {
+    const mixed = controls(page, "input[data-mixed]");
+    const count = await mixed.count();
+    assert(count > 1, "the story draws mixed fields");
+    for (const field of await mixed.all()) {
+      assert.equal(
+        await field.getAttribute("placeholder"),
+        "Multiple values",
+        "a mixed field shows Multiple values",
+      );
+      assert.equal(await field.inputValue(), "", "and holds none");
+    }
+    const others = [
+      ...(await controls(page, "[role=combobox][data-mixed]").all()),
+      ...(await controls(
+        page,
+        ".kozmos-opening-hours-day:nth-child(n+6)",
+      ).all()),
+    ];
+    for (const other of others)
+      assert.match(
+        await other.textContent(),
+        /Multiple values/,
+        "a mixed choice says Multiple values",
+      );
+    assert.equal(
+      await page
+        .getByRole("spinbutton", { name: "Max rating", exact: true })
+        .inputValue(),
+      "5",
+      "a field that is not mixed holds its number",
+    );
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await settle(page);
+    const first = page.locator(".kozmos-story-surface :focus");
+    assert.equal(await first.count(), 1, "Tab reaches the story's first stop");
+    return `${count} mixed field(s) and ${others.length} mixed choice(s) say Multiple values and hold none; the max beside them holds 5`;
+  },
+
+  /**
+   * A property's rating (RatingEditor's Default and OutOf100, Vue Dashboard
+   * D1): Tab reaches the rating, its max and its count in turn; typing a
+   * rating redraws the preview, whose words say it exactly; one above its
+   * max marks both fields and takes the preview away, until it fits again.
+   */
+  async "rating-editor"(page) {
+    const field = (name) => page.getByRole("spinbutton", { name, exact: true });
+    const preview = page.locator(".kozmos-rating-editor-preview");
+    const max = await field("Max rating").inputValue();
+    assert.match(
+      (await preview.textContent()).trim(),
+      new RegExp(`^[\\d.]+ of ${max} · 120 ratings$`),
+      "the preview says the numbers as they are",
+    );
+    await field("Rating").focus();
+    await field("Rating").selectText();
+    await page.keyboard.type("3");
+    await settle(page);
+    assert.equal(
+      (await preview.textContent()).trim(),
+      `3 of ${max} · 120 ratings`,
+      "the preview follows what is typed",
+    );
+    await field("Rating").selectText();
+    await page.keyboard.type(String(Number(max) + 1));
+    await settle(page);
+    const invalid = (name) => field(name).getAttribute("aria-invalid");
+    assert.deepEqual(
+      [await invalid("Rating"), await invalid("Max rating")],
+      ["true", "true"],
+      "a rating above its max marks both fields",
+    );
+    assert.equal(await preview.count(), 0, "and draws no preview");
+    const words = await field("Rating").evaluate((el) =>
+      el
+        .getAttribute("aria-describedby")
+        .split(" ")
+        .map((id) => document.getElementById(id)?.textContent)
+        .join(" "),
+    );
+    assert.match(words, /can't be more than the max/, "the field says why");
+    await field("Rating").selectText();
+    await page.keyboard.type(max);
+    await settle(page);
+    assert.equal(await invalid("Rating"), null, "it fits again");
+    assert.equal(await preview.count(), 1, "and the preview is back");
+    return `3 typed and previewed, a rating above ${max} marked on both fields with its reason, then ${max} of ${max}`;
+  },
+
+  /**
+   * A rating that cannot be (RatingEditor's Errors): its three fields are
+   * marked, each described by its message, and there is no preview until
+   * the numbers fit.
+   */
+  async "rating-editor-errors"(page) {
+    const field = (name) => page.getByRole("spinbutton", { name, exact: true });
+    const names = ["Rating", "Max rating", "Number of ratings"];
+    const preview = page.locator(".kozmos-rating-editor-preview");
+    for (const name of names)
+      assert.equal(
+        await field(name).getAttribute("aria-invalid"),
+        "true",
+        `${name} is marked`,
+      );
+    assert.equal(await preview.count(), 0, "no preview is drawn");
+    for (const [name, value] of [
+      ["Rating", "4"],
+      ["Number of ratings", "3"],
+    ]) {
+      await field(name).focus();
+      await field(name).selectText();
+      await page.keyboard.type(value);
+      await settle(page);
+    }
+    for (const name of names)
+      assert.equal(
+        await field(name).getAttribute("aria-invalid"),
+        null,
+        `${name} fits`,
+      );
+    assert.equal(
+      (await preview.textContent()).trim(),
+      "4 of 5 · 3 ratings",
+      "the preview is drawn",
+    );
+    return "three fields marked with no preview, then 4 and 3 typed: none marked, and previewed";
+  },
+
+  /**
+   * A property's key–value rows (KeyValueList's Default and Empty, Vue
+   * Dashboard D1): "Add field" by Enter draws a row with focus in its name;
+   * its type, chosen in its list by keyboard, turns its value into a number
+   * field with what was typed carried over; the row's delete button takes
+   * it away with focus on "Add field", and a press adds another.
+   */
+  async "key-value-list"(page) {
+    const rows = page.locator(".kozmos-key-value-row");
+    const start = await rows.count();
+    const add = page.getByRole("button", { name: "Add field" });
+    const name = `Field ${start + 1}`;
+    const part = (what) => page.getByLabel(`${name} ${what}`, { exact: true });
+    const isFocused = (locator) =>
+      locator.evaluate((el) => el === document.activeElement);
+    await add.focus();
+    await page.keyboard.press("Enter");
+    await settle(page);
+    assert.equal(
+      await rows.count(),
+      start + 1,
+      "Enter on Add field adds a row",
+    );
+    assert.equal(
+      await isFocused(part("name")),
+      true,
+      `focus is in the new row's name (focus is on ${await focused(page)})`,
+    );
+    await page.keyboard.type("floors");
+    await part("value").focus();
+    await page.keyboard.type("12");
+    await part("type").focus();
+    await page.keyboard.press("Enter");
+    await settle(page);
+    assert.equal(
+      await page.locator("[role=option]").count(),
+      4,
+      "Enter opens the four types",
+    );
+    for (const key of ["ArrowDown", "ArrowDown", "Enter"]) {
+      await page.keyboard.press(key);
+      await settle(page);
+    }
+    assert.equal(
+      await part("type").evaluate((el) => el.textContent.trim()),
+      "Number",
+      "the row is a Number",
+    );
+    assert.deepEqual(
+      [
+        await part("value").getAttribute("type"),
+        await part("value").inputValue(),
+      ],
+      ["number", "12"],
+      "its value is a number field that holds what was typed",
+    );
+    const remove = page.getByRole("button", { name: `Remove ${name}` });
+    await remove.focus();
+    await page.keyboard.press("Enter");
+    await settle(page);
+    assert.equal(
+      await rows.count(),
+      start,
+      "Enter on its delete takes it away",
+    );
+    assert.equal(
+      await isFocused(add),
+      true,
+      `after the last row, focus is on Add field (focus is on ${await focused(page)})`,
+    );
+    await press(add);
+    await settle(page);
+    assert.equal(await rows.count(), start + 1, "a press adds a row");
+    await press(remove);
+    await settle(page);
+    assert.equal(
+      await rows.count(),
+      start,
+      "and a press on its delete takes it",
+    );
+    return `a row added after ${start} by Enter with focus in its name, made a Number that kept 12, deleted with focus on Add field; then the same by press`;
+  },
+
+  /**
+   * Rows whose values differ across a selection (KeyValueList's Mixed): a
+   * field shows "Multiple values" and holds none until it is typed into; a
+   * switch says so beside its track until it is pressed.
+   */
+  async "key-value-list-mixed"(page) {
+    const part = (row, what) =>
+      page.getByLabel(`Field ${row} ${what}`, { exact: true });
+    for (const row of [1, 2]) {
+      assert.equal(
+        await part(row, "value").getAttribute("placeholder"),
+        "Multiple values",
+        `Field ${row} says its values differ`,
+      );
+      assert.equal(await part(row, "value").inputValue(), "", "and holds none");
+    }
+    const toggle = page.getByRole("switch", { name: "Field 3 value" });
+    const words = page
+      .locator(".kozmos-key-value-value-boolean")
+      .getByText("Multiple values");
+    assert.equal(await words.count(), 1, "the switch says so beside its track");
+    await part(1, "value").focus();
+    await page.keyboard.type("Acme");
+    await settle(page);
+    assert.equal(
+      await part(1, "value").getAttribute("data-mixed"),
+      null,
+      "a value typed is every row's",
+    );
+    await press(toggle);
+    await settle(page);
+    assert.equal(
+      await toggle.getAttribute("aria-checked"),
+      "true",
+      "a press turns the switch on",
+    );
+    assert.equal(await words.count(), 0, "and its words go");
+    return "two fields and a switch said to differ; Acme typed and the switch pressed, neither mixed after";
+  },
+
+  /**
+   * A property's opening hours (OpeningHoursEditor, Vue Dashboard D1): the
+   * first day's choice, reached by Tab, closes the day by keyboard, which
+   * takes its times away, and gives them back with its hours; Arrow Up and
+   * Down step a time by five minutes round the hour; the list steps so too;
+   * a close before its open says it is the next day's.
+   */
+  async "opening-hours"(page) {
+    // An overnight day when the story draws one, else its first open day.
+    const openDays = controls(page, ".kozmos-opening-hours-day").filter({
+      has: page.locator("input[type=time]"),
+    });
+    const late = openDays.filter({
+      has: page.getByText("+1 day", { exact: true }),
+    });
+    const day = ((await late.count()) ? late : openDays).first();
+    const at = await day.evaluate((el) =>
+      [...el.parentElement.children].indexOf(el),
+    );
+    const own = controls(page, ".kozmos-opening-hours-day").nth(at);
+    const choices = own.locator("[role=radio]");
+    const times = own.locator("input[type=time]");
+    const open = await times.first().inputValue();
+    if (at === 0) {
+      await focusStart(page);
+      await page.keyboard.press("Tab");
+      await settle(page);
+    } else await choices.first().focus();
+    assert.equal(
+      await choices.first().evaluate((el) => el === document.activeElement),
+      true,
+      `focus is on the day's Hours (focus is on ${await focused(page)})`,
+    );
+    const chooseNext = async (key) => {
+      await page.keyboard.press(key);
+      await settle(page);
+      await page.keyboard.press("Enter");
+      await settle(page);
+    };
+    await chooseNext("ArrowRight");
+    assert.equal(await times.count(), 0, "a closed day has no times");
+    await chooseNext("ArrowLeft");
+    assert.equal(await times.count(), 2, "its hours give the times back");
+    assert.equal(await times.first().inputValue(), open, "the times it had");
+    // Up and Down Arrow in a time field: the step is the editor's, not the
+    // browser's one minute, and a step past the hour carries.
+    const step = (from, by) => {
+      const [hours, minutes] = from.split(":").map(Number);
+      const total = (((hours * 60 + minutes + by) % 1440) + 1440) % 1440;
+      return [Math.floor(total / 60), total % 60]
+        .map((part) => String(part).padStart(2, "0"))
+        .join(":");
+    };
+    await times.first().focus();
+    await page.keyboard.press("ArrowDown");
+    await settle(page);
+    assert.equal(
+      await times.first().inputValue(),
+      step(open, -5),
+      "Arrow Down steps the opening back five minutes",
+    );
+    await page.keyboard.press("ArrowUp");
+    await settle(page);
+    assert.equal(
+      await times.first().inputValue(),
+      open,
+      "Arrow Up steps it on",
+    );
+    // The list of times. Firefox's fields keep its own button too.
+    const trigger = own.locator(".kozmos-date-picker-trigger").first();
+    const list = page.locator("[role=listbox]");
+    await press(trigger);
+    await settle(page);
+    assert.equal(await list.count(), 1, "its button opens the list of times");
+    await chooseNext("ArrowDown");
+    assert.equal(
+      await times.first().inputValue(),
+      step(open, 5),
+      "the list steps by five minutes too",
+    );
+    // A close before its open.
+    const next = own.getByText("+1 day", { exact: true });
+    const overnight = await next.count();
+    await times.nth(1).fill(overnight ? "23:00" : "01:00");
+    await settle(page);
+    assert.equal(
+      await next.count(),
+      overnight ? 0 : 1,
+      overnight
+        ? "a close after its open is the same day's"
+        : "a close before its open says it is the next day's",
+    );
+    return `closed and opened by keyboard with ${open} given back, stepped by five minutes in the field and in its list, ${overnight ? "made a same-day close" : "made an overnight one, said so"}`;
+  },
+
+  /**
+   * Days whose hours differ across a selection (OpeningHoursEditor's
+   * Mixed): the weekend chooses nothing and says "Multiple values", until a
+   * choice is made for it.
+   */
+  async "opening-hours-mixed"(page) {
+    const weekend = controls(page, ".kozmos-opening-hours-day").nth(5);
+    const words = weekend.getByText("Multiple values");
+    const chosen = weekend.locator("[role=radio][aria-checked=true]");
+    assert.equal(await chosen.count(), 0, "a mixed day chooses nothing");
+    assert.equal(await words.count(), 1, "and says so");
+    // The story holds the day mixed, as an app does until it takes the edit:
+    // a choice asks for it, and the day stays as it is held.
+    await press(weekend.locator("[role=radio]").nth(2));
+    await settle(page);
+    assert.equal(await chosen.count(), 0, "a held mixed day stays mixed");
+    assert.equal(await words.count(), 1, "and still says so");
+    const weekday = controls(page, ".kozmos-opening-hours-day").first();
+    assert.equal(
+      await weekday.locator("[role=radio][aria-checked=true]").count(),
+      1,
+      "a day that is not mixed has its choice",
+    );
+    return "Saturday, mixed, chose nothing and said so, a press on Always open asking the app that holds it; Monday has its choice";
+  },
+
+  /**
+   * Pointr Cloud's map toolbar (MapEditToolbar, Vue Dashboard D2): one tab
+   * stop, the chosen tool or the first item that can be used, a field in the
+   * card a stop of its own before it; the arrow keys move along the row the
+   * way the page reads, round its ends and past what cannot be used, Home
+   * and End to its ends; a tool pressed is the one chosen, and pressed again
+   * none is; the four states each look their own; an item's words are read
+   * with it and shown while it has the keyboard's focus.
+   */
+  async "map-edit-toolbar"(page) {
+    const toolbar = controls(page, "[role=toolbar]");
+    const item = (id) => toolbar.locator(`[data-item="${id}"]`);
+    const items = await toolbar
+      .locator(".kozmos-map-edit-toolbar-item")
+      .evaluateAll((elements) =>
+        elements.map((element) => ({
+          id: element.dataset.item,
+          off: element.disabled,
+          tool: element.hasAttribute("aria-pressed"),
+          pressed: element.getAttribute("aria-pressed") === "true",
+          at: element.getBoundingClientRect().left,
+          // The words it draws for a screen reader, unseen.
+          hint: element.querySelector("[id][hidden]")?.textContent,
+          described: document.getElementById(
+            element.getAttribute("aria-describedby"),
+          )?.textContent,
+        })),
+      );
+    for (const { id, hint, described } of items)
+      assert.equal(described, hint, `${id} is described by its own hint`);
+    const rtl = await toolbar.evaluate(
+      (element) => getComputedStyle(element).direction === "rtl",
+    );
+    const placed = items.map(({ at }) => (rtl ? -at : at));
+    assert.deepEqual(
+      placed,
+      [...placed].sort((a, b) => a - b),
+      `the items stand in order from the ${rtl ? "right" : "left"}`,
+    );
+    const stops = items.filter(({ off }) => !off).map(({ id }) => id);
+    const chosen = items.find(({ pressed }) => pressed);
+    const on = () =>
+      page.evaluate(() => document.activeElement?.getAttribute("data-item"));
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await settle(page);
+    const field = toolbar.locator(".kozmos-map-edit-toolbar-field input");
+    if (await field.count()) {
+      assert.equal(
+        await field.evaluate((element) => element === document.activeElement),
+        true,
+        `Tab reaches the field first (focus is on ${await focused(page)})`,
+      );
+      await page.keyboard.press("Tab");
+      await settle(page);
+    }
+    const first = chosen?.id ?? stops[0];
+    assert.equal(await on(), first, "Tab reaches one item of the row");
+    assert.equal(
+      await toolbar
+        .locator('.kozmos-map-edit-toolbar-item[tabindex="0"]')
+        .count(),
+      1,
+      "which is the row's one tab stop",
+    );
+    const [next, previous] = rtl
+      ? ["ArrowLeft", "ArrowRight"]
+      : ["ArrowRight", "ArrowLeft"];
+    const walked = async (keys) => {
+      const been = [];
+      for (const key of keys) {
+        await page.keyboard.press(key);
+        await settle(page);
+        been.push(await on());
+      }
+      return been;
+    };
+    assert.deepEqual(
+      await walked(["Home", ...stops.map(() => next)]),
+      [...stops, stops[0]],
+      `${next} goes along what can be used, and round to the first`,
+    );
+    assert.deepEqual(
+      await walked([previous, previous, "End", "Home"]),
+      [stops.at(-1), stops.at(-2), stops.at(-1), stops[0]],
+      `${previous} goes back round to the last; End and Home to the ends`,
+    );
+    const did = [
+      `${stops.length} of ${items.length} items walked by the arrows ${rtl ? "right to left" : "left to right"}`,
+    ];
+    const hinted = items.find(({ hint }) => hint);
+    if (hinted) {
+      while ((await on()) !== hinted.id) await walked([next]);
+      const tip = page.locator("[role=tooltip]");
+      await tip.first().waitFor({ state: "attached" });
+      assert(
+        (await tip.first().textContent()).includes(hinted.hint),
+        `${hinted.id} shows "${hinted.hint}" while it has the focus`,
+      );
+      await page.keyboard.press("Escape");
+      await settle(page);
+      did.push(`"${hinted.hint}" read with ${hinted.id} and shown on focus`);
+    }
+    // Its four states (decision 226), each drawn its own: check-dashboard-css
+    // reads the colours. The focus is taken away, so it draws no ring.
+    await page.evaluate(() => document.activeElement?.blur());
+    const looks = {};
+    const lookNow = async (state, id) => {
+      await settle(page);
+      looks[state] = await item(id)
+        .locator(".kozmos-map-edit-toolbar-label")
+        .evaluate((label) => {
+          const { backgroundColor } = getComputedStyle(label.parentElement);
+          return `${getComputedStyle(label).color} on ${backgroundColor}`;
+        });
+    };
+    const off = items.find((each) => each.off);
+    const plain = items.find((each) => !each.off && !each.pressed);
+    if (plain) await lookNow("enabled", plain.id);
+    if (off) await lookNow("disabled", off.id);
+    if (chosen) await lookNow("chosen", chosen.id);
+    if (plain && !PHONE) {
+      await item(plain.id).hover();
+      await lookNow("hovered", plain.id);
+      await away(page);
+    } else if (plain) skip("an item's hover look", NO_HOVER);
+    assert.equal(
+      new Set(Object.values(looks)).size,
+      Object.keys(looks).length,
+      `each state looks its own: ${JSON.stringify(looks)}`,
+    );
+    did.push(`${Object.keys(looks).join(", ")} each drawn its own`);
+    const pressedNow = () =>
+      toolbar
+        .locator('[aria-pressed="true"]')
+        .evaluateAll((elements) => elements.map(({ dataset }) => dataset.item));
+    const tool = items.find((each) => each.tool && !each.off && !each.pressed);
+    if (tool) {
+      await press(item(tool.id));
+      await settle(page);
+      assert.deepEqual(
+        await pressedNow(),
+        [tool.id],
+        `a press on ${tool.id} chooses it, and it alone`,
+      );
+    }
+    const now = tool ?? chosen;
+    if (now) {
+      await item(now.id).focus();
+      await page.keyboard.press("Space");
+      await settle(page);
+      assert.deepEqual(
+        await pressedNow(),
+        [],
+        `Space on ${now.id}, chosen, leaves none chosen`,
+      );
+      did.push(`${now.id} chosen and let go`);
+    }
+    return did.join("; ");
+  },
+
+  /**
+   * MapEditToolbar with one item's tooltip held open (GAP-328): shown at
+   * rest beside its item, with no pointer or focus on it, until Escape.
+   */
+  async "map-edit-toolbar-tooltip"(page) {
+    const merge = controls(page, '[data-item="merge"]');
+    const tip = page.locator("[data-side]:has([role=tooltip])");
+    await tip.waitFor();
+    await settle(page);
+    const reason = await merge.locator("[hidden]").textContent();
+    assert((await tip.textContent()).includes(reason), `it says "${reason}"`);
+    const at = await merge.boundingBox();
+    const box = await tip.boundingBox();
+    assert(
+      Math.abs(box.x + box.width / 2 - (at.x + at.width / 2)) < 2 &&
+        box.y + box.height <= at.y,
+      `it stands over its item: ${JSON.stringify({ at, box })}`,
+    );
+    await focusStart(page);
+    await page.keyboard.press("Escape");
+    await settle(page);
+    assert.equal(await tip.count(), 0, "Escape puts it away");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("End");
+    await settle(page);
+    assert.equal(await tip.count(), 0, "and focus elsewhere leaves it away");
+    return `"${reason}" shown at rest over its item; Escape put it away`;
+  },
+
+  /**
+   * The toolbar on a map too narrow for it (MapEditToolbar's Narrow Map, and
+   * Edit Existing on maps 640, 700 and 760 wide): what does not fit goes,
+   * from the end, behind More, and nothing is drawn past the card or lost.
+   * More is the arrows' last stop; Enter opens its menu, where a tool is
+   * chosen as in the row, and Escape gives the focus back to More.
+   */
+  async "map-edit-toolbar-narrow"(page) {
+    const toolbar = controls(page, "[role=toolbar]");
+    const more = toolbar.locator('[data-item="more"]');
+    const rows = page.locator("[role=menuitem], [role=menuitemcheckbox]");
+    const everything = [
+      "Adjust",
+      "Cut-out",
+      "Split",
+      "Straighten",
+      "Undo",
+      "Redo",
+      "Clear",
+      "Reset",
+    ];
+    /** Reads the row, and its menu, on the map as wide as it is now. */
+    const read = async (map) => {
+      await settle(page);
+      const row = await toolbar.evaluate((card) => {
+        const inner = card.getBoundingClientRect();
+        const items = [
+          ...card.querySelectorAll(".kozmos-map-edit-toolbar-item"),
+        ];
+        return {
+          labels: items
+            .filter(({ dataset }) => dataset.item !== "more")
+            .map(
+              (element) =>
+                element.querySelector(".kozmos-map-edit-toolbar-label")
+                  .textContent,
+            ),
+          past: items.filter((element) => {
+            const box = element.getBoundingClientRect();
+            return box.left < inner.left - 0.5 || box.right > inner.right + 0.5;
+          }).length,
+          scrolls: card.scrollWidth > card.clientWidth,
+          width: inner.width,
+          room: card.parentElement.getBoundingClientRect().width,
+        };
+      });
+      assert.equal(row.past, 0, `${map}: no item runs past the card`);
+      assert.equal(row.scrolls, false, `${map}: the card holds its row`);
+      assert(
+        row.width <= row.room + 0.5,
+        `${map}: the card, ${row.width} wide, fits the map's ${row.room}`,
+      );
+      let hidden = [];
+      if (await more.count()) {
+        await more.focus();
+        await page.keyboard.press("Enter");
+        await settle(page);
+        hidden = (await rows.allTextContents()).map((words) => words.trim());
+        await page.keyboard.press("Escape");
+        await settle(page);
+        assert.equal(await rows.count(), 0, `${map}: Escape closes the menu`);
+        assert.equal(
+          await more.evaluate((el) => el === document.activeElement),
+          true,
+          `${map}: the focus is back on More (it is on ${await focused(page)})`,
+        );
+      }
+      assert.deepEqual(
+        [...row.labels, ...hidden],
+        everything,
+        `${map}: every item is in the row or, from the end, behind More`,
+      );
+      return `${row.labels.length} of ${everything.length} in the row ${map}`;
+    };
+    const did = [await read("as the story draws it")];
+    if (await more.count()) {
+      // The arrows' last stop, and a tool chosen in its menu.
+      await toolbar.locator('[data-item="adjust"]').focus();
+      await page.keyboard.press("End");
+      await settle(page);
+      assert.equal(
+        await more.evaluate((el) => el === document.activeElement),
+        true,
+        "End goes to More",
+      );
+      const tool = page.locator("[role=menuitemcheckbox]").first();
+      await press(more);
+      await settle(page);
+      if (await tool.count()) {
+        const name = (await tool.textContent()).trim();
+        await press(tool);
+        await settle(page);
+        assert.equal(
+          await toolbar.locator('[aria-pressed="true"]').count(),
+          0,
+          `${name}, chosen in the menu, is chosen in place of the row's`,
+        );
+        await more.focus();
+        await page.keyboard.press("Enter");
+        await settle(page);
+        assert.equal(
+          await tool.getAttribute("aria-checked"),
+          "true",
+          `${name} is checked in the menu`,
+        );
+        did.push(`${name} chosen in the menu`);
+      }
+      await page.keyboard.press("Escape");
+      await settle(page);
+    }
+    // The map made narrower and wider, as a side panel opening does.
+    if (PHONE) {
+      skip("maps 640, 700 and 760 wide", "the phone's window is narrower");
+      return did.join("; ");
+    }
+    const surface = controls(page, ".kozmos-map-edit-toolbar-frame").locator(
+      "..",
+    );
+    const own = await surface.getAttribute("style");
+    const on = async (width, menu) => {
+      await surface.evaluate((element, px) => {
+        // The map's own room: a surface's padding is outside it.
+        element.style.boxSizing = "content-box";
+        element.style.inlineSize = `${px}px`;
+        element.style.maxInlineSize = "none";
+      }, width);
+      did.push(await read(`on a map ${width} wide`));
+      assert.equal(
+        await more.count(),
+        menu ? 1 : 0,
+        `More is ${menu ? "" : "not "}drawn at ${width}`,
+      );
+    };
+    await on(1000, false);
+    // The row's own width, whole: More is drawn on a map narrower than it,
+    // and on no other. (The sheet's check has a longer row, which 640, 700
+    // and 760 cut: test:vue-dashboard-css.)
+    const whole = Math.ceil(
+      await toolbar.evaluate((card) => card.getBoundingClientRect().width),
+    );
+    for (const width of [whole - 2, whole, 320, 640, 700, 760])
+      await on(width, width < whole);
+    await surface.evaluate(
+      (element, style) =>
+        style === null
+          ? element.removeAttribute("style")
+          : element.setAttribute("style", style),
+      own,
+    );
+    await settle(page);
+    return did.join("; ");
+  },
+
+  /**
+   * Cloud's "+ Add additional field" (PropertyPicker, Vue Dashboard D2):
+   * Enter on its button opens it with the search focused, its status region
+   * there before it has words; what is typed finds properties by name, and
+   * nothing found is said in that region; ArrowDown goes into the list,
+   * ArrowUp from its first back, a letter back to the search too; Enter
+   * chooses, closes and gives the focus back to the button, and the next
+   * opening starts afresh. With suggestions, Suggested and Others are tabs.
+   */
+  async "property-picker"(page) {
+    const trigger = controls(page, ".kozmos-property-picker-trigger");
+    const popup = page.locator("[role=dialog]");
+    const search = popup.locator("input[type=search]");
+    const list = popup.locator("[role=listbox]");
+    const options = popup.locator("[role=option]");
+    const status = popup.locator("[role=status]");
+    const isFocused = (locator) =>
+      locator.evaluate((el) => el === document.activeElement);
+    // The Open story draws it open: Escape closes it to its button first.
+    if (await popup.count()) {
+      await search.focus();
+      await page.keyboard.press("Escape");
+      await settle(page);
+      assert.equal(await popup.count(), 0, "Escape closes what is drawn open");
+    }
+    await trigger.focus();
+    await page.keyboard.press("Enter");
+    await settle(page);
+    assert.equal(await popup.count(), 1, "Enter on the button opens it");
+    assert.equal(
+      await isFocused(search),
+      true,
+      `the search has the focus (it is on ${await focused(page)})`,
+    );
+    assert.equal(await status.count(), 1, "its status region is there");
+    assert.equal(await status.textContent(), "", "before it has words");
+    assert.notEqual(
+      await status.evaluate((el) => getComputedStyle(el).display),
+      "none",
+      "and is read: it is not taken out of the page",
+    );
+    // Told apart from a region drawn anew with its words.
+    await status.evaluate((el) => (el.dataset.before = ""));
+    const tabs = popup.locator("[role=tab]");
+    const suggested = await tabs.count();
+    const total = await options.count();
+    if (suggested) {
+      assert.deepEqual(
+        await tabs.allTextContents(),
+        ["Suggested", "Others"],
+        "the suggested are a tab of their own",
+      );
+      await press(tabs.nth(1));
+      await settle(page);
+      assert.equal(
+        (await options.count()) + total,
+        58,
+        "Suggested and Others hold the 58 properties between them",
+      );
+    } else assert.equal(total, 58, "one list of the 58 properties");
+    await search.focus();
+    await page.keyboard.type("zzz");
+    await settle(page);
+    assert.match(
+      await popup.locator("[role=status][data-before]").textContent(),
+      /No properties match/,
+      "nothing found is said in the region that was there",
+    );
+    assert.equal(await list.count(), 0, "and no list is drawn");
+    await page.keyboard.press("Escape");
+    await settle(page);
+    assert.equal(await search.inputValue(), "", "Escape empties the search");
+    assert.equal(await popup.count(), 1, "and leaves the picker open");
+    await page.keyboard.type("has");
+    await settle(page);
+    const found = await options.count();
+    assert(found > 1 && found < 58, `"has" finds ${found}`);
+    assert.equal(await tabs.count(), 0, "a search looks through both tabs");
+    await page.keyboard.press("ArrowDown");
+    await settle(page);
+    assert.equal(await isFocused(list), true, "ArrowDown goes into the list");
+    await page.keyboard.press("ArrowUp");
+    await settle(page);
+    assert.equal(
+      await isFocused(search),
+      true,
+      "ArrowUp from its first goes back to the search",
+    );
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Space");
+    await settle(page);
+    assert.equal(await popup.count(), 0, "Space chooses its first, and closes");
+    assert.equal(
+      await isFocused(trigger),
+      true,
+      `the focus is back on the button (it is on ${await focused(page)})`,
+    );
+    await press(trigger);
+    await settle(page);
+    assert.equal(await search.inputValue(), "", "it opens afresh");
+    if (suggested && (await tabs.count()))
+      assert.equal(
+        await tabs.first().getAttribute("aria-selected"),
+        "true",
+        "on the Suggested tab",
+      );
+    await search.focus();
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.type("wifi");
+    await settle(page);
+    assert.equal(
+      await search.inputValue(),
+      "wifi",
+      "letters typed in the list go to the search",
+    );
+    const left = await options.count();
+    if (left) {
+      await press(options.first());
+      await settle(page);
+      assert.equal(await popup.count(), 0, "a press on a property chooses it");
+      assert.equal(await isFocused(trigger), true, "focus back on the button");
+      await press(trigger);
+      await settle(page);
+    }
+    await press(popup.getByRole("button", { name: "Custom field" }));
+    await settle(page);
+    assert.equal(await popup.count(), 0, "Custom field closes it");
+    assert.equal(await isFocused(trigger), true, "focus back on the button");
+    return `opened to its search with ${suggested ? `${total} suggested of 58` : "58 listed"}; nothing found said in the region that was there; ${found} found by "has", one chosen by keyboard and ${left ? "one by a press" : "none left to press"}, the focus on the button each time; Custom field closed it`;
+  },
+
+  /**
+   * In a form (PropertyPicker's In A Form): a property chosen is drawn above
+   * the button and leaves the list, and the button keeps the focus for the
+   * next one.
+   */
+  async "property-picker-form"(page) {
+    const did = await INTERACTIONS["property-picker"](page);
+    const trigger = controls(page, ".kozmos-property-picker-trigger");
+    const popup = page.locator("[role=dialog]");
+    // What the form holds above the picker.
+    const added = () =>
+      controls(page, ".kozmos-property-picker").evaluate(
+        (picker) => picker.parentElement.children.length - 1,
+      );
+    const before = await added();
+    await trigger.focus();
+    await page.keyboard.press("Enter");
+    await settle(page);
+    const name = await popup
+      .locator("[role=option] .kozmos-option-label")
+      .first()
+      .textContent();
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+    await settle(page);
+    assert.equal(await added(), before + 1, `${name} is on the form`);
+    assert.equal(
+      await trigger.evaluate((el) => el === document.activeElement),
+      true,
+      `the button keeps the focus (it is on ${await focused(page)})`,
+    );
+    await page.keyboard.press("Enter");
+    await settle(page);
+    await page.keyboard.type(name);
+    await settle(page);
+    assert.equal(
+      await popup.locator("[role=option]").count(),
+      0,
+      `${name} has left the list`,
+    );
+    for (let i = 0; i < 2; i++) {
+      await page.keyboard.press("Escape");
+      await settle(page);
+    }
+    assert.equal(await popup.count(), 0, "Escape empties, then closes");
+    return `${did}; then ${name} added to the form and gone from the list`;
+  },
+
+  /**
+   * Pointr Cloud's images (ImageField, Vue Dashboard D2): each previewed
+   * and framed in a dialog the focus comes back from; a file of the wrong
+   * type and a wrong address refused in words; one picked opens the cropper,
+   * moved and zoomed by keyboard and applied; one added by address; each
+   * removed with the focus on the next, and every address made for a picked
+   * file given back.
+   */
+  async "image-field"(page) {
+    const rows = controls(page, ".kozmos-image-field-item");
+    const action = (at, job) => rows.nth(at).locator(`[data-action=${job}]`);
+    const dialog = page.locator("[role=dialog]");
+    const url = controls(page, "input[type=url]");
+    const isFocused = (locator) =>
+      locator.evaluate((el) => el === document.activeElement);
+    // Its own: isDisabled() is true of anything in an aria-disabled group.
+    const isOff = (locator) => locator.evaluate((el) => el.disabled);
+    const did = [];
+    // What the field makes and gives back.
+    await page.evaluate(() => {
+      const { createObjectURL, revokeObjectURL } = URL;
+      window.__kozmosMade = new Set();
+      URL.createObjectURL = (file) => {
+        const made = createObjectURL.call(URL, file);
+        window.__kozmosMade.add(made);
+        return made;
+      };
+      URL.revokeObjectURL = (made) => {
+        window.__kozmosMade.delete(made);
+        revokeObjectURL.call(URL, made);
+      };
+    });
+    const kept = () => page.evaluate(() => window.__kozmosMade.size);
+    const start = await rows.count();
+    // Images and no Frame button: the story gives no ratio.
+    const crops = start === 0 || (await action(0, "crop").count()) > 0;
+    if (start) {
+      await action(0, "preview").focus();
+      await page.keyboard.press("Enter");
+      await settle(page);
+      assert.equal(await dialog.count(), 1, "Enter on Preview opens it");
+      const alt = await rows.first().locator("input").inputValue();
+      assert.equal(
+        await dialog.locator("img").getAttribute("alt"),
+        alt,
+        "with the image's own alt text",
+      );
+      await page.keyboard.press("Escape");
+      await settle(page);
+      assert.equal(await dialog.count(), 0, "Escape closes it");
+      assert.equal(
+        await isFocused(action(0, "preview")),
+        true,
+        `the focus is back on Preview (it is on ${await focused(page)})`,
+      );
+      did.push("previewed and closed to its button");
+    }
+    const dropzone = controls(
+      page,
+      ".kozmos-image-field > :not(.kozmos-image-field-list) button",
+    ).first();
+    if (await controls(page, "[role=group][aria-disabled=true]").count()) {
+      assert.equal(await isOff(dropzone), true, "the drop zone is off");
+      for (const job of ["crop", "remove"])
+        assert.equal(await isOff(action(0, job)), true, `${job} is off`);
+      assert.equal(await isOff(url), true, "the address field is off");
+      return `${did.join("; ")}; disabled, it changes nothing`;
+    }
+    // Full: one is removed for room.
+    if (await isOff(url)) {
+      assert.equal(await isOff(dropzone), true, "no file fits either");
+      await press(action(0, "remove"));
+      await settle(page);
+      assert.equal(await rows.count(), start - 1, "Remove makes room");
+      assert.equal(await isOff(url), false, "and the field takes one");
+      did.push("full until one was removed");
+    }
+    const pick = async (file) => {
+      const [chooser] = await Promise.all([
+        page.waitForEvent("filechooser"),
+        press(dropzone),
+      ]);
+      await chooser.setFiles(file);
+      await settle(page);
+    };
+    const held = await rows.count();
+    await pick({
+      name: "plan.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.from("%PDF"),
+    });
+    assert.equal(await rows.count(), held, "a PDF is refused");
+    assert.equal(
+      await controls(page, "[role=alert]").getByText("plan.pdf").count(),
+      1,
+      "and the field says why, by its name",
+    );
+    // A one-pixel PNG, as wide as it is tall.
+    const png = {
+      name: "lobby.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+        "base64",
+      ),
+    };
+    await pick(png);
+    assert.equal(await rows.count(), held + 1, "a PNG is taken");
+    assert.equal(
+      await controls(page, "[role=alert]").getByText("plan.pdf").count(),
+      0,
+      "and the refusal goes",
+    );
+    assert.equal(await kept(), 1, "an address is made to draw it");
+    assert.equal(
+      await dialog.count(),
+      crops ? 1 : 0,
+      crops ? "the cropper opens for it" : "no cropper opens without a ratio",
+    );
+    if (crops) {
+      const frame = dialog.locator("[role=application]");
+      await page.waitForFunction(
+        (el) => el.complete && el.naturalWidth > 0 && el.style.width !== "",
+        await frame.locator("img").elementHandle(),
+      );
+      await settle(page);
+      await frame.focus();
+      await page.keyboard.press("+");
+      await page.keyboard.press("ArrowRight");
+      await settle(page);
+      assert.match(
+        await dialog.locator("[role=status]").textContent(),
+        /125/,
+        "plus zooms, and is said",
+      );
+      await press(dialog.locator(".kozmos-button-default"));
+      await settle(page);
+      assert.equal(await dialog.count(), 0, "Apply closes the cropper");
+      assert.equal(
+        await isFocused(action(held, "crop")),
+        true,
+        `the focus is on the new image's Frame (it is on ${await focused(page)})`,
+      );
+      assert.equal(
+        await rows.nth(held).locator("img").getAttribute("data-framed"),
+        "",
+        "its thumbnail is drawn in the frame",
+      );
+      did.push("picked, framed by keyboard and applied");
+    } else {
+      did.push("picked, and drawn whole");
+    }
+    // By its address, while there is room.
+    if (!(await isOff(url))) {
+      await url.focus();
+      await page.keyboard.type("lobby");
+      await page.keyboard.press("Enter");
+      await settle(page);
+      assert.equal(
+        await url.getAttribute("aria-invalid"),
+        "true",
+        "what is no address is refused",
+      );
+      await url.fill(`data:${png.mimeType};base64,`);
+      await page.keyboard.press("Enter");
+      await settle(page);
+      assert.equal(await rows.count(), held + 1, "nor is a data: address");
+      did.push("two wrong addresses refused");
+      await url.fill("");
+    }
+    // Removed one by one, the focus on the next each time.
+    for (let left = await rows.count(); left > 0; left--) {
+      await action(0, "remove").focus();
+      await page.keyboard.press("Enter");
+      await settle(page);
+      assert.equal(await rows.count(), left - 1, "Enter on Remove takes it");
+      assert.equal(
+        await isFocused(left > 1 ? action(0, "remove") : url),
+        true,
+        `the focus goes to the ${left > 1 ? "next Remove" : "address field"} (it is on ${await focused(page)})`,
+      );
+    }
+    assert.equal(await kept(), 0, "the address made is given back");
+    did.push("all removed, the address made for the pick given back");
+    return did.join("; ");
+  },
 };
 
 const { base, ids, covered } = await storiesFor(SUITE);
@@ -7808,7 +11415,7 @@ try {
             `  not checked on a phone, ${at}: ${what.join("; ")} (${why})`,
           );
         if (targets) {
-          await rereadCutTargets(page).catch(() => {});
+          await rereadCutTargets(page, id).catch(() => {});
           holdTargets(id);
         }
       }

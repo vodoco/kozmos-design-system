@@ -25,7 +25,7 @@ mode from your own state rather than inferring it from the value's type — an
 array of one is ambiguous otherwise.
 
 Native Listbox accepts optional `actions` (`KozmosPickerAction`) and `emptyText`.
-Commands are buttons, on Compose drawn as rows, and never change selected values. Their IDs must be
+Commands are buttons drawn as rows, and never change selected values. Their IDs must be
 nonblank and unique; disabled commands remain visible but inert. The containing
 Combobox, rather than Listbox itself, owns closing and input-focus requests.
 `maxHeight` is a scrolling cap, not a fixed height: short lists hug their content,
@@ -181,6 +181,12 @@ the list as a combobox, focus staying in the field: the field's `aria-activedesc
 asks for a move by its own keys and the pointer. `null` is no active option. SwiftUI's `KozmosListbox(activeValue:)`
 and Compose's `KozmosListbox(activeValue =)` draw the product's active option with the hover fill, as React's; on SwiftUI
 an option's trailing words are its accessibility hint, on Compose they are said after its label.
+SwiftUI's list never asks for a move: none of its rows hears the arrow keys, so the field that has the keyboard moves
+`activeValue`.
+
+Compose's `onActiveValueChange` is told the option a hardware keyboard's focus comes to, by the arrows, Home or End, the
+one a mouse comes over, and the one that is chosen, and not the one that is active already. A finger marks nothing but
+what it chooses.
 
 <PlatformSnippets
     react={`

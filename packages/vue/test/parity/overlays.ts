@@ -36,6 +36,8 @@ export const e = React.createElement;
 export async function serverBoth(
   react: React.ReactElement,
   vue: () => VNode | VNode[],
+  /** Reads each server's HTML before the two are made alike. */
+  read: (html: string) => string = (html) => html,
 ) {
   const reactHtml = reactToString(e(KozmosReact.ThemeProvider, null, react));
   const vueHtml = await vueToString(
@@ -43,7 +45,7 @@ export async function serverBoth(
       render: () => h(KozmosThemeProvider, null, { default: vue }),
     }),
   );
-  return { react: alike(reactHtml), vue: alike(vueHtml) };
+  return { react: alike(read(reactHtml)), vue: alike(read(vueHtml)) };
 }
 
 /**
@@ -90,6 +92,15 @@ export function alike(html: string) {
     const words = copy.textContent;
     copy.textContent = words;
   }
+  // A dialog opened by no trigger of its own: Radix gives it an id even so,
+  // which nothing on the page names; Reka's Dialog writes the attribute
+  // empty. One that a trigger names is kept, and compared.
+  for (const dialog of document.querySelectorAll('[role="dialog"][id]'))
+    if (
+      /^(radix-|reka-|$)/.test(dialog.id) &&
+      !html.includes(`aria-controls="${dialog.id}"`)
+    )
+      dialog.removeAttribute("id");
   for (const element of document.body.querySelectorAll("*")) {
     for (const { name, value } of [...element.attributes]) {
       if (name === "data-v-app" || name === "data-dismissable-layer")

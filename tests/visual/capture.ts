@@ -118,8 +118,9 @@ export async function drawStory(
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
 
   // The drawing, not the page: the union of what paints — text, images,
-  // SVG and form controls, and boxes with a fill, a border, a shadow or an
-  // outline — portals included, with a margin. Layout wrappers paint
+  // SVG and form controls, boxes with a fill, a border, a shadow or an
+  // outline, what a ::before or ::after of theirs paints, and a list's
+  // markers — portals included, with a margin. Layout wrappers paint
   // nothing and do not count; a box as large as the viewport is the
   // canvas, not the drawing, though what paints inside it counts. A small
   // part then gets a small baseline, easy to read in a pull request.
@@ -140,10 +141,15 @@ export async function drawStory(
     };
     const clear = (colour: string) =>
       colour === "transparent" || /rgba\(.*,\s*0\)$/.test(colour);
-    const paints = (element: Element, style: CSSStyleDeclaration) =>
-      /^(img|svg|canvas|video|input|textarea|select|iframe)$/i.test(
-        element.tagName,
-      ) ||
+    const paints = (
+      element: Element,
+      style: CSSStyleDeclaration,
+      ofPseudo = false,
+    ) =>
+      (!ofPseudo &&
+        /^(img|svg|canvas|video|input|textarea|select|iframe)$/i.test(
+          element.tagName,
+        )) ||
       !clear(style.backgroundColor) ||
       style.backgroundImage !== "none" ||
       style.boxShadow !== "none" ||
@@ -157,6 +163,40 @@ export async function drawStory(
             "none" &&
           !clear(style.getPropertyValue(`border-${side.toLowerCase()}-color`)),
       );
+    // What a pseudo-element paints: the AI button's edge is its ::before,
+    // and its picture began inside the button (31 Dec 2026). Placed
+    // absolutely in its own element it says where it stands; any other is
+    // left to its element.
+    const pseudo = (element: Element, name: "::before" | "::after") => {
+      const style = getComputedStyle(element, name);
+      if (
+        /^(none|normal)$/.test(style.content) ||
+        style.display === "none" ||
+        style.visibility === "hidden" ||
+        style.opacity === "0" ||
+        style.position !== "absolute" ||
+        getComputedStyle(element).position === "static" ||
+        !paints(element, style, true)
+      )
+        return;
+      const rect = element.getBoundingClientRect();
+      const [left, top, width, height] = [
+        style.left,
+        style.top,
+        style.width,
+        style.height,
+      ].map(parseFloat);
+      if ([left, top, width, height].some((value) => !Number.isFinite(value)))
+        return;
+      add(
+        new DOMRect(
+          rect.left + element.clientLeft + left,
+          rect.top + element.clientTop + top,
+          width,
+          height,
+        ),
+      );
+    };
     // Visually hidden: the accessible-only box (Tailwind's sr-only,
     // Radix's VisuallyHidden) is clipped away, and nothing in it is drawn,
     // though its text keeps a full layout box at the box's place. Radix
@@ -192,6 +232,24 @@ export async function drawStory(
       const rect = element.getBoundingClientRect();
       const canvas = rect.width >= innerWidth && rect.height >= innerHeight;
       if (!canvas && paints(element, style)) add(rect);
+      if (canvas) continue;
+      pseudo(element, "::before");
+      pseudo(element, "::after");
+      // A marker outside its item has no box to ask for: it stands in the
+      // room its list keeps for it, from the list's edge to the item's.
+      if (
+        style.display === "list-item" &&
+        style.listStyleType !== "none" &&
+        style.listStylePosition === "outside" &&
+        element.parentElement
+      ) {
+        const list = element.parentElement.getBoundingClientRect();
+        const [from, to] =
+          style.direction === "rtl"
+            ? [rect.right, list.right]
+            : [list.left, rect.left];
+        add(new DOMRect(from, rect.top, to - from, rect.height));
+      }
     }
     const walker = document.createTreeWalker(
       document.body,

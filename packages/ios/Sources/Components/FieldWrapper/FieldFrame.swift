@@ -21,22 +21,29 @@ import SwiftUI
 /// 265, GAP-469); the part says "Required" itself.
 struct KozmosFieldFrame<Content: View>: View {
     let label: String?
+    let description: String?
     let message: String?
     let status: KozmosInputStatus
     let required: Bool
+    /// False where the label names the part, and is heard with it: drawn alone.
+    let labelSaid: Bool
     let content: Content
 
     init(
         label: String?,
+        description: String? = nil,
         message: String?,
         status: KozmosInputStatus,
         required: Bool = false,
+        labelSaid: Bool = true,
         @ViewBuilder content: () -> Content
     ) {
         self.label = label
+        self.description = description
         self.message = message
         self.status = status
         self.required = required
+        self.labelSaid = labelSaid
         self.content = content()
     }
 
@@ -49,8 +56,10 @@ struct KozmosFieldFrame<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing75) {
             if let shownLabel {
-                KozmosFieldLabel(text: shownLabel, required: required, color: Self.labelColor(status: status))
+                let drawn = KozmosFieldLabel(text: shownLabel, required: required, color: Self.labelColor(status: status))
+                if labelSaid { drawn } else { drawn.accessibilityHidden(true) }
             }
+            KozmosFieldDescription(description)
             content
             if let shownMessage {
                 Text(shownMessage)
@@ -74,6 +83,28 @@ struct KozmosFieldFrame<Content: View>: View {
     /// Disabled or not, as React's message is.
     static func messageColor(status: KozmosInputStatus) -> Color {
         status.fieldWords ?? KozmosColors.primitivesColorsForeground400
+    }
+}
+
+/// A field's description, between its label and its control, as React's
+/// FieldWrapper draws it: the message's 14 on 20 in foreground/400, whatever
+/// the field's status. VoiceOver reads it as text, before the control. No
+/// words, no view, and a stack leaves no gap for it.
+struct KozmosFieldDescription: View {
+    let text: String?
+
+    init(_ text: String?) {
+        self.text = text
+    }
+
+    var body: some View {
+        if let text, !text.isEmpty {
+            Text(text)
+                .kozmosFont(.small)
+                .foregroundColor(KozmosColors.primitivesColorsForeground400)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 }
 

@@ -20,6 +20,21 @@ A popup that displays information related to an element when the element receive
 
 `side` names the side of its trigger the tooltip opens on: top, right, bottom or left, the trigger's own sides in every language, as Radix's `side` and Figma's Side property are. In a right-to-left layout `side="right"` still opens on the trigger's right. SwiftUI also takes `.leading` and `.trailing`, which follow the reading direction: `.trailing` is the trigger's right left to right and its left right to left. The tip points at the trigger on every side.
 
+## Opened by the app
+
+`open` shows the tooltip while the app says so, and `onOpenChange` tells the app as it opens and closes: SwiftUI's
+`.kozmosTooltip(_:isPresented:onOpenChange:)`, whose `isPresented` is a binding, and Compose's `visible` and `onOpenChange`.
+Shown by the app, a press anywhere else or Escape closes it. `TooltipContent`'s `aria-label` is read in place of its words,
+for words that read badly: `accessibilityLabel` on SwiftUI and `contentDescription` on Compose.
+
+## Where it is drawn
+
+On the web an open tooltip is drawn at the end of its `ThemeProvider`, over everything it opens
+from, a popover's list included, and outside the page's landmarks. A screen reader hears its words
+as the control's description wherever it is drawn. A checker that wants everything in a landmark
+(axe's `region`) reports it while it is open: a tooltip the app keeps open takes the landmark it
+belongs to as its `portalContainer`, and is drawn there.
+
 ## Implementation
 
 <div className="subheading">Code</div>
@@ -88,25 +103,25 @@ struct AddToLibrary: View {
 }
 `}
     kotlin={`
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.tooltip.KozmosTooltip
 
-// Compose's tooltip shows only while visible is true: it watches nothing
-// itself, so this one follows the button's press. Its side is Top by
-// default; Top, Right, Bottom and Left are physical, as React's are, and
-// Leading and Trailing follow the reading direction.
+// visible is the app's. Given onOpenChange the tooltip watches the button
+// and asks for it: as a pointer rests on it, a finger holds it or the
+// keyboard's focus reaches it. Without it nothing is watched. Its side is
+// Top by default; Top, Right, Bottom and Left are physical, as React's are,
+// and Leading and Trailing follow the reading direction.
 @Composable
 fun AddToLibrary(add: () -> Unit) {
-    val interactions = remember { MutableInteractionSource() }
-    val pressed by interactions.collectIsPressedAsState()
-    KozmosTooltip(tooltip = "Add to library", visible = pressed) {
-        KozmosButton(onClick = add, interactionSource = interactions) { Text("Hover") }
+    var open by remember { mutableStateOf(false) }
+    KozmosTooltip(tooltip = "Add to library", visible = open, onOpenChange = { open = it }) {
+        KozmosButton(onClick = add) { Text("Hover") }
     }
 }
 `}

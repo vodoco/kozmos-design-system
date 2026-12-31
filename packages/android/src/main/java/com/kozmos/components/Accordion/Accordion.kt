@@ -6,11 +6,20 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.expandIn
 import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +39,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,6 +50,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -56,6 +68,7 @@ import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.kozmosTextStyle
+import kotlinx.coroutines.flow.filterNot
 
 /**
  * How an accordion's sections are drawn, mirroring React's `variant`. Boxed
@@ -74,14 +87,26 @@ private val LocalAccordionItemDisabled = staticCompositionLocalOf { false }
 /** Whether a trigger is in a [KozmosAccordionItem], which draws the rule under it and its content. */
 private val LocalAccordionInItem = staticCompositionLocalOf { false }
 
+/** Whether pressing the open one of a KozmosAccordion's triggers closes it. */
+private val LocalAccordionCollapsible = staticCompositionLocalOf { true }
+
+/**
+ * [collapsible], true, lets a press on the open section's header close it, so
+ * that none is open. False (GAP-403) keeps it open until another is opened, as
+ * React's single Accordion does unless it is given `collapsible`: its header is
+ * drawn as it was and keeps its focus, a press on it does nothing, and
+ * TalkBack hears that it is open and cannot be pressed. It is not read where
+ * several can be open at once, by a trigger with `selectedValues`.
+ */
 @Composable
 fun KozmosAccordion(
     modifier: Modifier = Modifier,
     variant: KozmosAccordionVariant = KozmosAccordionVariant.Default,
+    collapsible: Boolean = true,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val boxed = variant == KozmosAccordionVariant.Boxed
-    CompositionLocalProvider(LocalAccordionVariant provides variant) {
+    CompositionLocalProvider(LocalAccordionVariant provides variant, LocalAccordionCollapsible provides collapsible) {
         Column(
             modifier = modifier,
             verticalArrangement = if (boxed) {
@@ -94,6 +119,11 @@ fun KozmosAccordion(
         }
     }
 }
+
+/** The signature before `collapsible` (GAP-403), kept for a call that gives every argument by its place. */
+@Composable
+fun KozmosAccordion(modifier: Modifier, variant: KozmosAccordionVariant, content: @Composable ColumnScope.() -> Unit) =
+    KozmosAccordion(modifier, variant, collapsible = true, content = content)
 
 /**
  * [disabled] takes no press on the item's trigger, as React's item does: its
@@ -122,6 +152,9 @@ fun KozmosAccordionItem(
  * decoration to TalkBack. [loading] draws a spinner where the chevron is and
  * disables the trigger while it is set, in either form, and TalkBack reads
  * [loadingLabel] as the trigger's state: Compose has no busy state to set.
+ * [expandedLabel] is read so on the open trigger of a KozmosAccordion that is
+ * not `collapsible`: TalkBack hears "expanded" from the collapse a trigger
+ * offers, and that one offers none.
  */
 @Composable
 fun KozmosAccordionTrigger(
@@ -133,27 +166,87 @@ fun KozmosAccordionTrigger(
     label: String? = null,
     icon: (@Composable () -> Unit)? = null,
     loading: Boolean = false,
+    loadingLabel: String = "Loading",
+    expandedLabel: String = "Expanded"
+) = AccordionTrigger(
+    value = value,
+    isExpanded = value == selectedValue,
+    onExpandedChange = { onValueChange(if (it) value else null) },
+    staysOpen = !LocalAccordionCollapsible.current,
+    title = title,
+    modifier = modifier,
+    label = label,
+    icon = icon,
+    loading = loading,
+    loadingLabel = loadingLabel,
+    expandedLabel = expandedLabel
+)
+
+/**
+ * A trigger where several sections can be open at once (GAP-403), React's
+ * `type="multiple"`: [selectedValues] are the ones that are, which every
+ * trigger and every content of the KozmosAccordion takes, and [onValuesChange]
+ * is given the whole new set, with this trigger's [value] in it or out of it.
+ */
+@Composable
+fun KozmosAccordionTrigger(
+    value: String,
+    selectedValues: Set<String>,
+    onValuesChange: (Set<String>) -> Unit,
+    title: String,
+    modifier: Modifier = Modifier,
+    label: String? = null,
+    icon: (@Composable () -> Unit)? = null,
+    loading: Boolean = false,
     loadingLabel: String = "Loading"
+) = AccordionTrigger(
+    value = value,
+    isExpanded = value in selectedValues,
+    onExpandedChange = { onValuesChange(if (it) selectedValues + value else selectedValues - value) },
+    staysOpen = false,
+    title = title,
+    modifier = modifier,
+    label = label,
+    icon = icon,
+    loading = loading,
+    loadingLabel = loadingLabel,
+    expandedLabel = null
+)
+
+@Composable
+private fun AccordionTrigger(
+    value: String,
+    isExpanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    /** Whether, once open, a press leaves it so. */
+    staysOpen: Boolean,
+    title: String,
+    modifier: Modifier,
+    label: String?,
+    icon: (@Composable () -> Unit)?,
+    loading: Boolean,
+    loadingLabel: String,
+    expandedLabel: String?
 ) {
     val trackEvent = com.kozmos.providers.LocalKozmosAnalytics.current
-    val isExpanded = value == selectedValue
     val inert = loading || LocalAccordionItemDisabled.current
     val boxed = LocalAccordionVariant.current == KozmosAccordionVariant.Boxed
     val animationsOn = rememberKozmosAnimationsOn()
     val rotation by animateFloatAsState(
         if (isExpanded) 180f else 0f,
-        animationSpec = if (boxed && !animationsOn) snap() else spring(),
+        animationSpec = if (animationsOn) spring() else snap(),
         label = "rotation"
     )
     // Guarded here as well as by `enabled`: in Compose 1.6 a disabled node's
     // semantics click still runs its handler.
+    val held = staysOpen && isExpanded
     val toggle = toggle@{
-        if (inert) return@toggle
+        if (inert || held) return@toggle
         if (!isExpanded) {
             trackEvent(com.kozmos.providers.KozmosAnalyticsEvent(component = "Accordion", eventName = "accordion_toggled", properties = mapOf("value" to value.toString())))
-            onValueChange(value)
+            onExpandedChange(true)
         } else {
-            onValueChange(null)
+            onExpandedChange(false)
         }
     }
     // A button that says whether its panel is open, as React's trigger with
@@ -165,13 +258,31 @@ fun KozmosAccordionTrigger(
     // TalkBack reader moving by headings finds each section. Compose's
     // heading has no rank, so React's `headingLevel` has nothing to set
     // (decision 263).
+    val press = if (staysOpen) {
+        // The one that stays open still takes the focus, which a trigger that
+        // is not enabled would let go of as it opened, and shows it; it draws
+        // no press, as it does nothing with one.
+        val source = remember { MutableInteractionSource() }
+        val quiet by rememberUpdatedState(held)
+        val shown = remember(source) { QuietPresses(source) { quiet } }
+        Modifier
+            .indication(shown, LocalIndication.current)
+            .clickable(source, indication = null, enabled = !inert, role = Role.Button, onClick = toggle)
+    } else {
+        Modifier.clickable(enabled = !inert, role = Role.Button, onClick = toggle)
+    }
     val trigger = Modifier
         .fillMaxWidth()
-        .clickable(enabled = !inert, role = Role.Button, onClick = toggle)
+        .then(press)
         .semantics {
             heading()
             if (loading) stateDescription = loadingLabel
             if (inert) return@semantics
+            if (held) {
+                disabled()
+                if (expandedLabel != null) stateDescription = expandedLabel
+                return@semantics
+            }
             if (isExpanded) {
                 collapse { toggle(); true }
             } else {
@@ -229,6 +340,11 @@ fun KozmosAccordionTrigger(
         }
         if (!LocalAccordionInItem.current) Divider(color = KozmosThemeTokens.semanticsBorderSubtle)
     }
+}
+
+/** What [source] tells, its focus and the pointer over it, but for a press that comes while it is [quiet]. */
+internal class QuietPresses(source: InteractionSource, quiet: () -> Boolean) : InteractionSource {
+    override val interactions = source.interactions.filterNot { it is PressInteraction.Press && quiet() }
 }
 
 /**
@@ -328,8 +444,19 @@ fun KozmosAccordionContent(
     selectedValue: String?,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
-) {
-    val isExpanded = value == selectedValue
+) = AccordionContent(value == selectedValue, modifier, content)
+
+/** The section under a trigger that is given [selectedValues], where several can be open at once (GAP-403). */
+@Composable
+fun KozmosAccordionContent(
+    value: String,
+    selectedValues: Set<String>,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) = AccordionContent(value in selectedValues, modifier, content)
+
+@Composable
+private fun AccordionContent(isExpanded: Boolean, modifier: Modifier, content: @Composable () -> Unit) {
     if (LocalAccordionVariant.current == KozmosAccordionVariant.Boxed) {
         // In the page's flow under its header, 8 below it; still under reduced
         // motion, as React's is.
@@ -345,7 +472,12 @@ fun KozmosAccordionContent(
         }
         return
     }
-    AnimatedVisibility(visible = isExpanded) {
+    val animationsOn = rememberKozmosAnimationsOn()
+    AnimatedVisibility(
+        visible = isExpanded,
+        enter = if (animationsOn) fadeIn() + expandIn() else EnterTransition.None,
+        exit = if (animationsOn) shrinkOut() + fadeOut() else ExitTransition.None
+    ) {
         // Level with the title and 16 over the rule, grey, 14 on 20, as React's.
         Column(modifier = modifier.fillMaxWidth().padding(bottom = KozmosDimensions.primitivesLayoutSpacing200)) {
             CompositionLocalProvider(LocalContentColor provides KozmosThemeTokens.primitivesColorsForeground400) {

@@ -29,6 +29,13 @@ confirmation suggests the rating is still editable.
 `onSubmitFeedback` receives the rating and the comment together, so there is no
 partial-submit state to reconcile.
 
+Its words are the product's: `submitLabel`, `submittingLabel` and
+`commentPlaceholder`. `variant="thumbs"` asks a yes or a no, and `count` counts
+the comment's characters under it. SwiftUI's and Compose's `KozmosFeedbackCard`
+take all five, `variant` a `KozmosRatingVariant` and `count` a
+`KozmosCharacterCount`. The title is a heading, and `titleLevel` its level on the
+web and on SwiftUI; Compose's headings have none.
+
 ## Implementation
 
 import { PlatformSnippets } from '../PlatformSnippets';

@@ -25,6 +25,7 @@ const expected = {
   "duration.deliberate": "460ms",
   "easing.standard": "cubic-bezier(0.4, 0, 0.2, 1)",
   "easing.emphasised": "cubic-bezier(0.34, 1.56, 0.64, 1)",
+  "easing.in-out": "cubic-bezier(0.42, 0, 0.58, 1)",
 };
 
 console.log("motion tokens");
@@ -48,8 +49,8 @@ for (const [packaged, built] of [
   if (!exists(packaged)) { fail(`native: ${packaged} is missing`); continue; }
   const src = read(packaged);
   const checks = packaged.endsWith(".swift")
-    ? ["DurationQuick: TimeInterval = 0.150", "DurationStandard: TimeInterval = 0.280", "DurationDeliberate: TimeInterval = 0.460", "x1: 0.4, y1: 0, x2: 0.2, y2: 1", "x1: 0.34, y1: 1.56, x2: 0.64, y2: 1"]
-    : ["DurationQuick: Int = 150", "DurationStandard: Int = 280", "DurationDeliberate: Int = 460", "CubicBezierEasing(0.4f, 0f, 0.2f, 1f)", "CubicBezierEasing(0.34f, 1.56f, 0.64f, 1f)"];
+    ? ["DurationQuick: TimeInterval = 0.150", "DurationStandard: TimeInterval = 0.280", "DurationDeliberate: TimeInterval = 0.460", "x1: 0.4, y1: 0, x2: 0.2, y2: 1", "x1: 0.34, y1: 1.56, x2: 0.64, y2: 1", "EasingInOut = KozmosCubicBezierToken(x1: 0.42, y1: 0, x2: 0.58, y2: 1)"]
+    : ["DurationQuick: Int = 150", "DurationStandard: Int = 280", "DurationDeliberate: Int = 460", "CubicBezierEasing(0.4f, 0f, 0.2f, 1f)", "CubicBezierEasing(0.34f, 1.56f, 0.64f, 1f)", "EasingInOut: CubicBezierEasing = CubicBezierEasing(0.42f, 0f, 0.58f, 1f)"];
   for (const needle of checks) {
     if (src.includes(needle)) ok(`native: ${path.basename(packaged)} carries ${needle}`);
     else fail(`native: ${path.basename(packaged)} lacks ${needle}`);

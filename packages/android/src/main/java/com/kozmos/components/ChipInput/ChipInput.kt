@@ -41,6 +41,7 @@ import com.kozmos.components.combobox.selectionFieldColors
 import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.fieldwrapper.KozmosFieldLabel
 import com.kozmos.components.fieldwrapper.KozmosFieldState
+import com.kozmos.components.fieldwrapper.kozmosFieldName
 import com.kozmos.components.fieldwrapper.kozmosFieldState
 import com.kozmos.components.multiselect.KozmosChipField
 import com.kozmos.components.multiselect.TypingHeight
@@ -146,8 +147,44 @@ fun KozmosChipInput(
     removedLabel: (String) -> String = { "$it removed" },
     duplicateLabel: (String) -> String = { "$it is already added" }
 ) {
-    val trackEvent = LocalKozmosAnalytics.current
     var text by rememberSaveable { mutableStateOf("") }
+    KozmosChipInput(
+        values, onValuesChange, text, { text = it }, modifier, label, placeholder, enabled, readOnly, status, error,
+        helperText, errorMessage, required, requiredLabel, removeLabel, addedLabel, removedLabel, duplicateLabel
+    )
+}
+
+/**
+ * [KozmosChipInput] whose typed text the app holds, as React's `inputValue`
+ * and `onInputValueChange` (GAP-414), to suggest entries for it, say, or to
+ * clear it: [inputValue] is what the field shows, and [onInputValueChange] is
+ * told each change the visitor makes, and what an entry added leaves, which is
+ * nothing. An [inputValue] the app sets is typed text: a comma in it adds no
+ * entry.
+ */
+@Composable
+fun KozmosChipInput(
+    values: List<String>,
+    onValuesChange: (List<String>) -> Unit,
+    inputValue: String,
+    onInputValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    label: String? = null,
+    placeholder: String = "",
+    enabled: Boolean = true,
+    readOnly: Boolean = false,
+    status: KozmosInputStatus = KozmosInputStatus.Default,
+    error: Boolean = false,
+    helperText: String? = null,
+    errorMessage: String? = null,
+    required: Boolean = false,
+    requiredLabel: String = KozmosFieldState.REQUIRED_LABEL,
+    removeLabel: (String) -> String = { "Remove $it" },
+    addedLabel: (String) -> String = { "$it added" },
+    removedLabel: (String) -> String = { "$it removed" },
+    duplicateLabel: (String) -> String = { "$it is already added" }
+) {
+    val trackEvent = LocalKozmosAnalytics.current
     // What the polite region says; every other message ends in a no-break
     // space, so the same words twice in a row are a change TalkBack reads.
     var said by rememberSaveable { mutableStateOf("") }
@@ -156,6 +193,7 @@ fun KozmosChipInput(
         said = if (odd) words else "$words "
         odd = !odd
     }
+    val named = kozmosFieldName(label)
     val locked = !enabled || readOnly
     val effectiveStatus = if (error) KozmosInputStatus.Error else status
     val supportingText = errorMessage ?: helperText
@@ -165,7 +203,7 @@ fun KozmosChipInput(
 
     fun apply(result: KozmosChipInputEdit.Result) {
         if (result.entries != values) onValuesChange(result.entries)
-        text = result.text
+        onInputValueChange(result.text)
         when {
             result.duplicate != null -> say(duplicateLabel(result.duplicate))
             result.added.isNotEmpty() -> say(result.added.joinToString(", ") { addedLabel(it) })
@@ -189,7 +227,7 @@ fun KozmosChipInput(
     }
 
     fun removeLast(): Boolean {
-        if (locked || text.isNotEmpty()) return false
+        if (locked || inputValue.isNotEmpty()) return false
         val next = KozmosChipInputEdit.deletedInEmptyField(values) ?: return false
         val last = values.last()
         onValuesChange(next)
@@ -200,7 +238,7 @@ fun KozmosChipInput(
 
     fun submit(): Boolean {
         if (locked) return false
-        val result = KozmosChipInputEdit.submitted(text, values) ?: return false
+        val result = KozmosChipInputEdit.submitted(inputValue, values) ?: return false
         apply(result)
         return true
     }
@@ -238,11 +276,11 @@ fun KozmosChipInput(
                 },
                 typing = {
                     BasicTextField(
-                        value = text,
+                        value = inputValue,
                         onValueChange = { next ->
                             if (locked) return@BasicTextField
                             val result = KozmosChipInputEdit.typed(next, values)
-                            if (result != null) apply(result) else text = next
+                            if (result != null) apply(result) else onInputValueChange(next)
                         },
                         enabled = enabled,
                         readOnly = readOnly,
@@ -264,7 +302,7 @@ fun KozmosChipInput(
                             }
                             // Named by its label; required, said on the field (GAP-469).
                             .semantics {
-                                if (label != null) contentDescription = label
+                                if (named != null) contentDescription = named
                                 kozmosFieldState(
                                     readOnly = false,
                                     readOnlyLabel = "",
@@ -280,7 +318,7 @@ fun KozmosChipInput(
                                 modifier = Modifier.fillMaxWidth().padding(start = KozmosDimensions.primitivesLayoutSpacing50),
                                 contentAlignment = Alignment.CenterStart
                             ) {
-                                if (text.isEmpty() && values.isEmpty()) {
+                                if (inputValue.isEmpty() && values.isEmpty()) {
                                     Text(text = placeholder, style = MaterialTheme.typography.bodyMedium, color = colors.placeholder)
                                 }
                                 innerTextField()

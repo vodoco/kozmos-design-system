@@ -1050,7 +1050,9 @@ export function installVueProbes() {
               value: style.getPropertyValue(longhand),
               selector: rule.selector.slice(0, 80),
               declared: `${property}: ${value}`.slice(0, 120),
-              contested: scoped.has(`${pseudoName ?? ""} ${longhand}`),
+              contested: [longhand, physical(longhand, rtl)].some((name) =>
+                scoped.has(`${pseudoName ?? ""} ${name}`),
+              ),
             };
           }
         }
@@ -1195,7 +1197,8 @@ export function installVueProbes() {
    * control laid out in a sentence (WCAG 2.5.5's inline exception),
    * `density` the nearest density mark's, and `cut` a control whose middle
    * is too near the viewport's edge, or past it, for a press all round it to
-   * be read: tapTargetsInView reads it whole.
+   * be read, or whose target goes past that edge: tapTargetsInView reads it
+   * whole.
    */
   function tapTarget(element, selectors = []) {
     const control = element.closest?.(INTERACTIVE);
@@ -1241,7 +1244,7 @@ export function installVueProbes() {
         control
           .closest("[data-kozmos-density]")
           ?.getAttribute("data-kozmos-density") ?? "touch",
-      cut: cutByViewport(control),
+      cut: cutByViewport(control) || Boolean(hit?.cut),
       matches: selectors.filter((selector) => control.matches(selector)),
     };
   }
@@ -1252,7 +1255,10 @@ export function installVueProbes() {
    * label of it where its label presses it), in CSS px. A hit area Kozmos draws larger than the box
    * (a ::after of 44, as .kozmos-chip-remove's) is found so; one covered by
    * another element is found smaller. Null when the middle is outside the
-   * viewport or does not hit the control, which leaves the box.
+   * viewport or does not hit the control, which leaves the box. `cut` when it
+   * is under 44 along an axis and still hit at the viewport's edge there: a
+   * target that goes further one way than the other (.kozmos-label-action's)
+   * goes past an edge its middle is clear of.
    */
   function hitArea(control) {
     const box = control.getBoundingClientRect();
@@ -1280,7 +1286,15 @@ export function installVueProbes() {
     const right = reach(1, 0);
     const up = reach(0, -1);
     const down = reach(0, 1);
-    return { width: left + right + 1, height: up + down + 1 };
+    const width = left + right + 1;
+    const height = up + down + 1;
+    return {
+      width,
+      height,
+      cut:
+        (width < 44 && (x - left < 1 || x + right + 1 >= innerWidth)) ||
+        (height < 44 && (y - up < 1 || y + down + 1 >= innerHeight)),
+    };
   }
 
   /** The tap target of every drawn control. */
@@ -1303,7 +1317,8 @@ export function installVueProbes() {
    * The tap targets of the first drawn control of each of `names`, as the
    * suite reads them, scrolled to the middle of the viewport first: a link the story draws at the foot
    * of the screen has half its target below it (MapInfoPanel's, on an
-   * iPhone), and one below it has none to hit.
+   * iPhone), and one below it has none to hit. One at the page's own top or
+   * foot is still cut there, so it is read with room round the page.
    */
   function tapTargetsInView(names, selectors = []) {
     const controls = drawn().filter((element) => element.matches(INTERACTIVE));
@@ -1311,12 +1326,22 @@ export function installVueProbes() {
       .map((name) => controls.find((element) => describe(element) === name))
       .filter(Boolean)
       .map((element) => {
-        element.scrollIntoView({
-          block: "center",
-          inline: "nearest",
-          behavior: "instant",
-        });
-        return tapTarget(element, selectors);
+        const read = () => {
+          element.scrollIntoView({
+            block: "center",
+            inline: "nearest",
+            behavior: "instant",
+          });
+          return tapTarget(element, selectors);
+        };
+        const target = read();
+        if (!target?.cut) return target;
+        const { style } = document.body;
+        const { paddingTop, paddingBottom } = style;
+        style.paddingTop = style.paddingBottom = "48px";
+        const whole = read();
+        Object.assign(style, { paddingTop, paddingBottom });
+        return whole;
       })
       .filter(Boolean);
   }

@@ -151,7 +151,7 @@ kozmos-design-system/
 │   │   │   └── contracts/, providers/
 │   │   └── build.gradle.kts
 │   │
-│   └── vue/                        # Kozmos for Vue 3 (prereleases on `next`); unported parts in react-bridge
+│   └── vue/                        # Kozmos for Vue 3 (prereleases on `next`)
 │
 ├── apps/
 │   ├── docs/                       # Storybook (@kozmos-ds/docs), the component reference

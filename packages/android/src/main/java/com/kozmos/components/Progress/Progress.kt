@@ -69,6 +69,7 @@ import androidx.compose.runtime.withFrameNanos
 import android.os.SystemClock
 import kotlin.math.abs
 import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.stateDescription
 
 data class KozmosProgressRange(val start: Float, val end: Float) {
     val isValid: Boolean get() = start.isFinite() && end.isFinite() && start >= 0f && end <= 1f && start < end
@@ -205,6 +206,10 @@ enum class KozmosProgressPlacement { Inline, Top }
  * hole. [placement] Top makes a bar the screen's loading bar; a ring ignores
  * it. A Top bar is named [accessibilityName] for TalkBack, "Progress" unless
  * the product says otherwise; an Inline bar takes the name its caller gives.
+ *
+ * [getValueLabel], React's (GAP-445), writes how far it has got in the
+ * product's words, "11 of 15", which TalkBack says in place of the
+ * percentage. It is given the fraction as it is drawn, so never more than 1.
  */
 @Composable
 fun KozmosProgress(
@@ -215,11 +220,14 @@ fun KozmosProgress(
     tone: KozmosEmotion = KozmosEmotion.Themed,
     labelPlacement: KozmosProgressLabelPlacement = KozmosProgressLabelPlacement.Center,
     placement: KozmosProgressPlacement = KozmosProgressPlacement.Inline,
+    // Before the name, so a call that passes everything by position, its
+    // label a lambda in the brackets or after them, is the old one still.
+    getValueLabel: ((Float) -> String)? = null,
     accessibilityName: String = "Progress",
     label: (@Composable () -> Unit)? = null
 ) {
     if (shape == KozmosProgressShape.Circular) {
-        KozmosProgressRing(progress, modifier, size, tone, labelPlacement, label)
+        KozmosProgressRing(progress, modifier, size, tone, labelPlacement, getValueLabel, label)
         return
     }
     if (placement == KozmosProgressPlacement.Top) {
@@ -234,7 +242,7 @@ fun KozmosProgress(
                 .kozmosProgressTopInsets(KozmosProgressPlacement.Top)
                 .fillMaxWidth()
                 .height(kozmosProgressBarHeight(KozmosProgressPlacement.Top))
-                .progressSemantics(fraction)
+                .kozmosProgressSemantics(fraction, getValueLabel)
                 // Named, as SwiftUI's top bar is: a screen's loading bar has
                 // no caller's semantics wrapped round it.
                 .semantics { contentDescription = accessibilityName }
@@ -260,7 +268,7 @@ fun KozmosProgress(
         modifier
             .fillMaxWidth()
             .height(kozmosProgressBarHeight(KozmosProgressPlacement.Inline))
-            .progressSemantics(fraction)
+            .kozmosProgressSemantics(fraction, getValueLabel)
             .clip(RoundedCornerShape(percent = 50))
     ) {
         drawRect(track)
@@ -279,6 +287,26 @@ fun KozmosProgress(
         )
     }
 }
+
+/** The call as it was before `getValueLabel`: one that passes its name by position still compiles, with a label or without. */
+@Composable
+fun KozmosProgress(
+    progress: Float,
+    modifier: Modifier,
+    shape: KozmosProgressShape,
+    size: KozmosProgressSize,
+    tone: KozmosEmotion,
+    labelPlacement: KozmosProgressLabelPlacement,
+    placement: KozmosProgressPlacement,
+    accessibilityName: String,
+    label: (@Composable () -> Unit)? = null
+) = KozmosProgress(progress, modifier, shape, size, tone, labelPlacement, placement, null, accessibilityName, label)
+
+/** A progress bar at [fraction] to TalkBack, which says it as a percentage, or in [getValueLabel]'s words. */
+private fun Modifier.kozmosProgressSemantics(fraction: Float, getValueLabel: ((Float) -> String)?): Modifier =
+    progressSemantics(fraction).then(
+        if (getValueLabel == null) Modifier else Modifier.semantics { stateDescription = getValueLabel(fraction) }
+    )
 
 /** The bar's height by placement: spacing 100 (8) in the flow, spacing 50 (4) at the top. */
 internal fun kozmosProgressBarHeight(placement: KozmosProgressPlacement): Dp =
@@ -528,6 +556,7 @@ private fun KozmosProgressRing(
     ringSize: KozmosProgressSize,
     tone: KozmosEmotion,
     labelPlacement: KozmosProgressLabelPlacement,
+    getValueLabel: ((Float) -> String)?,
     label: (@Composable () -> Unit)?
 ) {
     val target = if (progress.isFinite()) progress.coerceIn(0f, 1f) else 0f
@@ -538,7 +567,7 @@ private fun KozmosProgressRing(
     Row(
         modifier
             .semantics(mergeDescendants = true) {}
-            .progressSemantics(target)
+            .kozmosProgressSemantics(target, getValueLabel)
             .then(if (drawsCheck) Modifier.semantics { contentDescription = "100%" } else Modifier),
         horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing150),
         verticalAlignment = Alignment.CenterVertically

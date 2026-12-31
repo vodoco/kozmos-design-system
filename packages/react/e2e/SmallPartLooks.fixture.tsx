@@ -238,10 +238,12 @@ export function SplitLooks({
   theme,
   density = "touch",
   dir = "ltr",
+  disabled,
 }: {
   theme: Theme;
   density?: "touch" | "compact";
   dir?: "ltr" | "rtl";
+  disabled?: boolean;
 }) {
   return (
     <ThemeProvider theme={theme} density={density} dir={dir}>
@@ -261,12 +263,14 @@ export function SplitLooks({
             "subtle",
             "outline",
             "ghost",
+            "link",
             "destructive",
           ] as const
         ).map((variant) => (
           <SplitButton
             key={variant}
             variant={variant}
+            disabled={disabled}
             data-testid={variant}
             menuItems={[{ label: "Save draft" }]}
           >

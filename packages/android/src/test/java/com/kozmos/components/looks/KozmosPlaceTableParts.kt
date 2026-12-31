@@ -550,7 +550,8 @@ private val furniture = listOf(
     PlacePart("MetaStrip", box = part, words = { "12 min" }, measures = {
         if (state == "rest") emptyMap() else mapOf("between" to words("Travel time").top - words("12 min").bottom)
     }) { state ->
-        KozmosMetaStrip(listOf(KozmosMetaStripItem("Travel time", "12 min", state == "with labels"), KozmosMetaStripItem("Distance", "210 m", state == "with labels")), tag.fillMaxWidth())
+        // One, so that the strip's middle, where its fill is read, is a fact and not the line between two.
+        KozmosMetaStrip(listOf(KozmosMetaStripItem("Travel time", "12 min", state == "with labels")), tag.fillMaxWidth())
     },
     PlacePart("UserLocationMarker", box = {
         val middle = node { it.description?.startsWith("User location") == true }!!.center
@@ -629,7 +630,8 @@ private val hours = details(
     KozmosPOIDetailsPresentation(openingHours = KozmosPOIOpeningHoursPresentation("Opening hours", "Open until 21:00", listOf(KozmosPOIOpeningHoursRow("mon", "Monday", "08:00-21:00"))))
 )
 private val hoursBox: ListDrawing.() -> Rect? = {
-    words("Open until").let { edged(Rect(room.left + 8f, it.center.y - 30f, room.right - 8f, if (state == "open") words("Monday").bottom + 14f else it.center.y + 30f)) }
+    // Open, the box's line is 4 and 12 under the last day.
+    words("Open until").let { edged(Rect(room.left + 8f, it.center.y - 30f, room.right - 8f, if (state == "open") words("Monday").bottom + 18f else it.center.y + 30f)) }
 }
 private val hoursMark: ListDrawing.() -> Rect? = {
     hoursBox()?.let { box -> words("Open until").center.y.let { y -> drawnIn(if (rtl) Rect(box.left + 4f, y - 12f, box.left + 36f, y + 12f) else Rect(box.right - 36f, y - 12f, box.right - 4f, y + 12f)) } }

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { launchFixtureBrowser } from "./lib/built-react-fixture.mjs";
 import {
-  assertPinnedReact,
+  assertNoReact,
   recordRenderers,
   renderersIn,
 } from "./lib/storybook-react-pin.mjs";
@@ -17,7 +17,7 @@ assert(stories.length > 0, "Internal Vue harness must contain stories");
 const browser = await launchFixtureBrowser();
 try {
   const page = await browser.newPage();
-  // The react-dom each story's bridged parts draw with (the React pin).
+  // Any react-dom a story loads: every part is Vue's own, so there is none.
   await recordRenderers(page);
   const renderers = [];
   const errors = [];
@@ -46,10 +46,10 @@ try {
       size && size.width > 0 && size.height > 0,
       `${story.id}: empty geometry`,
     );
-    renderers.push(...(await renderersIn(page)));
+    renderers.push([story.id, await renderersIn(page)]);
   }
   assert.deepEqual(errors, [], "Vue runtime errors");
-  console.log(assertPinnedReact(renderers, "The Vue Storybook"));
+  console.log(assertNoReact(renderers, "The Vue Storybook"));
   console.log(
     `Internal Vue render smoke passed: ${stories.length} stories. Behavioural and accessibility parity are not asserted.`,
   );

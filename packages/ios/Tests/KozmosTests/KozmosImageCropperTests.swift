@@ -72,11 +72,6 @@ final class KozmosImageCropperTests: XCTestCase {
     }
 
     #if os(iOS)
-    @MainActor private func views<V: UIView>(_ type: V.Type, in view: UIView) -> [V] {
-        if let match = view as? V { return [match] }
-        return view.subviews.flatMap { views(type, in: $0) }
-    }
-
     /// A host that keeps the frame, as a product does.
     private struct Host: View {
         @State var crop: KozmosImageCrop?
@@ -137,9 +132,10 @@ final class KozmosImageCropperTests: XCTestCase {
             XCTAssertTrue(zoomOut.accessibilityTraits.contains(.notEnabled), describeAccessibility(window))
             let zoomIn = try accessibilityElement(named: "Zoom in", in: window)
             XCTAssertFalse(zoomIn.accessibilityTraits.contains(.notEnabled))
-            // Between them, the zoom slider: UIKit's own, whose accessibility
-            // this test's automation does not load, so it is found as a view.
-            XCTAssertEqual(views(UISlider.self, in: window).count, 1, describeAccessibility(window))
+            // Between them, the zoom slider, named and at its own words.
+            let zoom = try accessibilityElement(named: "Zoom", in: window)
+            XCTAssertTrue(zoom.accessibilityTraits.contains(.adjustable), describeAccessibility(window))
+            XCTAssertEqual(zoom.accessibilityValue, "100%")
         }
     }
 

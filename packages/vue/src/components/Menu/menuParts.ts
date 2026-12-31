@@ -144,6 +144,12 @@ export function markDismissing(event: CustomEvent) {
 const dismissed = (event: CustomEvent) =>
   dismissing.has(event.detail?.originalEvent as Event);
 
+/**
+ * A panel, as Reka marks it: its `role="menu"` element, or, in a context menu
+ * with a header (GAP-499), the box around the header and the menu.
+ */
+const PANEL = "[data-reka-menu-content]";
+
 /** A Radix panel's keys that move focus to a first or last row. */
 const FIRST_KEYS = ["ArrowDown", "PageUp", "Home"];
 const LAST_KEYS = ["ArrowUp", "PageDown", "End"];
@@ -216,7 +222,7 @@ function useRadixKeys(loop: () => boolean) {
       setSearch("");
     }
     // A key in a submenu drawn inside this panel is the submenu's.
-    if (target.closest('[role="menu"]') !== content) return;
+    if (target.closest(PANEL) !== content) return;
     const modifier = event.ctrlKey || event.altKey || event.metaKey;
     if (event.key === "Tab") event.preventDefault();
     if (!modifier && event.key.length === 1) {
@@ -385,13 +391,11 @@ function elementOf(instance: unknown): HTMLElement | null {
   return null;
 }
 
-/** A panel's `role="menu"` element, from what Reka's content part draws. */
+/** A panel's element, from what Reka's content part draws. */
 export function panelOf(instance: unknown): HTMLElement | null {
   const node = elementOf(instance);
   if (!node) return null;
-  return node.getAttribute("role") === "menu"
-    ? node
-    : (node.querySelector<HTMLElement>('[role="menu"]') ?? null);
+  return node.matches(PANEL) ? node : node.querySelector<HTMLElement>(PANEL);
 }
 
 /** The new-tab icon and the words read after the item's name. */
@@ -592,6 +596,8 @@ export function usePanel(options: {
   element: () => HTMLElement | null;
   modal: () => boolean;
   open: () => boolean;
+  /** What else stays in reach over a modal menu, as a selector. */
+  keep?: () => string | undefined;
 }) {
   const { props, emit } = options;
   const portal = useOverlayPortal(() => props.portalContainer as never);
@@ -615,7 +621,7 @@ export function usePanel(options: {
       if (!release)
         release = inertOutside(node, {
           mirrorAriaHidden: true,
-          keep: "[data-reka-menu-content]",
+          keep: [PANEL, options.keep?.()].filter(Boolean).join(", "),
         });
     });
   watch(options.open, (open) => {

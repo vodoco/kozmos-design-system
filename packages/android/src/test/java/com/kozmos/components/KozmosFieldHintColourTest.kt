@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.aiinputbar.KozmosAIInputBar
 import com.kozmos.components.chipinput.KozmosChipInput
+import com.kozmos.components.colorpicker.KozmosColorPicker
 import com.kozmos.components.combobox.KozmosCombobox
 import com.kozmos.components.input.KozmosInput
 import com.kozmos.components.input.KozmosWashedField
@@ -88,6 +89,9 @@ class KozmosFieldHintColourTest {
         Field("Textarea/Textarea.kt") { on, read ->
             KozmosTextarea(value = "", onValueChange = {}, placeholder = HINT, enabled = on, readOnly = read)
         },
+        Field("ColorPicker/ColorPicker.kt") { on, read ->
+            KozmosColorPicker(value = "", onValueChange = {}, placeholder = HINT, showPickerPanel = false, enabled = on, readOnly = read)
+        },
         Field("AIInputBar/AIInputBar.kt", states = listOf(State.Enabled, State.Disabled)) { on, _ ->
             KozmosAIInputBar(value = "", onValueChange = {}, onSubmit = {}, placeholder = HINT, disabled = !on)
         },
@@ -106,7 +110,8 @@ class KozmosFieldHintColourTest {
     /**
      * A field added to the module is added here too, so none is left with
      * Material's hint: each source file that makes a text field is one the
-     * tests above draw. OTPInput's cells have no hint.
+     * tests above draw. OTPInput's cells and a colour picker's value boxes
+     * have no hint.
      */
     @Test
     fun everyTextFieldInTheModuleIsReadHere() {
@@ -117,7 +122,7 @@ class KozmosFieldHintColourTest {
             .filter { it.extension == "kt" && !it.name.endsWith(".figma.kt") && makes.containsMatchIn(it.readText()) }
             .map { it.relativeTo(components).invariantSeparatorsPath }.toSet()
         val read = fields.map { it.file }.toSet()
-        assertEquals("text fields whose hint no test reads", listOf("OTPInput/OTPInput.kt"), (files - read).sorted())
+        assertEquals("text fields whose hint no test reads", listOf("ColorPicker/ColorValueBox.kt", "OTPInput/OTPInput.kt"), (files - read).sorted())
         assertEquals("files that make no text field", emptyList<String>(), (read - files).sorted())
     }
 

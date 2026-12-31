@@ -24,7 +24,10 @@ enum class KozmosIconColor {
     Default,
     Muted,
     Primary,
-    Destructive
+    Destructive,
+
+    /** Alert's warning ink (GAP-531), which reads on a page and on a dialog's warning tint. */
+    Warning
 }
 
 /**
@@ -33,6 +36,13 @@ enum class KozmosIconColor {
  * 315). Nothing, everywhere else.
  */
 internal val LocalKozmosIconMark = compositionLocalOf<Modifier> { Modifier }
+
+/**
+ * The size a part holds every [KozmosIcon] below at, whatever size it was
+ * asked for, as the web's CSS holds an icon: a breadcrumb's separator. None,
+ * the icon's own.
+ */
+internal val LocalKozmosIconHostSize = compositionLocalOf<Dp?> { null }
 
 /**
  * One of Kozmos's own icons, by name: the glyph the web draws under the same
@@ -52,7 +62,7 @@ fun KozmosIcon(
         imageVector = glyph,
         contentDescription = contentDescription,
         tint = resolveIconTint(color),
-        modifier = modifier.size(size.dp).then(LocalKozmosIconMark.current)
+        modifier = modifier.size(LocalKozmosIconHostSize.current ?: size.dp).then(LocalKozmosIconMark.current)
     )
 }
 
@@ -104,4 +114,6 @@ internal fun resolveIconTint(color: KozmosIconColor): Color = when (color) {
     // The danger role, React's text-destructive-text (decision 256): a glyph
     // on a surface, where danger 600 is the fill.
     KozmosIconColor.Destructive -> KozmosThemeTokens.semanticsEmotionDangerText
+    // React's text-warning-text: the alert role on a surface.
+    KozmosIconColor.Warning -> KozmosThemeTokens.semanticsEmotionAlertText
 }

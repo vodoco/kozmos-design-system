@@ -38,6 +38,9 @@ export type TableSelectionAnnouncement = (
   total: number,
 ) => string;
 
+/** How roomy a Table's rows are (GAP-503). */
+export type TableDensity = "default" | "compact";
+
 const defaultSelectionAnnouncement: TableSelectionAnnouncement =
   defaultTableSelectionAnnouncement;
 
@@ -63,6 +66,15 @@ const useTableLayoutEffect =
   typeof window === "undefined" ? React.useEffect : React.useLayoutEffect;
 
 export interface TableProps extends React.HTMLAttributes<HTMLTableElement> {
+  /**
+   * How roomy the rows are (GAP-503): `default` pads a cell by 16 above and
+   * below its words, `compact` by 8, so a row of one line is 36, not 52. Left
+   * out, the table follows the density it is in, compact in a compact
+   * ThemeProvider or DensityScope, as a Button does. It sizes the table
+   * alone: on touch a control in it keeps its 44, and a selectable row is as
+   * tall as its box's.
+   */
+  density?: TableDensity;
   /**
    * A 1px border round the table and the control radius, 16, at its corners
    * (decision 159), as Figma, SwiftUI and Compose draw it. The header and the
@@ -102,6 +114,7 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
   (
     {
       className,
+      density,
       framed = false,
       selectable = false,
       selectedIds,
@@ -158,6 +171,7 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
     return (
       <div
         tabIndex={0}
+        data-density={density}
         onKeyDown={scrollHorizontalWithKeyboard}
         className={cn(
           TABLE_SCROLLER_CLASS,

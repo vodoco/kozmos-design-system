@@ -12,6 +12,6 @@ export const BOTTOM_SHEET_GRIP_CLASS =
   "kozmos-bottom-sheet-grip mx-auto my-2 h-[5px] w-12 shrink-0 rounded-pill bg-muted-foreground/40";
 /** In the sheet's corner (decision 313), its cross in the middle of its 44. */
 export const BOTTOM_SHEET_CLOSE_CLASS =
-  "kozmos-bottom-sheet-close kozmos-corner-close inline-flex h-11 w-11 items-center justify-center rounded-control p-0 text-muted-foreground transition-colors hover:bg-hover-fill hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none";
+  "kozmos-bottom-sheet-close kozmos-corner-close inline-flex h-icon-control w-icon-control items-center justify-center rounded-control p-0 text-muted-foreground transition-colors hover:bg-hover-fill hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none";
 /** The close's name, read and never drawn. */
 export const BOTTOM_SHEET_CLOSE_LABEL = "Close bottom sheet";

@@ -26,6 +26,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
+import com.kozmos.components.KozmosAIColors
+import com.kozmos.components.KozmosAIMark
 import com.kozmos.components.KozmosClickableSurface
 import com.kozmos.components.KozmosFillStates
 import com.kozmos.components.KozmosFillSurface
@@ -45,6 +47,9 @@ import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.kozmosTextStyle
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.unit.Dp
+import com.kozmos.components.button.KozmosButtonEmotion
+import com.kozmos.components.button.emotionPrimaryFill
+import com.kozmos.components.button.emotionSecondaryForeground
 
 enum class KozmosIconButtonVariant {
     Default,
@@ -53,7 +58,10 @@ enum class KozmosIconButtonVariant {
     Secondary,
     Ghost,
     Link,
-    Glass
+    Glass,
+    // The assistant's (GAP-532), as KozmosButtonVariant.Ai: no fill, an edge
+    // and the icon in the six colours of KozmosAISearchButton's ring.
+    Ai
 }
 
 enum class KozmosIconButtonSize {
@@ -98,6 +106,9 @@ internal val LocalKozmosIconButtonShape = compositionLocalOf<Shape> { RoundedCor
  * after its name (GAP-253): "Loading" by default; a product that translates
  * passes its own. The name and the count are the button's, not its icon's, so
  * they stay while the spinner is drawn in the icon's place.
+ * @param emotion Decides the colour over the [variant], as Button's does
+ * (GAP-430): the fill of a filled one, the icon and the edge of an outline, the
+ * icon of a ghost or a link. Glass and Ai keep their own.
  */
 @Composable
 fun KozmosIconButton(
@@ -115,7 +126,8 @@ fun KozmosIconButton(
     counter: Int? = null,
     counterLabel: (Int) -> String = { it.toString() },
     counterSeparator: String = ", ",
-    loadingLabel: String = "Loading"
+    loadingLabel: String = "Loading",
+    emotion: KozmosButtonEmotion? = null
 ) {
     val source = interactionSource ?: remember { MutableInteractionSource() }
     val shape = LocalKozmosIconButtonShape.current
@@ -141,7 +153,8 @@ fun KozmosIconButton(
     val busy = enabled && isLoading
     val disabledInk = KozmosThemeTokens.semanticsDisabledForeground
     val disabledFill = KozmosThemeTokens.semanticsDisabledFill
-    val themedInk = KozmosThemeTokens.componentsSecondaryButtonsThemedButtonForegroundContentIdle
+    // An outline's, a ghost's and a link's.
+    val bareInk = emotionSecondaryForeground(emotion ?: KozmosButtonEmotion.Themed)
     // The name, and the count, are the button's own (GAP-253): on the icon,
     // they went with it when the spinner took its place. Loading, the button
     // says it is busy, as its state, since Compose has no busy property.
@@ -179,6 +192,7 @@ fun KozmosIconButton(
             )
         }
     }
+    val assistants = variant == KozmosIconButtonVariant.Ai
 
     when (variant) {
         KozmosIconButtonVariant.Outline -> {
@@ -193,16 +207,16 @@ fun KozmosIconButton(
                 colors = IconButtonDefaults.outlinedIconButtonColors(
                     containerColor = KozmosThemeTokens.primitivesColorsBackground0,
                     disabledContainerColor = KozmosThemeTokens.primitivesColorsBackground0,
-                    contentColor = KozmosThemeTokens.componentsSecondaryButtonsThemedButtonForegroundContentIdle,
-                    disabledContentColor = if (disabled) disabledInk else themedInk
+                    contentColor = bareInk,
+                    disabledContentColor = if (disabled) disabledInk else bareInk
                 ),
                 // The glyph's ink, as React's: Material's own takes the
                 // content colour round the button.
-                border = BorderStroke(1.dp, if (disabled) disabledInk else themedInk),
+                border = BorderStroke(1.dp, if (disabled) disabledInk else bareInk),
                 content = content
             )
         }
-        KozmosIconButtonVariant.Ghost, KozmosIconButtonVariant.Link -> {
+        KozmosIconButtonVariant.Ghost, KozmosIconButtonVariant.Link, KozmosIconButtonVariant.Ai -> {
             // On Kozmos's own surface: Material's is a circle, and takes no shape.
             KozmosClickableSurface(
                 onClick = onClick,
@@ -210,22 +224,31 @@ fun KozmosIconButton(
                 enabled = enabled && !isLoading,
                 shape = shape,
                 // A disabled ghost on the disabled fill; a link on none.
-                color = if (disabled && variant == KozmosIconButtonVariant.Ghost) disabledFill else Color.Transparent,
-                contentColor = if (disabled) disabledInk else themedInk,
+                color = if (disabled && variant != KozmosIconButtonVariant.Link) disabledFill else Color.Transparent,
+                contentColor = when {
+                    disabled -> disabledInk
+                    assistants -> KozmosInk.Default
+                    else -> bareInk
+                },
                 interactionSource = source,
                 indication = rememberRipple(),
-                focusRing = false
+                focusRing = false,
+                border = if (assistants && !disabled) BorderStroke(KozmosAIColors.EdgeWidth, KozmosAIColors.edge) else null
             ) {
-                Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) { content() }
+                Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+                    // The spinner is every button's, in the ink.
+                    if (assistants && !inert) KozmosAIMark(icon = content) else content()
+                }
             }
         }
         else -> {
             // Every one but Glass is a fill with its own pressed, focus and
             // hover tokens (decision 59).
-            val fill: KozmosFillStates? = when (variant) {
-                KozmosIconButtonVariant.Destructive -> KozmosFillStates.danger
-                KozmosIconButtonVariant.Secondary -> KozmosFillStates.neutral
-                KozmosIconButtonVariant.Glass -> null
+            val fill: KozmosFillStates? = when {
+                variant == KozmosIconButtonVariant.Glass -> null
+                emotion != null -> emotionPrimaryFill(emotion)
+                variant == KozmosIconButtonVariant.Destructive -> KozmosFillStates.danger
+                variant == KozmosIconButtonVariant.Secondary -> KozmosFillStates.neutral
                 else -> KozmosFillStates.themed
             }
             if (fill != null) {

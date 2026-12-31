@@ -113,6 +113,28 @@ onToggle={() => setExpanded((open) => !open)} >
 );
 }
 `}
+    vue={`
+<script setup>
+import { ref } from "vue";
+import { KozmosItinerary, KozmosManoeuvreCard } from "@kozmos-ds/vue";
+// A product that keeps the instruction to two lines, as Kozmos 0.5 drew it.
+defineProps({ steps: { type: Array, required: true } });
+const expanded = ref(false);
+</script>
+
+<template>
+  <KozmosManoeuvreCard
+    type="escalator-up"
+    instruction="Take the escalator near Fountain Court up to Level 1"
+    detail="40 m · Ground Floor"
+    :instruction-lines="2"
+    :expanded="expanded"
+    @toggle="expanded = !expanded"
+  >
+    <KozmosItinerary origin="Main Entrance" :steps="steps" destination="Airport Shuttles" />
+  </KozmosManoeuvreCard>
+</template>
+`}
     swift={`
 import SwiftUI
 import Kozmos
@@ -215,6 +237,28 @@ export function Example() {
     </ManoeuvreCard>
   );
 }
+    `}
+    vue={`
+<script setup>
+import { ref } from "vue";
+import { KozmosItinerary, KozmosManoeuvreCard } from "@kozmos-ds/vue";
+const expanded = ref(false);
+const steps = [
+  { id: "1", instruction: "Turn left onto the concourse", type: "left", current: true },
+];
+</script>
+
+<template>
+  <KozmosManoeuvreCard
+    type="left"
+    instruction="Turn left onto the concourse"
+    detail="58 m · Second Floor"
+    :expanded="expanded"
+    @toggle="expanded = !expanded"
+  >
+    <KozmosItinerary origin="Dunkin'" :steps="steps" destination="Airport Shuttles" />
+  </KozmosManoeuvreCard>
+</template>
     `}
     swift={`
 import SwiftUI

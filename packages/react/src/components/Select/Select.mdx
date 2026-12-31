@@ -157,7 +157,7 @@ trigger once chosen, never while the Select is disabled, at its root or on its t
 `KozmosSelectTrigger` takes them. Input's page has the whole of it.
 
 On Vue, `KozmosSelect` takes `mixed` and `@reset-mixed`, and the `KozmosSelectTrigger` inside it
-draws the mixed label and the reset: a bridged part made of parts is one React tree (GAP-230).
+draws the mixed label and the reset, as React's does.
 
 <Canvas of={SelectStories.MixedValue} />
 
@@ -314,6 +314,10 @@ give the words to the trigger or to the wrapper, not both, or they are drawn twi
 Disabled, the trigger is filled with the disabled fill, background 100, on every platform, and keeps its
 edge whole: the input border at rest and danger 600 in error. Its words and its chevron are in the
 disabled foreground, foreground 400, on every platform, and the words under it keep the status.
+
+One option is disabled by its own `disabled`: it is listed in the disabled foreground and cannot be
+chosen. SwiftUI's `KozmosSelectItem` takes `disabled` too, drawn in the system menu's own grey, and
+Compose's takes `enabled`, false for the same.
 
 <PlatformSnippets
     react={`

@@ -13,13 +13,17 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -134,6 +138,56 @@ fun KozmosChip(
     active = active, enabled = enabled, leadingIcon = leadingIcon, onRemove = onRemove,
     removeLabel = removeLabel, emotion = emotion, onClick = onClick
 )
+
+/**
+ * A [KozmosChip] that stands for [value] (GAP-413). In a [KozmosChipGroup]
+ * of [KozmosChipGroupSelectionMode.Single] it is one option of the choice, a
+ * radio to TalkBack: chosen while the group's value is its own, and pressing
+ * it asks the group for it, then calls [onClick]. The group says what is
+ * chosen, so [selected] and [active] are not read there, and an option has no
+ * remove. In any other group, or none, it is the chip it was. A form of its
+ * own, with [value] second, so the other forms' arguments keep their meaning.
+ */
+@Composable
+fun KozmosChip(
+    text: String,
+    value: String,
+    modifier: Modifier = Modifier,
+    variant: KozmosChipVariant = KozmosChipVariant.Neutral,
+    size: KozmosChipSize = KozmosChipSize.Default,
+    selected: Boolean = false,
+    active: Boolean? = null,
+    enabled: Boolean = true,
+    leadingIcon: (@Composable () -> Unit)? = null,
+    onRemove: (() -> Unit)? = null,
+    removeLabel: String = "Remove $text",
+    emotion: KozmosEmotion? = null,
+    onClick: (() -> Unit)? = null
+) {
+    val choice = LocalChipChoice.current
+    val choose: () -> Unit = {
+        // A second press keeps the choice, and the group is not asked again.
+        if (choice?.value != value) choice?.onValueChange?.invoke(value)
+        onClick?.invoke()
+    }
+    // An option is pressed on its own edge, not inside it as a toggle is: the
+    // group counts the options that stand in it, and TalkBack says "1 of 3".
+    val option = if (choice == null) Modifier else Modifier.clip(RoundedCornerShape(percent = 50)).selectable(
+        selected = choice.value == value,
+        enabled = enabled,
+        role = Role.RadioButton,
+        onClick = { if (enabled) choose() }
+    )
+    ChipBody(
+        text = text, modifier = modifier.then(option), variant = variant, size = size,
+        selected = if (choice == null) selected else choice.value == value,
+        active = if (choice == null) active else null,
+        enabled = enabled, leadingIcon = leadingIcon,
+        onRemove = if (choice == null) onRemove else null,
+        removeLabel = removeLabel, emotion = emotion,
+        onClick = if (choice == null) onClick else null
+    )
+}
 
 @Composable
 private fun ChipBody(
@@ -283,8 +337,26 @@ private fun ChipLine(modifier: Modifier, content: @Composable () -> Unit) {
 }
 
 /**
+ * What the chips of a [KozmosChipGroup] are together, React's
+ * `selectionMode`: [Multiple], the default, chips that each answer for
+ * themselves; [Single], one choice of several.
+ */
+enum class KozmosChipGroupSelectionMode { Multiple, Single }
+
+/** The choice a chip with a value is an option of. */
+@Immutable
+private class ChipChoice(val value: String?, val onValueChange: ((String) -> Unit)?)
+
+private val LocalChipChoice = compositionLocalOf<ChipChoice?> { null }
+
+/**
  * Chips side by side, on to the next row where they do not fit: 8 apart, and
  * 16 between rows, which leaves a finger Android's 48 on each 32 tall chip.
+ *
+ * In [KozmosChipGroupSelectionMode.Single] its chips are one choice
+ * (GAP-413): give each a value, hold the chosen one in [value], null for
+ * none, and take a new one from [onValueChange]. A press on the chosen chip
+ * keeps it. Name the choice with `Modifier.semantics { contentDescription }`.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -292,16 +364,30 @@ fun KozmosChipGroup(
     modifier: Modifier = Modifier,
     horizontalSpacing: Dp = KozmosDimensions.primitivesLayoutSpacing100,
     verticalSpacing: Dp = KozmosDimensions.primitivesLayoutSpacing200,
+    // Before the content, so a trailing lambda is still the content.
+    selectionMode: KozmosChipGroupSelectionMode = KozmosChipGroupSelectionMode.Multiple,
+    value: String? = null,
+    onValueChange: ((String) -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
+    val single = selectionMode == KozmosChipGroupSelectionMode.Single
     FlowRow(
-        modifier = modifier,
+        modifier = if (single) modifier.selectableGroup() else modifier,
         horizontalArrangement = Arrangement.spacedBy(horizontalSpacing),
         verticalArrangement = Arrangement.spacedBy(verticalSpacing)
     ) {
-        content()
+        CompositionLocalProvider(LocalChipChoice provides if (single) ChipChoice(value, onValueChange) else null, content)
     }
 }
+
+/** The call as it was before `selectionMode`: one that passes all of it by position still compiles. */
+@Composable
+fun KozmosChipGroup(
+    modifier: Modifier,
+    horizontalSpacing: Dp,
+    verticalSpacing: Dp,
+    content: @Composable () -> Unit
+) = KozmosChipGroup(modifier, horizontalSpacing, verticalSpacing, KozmosChipGroupSelectionMode.Multiple, null, null, content)
 
 private data class ChipColors(
     val container: Color,

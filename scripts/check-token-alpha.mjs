@@ -22,10 +22,11 @@ try {
     for (const prefix of ["outer", "nested", "portal"]) {
       for (const [part, property, token, factor] of [
         ["plain", "backgroundColor", "--primitives-colors-background-0", 1],
-        // An alpha the shipped CSS holds because a part uses it: the map
-        // shell's veil (GAP-301 took /90 off FloorSelector).
+        // Alphas the shipped CSS holds because a part uses them: the map
+        // shell's veil (GAP-301 took /90 off FloorSelector), and the cross
+        // on a destructive toast, the last words drawn at a share of an ink.
         ["alpha", "backgroundColor", "--primitives-colors-background-0", 0.8],
-        ["text", "color", "--primitives-colors-foreground-0", 0.5],
+        ["text", "color", "--primitives-colors-foreground-1000", 0.7],
         ["border", "borderTopColor", "--semantics-border-subtle", 0.7],
       ]) {
         const result = await page.getByTestId(`${prefix}-${part}`).evaluate(

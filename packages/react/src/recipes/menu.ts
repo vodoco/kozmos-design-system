@@ -8,12 +8,13 @@
  * (`recipes.framework-free.test.ts`).
  */
 
+import type { ButtonVariant } from "./button";
 import { POPPED_LIST_CLASS } from "./popped-list";
 
 export const menuContentClass = `z-50 min-w-32 overflow-hidden rounded-control border bg-popover p-3 ${POPPED_LIST_CLASS}`;
 
 export const menuSubTriggerClass =
-  "kozmos-menu-row flex cursor-default select-none items-center rounded-marker px-2 py-1.5 text-sm outline-none focus:bg-accent data-[state=open]:bg-accent";
+  "kozmos-menu-row flex cursor-default select-none items-center rounded-marker px-2 py-1.5 text-sm outline-none focus:bg-accent data-[state=open]:bg-accent data-[disabled]:pointer-events-none data-[disabled]:text-disabled-foreground";
 
 export const menuItemClass =
   "kozmos-menu-row relative flex cursor-default select-none items-center rounded-marker px-2 py-1.5 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:text-disabled-foreground";
@@ -118,19 +119,38 @@ export function openContextMenuAt(item: HTMLElement) {
 /** SplitButton's box, its two halves and an item's icon (GAP-168). */
 export const SPLIT_BUTTON_CLASS = "inline-flex rounded-control";
 /**
+ * The box's classes for a variant. Ghost and link have no fill and no edge,
+ * so the line between their halves stood alone on the page: a thin pale edge
+ * goes round the pair (decision 327). The other variants have a fill, a glass
+ * or an edge of their own; the assistant's colours go round the pair too, not
+ * round each half (GAP-532).
+ */
+export const splitButtonClass = (variant: ButtonVariant | null | undefined) =>
+  variant === "ghost" || variant === "link"
+    ? `${SPLIT_BUTTON_CLASS} kozmos-split-button-edge`
+    : variant === "ai"
+      ? `${SPLIT_BUTTON_CLASS} kozmos-split-button-ai`
+      : SPLIT_BUTTON_CLASS;
+/**
  * The main half. The line between the halves is its inline-end edge, on the
  * fill in the words' own colour at .32, so it shows on every variant, in
  * every emotion and while it is disabled (site GAP-73, GAP-200), as in
  * Figma. That side alone: on all four it outranked the outline variant's.
+ * Said again for `disabled`, where the outline's own edge, in the full
+ * disabled grey, outranks the first (GAP-595). The owned
+ * `kozmos-split-button-main` keeps its padding whole beside that line, in a
+ * browser without `@scope` too, where no utility is read.
  */
 export const SPLIT_BUTTON_MAIN_CLASS =
-  "rounded-e-none border-e border-e-[color-mix(in_srgb,currentColor_32%,transparent)] focus:z-10";
+  "kozmos-split-button-main rounded-e-none border-e border-e-[color-mix(in_srgb,currentColor_32%,transparent)] disabled:border-e-[color-mix(in_srgb,currentColor_32%,transparent)] focus:z-10";
 /**
  * The menu half: an icon button's width in the density, 44 on touch, and no
- * edge at its start, where an outline would draw a second line.
+ * edge at its start, where an outline would draw a second line. No padding
+ * either, as an icon button has none: the caret is centred, and in compact 8
+ * on each side of it and the outline's own edge were wider than the 32.
  */
 export const SPLIT_BUTTON_MENU_CLASS =
-  "w-icon-control rounded-s-none border-s-0 px-2 focus:z-10";
+  "w-icon-control rounded-s-none border-s-0 px-0 focus:z-10";
 export const SPLIT_BUTTON_CHEVRON_CLASS = "h-4 w-4";
 export const SPLIT_BUTTON_ITEM_WITH_ICON_CLASS = "gap-2";
 export const SPLIT_BUTTON_ITEM_ICON_CLASS =

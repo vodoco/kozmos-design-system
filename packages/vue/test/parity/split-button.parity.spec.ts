@@ -146,6 +146,13 @@ describe("KozmosSplitButton draws what React's SplitButton draws", () => {
       { variant: "outline" },
       { variant: "subtle" },
       { variant: "destructive" },
+      { variant: "secondary" },
+      { variant: "glass" },
+      // Ghost and link, which have the pair's own edge (decision 327).
+      { variant: "ghost" },
+      { variant: "ghost", disabled: true },
+      { variant: "link" },
+      { variant: "link", disabled: true },
       { size: "sm" },
       { size: "lg" },
       { disabled: true },

@@ -34,8 +34,8 @@ import org.junit.Test
  * React's AIMessage stories, drawn by Compose: complete, streaming before
  * and after its first words, timed out with and without words, the
  * product's control beside it and an action card under it, in each theme; a
- * long answer; streaming with the system's animations off, the dots at
- * rest; and right to left at twice the text size.
+ * long answer; what it is doing, plain with the system's animations off and
+ * with the light half way over it; and right to left at twice the text size.
  */
 class KozmosAIMessagePaparazziTest {
     @get:Rule val paparazzi = Paparazzi(maxPercentDifference = CROSS_PLATFORM_MAX_PERCENT_DIFFERENCE)
@@ -47,7 +47,7 @@ class KozmosAIMessagePaparazziTest {
     @Composable private fun States() {
         KozmosAIMessage("Boots, on Level 1, about 2 minutes' walk.")
         KozmosAIMessage(status = KozmosAIMessageStatus.Streaming)
-        KozmosAIMessage("Looking through this building", status = KozmosAIMessageStatus.Streaming)
+        KozmosAIMessage(activity = "Looking through this building", status = KozmosAIMessageStatus.Streaming)
         KozmosAIMessage(status = KozmosAIMessageStatus.TimedOut)
         KozmosAIMessage("Boots is on", status = KozmosAIMessageStatus.TimedOut)
         KozmosAIMessage(
@@ -70,13 +70,17 @@ class KozmosAIMessagePaparazziTest {
 
     @Test fun streamingWithAnimationsOff() = snapshotIn(dark = false) {
         CompositionLocalProvider(LocalKozmosAnimatorScale provides 0f) {
-            KozmosAIMessage("Looking through this building", status = KozmosAIMessageStatus.Streaming)
+            KozmosAIMessage(activity = "Looking through this building", status = KozmosAIMessageStatus.Streaming)
         }
     }
 
+    @Test fun theLightHalfWayInLightMode() = snapshotIn(dark = false) { KozmosActivityWords("Looking through this building", at = 0.5f) }
+
+    @Test fun theLightHalfWayInDarkMode() = snapshotIn(dark = true) { KozmosActivityWords("Looking through this building", at = 0.5f) }
+
     @Test fun rightToLeftAtTwiceTheTextSize() = snapshotIn(dark = false, rtl = true, fontScale = 2f) {
         KozmosAIMessage("صيدلية بوتس في الطابق الأول، على بعد دقيقتين سيرًا.", speakerLabel = "قال المساعد")
-        KozmosAIMessage("أبحث في هذا المبنى", status = KozmosAIMessageStatus.Streaming, streamingLabel = "المساعد يرد", speakerLabel = "قال المساعد")
+        KozmosAIMessage(activity = "أبحث في هذا المبنى", status = KozmosAIMessageStatus.Streaming, streamingLabel = "المساعد يرد", speakerLabel = "قال المساعد")
     }
 
     private fun snapshotIn(dark: Boolean, rtl: Boolean = false, fontScale: Float = 1f, content: @Composable () -> Unit) {

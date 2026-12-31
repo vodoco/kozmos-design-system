@@ -62,6 +62,15 @@ export function TableExample() {
 
 It forwards its ref to `HTMLTableElement`. Its props are `TableProps`, which extends `React.HTMLAttributes<HTMLTableElement>`.
 
+- `density`: `TableDensity`, optional.
+
+  How roomy the rows are (GAP-503): `default` pads a cell by 16 above and
+  below its words, `compact` by 8, so a row of one line is 36, not 52. Left
+  out, the table follows the density it is in, compact in a compact
+  ThemeProvider or DensityScope, as a Button does. It sizes the table
+  alone: on touch a control in it keeps its 44, and a selectable row is as
+  tall as its box's.
+
 - `framed`: `boolean`, optional, default `false`.
 
   A 1px border round the table and the control radius, 16, at its corners
@@ -230,6 +239,15 @@ It forwards its ref to `HTMLButtonElement`. Its props are `TableRowSelectProps`.
 - `disabled`: `boolean`, optional.
 
 ## Types these props take
+
+### TableDensity
+
+From `@kozmos-ds/react`.
+
+```ts
+/** How roomy a Table's rows are (GAP-503). */
+type TableDensity = "default" | "compact";
+```
 
 ### TableSelectionAnnouncement
 

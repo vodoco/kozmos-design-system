@@ -14,7 +14,7 @@ export const navigationItemVariants = cva(
     variants: {
       placement: {
         top: "inline-flex items-center justify-center gap-2 whitespace-nowrap",
-        side: "flex w-full items-center justify-start gap-2 text-left",
+        side: "flex w-full items-center justify-start gap-2 text-start",
         // Decision 42: the dashboard side menu's item. It fills its rail, a
         // 96px one, and grows with its label: 16px by 8px of padding, a 24px
         // icon 6px above an 11px regular label on 14px lines, up to two (76px
@@ -117,6 +117,8 @@ export type NavigationItemContentValue =
   | "icon-only"
   | "badge"
   | "trailing";
+/** How an item draws its badge: a pill after its label, or on its icon. */
+export type NavigationItemBadgeVariantValue = "pill" | "count" | "dot";
 
 /**
  * The state an item is drawn in: disabled first, forced by `state` or by
@@ -189,6 +191,35 @@ export const navigationItemBadgeClass = (rail: boolean) =>
     "inline-flex shrink-0 items-center justify-center rounded-pill border border-border bg-background px-1.5 text-xs leading-5 text-foreground",
     rail ? "" : "ml-auto",
   );
+
+/**
+ * The badge on a rail item's icon (GAP-504), hung from its corner by the
+ * start edge: a longer count grows away from the icon, never over it, so 3,
+ * 12 and 99+ all cover the same 8 by 8 of its 24. A count is Counter's brand
+ * pill at sm, written out as IconButton's is; a dot is 8. Disabled, each is
+ * the grey (decision 301). Forced colours drop a fill, so owned CSS draws
+ * them there (.kozmos-navigation-item-mark).
+ */
+export const navigationItemMarkClass = (dot: boolean, disabled: boolean) =>
+  cn(
+    "kozmos-navigation-item-mark pointer-events-none absolute rounded-pill",
+    dot
+      ? "-end-0.5 -top-0.5 h-2 w-2"
+      : "-top-2.5 start-4 inline-flex h-[18px] min-w-[18px] items-center justify-center whitespace-nowrap px-[5px] text-[11px] font-semibold leading-none tabular-nums",
+    dot
+      ? disabled
+        ? "bg-current"
+        : "bg-theme-fill"
+      : disabled
+        ? "bg-disabled text-disabled-foreground"
+        : "bg-theme-fill text-theme-fill-foreground",
+  );
+
+/**
+ * What stands between an item's label and a badge on its icon when they are
+ * read, so a screen reader pauses there, as IconButton's count has it.
+ */
+export const NAVIGATION_ITEM_MARK_SEPARATOR = ", ";
 
 /** The trailing content, at the row's end but on a rail. */
 export const navigationItemTrailingClass = (rail: boolean) =>

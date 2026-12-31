@@ -2,9 +2,29 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
-import { ColorPicker } from "./ColorPicker";
+import { ColorPicker, type ColorPickerLabels } from "./ColorPicker";
 
 afterEach(cleanup);
+
+/** Opens one of the panel's lists and chooses a row in it. */
+const choose = (list: string, row: string) => {
+  fireEvent.keyDown(screen.getByRole("combobox", { name: list }), {
+    key: "Enter",
+  });
+  fireEvent.keyDown(screen.getByRole("option", { name: row }), {
+    key: "Enter",
+  });
+};
+/** Presses a key on one of the panel's sliders. */
+const press = (slider: string, key: string, times = 1) => {
+  for (let index = 0; index < times; index++)
+    fireEvent.keyDown(screen.getByRole("slider", { name: slider }), { key });
+};
+/** What one of the panel's sliders says it is at. */
+const at = (slider: string) =>
+  Number(
+    screen.getByRole("slider", { name: slider }).getAttribute("aria-valuenow"),
+  );
 
 describe("ColorPicker", () => {
   it("keeps popup state on the toggle, not the textbox, and merges descriptions", () => {
@@ -86,25 +106,19 @@ describe("ColorPicker", () => {
     expect(
       screen.getByRole("button", { name: "Choose saturation and lightness" }),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText("Hue")).toBeInTheDocument();
-    expect(screen.getByLabelText("Color palette")).toHaveValue(
-      "Kozmos Design System 2.0",
-    );
+    expect(screen.getByRole("slider", { name: "Hue" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("combobox", { name: "Color palette" }),
+    ).toHaveTextContent("Kozmos Design System 2.0");
     expect(screen.queryByLabelText("Hex value")).toBeNull();
 
-    fireEvent.change(screen.getByLabelText("Opacity"), {
-      target: { value: "72" },
-    });
-    fireEvent.change(screen.getByLabelText("Color format"), {
-      target: { value: "rgb" },
-    });
+    press("Opacity", "ArrowLeft", 28);
+    choose("Color format", "RGB");
 
-    expect(onAlphaChange).toHaveBeenCalledWith(72);
+    expect(onAlphaChange).toHaveBeenLastCalledWith(72);
     expect(onFormatChange).toHaveBeenCalledWith("rgb");
 
-    fireEvent.change(screen.getByLabelText("Color format"), {
-      target: { value: "hex" },
-    });
+    choose("Color format", "HEX");
 
     expect(screen.getByLabelText("Hex value")).toHaveValue("#135BEC");
   });
@@ -232,9 +246,13 @@ describe("ColorPicker's hue on a grey (GAP-319)", () => {
           onValueChange={onValueChange}
         />,
       );
-      const hue = screen.getByLabelText(name, { selector: "input" });
-      fireEvent.change(hue, { target: { value: "200" } });
-      expect(hue).toHaveValue(name === "Hue" ? "200" : 200);
+      if (name === "Hue") press("Hue", "PageUp", 20);
+      else
+        fireEvent.change(screen.getByLabelText(name), {
+          target: { value: "200" },
+        });
+      expect(at("Hue")).toBe(200);
+      expect(screen.getByLabelText("Hue value")).toHaveValue(200);
       fireEvent.keyDown(
         screen.getByRole("button", { name: "Choose saturation and lightness" }),
         { key: "ArrowRight", shiftKey: true },
@@ -244,6 +262,155 @@ describe("ColorPicker's hue on a grey (GAP-319)", () => {
       expect(Math.abs(hueOf(raised) - 200)).toBeLessThanOrEqual(3);
     },
   );
+});
+
+// Nothing was chosen on a slider yet: a grey still has the hue of the colour
+// that was there, and it went to red.
+describe("ColorPicker's hue on a grey from elsewhere", () => {
+  const drawn = () => screen.getByRole("textbox", { name: "Theme" });
+
+  it.each([
+    [
+      "a preset",
+      () =>
+        fireEvent.click(screen.getByRole("button", { name: "Use #808080" })),
+    ],
+    [
+      "its hex",
+      () => fireEvent.change(drawn(), { target: { value: "#808080" } }),
+    ],
+  ])("keeps the hue of the colour before it, by %s", (_, grey) => {
+    render(
+      <ColorPicker
+        label="Theme"
+        defaultValue="#0F766E"
+        defaultOpen
+        presets={["#0F766E", "#808080", "#C2410C"]}
+      />,
+    );
+    expect(at("Hue")).toBe(175);
+    grey();
+    expect(drawn()).toHaveValue("#808080");
+    expect(at("Hue")).toBe(175);
+    // A colour brings its own.
+    fireEvent.click(screen.getByRole("button", { name: "Use #C2410C" }));
+    expect(at("Hue")).toBe(17);
+    grey();
+    expect(at("Hue")).toBe(17);
+  });
+
+  it("keeps it where the app sets the grey", () => {
+    const { rerender } = render(
+      <ColorPicker label="Theme" value="#0F766E" open />,
+    );
+    rerender(<ColorPicker label="Theme" value="#000000" open />);
+    expect(at("Hue")).toBe(175);
+  });
+
+  it("keeps it through a hex typed a letter at a time", () => {
+    render(<ColorPicker label="Theme" defaultValue="#0F766E" defaultOpen />);
+    for (const value of ["", "#", "#8", "#80", "#8080", "#808080"])
+      fireEvent.change(drawn(), { target: { value } });
+    expect(at("Hue")).toBe(175);
+  });
+
+  it("starts a grey at red", () => {
+    render(<ColorPicker label="Theme" defaultValue="#808080" defaultOpen />);
+    expect(at("Hue")).toBe(0);
+  });
+});
+
+// Eight bits a channel hold fewer colours than HSL has steps: read back from
+// its hex, a step on a dark or a pale colour was the step before it.
+describe("ColorPicker keeps the step it was given (GAP-604)", () => {
+  it.each(["#111827", "#747B8B", "#C7CAD1", "#374151"])(
+    "moves %s's hue by every press of an arrow key, both ways",
+    (defaultValue) => {
+      render(
+        <ColorPicker label="Theme" defaultValue={defaultValue} defaultOpen />,
+      );
+      const start = at("Hue");
+      press("Hue", "ArrowRight", 12);
+      expect(at("Hue")).toBe(start + 12);
+      press("Hue", "ArrowLeft", 24);
+      expect(at("Hue")).toBe(start - 12);
+    },
+  );
+
+  it("moves a dark colour's saturation, and keeps it at black", () => {
+    render(<ColorPicker label="Theme" defaultValue="#111827" defaultOpen />);
+    const area = screen.getByRole("button", {
+      name: "Choose saturation and lightness",
+    });
+    for (let index = 0; index < 5; index++)
+      fireEvent.keyDown(area, { key: "ArrowRight" });
+    expect(screen.getByLabelText("Saturation value")).toHaveValue(44);
+    for (let index = 0; index < 2; index++)
+      fireEvent.keyDown(area, { key: "ArrowDown", shiftKey: true });
+    expect(screen.getByRole("textbox", { name: "Theme" })).toHaveValue(
+      "#000000",
+    );
+    expect(screen.getByLabelText("Saturation value")).toHaveValue(44);
+  });
+
+  it("stays at the end of the hues, which is red as their start is", () => {
+    render(<ColorPicker label="Theme" defaultOpen />);
+    press("Hue", "End");
+    expect(at("Hue")).toBe(360);
+    press("Hue", "ArrowRight");
+    expect(at("Hue")).toBe(360);
+  });
+
+  it("follows a colour that is set another way", () => {
+    render(<ColorPicker label="Theme" defaultValue="#111827" defaultOpen />);
+    press("Hue", "ArrowRight", 3);
+    fireEvent.click(screen.getByRole("button", { name: "Use #0F766E" }));
+    expect(at("Hue")).toBe(175);
+  });
+});
+
+describe("ColorPicker's sliders and lists are Kozmos's (GAP-525)", () => {
+  it("draws no engine's own range or select", () => {
+    const { container } = render(<ColorPicker label="Theme" defaultOpen />);
+    expect(container.querySelectorAll("input[type=range]")).toHaveLength(0);
+    // Radix keeps a hidden <select> in a form alone.
+    expect(container.querySelectorAll("select")).toHaveLength(0);
+    expect(screen.getAllByRole("slider")).toHaveLength(2);
+    expect(screen.getAllByRole("combobox")).toHaveLength(2);
+  });
+
+  it("paints the hues on one slider and the colour's ramp on the other", () => {
+    render(<ColorPicker label="Theme" defaultValue="#0F766E" defaultOpen />);
+    const paint = (name: string) =>
+      screen
+        .getByRole("slider", { name })
+        .closest<HTMLElement>(".kozmos-slider")!
+        .style.getPropertyValue("--kozmos-slider-paint");
+    expect(paint("Hue").match(/#[0-9a-f]{6}/g)).toHaveLength(7);
+    expect(paint("Opacity")).toContain("transparent calc(0% + 0.625rem)");
+    expect(paint("Opacity")).toContain("#0F766E calc(100% + -0.625rem)");
+  });
+
+  it.each([
+    ["disabled", { disabled: true }],
+    ["read-only", { readOnly: true }],
+  ])("moves nothing while it is %s", (_, props) => {
+    const onValueChange = vi.fn();
+    render(
+      <ColorPicker
+        label="Theme"
+        defaultOpen
+        onValueChange={onValueChange}
+        {...props}
+      />,
+    );
+    press("Hue", "ArrowRight");
+    press("Opacity", "ArrowLeft");
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(at("Opacity")).toBe(100);
+    for (const name of ["Color format", "Color palette"])
+      expect(screen.getByRole("combobox", { name })).toBeDisabled();
+  });
 });
 
 describe("ColorPicker's colour-area thumb (GAP-317)", () => {
@@ -257,5 +424,106 @@ describe("ColorPicker's colour-area thumb (GAP-317)", () => {
     );
     expect(raw).toEqual([]);
     expect(thumb).toHaveClass("border-background", "ring-1", "ring-input");
+  });
+});
+
+// Each box as a finger leaves it, in e2e/ColorPickerPanel.spec.tsx.
+describe("ColorPicker's typed text and its colour (GAP-622)", () => {
+  it("keeps the colour there was while half a hex is typed in the field", () => {
+    render(
+      <ColorPicker
+        label="Theme"
+        defaultValue="#0F766E"
+        defaultOpen
+        defaultFormat="hex"
+      />,
+    );
+    const field = screen.getByRole("textbox", { name: "Theme" });
+    fireEvent.change(field, { target: { value: "#0F76" } });
+    expect(field).toHaveValue("#0F76");
+    expect(screen.getByLabelText("Hex value")).toHaveValue("#0F766E");
+    expect(screen.getByLabelText("Theme color")).toHaveValue("#0f766e");
+    expect(at("Hue")).toBe(175);
+    expect(screen.getByRole("button", { name: "Use #135BEC" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+  });
+
+  it("rounds a typed number to a whole one", () => {
+    render(<ColorPicker label="Theme" defaultOpen />);
+    const hue = screen.getByLabelText("Hue value");
+    fireEvent.change(hue, { target: { value: "120.6" } });
+    fireEvent.blur(hue);
+    expect(hue).toHaveValue(121);
+  });
+});
+
+describe("ColorPicker's words are the app's (GAP-623)", () => {
+  /** Every word, in a language of its own: a name with no "Ω" is English. */
+  const labels: ColorPickerLabels = {
+    swatch: (label) => `Ω swatch ${label}`,
+    show: "Ω show",
+    hide: "Ω hide",
+    area: "Ω area",
+    hue: "Ω hue",
+    opacity: "Ω opacity",
+    format: "Ω format",
+    hexValue: "Ω hex value",
+    redValue: "Ω red value",
+    greenValue: "Ω green value",
+    blueValue: "Ω blue value",
+    hueValue: "Ω hue value",
+    saturationValue: "Ω saturation value",
+    lightnessValue: "Ω lightness value",
+    opacityValue: "Ω opacity value",
+    palette: "Ω palette",
+    presets: (label) => `Ω presets ${label}`,
+    preset: (color) => `Ω ${color}`,
+  };
+  const names = (container: HTMLElement) => [
+    ...new Set(
+      [...container.querySelectorAll("[aria-label]")].map(
+        (part) => part.getAttribute("aria-label")!,
+      ),
+    ),
+  ];
+
+  it("leaves no English in any format, open or closed", () => {
+    const read: string[] = [];
+    for (const format of ["hex", "rgb", "hsl"] as const) {
+      const { container, unmount } = render(
+        <ColorPicker
+          label="Ω"
+          paletteLabel="Ω"
+          labels={labels}
+          defaultOpen
+          defaultFormat={format}
+          presets={["#135BEC"]}
+        />,
+      );
+      read.push(...names(container));
+      for (const slider of ["Ω hue", "Ω opacity"])
+        expect(screen.getByText(slider)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Ω hide" }));
+      read.push(...names(container));
+      unmount();
+    }
+    expect(read.filter((name) => !name.startsWith("Ω"))).toEqual([]);
+    // Every word is read by something.
+    const written = Object.entries(labels).map(([key, word]) =>
+      typeof word === "string"
+        ? word
+        : word(key === "preset" ? "#135BEC" : "Ω"),
+    );
+    expect(written.filter((word) => !read.includes(word))).toEqual([]);
+  });
+
+  it("keeps English where a word is left out", () => {
+    render(
+      <ColorPicker label="Theme" labels={{ hue: "Farbton" }} defaultOpen />,
+    );
+    expect(screen.getByRole("slider", { name: "Farbton" })).toBeInTheDocument();
+    expect(screen.getByRole("slider", { name: "Opacity" })).toBeInTheDocument();
   });
 });

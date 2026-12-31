@@ -16,6 +16,11 @@ import {
   TabsList,
   TabsTrigger,
 } from "../../components/Tabs/Tabs";
+import {
+  propertyPickerToSearch,
+  readPropertyPicker,
+  type PropertyPickerTab as Tab,
+} from "../recipes/property-picker";
 
 /**
  * A property a product can add to a form: data, already in the page's
@@ -80,21 +85,6 @@ export interface PropertyPickerProps extends Omit<
   customFieldLabel?: string;
 }
 
-type Tab = "suggested" | "others";
-
-/** A property as a Listbox option: its type, then its description, under its name. */
-function toOption(property: PropertyPickerProperty, group?: string) {
-  const description = property.description?.trim();
-  return {
-    value: property.id,
-    label: property.name,
-    description: description
-      ? `${property.type} · ${description}`
-      : property.type,
-    group,
-  };
-}
-
 /**
  * Pointr Cloud's "+ Add additional field" (CLOUD-UI-003): a subtle Button
  * the width of its form that opens a search over the properties a product
@@ -147,29 +137,16 @@ export const PropertyPicker = React.forwardRef<
       onOpenChange?.(next);
     };
 
-    const suggested = properties.filter((property) => property.suggested);
-    const others = properties.filter((property) => !property.suggested);
-    // Case-insensitive, on the name only, as Cloud's search is.
-    const needle = query.trim().toLocaleLowerCase();
-    const searching = needle.length > 0;
-    const matches = (list: PropertyPickerProperty[]) =>
-      list.filter((property) =>
-        property.name.toLocaleLowerCase().includes(needle),
-      );
-
-    // Browsing with suggestions: a tab each. Searching: one list across both,
-    // under their groups while both have matches. Nothing suggested: one list.
-    const withTabs = !searching && suggested.length > 0;
-    const shown: ReturnType<typeof toOption>[] = searching
-      ? suggested.length > 0
-        ? [
-            ...matches(suggested).map((p) => toOption(p, suggestedLabel)),
-            ...matches(others).map((p) => toOption(p, othersLabel)),
-          ]
-        : matches(others).map((p) => toOption(p))
-      : withTabs
-        ? (tab === "suggested" ? suggested : others).map((p) => toOption(p))
-        : others.map((p) => toOption(p));
+    const {
+      searching,
+      withTabs,
+      options: shown,
+      name: listName,
+    } = readPropertyPicker(properties, query, tab, {
+      suggested: suggestedLabel,
+      others: othersLabel,
+      list: listLabel,
+    });
 
     const choose = (id: string) => {
       const property = properties.find((candidate) => candidate.id === id);
@@ -179,24 +156,10 @@ export const PropertyPicker = React.forwardRef<
     };
 
     const listKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-      const list = event.currentTarget;
-      if (
-        event.key === "ArrowUp" &&
-        list.getAttribute("aria-activedescendant") === `${list.id}-option-0`
-      ) {
-        // Up from the first option goes back to the search, as it came.
-        event.preventDefault();
-        searchRef.current?.focus();
-      } else if (
-        event.key.length === 1 &&
-        event.key !== " " &&
-        !event.ctrlKey &&
-        !event.metaKey &&
-        !event.altKey
-      ) {
-        // Typing in the list types in the search.
-        searchRef.current?.focus();
-      }
+      const back = propertyPickerToSearch(event, event.currentTarget);
+      if (!back) return;
+      if (back.taken) event.preventDefault();
+      searchRef.current?.focus();
     };
 
     const list =
@@ -205,13 +168,7 @@ export const PropertyPicker = React.forwardRef<
           ref={listRef}
           id={listId}
           className="kozmos-property-picker-list"
-          aria-label={
-            withTabs
-              ? tab === "suggested"
-                ? suggestedLabel
-                : othersLabel
-              : listLabel
-          }
+          aria-label={listName}
           options={shown}
           value=""
           onValueChange={(_value, option) => choose(option.value)}

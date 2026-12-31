@@ -172,6 +172,7 @@ public struct KozmosTextarea: View {
                     // At most `maxLength` characters (GAP-471).
                     KozmosLimitedText(text: $text, limit: maxLength) { (words: Binding<String>) in
                         TextEditor(text: words)
+                            .kozmosWordsAtStart(area: true)
                     }
                         // The box below draws the ground: the editor's own is
                         // white, whatever the field's state.
@@ -192,6 +193,7 @@ public struct KozmosTextarea: View {
                 RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
                     .strokeBorder(edgeColor, lineWidth: 1)
             )
+            .kozmosOverKeyboard()
         }
     }
 }

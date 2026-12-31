@@ -38,6 +38,7 @@ public struct KozmosClientAppBanner: View {
     private let description: String?
     private let appIconURL: URL?
     private let dismissLabel: String
+    private let appIconAlt: String?
     private let onAction: () -> Void
     private let onDismiss: (() -> Void)?
     /// `minimumWordsWidth` at the reader's text size, as 10rem is the
@@ -53,6 +54,9 @@ public struct KozmosClientAppBanner: View {
     ///   - appIconURL: The app's icon. Without one, or until it loads, the
     ///     app's initial stands in for it.
     ///   - dismissLabel: Names the dismiss button. Supply translated words.
+    ///   - appIconAlt: What the icon shows, to VoiceOver. Left out, as it
+    ///     should be nearly always, the icon is decoration beside the app's
+    ///     name: give it only when the icon says something the name does not.
     ///   - onAction: Pressed: the product opens the store, or the app.
     ///   - onDismiss: Pressed: the product removes the banner. Nil, there is
     ///     no dismiss button.
@@ -63,6 +67,7 @@ public struct KozmosClientAppBanner: View {
         description: String? = nil,
         appIconURL: URL? = nil,
         dismissLabel: String = "Dismiss",
+        appIconAlt: String? = nil,
         onAction: @escaping () -> Void,
         onDismiss: (() -> Void)? = nil
     ) {
@@ -72,6 +77,7 @@ public struct KozmosClientAppBanner: View {
         self.description = description
         self.appIconURL = appIconURL
         self.dismissLabel = dismissLabel
+        self.appIconAlt = appIconAlt
         self.onAction = onAction
         self.onDismiss = onDismiss
     }
@@ -102,6 +108,7 @@ public struct KozmosClientAppBanner: View {
             minimumWordsWidth: wordsWidth
         ) {
             KozmosClientAppBannerIcon(url: appIconURL, initial: Self.initial(of: appName), size: Self.iconSize)
+                .modifier(KozmosClientAppBannerIconName(alt: appIconAlt))
             words
             // Read after the words, wherever it is placed: VoiceOver reads
             // a container by place, and beside the words the action
@@ -178,8 +185,7 @@ struct KozmosClientAppBannerIcon: View {
 /// What the icon draws: 48, the Control corner, the subtle edge, and in it
 /// the image alone, cropped to the square — nothing under it shows through
 /// a transparent icon, as on the web, where the fallback goes once the image
-/// loads — or, with no image, the initial on the muted fill. Hidden from
-/// VoiceOver, beside the app's name.
+/// loads — or, with no image, the initial on the muted fill.
 struct KozmosClientAppBannerIconFace: View {
     let image: Image?
     let initial: String
@@ -200,7 +206,23 @@ struct KozmosClientAppBannerIconFace: View {
         .frame(width: size, height: size)
         .clipShape(shape)
         .overlay(shape.strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1))
-        .accessibilityHidden(true)
+    }
+}
+
+/// The icon to VoiceOver: hidden beside the app's name, or, with words for
+/// it, one image named by them, loaded or not (GAP-415).
+private struct KozmosClientAppBannerIconName: ViewModifier {
+    let alt: String?
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if let alt, !alt.isEmpty {
+            content
+                .accessibilityElement(children: .ignore)
+                .accessibilityAddTraits(.isImage)
+                .accessibilityLabel(Text(verbatim: alt))
+        } else {
+            content.accessibilityHidden(true)
+        }
     }
 }
 

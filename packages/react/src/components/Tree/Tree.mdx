@@ -25,6 +25,25 @@ tree container.
   <Story of={TreeStories.WithRowActions} />
 </Canvas>
 
+## Actions that are always there
+
+A row's actions are drawn while the row is under a pointer, holds the focus or
+is selected: `actionsVisibility="auto"`, the default. They keep their room at
+rest, and a screen reader finds them at any time.
+
+`actionsVisibility="always"` on `Tree` draws them at rest too (GAP-608), on
+every row it draws and every row composed in it. Ask for it where nothing
+hovers, as on a touch screen, and where a person has to see that a row can be
+acted on. A row composed as a child can say otherwise for itself with its own
+`actionsVisibility`.
+
+<Canvas>
+  <Story of={TreeStories.ActionsAlways} />
+</Canvas>
+
+On SwiftUI and Compose the tree takes the same two values, and `always` is
+their default.
+
 ## Composing a tree
 
 Every row is a treeitem, whether `Tree` draws it from `data` or you compose it.
@@ -172,10 +191,15 @@ Pointr Cloud's Map Content tree holds thousands of items under a level, in secti
   selection. With no `onItemContextMenu`, a right click leaves the selection alone.
 - **Meta below the name:** `metaPlacement="below"` (on Tree, or a row of its own) draws a row's `meta` on a line under
   its name, so the name keeps the row's width: 'Bean & Leaf Café' whole, with 'Changes awaiting publish' under it
-  (GAP-107). `"inline"`, the default, keeps the meta after the name.
+  (GAP-107). `"inline"`, the default, keeps the meta after the name. The line stands 4 under the name at every density,
+  so a Tag there does not touch it. Compose's stand so too.
 
 <Canvas>
   <Story of={TreeStories.SectionsAndRanges} />
+</Canvas>
+
+<Canvas>
+  <Story of={TreeStories.MetaBelow} />
 </Canvas>
 
 <Canvas>
@@ -397,8 +421,9 @@ Pointr Cloud's Add New Access picks several clients, or some of a client's sites
 - **Checking:** a click on a row, Space or Enter checks or clears it; `activationMode` does not apply. The
   disclosure, and the Right and Left arrows, open and close it; the other keys (arrows, Home, End, PageUp, PageDown,
   `*`, type-ahead) move as in every tree. Shift ranges and Ctrl or Cmd+A, which would check a client with its sites,
-  do not apply. A disabled row never checks, and a section is never checked. Closing a parent leaves its rows' checks
-  as they are.
+  do not apply. A disabled row never checks and never opens, one with `checkDisabled` opens but never checks
+  ([below](#a-row-that-opens-but-cannot-be-checked)), and a section is never checked. Closing a parent leaves its rows'
+  checks as they are.
 - **A client or its sites:** `checkRule="exclusive"`, the default, never checks a row together with a row above or
   below it: checking a client clears its sites' checks, and checking a site clears its client's, open or closed. A
   client checked is the whole client, its sites to come among them; some of its sites checked is those sites alone.
@@ -421,8 +446,175 @@ selection (`selection` / `selectedIds`), with the check rule and the disclosure 
 is a checkbox in TalkBack (`toggleableState`). A checkable leaf keeps the chevron's room on every platform, so its box
 lines up with its parent's, as a leaf's icon does in a tree that is not checkable.
 
+On SwiftUI a node's `icon` is the name of a Kozmos icon, as `KozmosIcon` takes it; an empty name draws none. `KozmosTree`
+takes the rest of what the app can hold and draw. With `expandedIds`, a binding, the rows that are open are the app's: a
+press, a key or VoiceOver only asks, and the rows of a parent the app closes leave a multiple tree's selection. `indent` is
+a level's step, 20. `renderMeta` draws what stands in a node's `meta`'s place where it has none of its own, a Tag say, and
+`renderActions` its buttons at the row's end: `AnyView(KozmosIconButton(…))`, or a `Group` of them, each 44 of the row,
+which grows no taller. A press between two of them is not the row's, and VoiceOver stops at each after its row. They
+always show, as nothing hovers over a phone; `actionsVisibility: .auto` keeps them for the row that is selected, has the
+keyboard's focus or is under a pointer.
+
 Compose's `KozmosTreeNode` takes an `icon`, an `ImageVector`, last: left out, a parent has a folder and a leaf a file, as
 on the web, and `null` draws none.
+
+Compose's `KozmosTree` and `KozmosTreeItem` take the rest of what the app can hold and draw. With `expandedIds` the rows
+that are open are the app's, and a press, a key or TalkBack only asks, with the whole new set in `onExpandedChange`;
+without it the tree holds them and `onExpandedChange` says what it did. `indent` is a level's step, 20. `renderMeta` draws a
+node's meta where it has no `meta` of its own, a Tag say, and `renderActions` its buttons at the row's end: give them
+`KozmosIconButton(size = KozmosIconButtonSize.Sm)`, which stand 44 apart and make the row no taller. A press between two
+of them is not the row's, and TalkBack stops at each after its row. They always show, as nothing hovers over a phone;
+`KozmosTreeActionsVisibility.Auto` keeps them for the row that is chosen, has the keyboard's focus or is under a pointer.
+
+## A row that opens but cannot be checked
+
+A client the person already has a role in is listed so that its sites can be chosen, but it cannot be chosen itself
+(GAP-533). `disabled` closes the whole row, so its sites could not be reached; `checkDisabled` on the item turns off the
+check alone.
+
+- **It is a row like any other:** it takes focus, opens by its chevron and the Right and Left arrows, and is found by
+  type-ahead. A press on it, Space and Enter, which check other rows, open and close it instead, so a finger has the
+  whole row and not only the chevron.
+- **Its check is off, and said to be:** the box is drawn as a disabled Checkbox, the row is `aria-disabled` and its
+  `aria-checked` is what `selectedIds` says. Its name keeps its own colour. Say why in the row's `meta`.
+- **Nothing the person does changes it:** checking a site does not clear it under `checkRule="exclusive"`, and under
+  `"independent"` a parent's mixed state does not count it, nor does checking that parent check it.
+- **Composing:** `TreeItemRow`, `TreeParentItemRow` and `TreeChildItemRow` take `checkDisabled` beside `checked`.
+
+SwiftUI's `KozmosTreeNode` takes `isCheckDisabled` and Compose's `checkDisabled`, and the row is the same, in a tree and
+as an item of its own: a tap, Space and Return open and close it. VoiceOver hears "Unchecked, Cannot be changed,
+Collapsed" after its name and TalkBack "Not checked, Disabled, Collapsed", and both can still open it. VoiceOver does not
+say it is dimmed, as the web's is: on iOS a dimmed row takes no double tap, and this one opens at it.
+
+<Canvas>
+  <Story of={TreeStories.CheckDisabled} />
+</Canvas>
+
+<PlatformSnippets
+    react={`
+import { Tree } from "@kozmos-ds/react";
+import { useState } from "react";
+
+const clients = [
+  {
+    id: "acme",
+    name: "Acme Airports",
+    meta: "Has a role",
+    checkDisabled: true, // it opens, and cannot be checked
+    children: [
+      { id: "acme-ist", name: "Istanbul Terminal 1" },
+      { id: "acme-saw", name: "Sabiha Gökçen" },
+    ],
+  },
+  { id: "contoso", name: "Contoso Retail" },
+];
+
+export function AccessScope() {
+  const [checked, setChecked] = useState<string[]>([]);
+  return (
+    <Tree
+      ariaLabel="Access scope"
+      data={clients}
+      checkable
+      selectedIds={checked}
+      onSelectedIdsChange={setChecked}
+    />
+  );
+}
+    `}
+    vue={`
+<script setup>
+import { KozmosTree } from "@kozmos-ds/vue"
+import { ref } from "vue"
+const clients = [
+  {
+    id: "acme",
+    name: "Acme Airports",
+    meta: "Has a role",
+    checkDisabled: true, // it opens, and cannot be checked
+    children: [
+      { id: "acme-ist", name: "Istanbul Terminal 1" },
+      { id: "acme-saw", name: "Sabiha Gökçen" },
+    ],
+  },
+  { id: "contoso", name: "Contoso Retail" },
+]
+const checked = ref([])
+</script>
+
+<template>
+  <KozmosTree
+    aria-label="Access scope"
+    :data="clients"
+    checkable
+    v-model:selected-ids="checked"
+  />
+</template>
+    `}
+    swift={`
+import SwiftUI
+import Kozmos
+
+struct AccessScope: View {
+    @State private var checked: Set<String> = []
+
+    private let clients = [
+        KozmosTreeNode(
+            id: "acme",
+            value: "Acme Airports",
+            children: [
+                KozmosTreeNode(id: "acme-ist", value: "Istanbul Terminal 1"),
+                KozmosTreeNode(id: "acme-saw", value: "Sabiha Gökçen"),
+            ],
+            meta: "Has a role",
+            isCheckDisabled: true // it opens, and cannot be checked
+        ),
+        KozmosTreeNode(id: "contoso", value: "Contoso Retail"),
+    ]
+
+    var body: some View {
+        KozmosTree(nodes: clients, selection: $checked, checkable: true, label: "Access scope")
+    }
+}
+    `}
+    kotlin={`
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.kozmos.components.tree.KozmosTree
+import com.kozmos.components.tree.KozmosTreeNode
+import com.kozmos.components.tree.KozmosTreeSelectionMode
+
+private val clients = listOf(
+    KozmosTreeNode(
+        id = "acme",
+        name = "Acme Airports",
+        children = listOf(
+            KozmosTreeNode("acme-ist", "Istanbul Terminal 1"),
+            KozmosTreeNode("acme-saw", "Sabiha Gökçen")
+        ),
+        meta = "Has a role",
+        checkDisabled = true // it opens, and cannot be checked
+    ),
+    KozmosTreeNode("contoso", "Contoso Retail")
+)
+
+@Composable
+fun AccessScope() {
+    var checked by remember { mutableStateOf(emptySet<String>()) }
+    KozmosTree(
+        data = clients,
+        selectionMode = KozmosTreeSelectionMode.Multiple,
+        selectedIds = checked,
+        onSelectedIdsChange = { checked = it },
+        checkable = true,
+        label = "Access scope"
+    )
+}
+    `}
+/>
 
 ## Band rows
 
@@ -442,6 +634,15 @@ SwiftUI's `KozmosTree(rowFill: .band)` and Compose's `KozmosTree(rowFill = Kozmo
 their default is the same inset pill on the control radius (16), inside the bleed. Until 0.17.0 Compose drew a selected
 row square and across the bleed; it now draws React's pill unless asked for the band. In Figma, the tree row sets'
 `RowFill` axis is Inset or Band (Band for the Hover and Selected states).
+
+With `divided`, an open row stands on a surface of its own, and the selected fill is only 1.13:1 against it in light and
+1.49:1 in dark. So a divided tree's selected band also has a mark at its start (GAP-329): NavigationItem's bar on a rail, 2
+wide and the row's height, in the theme's colour, 5.57:1 against an open row in light and 5.72:1 in dark. The fill stays
+what it is everywhere else (decision 173). Only React and Vue draw the mark so far.
+
+<Canvas>
+  <Story of={TreeStories.BandRows} />
+</Canvas>
 
 <PlatformSnippets
     react={`
@@ -494,7 +695,8 @@ TalkBack.
 - **Checking a mixed parent** checks it and every enabled row under it.
 - **Clearing a checked parent** clears it and every enabled row under it.
 - **Checking a parent that is not mixed** checks it alone, as before: every row's check is still its own.
-- **Disabled rows** are left out: they never check, and they do not count towards a parent's mix.
+- **Disabled rows** and rows with `checkDisabled` are left out: they never check, and they do not count towards a
+  parent's mix.
 - **The default `"exclusive"` rule** never checks a parent with its rows, so a mixed parent cannot happen there.
 
 A row's slots are given `mixed` beside `checked` (a mixed row is not `checked`), and a composed `TreeItemRow` takes

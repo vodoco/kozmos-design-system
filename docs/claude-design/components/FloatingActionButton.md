@@ -2,7 +2,7 @@
 
 # FloatingActionButton
 
-A round, elevated Button for a prominent action, with a plus icon by default. It stays inline unless `placement="fixed"` is selected; give an icon-only action a meaningful accessible name.
+A round, elevated Button for a prominent action, with a plus icon by default. It stays inline unless `placement="fixed"` is selected; give an icon-only action a meaningful accessible name. It takes Button's `emotion`, which decides the fill over the variant, and `isLoading`. SwiftUI's and Compose's `KozmosFloatingActionButton` take both; Compose's takes `loadingLabel` too, what TalkBack says while it is busy.
 
 - **Import:** `import { FloatingActionButton } from "@kozmos-ds/react";`
 - **Group:** Core
@@ -43,10 +43,10 @@ It forwards its ref to `HTMLButtonElement`. Its props are `FloatingActionButtonP
   under its words, and `emotion="danger"` is the destructive tone of
   Pointr Cloud's Delete Feature (decision 139).
 
-  `glass` takes no emotion.
+  `glass` and `ai` take no emotion.
 
 - `size`: `"sm" | "lg" | "default" | "icon" | null`, optional, default `"icon"`.
-- `variant`: `"link" | "default" | "destructive" | "outline" | "secondary" | "ghost" | "glass" | "subtle" | null`, optional, default `"default"`.
+- `variant`: `"link" | "default" | "destructive" | "outline" | "secondary" | "ghost" | "glass" | "subtle" | "ai" | null`, optional, default `"default"`.
 - `children`: `ReactNode`, optional.
 
 It also takes the attributes React's DOM types give it (`className`, `style`, `id`, `aria-*`, the event handlers among them).

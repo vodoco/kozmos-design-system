@@ -233,6 +233,85 @@ final class KozmosChipInputTests: XCTestCase {
         }
     }
 
+    // GAP-414: the text being typed can be the app's.
+
+    @MainActor private final class Typed: ObservableObject {
+        @Published var values: [String] = []
+        @Published var text = "ca"
+        var takes = true
+        var told: [String] = []
+    }
+
+    private struct TypedHost: View {
+        @ObservedObject var app: Typed
+        var held = true
+        var body: some View {
+            KozmosChipInput(
+                values: $app.values,
+                placeholder: "Add a word",
+                initialText: held ? "not this" : "te",
+                inputValue: held ? Binding(get: { app.text }, set: { app.told.append($0); if app.takes { app.text = $0 } }) : nil
+            )
+        }
+    }
+
+    @MainActor func testTheAppsTextIsShownAndWhatIsTypedIsWritten() async throws {
+        let app = Typed()
+        try await inspect(TypedHost(app: app)) { window in
+            let field = try XCTUnwrap(self.textField(in: window))
+            XCTAssertEqual(field.text, "ca", "the app's, not the one to start with")
+            try await self.type("café", into: field)
+            XCTAssertEqual(app.told, ["café"])
+            XCTAssertEqual(field.text, "café")
+            app.text = ""
+            try await Task.sleep(nanoseconds: 100_000_000)
+            XCTAssertEqual(field.text, "", "the app clears it")
+            app.text = "tea, water"
+            try await Task.sleep(nanoseconds: 100_000_000)
+            XCTAssertEqual(app.values, [], "a comma the app sets adds nothing")
+            XCTAssertEqual(field.text, "tea, water")
+            app.takes = false
+            try await self.type("tea, waters", into: field)
+            XCTAssertEqual(field.text, "tea, water", "a change it does not take is not shown")
+        }
+    }
+
+    @MainActor func testAnEntryAddedLeavesItsTextToTheApp() async throws {
+        let app = Typed()
+        try await inspect(TypedHost(app: app)) { window in
+            let field = try XCTUnwrap(self.textField(in: window))
+            try await self.type("café, tea", into: field)
+            XCTAssertEqual(app.values, ["café"])
+            XCTAssertEqual(app.told.last, "tea", "the rest is written, and typed on")
+            XCTAssertEqual(field.text, "tea")
+            try await self.pressReturn(in: field)
+            XCTAssertEqual(app.values, ["café", "tea"], "Return adds the app's text")
+            XCTAssertEqual(app.text, "")
+            try await self.type("café,", into: field)
+            XCTAssertEqual(app.text, "café", "one that is there stays to be seen")
+            XCTAssertEqual(app.values, ["café", "tea"])
+            app.text = ""
+            try await Task.sleep(nanoseconds: 100_000_000)
+            field.deleteBackward()
+            try await Task.sleep(nanoseconds: 100_000_000)
+            XCTAssertEqual(app.values, ["café"], "Delete reads the app's text")
+        }
+    }
+
+    @MainActor func testWithoutTheAppsTextTheFieldKeepsItsOwn() async throws {
+        let app = Typed()
+        try await inspect(TypedHost(app: app, held: false)) { window in
+            let field = try XCTUnwrap(self.textField(in: window))
+            XCTAssertEqual(field.text, "te")
+            try await self.type("tea", into: field)
+            XCTAssertEqual(field.text, "tea")
+            try await self.pressReturn(in: field)
+            XCTAssertEqual(app.values, ["tea"])
+            XCTAssertEqual(field.text, "")
+            XCTAssertEqual(app.told, [])
+        }
+    }
+
     @MainActor private func textField(in view: UIView) -> UITextField? {
         if let field = view as? UITextField { return field }
         for child in view.subviews { if let field = textField(in: child) { return field } }

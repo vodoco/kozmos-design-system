@@ -11,7 +11,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const dist = fileURLToPath(new URL("../dist/", import.meta.url));
-for (const entry of ["index", "react-bridge/index"]) {
+for (const entry of ["index", "dashboard/index", "react-bridge/index"]) {
   const declaration = path.join(dist, `${entry}.d.ts`);
   if (!fs.existsSync(declaration))
     throw new Error(`No ${path.relative(dist, declaration)}: build first`);

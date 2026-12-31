@@ -27,6 +27,8 @@ public struct KozmosFloatingActionButton: View {
     let accessibilityLabel: String?
     let variant: KozmosFloatingActionButtonVariant
     let size: KozmosFloatingActionButtonSize
+    let emotion: KozmosButtonEmotion?
+    let isLoading: Bool
     @Environment(\.isEnabled) private var isEnabled
 
     /// - Parameters:
@@ -38,17 +40,26 @@ public struct KozmosFloatingActionButton: View {
     ///     `.accessibilityLabel` still names it.
     ///   - variant: The theme fill by default; `.secondary` is the neutral fill.
     ///   - size: 56 by default; `.sm` is 48.
+    ///   - emotion: Decides the fill over the `variant`, as Button's does
+    ///     (decision 61, GAP-426).
+    ///   - isLoading: The spinner in the icon's place, and no press. It is
+    ///     busy, not unavailable: it keeps its size and its own colours, and
+    ///     VoiceOver its name, as `KozmosIconButton` does.
     public init(
         iconName: String = "plus",
         accessibilityLabel: String? = nil,
         variant: KozmosFloatingActionButtonVariant = .default,
         size: KozmosFloatingActionButtonSize = .default,
+        emotion: KozmosButtonEmotion? = nil,
+        isLoading: Bool = false,
         action: @escaping () -> Void
     ) {
         self.iconName = iconName
         self.accessibilityLabel = accessibilityLabel
         self.variant = variant
         self.size = size
+        self.emotion = emotion
+        self.isLoading = isLoading
         self.action = action
     }
 
@@ -63,16 +74,25 @@ public struct KozmosFloatingActionButton: View {
     /// The emotion whose Primary Buttons tokens fill it at rest, pressed and
     /// focused, as IconButton's filled variants are.
     var fillEmotion: KozmosButtonEmotion {
-        variant == .secondary ? .neutral : .themed
+        emotion ?? (variant == .secondary ? .neutral : .themed)
+    }
+
+    /// The icon, or the spinner while it loads, at 16 as in every control.
+    /// The icon stays under it, not drawn, as it may be the button's name.
+    private func mark(_ ink: Color) -> some View {
+        KozmosGivenMark(iconName, size: Self.glyphSide, growsWith: .title2, upTo: 32, symbolFont: KozmosTypography.title2)
+            .foregroundColor(isLoading ? .clear : ink)
+            .overlay {
+                if isLoading { KozmosSpinner(size: .sm, color: ink).accessibilityHidden(true) }
+            }
     }
 
     public var body: some View {
         Button(action: action) {
             KozmosButtonInteractionReader { isPressed, isFocused in
-                KozmosGivenMark(iconName, size: Self.glyphSide, growsWith: .title2, upTo: 32, symbolFont: KozmosTypography.title2)
-                    .foregroundColor(isEnabled
-                        ? KozmosFillStates.foreground(fillEmotion, isPressed: isPressed, isFocused: isFocused)
-                        : KozmosDisabledLook.ink)
+                mark(isEnabled
+                    ? KozmosFillStates.foreground(fillEmotion, isPressed: isPressed, isFocused: isFocused)
+                    : KozmosDisabledLook.ink)
                     .frame(width: side, height: side)
                     // Decision 59: a prominent fill is the theme fill, and its mark the
                     // theme foreground; pressed and focused, the themed button's tokens.
@@ -84,6 +104,7 @@ public struct KozmosFloatingActionButton: View {
                     .kozmosElevation(KozmosShadows.semanticsElevationOverlay)
             }
         }
+        .disabled(isLoading)
         .buttonStyle(KozmosFillButtonStyle(hoverShape: Circle()))
         .modifier(KozmosFloatingActionButtonName(name: accessibilityLabel))
     }

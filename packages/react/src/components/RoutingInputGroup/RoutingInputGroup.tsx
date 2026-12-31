@@ -1,6 +1,27 @@
 import React from "react";
 import { cn } from "../../utils";
-import { surfaceClass, type SurfaceVariant } from "../../recipes/surface";
+import type { SurfaceVariant } from "../../recipes/surface";
+import {
+  ROUTING_ACTIONS_CLASS,
+  ROUTING_FIELD_CLASS,
+  ROUTING_FIELD_ROW_CLASS,
+  ROUTING_FIELDS_CLASS,
+  ROUTING_ICON_CLASS,
+  ROUTING_INPUT_CLASS,
+  ROUTING_LINE_UNDER_CLASS,
+  ROUTING_MARK_CLASS,
+  ROUTING_PIN_CLASS,
+  ROUTING_REMOVE_CLASS,
+  ROUTING_SWAP_CLASS,
+  routingAddClass,
+  routingInputGroupClass,
+  routingLineOverClass,
+  routingPointIsStop,
+  routingPointLabel,
+  routingPointPlaceholder,
+  routingRemoveLabel,
+  routingRingClass,
+} from "../../recipes/routing-input-group";
 import { Input } from "../Input";
 import { Button } from "../Button";
 import {
@@ -49,8 +70,7 @@ const RoutingInputGroup = React.forwardRef<
       onRemovePoint,
       swapLabel = "Swap route points",
       addPointLabel = "Add route point",
-      removePointLabel = (point) =>
-        `Remove ${point.label || point.placeholder || point.value || "route point"}`,
+      removePointLabel = routingRemoveLabel,
       ...props
     },
     ref,
@@ -77,108 +97,69 @@ const RoutingInputGroup = React.forwardRef<
       <DensityScope density="touch" asChild>
         <div
           ref={ref}
-          className={cn(
-            `flex items-start gap-3 w-full ${surfaceClass(surface)} p-4 rounded-panel shadow-overlay transition-all duration-300`,
-            className,
-          )}
+          className={cn(routingInputGroupClass(surface), className)}
           {...props}
         >
-          {/* The points: a mark, its field and its remove */}
-          <div className="min-w-0 flex flex-col gap-3 grow">
+          <div className={ROUTING_FIELDS_CLASS}>
             {points.map((point, index) => (
-              <div key={point.id} className="flex items-center gap-2">
-                {/* The point's mark stands in the middle of its own row, and
-                  the line to the next is drawn in halves that meet between
-                  the two, 8 clear of each mark, so both follow a row of any
-                  height (decision 320). */}
-                <span className="relative me-1 flex w-4 shrink-0 items-center justify-center self-stretch">
+              <div key={point.id} className={ROUTING_FIELD_ROW_CLASS}>
+                <span className={ROUTING_MARK_CLASS}>
                   {index > 0 && (
                     <span
-                      className={cn(
-                        "absolute inset-x-[7px] -top-1.5 rounded-b-pill bg-border",
-                        index === points.length - 1
-                          ? "bottom-[calc(50%+1rem)]"
-                          : "bottom-[calc(50%+15px)]",
+                      className={routingLineOverClass(
+                        index === points.length - 1,
                       )}
                     />
                   )}
                   {index === points.length - 1 ? (
-                    <MapPin className="h-4 w-4 shrink-0 text-primary" />
+                    <MapPin className={ROUTING_PIN_CLASS} />
                   ) : (
-                    <span
-                      className={cn(
-                        "h-3.5 w-3.5 shrink-0 rounded-pill border-2",
-                        index === 0
-                          ? "border-primary bg-primary/20"
-                          : "border-muted-foreground",
-                      )}
-                    />
-                  )}
-                  {index < points.length - 1 && (
-                    <span className="absolute inset-x-[7px] -bottom-1.5 top-[calc(50%+15px)] rounded-t-pill bg-border" />
+                    <>
+                      <span className={routingRingClass(index === 0)} />
+                      <span className={ROUTING_LINE_UNDER_CLASS} />
+                    </>
                   )}
                 </span>
-                {/* A field keeps the control radius and the standard focus ring,
-                  as every other field does. Until 2026-09-22 this one was
-                  rounded-panel (24) and drew no ring (ring-0): the only field
-                  in the system with no visible focus. */}
-                <Input
-                  aria-label={
-                    point.label ||
-                    (index === 0
-                      ? "Origin"
-                      : index === points.length - 1
-                        ? "Destination"
-                        : `Stop ${index}`)
-                  }
-                  value={point.value}
-                  onChange={(e) => onPointChange(point.id, e.target.value)}
-                  placeholder={
-                    point.placeholder ||
-                    (index === 0
-                      ? "Choose Starting Point"
-                      : "Choose Destination")
-                  }
-                  // 40 tall on a wash with no edge. The owned classes draw it
-                  // in WebKit, which applies no scoped utility to an <input>
-                  // (GAP-174); the utilities stay, as the wash is a raw colour
-                  // with no role, and tokens:raw:check counts it here.
-                  className="kozmos-washed-field kozmos-routing-input h-10 text-sm bg-black/5 dark:bg-white/10 border-transparent focus-visible:bg-black/10 dark:focus-visible:bg-white/20 transition-all duration-300"
-                />
-                {points.length > 2 &&
-                  index > 0 &&
-                  index < points.length - 1 &&
-                  onRemovePoint && (
-                    <WithoutGenericClick>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="w-11 h-11 shrink-0 text-muted-foreground hover:text-destructive-text"
-                        onClick={() => handleRemove(point.id)}
-                        aria-label={removePointLabel(point)}
-                      >
-                        <XClose className="w-4 h-4" />
-                      </Button>
-                    </WithoutGenericClick>
-                  )}
+                <label className={ROUTING_FIELD_CLASS}>
+                  <Input
+                    aria-label={routingPointLabel(point, index, points.length)}
+                    value={point.value}
+                    onChange={(e) => onPointChange(point.id, e.target.value)}
+                    placeholder={routingPointPlaceholder(point, index)}
+                    className={ROUTING_INPUT_CLASS}
+                  />
+                </label>
+                {routingPointIsStop(index, points.length) && onRemovePoint && (
+                  <WithoutGenericClick>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className={ROUTING_REMOVE_CLASS}
+                      onClick={() => handleRemove(point.id)}
+                      aria-label={removePointLabel(point)}
+                    >
+                      <XClose className={ROUTING_ICON_CLASS} />
+                    </Button>
+                  </WithoutGenericClick>
+                )}
               </div>
             ))}
           </div>
 
           {/* Vertical Actions (Swap/Add) */}
-          <div className="flex flex-col gap-2 shrink-0 justify-center">
+          <div className={ROUTING_ACTIONS_CLASS}>
             {points.length === 2 && onSwap && (
               <WithoutGenericClick>
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className="w-11 h-11 mt-6 shrink-0 bg-secondary hover:bg-secondary/80 text-foreground"
+                  className={ROUTING_SWAP_CLASS}
                   onClick={handleSwap}
                   aria-label={swapLabel}
                 >
-                  <ArrowDownUp className="w-4 h-4" />
+                  <ArrowDownUp className={ROUTING_ICON_CLASS} />
                 </Button>
               </WithoutGenericClick>
             )}
@@ -188,14 +169,11 @@ const RoutingInputGroup = React.forwardRef<
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className={cn(
-                    "w-11 h-11 shrink-0 text-muted-foreground",
-                    points.length === 2 ? "mt-5" : "mt-0",
-                  )}
+                  className={routingAddClass(points.length)}
                   onClick={handleAdd}
                   aria-label={addPointLabel}
                 >
-                  <Plus className="w-4 h-4" />
+                  <Plus className={ROUTING_ICON_CLASS} />
                 </Button>
               </WithoutGenericClick>
             )}

@@ -120,6 +120,8 @@ public struct KozmosAIInputBar<Trailing: View>: View {
         }
         .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing200)
         .padding(.vertical, KozmosDimensions.primitivesLayoutSpacing150)
+        // The line is over the 12, not in it.
+        .padding(.top, 1)
         .frame(maxWidth: .infinity)
         .overlay(alignment: .top) { KozmosHairline() }
         .onChange(of: voiceState) { [voiceState] next in
@@ -140,10 +142,11 @@ public struct KozmosAIInputBar<Trailing: View>: View {
             field(rules)
             trailing
         }
-        .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing200)
+        // 16 inside the pill's line, which is drawn inside its frame.
+        .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing200 + 1)
         .padding(.vertical, KozmosDimensions.primitivesLayoutSpacing100)
         .frame(minHeight: 44)
-        .background(Capsule().fill(drawsDisabled ? KozmosColors.primitivesColorsBackground100
+        .background(Capsule().fill(drawsDisabled ? KozmosDisabledLook.fill
                                    : KozmosColors.primitivesColorsBackground0))
         .overlay(Capsule().strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1))
         // The ring round the whole pill while the field has focus, 2 wide and
@@ -156,6 +159,7 @@ public struct KozmosAIInputBar<Trailing: View>: View {
                 .padding(-3)
                 .opacity(hasFocus ? 1 : 0)
         )
+        .kozmosOverKeyboard(hasFocus)
     }
 
     @ViewBuilder private func field(_ rules: KozmosAIInputBarRules) -> some View {
@@ -167,11 +171,12 @@ public struct KozmosAIInputBar<Trailing: View>: View {
         // test's walk sees no text field's name either way.
         let input = TextField(
             "", text: $text,
-            prompt: .kozmosHint(rules.shownPlaceholder)
+            prompt: .kozmosHint(rules.shownPlaceholder, disabled: drawsDisabled)
         )
+        .kozmosWordsAtStart()
         .textFieldStyle(.plain)
         .kozmosFont(.small, lineBox: false)
-        .foregroundColor(drawsDisabled ? KozmosColors.primitivesColorsForeground400 : KozmosInk.default)
+        .foregroundColor(drawsDisabled ? KozmosDisabledLook.ink : KozmosInk.default)
         .tint(KozmosColors.primitivesColorsTheme600)
         .disabled(drawsDisabled)
         .submitLabel(.send)
@@ -346,8 +351,7 @@ struct KozmosAIInputBarRules {
         default: mark = unavailable || voiceState == .error ? .microphoneOff : .microphone
         }
         if unavailable {
-            return Look(mark: mark, fill: KozmosColors.primitivesColorsBackground100,
-                        ink: KozmosColors.primitivesColorsForeground400, edge: KozmosColors.semanticsBorderSubtle)
+            return Look(mark: mark, fill: KozmosDisabledLook.fill, ink: KozmosDisabledLook.ink, edge: KozmosDisabledLook.edge)
         }
         if live {
             return Look(mark: mark, fill: KozmosColors.semanticsEmotionThemedSurface,

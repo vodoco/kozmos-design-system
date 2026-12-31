@@ -767,29 +767,10 @@ const WHERE: Record<string, (state: string) => Where> = {
 
   AIMessage: (state) => ({
     box: bubble,
-    words: bubble,
+    words: state === "waiting" ? ".kozmos-ai-activity" : bubble,
     measures: {
       start: [`${all} | start`, `${bubble} | start`],
       words: [`${bubble} | inner-start`, `words ${bubble} | start`],
-      ...(state === "waiting" && {
-        dots: [
-          `${bubble} | inner-start`,
-          ".kozmos-ai-message-dot | start",
-        ] as const,
-      }),
-    },
-  }),
-  "AIMessage dot": () => ({
-    box: ".kozmos-ai-message-dot",
-    measures: {
-      between: [
-        ".kozmos-ai-message-dot | end",
-        ".kozmos-ai-message-dot + .kozmos-ai-message-dot | start",
-      ],
-      last: [
-        ".kozmos-ai-message-dot:last-child | end",
-        `words ${bubble} | start`,
-      ],
     },
   }),
   UserMessage: () => ({
@@ -1144,7 +1125,7 @@ const settled = (page: Page) =>
     for (let frame = 0; frame < 2; frame += 1)
       await new Promise(requestAnimationFrame);
     for (const motion of document.getAnimations())
-      // A spinner, a streaming dot and the assistant's ring never end.
+      // A spinner, the assistant's light and its ring never end.
       if (motion.effect?.getComputedTiming().endTime === Infinity)
         motion.cancel();
       else motion.finish();
@@ -1193,6 +1174,10 @@ test("every part of the routes' table is drawn here", () => {
 
 for (const [part, states] of Object.entries(parts))
   test(`${part} looks as the routes' table says`, async ({ mount, page }) => {
+    // While a light passes over them, a fill draws the assistant's words, not
+    // their colour: the table names the words at rest, as the light leaves them.
+    if (part === "AIMessage")
+      await page.emulateMedia({ reducedMotion: "reduce" });
     const found: string[] = [];
     for (const [state, row] of Object.entries(states))
       for (const [name, theme, dir, tokens] of [
@@ -1342,7 +1327,6 @@ test("in forced colours what only a fill draws has a line", async ({
     ["WayfindingCard", "rest", fields],
     ["DynamicIsland", "compact", island],
     ["UserMessage", "rest", bubble],
-    ["AIMessage", "waiting", ".kozmos-ai-message-dot"],
     ["AISearchButton", "rest", ask],
     ["AISearchButton", "disabled", ask],
   ] as const) {

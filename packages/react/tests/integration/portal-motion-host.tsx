@@ -2,8 +2,14 @@ import * as React from "react";
 import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import {
+  BottomSheet,
+  BottomSheetContent,
   Button,
   Combobox,
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuTrigger,
   DesignConfigProvider,
   type DesignConfigInput,
   Dialog,
@@ -14,9 +20,13 @@ import {
   DrawerContent,
   DrawerDescription,
   DrawerTitle,
+  FeedbackCard,
   Menu,
   MenuContent,
   MenuItem,
+  MenuSub,
+  MenuSubContent,
+  MenuSubTrigger,
   MenuTrigger,
   Popover,
   PopoverContent,
@@ -42,20 +52,25 @@ import {
 /**
  * The parts that draw in the theme's portal, open, under a
  * DesignConfigProvider, for scripts/check-portal-motion.mjs: Popover,
- * Dialog, Drawer (BottomSheet is Drawer), Tooltip, Select, Menu and
- * Combobox's list, each holding a Spinner (a loop) where its content takes
- * one, and Toast, which draws in place, as a control. The provider is dark,
- * compact and right to left, so what reaches the portal can be read.
+ * Dialog, Drawer, BottomSheet, Tooltip, Select, Menu and Combobox's list,
+ * each holding a Spinner (a loop) where its content takes one, and Toast,
+ * which draws in place, as a control. Escape closes each. FeedbackCard, in
+ * place too, is there for the thanks it draws once sent. The provider is
+ * dark, compact and right to left, so what reaches the portal can be read.
  */
 type Part =
   | "popover"
   | "dialog"
   | "drawer"
+  | "bottomsheet"
   | "tooltip"
   | "select"
   | "menu"
+  | "submenu"
+  | "contextmenu"
   | "combobox"
   | "toast"
+  | "feedbackcard"
   | "nested"
   | "nestedConfig";
 
@@ -75,7 +90,7 @@ function Open({ part }: { part: Part }) {
   switch (part) {
     case "popover":
       return (
-        <Popover open>
+        <Popover defaultOpen>
           <PopoverTrigger asChild>
             <Button>Opening hours</Button>
           </PopoverTrigger>
@@ -86,7 +101,7 @@ function Open({ part }: { part: Part }) {
       );
     case "dialog":
       return (
-        <Dialog open>
+        <Dialog defaultOpen>
           <DialogContent data-probe="content">
             <DialogTitle>Saving</DialogTitle>
             <DialogDescription>Saving the floor plan.</DialogDescription>
@@ -96,7 +111,7 @@ function Open({ part }: { part: Part }) {
       );
     case "drawer":
       return (
-        <Drawer open>
+        <Drawer defaultOpen>
           <DrawerContent data-probe="content">
             <DrawerTitle>Filters</DrawerTitle>
             <DrawerDescription>Loading the filters.</DrawerDescription>
@@ -104,10 +119,18 @@ function Open({ part }: { part: Part }) {
           </DrawerContent>
         </Drawer>
       );
+    case "bottomsheet":
+      return (
+        <BottomSheet defaultOpen>
+          <BottomSheetContent data-probe="content" title="Filters">
+            {loops}
+          </BottomSheetContent>
+        </BottomSheet>
+      );
     case "tooltip":
       return (
         <TooltipProvider>
-          <Tooltip open>
+          <Tooltip defaultOpen>
             <TooltipTrigger asChild>
               <Button>Help</Button>
             </TooltipTrigger>
@@ -119,7 +142,7 @@ function Open({ part }: { part: Part }) {
       );
     case "select":
       return (
-        <Select open defaultValue="1">
+        <Select defaultOpen defaultValue="1">
           <SelectTrigger aria-label="Floor">
             <SelectValue />
           </SelectTrigger>
@@ -133,7 +156,7 @@ function Open({ part }: { part: Part }) {
       );
     case "menu":
       return (
-        <Menu open>
+        <Menu defaultOpen>
           <MenuTrigger asChild>
             <Button>Actions</Button>
           </MenuTrigger>
@@ -143,6 +166,33 @@ function Open({ part }: { part: Part }) {
             </MenuItem>
           </MenuContent>
         </Menu>
+      );
+    case "submenu":
+      return (
+        <Menu defaultOpen>
+          <MenuTrigger asChild>
+            <Button>Actions</Button>
+          </MenuTrigger>
+          <MenuContent>
+            <MenuSub>
+              <MenuSubTrigger>Export</MenuSubTrigger>
+              <MenuSubContent data-probe="content">
+                <MenuItem>As a picture</MenuItem>
+              </MenuSubContent>
+            </MenuSub>
+          </MenuContent>
+        </Menu>
+      );
+    case "contextmenu":
+      return (
+        <ContextMenu>
+          <ContextMenuTrigger asChild>
+            <Button>Floor plan</Button>
+          </ContextMenuTrigger>
+          <ContextMenuContent data-probe="content">
+            <ContextMenuItem>Rename</ContextMenuItem>
+          </ContextMenuContent>
+        </ContextMenu>
       );
     case "combobox":
       return (
@@ -164,6 +214,8 @@ function Open({ part }: { part: Part }) {
           <ToastViewport />
         </ToastProvider>
       );
+    case "feedbackcard":
+      return <FeedbackCard variant="thumbs" />;
     case "nestedConfig":
       // A provider inside the reduced one, fluid: reduced motion carries
       // downward, so its portal is reduced as well.

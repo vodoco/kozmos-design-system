@@ -29,6 +29,21 @@ export function Example() {
   return <ArrivalPanel destination="Northfield Bakery" actualDurationText="6 min" actualDistanceText="202 m" onDone={() => {}} />;
 }
 `}
+  vue={`
+<script setup lang="ts">
+import { KozmosArrivalPanel } from "@kozmos-ds/vue";
+const emit = defineEmits<{ done: [] }>();
+</script>
+
+<template>
+  <KozmosArrivalPanel
+    destination="Northfield Bakery"
+    actual-duration-text="6 min"
+    actual-distance-text="202 m"
+    @done="emit('done')"
+  />
+</template>
+`}
   swift={`
 KozmosArrivalPanel(destination: "Northfield Bakery", actualDurationText: "6 min", actualDistanceText: "202 m", onDone: {})
 `}

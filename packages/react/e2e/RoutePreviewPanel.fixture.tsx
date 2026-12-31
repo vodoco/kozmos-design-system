@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import type { RouteOptionPresentation } from "@kozmos-ds/product-contracts";
 import { ThemeProvider } from "../src/components/ThemeProvider/ThemeProvider";
 import { RoutePreviewPanel } from "../src/components/RoutePreviewPanel/RoutePreviewPanel";
@@ -29,6 +29,32 @@ export function RoutePreviewInDirection({ dir }: { dir: "ltr" | "rtl" }) {
           onContinue={() => {}}
           onOptionSelect={() => {}}
           options={options}
+          status="ready"
+        />
+      </div>
+    </ThemeProvider>
+  );
+}
+
+/** Four ways there, more than the panel's width shows at once. */
+export function RoutePreviewWithOptions({ dir }: { dir: "ltr" | "rtl" }) {
+  const [chosen, setChosen] = useState("way-1");
+  return (
+    <ThemeProvider theme="light">
+      <div dir={dir} data-testid="turned" style={{ width: 360 }}>
+        <RoutePreviewPanel
+          backLabel="Back"
+          continueLabel="Continue"
+          destinationName="Gate 12"
+          onBack={() => {}}
+          onContinue={() => {}}
+          onOptionSelect={setChosen}
+          options={[1, 2, 3, 4].map((way) => ({
+            ...options[0],
+            id: `way-${way}`,
+            label: `Way ${way}`,
+            selected: chosen === `way-${way}`,
+          }))}
           status="ready"
         />
       </div>

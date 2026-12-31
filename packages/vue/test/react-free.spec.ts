@@ -3,9 +3,10 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 /**
- * The main entry of `@kozmos-ds/vue` reaches no React (Vue 3 Phase 0): its
- * built JavaScript and its declarations import nothing from `react`,
- * `react-dom` or `@kozmos-ds/react`. Only `react-bridge` may. Read from the
+ * `@kozmos-ds/vue` and its `./dashboard` reach no React (Vue 3 Phase 0):
+ * their built JavaScript and their declarations import nothing from
+ * `react`, `react-dom` or `@kozmos-ds/react`. Only `react-bridge` may. And
+ * the main entry reaches no Dashboard module (decision 183). Read from the
  * build (`pnpm build`, which `test` depends on), so it holds what ships.
  */
 const DIST = path.resolve(__dirname, "../dist");
@@ -56,8 +57,8 @@ export function reachable(
   return [...seen];
 }
 
-/** The main entry's built files: what its bundles reach, and every declaration outside react-bridge. */
-function mainEntryFiles() {
+/** The two entries' built files: what their bundles reach, and every declaration outside react-bridge. */
+function nativeFiles() {
   const declarations: string[] = [];
   const walk = (dir: string) => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -72,6 +73,8 @@ function mainEntryFiles() {
     ...reachable([
       path.join(DIST, "kozmos-vue.mjs"),
       path.join(DIST, "kozmos-vue.cjs"),
+      path.join(DIST, "dashboard.mjs"),
+      path.join(DIST, "dashboard.cjs"),
     ]),
     ...declarations,
   ].map((file) => ({
@@ -80,22 +83,26 @@ function mainEntryFiles() {
   }));
 }
 
-describe("the main entry is React-free", () => {
+describe("the main entry and ./dashboard are React-free", () => {
   it("reads the built bundles and declarations", () => {
-    const files = mainEntryFiles().map((entry) => entry.file);
+    const files = nativeFiles().map((entry) => entry.file);
     expect(files).toEqual(
       expect.arrayContaining([
         "kozmos-vue.mjs",
         "kozmos-vue.cjs",
         "index.d.ts",
         path.join("components", "Button", "Button.d.ts"),
+        "dashboard.mjs",
+        "dashboard.cjs",
+        path.join("dashboard", "index.d.ts"),
+        path.join("esm", "dashboard", "BrandLoader", "BrandLoader.mjs"),
       ]),
     );
     expect(files.some((file) => file.startsWith("react-bridge"))).toBe(false);
   });
 
   it("imports nothing from react, react-dom or @kozmos-ds/react", () => {
-    expect(reactImports(mainEntryFiles())).toEqual([]);
+    expect(reactImports(nativeFiles())).toEqual([]);
   });
 
   it("names a React import in every form it can be written", () => {
@@ -152,15 +159,49 @@ describe("the main entry is React-free", () => {
       path.join(DIST, "kozmos-vue.mjs"),
       path.join(DIST, "kozmos-vue.cjs"),
     ]).map((file) => path.relative(DIST, file));
-    expect(reached.filter((file) => file.startsWith("react-bridge"))).toEqual(
-      [],
+    // The entry's own files, and its modules' under dist/esm.
+    expect(
+      reached.filter((file) => /(^|\/)react-bridge(\/|\.)/.test(file)),
+    ).toEqual([]);
+  });
+
+  it("reaches no Dashboard module from the main entry, and the main entry's modules from ./dashboard", () => {
+    const from = (...files: string[]) =>
+      reachable(files.map((file) => path.join(DIST, file))).map((file) =>
+        path.relative(DIST, file),
+      );
+    const dashboard = /^(esm\/(recipes\/)?dashboard\/|dashboard\.)/;
+    expect(
+      from("kozmos-vue.mjs", "kozmos-vue.cjs").filter((file) =>
+        dashboard.test(file),
+      ),
+    ).toEqual([]);
+    // A module's core part is the main entry's own, one module in both, so
+    // an app of both entries has one Backdrop.
+    const modules = from("dashboard.mjs");
+    expect(modules.some((file) => dashboard.test(file))).toBe(true);
+    expect(modules).toContain(
+      path.join("esm", "components", "Backdrop", "Backdrop.mjs"),
+    );
+    expect(from("kozmos-vue.mjs")).toContain(
+      path.join("esm", "components", "Backdrop", "Backdrop.mjs"),
     );
   });
 
   it("lets the bridge import React, which is what it is for", () => {
-    const bridge = fs.readFileSync(path.join(DIST, "react-bridge.mjs"), "utf8");
-    expect(
-      reactImports([{ file: "react-bridge.mjs", text: bridge }]),
-    ).not.toEqual([]);
+    // Through its adapter: the entry itself mounts no part of React's.
+    const files = reachable([path.join(DIST, "react-bridge.mjs")]);
+    const found = reactImports(
+      files.map((file) => ({
+        file: path.relative(DIST, file),
+        text: fs.readFileSync(file, "utf8"),
+      })),
+    ).map((each) => each.split(": ")[1]);
+    expect([...new Set(found)].sort()).toEqual([
+      "@kozmos-ds/react",
+      "react",
+      "react-dom",
+      "react-dom/client",
+    ]);
   });
 });

@@ -1,12 +1,29 @@
 import React from "react";
 import type { Instruction } from "@kozmos-ds/product-contracts";
-import { InstructionText, instructionText } from "../../utils/instruction";
+import { InstructionText } from "../../utils/instruction";
 import { cn } from "../../utils";
 import {
   MapShellPresentationContext,
   scrollbarFor,
 } from "../AdaptiveMapShell/map-shell-presentation";
-import { surfaceClass, type SurfaceVariant } from "../../recipes/surface";
+import {
+  MANOEUVRE_BAR_CLASS,
+  MANOEUVRE_DETAIL_CLASS,
+  MANOEUVRE_GLYPH_CLASS,
+  MANOEUVRE_GRIP_CLASS,
+  MANOEUVRE_INSTRUCTION_CLASS,
+  MANOEUVRE_ITINERARY_CLASS,
+  MANOEUVRE_ROW_CLASS,
+  MANOEUVRE_WORDS_CLASS,
+  manoeuvreAppearance,
+  manoeuvreCardClass,
+  manoeuvreDescription,
+  manoeuvreFocused,
+  manoeuvreLines,
+  moveManoeuvreFocus,
+  type ManoeuvrePart,
+} from "../../recipes/manoeuvre-card";
+import type { SurfaceVariant } from "../../recipes/surface";
 import {
   DirectionIcon,
   type DirectionType,
@@ -59,24 +76,8 @@ export interface ManoeuvreCardProps extends Omit<
   children?: React.ReactNode;
 }
 
-/** What assistive technology hears for the closed card: the instruction, then the detail. */
-export function manoeuvreDescription(
-  instruction: Instruction,
-  detail?: string,
-) {
-  const text = instructionText(instruction);
-  return detail ? `${text}, ${detail}` : text;
-}
-
-/** The whole lines a product's `instructionLines` asks for, or none. */
-function instructionLineLimit(lines: number | undefined) {
-  return lines !== undefined && Number.isFinite(lines) && lines >= 1
-    ? Math.floor(lines)
-    : undefined;
-}
-
-/** The parts of the card that can hold focus. */
-type FocusedPart = "instruction" | "itinerary" | "bar";
+// Shared with @kozmos-ds/vue (recipes/manoeuvre-card.ts).
+export { manoeuvreDescription };
 
 const useLayoutEffect =
   typeof window === "undefined" ? React.useEffect : React.useLayoutEffect;
@@ -111,7 +112,7 @@ const ManoeuvreCard = React.forwardRef<HTMLElement, ManoeuvreCardProps>(
       collapseLabel = "Hide itinerary",
       manoeuvreLabel = "Current manoeuvre",
       itineraryLabel = "Itinerary",
-      surface: surfaceProp,
+      surface,
       appearance: appearanceProp,
       maxItineraryHeight = 320,
       children,
@@ -119,11 +120,7 @@ const ManoeuvreCard = React.forwardRef<HTMLElement, ManoeuvreCardProps>(
     },
     ref,
   ) => {
-    // A caller that sets a surface asked for it: theme fill is the default
-    // only where nothing was asked for (Olcay, 2026-10-04).
-    const appearance =
-      appearanceProp ?? (surfaceProp !== undefined ? "background" : "theme");
-    const surface = surfaceProp ?? "solid";
+    const appearance = manoeuvreAppearance(appearanceProp, surface);
     const instructionRef = React.useRef<HTMLButtonElement>(null);
     const presentation = React.useContext(MapShellPresentationContext);
     const itineraryRef = React.useRef<HTMLDivElement>(null);
@@ -133,46 +130,32 @@ const ManoeuvreCard = React.forwardRef<HTMLElement, ManoeuvreCardProps>(
     // renders the change: once it commits, the part holding focus may
     // already be gone, and focus with it, to the page. The same reading
     // AICompanionPanel makes of its opener.
-    const focusedPart = (): FocusedPart | null => {
-      // The card's own document: the bar is always drawn, so once the card
-      // has mounted it says which.
-      const active = barRef.current?.ownerDocument.activeElement;
-      if (!active) return null;
-      if (instructionRef.current?.contains(active)) return "instruction";
-      if (itineraryRef.current?.contains(active)) return "itinerary";
-      if (barRef.current?.contains(active)) return "bar";
-      return null;
-    };
     const [change, setChange] = React.useState<{
       expanded: boolean;
-      focused: FocusedPart | null;
+      focused: ManoeuvrePart | null;
     }>(() => ({ expanded, focused: null }));
     if (change.expanded !== expanded)
-      setChange({ expanded, focused: focusedPart() });
+      setChange({
+        expanded,
+        focused: manoeuvreFocused(
+          instructionRef.current,
+          itineraryRef.current,
+          barRef.current,
+        ),
+      });
 
-    useLayoutEffect(() => {
-      const from = change.focused;
-      if (!from) return;
-      const doc = barRef.current?.ownerDocument;
-      if (!doc) return;
-      const active = doc.activeElement;
-      // Focus the change took away: dropped to the page with the part that
-      // held it, or left on the grab bar it hid. Focus the product has put
-      // somewhere since then stays there.
-      const lost = !active || active === doc.body || !active.isConnected;
-      if (expanded) {
-        if (from === "instruction" && lost)
-          itineraryRef.current?.focus({ preventScroll: true });
-      } else if (
-        (from === "itinerary" || from === "bar") &&
-        (lost || active === barRef.current)
-      ) {
-        instructionRef.current?.focus({ preventScroll: true });
-      }
+    useLayoutEffect(
+      () =>
+        moveManoeuvreFocus(
+          expanded,
+          change.focused,
+          instructionRef.current,
+          itineraryRef.current,
+          barRef.current,
+        ),
       // `change` is set in the same render as `expanded` changes.
-    }, [change]);
-
-    const lines = instructionLineLimit(instructionLines);
+      [change],
+    );
 
     return (
       // The SDK's touch geometry under any density (decision 89).
@@ -180,10 +163,7 @@ const ManoeuvreCard = React.forwardRef<HTMLElement, ManoeuvreCardProps>(
         <section
           ref={ref}
           aria-label={manoeuvreLabel}
-          className={cn(
-            `kozmos-manoeuvre-card ${appearance === "background" ? surfaceClass(surface) : "kozmos-reset"} kozmos-guidance-text flex w-full flex-col gap-3 rounded-container px-4 pb-1 pt-4 shadow-floating`,
-            className,
-          )}
+          className={cn(manoeuvreCardClass(appearance, surface), className)}
           {...props}
           data-appearance={appearance}
         >
@@ -198,7 +178,7 @@ const ManoeuvreCard = React.forwardRef<HTMLElement, ManoeuvreCardProps>(
               role="group"
               aria-label={itineraryLabel}
               tabIndex={0}
-              className="kozmos-manoeuvre-itinerary overflow-y-auto"
+              className={MANOEUVRE_ITINERARY_CLASS}
               // No lasting scrollbar on a phone, Kozmos's thin one beside the
               // map or alone (decision 75, GAP-138/139).
               data-kozmos-scrollbar={scrollbarFor(presentation)}
@@ -212,7 +192,7 @@ const ManoeuvreCard = React.forwardRef<HTMLElement, ManoeuvreCardProps>(
             <button
               ref={instructionRef}
               type="button"
-              className="kozmos-manoeuvre-row flex w-full items-start gap-3 bg-transparent p-0 text-start text-inherit"
+              className={MANOEUVRE_ROW_CLASS}
               onClick={onToggle}
               aria-expanded={false}
               // A flattened label would discard the inline foreign-language spans.
@@ -223,52 +203,33 @@ const ManoeuvreCard = React.forwardRef<HTMLElement, ManoeuvreCardProps>(
                   : undefined
               }
             >
-              {/* The glyph, the instruction and the detail take their sizes
-                from owned CSS, by the card's own width (decision 235): the
-                large card from 343 wide (a 375pt phone), today's below it. */}
-              <span className="kozmos-guidance-accent kozmos-manoeuvre-glyph flex shrink-0 items-center justify-center">
+              <span className={MANOEUVRE_GLYPH_CLASS}>
                 <DirectionIcon type={type} />
               </span>
-              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                {/* Whole unless the product asks for a limit (GAP-094):
-                  owned CSS draws the limit, `data-lines`. */}
+              <span className={MANOEUVRE_WORDS_CLASS}>
                 <span
-                  className="kozmos-manoeuvre-instruction kozmos-guidance-text"
-                  data-lines={lines}
-                  style={
-                    lines === undefined
-                      ? undefined
-                      : ({
-                          "--kozmos-manoeuvre-instruction-lines": lines,
-                        } as React.CSSProperties)
-                  }
+                  className={MANOEUVRE_INSTRUCTION_CLASS}
+                  {...manoeuvreLines(instructionLines)}
                 >
                   <InstructionText instruction={instruction} />
                 </span>
-                {/* Muted, and on glass the foreground colour (decision 48). */}
                 {detail ? (
-                  <span className="kozmos-manoeuvre-detail kozmos-muted-text">
-                    {detail}
-                  </span>
+                  <span className={MANOEUVRE_DETAIL_CLASS}>{detail}</span>
                 ) : null}
               </span>
             </button>
           )}
           {/* The grab bar: the sign that the card opens, and the way to close
-            it. It is 4 above the card's edge (the card's own padding) and 12
-            under the content, laid out as the grip alone; its 44px target
-            reaches up from the card's edge over that space, drawn in owned
-            CSS (decision 74, GAP-140). Closed, it reaches over the
-            instruction row's foot, which opens the card too; open, the
-            itinerary stops short of it, outside what scrolls. Closed, the
-            instruction row already offers the way in, so the bar is silent
-            then — and a pointer pressing it leaves focus where it was, so
-            focus never rests on something assistive technology cannot
-            hear. */}
+            it. Closed, its target reaches over the instruction row's foot,
+            which opens the card too; open, the itinerary stops short of it,
+            outside what scrolls. Closed, the instruction row already offers
+            the way in, so the bar is silent then — and a pointer pressing it
+            leaves focus where it was, so focus never rests on something
+            assistive technology cannot hear. */}
           <button
             ref={barRef}
             type="button"
-            className="kozmos-manoeuvre-disclosure flex h-[5px] w-full items-end justify-center bg-transparent"
+            className={MANOEUVRE_BAR_CLASS}
             onClick={onToggle}
             onMouseDown={
               expanded ? undefined : (event) => event.preventDefault()
@@ -278,7 +239,7 @@ const ManoeuvreCard = React.forwardRef<HTMLElement, ManoeuvreCardProps>(
             aria-hidden={expanded ? undefined : true}
             tabIndex={expanded ? 0 : -1}
           >
-            <span className="kozmos-manoeuvre-grip h-[5px] w-9 rounded-pill" />
+            <span className={MANOEUVRE_GRIP_CLASS} />
           </button>
         </section>
       </DensityScope>

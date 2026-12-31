@@ -218,8 +218,13 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
     const changeRef = React.useRef<HTMLButtonElement>(null);
     // Where focus goes once a pick or a removal has redrawn the part: the
     // control it was on is gone (the drop area gives way to the preview,
-    // and the preview to the drop area).
-    const pendingFocus = React.useRef<"change" | "dropzone" | null>(null);
+    // and the preview to the drop area). A number is a removed file's place
+    // in the list: the file that took it has focus now, or the last one, or
+    // the drop area when none is left (GAP-629).
+    const pendingFocus = React.useRef<"change" | "dropzone" | number | null>(
+      null,
+    );
+    const listRef = React.useRef<HTMLUListElement>(null);
     const isImagePreview = preview === "image";
     const isButton = variant === "button";
     // The drop area's words lead into "or drag and drop"; a button says
@@ -232,6 +237,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
     const { trackEvent } = useKozmosAnalytics();
     const defaultInputId = React.useId();
     const descriptionId = React.useId();
+    const hintId = React.useId();
     const errorId = React.useId();
     const helperId = React.useId();
     const inputId = id || defaultInputId;
@@ -260,16 +266,16 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
       maxSize,
       maxSizeLabel,
     );
-    const describedBy = [
-      description ? descriptionId : null,
+    const statusId =
       resolvedError && typeof resolvedError === "string"
         ? errorId
         : helperText
           ? helperId
-          : null,
-    ]
-      .filter(Boolean)
-      .join(" ");
+          : undefined;
+    const describedBy = mergeAriaIds(
+      description ? descriptionId : undefined,
+      statusId,
+    );
     // `multiple`, when given, is the picker's own; unset, the picker takes
     // as many as `maxFiles` allows.
     const canSelectMultiple =
@@ -354,7 +360,9 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
     const removeFile = (fileToRemove: File) => {
       const nextFiles = files.filter((file) => file !== fileToRemove);
       setInternalError(null);
-      if (isImagePreview) pendingFocus.current = "dropzone";
+      pendingFocus.current = isImagePreview
+        ? "dropzone"
+        : files.indexOf(fileToRemove);
       updateFiles(nextFiles);
       trackEvent("FileUpload", "file_removed", { name: fileToRemove.name });
       clearInput();
@@ -370,10 +378,17 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
     React.useEffect(() => {
       const target = pendingFocus.current;
       pendingFocus.current = null;
-      if (!target || typeof document === "undefined") return;
+      if (target === null || typeof document === "undefined") return;
       const active = document.activeElement;
       if (active && active !== document.body) return;
-      (target === "change" ? changeRef : dropzoneRef).current?.focus();
+      const removes =
+        typeof target === "number"
+          ? listRef.current?.querySelectorAll("button")
+          : undefined;
+      (removes?.length
+        ? removes[Math.min(target as number, removes.length - 1)]
+        : (target === "change" ? changeRef : dropzoneRef).current
+      )?.focus();
     });
 
     const handleDrag = (event: React.DragEvent<HTMLButtonElement>) => {
@@ -413,7 +428,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
             accept={resolvedAccept}
             multiple={canSelectMultiple}
             disabled={disabled}
-            aria-describedby={describedBy || undefined}
+            aria-describedby={describedBy}
             aria-invalid={resolvedStatus === "error" || undefined}
             onChange={(event) => {
               handleFiles(event.target.files);
@@ -516,7 +531,14 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
                 ariaLabel ?? (label ? `${browseLabel}: ${label}` : browseLabel)
               }
               aria-labelledby={ariaLabelledBy}
-              aria-describedby={mergeAriaIds(callerDescribedBy, describedBy)}
+              // Its hint is inside it, where its name hides it: said as its
+              // description, in the order the lines are drawn (GAP-579).
+              aria-describedby={mergeAriaIds(
+                callerDescribedBy,
+                description ? descriptionId : undefined,
+                hint ? hintId : undefined,
+                statusId,
+              )}
               aria-invalid={resolvedStatus === "error" || undefined}
               className={fileUploadDropzoneClass(
                 dragActive,
@@ -542,12 +564,18 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
               {/* Drawn only when it has words: a max size of 0 drew a
                   bare "0" (GAP-306). */}
               {hint && (
-                <span className={FILE_UPLOAD_DROPZONE_HINT_CLASS}>{hint}</span>
+                <span id={hintId} className={FILE_UPLOAD_DROPZONE_HINT_CLASS}>
+                  {hint}
+                </span>
               )}
             </button>
           )}
           {!isImagePreview && files.length > 0 && (
-            <ul className={FILE_UPLOAD_LIST_CLASS} aria-label={listLabel}>
+            <ul
+              ref={listRef}
+              className={FILE_UPLOAD_LIST_CLASS}
+              aria-label={listLabel}
+            >
               {files.map((file) => (
                 <li
                   key={`${file.name}-${file.size}-${file.lastModified}`}

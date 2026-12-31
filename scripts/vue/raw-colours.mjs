@@ -11,10 +11,10 @@
  * held to tokens there as everywhere.
  */
 // No part of Kozmos holds a theme's colours written in: FeedbackCard's comment
-// box took the field wash on 2026-11-30 (GAP-311), ColorPicker's colour-area
-// thumb took token roles for its ring and outline (GAP-317), and
-// SaveLocationCard's disc took the background and the subtle border (GAP-537,
-// decision 295).
+// box took the field wash on 2026-11-30 and RoutingInputGroup's fields on
+// 2026-12-30 (GAP-311), ColorPicker's colour-area thumb took token roles for
+// its ring and outline (GAP-317), and SaveLocationCard's disc took the
+// background and the subtle border (GAP-537, decision 295).
 const ALL_RAW_COLOURS = [];
 
 // ColorPicker's default presets (COLOR_PICKER_DEFAULT_PRESETS in

@@ -1,5 +1,7 @@
 import { render, screen } from "@testing-library/react";
+import type * as React from "react";
 import { describe, expect, it, vi } from "vitest";
+import { Counter } from "../Counter/Counter";
 import { NavigationItem, navigationItemVariants } from "./NavigationItem";
 
 /**
@@ -271,6 +273,99 @@ describe("NavigationItem", () => {
     expect(screen.getByTestId("icon")).toBeInTheDocument();
     expect(screen.queryByTestId("badge")).not.toBeInTheDocument();
     expect(screen.getByTestId("trailing")).toBeInTheDocument();
+  });
+});
+
+describe("NavigationItem badgeVariant, on a rail's icon (GAP-504)", () => {
+  const rail = (props: React.ComponentProps<typeof NavigationItem>) => {
+    const { container, unmount } = render(
+      <NavigationItem
+        badge={3}
+        badgeVariant="count"
+        icon={<svg data-testid="icon" />}
+        placement="rail"
+        {...props}
+      />,
+    );
+    const item = container.firstElementChild as HTMLElement;
+    return {
+      item,
+      mark: item.querySelector<HTMLElement>(
+        '[data-slot="navigation-item-mark"]',
+      ),
+      unmount,
+    };
+  };
+
+  it("draws a count in Counter's brand pill at sm, in the icon's box, whatever content says", () => {
+    const counter = render(
+      <Counter tone="brand" size="sm">
+        3
+      </Counter>,
+    ).container.firstElementChild!;
+    for (const content of [undefined, "badge", "icon-label"] as const) {
+      const { item, mark, unmount } = rail({ content, children: "Alerts" });
+      expect(mark, content).toHaveTextContent("3");
+      expect(mark!.parentElement).toBe(
+        screen.getByTestId("icon").parentElement,
+      );
+      expect([...mark!.classList]).toEqual(
+        expect.arrayContaining([...counter.classList]),
+      );
+      // No pill under the label as well.
+      expect(item.textContent).toBe("3Alerts, 3");
+      unmount();
+    }
+  });
+
+  it("draws a dot in the badge's place, and still reads its words", () => {
+    const { item, mark } = rail({
+      badge: "New reply",
+      badgeVariant: "dot",
+      children: "AI Assistant",
+    });
+    expect(mark).toBeEmptyDOMElement();
+    expect(mark).toHaveClass("h-2", "w-2", "bg-theme-fill");
+    expect(item).toHaveAccessibleName("AI Assistant, New reply");
+  });
+
+  it("is in the item's name wherever the name comes from", () => {
+    render(<span id="alerts-title">Alerts</span>);
+    for (const props of [
+      { children: "Alerts" },
+      { children: "x", "aria-label": "Alerts" },
+      { content: "icon-only", "aria-label": "Alerts" },
+      { children: "x", "aria-labelledby": "alerts-title" },
+    ] as const) {
+      const { item, unmount } = rail(props);
+      expect(item).toHaveAccessibleName(/^Alerts ?, 3$/);
+      unmount();
+    }
+  });
+
+  it("disabled, is the grey: the count on the disabled fill, the dot in the item's own", () => {
+    const count = rail({ disabled: true, children: "Alerts" });
+    expect(count.mark).toHaveClass("bg-disabled", "text-disabled-foreground");
+    expect(count.mark).not.toHaveClass("bg-theme-fill");
+    count.unmount();
+    const dot = rail({
+      state: "disabled",
+      badgeVariant: "dot",
+      children: "Alerts",
+    });
+    expect(dot.mark).toHaveClass("bg-current");
+    expect(dot.mark).not.toHaveClass("bg-theme-fill");
+  });
+
+  it("draws nothing without a badge, and the pill where it is not asked for", () => {
+    expect(rail({ badge: 0, children: "Alerts" }).mark).toBeNull();
+    const { item, mark } = rail({
+      badgeVariant: undefined,
+      children: "Alerts",
+    });
+    expect(mark).toBeNull();
+    expect(item.lastElementChild).toHaveClass("border", "bg-background");
+    expect(item.lastElementChild).toHaveTextContent("3");
   });
 });
 

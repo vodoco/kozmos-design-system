@@ -6,9 +6,9 @@ import XCTest
 /// What holds iPhone's parts to a table the web, iPhone and Android share, in
 /// `scripts/component-looks`: `controls.json` (`KozmosControlsTableTests`),
 /// `small-parts.json` (`KozmosSmallPartsTableTests`), `lists.json`
-/// (`KozmosListsTableTests`) and `places.json` (`KozmosPlacesTableTests`). It
-/// has no test of its own; a table's test names its file, its drawings and
-/// what is not drawn.
+/// (`KozmosListsTableTests`), `places.json` (`KozmosPlacesTableTests`) and
+/// `routes.json` (`KozmosRoutesTableTests`). It has no test of its own; a
+/// table's test names its file, its drawings and what is not drawn.
 ///
 /// Each part is drawn on a magenta no Kozmos colour is near, in light and in
 /// dark, and what its row says is read from the drawing. A colour is read
@@ -21,6 +21,18 @@ class KozmosLooksTableTestCase: XCTestCase {
         let role: String?
         /// The sides it is on, "top bottom", where it is not on all four.
         let sides: String?
+        private enum CodingKeys: String, CodingKey { case width, role, sides }
+        /// Written as an object, or as 0 where the part has no line.
+        init(from decoder: Decoder) throws {
+            if let none = try? decoder.singleValueContainer().decode(CGFloat.self) {
+                (width, role, sides) = (none, nil, nil)
+                return
+            }
+            let row = try decoder.container(keyedBy: CodingKeys.self)
+            width = try row.decode(CGFloat.self, forKey: .width)
+            role = try row.decodeIfPresent(String.self, forKey: .role)
+            sides = try row.decodeIfPresent(String.self, forKey: .sides)
+        }
         func isOn(_ side: String) -> Bool { sides?.split(separator: " ").contains { $0 == side } ?? true }
     }
     enum Corner: Decodable, Equatable {
@@ -45,6 +57,8 @@ class KozmosLooksTableTestCase: XCTestCase {
         let weight: Int
     }
     struct Line: Decodable { let width: CGFloat; let role: String; let strength: Double }
+    /// A colour laid over a fill.
+    struct Tint: Decodable { let role: String; let strength: Double }
     struct Band: Decodable { let role: String; let seconds: Double }
     /// A side: a number, or `room`, all the room the part is given.
     enum Side: Decodable, Equatable {
@@ -60,7 +74,18 @@ class KozmosLooksTableTestCase: XCTestCase {
         let height: Side?
         let corner: Corner?
         let edge: Edge?
-        let fill: String?
+        private let solid: String?
+        /// How much of the fill's colour is drawn, over what is behind it.
+        private let strength: Double?
+        private let tint: Tint?
+        /// What fills it, as `laid` reads it: its tint is over what it is on.
+        var fill: String? {
+            if let tint { return "\(tint.role) \(tint.strength * 100)%" }
+            guard let solid, let strength else { return solid }
+            return "\(solid) \(strength * 100)%"
+        }
+        /// How much of its room its words fill before they take a second line.
+        let share: CGFloat?
         let words: String?
         let mark: String?
         let apart: CGFloat?
@@ -77,16 +102,24 @@ class KozmosLooksTableTestCase: XCTestCase {
         /// Distances of the part's own, by the names its table explains. The
         /// table's own test reads them.
         let measures: [String: CGFloat]?
+        private enum CodingKeys: String, CodingKey {
+            case width, height, corner, edge, solid = "fill", strength, tint, share, words, mark, apart, side, end, gap, rows, markSize, type, underline, shadow,
+                 line, band, measures
+        }
         /// What the row says something about.
         var fields: [String] {
-            [("width", width != nil), ("height", height != nil), ("corner", corner != nil), ("edge", edge != nil), ("fill", fill != nil),
-             ("words", words != nil), ("mark", mark != nil), ("apart", apart != nil), ("side", side != nil), ("end", end != nil), ("gap", gap != nil),
-             ("rows", rows != nil),
-             ("markSize", markSize != nil), ("type", type != nil), ("underline", underline != nil), ("shadow", shadow != nil),
-             ("line", line != nil), ("band", band != nil), ("measures", measures != nil)].filter(\.1).map(\.0)
+            // One at a time: a list of twenty comparisons, each of its own type, is slow for the compiler.
+            var said: [String] = []
+            func add<Value>(_ name: String, _ value: Value?) { if value != nil { said.append(name) } }
+            add("width", width); add("height", height); add("corner", corner); add("edge", edge); add("fill", fill)
+            add("words", words); add("mark", mark); add("apart", apart); add("side", side); add("end", end); add("gap", gap)
+            add("rows", rows); add("share", share)
+            add("markSize", markSize); add("type", type); add("underline", underline); add("shadow", shadow)
+            add("line", line); add("band", band); add("measures", measures)
+            return said
         }
         /// The roles it names.
-        var roles: [String] { [fill, words, mark, edge?.role, line?.role, band?.role].compactMap { $0 }.map { laid($0).name } }
+        var roles: [String] { [solid, fill, words, mark, edge?.role, line?.role, band?.role].compactMap { $0 }.map { laid($0).name } }
     }
     private struct Table: Decodable { let parts: [String: [String: Row]] }
 
@@ -108,6 +141,8 @@ class KozmosLooksTableTestCase: XCTestCase {
         /// What fills the part, where its row does not say: its shape is
         /// looked for by it, and its mark or its line is on it.
         var filled: String?
+        /// The line round the part, where its row leaves it to another's.
+        var edged: String?
         /// The shape's fill is read here, from its leading edge when negative
         /// of its trailing one: past the edge by default.
         var fillAt: CGFloat = 1.5
@@ -135,6 +170,8 @@ class KozmosLooksTableTestCase: XCTestCase {
         /// Where the part's mark is looked for, from the part's own corner,
         /// where its row does not say how far in it is.
         var markIn: CGRect?
+        /// The theme the part draws in whatever the page's is.
+        var own: ColorScheme?
         /// The text round the part, for a row whose type is that text's.
         var round: KozmosTextStep = .body
         let view: @MainActor () -> AnyView
@@ -147,7 +184,11 @@ class KozmosLooksTableTestCase: XCTestCase {
         "primitives-colors-background-50": KozmosColors.primitivesColorsBackground50,
         "primitives-colors-background-100": KozmosColors.primitivesColorsBackground100,
         "primitives-colors-background-200": KozmosColors.primitivesColorsBackground200,
+        "primitives-colors-background-300": KozmosColors.primitivesColorsBackground300,
+        "primitives-colors-background-400": KozmosColors.primitivesColorsBackground400,
+        "primitives-colors-background-500": KozmosColors.primitivesColorsBackground500,
         "primitives-colors-foreground-0": KozmosColors.primitivesColorsForeground0,
+        "primitives-colors-foreground-100": KozmosColors.primitivesColorsForeground100,
         "primitives-colors-foreground-300": KozmosColors.primitivesColorsForeground300,
         "primitives-colors-foreground-400": KozmosColors.primitivesColorsForeground400,
         "primitives-colors-foreground-500": KozmosColors.primitivesColorsForeground500,
@@ -162,6 +203,10 @@ class KozmosLooksTableTestCase: XCTestCase {
         "components-primary-buttons-danger-button-foreground-content-idle": KozmosColors.componentsPrimaryButtonsDangerButtonForegroundContentIdle,
         "components-secondary-buttons-themed-button-foreground-content-idle":
             KozmosColors.componentsSecondaryButtonsThemedButtonForegroundContentIdle,
+        "components-secondary-buttons-danger-button-foreground-content-idle":
+            KozmosColors.componentsSecondaryButtonsDangerButtonForegroundContentIdle,
+        "components-secondary-buttons-neutral-button-foreground-content-idle":
+            KozmosColors.componentsSecondaryButtonsNeutralButtonForegroundContentIdle,
         "components-primary-buttons-neutral-button-background-idle": KozmosColors.componentsPrimaryButtonsNeutralButtonBackgroundIdle,
         "components-primary-buttons-neutral-button-foreground-content-idle": KozmosColors.componentsPrimaryButtonsNeutralButtonForegroundContentIdle,
         "semantics-surface-300": KozmosColors.semanticsSurface300,
@@ -181,6 +226,11 @@ class KozmosLooksTableTestCase: XCTestCase {
         "semantics-emotion-success-text": KozmosColors.semanticsEmotionSuccessText,
         "semantics-emotion-alert-fill": KozmosColors.semanticsEmotionAlertFill,
         "semantics-emotion-alert-on-fill": KozmosColors.semanticsEmotionAlertOnfill,
+        "semantics-emotion-alert-text": KozmosColors.semanticsEmotionAlertText,
+        "semantics-emotion-alert-surface": KozmosColors.semanticsEmotionAlertSurface,
+        "semantics-emotion-alert-on-surface": KozmosColors.semanticsEmotionAlertOnsurface,
+        "semantics-emotion-themed-surface": KozmosColors.semanticsEmotionThemedSurface,
+        "semantics-emotion-themed-on-surface": KozmosColors.semanticsEmotionThemedOnsurface,
         "semantics-emotion-informative-surface": KozmosColors.semanticsEmotionInformativeSurface,
         "semantics-emotion-informative-on-surface": KozmosColors.semanticsEmotionInformativeOnsurface,
     ]
@@ -194,7 +244,7 @@ class KozmosLooksTableTestCase: XCTestCase {
     }
 
     /// The colour a role is drawn as, over `ground`, or the page.
-    @MainActor private static func resolve(_ role: String, on ground: String?, in scheme: ColorScheme) throws -> Pixel {
+    @MainActor static func resolve(_ role: String, on ground: String?, in scheme: ColorScheme) throws -> Pixel {
         let (name, strength) = laid(role)
         let ink = try DrawnPixels.resolved(XCTUnwrap(roles[name], "\(name) has no colour here"), in: scheme)
         guard strength < 1 else { return ink }
@@ -204,7 +254,11 @@ class KozmosLooksTableTestCase: XCTestCase {
     }
 
     /// The table's shadows, by the names it writes them in.
-    static let shadows: [String: KozmosShadowToken] = ["semantics-elevation-overlay": KozmosShadows.semanticsElevationOverlay]
+    static let shadows: [String: KozmosShadowToken] = [
+        "semantics-elevation-raised": KozmosShadows.semanticsElevationRaised,
+        "semantics-elevation-floating": KozmosShadows.semanticsElevationFloating,
+        "semantics-elevation-overlay": KozmosShadows.semanticsElevationOverlay,
+    ]
 
     /// The table's file.
     class var file: String { fatalError("a table's test names its file") }
@@ -242,7 +296,7 @@ class KozmosLooksTableTestCase: XCTestCase {
         XCTAssertEqual(cast.subtracting(["none"]).subtracting(Self.shadows.keys).sorted(), [], "shadows this test cannot read")
     }
 
-    private typealias Pixel = (r: UInt8, g: UInt8, b: UInt8, a: UInt8)
+    typealias Pixel = (r: UInt8, g: UInt8, b: UInt8, a: UInt8)
     private static let page = Color(.sRGB, red: 1, green: 0, blue: 1, opacity: 1)
     private static let inset: CGFloat = 16
 
@@ -250,7 +304,8 @@ class KozmosLooksTableTestCase: XCTestCase {
         let table = try Self.table()
         for drawing in drawings {
             guard let row = table[drawing.part]?[drawing.state] else { XCTFail("\(drawing.name) is not in the table"); continue }
-            for scheme in [ColorScheme.light, .dark] {
+            for page in [ColorScheme.light, .dark] {
+                let scheme = drawing.own ?? page
                 let size = CGSize(width: drawing.width + 2 * Self.inset, height: drawing.height)
                 let ground = drawing.on.flatMap { Self.roles[$0] } ?? Self.page
                 let view = drawing.view()
@@ -259,16 +314,16 @@ class KozmosLooksTableTestCase: XCTestCase {
                     .frame(width: size.width, height: size.height, alignment: .topLeading)
                     .background(ground)
                     .ignoresSafeArea()
-                    .environment(\.colorScheme, scheme)
+                    .environment(\.colorScheme, page)
                 let rendered = try await RenderedPixels.render(view, size: size)
                 let pixels = try DrawnPixels(XCTUnwrap(rendered.image.cgImage), scale: rendered.scale)
                 var problems = try read(row, of: drawing, in: pixels, scheme: scheme)
                 problems += try more(row, of: drawing, in: pixels, scheme: scheme)
                 if let apart = row.apart { problems += try stars(apart, height: row.height?.points, of: drawing, in: rendered, scheme: scheme) }
                 guard !problems.isEmpty else { continue }
-                XCTFail("\(drawing.name), \(scheme): " + problems.joined(separator: "; "))
+                XCTFail("\(drawing.name), \(page): " + problems.joined(separator: "; "))
                 let shown = XCTAttachment(image: rendered.image)
-                shown.name = "\(drawing.name), \(scheme)"
+                shown.name = "\(drawing.name), \(page)"
                 shown.lifetime = .keepAlways
                 add(shown)
             }
@@ -287,6 +342,7 @@ class KozmosLooksTableTestCase: XCTestCase {
             let page = try DrawnPixels.resolved(drawing.on.flatMap { Self.roles[$0] } ?? Self.page, in: scheme)
             return pixels.boundingBox(in: search) { !DrawnPixels.matches(page, tolerance: 40)($0, $1, $2, $3) }
         }
+        if row.edge == nil, let role = drawing.edged { return pixels.boundingBox(in: search, where: try isColour(role)) }
         guard let fill = row.fill ?? drawing.filled, fill != drawing.on else { return nil }
         guard var box = pixels.boundingBox(in: search, where: try isColour(fill)) else { return nil }
         // An edge on some sides only is outside the fill there.
@@ -348,7 +404,7 @@ class KozmosLooksTableTestCase: XCTestCase {
                 let outside = pixels.pixel(at: CGPoint(x: across(-1), y: shape.minY - 1))
                 // Half way from what is outside to the edge or the fill, past
                 // a line of what the part lies in.
-                let own = try [row.edge?.role, row.fill ?? drawing.filled ?? drawing.on].compactMap { $0 }.map(colour)
+                let own = try [row.edge?.role ?? drawing.edged, row.fill ?? drawing.filled ?? drawing.on].compactMap { $0 }.map(colour)
                 let isOwn = own.compactMap { colour -> ((UInt8, UInt8, UInt8, UInt8) -> Bool)? in
                     let far = max(abs(Int(outside.r) - Int(colour.r)), abs(Int(outside.g) - Int(colour.g)), abs(Int(outside.b) - Int(colour.b)))
                     // A fill of what is outside it shows only its edge.
@@ -489,7 +545,8 @@ class KozmosLooksTableTestCase: XCTestCase {
             let side = row.markSize ?? 16
             let ink = try colour(role), ground = try colour(XCTUnwrap(row.fill ?? drawing.filled ?? drawing.on, "a mark on nothing"))
             let far = max(abs(Int(ink.r) - Int(ground.r)), abs(Int(ink.g) - Int(ground.g)), abs(Int(ink.b) - Int(ground.b)))
-            let isInk = DrawnPixels.matches(ink, tolerance: far / 2)
+            // Not half way: a pixel half covered is on either side of that.
+            let isInk = DrawnPixels.matches(ink, tolerance: far * 2 / 5)
             let alone = try DrawnPixels.draw(glyph.foregroundColor(Self.roles[role]).environment(\.kozmosIconHostInk, Self.roles[role])
                 .frame(width: side, height: side).background(Color(.sRGB, red: Double(ground.r) / 255, green: Double(ground.g) / 255, blue: Double(ground.b) / 255))
                 .environment(\.colorScheme, scheme), scale: pixels.scale)
@@ -502,7 +559,8 @@ class KozmosLooksTableTestCase: XCTestCase {
             }
             if let given = drawing.markIn { start = given.offsetBy(dx: Self.inset, dy: Self.inset) }
             if let own = alone.boundingBox(where: isInk), let drawn = pixels.boundingBox(in: start, where: isInk) {
-                let scale = drawn.width / own.width
+                // By its longer side: one pixel more is less of it.
+                let scale = max(drawn.width, drawn.height) / max(own.width, own.height)
                 mark = CGRect(x: drawn.minX - own.minX * scale - Self.inset, y: drawn.minY - own.minY * scale - Self.inset, width: side * scale, height: side * scale)
             } else {
                 problems.append("no mark to read")
@@ -562,7 +620,9 @@ class KozmosLooksTableTestCase: XCTestCase {
         if let name = row.shadow, held("shadow") {
             // Down from the part's bottom edge, at its middle, on the page.
             let area = (drawing.within ?? CGRect(x: 0, y: 0, width: drawing.width, height: drawing.height)).offsetBy(dx: Self.inset, dy: Self.inset)
-            let shape = try pixels.boundingBox(in: area, where: DrawnPixels.matches(colour(XCTUnwrap(row.fill ?? row.edge?.role)), tolerance: 4)) ?? .zero
+            // A fill ends inside the part's own line.
+            let line = row.fill == nil ? 0 : row.edge?.width ?? 0
+            let shape = (try pixels.boundingBox(in: area, where: DrawnPixels.matches(colour(XCTUnwrap(row.fill ?? row.edge?.role ?? drawing.filled)), tolerance: 4)) ?? .zero).insetBy(dx: -line, dy: -line)
             func under(_ pixels: DrawnPixels, _ shape: CGRect) -> [Pixel] {
                 drawing.under.map { pixels.pixel(at: CGPoint(x: shape.midX, y: shape.maxY + $0)) }
             }
@@ -570,8 +630,12 @@ class KozmosLooksTableTestCase: XCTestCase {
             var want = drawn.map { _ in pixels.pixel(at: CGPoint(x: pixels.size.width - 1, y: 1)) }
             if name != "none" {
                 let token = try XCTUnwrap(Self.shadows[name], "\(name) is no shadow here")
-                let alone = try DrawnPixels.draw(Circle().fill(Self.roles[row.fill!]!).frame(width: shape.width, height: shape.height)
-                    .kozmosElevation(token).padding(30).background(Self.page).environment(\.colorScheme, scheme), scale: pixels.scale)
+                let fill = try XCTUnwrap(Self.roles[Self.laid(XCTUnwrap(row.fill, "a shadow of nothing")).name])
+                let corner: CGFloat
+                if case .points(let points)? = row.corner { corner = points } else { corner = min(shape.width, shape.height) / 2 }
+                let ground = drawing.on.flatMap { Self.roles[$0] } ?? Self.page
+                let alone = try DrawnPixels.draw(RoundedRectangle(cornerRadius: corner).fill(fill).frame(width: shape.width, height: shape.height)
+                    .kozmosElevation(token).padding(30).background(ground).environment(\.colorScheme, scheme), scale: pixels.scale)
                 want = under(alone, CGRect(x: 30, y: 30, width: shape.width, height: shape.height))
             }
             if zip(drawn, want).contains(where: { spread($0, $1) > 12 }) { problems.append("under it \(drawn), where \(name) is \(want)") }
@@ -620,11 +684,11 @@ class KozmosLooksTableTestCase: XCTestCase {
         _ part: String, _ state: String, width: CGFloat = 240, height: CGFloat = 80, within: CGRect? = nil, on: String? = nil, filled: String? = nil,
         fillAt: CGFloat = 1.5, words: Place = .whole, mark: Place = .whole, also: [String] = [], across: Bool = false, skip: CGRect? = nil,
         cornerAtEnd: Bool = false, under: [CGFloat] = [2, 6, 10, 14], said: String? = nil, glyph: AnyView? = nil, markIn: CGRect? = nil,
-        round: KozmosTextStep = .body, @ViewBuilder _ view: @escaping @MainActor () -> V
+        own: ColorScheme? = nil, round: KozmosTextStep = .body, edged: String? = nil, @ViewBuilder _ view: @escaping @MainActor () -> V
     ) -> Drawing {
-        Drawing(part: part, state: state, width: width, height: height, within: within, on: on, filled: filled, fillAt: fillAt,
+        Drawing(part: part, state: state, width: width, height: height, within: within, on: on, filled: filled, edged: edged, fillAt: fillAt,
                 words: words, mark: mark, also: also, across: across, cornerAtEnd: cornerAtEnd, under: under, skip: skip,
-                said: said, glyph: glyph, markIn: markIn, round: round, view: { AnyView(view()) })
+                said: said, glyph: glyph, markIn: markIn, own: own, round: round, view: { AnyView(view()) })
     }
 }
 #endif

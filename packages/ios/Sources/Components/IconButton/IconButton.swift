@@ -8,6 +8,9 @@ public enum KozmosIconButtonVariant {
     case ghost
     case link
     case glass
+    /// For what calls the assistant (GAP-532), as `KozmosButtonVariant.ai`:
+    /// AISearchButton's colours, still, as its edge and on its icon.
+    case ai
 }
 
 public enum KozmosIconButtonSize {
@@ -24,6 +27,7 @@ public struct KozmosIconButton: View {
     let isLoading: Bool
     let counter: Int?
     let counterLabel: (Int) -> String
+    let emotion: KozmosButtonEmotion?
     let action: () -> Void
     /// A part's own mark, at the size its web twin draws it, in place of the
     /// one `iconName` names: a close, AIInputBar's send.
@@ -52,6 +56,9 @@ public struct KozmosIconButton: View {
     ///     `{ "\($0) tours left" }`. The number alone by default. React's
     ///     `counterSeparator` has no counterpart: VoiceOver pauses between a
     ///     name and a value itself.
+    ///   - emotion: What the button means (decision 61, GAP-430), Button's
+    ///     own rule: a filled variant takes the emotion's fill, an outline, a
+    ///     ghost and a link its words' colour, and glass neither.
     public init(
         iconName: String,
         variant: KozmosIconButtonVariant = .ghost,
@@ -60,6 +67,7 @@ public struct KozmosIconButton: View {
         isLoading: Bool = false,
         counter: Int? = nil,
         counterLabel: @escaping (Int) -> String = { String($0) },
+        emotion: KozmosButtonEmotion? = nil,
         action: @escaping () -> Void
     ) {
         self.iconName = iconName
@@ -69,6 +77,7 @@ public struct KozmosIconButton: View {
         self.isLoading = isLoading
         self.counter = counter
         self.counterLabel = counterLabel
+        self.emotion = emotion
         self.action = action
     }
 
@@ -105,7 +114,8 @@ public struct KozmosIconButton: View {
     }
 
     /// An outline drawn as a place's buttons are, black in the subtle edge
-    /// (decision 303): the gallery's arrows, a route setup's close.
+    /// (decisions 303 and 319): the gallery's arrows, a route preview's Back,
+    /// and the close of route setup, WayfindingCard and the assistant.
     func forPlace() -> KozmosIconButton {
         var button = self
         button.isPlaceButton = true
@@ -131,10 +141,10 @@ public struct KozmosIconButton: View {
                         // control is disabled and already named.
                         KozmosSpinner(size: .sm, color: foregroundColor)
                             .accessibilityHidden(true)
-                    } else if let mark {
-                        mark
+                    } else if variant == .ai {
+                        icon.modifier(KozmosAIMark(ink: drawsDisabled ? foregroundColor : nil))
                     } else {
-                        KozmosGivenMark(iconName, size: iconSize, symbolFont: .system(size: iconSize, weight: .medium))
+                        icon
                     }
                 }
                 .foregroundColor(foregroundColor)
@@ -145,7 +155,8 @@ public struct KozmosIconButton: View {
                     fill: backgroundColor(isPressed: isPressed, isFocused: isFocused),
                     stroke: borderColor,
                     strokeWidth: variant == .outline ? 1 : 0,
-                    shape: shape
+                    shape: shape,
+                    wearsAIColors: variant == .ai && !drawsDisabled
                 )
                 .overlay(alignment: .topLeading) { counterMark }
             }
@@ -160,6 +171,15 @@ public struct KozmosIconButton: View {
         // Disabled, it is drawn from the disabled pair (decision 197), not at
         // half. Loading, it takes no touch but keeps its variant's look.
         .kozmosFillButtonStyle(fillEmotion, hoverShape: shape)
+    }
+
+    /// The part's own mark, or the one the icon's name gives.
+    @ViewBuilder private var icon: some View {
+        if let mark {
+            mark
+        } else {
+            KozmosGivenMark(iconName, size: iconSize, symbolFont: .system(size: iconSize, weight: .medium))
+        }
     }
 
     private var side: CGFloat { size == .lg ? 48 : 44 }
@@ -195,10 +215,10 @@ public struct KozmosIconButton: View {
     /// press, and no bezel on a Mac.
     var fillEmotion: KozmosButtonEmotion? {
         switch variant {
-        case .default: return .themed
-        case .destructive: return .danger
-        case .secondary: return .neutral
-        case .outline, .ghost, .link, .glass: return nil
+        case .default: return emotion ?? .themed
+        case .destructive: return emotion ?? .danger
+        case .secondary: return emotion ?? .neutral
+        case .outline, .ghost, .link, .glass, .ai: return nil
         }
     }
 
@@ -211,8 +231,10 @@ public struct KozmosIconButton: View {
         if isPlaceButton { return KozmosPlaceButtonLook.fill(disabled: drawsDisabled) }
         // A filled variant takes the pair's fill, and so does ghost, the
         // icon-only default, so it never reads as an enabled grey ghost.
-        // An outline keeps the page's fill; link and glass gain none.
+        // An outline keeps the page's fill; link and glass gain none. The
+        // assistant's is a ghost in this.
         if drawsDisabled {
+            if variant == .ai { return KozmosDisabledLook.fill }
             return fillEmotion != nil || variant == .ghost ? KozmosDisabledLook.fill : backgroundColor
         }
         guard let fillEmotion else { return backgroundColor }
@@ -245,7 +267,7 @@ public struct KozmosIconButton: View {
         case .secondary: return KozmosColors.componentsPrimaryButtonsNeutralButtonBackgroundIdle
         // The page's colour, whatever the button stands on, as the web's.
         case .outline: return KozmosColors.primitivesColorsBackground0
-        case .ghost, .link: return Color.clear
+        case .ghost, .link, .ai: return Color.clear
         // The glass variant is the glass surface; the fill is the surface's.
         case .glass: return Color.clear
         }
@@ -258,8 +280,8 @@ public struct KozmosIconButton: View {
         // Decision 61: the neutral fill's own ink.
         case .secondary: return KozmosColors.componentsPrimaryButtonsNeutralButtonForegroundContentIdle
         // Decision 59: the secondary tier's words, as React and Compose draw them.
-        case .outline, .ghost, .link: return KozmosColors.componentsSecondaryButtonsThemedButtonForegroundContentIdle
-        case .glass: return KozmosInk.default
+        case .outline, .ghost, .link: return KozmosButtonLook.emotionForeground(.secondary, emotion ?? .themed)
+        case .glass, .ai: return KozmosInk.default
         }
     }
 
@@ -268,7 +290,7 @@ public struct KozmosIconButton: View {
         if drawsDisabled, variant == .outline { return KozmosDisabledLook.ink }
         switch variant {
         // The words' own colour, as React's edge (GAP-561).
-        case .outline: return KozmosColors.componentsSecondaryButtonsThemedButtonForegroundContentIdle
+        case .outline: return foregroundColor
         default: return Color.clear
         }
     }

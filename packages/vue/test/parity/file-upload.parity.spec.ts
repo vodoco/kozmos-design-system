@@ -19,7 +19,7 @@ import { element } from "./slotted";
 
 /**
  * FileUpload's stories, drawn by hand in React's (each in a w-96 box),
- * drawn in both: Default, Multiple, Error, ImagePreview and
+ * drawn in both: Default, Multiple, HeldFiles, Error, ImagePreview and
  * ImagePreviewEmpty. Then the edges React's tests cover
  * (FileUpload.test.tsx), as rendered: the button trigger, its words and
  * the caller's names, descriptions and status, disabled, the drop area's
@@ -82,6 +82,25 @@ describe("KozmosFileUpload draws what React's FileUpload draws", () => {
       }),
     );
     expect(react).toContain("multiple");
+    expect(vue).toBe(react);
+  });
+
+  it("HeldFiles: draws what React's story draws", async () => {
+    const { react, vue } = await both(
+      inBox({
+        multiple: true,
+        maxFiles: 3,
+        label: "Floor plans",
+        helperText: "PDF, up to 10 MB each.",
+        accept: ".pdf",
+        defaultFiles: [
+          new File([new Uint8Array(248_000)], "ground-floor.pdf"),
+          new File([new Uint8Array(1_640_000)], "level-2-as-built.pdf"),
+        ],
+      }),
+    );
+    expect(react).toContain("ground-floor.pdf");
+    expect(react).toContain("1.6 MB");
     expect(vue).toBe(react);
   });
 
@@ -187,6 +206,32 @@ describe("KozmosFileUpload draws what React's FileUpload draws", () => {
     );
     expect(react).toContain('aria-label="Seçilen dosyalar"');
     expect(react).toContain('".pdf · En çok 2.0 MB"');
+    expect(vue).toBe(react);
+  });
+
+  // The line inside the drop area is its description, before the helper.
+  it.each([
+    ["the limit", { maxSize: 2 * 1024 * 1024 }, "Max 2.0 MB"],
+    ["the line in its place", { emptyDescription: "One each" }, "One each"],
+  ])("%s describes the drop area (GAP-579)", async (_name, props, words) => {
+    const { react, vue } = await both(
+      upload({ label: "Plans", helperText: "Added at once", ...props }),
+    );
+    for (const html of [vue, react]) {
+      const said = html
+        .match(/<button[^>]* aria-describedby="([^"]+)"/)![1]
+        .split(" ")
+        .map(
+          (id) => html.match(new RegExp(`id="${id}"[^>]*>\\s*"([^"]*)"`))?.[1],
+        );
+      expect(said).toEqual([words, "Added at once"]);
+    }
+    expect(vue).toBe(react);
+  });
+
+  it("without the line, the drop area is described by nothing more (GAP-579)", async () => {
+    const { react, vue } = await both(upload({ label: "Plans" }));
+    expect(vue).not.toContain("aria-describedby");
     expect(vue).toBe(react);
   });
 
@@ -368,6 +413,29 @@ describe(
       expect(read(drawn.heard.vue.events)).toEqual(
         read(drawn.heard.react.events),
       );
+      alike(drawn);
+    });
+
+    it("focus goes to the next held file as one is removed, and to the drop area after the last (GAP-629)", async () => {
+      const drawn = await drawBoth({ multiple: true, label: "Plans" });
+      const held = ["a.pdf", "b.pdf", "c.pdf"].map(
+        (name) => new File(["x"], name),
+      );
+      await inBoth(drawn, pick(held));
+      for (const root of [drawn.reactHost, drawn.vueHost]) {
+        const press = async (name: RegExp) => {
+          const at = button(root, name);
+          at.focus();
+          await act(async () => at.click());
+          await settle();
+          return document.activeElement?.getAttribute("aria-label");
+        };
+        expect(await press(/b\.pdf$/)).toBe("Remove file: c.pdf");
+        // The last in the list gives it to the one before.
+        expect(await press(/c\.pdf$/)).toBe("Remove file: a.pdf");
+        expect(await press(/a\.pdf$/)).toMatch(/Plans$/);
+        expect(root.contains(document.activeElement)).toBe(true);
+      }
       alike(drawn);
     });
 

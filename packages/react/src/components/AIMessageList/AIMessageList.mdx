@@ -55,9 +55,16 @@ reply's growth. Once the reader has scrolled the question above the top
 themselves, the thread follows as before. A clarifying question the
 assistant asks is its own turn, not the visitor's, and is not held.
 
+A reader away from the end reads on where they were as the thread changes
+above them (GAP-393): older turns loaded, a row that said they were loading
+gone, an earlier turn growing, the turns rewrapping. The turn at the top of
+their view stays where it was, at the very top of the thread too, where older
+turns are loaded from. So a product adds them above, and does nothing about
+the scroll position.
+
 Set `followLatest={false}` when the product scrolls the thread itself: then
-it never scrolls, not even for the visitor's message, unless the reader
-activates its jump control.
+it never scrolls, not even for the visitor's message or for turns added
+above, unless the reader activates its jump control.
 
 Scrolled up more than 16px from the end, the thread floats **Jump to latest**
 over its bottom (decision 261): the small `FloatingActionButton` in Button's
@@ -115,6 +122,12 @@ is polite, and nothing it announces depends on the scroll.
 
 ## Implementation
 
+On Vue the turns are the default slot, and the thread keeps the reader's place
+by React's own rule, from the recipe the two share: a `KozmosUserMessage` added
+below the turns tells its thread it was sent. `class` and `style` go on the
+box and every other attribute and listener on the log, as React's props do; a
+template ref's `$el` is the log, as React's `ref` is.
+
 On SwiftUI and Compose the thread keeps the reader's place by React's rule:
 it follows its growth only while the reader is within 16 (points, dp) of the
 end, and they leave the end with any move up; a window that shrinks keeps a
@@ -151,16 +164,48 @@ SwiftUI does so from iOS 17. VoiceOver's and
 TalkBack's focus is left to the system: a container takes none of its own,
 and focusing SwiftUI's would land on its first turn, far from the end.
 
-No platform keeps the reader's place when older turns are inserted above
-(GAP-393): Chromium does only for a reader scrolled part way down, never at
-the top; WebKit never does; SwiftUI and Compose keep the scroll offset, so
-the reader's turn moves down by what was inserted. On SwiftUI and Compose such
-turns bring the dot too, as does an earlier turn growing: by its geometry, a
-scroll view cannot tell them from a turn added below.
+SwiftUI does not yet keep the reader's place when older turns are inserted
+above, as React, Vue and Compose do (GAP-393): it keeps the scroll offset, so
+the reader's turn moves down by what was inserted. Such turns bring the dot
+there too, as does an earlier turn growing: by its geometry, a scroll view
+cannot tell them from a turn added below.
+
+Compose keeps the reader's place as the thread changes above it, as React does
+(GAP-393): the turn at the top of their view stays where it was, at the very
+top of the thread too, in the frame that lays the older turns out, and none of
+it brings the dot. A turn there is a `KozmosUserMessage` or a
+`KozmosAIMessage`, each in a `key(id)` of its own, as React's have a `key`; a
+row of your own goes with the turns round it. With
+`followLatest = false` the thread keeps its scroll offset, for you to move.
 
 <div className="subheading">Code</div>
 
 <PlatformSnippets
+    vue={`
+<script setup lang="ts">
+import { KozmosAIMessage, KozmosAIMessageList, KozmosUserMessage } from "@kozmos-ds/vue";
+// Oldest turn first, each with an id of its own. The thread follows the latest
+// turn while the reader is at its end, a reply growing word by word too, and
+// goes there when the visitor sends.
+defineProps<{
+  turns: {
+    id: string;
+    from: "visitor" | "assistant";
+    words: string;
+    status?: "complete" | "streaming" | "timedOut";
+  }[];
+}>();
+</script>
+
+<template>
+  <KozmosAIMessageList>
+    <template v-for="turn in turns" :key="turn.id">
+      <KozmosUserMessage v-if="turn.from === 'visitor'">{{ turn.words }}</KozmosUserMessage>
+      <KozmosAIMessage v-else :status="turn.status">{{ turn.words }}</KozmosAIMessage>
+    </template>
+  </KozmosAIMessageList>
+</template>
+    `}
     swift={`
 import SwiftUI
 import Kozmos
@@ -174,7 +219,7 @@ struct AssistantThread: View {
             KozmosUserMessage("Where's the nearest pharmacy?")
             KozmosAIMessage("Boots, on Level 1, about 2 minutes' walk.")
             KozmosUserMessage("Is it open now?")
-            KozmosAIMessage(status: .streaming)
+            KozmosAIMessage(status: .streaming, activity: "Checking the opening hours")
         }
     }
 }
@@ -195,7 +240,7 @@ fun AssistantThread() {
         KozmosUserMessage("Where's the nearest pharmacy?")
         KozmosAIMessage("Boots, on Level 1, about 2 minutes' walk.")
         KozmosUserMessage("Is it open now?")
-        KozmosAIMessage(status = KozmosAIMessageStatus.Streaming)
+        KozmosAIMessage(activity = "Checking the opening hours", status = KozmosAIMessageStatus.Streaming)
     }
 }
     `}

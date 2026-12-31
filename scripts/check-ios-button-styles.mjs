@@ -83,6 +83,8 @@ const SYSTEM_DRAWN = new Set([
 
 /** Buttons and menus the rule does not fit, by file and the type they are in: the reason. */
 export const LISTED = {
+  "Components/ColorPicker/ColorPickerValueField.swift:KozmosNumberPadDone":
+    "the button over an iPhone's number pad, an item of the keyboard's own bar, which draws it, and compiled for iOS alone; a style set on it cuts its word to \"Do...\"",
   "Components/Menu/Menu.swift:KozmosMenuRows":
     "the rows of KozmosMenu and kozmosContextMenu, submenus among them, drawn only inside SwiftUI's Menu and .contextMenu, which draw their items",
   "Components/SplitButton/SplitButton.swift:KozmosSplitButtonMenuRows":

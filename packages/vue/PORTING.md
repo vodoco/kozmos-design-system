@@ -1,7 +1,8 @@
 # Porting a part to Vue
 
-How a part leaves `@kozmos-ds/vue/react-bridge` and becomes a native Vue part in
-`@kozmos-ds/vue`, on Reka UI (decision 83: no UI kit). A port draws **the element React
+How a part of React's becomes a native Vue part in `@kozmos-ds/vue`, on Reka UI (decision
+83: no UI kit). Every part React had when the Vue SDK was finished has its port, and
+`@kozmos-ds/vue/react-bridge` exports none: this is for the next one. A port draws **the element React
 draws, with the classes React draws, from the same recipe**: it never re-invents a style.
 The checks below hold each port to React's API and to React's server render, so a port is
 done when they pass and nothing marked `TODO(port)` is left.
@@ -47,6 +48,26 @@ WayfindingCard had one) is replaced by React's stories, its stories leave the re
 the steps name each with the interaction the Vue suites drove it with, and any
 `<Name>.spec.ts` beside it, for you to carry over. It prints the steps left, with the bridge
 line to take out.
+
+**A Dashboard module** (`packages/react/src/dashboard/<Name>`) is found by its folder, and goes to its
+own entry, `@kozmos-ds/vue/dashboard`. All eight React has are ported; a new one takes these steps, with
+six differences:
+
+- its files are in `src/dashboard/<Name>`, its export in `src/dashboard/index.ts` and its story titled
+  `Vue/Dashboard/<Name>`; its `PORTS` entry says `entry: "dashboard"`;
+- what it shares with React goes beside React's modules, in `packages/react/src/dashboard/recipes`
+  (`#kozmos-dashboard-recipes`), not in `src/recipes`: React's Dashboard build turns an import that
+  leaves `src/dashboard` into an import of `@kozmos-ds/react`, so the main entry would have to export
+  it. That folder's framework-free check is its own;
+- the core parts it draws are imported by path from `src/components`, and stay one copy with the main
+  entry's. Nothing in the main entry may import from `src/dashboard`: the analyser, `tree-shaking.spec.ts`
+  and `react-free.spec.ts` fail if it does;
+- it writes no `@scope` rule and no utility class: its classes are `dashboard.css`'s, unchanged. The Vue
+  Storybook loads that sheet after `style.css`;
+- its cost is the `./dashboard` line of `scripts/performance/bundle-analyzer.ts`, with a cap of its own;
+- what it promises of the sheet is read by `scripts/check-dashboard-css.mjs`, over React's drawing and,
+  with `DASHBOARD_FRAMEWORK=vue`, over Vue's: `test/integration/dashboard-host.ts` draws what React's
+  `dashboard-host.tsx` does.
 
 A compound part (Tabs: `Tabs`, `TabsList`, `TabsTrigger`, `TabsContent`) is one port per
 export, in one pull request: scaffold each. The parts after the first have no stories file
@@ -100,6 +121,12 @@ Replace the skeleton's drawing with React's, element for element:
   Boolean prop without one is `default: undefined`, or Vue reads it as `false`.
 - Internal React parts the part draws (Badge's `Counter`) are drawn inline from their recipe
   in Vue, as `spinnerArc` is for Button: a helper, not an export.
+- **A VNode an app gives in a prop is drawn from a copy** — `keptIcon` for a component or a
+  VNode, `keptNode` for a VNode (`src/components/drawn.ts`). On a page the server drew, Vue
+  hydrates a component's VNode it has mounted before instead of drawing it, so an icon an app
+  keeps is gone the second time its list opens. The same goes for a VNode the part makes
+  itself: make what a popup's slot draws inside that slot, not in the render around it.
+  `test/parity/kept-vnode.spec.ts` opens each such part twice.
 
 ### Radix → Reka UI
 
@@ -192,10 +219,12 @@ it), and add the part to the list in `apps/docs/src/platform-support.mdx`.
 
 ## 9. Take it out of the bridge
 
-One name is one component: a part leaves `src/react-bridge/index.ts` when its port lands.
-Take out its `createVueWrapper` line and its import, its cases in the bridge's specs
-(`Listeners.spec.ts`, `VModel.spec.ts`, `Booleans.spec.ts`: grep for `Kozmos<Name>`), and
-run `pnpm --filter @kozmos-ds/vue bridge:takes` to regenerate `part-takes.ts` (never edit
+For a part that was wrapped in the bridge until its port; none is now, and
+`coverage.spec.ts` fails on one it does not name in `BRIDGED`. One name is one component: a
+part leaves `src/react-bridge/index.ts` when its port lands. Take out its `createVueWrapper`
+line and its import, its name in `BRIDGED`, and its cases in the bridge's specs
+(`Listeners.spec.ts`, `VModel.spec.ts`, `Booleans.spec.ts`: grep for `Kozmos<Name>`; what the
+bridge does with a part is held through the specs' own, `test/bridged-parts.ts`), and run `pnpm --filter @kozmos-ds/vue bridge:takes` to regenerate `part-takes.ts` (never edit
 it). In `scripts/check-component-contracts.mjs`, an assertion that the bridge wraps the part
 becomes one that the main entry exports it (Button's, Badge's).
 
@@ -240,7 +269,7 @@ it needs one too; when it is identical, it does not. `changeset-required.mjs` de
 - [ ] stories for every React story; registered in `scripts/vue/coverage.mjs`; listed for
       baselines in the pull request
 - [ ] the MDX Vue tab and `platform-support.mdx` name the native part
-- [ ] out of the bridge, or in `LEAVING_BRIDGE` with why
+- [ ] if it was bridged: out of the bridge, or in `LEAVING_BRIDGE` with why
 - [ ] generated files regenerated; changeset per `changeset-required.mjs`
 - [ ] Vue's test, test:react18, typecheck, lint, the Vue Storybook build, the bundle gate
       and `pnpm ci:local` pass

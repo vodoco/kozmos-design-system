@@ -92,6 +92,7 @@ struct KozmosDrawerShape: InsettableShape {
 public struct KozmosDrawer<Content: View>: View {
     @Binding private var isPresented: Bool
     @Environment(\.layoutDirection) private var layoutDirection
+    @KozmosReduceMotion private var reduceMotion
     private let side: KozmosDrawerSide
     private let placement: KozmosDrawerPlacement
     private let label: String?
@@ -206,7 +207,7 @@ public struct KozmosDrawer<Content: View>: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: side.alignment)
-        .animation(.easeInOut(duration: 0.22), value: isPresented)
+        .animation(KozmosPartMotion.drawer(opening: isPresented, reduceMotion: reduceMotion), value: isPresented)
     }
 
     /// The floating panel's width in a region this wide: 420, or the region
@@ -312,7 +313,7 @@ public struct KozmosDrawer<Content: View>: View {
                     .transition(.move(edge: side.transitionEdge))
             }
         }
-        .animation(.easeInOut(duration: 0.22), value: isPresented)
+        .animation(KozmosPartMotion.drawer(opening: isPresented, reduceMotion: reduceMotion), value: isPresented)
     }
 
     private var drawerSurface: some View {
@@ -386,24 +387,31 @@ public struct KozmosDrawer<Content: View>: View {
                           radius: KozmosCorner.card)
     }
 
+    /// The words, and the close laid over their end: under a title alone the
+    /// content starts 16 below its line, as the web's, not 16 below the close.
     private var drawerHeader: some View {
-        HStack(alignment: .top, spacing: KozmosCorner.spacing) {
-            VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing100) {
-                if let title {
-                    Text(title)
-                        .kozmosFont(.overlayTitle, weight: .semibold)
-                        .foregroundColor(KozmosInk.default)
-                        .kozmosCornerTitle(.overlayTitle)
-                }
-
-                if let description {
-                    Text(description)
-                        .kozmosFont(.small)
-                        .foregroundColor(KozmosColors.primitivesColorsForeground400)
-                }
+        VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing100) {
+            if let title {
+                Text(title)
+                    .kozmosFont(.overlayTitle, weight: .semibold)
+                    .foregroundColor(KozmosInk.default)
+                    .kozmosCornerTitle(.overlayTitle)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityHeading(.h2)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
 
+            if let description {
+                Text(description)
+                    .kozmosFont(.small)
+                    .foregroundColor(KozmosColors.primitivesColorsForeground400)
+            }
+        }
+        .padding(.trailing, showsCloseButton ? KozmosCorner.room : 0)
+        // With no title the close's row is its own.
+        .frame(maxWidth: .infinity,
+               minHeight: title == nil && showsCloseButton ? KozmosCorner.gap + KozmosCorner.target - KozmosCorner.inset : nil,
+               alignment: .topLeading)
+        .overlay(alignment: .topTrailing) {
             if showsCloseButton {
                 KozmosModalCloseButton(label: closeLabel) {
                     withAnimation {

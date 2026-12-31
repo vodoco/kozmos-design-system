@@ -10,12 +10,21 @@ import { PlatformSnippets } from "../PlatformSnippets";
 Composes a navigation trail from links, separators and a non-interactive current-page label.
 Use the exported parts to reflect the page hierarchy; it does not infer routes or generate the trail.
 A trail wider than its room goes on to a new row on every platform, so the current page is always in view.
+What `BreadcrumbSeparator` holds is drawn in the chevron's place; SwiftUI's and Compose's `KozmosBreadcrumb` take it as `separator`.
 
 <Canvas>
   <Story of={BreadcrumbStories.Default} />
 </Canvas>
 
 <Controls />
+
+## Separator
+
+`BreadcrumbSeparator` draws a chevron, mirrored right to left. Give the trail your own mark with `separator` (in Vue, the
+`separator` slot) and each of its separators draws that; a separator's own children win over it. The mark is decoration,
+hidden from a screen reader, and one that points is yours to turn right to left.
+
+<Canvas of={BreadcrumbStories.Separator} />
 
 ## Implementation
 

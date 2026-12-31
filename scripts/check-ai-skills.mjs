@@ -442,6 +442,8 @@ const BUDGETS = {
   MAX_DASHBOARD_CSS_GZIP_KB: "`dashboard.css`",
   MAX_VUE_GZIP_KB: "The main entry, every export at once",
   MAX_VUE_BUTTON_GZIP_KB: "`KozmosButton` alone",
+  MAX_VUE_DASHBOARD_GZIP_KB:
+    "`./dashboard`, on its own line (the main entry's parts not counted)",
   MAX_VUE_BRIDGE_GZIP_KB:
     "`./react-bridge`, on its own line (React's parts not counted)",
 };

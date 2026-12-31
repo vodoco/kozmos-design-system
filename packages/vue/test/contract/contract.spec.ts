@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import * as KozmosVue from "../../src/index";
+import { VUE_EXPORTS } from "../entries";
 import { COMPOSABLES, PORTS } from "../ports";
 import { EXCEPTIONS } from "./exceptions";
 import {
@@ -23,9 +23,7 @@ let typeFindings: Finding[];
 let composableFindings: Finding[];
 
 beforeAll(() => {
-  ({ contracts, typeFindings, composableFindings } = readContract(
-    KozmosVue as Record<string, unknown>,
-  ));
+  ({ contracts, typeFindings, composableFindings } = readContract(VUE_EXPORTS));
 }, 120_000);
 
 const unexcused = (findings: Finding[]) =>

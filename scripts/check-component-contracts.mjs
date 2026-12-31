@@ -374,7 +374,7 @@ const files = {
     "packages/react/src/components/SegmentedControl/SegmentedControl.tsx",
   reactIndex: "packages/react/src/index.ts",
   vueIndex: "packages/vue/src/index.ts",
-  // The React parts not yet ported to Vue, mounted through React (Vue 3 Phase 0).
+  // Where a React part with no Vue port yet is wrapped: none is (Vue SDK S7).
   vueBridge: "packages/vue/src/react-bridge/index.ts",
   figmaManifest: "docs/figma-library-manifest.json",
   figmaManifestScript: "scripts/figma-build-manifest.mjs",
@@ -557,6 +557,8 @@ const files = {
     "packages/android/src/main/java/com/kozmos/components/Listbox/Listbox.figma.kt",
   androidPasswordInput:
     "packages/android/src/main/java/com/kozmos/components/PasswordInput/PasswordInput.kt",
+  androidFieldButton:
+    "packages/android/src/main/java/com/kozmos/components/FieldWrapper/FieldButton.kt",
   androidPasswordInputFigma:
     "packages/android/src/main/java/com/kozmos/components/PasswordInput/PasswordInput.figma.kt",
   androidNumberInput:
@@ -914,7 +916,7 @@ assertContains(
 assertContains(
   files.reactButtonRecipe,
   source.reactButtonRecipe,
-  /sm:\s*["']kozmos-button-size-sm["']/,
+  /sm:\s*["']kozmos-button-size-sm kozmos-tap-target["']/,
   "owned small Button recipe",
 );
 assertContains(
@@ -936,17 +938,18 @@ const ownedCss = read(ownedCssPath);
 // density's keys, and the touch tokens hold the native platforms' 44 and 48,
 // so a product's touch Button is the SwiftUI and Compose one.
 // A size is the least a Button is tall: a label with no room for one line
-// wraps inside it, as SwiftUI's and Compose's do.
-for (const [size, classes, height] of [
-  ["default", "px-4 py-2", "md"],
-  ["sm", "rounded-control px-3 py-1", "sm"],
-  ["lg", "rounded-control px-8 py-2", "lg"],
+// wraps inside it, as SwiftUI's and Compose's do. An edge stands inside the
+// side padding, so an outline Button is as wide as a filled one (GAP-626).
+for (const [size, classes, side, height] of [
+  ["default", "py-2", "1rem", "md"],
+  ["sm", "rounded-control py-1", "0\\.75rem", "sm"],
+  ["lg", "rounded-control py-2", "2rem", "lg"],
 ]) {
   assertContains(
     ownedCssPath,
     ownedCss,
     new RegExp(
-      `\\.kozmos-button-size-${size}\\s*\\{\\s*@apply ${classes};\\s*height: fit-content;\\s*min-height: var\\(--density-control-height-${height}, 2\\.75rem\\);`,
+      `\\.kozmos-button-size-${size}\\s*\\{\\s*@apply ${classes};\\s*padding-inline: calc\\(${side} - var\\(--kz-button-edge, 0px\\)\\)\\s*calc\\(${side} - var\\(--kz-button-edge-end, var\\(--kz-button-edge, 0px\\)\\)\\);\\s*height: fit-content;\\s*min-height: var\\(--density-control-height-${height}, 2\\.75rem\\);`,
     ),
     `density ${size} Button recipe`,
   );
@@ -1099,8 +1102,8 @@ assertContains(
 assertContains(
   files.reactCheckboxRecipe,
   source.reactCheckboxRecipe,
-  "min-h-11",
-  "React Checkbox 44px row target",
+  "min-h-icon-control",
+  "React Checkbox row target: 44 on touch, 32 compact",
 );
 assertContains(
   files.reactCheckboxRecipe,
@@ -1117,8 +1120,8 @@ assertContains(
 assertContains(
   files.reactRadioRecipe,
   source.reactRadioRecipe,
-  "min-h-11",
-  "React Radio 44px row target",
+  "min-h-icon-control",
+  "React Radio row target: 44 on touch, 32 compact",
 );
 assertContains(
   files.reactRadioRecipe,
@@ -1141,8 +1144,8 @@ assertContains(
 assertContains(
   files.reactSwitchRecipe,
   source.reactSwitchRecipe,
-  "min-h-11",
-  "React Switch 44px row target",
+  "min-h-icon-control",
+  "React Switch row target: 44 on touch, 32 compact",
 );
 assertContains(
   files.reactSwitchRecipe,
@@ -6395,29 +6398,31 @@ assertNotContains(
   "var(--primitives-radius-md)",
   "React SegmentedControl radius must not inherit the 16px primitive md radius",
 );
+// The track is as tall as its segments and 8 (e2e/CompactControls.spec.tsx
+// measures it at both densities).
 assertContains(
   files.reactSegmentedControlRecipe,
   source.reactSegmentedControlRecipe,
-  'sm: "min-h-[52px]"',
-  "React SegmentedControl small outer height",
+  'border bg-muted p-[3px]',
+  "React SegmentedControl 1 of edge and 3 of room round its segments",
 );
 assertContains(
   files.reactSegmentedControlRecipe,
   source.reactSegmentedControlRecipe,
-  'default: "min-h-[52px]"',
-  "React SegmentedControl default outer height",
+  'sm: "min-h-icon-control-sm px-3 text-xs"',
+  "React SegmentedControl small item target: 44 on touch, 28 compact",
 );
 assertContains(
   files.reactSegmentedControlRecipe,
   source.reactSegmentedControlRecipe,
-  'lg: "min-h-[56px]"',
-  "React SegmentedControl large outer height",
+  'default: "min-h-icon-control px-4 text-sm"',
+  "React SegmentedControl default item target: 44 on touch, 32 compact",
 );
 assertContains(
   files.reactSegmentedControlRecipe,
   source.reactSegmentedControlRecipe,
-  'sm: "min-h-11 px-3 text-xs"',
-  "React SegmentedControl small item target",
+  'lg: "min-h-icon-control-lg px-5 text-sm"',
+  "React SegmentedControl large item target: 48 on touch, 40 compact",
 );
 assertContains(
   files.reactSegmentedControlRecipe,
@@ -7659,9 +7664,23 @@ assertContains(
 assertContains(
   files.androidPasswordInput,
   source.androidPasswordInput,
-  "modifier = Modifier.size(44.dp)",
-  "Android PasswordInput visibility toggle keeps 44dp target",
+  "KozmosFieldButton(",
+  "Android PasswordInput visibility toggle is the fields' own button",
 );
+for (const [words, what] of [
+  ["private val FieldHeight = 44.dp", "is as tall as the field, 44"],
+  [
+    "modifier: Modifier = Modifier.size(FieldHeight)",
+    "keeps a 44dp target where nothing sizes it",
+  ],
+]) {
+  assertContains(
+    files.androidFieldButton,
+    source.androidFieldButton,
+    words,
+    `Android's button at a field's end ${what}`,
+  );
+}
 assertContains(
   files.reactMultiSelect,
   source.reactMultiSelect,
@@ -9419,14 +9438,32 @@ assertContains(
 assertContains(
   files.reactColorPicker,
   source.reactColorPicker,
-  "gridTemplateColumns:",
+  "className={COLOR_PICKER_VALUES_CLASS}",
   "React ColorPicker compact popover controls are responsive",
 );
 assertContains(
   files.reactColorPicker,
   source.reactColorPicker,
-  'aria-label="Hex value"',
+  "<Slider",
+  "React ColorPicker reuses the Slider component for hue and opacity controls",
+);
+assertContains(
+  files.reactColorPicker,
+  source.reactColorPicker,
+  "<SelectTrigger",
+  "React ColorPicker reuses the Select component for its format and palette",
+);
+assertContains(
+  files.reactColorPicker,
+  source.reactColorPicker,
+  "aria-label={words.hexValue}",
   "React ColorPicker popover exposes a HEX value field",
+);
+assertContains(
+  files.reactColorPickerRecipe,
+  source.reactColorPickerRecipe,
+  'hexValue: "Hex value"',
+  "React ColorPicker names its HEX value field in English unless an app does",
 );
 assertContains(
   files.reactColorPicker,
@@ -12213,11 +12250,18 @@ assertContains(
     /semanticsEmotion(Danger|Alert|Success)Text/,
     "Compose selectionFieldColors' value takes the status (Combobox, MultiSelect, ChipInput and Select; decision 255)",
   );
+  // The toggle is the fields' own button, which knows no status.
   has(
-    compose("PasswordInput"),
-    read(compose("PasswordInput")),
-    "val toggleColor = look.mark",
-    "Compose PasswordInput's toggle takes the status (decision 255: foreground 400)",
+    files.androidFieldButton,
+    source.androidFieldButton,
+    "else -> KozmosThemeTokens.primitivesColorsForeground400",
+    "Compose's button at a field's end, PasswordInput's toggle with it, is not foreground 400 (decision 255)",
+  );
+  lacks(
+    files.androidFieldButton,
+    source.androidFieldButton,
+    /semanticsEmotion|fieldWords|statusColor/,
+    "Compose's button at a field's end, PasswordInput's toggle with it, takes the status (decision 255: foreground 400)",
   );
   lacks(
     compose("NumberInput"),
@@ -12608,11 +12652,18 @@ for (const [key, needle, label] of [
 // Menu's classes live in menu-parts.tsx, read above, and Menu and
 // ContextMenu (GAP-155) draw with them: a part that spelled its own classes
 // again would drift from both the check above and the other menu.
-for (const [file, from] of [
-  ["packages/react/src/components/Menu/Menu.tsx", "./menu-parts"],
+// ContextMenu's own panel may have a header (GAP-499), which adds its
+// recipe's class; its submenu's, and Menu's two, may not.
+for (const [file, from, panel] of [
+  [
+    "packages/react/src/components/Menu/Menu.tsx",
+    "./menu-parts",
+    "menuContentClass, className",
+  ],
   [
     "packages/react/src/components/ContextMenu/ContextMenu.tsx",
     "../Menu/menu-parts",
+    "menuContentClass, headed && menuHeadedContentClass, className",
   ],
 ]) {
   const content = read(file);
@@ -12627,11 +12678,11 @@ for (const [file, from] of [
   // (two indicator items, two content panels), in Menu's and ContextMenu's
   // order alike.
   const drawn = [...content.matchAll(/\bcn\(([^)]*)\)/g)]
-    .map((match) => match[1].replace(/\s+/g, " ").trim())
+    .map((match) => match[1].replace(/\s+/g, " ").trim().replace(/,$/, ""))
     .sort();
   const expected = [
     "menuContentClass, className",
-    "menuContentClass, className",
+    panel,
     "menuIndicatorItemClass, className",
     "menuIndicatorItemClass, className",
     'menuItemClass, inset && "ps-8", className',
@@ -12660,6 +12711,24 @@ for (const [file, from] of [
     content,
     /bg-popover|rounded-marker px-2|ps-8 pe-2|h-px bg-border/,
     "a menu class spelled in the part instead of menu-parts",
+  );
+}
+// With a header the panel is 8 inside, for the field's corner (decision 313),
+// and the rows 4 more, so they keep the 12 above.
+{
+  const path = "packages/react/src/recipes/menu-header.ts";
+  const recipe = read(path);
+  assertContains(
+    path,
+    recipe,
+    /menuHeadedContentClass =\s*"min-w-64 rounded-panel p-2"/,
+    "ContextMenu's panel with a header is 8 inside, at the panel corner",
+  );
+  assertContains(
+    path,
+    recipe,
+    /menuHeadedRowsClass =\s*"p-1 pt-2"/,
+    "ContextMenu's rows under a header keep the concentric inset (8 + 4)",
   );
 }
 const ownedSelectionPath = "packages/styles/src/styles/owned-selection.css";
@@ -13100,13 +13169,15 @@ for (const [part, chevrons] of [
   const androidPath =
     "packages/android/src/main/java/com/kozmos/components/RouteSummary/RouteSummary.kt";
   const cssPath = "packages/styles/src/styles/owned-components.css";
+  const recipePath = "packages/react/src/recipes/route-summary.ts";
   const mdxPath = "packages/react/src/components/RouteSummary/RouteSummary.mdx";
-  const [react, ios, android, css, mdx] = [
+  const [react, ios, android, css, mdx, recipe] = [
     reactPath,
     iosPath,
     androidPath,
     cssPath,
     mdxPath,
+    recipePath,
   ].map(read);
   assertContains(
     reactPath,
@@ -13114,17 +13185,24 @@ for (const [part, chevrons] of [
     "actions?: React.ReactNode;",
     "React RouteSummary navigation actions slot",
   );
+  // The row's class is in the recipe Vue's part shares.
+  assertContains(
+    recipePath,
+    recipe,
+    'export const ROUTE_SUMMARY_ACTIONS_CLASS = "kozmos-route-summary-actions";',
+    "RouteSummary actions in the owned recipe, with no utilities",
+  );
   assertContains(
     reactPath,
     react,
-    '<div className="kozmos-route-summary-actions">{actions}</div>',
-    "React RouteSummary actions in the owned recipe, with no utilities",
+    "<div className={ROUTE_SUMMARY_ACTIONS_CLASS}>{actions}</div>",
+    "React RouteSummary actions drawn with the shared recipe's class alone",
   );
   assertOrder(
     reactPath,
     react,
     "{progress}",
-    'className="kozmos-route-summary-actions"',
+    "className={ROUTE_SUMMARY_ACTIONS_CLASS}",
     "React RouteSummary actions after the progress",
   );
   assertContains(
@@ -13230,7 +13308,7 @@ for (const [part, chevrons] of [
       ios,
       [
         'endRouteLabel: String = "End route",',
-        'startNavigationLabel: String = "Start Navigation",',
+        'startNavigationLabel: String = "Start navigation",',
         ".accessibilityLabel(endRouteLabel)",
         "KozmosButton(startNavigationLabel,",
       ],
@@ -13240,7 +13318,7 @@ for (const [part, chevrons] of [
       android,
       [
         'endRouteLabel: String = "End route",',
-        'startNavigationLabel: String = "Start Navigation",',
+        'startNavigationLabel: String = "Start navigation",',
         // End is the filled destructive icon button React and SwiftUI
         // draw, named by its label (the status-colour audit's item 7).
         "contentDescription = endRouteLabel,",

@@ -20,7 +20,7 @@ import com.kozmos.tokens.KozmosDimensions
 
 // This KozmosToast draws where you put it and stays until its close button,
 // named by closeLabel ("Dismiss notification" unless you pass your own),
-// calls onDismiss: it does not time out.
+// calls onDismiss. Give it a duration and it calls it by itself as well.
 // KozmosToast(hostState) draws a SnackbarHostState's snackbars the same way,
 // with a message, an action and a close button, but no description.
 @Composable

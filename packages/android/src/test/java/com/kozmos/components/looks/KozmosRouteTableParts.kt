@@ -473,6 +473,10 @@ private fun ListDrawing.label(): Rect = words("From").let { word -> word.transla
 private fun ListDrawing.fieldUnder(label: Rect): Rect? = drawnIn(Rect(all().left - 2f, label.bottom + 6f, all().right + 2f, label.bottom + 66f).let { it.copy(bottom = minOf(it.bottom, if (state == "failed") words("Try again").top - 1f else it.bottom)) })
 
 private const val ClearIt = "Clear location"
+private const val ClearsSearch = "Clear search"
+
+/** Clear search as it is drawn, 28 round its words: it has no fill and no line, and its press reaches further up. */
+private fun ListDrawing.clearsSearch(): Rect = words(ClearsSearch).let { it.copy(left = toPress(ClearsSearch).left, top = it.top - 4f, right = toPress(ClearsSearch).right, bottom = it.bottom + 4f) }
 
 private fun ListDrawing.actions(): List<Rect> = listOf("Current position", "Select from the map").map { ghostRow(it) }
 
@@ -485,11 +489,11 @@ private fun ListDrawing.mapsMark(): Rect? = before(words("Select from the map"),
 
 private val places = listOf(
     PlacePart("RouteLocationField label", unheard = "RouteLocationField: label" to { labelsInk() }, measures = {
-        if (state == "rest") mapOf("under" to fieldUnder(label())!!.top - label().bottom) else mapOf("level" to label().middle - ghost(ClearIt).middle)
+        mapOf("under" to fieldUnder(label())!!.top - label().bottom) + if (state == "rest") emptyMap() else mapOf("level" to label().middle - words(ClearsSearch).middle)
     }) { Place(it) },
     PlacePart("RouteLocationField field", box = { fieldUnder(label()) }) { Place(it) },
-    PlacePart("RouteLocationField Clear search", box = { ghost(ClearIt) }, words = { ClearIt }, unseen = mapOf("corner" to "it has no fill and no line"), measures = {
-        mapOf("end" to endOf(all(), ghost(ClearIt)), "under" to fieldUnder(label())!!.top - ghost(ClearIt).bottom)
+    PlacePart("RouteLocationField Clear search", box = { clearsSearch() }, words = { ClearsSearch }, unseen = mapOf("corner" to "it has no fill and no line"), measures = {
+        mapOf("end" to endOf(all(), clearsSearch()))
     }) { Place(it) },
     PlacePart("RouteLocationField message", words = { "Try again" }) { Place(it) },
     PlacePart("RouteLocationField place", box = part, words = { "Gate 12" }, measures = { mapOf("words" to startOf(all().inside, words("Gate 12"))) }) { Place(it) },
@@ -576,8 +580,11 @@ private fun ListDrawing.ring(at: Int = 0): Rect? {
     val across = drawnIn(points(beside.middle - 1f, beside.middle + 1f), page) ?: return null
     return Rect(across.left, beside.top, across.right, beside.bottom)
 }
-/** The line from one point to the next. */
-private fun ListDrawing.joint(): Rect? = drawnIn(points(ring()!!.bottom + 1f, pin().top - 1f), role("primitives-colors-background-0"))
+/** The line from the point [after] to the next. */
+private fun ListDrawing.joint(after: Int = 0): Rect? =
+    drawnIn(points(ring(after)!!.bottom + 1f, (if (after == fields().size - 2) pin() else ring(after + 1)!!).top - 1f), role("primitives-colors-background-0"))
+/** The mark of the point [at]: how far it is from the rail's own middle, and from the middle of its field. */
+private fun ListDrawing.onTheRail(at: Int) = mapOf("offLine" to ring(at)!!.center.x - pin().center.x, "level" to ring(at)!!.middle - fields()[at].middle)
 private fun ListDrawing.swapFor(name: String): Rect? = toPress(name).let { target -> drawnIn(target.inflate(0.4f), "primitives-colors-background-200") }
 
 private const val Swaps = "Swap origin and destination"
@@ -586,8 +593,8 @@ private val wayfinding = listOf(
     PlacePart("WayfindingCard", box = part, words = { "Route" }, measures = {
         mapOf("over" to words("Route").top - all().inside.top, "words" to startOf(all().inside, words("Route")))
     }) { Wayfinding(it) },
-    PlacePart("WayfindingCard close", box = { bare("Close navigation") }, mark = { markIn(bare("Close navigation")) }, icon = KozmosPointrIcons.XClose, unseen = mapOf("corner" to "it has no fill and no line"), measures = {
-        bare("Close navigation").let { corner(all().inside, it) + ("level" to it.middle - firstLine("Route")) }
+    PlacePart("WayfindingCard close", box = { drawnButton("Close navigation") }, mark = { markIn(drawnButton("Close navigation")) }, icon = KozmosPointrIcons.XClose, measures = {
+        drawnButton("Close navigation")!!.let { corner(all().inside, it) + ("level" to it.middle - firstLine("Route")) }
     }) { Wayfinding(it) },
     PlacePart(
         "WayfindingCard field", box = { fields()[0] }, unheard = "WayfindingCard: place" to { typed(fields()[0]) }, clear = 7f, unseen = mapOf("shadow" to "the next field is 8 under it"),
@@ -624,12 +631,15 @@ private val routing = listOf(
         val (one, other) = fields()
         mapOf("over" to one.top - all().inside.top, "after" to between(pin(), one), "between" to other.top - one.bottom, "words" to startOf(one, typed(one)!!))
     }) { Routing(it) },
-    PlacePart("RoutingInputGroup start", box = { ring() }, measures = { mapOf("offLine" to ring()!!.center.x - pin().center.x) }) { Routing(it) },
-    PlacePart("RoutingInputGroup stop", box = { ring(1) }, measures = { mapOf("offLine" to ring(1)!!.center.x - pin().center.x) }) { Routing(it) },
-    PlacePart("RoutingInputGroup line", box = { joint() }, fillAt = { it }, unseen = mapOf("corner" to "a line 2 wide"), measures = {
-        mapOf("over" to joint()!!.top - ring()!!.bottom, "under" to pin().top - joint()!!.bottom)
+    PlacePart("RoutingInputGroup start", box = { ring() }, measures = { onTheRail(0) }) { Routing(it) },
+    PlacePart("RoutingInputGroup stop", box = { ring(1) }, measures = { onTheRail(1) }) { Routing(it) },
+    // From the first mark to the first line, and from the last line to the pin.
+    PlacePart("RoutingInputGroup line", box = { joint(0) }, fillAt = { it }, unseen = mapOf("corner" to "a line 2 wide"), measures = {
+        mapOf("over" to joint(0)!!.top - ring()!!.bottom, "under" to pin().top - joint(fields().size - 2)!!.bottom)
     }) { Routing(it) },
-    PlacePart("RoutingInputGroup pin", mark = { pinsInk() }, icon = KozmosPointrIcons.MarkerPin01, measures = { mapOf("start" to startOf(all().inside, pin())) }) { Routing(it) },
+    PlacePart("RoutingInputGroup pin", mark = { pinsInk() }, icon = KozmosPointrIcons.MarkerPin01, measures = {
+        mapOf("start" to startOf(all().inside, pin()), "level" to pin().middle - fields().last().middle)
+    }) { Routing(it) },
     PlacePart("RoutingInputGroup swap", box = { swapFor(Points) }, mark = { markIn(swapFor(Points)) }, icon = KozmosPointrIcons.SwitchVertical01, measures = {
         swapFor(Points)!!.let { mapOf("end" to endOf(all().inside, it), "offMiddle" to it.middle - (fields()[0].top + fields()[1].bottom) / 2) }
     }) { Routing(it) },
@@ -700,7 +710,7 @@ private const val LongQuestion = "And is there step-free access to it from the e
 
 @Composable private fun Reply(state: String) = Phone {
     when (state) {
-        "waiting" -> KozmosAIMessage("Two minutes", tag, status = KozmosAIMessageStatus.Streaming)
+        "waiting" -> KozmosAIMessage(activity = "Two minutes", modifier = tag, status = KozmosAIMessageStatus.Streaming)
         "failed" -> KozmosAIMessage(null, tag, status = KozmosAIMessageStatus.TimedOut, timedOutLabel = "Two minutes")
         "long" -> KozmosAIMessage(Long, tag)
         else -> KozmosAIMessage("Two minutes", tag)
@@ -716,30 +726,14 @@ private fun ListDrawing.question() = said("You said")
 /** What a bubble says, whose words TalkBack hears as the bubble's own: their ink, inside its line. */
 private fun ListDrawing.inkIn(bubble: Rect, role: String? = null): Rect? = Rect(bubble.left + 6f, bubble.top + 10f, bubble.right - 6f, bubble.bottom - 10f).let { if (role == null) drawnIn(it, drawing.at(bubble.center.x, bubble.top + 4f)) else drawnIn(it, role) }
 
-/** The three dots before a reply's words. */
-private fun ListDrawing.dots(): List<Rect> {
-    val all = edged(reply().deflate(6f), Theme600, role("primitives-colors-background-0"))!!
-    return List(3) { at -> edged(Rect(all.left + at * 10f - 1f, all.top - 1f, all.left + at * 10f + 7f, all.bottom + 1f), Theme600, role("primitives-colors-background-0"))!! }
-}
-
 private val messages = listOf(
-    PlacePart("AIMessage", box = { reply() }, unheard = "AIMessage: message" to { if (state == "waiting") afterDots() else inkIn(reply()) }, measures = {
-        val waits = state == "waiting"
-        mapOf("start" to startOf(all(), reply()), "words" to startOf(reply().inside, (if (waits) afterDots() else inkIn(reply()))!!)) +
-            if (waits) mapOf("dots" to startOf(reply().inside, dots().let { if (rtl) it.last() else it.first() })) else emptyMap()
-    }) { Reply(it) },
-    PlacePart("AIMessage dot", box = { dots()[0] }, measures = {
-        dots().let { mapOf("between" to steps(it) { one, other -> other.left - one.right }, "last" to between(if (rtl) it.first() else it.last(), afterDots()!!)) }
+    PlacePart("AIMessage", box = { reply() }, unheard = "AIMessage: message" to { inkIn(reply()) }, measures = {
+        mapOf("start" to startOf(all(), reply()), "words" to startOf(reply().inside, inkIn(reply())!!))
     }) { Reply(it) },
     PlacePart("UserMessage", box = { question() }, unheard = "UserMessage: message" to { inkIn(question()) }, measures = {
         mapOf("end" to endOf(all(), question()), "words" to startOf(question(), inkIn(question())!!))
     }) { Question(it) }
 )
-
-private fun ListDrawing.afterDots(): Rect? = dots().let { dots ->
-    val bubble = reply().deflate(6f)
-    drawnIn(if (rtl) bubble.copy(right = dots.first().left - 1f) else bubble.copy(left = dots.last().right + 1f), role("primitives-colors-background-0"))
-}
 
 private fun voice(state: String) = when (state) {
     "failed" -> KozmosAIVoiceState.Error

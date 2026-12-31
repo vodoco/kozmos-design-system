@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-30T06:07:06.482Z",
+  "generatedAt": "2026-12-31T11:29:52.515Z",
   "target": {
     "fileKey": null,
     "fileName": "Kozmos DS - Core Library",
@@ -36,9 +36,9 @@
     "Archive / Legacy Reference"
   ],
   "summary": {
-    "totalTokens": 755,
+    "totalTokens": 756,
     "variableTokens": 703,
-    "styleOnlyTokens": 52,
+    "styleOnlyTokens": 53,
     "bySourceType": {
       "borderRadius": 8,
       "dimension": 22,
@@ -51,7 +51,7 @@
       "letterSpacing": 5,
       "lineHeights": 14,
       "paragraphSpacing": 18,
-      "other": 23,
+      "other": 24,
       "cubicBezier": 5,
       "fontFamilies": 7,
       "fontWeights": 6,
@@ -18123,6 +18123,30 @@
         "dark": {
           "kind": "raw",
           "value": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+        }
+      }
+    },
+    {
+      "canonicalName": "Semantics/Motion/easing/in-out",
+      "figmaName": "Motion/easing/in-out",
+      "collection": "Kozmos Semantics",
+      "sourceType": "other",
+      "figmaType": null,
+      "cssVariable": "--semantics-motion-easing-in-out",
+      "syntax": {
+        "web": "var(--semantics-motion-easing-in-out)",
+        "ios": "semanticsMotionEasingInOut",
+        "android": "semanticsMotionEasingInOut"
+      },
+      "suggestedScopes": [],
+      "values": {
+        "light": {
+          "kind": "raw",
+          "value": "cubic-bezier(0.42, 0, 0.58, 1)"
+        },
+        "dark": {
+          "kind": "raw",
+          "value": "cubic-bezier(0.42, 0, 0.58, 1)"
         }
       }
     },

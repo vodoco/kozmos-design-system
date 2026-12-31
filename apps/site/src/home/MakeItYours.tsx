@@ -38,8 +38,8 @@ function isBrand(value: string | undefined): value is Brand {
   return brands.some((brand) => brand.value === value);
 }
 
-/** The override as a consumer would write it, shortened. */
-function overrideSnippet(entries: [string, string][]) {
+/** The override as a consumer would write it, its first `lines` tokens shown. */
+function overrideSnippet(entries: [string, string][], lines = entries.length) {
   if (entries.length === 0) {
     return [
       "// Kozmos’s own ramp: nothing to re-point.",
@@ -48,7 +48,7 @@ function overrideSnippet(entries: [string, string][]) {
       "</ThemeProvider>",
     ].join("\n");
   }
-  const shown = entries.slice(0, 4);
+  const shown = entries.slice(0, lines);
   const rest = entries.length - shown.length;
   return [
     "<ThemeProvider",
@@ -129,7 +129,11 @@ export function MakeItYours() {
             so they keep their values.
           </Text>
         )}
-        <CodeBlock label="The override" code={overrideSnippet(entries)} />
+        <CodeBlock
+          label="The override"
+          code={overrideSnippet(entries, 4)}
+          copies={overrideSnippet(entries)}
+        />
       </Box>
 
       <ThemeProvider

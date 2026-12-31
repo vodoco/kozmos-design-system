@@ -20,13 +20,6 @@
       "why": "The route form's next waypoint glyph: React's `.kozmos-route-track-waypoint` draws it in foreground/100 (owned-components.css), so decision 284 leaves it."
     },
     {
-      "platform": "android",
-      "file": "packages/android/src/main/java/com/kozmos/components/ThemeProvider/ThemeProvider.kt",
-      "use": "inverseSurface = KozmosThemeTokens.primitivesColorsForeground100",
-      "token": "foreground100",
-      "why": "Not ink: Material's inverse surface, a fill. Kozmos's inverse surface is --semantics-inverse-surface (GAP-535)."
-    },
-    {
       "platform": "ios",
       "file": "packages/ios/Sources/Components/Input/WashedField.swift",
       "use": ".fill(KozmosColors.primitivesColorsForeground0.opacity(wash))",
@@ -39,20 +32,6 @@
       "use": ".background(KozmosThemeTokens.primitivesColorsForeground0.copy(alpha = wash), shape)",
       "token": "foreground0",
       "why": "Not ink: the field's wash, black at 5 % on light and white at 10 % on dark, as React's --kozmos-field-wash (owned-native-fields.css)."
-    },
-    {
-      "platform": "ios",
-      "file": "packages/ios/Sources/Components/ColorPicker/ColorPicker.swift",
-      "use": ".overlay(Circle().stroke(KozmosColors.primitivesColorsForeground0, lineWidth: 1.5))",
-      "token": "foreground0",
-      "why": "Not ink: the edge of the colour area's handle."
-    },
-    {
-      "platform": "android",
-      "file": "packages/android/src/main/java/com/kozmos/components/ColorPicker/ColorPicker.kt",
-      "use": ".border(1.dp, KozmosThemeTokens.primitivesColorsForeground0, CircleShape)",
-      "token": "foreground0",
-      "why": "Not ink: the edge of the colour area's handle."
     },
     {
       "platform": "ios",

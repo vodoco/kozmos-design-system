@@ -2,6 +2,8 @@ package com.kozmos.components.sidebar
 
 import com.kozmos.tokens.KozmosDimensions
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -13,6 +15,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.material3.DrawerDefaults
 import androidx.compose.material3.PermanentDrawerSheet
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -20,6 +23,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.kozmos.components.motion.KozmosTransitions
+import com.kozmos.components.motion.rememberKozmosAnimationsOn
 import com.kozmos.tokens.KozmosThemeTokens
 
 /**
@@ -103,6 +108,28 @@ fun KozmosSidebar(
 }
 
 /**
+ * The sidebar that opens and closes (GAP-453): an overload of its own, with
+ * [collapsible] required, so every call the sidebar took before still resolves
+ * to one of those above. True, its width moves between 256 and the rail's 96
+ * as [variant] changes, as React's `collapsible`, and changes at once where
+ * the phone's animations are off. Only the width moves: what is in the sidebar
+ * takes its new form at once.
+ */
+@Composable
+fun KozmosSidebar(
+    modifier: Modifier = Modifier,
+    variant: KozmosSidebarVariant = KozmosSidebarVariant.Expanded,
+    inset: KozmosSidebarInset = KozmosSidebarInset.Default,
+    collapsible: Boolean,
+    header: @Composable ColumnScope.() -> Unit = {},
+    navigation: @Composable ColumnScope.() -> Unit,
+    tools: @Composable ColumnScope.() -> Unit = {},
+    footer: @Composable ColumnScope.() -> Unit = {}
+) {
+    KozmosSidebarLayout(modifier, variant, inset, header, navigation, tools, footer, collapsible)
+}
+
+/**
  * The window insets the sheet pads by. Flush, none: the sidebar starts at its
  * own top edge, under a fixed header that has taken the status bar, as React's
  * flush sidebar starts at its box's edge. By default, Material's drawer insets,
@@ -119,10 +146,16 @@ private fun KozmosSidebarLayout(
     header: @Composable ColumnScope.() -> Unit,
     navigation: @Composable ColumnScope.() -> Unit,
     tools: @Composable ColumnScope.() -> Unit,
-    footer: @Composable ColumnScope.() -> Unit
+    footer: @Composable ColumnScope.() -> Unit,
+    collapsible: Boolean = false
 ) {
     val isRail = variant == KozmosSidebarVariant.Rail
     val edgeLine = KozmosThemeTokens.semanticsBorderSubtle
+    val width = if (isRail) KozmosRailWidth else KozmosSidebarWidth
+    // Followed whether it moves or not, so that one told to move later starts
+    // from where it is.
+    val moves = collapsible && rememberKozmosAnimationsOn()
+    val moving by animateDpAsState(width, if (moves) KozmosTransitions.quick() else snap(), label = "width")
     // The rail (decision 42) is 96dp on the surface, with a 1dp edge in the
     // border role at its end: the right, and the left right to left. The
     // edge is inside the 96, as a CSS border is, and the rail has no other
@@ -132,7 +165,7 @@ private fun KozmosSidebarLayout(
     PermanentDrawerSheet(
         modifier = modifier
             // Expanded, 256, as React's w-64 and SwiftUI draw it (decision 157).
-            .width(if (isRail) KozmosRailWidth else KozmosSidebarWidth)
+            .width(if (moves) moving else width)
             .drawWithContent {
                 drawContent()
                 val edge = 1.dp.toPx()

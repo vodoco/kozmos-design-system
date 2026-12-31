@@ -77,6 +77,11 @@ On Compose an open fixed drawer is a window of its own over the whole window, as
 TalkBack stays in it, and back, and TalkBack's back gesture, close it; its scrim is a button named
 by `closeLabel`, and its panel a pane named by its title or `label` (GAP-372).
 
+On Compose a drawer moves as `open` changes, by the web's times: in from its edge in 300 ms and out in
+200, its scrim fading, and still under reduced motion (GAP-620). Keep the drawer composed and change
+`open`; one composed only while it is open comes and goes at once. Its contents stay composed until it has
+gone, so read nothing in them that you clear as you close it.
+
 The close sits at the inline end and the header's room for it with it, so they mirror right to left,
 whichever `side` the drawer is on. `closeLabel` names the close, "Close drawer" by default, on every
 platform, as Dialog's does. Drawer's close and Dialog's are one on every platform: Figma's 16

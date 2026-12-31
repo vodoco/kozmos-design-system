@@ -162,7 +162,7 @@ public struct KozmosNumberInput: View {
                         .disabled(drawsDisabled || readOnly)
                         // Read only and in error, said on the field (GAP-235, GAP-236).
                         .accessibilityHint(fieldHint)
-                        .multilineTextAlignment(showSteppers ? .center : .leading)
+                        .kozmosWordsAtStart(centred: showSteppers)
                         .foregroundColor(textColor)
                         .modifier(KozmosSpokenValue(hasUnit: hasUnit, value: spokenValue ?? ""))
                     }
@@ -199,6 +199,7 @@ public struct KozmosNumberInput: View {
             // One outline round the row, its corners drawn (GAP-558): each
             // part's own square edge was cut away with the corner.
             .overlay(outline.strokeBorder(fieldBorderColor, lineWidth: 1).allowsHitTesting(false))
+            .kozmosOverKeyboard(fieldFocused)
 
             if KozmosMixedValue.showsReset(mixed: mixed, onReset: onResetMixed, disabled: drawsDisabled, readOnly: readOnly) {
                 KozmosMixedReset(label: resetMixedLabel) {

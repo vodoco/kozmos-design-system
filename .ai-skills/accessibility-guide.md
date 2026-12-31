@@ -590,8 +590,10 @@ every pair in both themes from the built CSS, and fails when one falls below its
 
 ### 7.4 High Contrast Mode Support
 
-Kozmos ships no forced-colours rules yet, so its controls take the browser's defaults in Windows
-High Contrast mode, and a borderless control can lose its edge. An app can give its own controls
+In Windows' contrast themes the browser replaces a page's colours with the reader's own. Kozmos's
+stylesheet has `forced-colors` rules for what that alone would lose: filled buttons and floating
+cards keep an edge, a chosen toggle, segment, chip or pin takes `Highlight`, a disabled part takes
+`GrayText`, and progress, resize handles and tour arrows stay drawn. An app gives its own controls
 rules like these:
 
 ```css

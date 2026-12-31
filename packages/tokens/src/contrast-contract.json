@@ -711,12 +711,12 @@
       {
         "name": "SwiftUI: a disabled filled or ghost Button draws the disabled fill, and an outline, link or glass one keeps its ground (decision 197)",
         "file": "packages/ios/Sources/Components/Button/Button.swift",
-        "contains": "return fillEmotion != nil || variant == .ghost ? KozmosDisabledLook.fill : backgroundColor"
+        "contains": "return fillEmotion != nil || variant == .ghost ? KozmosDisabledLook.fill : idleBackground"
       },
       {
         "name": "SwiftUI: a disabled Button's label, icon and spinner take the disabled foreground (decision 197)",
         "file": "packages/ios/Sources/Components/Button/Button.swift",
-        "contains": "if drawsDisabled { return KozmosDisabledLook.ink }"
+        "contains": "if disabled { return KozmosDisabledLook.ink }"
       },
       {
         "name": "SwiftUI: a disabled filled or ghost IconButton draws the disabled fill, as Button does (decision 197)",
@@ -831,7 +831,12 @@
     {
       "name": "the quiet buttons' shared hover takes the hover fill under the foreground ink: SaveLocationCard's note button (decision 292)",
       "file": "packages/styles/src/styles/owned-components.css",
-      "contains": ".kozmos-quiet-hover:enabled:hover { background-color: var(--semantics-hover-fill); color: var(--primitives-colors-foreground-0);"
+      "contains": ".kozmos-quiet-hover:enabled:hover, .kozmos-button-ai:hover { background-color: var(--semantics-hover-fill); color: var(--primitives-colors-foreground-0);"
+    },
+    {
+      "name": "an `ai` Button's hover takes the hover fill under the foreground ink, its icon's six colours at 3:1 or more on it (GAP-532; AIColors.spec.tsx measures them)",
+      "file": "packages/styles/src/styles/owned-components.css",
+      "contains": ".kozmos-button-ai:hover { background-color: var(--semantics-hover-fill); color: var(--primitives-colors-foreground-0);"
     },
     {
       "name": "AISearchButton's hover takes the hover fill on its disc, its theme 600 mark at 3:1 or more on it (decision 292)",

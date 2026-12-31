@@ -1104,7 +1104,7 @@ private struct KozmosTourStepModifier<Card: View>: ViewModifier {
     /// each new step, as React draws its card anew.
     @State private var arrival: CGFloat = 1
     @Environment(\.layoutDirection) private var direction
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @KozmosReduceMotion private var reduceMotion
     @Environment(\.kozmosTourMotion) private var motion
     @Environment(\.kozmosTourArrivalProbe) private var arrivalProbe
     @Environment(\.kozmosTourCutoutProbe) private var cutoutProbe

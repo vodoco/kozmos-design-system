@@ -20,7 +20,10 @@
     // The Vue Storybook's preview imports packages/vue's source, which builds
     // the shared recipes in, as .storybook-vue/main.ts aliases them.
     "paths": {
-      "#kozmos-recipes": ["../../packages/react/src/recipes/index.ts"]
+      "#kozmos-recipes": ["../../packages/react/src/recipes/index.ts"],
+      "#kozmos-dashboard-recipes": [
+        "../../packages/react/src/dashboard/recipes/index.ts"
+      ]
     }
   },
   "include": [

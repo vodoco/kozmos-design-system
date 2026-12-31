@@ -10,24 +10,35 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -36,9 +47,11 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
+import com.kozmos.components.KozmosEmotion
 import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.button.KozmosButtonVariant
 import com.kozmos.components.drawer.KozmosModalCloseButton
+import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.surface.KozmosCorner
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.kozmosCornerClose
@@ -50,6 +63,7 @@ import com.kozmos.components.surface.kozmosShadow
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosShadowRole
 import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.tokens.kozmosLineToPx
 import com.kozmos.tokens.kozmosTextStyle
 
 /** How large a dialog is, as React's `DialogContent size`. */
@@ -63,6 +77,49 @@ enum class KozmosDialogSize {
      */
     Full
 }
+
+/**
+ * What a dialog is about, as React's `DialogHeader tone` (GAP-531): each but
+ * [Default] stands its mark before the title in the emotion's text colour,
+ * lays a tint of the emotion over the dialog's top, gone where the title ends
+ * (decisions 323 and 325), and is said before the title.
+ */
+enum class KozmosDialogTone {
+    /** No status: the plain title. */
+    Default,
+    Warning,
+    Critical,
+    Success,
+    Info
+}
+
+/** How a dialog's buttons are laid out, as React's `DialogFooter layout` (GAP-422). */
+enum class KozmosDialogFooterLayout {
+    /** A row that ends at the contents' end; where the two do not fit in one, the main one is on top. */
+    Responsive,
+
+    /**
+     * One under the other at every width, each as wide as the contents, the
+     * main one first: for a short choice of what to do next, "Try again" over
+     * "Explore map". TalkBack and the keyboard go through them in that order.
+     */
+    Stacked
+}
+
+/** What a tone draws and says. Internal so the tests read the same. */
+internal class KozmosDialogStatus(val emotion: KozmosEmotion, val mark: ImageVector, val label: String)
+
+/** Toast's marks, and React's words for each. */
+internal fun kozmosDialogStatus(tone: KozmosDialogTone): KozmosDialogStatus? = when (tone) {
+    KozmosDialogTone.Default -> null
+    KozmosDialogTone.Warning -> KozmosDialogStatus(KozmosEmotion.Alert, KozmosPointrIcons.AlertTriangle, "Warning")
+    KozmosDialogTone.Critical -> KozmosDialogStatus(KozmosEmotion.Danger, KozmosPointrIcons.AlertCircle, "Critical")
+    KozmosDialogTone.Success -> KozmosDialogStatus(KozmosEmotion.Success, KozmosPointrIcons.Check, "Success")
+    KozmosDialogTone.Info -> KozmosDialogStatus(KozmosEmotion.Informative, KozmosPointrIcons.InfoCircle, "Information")
+}
+
+/** How much of the emotion's surface colour is in the tint at the dialog's top edge. */
+internal const val KozmosDialogTintStrength = 0.35f
 
 /**
  * Media above a dialog's title, an illustration or a photo (decision 195,
@@ -104,7 +161,24 @@ data class KozmosDialogContent(
      * outside leave it open; its close, its actions and the caller's state
      * still close it.
      */
-    val dismissible: Boolean = true
+    val dismissible: Boolean = true,
+    /** The status the dialog is about (GAP-531): see [KozmosDialogTone]. */
+    val tone: KozmosDialogTone = KozmosDialogTone.Default,
+    /**
+     * What TalkBack hears before the title, "Warning, Delete the map?", in the
+     * product's language; null says the tone's own: "Warning", "Critical",
+     * "Success", "Information". It is drawn nowhere.
+     */
+    val toneLabel: String? = null,
+    /**
+     * How the first button, [primaryActionText], is drawn (GAP-531):
+     * [KozmosButtonVariant.Destructive] for what cannot be undone, "Delete
+     * building". A [tone] draws the title and leaves the button as it is, so
+     * say both of a critical dialog that deletes.
+     */
+    val primaryActionVariant: KozmosButtonVariant = KozmosButtonVariant.Default,
+    /** How the two buttons are laid out (GAP-422): see [KozmosDialogFooterLayout]. */
+    val footerLayout: KozmosDialogFooterLayout = KozmosDialogFooterLayout.Responsive
 )
 
 /** The window a dialog is drawn in: back and a tap outside close it only when [dismissible]. */
@@ -170,7 +244,14 @@ fun KozmosDialog(
     // Last, so a call by position still compiles.
     closeLabel: String = "Close dialog",
     // False: back and a tap outside leave the dialog open (decision 273).
-    dismissible: Boolean = true
+    dismissible: Boolean = true,
+    // The dialog's status, and what is said of it before the title (GAP-531).
+    tone: KozmosDialogTone = KozmosDialogTone.Default,
+    toneLabel: String? = null,
+    // Destructive for what cannot be undone; a tone leaves the button as it is.
+    primaryActionVariant: KozmosButtonVariant = KozmosButtonVariant.Default,
+    // Stacked for one under the other at every width, the main one first (GAP-422).
+    footerLayout: KozmosDialogFooterLayout = KozmosDialogFooterLayout.Responsive
 ) {
     KozmosDialog(
         onDismissRequest = onDismissRequest,
@@ -184,7 +265,11 @@ fun KozmosDialog(
             secondaryActionText = secondaryActionText,
             showCloseButton = showCloseButton,
             closeLabel = closeLabel,
-            dismissible = dismissible
+            dismissible = dismissible,
+            tone = tone,
+            toneLabel = toneLabel,
+            primaryActionVariant = primaryActionVariant,
+            footerLayout = footerLayout
         ),
         modifier = modifier,
         onPrimaryAction = onPrimaryAction,
@@ -277,6 +362,7 @@ internal fun KozmosDialogPanel(
 ) {
     val full = size == KozmosDialogSize.Full
     val padding = KozmosCorner.Pad
+    val status = kozmosDialogStatus(content.tone)
     KozmosDialogSurface(modifier, size) {
         Box(modifier = (if (full) Modifier.fillMaxSize() else Modifier).kozmosInsideEdge()) {
             Column(
@@ -285,17 +371,56 @@ internal fun KozmosDialogPanel(
                 // Bled, it runs under the dialog's line too, which is drawn over it.
                 media?.let { KozmosDialogMediaBox(it, padding + KozmosCorner.Edge) }
                 Row(
+                    // Over media a tint would colour the picture's end: the
+                    // mark and the words say the status there.
+                    modifier = if (status == null || media != null) Modifier else Modifier.kozmosDialogTint(
+                        status.emotion.surface,
+                        under = if (content.description != null) DialogUnderTitle else padding
+                    ),
                     horizontalArrangement = Arrangement.spacedBy(KozmosCorner.Before),
                     verticalAlignment = Alignment.Top
                 ) {
                     val titleStyle = kozmosTextStyle(18.sp, line = 24.sp)
-                    Text(
-                        text = content.title,
-                        style = titleStyle,
-                        fontWeight = FontWeight.SemiBold,
-                        color = KozmosInk.Default,
-                        modifier = Modifier.weight(1f).heightIn(min = DialogTitleHeight).kozmosCornerTitle(titleStyle)
-                    )
+                    val title = @Composable { titleModifier: Modifier ->
+                        Text(
+                            text = content.title,
+                            style = titleStyle,
+                            fontWeight = FontWeight.SemiBold,
+                            color = KozmosInk.Default,
+                            modifier = titleModifier
+                                .heightIn(min = DialogTitleHeight)
+                                .kozmosCornerTitle(titleStyle)
+                                .semantics { heading() }
+                        )
+                    }
+                    if (status == null) {
+                        title(Modifier.weight(1f))
+                    } else {
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)
+                        ) {
+                            // As tall as the title's first line and where it is.
+                            Box(
+                                modifier = Modifier
+                                    .kozmosCornerTitle(titleStyle)
+                                    .height(with(LocalDensity.current) { kozmosLineToPx(titleStyle.fontSize, titleStyle.lineHeight).toDp() }),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = status.mark,
+                                    contentDescription = null,
+                                    tint = status.emotion.text,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            val said = content.toneLabel ?: status.label
+                            title(
+                                if (said.isBlank()) Modifier
+                                else Modifier.semantics { contentDescription = "$said, ${content.title}" }
+                            )
+                        }
+                    }
 
                     if (content.showCloseButton && media == null) {
                         KozmosDialogCloseButton(onDismissRequest, content.closeLabel, Modifier.kozmosCornerEnd(takesHeight = false))
@@ -304,7 +429,7 @@ internal fun KozmosDialogPanel(
 
                 // Under the title and its close, from edge to edge, as React's.
                 content.description?.let { description ->
-                    Spacer(modifier = Modifier.defaultMinSize(minHeight = KozmosDimensions.primitivesLayoutSpacing100))
+                    Spacer(modifier = Modifier.defaultMinSize(minHeight = DialogUnderTitle))
                     Text(
                         text = description,
                         // 14 on React's `leading-relaxed`.
@@ -331,24 +456,33 @@ internal fun KozmosDialogPanel(
                     (content.secondaryActionText != null && onSecondaryAction != null)
                 ) {
                     Spacer(modifier = Modifier.defaultMinSize(minHeight = KozmosDimensions.primitivesLayoutSpacing300))
-                    KozmosDialogActions {
+                    val stacked = content.footerLayout == KozmosDialogFooterLayout.Stacked
+                    val button = (if (stacked) Modifier.fillMaxWidth() else Modifier).kozmosDrawnHeight().defaultMinSize(minHeight = 44.dp)
+                    val main = @Composable {
+                        if (content.primaryActionText != null && onPrimaryAction != null) {
+                            KozmosButton(modifier = button, onClick = onPrimaryAction, variant = content.primaryActionVariant) {
+                                Text(content.primaryActionText)
+                            }
+                        }
+                    }
+                    val other = @Composable {
                         if (content.secondaryActionText != null && onSecondaryAction != null) {
-                            KozmosButton(
-                                modifier = Modifier.kozmosDrawnHeight().defaultMinSize(minHeight = 44.dp),
-                                onClick = onSecondaryAction,
-                                variant = KozmosButtonVariant.Outline
-                            ) {
+                            KozmosButton(modifier = button, onClick = onSecondaryAction, variant = KozmosButtonVariant.Outline) {
                                 Text(content.secondaryActionText)
                             }
                         }
-
-                        if (content.primaryActionText != null && onPrimaryAction != null) {
-                            KozmosButton(
-                                modifier = Modifier.kozmosDrawnHeight().defaultMinSize(minHeight = 44.dp),
-                                onClick = onPrimaryAction
-                            ) {
-                                Text(content.primaryActionText)
-                            }
+                    }
+                    // Read in the order they are written, so the main one is
+                    // written where it is drawn: first, or last in the row.
+                    if (stacked) {
+                        Column(verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)) {
+                            main()
+                            other()
+                        }
+                    } else {
+                        KozmosDialogActions {
+                            other()
+                            main()
                         }
                     }
                 }
@@ -408,6 +542,28 @@ private fun KozmosDialogActions(actions: @Composable () -> Unit) = Layout(action
  * where the close's 44 ends, 52 under the dialog's top. The same with no close.
  */
 private val DialogTitleHeight = 28.dp
+
+/** From the title to the description. */
+private val DialogUnderTitle = KozmosDimensions.primitivesLayoutSpacing100
+
+/**
+ * A status's tint behind the title's row, from inside the dialog's line at the
+ * top and the sides, 16 out of the row, to nothing [under] it: at the
+ * description, or 16 under a title that has none. No band and no line.
+ */
+private fun Modifier.kozmosDialogTint(surface: Color, under: Dp): Modifier = drawBehind {
+    val out = KozmosCorner.Pad.toPx()
+    val end = size.height + under.toPx()
+    drawRect(
+        brush = Brush.verticalGradient(
+            listOf(surface.copy(alpha = surface.alpha * KozmosDialogTintStrength), surface.copy(alpha = 0f)),
+            startY = -out,
+            endY = end
+        ),
+        topLeft = Offset(-out, -out),
+        size = Size(size.width + 2 * out, end + out)
+    )
+}
 
 /**
  * Drawer's close (decision 245, GAP-360): borderless, its glyph muted grey,

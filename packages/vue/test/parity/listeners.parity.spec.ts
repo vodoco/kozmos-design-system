@@ -7,6 +7,7 @@ import { createRoot, type Root } from "react-dom/client";
 import * as KozmosReact from "@kozmos-ds/react";
 import { createApp, h, nextTick, type App, type Component } from "vue";
 import * as KozmosVue from "../../src/index";
+import { REACT_EXPORTS, VUE_EXPORTS } from "../entries";
 import { PORTS, REACT_SOURCE, type Port } from "../ports";
 import { reactSides } from "../contract/read-contract";
 import { readStoryArgs, type StoryArgs } from "./story-args";
@@ -59,8 +60,8 @@ const withoutChildren = (args: StoryArgs) =>
     Object.entries(args).filter(([key]) => key !== "children"),
   ) as StoryArgs;
 
-const lookup = (exports: object, name: string) =>
-  (exports as Record<string, unknown>)[name];
+const lookup = (exports: Record<string, unknown>, name: string) =>
+  exports[name];
 
 /** The args a port is drawn with: its first args story's, or its sample. */
 function argsOf(port: Port): StoryArgs | undefined {
@@ -122,14 +123,14 @@ const asReact = (
 ) => {
   const { children, ...props } = args;
   const drawn = React.createElement(
-    lookup(KozmosReact, port.react) as React.ElementType,
+    lookup(REACT_EXPORTS, port.react) as React.ElementType,
     { ...props, "data-parity": "listener", onClick },
     children === undefined || children === null ? undefined : String(children),
   );
   const part = outersOf(port).reduce<React.ReactElement>(
     (inner, around) =>
       React.createElement(
-        lookup(KozmosReact, around.outer.react) as React.ElementType,
+        lookup(REACT_EXPORTS, around.outer.react) as React.ElementType,
         around.sample,
         inner,
       ),
@@ -148,7 +149,7 @@ const asVue = (
   const { children, ...props } = args;
   const drawn = () =>
     h(
-      lookup(KozmosVue, port.vue) as Component,
+      lookup(VUE_EXPORTS, port.vue) as Component,
       { ...props, "data-parity": "listener", onClick },
       children === undefined || children === null
         ? undefined
@@ -156,7 +157,7 @@ const asVue = (
     );
   const part = outersOf(port).reduce<() => ReturnType<typeof h>>(
     (inner, around) => () =>
-      h(lookup(KozmosVue, around.outer.vue) as Component, around.sample, {
+      h(lookup(VUE_EXPORTS, around.outer.vue) as Component, around.sample, {
         default: inner,
       }),
     drawn,

@@ -82,9 +82,11 @@ import {
   treeVirtualOffsets,
   type TreeTypeahead,
 } from "#kozmos-recipes";
+import { keptNode } from "../drawn";
 import { useListens } from "../FieldWrapper/fieldModel";
 import { callAll } from "../shared/listeners";
 import type {
+  KozmosTreeActionsVisibility,
   KozmosTreeActivationMode,
   KozmosTreeCheckRule,
   KozmosTreeDensity,
@@ -108,6 +110,7 @@ interface TreeRowContext {
   divided: () => boolean;
   rowFill: () => KozmosTreeRowFill | undefined;
   metaPlacement: () => KozmosTreeMetaPlacement | undefined;
+  actionsVisibility: () => KozmosTreeActionsVisibility;
   disclosurePosition: () => KozmosTreeDisclosurePosition | undefined;
   /** In a virtualised tree, which clips what reaches past it. */
   inScroller: () => boolean;
@@ -119,6 +122,7 @@ const OUTSIDE_TREE: TreeRowContext = {
   divided: () => false,
   rowFill: () => undefined,
   metaPlacement: () => undefined,
+  actionsVisibility: () => "auto",
   disclosurePosition: () => undefined,
   inScroller: () => false,
   locale: () => TREE_RENDER_LOCALE,
@@ -178,15 +182,18 @@ const shownCount = (count: Node, locale: string) =>
   typeof count === "number" ? formatTreeCount(count, locale) : count;
 
 /** A node as an element's children: Vue's h takes an array of any child. */
-const kids = (node: Node): VNodeArrayChildren => [node as VNodeChild];
+const kids = (node: Node): VNodeArrayChildren => [
+  isVNode(node) ? keptNode(node) : (node as VNodeChild),
+];
 
 const given = (node: Node) => node !== undefined && node !== null;
 
 interface RowDrawing {
   name: Node;
   actions: Node;
-  actionsVisibility: "auto" | "always";
+  actionsVisibility: KozmosTreeActionsVisibility | undefined;
   checked: KozmosTreeItemChecked | undefined;
+  checkDisabled: boolean | undefined;
   count: Node;
   density: KozmosTreeDensity;
   depth: number;
@@ -240,6 +247,8 @@ function drawTreeItemRow(
     : null;
   const treeitem = role === "treeitem";
   const checkableRow = row.checked !== undefined;
+  // GAP-533: a check that cannot be changed, on a row that opens.
+  const checkOff = checkableRow && row.checkDisabled === true;
   const mixed = row.checked === "mixed";
   const disclosureAtEnd =
     (row.disclosurePosition ?? tree.disclosurePosition()) === "end";
@@ -270,7 +279,8 @@ function drawTreeItemRow(
       "aria-selected": treeitem && !checkableRow ? row.selected : undefined,
       "aria-checked":
         treeitem && checkableRow ? (mixed ? "mixed" : row.checked) : undefined,
-      "aria-disabled": treeitem && row.disabled ? true : undefined,
+      "aria-disabled":
+        treeitem && (row.disabled || checkOff) ? true : undefined,
       "data-depth": row.depth,
       "data-expanded": row.hasChildren ? row.expanded : undefined,
       "data-selected": row.selected || undefined,
@@ -286,6 +296,7 @@ function drawTreeItemRow(
           selected: row.selected,
           focusVisible: row.focusVisible,
           disabled: row.disabled,
+          inert: checkOff && !row.hasChildren,
         }),
         normalizeClass(className),
       ),
@@ -309,7 +320,7 @@ function drawTreeItemRow(
                 : row.checked
                   ? "checked"
                   : "unchecked",
-              class: cn(...treeCheckClasses(row.checked)),
+              class: cn(...treeCheckClasses(row.checked, checkOff)),
             },
             mixed
               ? h(Minus, { "aria-hidden": "true", class: TREE_GLYPH_CLASS })
@@ -352,7 +363,12 @@ function drawTreeItemRow(
         ? h(
             "span",
             {
-              class: cn(...treeActionsClasses(row.actionsVisibility)),
+              class: cn(
+                ...treeActionsClasses(
+                  row.actionsVisibility ?? tree.actionsVisibility(),
+                  row.density === "compact",
+                ),
+              ),
               onClick: stopPropagation,
               onDblclick: stopPropagation,
               onKeydown: stopPropagation,
@@ -433,9 +449,10 @@ function drawTreeSectionRow(
 // ---- The composed rows -----------------------------------------------------
 
 const rowProps = {
+  /** As Tree's `actions-visibility`; defaults to the Tree's, else `"auto"`. */
   actionsVisibility: {
-    type: String as PropType<"auto" | "always">,
-    default: "auto",
+    type: String as PropType<KozmosTreeActionsVisibility>,
+    default: undefined,
   },
   density: {
     type: String as PropType<KozmosTreeDensity>,
@@ -467,6 +484,12 @@ const rowProps = {
     type: [Boolean, String] as PropType<KozmosTreeItemChecked>,
     default: undefined,
   },
+  /**
+   * With `checked`: the check cannot be changed, though the row opens
+   * (GAP-533). Draws the box disabled and the rest of the row as it is, and
+   * is the row's `aria-disabled`.
+   */
+  checkDisabled: { type: Boolean, default: false },
   /** As Tree's `disclosure-position`; defaults to the Tree's, else `"start"`. */
   disclosurePosition: {
     type: String as PropType<KozmosTreeDisclosurePosition>,
@@ -511,7 +534,7 @@ const rowEmits = {
 
 /** A composed row's props, as the three rows take them. */
 interface ComposedRowProps {
-  actionsVisibility?: "auto" | "always";
+  actionsVisibility?: KozmosTreeActionsVisibility;
   density?: KozmosTreeDensity;
   depth?: number;
   disabled?: boolean;
@@ -520,6 +543,7 @@ interface ComposedRowProps {
   metaPlacement?: KozmosTreeMetaPlacement;
   focusVisible?: boolean;
   checked?: KozmosTreeItemChecked;
+  checkDisabled?: boolean;
   disclosurePosition?: KozmosTreeDisclosurePosition;
   indent?: number;
   selected?: boolean;
@@ -554,8 +578,9 @@ const composedRow =
         {
           name: slotNode(slots.name),
           actions: slotNode(slots.actions),
-          actionsVisibility: props.actionsVisibility ?? "auto",
+          actionsVisibility: props.actionsVisibility,
           checked: props.checked,
+          checkDisabled: props.checkDisabled,
           count: countOf(slots.count),
           density: props.density ?? "default",
           depth: props.depth ?? 0,
@@ -829,6 +854,15 @@ export const KozmosTree = defineComponent({
       type: String as PropType<KozmosTreeMetaPlacement>,
       default: undefined,
     },
+    /**
+     * When each row's actions are drawn: `auto` while it is under a pointer,
+     * holds the focus or is selected, `always` at rest too (GAP-608). Rows
+     * composed in the default slot take it from here.
+     */
+    actionsVisibility: {
+      type: String as PropType<KozmosTreeActionsVisibility>,
+      default: "auto",
+    },
     virtualized: { type: Boolean, default: false },
     /** Rows drawn past each edge of the view when virtualized. */
     overscan: { type: Number, default: 8 },
@@ -970,7 +1004,12 @@ export const KozmosTree = defineComponent({
     });
 
     const selectItem = (item: KozmosTreeItem) => {
-      if (item.disabled || item.section) return;
+      if (
+        item.disabled ||
+        item.section ||
+        (props.checkable && item.checkDisabled)
+      )
+        return;
       anchorId = item.id;
       if (multiple()) setSelectedSet(new Set([item.id]));
       else if (props.selectedId === undefined)
@@ -991,6 +1030,11 @@ export const KozmosTree = defineComponent({
         : EMPTY_TREE_IDS,
     );
     const toggleSelected = (item: KozmosTreeItem) => {
+      // GAP-533: what would check a row opens one that cannot be checked.
+      if (props.checkable && item.checkDisabled) {
+        toggleExpanded(item);
+        return;
+      }
       anchorId = item.id;
       setSelectedSet(
         treeToggledSelection({
@@ -1380,6 +1424,7 @@ export const KozmosTree = defineComponent({
       divided: () => !!props.divided,
       rowFill: () => props.rowFill,
       metaPlacement: () => props.metaPlacement,
+      actionsVisibility: () => props.actionsVisibility,
       disclosurePosition: () => props.disclosurePosition,
       inScroller: () => props.virtualized,
       locale,
@@ -1439,12 +1484,13 @@ export const KozmosTree = defineComponent({
             itemActions !== undefined
               ? itemActions
               : renderSlot(slots.renderActions, context),
-          actionsVisibility: "auto",
+          actionsVisibility: undefined,
           checked: props.checkable
             ? isMixed
               ? "mixed"
               : isSelected
             : undefined,
+          checkDisabled: props.checkable && item.checkDisabled,
           count: resolveSlot(item.count, context),
           density: props.density,
           depth,

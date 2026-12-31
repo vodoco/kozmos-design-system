@@ -173,13 +173,16 @@ export const KozmosFileUpload = defineComponent({
     const { trackEvent } = useKozmosAnalytics();
     const defaultInputId = useId();
     const descriptionId = useId();
+    const hintId = useId();
     const errorId = useId();
     const helperId = useId();
     const input = ref<HTMLInputElement | null>(null);
     const dropzone = ref<HTMLElement | ComponentPublicInstance | null>(null);
     const change = ref<ComponentPublicInstance | null>(null);
-    // Where focus goes once a pick or a removal has redrawn the part.
-    let pendingFocus: "change" | "dropzone" | null = null;
+    // Where focus goes once a pick or a removal has redrawn the part. A
+    // number is a removed file's place in the list, as React's (GAP-629).
+    let pendingFocus: "change" | "dropzone" | number | null = null;
+    const list = ref<HTMLElement | null>(null);
     const dragActive = ref(false);
     const internalError = ref<string | null>(null);
     const uncontrolled = ref<File[]>(props.defaultFiles ?? []);
@@ -264,7 +267,7 @@ export const KozmosFileUpload = defineComponent({
     const removeFile = (file: File) => {
       const next = files().filter((held) => held !== file);
       internalError.value = null;
-      if (isImagePreview()) pendingFocus = "dropzone";
+      pendingFocus = isImagePreview() ? "dropzone" : files().indexOf(file);
       updateFiles(next);
       trackEvent("FileUpload", "file_removed", { name: file.name });
       clearInput();
@@ -279,11 +282,16 @@ export const KozmosFileUpload = defineComponent({
     const moveFocus = () => {
       const target = pendingFocus;
       pendingFocus = null;
-      if (!target || typeof document === "undefined") return;
+      if (target === null || typeof document === "undefined") return;
       const active = document.activeElement;
       if (active && active !== document.body) return;
-      const element =
-        target === "change"
+      const removes =
+        typeof target === "number"
+          ? list.value?.querySelectorAll<HTMLElement>("button")
+          : undefined;
+      const element = removes?.length
+        ? removes[Math.min(target as number, removes.length - 1)]
+        : target === "change"
           ? elementOf(change.value)
           : dropzone.value instanceof HTMLElement
             ? dropzone.value
@@ -370,16 +378,16 @@ export const KozmosFileUpload = defineComponent({
       );
       const resolvedError = internalError.value || props.error;
       const status: KozmosFieldStatus = resolvedError ? "error" : props.status;
-      const describedBy = [
-        description ? descriptionId : null,
+      const statusId =
         resolvedError && typeof resolvedError === "string"
           ? errorId
           : props.helperText
             ? helperId
-            : null,
-      ]
-        .filter(Boolean)
-        .join(" ");
+            : undefined;
+      const describedBy = mergeAriaIds(
+        description ? descriptionId : undefined,
+        statusId,
+      );
       const canSelectMultiple =
         !imagePreview && (props.multiple ?? maxFiles() > 1);
       const invalid = status === "error" || undefined;
@@ -472,7 +480,14 @@ export const KozmosFileUpload = defineComponent({
               ariaLabel ??
               (props.label ? `${browseLabel}: ${props.label}` : browseLabel),
             "aria-labelledby": ariaLabelledBy,
-            "aria-describedby": describedByControl,
+            // Its hint is inside it, where its name hides it: said as its
+            // description, in the order the lines are drawn (GAP-579).
+            "aria-describedby": mergeAriaIds(
+              callerDescribedBy as string | undefined,
+              description ? descriptionId : undefined,
+              hint ? hintId : undefined,
+              statusId,
+            ),
             "aria-invalid": invalid,
             class: fileUploadDropzoneClass(
               dragActive.value,
@@ -498,7 +513,11 @@ export const KozmosFileUpload = defineComponent({
             ]),
             // Drawn only when it has words, as React's (GAP-306).
             hint
-              ? h("span", { class: FILE_UPLOAD_DROPZONE_HINT_CLASS }, hint)
+              ? h(
+                  "span",
+                  { id: hintId, class: FILE_UPLOAD_DROPZONE_HINT_CLASS },
+                  hint,
+                )
               : null,
           ],
         );
@@ -535,7 +554,7 @@ export const KozmosFileUpload = defineComponent({
                     props.accept ?? (imagePreview ? "image/*" : undefined),
                   multiple: canSelectMultiple,
                   disabled: props.disabled,
-                  "aria-describedby": describedBy || undefined,
+                  "aria-describedby": describedBy,
                   "aria-invalid": invalid,
                   onChange: (event: Event) => {
                     handleFiles((event.target as HTMLInputElement).files);
@@ -547,6 +566,7 @@ export const KozmosFileUpload = defineComponent({
                   ? h(
                       "ul",
                       {
+                        ref: list,
                         class: FILE_UPLOAD_LIST_CLASS,
                         "aria-label": props.listLabel,
                       },

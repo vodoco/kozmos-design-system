@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import * as KozmosReact from "@kozmos-ds/react";
+import { AI as ReactAI } from "../../../react/src/components/Button/Button.stories";
+import { AI as VueAI } from "../../src/components/Button/Button.stories";
 import {
   KozmosButton,
   KozmosDensityScope,
@@ -111,6 +113,51 @@ describe("KozmosButton draws React's Button", () => {
       expect(vue).toBe(react);
     });
   }
+
+  it("AI: draws what React's story draws (GAP-532)", async () => {
+    type Render = (args: object, context: object) => never;
+    const { react, vue } = await renderBoth(
+      theme(
+        {},
+        {
+          react: () => (ReactAI.render as Render)({}, {}),
+          vue: (VueAI.render as Render)({}, {}),
+        },
+      ),
+    );
+    expect(react.match(/<linearGradient/g)).toHaveLength(7);
+    expect(vue).toBe(react);
+  });
+
+  // The assistant's button (GAP-532): the paint its icon takes, in the same
+  // place, with the same colours, and the ids each framework makes.
+  for (const props of [
+    {},
+    { emotion: "danger" },
+    { isLoading: true },
+    { disabled: true },
+    { size: "icon", "aria-label": "Ask" },
+  ])
+    it(`ai, ${JSON.stringify(props)} (GAP-532)`, async () => {
+      const { react, vue } = await renderBoth(
+        theme({}, button({ variant: "ai", children: "Ask", ...props })),
+      );
+      expect(react).toContain("kozmos-button-ai");
+      expect(react).toContain("<linearGradient");
+      expect(vue).toBe(react);
+    });
+
+  // Its words or its one icon can leave it narrower than 44: it carries the
+  // 44 tap target, which TapTargets.spec.tsx presses.
+  it("a small one carries the tap target, and no other size (GAP-536)", async () => {
+    for (const size of ["default", "sm", "lg", "icon"] as const) {
+      const { react, vue } = await renderBoth(
+        theme({}, button({ size, children: "Go" })),
+      );
+      expect(vue.includes("kozmos-tap-target"), size).toBe(size === "sm");
+      expect(vue).toBe(react);
+    }
+  });
 });
 
 describe("KozmosThemeProvider and KozmosDensityScope draw React's", () => {

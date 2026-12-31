@@ -1,15 +1,70 @@
 import SwiftUI
 
+/// How a `KozmosStepper` draws its steps, React's `variant`.
+public enum KozmosStepperVariant: String, CaseIterable, Sendable {
+    /// A numbered circle over each step's name.
+    case numbered
+    /// One dot a step and no name drawn, as a tour's progress is.
+    case dots
+}
+
+/// Where someone is in a few steps. `currentStep` counts from 0; the steps
+/// before it are done, and at `steps.count` all of them are.
+///
+/// In `.dots` (GAP-457) the current dot is the long one, so its shape says it
+/// as well as its colour. They are as wide as they need: an app that wants
+/// them in the middle puts them there. VoiceOver hears the group as
+/// `positionLabel`, given the step from 1 and how many there are, "Step 2 of
+/// 5" by default, and each dot by its step's name. The numbered steps have no
+/// such name, as on the web.
 public struct KozmosStepper: View {
     let steps: [String]
     let currentStep: Int
-    
-    public init(steps: [String], currentStep: Int) {
+    let variant: KozmosStepperVariant
+    let positionLabel: (Int, Int) -> String
+    @KozmosReduceMotion private var reduceMotion
+
+    public init(
+        steps: [String],
+        currentStep: Int,
+        variant: KozmosStepperVariant = .numbered,
+        positionLabel: @escaping (Int, Int) -> String = { "Step \($0) of \($1)" }
+    ) {
         self.steps = steps
         self.currentStep = currentStep
+        self.variant = variant
+        self.positionLabel = positionLabel
     }
-    
+
     public var body: some View {
+        switch variant {
+        case .numbered: numbered
+        case .dots: dots
+        }
+    }
+
+    /// What the dots are called: the step from 1, the first before any and the
+    /// last once all are done. With no steps there is nothing to name.
+    private var position: String? {
+        steps.isEmpty ? nil : positionLabel(min(max(currentStep, 0), steps.count - 1) + 1, steps.count)
+    }
+
+    private var dots: some View {
+        HStack(spacing: KozmosDimensions.primitivesLayoutSpacing75) {
+            ForEach(0..<steps.count, id: \.self) { index in
+                Capsule()
+                    .fill(index <= currentStep ? KozmosColors.primitivesColorsTheme500 : KozmosColors.primitivesColorsForeground500)
+                    .frame(width: index == currentStep ? 20 : 8, height: 8)
+                    .accessibilityElement()
+                    .accessibilityLabel(steps[index])
+                    .accessibilityAddTraits(index == currentStep ? .isSelected : [])
+            }
+        }
+        .animation(reduceMotion ? nil : KozmosMotion.standard, value: currentStep)
+        .kozmosNamedRegion(position)
+    }
+
+    private var numbered: some View {
         // The circles are level whatever their labels take, and the line
         // between two is through their middles.
         HStack(alignment: .top, spacing: KozmosDimensions.primitivesLayoutSpacing0) {

@@ -148,6 +148,27 @@ describe("KozmosFloatingActionButton draws what React's FloatingActionButton dra
     expect(vue).toBe(react);
   });
 
+  it("Loading: the spinner in the icon's place, at each size (GAP-594)", async () => {
+    const { react, vue } = await both(
+      element("div", { className: "flex flex-wrap items-center gap-4" }, [
+        ...[
+          { size: "sm" },
+          { size: "icon" },
+          { size: "lg" },
+          { variant: "secondary" },
+        ].map((props) => ({
+          react: KozmosReact.FloatingActionButton,
+          vue: KozmosFloatingActionButton,
+          props: { "aria-label": "Add place", isLoading: true, ...props },
+        })),
+      ]),
+    );
+    // The spinner is the one picture each draws.
+    expect(react.match(/<svg/g)).toHaveLength(4);
+    expect(react.match(/kozmos-button-loader/g)).toHaveLength(4);
+    expect(vue).toBe(react);
+  });
+
   it.each([
     ["a plus, given nothing", { "aria-label": "Add place" }, []],
     ["its words", {}, ["+"]],
@@ -159,6 +180,7 @@ describe("KozmosFloatingActionButton draws what React's FloatingActionButton dra
     ["outline", { variant: "outline", "aria-label": "Add" }, []],
     ["with an emotion", { emotion: "danger", "aria-label": "Delete" }, []],
     ["loading", { isLoading: true, "aria-label": "Add" }, []],
+    ["loading, its words read and not drawn", { isLoading: true }, ["Add"]],
     ["disabled", { disabled: true, "aria-label": "Add" }, []],
     [
       "an app's class over the recipe's",

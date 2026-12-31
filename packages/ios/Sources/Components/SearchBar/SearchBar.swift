@@ -139,6 +139,7 @@ public struct KozmosSearchBar<Trailing: View>: View {
                 .allowsHitTesting(false)
         )
         .kozmosElevation(KozmosShadows.semanticsElevationFloating)
+        .kozmosOverKeyboard()
         // No outer margins. A component that pads itself decides its caller's
         // layout for them, and here it meant the field could never sit the same
         // distance from the top of a sheet as it did from the sides.
@@ -164,6 +165,7 @@ public struct KozmosSearchBar<Trailing: View>: View {
                     TextField("", text: query, prompt: .kozmosHint(placeholder))
                 }
             }
+            .kozmosWordsAtStart()
             .submitLabel(submitLabel)
             // Disabled, the query is in the disabled grey, as Search's.
             .foregroundColor(isEnabled ? nil : KozmosDisabledLook.ink)

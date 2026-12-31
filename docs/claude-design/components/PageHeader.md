@@ -66,6 +66,14 @@ It forwards its ref to `HTMLDivElement`. Its props are `PageHeaderProps`, which 
 
   Above the title: the page's place, a Kozmos `Breadcrumb`.
 
+- `leading`: `React.ReactNode`, optional.
+
+  Before the title: the page's mark, such as a client's logo or an
+  `Avatar` (GAP-327). Its middle is on the title's first line, which grows
+  to hold it. It is outside the `h1`, so the heading is the title alone and
+  an Avatar's initials keep their own type. Where the title names what the
+  logo shows, give the image an empty `alt`.
+
 - `titleAddon`: `React.ReactNode`, optional.
 
   Beside the title, after it and before `info`: a node that goes with the

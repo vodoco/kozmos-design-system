@@ -22,7 +22,8 @@ export interface DensityScopeProps {
  * in it and the popovers it opens take `density`, and the theme, its tokens
  * and the design configuration around it carry on unchanged. Every SDK part's
  * root is a touch scope, so it keeps the SDK's geometry on a compact page
- * (decision 89).
+ * (decision 89), the assistant's too unless a product asks it for the page's
+ * (GAP-500).
  */
 export function DensityScope({
   density,

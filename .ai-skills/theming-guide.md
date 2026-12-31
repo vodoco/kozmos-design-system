@@ -32,13 +32,13 @@ Kozmos has one palette, Pointr's, in a light and a dark theme, on all three plat
 | ----------------------------------- | ----------------------------------------- | ------------------------------------------- | ------------------------------------------ |
 | Light, dark, and the system's theme | `ThemeProvider` (`defaultTheme`, `theme`) | `KozmosThemeProvider`, from `selectedTheme` | `KozmosThemeProvider`, from its theme mode |
 | The default                         | `"system"`                                | `"system"`                                  | `KozmosThemeMode.SYSTEM`                   |
-| Token overrides at run time         | `ThemeProvider`'s `tokens` (§4)           | none                                        | none                                       |
+| Token overrides at run time         | `ThemeProvider`'s `tokens` (§4)           | none                                        | `KozmosThemeProvider`'s `tokens`, colours  |
 | Customer theme files, a theme build | none                                      | none                                        | none                                       |
 | A high-contrast theme               | none (§7)                                 | none                                        | none                                       |
 
-White-labeling goes as far as the web's `tokens` override today: the native packages draw
-Kozmos's palette only, so on iOS and Android the theme fill is Pointr's `#135BEC` whatever a
-client's base colour is. The customer themes, theme files, build step and onboarding written before
+White-labeling goes as far as the `tokens` override of the web and of Compose today: SwiftUI draws
+Kozmos's palette only, so on iOS the theme fill is Pointr's `#135BEC` whatever a client's base
+colour is. The customer themes, theme files, build step and onboarding written before
 the code are kept in the maintainers' planning notes, outside this repository.
 
 ### Key Principles
@@ -127,8 +127,8 @@ Counter, a filled pin, the UserMessage bubble. What sits on it is the theme fore
 3.74:1 there. The theme as text, an icon, a border or a focus ring on a surface is theme 600
 (`primary`, `ring`), `#1051E8` in the light and `#5887F3` in the dark, which reads 4.5:1 on the page
 and the sheet in both. Slider, Progress and RouteProgressRail stay on 600 too: a 500 bar fails
-against its track. SwiftUI and Compose follow the same rule through the same tokens, but take no
-override at run time: their fill is Pointr's `#135BEC` (§10).
+against its track. SwiftUI and Compose follow the same rule through the same tokens. Compose takes an
+override at run time (§4.3); SwiftUI takes none, and its fill is Pointr's `#135BEC` (§10).
 
 **An emotion's states (decision 60).** A filled success, alert, danger, informative or neutral
 Button hovers one step and presses two steps further along its own ramp, away from the page:
@@ -245,9 +245,42 @@ None: the token build writes Kozmos's two themes only, and no command generates 
 
 ### 4.3 On iOS and Android
 
-None: `KozmosColors` (SwiftUI) and `KozmosThemeTokens` (Compose) are generated from the token
-files with every value resolved, and neither platform takes overrides at run time. The theme fill
-there is Pointr's `#135BEC` in both themes, whatever a client's base colour is.
+**SwiftUI:** none. `KozmosColors` is generated from the token files with every value resolved, and
+takes no overrides at run time: the theme fill there is Pointr's `#135BEC` in both themes, whatever
+a client's base colour is.
+
+**Compose:** `KozmosThemeProvider`'s `tokens`, a `KozmosThemeTokenSets` with a set for `light` and
+one for `dark`, or one map for both, from a colour of `KozmosColors` to the app's own. An override
+reaches the tokens that name it, as on the web, and a provider inside another inherits both sets.
+It takes colours alone: sizes, corners and type are constants.
+
+```kotlin
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import com.kozmos.components.button.KozmosButton
+import com.kozmos.components.themeprovider.KozmosThemeProvider
+import com.kozmos.tokens.KozmosColors
+import com.kozmos.tokens.KozmosThemeTokenSets
+
+private val brand = KozmosThemeTokenSets(
+    light = mapOf(
+        KozmosColors::primitivesColorsTheme500 to Color(0xFF0B7A5C),
+        KozmosColors::primitivesColorsTheme600 to Color(0xFF096650)
+    ),
+    dark = mapOf(
+        KozmosColors::primitivesColorsTheme500 to Color(0xFF0B7A5C),
+        KozmosColors::primitivesColorsTheme600 to Color(0xFF2FAE86)
+    )
+)
+
+@Composable
+fun BrandedScreen() {
+    KozmosThemeProvider(tokens = brand) {
+        KozmosButton(onClick = {}) { Text("Book a visit") }
+    }
+}
+```
 
 ---
 
@@ -321,7 +354,11 @@ fun GuideScreen() {
 }
 ```
 
-The mode lives in a `remember`, so it is not persisted.
+The mode lives in a `remember`, so it is not persisted unless the provider is given a `storageKey`:
+it is then kept under that key in the app's own preferences, as `light`, `dark` or `system`, and read
+before the first frame. An app that keeps it itself passes `theme` and `onThemeChange`: what is
+inside then only asks. `config` and `onConfigChange`, or `initialConfig` and `persistKey`, do the same
+for a `KozmosDesignConfig`: `glassEnabled`, `reduceMotion` and `reduceTransparency`.
 
 ### 5.4 React Native
 
@@ -364,9 +401,10 @@ only, not by iOS's Increase Contrast setting.
 
 ### 7.2 Windows High Contrast Support
 
-`@kozmos-ds/react/style.css` has no `forced-colors` rules, so in Windows' contrast themes the
-browser's own forced colours apply. [accessibility-guide.md](./accessibility-guide.md) §7.4 has
-what an app can add.
+In Windows' contrast themes the browser's forced colours apply, and `@kozmos-ds/react/style.css` has
+`forced-colors` rules where they alone would lose something: a filled button's edge, what is chosen,
+what is disabled, a bar's or a ring's progress, a pin on the map, the active row of a list.
+[accessibility-guide.md](./accessibility-guide.md) §7.4 has what an app adds to its own controls.
 
 ---
 
@@ -402,7 +440,8 @@ export function ThemeSwitcher() {
 
 Persistence is opt-in: give `ThemeProvider` a `storageKey` your product owns, and it stores the
 preference in `localStorage` and reads it back after mounting. A controlled `theme` stores nothing:
-keep it where your product keeps its settings.
+keep it where your product keeps its settings. Compose's `KozmosThemeProvider` takes the same
+`storageKey` (§5.3).
 
 ### 8.3 No Flash on Load
 
@@ -430,8 +469,8 @@ reads a one-theme palette, and only the theme provider sets a window's colour sc
 ## 10. Customer Onboarding
 
 There is no onboarding tooling: no theme file, no command that builds a customer theme, and no
-theme request process. A customer's brand on the web is a set of `tokens` overrides (§4); on iOS
-and Android it is not possible yet. The quick start and request template written before the code
+theme request process. A customer's brand on the web and in Compose is a set of `tokens` overrides
+(§4); on iOS it is not possible yet. The quick start and request template written before the code
 are kept in the maintainers' planning notes, outside this repository.
 
 ---

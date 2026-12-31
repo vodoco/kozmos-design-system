@@ -214,6 +214,25 @@ class KozmosContextMenuAreaTest {
         }
     }
 
+    /** It fades away where it stood: it went to the area's own corner for the fade. */
+    @Test fun theMenuFadesAwayWhereItWas() {
+        val state = KozmosContextMenuState()
+        paparazzi.live(content = { Area(state) }) {
+            frames(2)
+            state.openAt = IntOffset(300, 180)
+            frames(30)
+            fun corner() = compositionsIn(view.rootView).singleOrNull { it !== view }?.let { menu -> IntArray(2).also(menu::getLocationInWindow).toList() }
+            val stood = corner()
+            assertNotNull("open", stood)
+            state.openAt = null
+            val seen = List(5) { frames(1); corner() }.filterNotNull()
+            assertEquals("still there as it fades, frame by frame", true, seen.isNotEmpty())
+            assertEquals(listOf(stood), seen.distinct())
+            frames(20)
+            assertNull("then gone", corner())
+        }
+    }
+
     @Test fun aTapOpensNothing() {
         val state = KozmosContextMenuState()
         paparazzi.live(content = { Area(state) }) {

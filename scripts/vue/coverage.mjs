@@ -63,6 +63,7 @@ export const VUE_STORIES = {
   "vue-core-actions-button--loading": { interaction: "button-loading" },
   "vue-core-actions-button--disabled": { interaction: "button-disabled" },
   "vue-core-actions-button--emotions": { interaction: "buttons-in-order" },
+  "vue-core-actions-button--ai": { interaction: "buttons-in-order" },
   "vue-core-data-display-badge--default": {
     interaction: null,
     exempt: {
@@ -107,10 +108,6 @@ export const VUE_STORIES = {
       interactions:
         "Separator is a line between groups: nothing to focus or press, so there is no interaction; axe scans it",
     },
-  },
-  "vue-wayfindingcard--wayfinding-flow": { interaction: "wayfinding-swap" },
-  "vue-wayfindingcard--inside-map-overlay": {
-    interaction: "wayfinding-swap",
   },
   "vue-foundations-theming-themeprovider--default": {
     interaction: "theme-switch",
@@ -520,7 +517,11 @@ export const VUE_STORIES = {
   "vue-core-layout-pageheader--default": { interaction: "controls-in-order" },
   "vue-core-layout-pageheader--landing": { interaction: "button" },
   "vue-core-layout-pageheader--with-info": { interaction: "controls-in-order" },
+  "vue-core-layout-pageheader--with-leading": { interaction: "button" },
   "vue-core-layout-breadcrumb--default": { interaction: "controls-in-order" },
+  "vue-core-layout-breadcrumb--separator": {
+    interaction: "controls-in-order",
+  },
   "vue-core-actions-link--default": { interaction: "controls-in-order" },
   "vue-core-actions-link--subtle": { interaction: "controls-in-order" },
   "vue-core-actions-link--external": { interaction: "controls-in-order" },
@@ -540,6 +541,7 @@ export const VUE_STORIES = {
   },
   "vue-core-feedback-emptystate--download-progress": { interaction: "button" },
   "vue-core-feedback-emptystate--with-list": { interaction: "button" },
+  "vue-core-feedback-emptystate--title-level": { interaction: "button" },
   "vue-core-data-display-list--default": {
     interaction: null,
     exempt: {
@@ -581,12 +583,36 @@ export const VUE_STORIES = {
         "A list of steps, each its status mark and its name (GAP-357, decision 244): nothing to focus or press, so there is no interaction; axe scans it",
     },
   },
+  "vue-core-data-display-list--numbered": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "A list of words (GAP-502): nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-core-data-display-list--numbered-from": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "A list of words (GAP-502): nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-core-data-display-list--bulleted": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "A list of words (GAP-502): nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
   "vue-core-data-display-descriptionlist--default": {
     interaction: null,
     exempt: {
       interactions:
         "A read-only record (decision 199): values under labels, nothing to focus or press; axe scans it",
     },
+  },
+  "vue-core-data-display-descriptionlist--long-value": {
+    interaction: "read-more",
   },
   "vue-core-data-display-metastrip--default": {
     interaction: "meta-strip-focus",
@@ -745,6 +771,7 @@ export const VUE_STORIES = {
   "vue-core-actions-iconbutton--sizes": { interaction: "buttons-in-order" },
   "vue-core-actions-iconbutton--counter": { interaction: "buttons-in-order" },
   "vue-core-actions-iconbutton--default": { interaction: "button" },
+  "vue-core-actions-iconbutton--loading": { interaction: "loading-marks" },
   "vue-core-inputs-checkbox--default": { interaction: "checkbox" },
   "vue-core-inputs-checkbox--checked": { interaction: "checkbox-held" },
   "vue-core-inputs-checkbox--disabled": { interaction: "checkbox-disabled" },
@@ -752,6 +779,10 @@ export const VUE_STORIES = {
   "vue-core-inputs-checkbox--with-description": { interaction: "checkbox" },
   "vue-core-inputs-rating--default": { interaction: "rating-held" },
   "vue-core-inputs-rating--thumbs": { interaction: "rating-thumbs" },
+  "vue-core-inputs-rating--small-thumbs": {
+    interaction: "rating-thumbs-up-first",
+  },
+  "vue-core-inputs-rating--small": { interaction: "rating-held" },
   "vue-core-inputs-rating--read-only": {
     interaction: null,
     exempt: {
@@ -802,7 +833,7 @@ export const VUE_STORIES = {
   "vue-core-inputs-numberinput--read-only": {
     interaction: "controls-in-order",
   },
-  "vue-core-inputs-numberinput--default": { interaction: "controls-in-order" },
+  "vue-core-inputs-numberinput--default": { interaction: "number-input" },
   "vue-core-inputs-numberinput--with-helper-text": {
     interaction: "controls-in-order",
   },
@@ -812,15 +843,11 @@ export const VUE_STORIES = {
   "vue-core-inputs-numberinput--without-steppers": {
     interaction: "controls-in-order",
   },
-  "vue-core-inputs-numberinput--with-unit": {
-    interaction: "controls-in-order",
-  },
+  "vue-core-inputs-numberinput--with-unit": { interaction: "number-input" },
   "vue-core-inputs-numberinput--with-unit-right-to-left": {
     interaction: "controls-in-order",
   },
-  "vue-core-inputs-numberinput--right-to-left": {
-    interaction: "controls-in-order",
-  },
+  "vue-core-inputs-numberinput--right-to-left": { interaction: "number-input" },
   "vue-core-inputs-numberinput--mixed-value": { interaction: "mixed-field" },
   "vue-core-inputs-otpinput--default": { interaction: "controls-in-order" },
   "vue-core-inputs-otpinput--with-error": { interaction: "controls-in-order" },
@@ -854,6 +881,7 @@ export const VUE_STORIES = {
   },
   "vue-core-inputs-slider--default": { interaction: "slider" },
   "vue-core-inputs-slider--range": { interaction: "slider" },
+  "vue-core-inputs-slider--error": { interaction: "slider" },
   "vue-core-inputs-slider--with-readout": { interaction: "slider" },
   "vue-core-inputs-listbox--grouped-and-ungrouped": { interaction: "listbox" },
   "vue-core-inputs-listbox--single": { interaction: "listbox" },
@@ -894,11 +922,20 @@ export const VUE_STORIES = {
     interaction: "multiselect",
   },
   "vue-core-inputs-multiselect--grouped": { interaction: "multiselect" },
+  "vue-core-inputs-treeselect--default": { interaction: "tree-select" },
+  "vue-core-inputs-treeselect--with-value": { interaction: "tree-select" },
+  "vue-core-inputs-treeselect--long-path": { interaction: "tree-select" },
+  "vue-core-inputs-treeselect--open": { interaction: "tree-select" },
+  "vue-core-inputs-treeselect--leaves-only": { interaction: "tree-select" },
+  "vue-core-inputs-treeselect--states": { interaction: "tree-select" },
+  "vue-core-inputs-treeselect--right-to-left": { interaction: "tree-select" },
   "vue-core-inputs-chipinput--default": { interaction: "chip-input" },
   "vue-core-overlays-dialog--default": { interaction: "dialog" },
   "vue-core-overlays-dialog--without-close": {
     interaction: "dialog-without-close",
   },
+  "vue-core-overlays-dialog--warning": { interaction: "dialog-warning" },
+  "vue-core-overlays-dialog--statuses": { interaction: "dialog-statuses" },
   "vue-core-overlays-drawer--default": { interaction: "drawer" },
   "vue-core-overlays-drawer--inline": { interaction: "drawer-inline" },
   "vue-core-overlays-bottomsheet--default": { interaction: "bottom-sheet" },
@@ -939,7 +976,11 @@ export const VUE_STORIES = {
   "vue-core-layout-menu--external-item-open": { interaction: "menu-open" },
   "vue-core-layout-contextmenu--default": { interaction: "context-menu" },
   "vue-core-layout-contextmenu--open": { interaction: "context-menu-open" },
+  "vue-core-layout-contextmenu--with-header": {
+    interaction: "context-menu-header",
+  },
   "vue-core-actions-splitbutton--default": { interaction: "split-button" },
+  "vue-core-actions-splitbutton--variants": { interaction: "split-button" },
   "vue-core-inputs-search--default": { interaction: "search-typing" },
   "vue-core-inputs-search--clearable": { interaction: "search-clear" },
   "vue-core-feedback-backdrop--default": {
@@ -967,6 +1008,9 @@ export const VUE_STORIES = {
   "vue-core-overlays-tourstep--with-content": { interaction: "tour-step" },
   "vue-core-overlays-tourstep--coachmark": { interaction: "tour-step" },
   "vue-core-overlays-tourstep--right-to-left": { interaction: "tour-step" },
+  "vue-core-overlays-hotspot--default": { interaction: "hotspot" },
+  "vue-core-overlays-hotspot--in-a-tour": { interaction: "tour-step" },
+  "vue-core-overlays-hotspot--right-to-left": { interaction: "hotspot" },
   "vue-core-feedback-toast--default": { interaction: "toast" },
   "vue-core-feedback-toast--open": { interaction: "toast" },
   "vue-core-feedback-toast--close-always-visible": { interaction: "toast" },
@@ -988,6 +1032,9 @@ export const VUE_STORIES = {
     interaction: "navigation-items",
   },
   "vue-core-layout-navigationitem--dashboard-rail": {
+    interaction: "navigation-items",
+  },
+  "vue-core-layout-navigationitem--rail-badges": {
     interaction: "navigation-items",
   },
   "vue-core-layout-sidebar--default": { interaction: "navigation-items" },
@@ -1064,6 +1111,9 @@ export const VUE_STORIES = {
     },
   },
   "vue-core-actions-floatingactionbutton--default": { interaction: "button" },
+  "vue-core-actions-floatingactionbutton--loading": {
+    interaction: "loading-marks",
+  },
   "vue-core-feedback-feedbackcard--default": {
     interaction: "feedback-card",
   },
@@ -1080,6 +1130,7 @@ export const VUE_STORIES = {
   "vue-core-data-display-settingsrow--compact": { interaction: "settings-row" },
   "vue-core-inputs-fileupload--default": { interaction: "file-upload" },
   "vue-core-inputs-fileupload--multiple": { interaction: "file-upload" },
+  "vue-core-inputs-fileupload--held-files": { interaction: "file-upload" },
   "vue-core-inputs-fileupload--error": { interaction: "file-upload" },
   "vue-core-inputs-fileupload--image-preview": { interaction: "file-upload" },
   "vue-core-inputs-fileupload--image-preview-empty": {
@@ -1088,11 +1139,13 @@ export const VUE_STORIES = {
   "vue-core-data-display-table--default": { interaction: "table-scroller" },
   "vue-core-data-display-table--framed": { interaction: "table-scroller" },
   "vue-core-data-display-table--selectable": { interaction: "table-selection" },
+  "vue-core-data-display-table--compact": { interaction: "table-selection" },
   "vue-core-data-display-table--sortable-numeric": {
     interaction: "table-sort",
   },
   "vue-core-data-display-tree--default": { interaction: "tree" },
   "vue-core-data-display-tree--with-row-actions": { interaction: "tree" },
+  "vue-core-data-display-tree--actions-always": { interaction: "tree" },
   "vue-core-data-display-tree--composed": {
     interaction: null,
     exempt: {
@@ -1104,14 +1157,19 @@ export const VUE_STORIES = {
     interaction: "buttons-in-order",
   },
   "vue-core-data-display-tree--divided": { interaction: "tree" },
+  "vue-core-data-display-tree--band-rows": { interaction: "tree" },
   "vue-core-data-display-tree--sections-and-ranges": {
     interaction: "tree-multiple",
   },
+  "vue-core-data-display-tree--meta-below": { interaction: "tree" },
   "vue-core-data-display-tree--virtualized": { interaction: "tree-virtual" },
   "vue-core-data-display-tree--virtualized-in-panel": {
     interaction: "tree-virtual",
   },
   "vue-core-data-display-tree--checkable": { interaction: "tree-checkable" },
+  "vue-core-data-display-tree--check-disabled": {
+    interaction: "tree-check-disabled",
+  },
   "vue-core-inputs-calendar--default": { interaction: "calendar" },
   "vue-core-inputs-calendar--range": { interaction: "calendar-range" },
   "vue-core-inputs-calendar--two-months": { interaction: "calendar-range" },
@@ -1690,6 +1748,15 @@ export const VUE_STORIES = {
   "vue-sdk-map-controls-languageswitcher--embedded-map": {
     interaction: "language-switcher-in-map",
   },
+  "vue-core-layout-resizehandle--default": {
+    interaction: "resize-handle",
+  },
+  "vue-core-layout-resizehandle--collapsible": {
+    interaction: "resize-handle",
+  },
+  "vue-core-layout-resizehandle--panel-at-the-end": {
+    interaction: "resize-handle",
+  },
   "vue-sdk-place-details-poidetailpanel--inline": {
     interaction: "place-details",
   },
@@ -1772,6 +1839,103 @@ export const VUE_STORIES = {
   "vue-sdk-map-controls-clientappbanner--narrow": {
     interaction: "client-app-banner",
   },
+  "vue-sdk-assistant-aimessage--default": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "AIMessage, the assistant's turn, holds content and takes no input of its own: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-assistant-aimessage--streaming": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "AIMessage, the assistant's turn, holds content and takes no input of its own: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-assistant-aimessage--steps": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "AIMessage, the assistant's turn, holds content and takes no input of its own: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-assistant-aimessage--timed-out": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "AIMessage, the assistant's turn, holds content and takes no input of its own: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-assistant-aimessagelist--default": {
+    interaction: "assistant-thread",
+  },
+  "vue-sdk-assistant-aimessagelist--jump-to-latest": {
+    interaction: "assistant-thread",
+  },
+  "vue-sdk-assistant-aimessagelist--jump-to-latest-new-activity": {
+    interaction: "assistant-thread",
+  },
+  "vue-sdk-assistant-aimessagelist--jump-to-latest-right-to-left": {
+    interaction: "assistant-thread",
+  },
+  "vue-sdk-assistant-aiinputbar--default": {
+    interaction: "assistant-question",
+  },
+  "vue-sdk-assistant-aiinputbar--empty": {
+    interaction: "assistant-question",
+  },
+  "vue-sdk-assistant-aiinputbar--disabled": {
+    interaction: "assistant-question",
+  },
+  "vue-sdk-assistant-aiinputbar--voice-idle": {
+    interaction: "assistant-voice",
+  },
+  "vue-sdk-assistant-aiinputbar--voice-connecting": {
+    interaction: "assistant-voice",
+  },
+  "vue-sdk-assistant-aiinputbar--voice-listening": {
+    interaction: "assistant-voice",
+  },
+  "vue-sdk-assistant-aiinputbar--voice-speaking": {
+    interaction: "assistant-voice",
+  },
+  "vue-sdk-assistant-aiinputbar--voice-unavailable": {
+    interaction: "assistant-voice",
+  },
+  "vue-sdk-assistant-aiinputbar--voice-error": {
+    interaction: "assistant-voice",
+  },
+  "vue-sdk-assistant-aiinputbar--compact": {
+    interaction: "assistant-voice",
+  },
+  "vue-sdk-assistant-aiinputbar--voice-conversation": {
+    interaction: "assistant-conversation",
+  },
+  "vue-sdk-assistant-aicompanionpanel--conversation": {
+    interaction: "assistant-panel",
+  },
+  "vue-sdk-assistant-aicompanionpanel--streaming": {
+    interaction: "assistant-panel",
+  },
+  "vue-sdk-assistant-aicompanionpanel--voice-conversation": {
+    interaction: "assistant-panel",
+  },
+  "vue-sdk-assistant-aicompanionpanel--timed-out": {
+    interaction: "assistant-panel",
+  },
+  "vue-sdk-assistant-aicompanionpanel--header-actions": {
+    interaction: "assistant-panel",
+  },
+  "vue-sdk-assistant-aicompanionpanel--side-panel": {
+    interaction: "assistant-panel",
+  },
+  "vue-sdk-assistant-aicompanionpanel--compact": {
+    interaction: "assistant-panel",
+  },
+  "vue-sdk-assistant-aicompanionpanel--open-and-close": {
+    interaction: "assistant-opens",
+  },
   "vue-sdk-map-controls-adaptivemapshell--sheet-with-place-details": {
     interaction: "map-shell",
   },
@@ -1781,6 +1945,474 @@ export const VUE_STORIES = {
   "vue-sdk-map-controls-adaptivemapshell--glass-sheet-with-place-details": {
     interaction: "map-shell",
   },
+  "vue-sdk-navigation-wayfindingcard--default": {
+    interaction: "wayfinding-swap",
+  },
+  "vue-sdk-navigation-wayfindingcard--inside-map-overlay": {
+    interaction: "wayfinding-swap",
+  },
+  "vue-sdk-navigation-routinginputgroup--default": {
+    interaction: "routing-points",
+  },
+  "vue-sdk-navigation-routinginputgroup--with-stop": {
+    interaction: "routing-stop",
+  },
+  "vue-sdk-navigation-routelocationfield--search": {
+    interaction: "route-search",
+  },
+  "vue-sdk-navigation-routelocationfield--resolved": { interaction: "button" },
+  "vue-sdk-navigation-routelocationfield--with-current-position": {
+    interaction: "route-search",
+  },
+  "vue-sdk-navigation-routelocationfield--host-filtered": {
+    interaction: "route-search-host",
+  },
+  "vue-sdk-navigation-routelocationfield--loading": {
+    interaction: "route-search-waiting",
+  },
+  "vue-sdk-navigation-routelocationfield--empty": {
+    interaction: "route-search-waiting",
+  },
+  "vue-sdk-navigation-routelocationfield--error": {
+    interaction: "route-search-waiting",
+  },
+  "vue-sdk-navigation-routelocationfield--disabled": {
+    interaction: "button-disabled",
+  },
+  "vue-sdk-navigation-routelocationfield--long-location": {
+    interaction: "button",
+  },
+  "vue-sdk-navigation-routesetuppanel--locations": {
+    interaction: "route-setup",
+  },
+  "vue-sdk-navigation-routesetuppanel--pending": {
+    interaction: "one-button-available",
+  },
+  "vue-sdk-navigation-routesetuppanel--map-confirmation": {
+    interaction: "buttons-in-order",
+  },
+  "vue-sdk-navigation-routesetuppanel--invalid-map-point": {
+    interaction: "buttons-in-order",
+  },
+  "vue-sdk-navigation-routesetuppanel--standalone": {
+    interaction: "route-setup",
+  },
+  "vue-sdk-navigation-routesetuppanel--long-labels": {
+    interaction: "one-button-available",
+  },
+  "vue-sdk-navigation-routeoptioncard--selected": {
+    interaction: "button",
+  },
+  "vue-sdk-navigation-routeoptioncard--unavailable": {
+    interaction: "button-disabled",
+  },
+  "vue-sdk-navigation-routepreviewpanel--ready": {
+    interaction: "route-preview",
+  },
+  "vue-sdk-navigation-routepreviewpanel--calculating": {
+    interaction: "one-button-available",
+  },
+  "vue-sdk-map-controls-adaptivemapshell--sheet-with-route-preview": {
+    interaction: "map-shell",
+  },
+  "vue-sdk-map-controls-adaptivemapshell--glass-sheet-with-route-preview": {
+    interaction: "map-shell",
+  },
+  "vue-sdk-navigation-directionstep--default": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "DirectionStep is a line of a route, a symbol beside its words: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-navigation-directionstep--glyph-atlas": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "DirectionStep is a line of a route, a symbol beside its words: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-navigation-directionstep--instruction-parts": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "DirectionStep is a line of a route, a symbol beside its words: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-navigation-directionstep--transitions": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "DirectionStep is a line of a route, a symbol beside its words: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-navigation-itinerary--default": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "Itinerary is a list to read: with nothing listening for an endpoint's Change there is nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-navigation-itinerary--long-endpoints": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "Itinerary is a list to read: with nothing listening for an endpoint's Change there is nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-navigation-itinerary--step-metrics": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "Itinerary is a list to read: with nothing listening for an endpoint's Change there is nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-navigation-itinerary--no-current-step": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "Itinerary is a list to read: with nothing listening for an endpoint's Change there is nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-navigation-itinerary--with-endpoint-edit": {
+    interaction: "buttons-in-order",
+  },
+  "vue-sdk-navigation-manoeuvrecard--closed": {
+    interaction: "manoeuvre-card",
+  },
+  "vue-sdk-navigation-manoeuvrecard--open": {
+    interaction: "manoeuvre-card",
+  },
+  "vue-sdk-navigation-manoeuvrecard--background": {
+    interaction: "manoeuvre-card",
+  },
+  "vue-sdk-navigation-manoeuvrecard--background-glass": {
+    interaction: "manoeuvre-card",
+  },
+  "vue-sdk-navigation-manoeuvrecard--custom-content": {
+    interaction: "manoeuvre-card",
+  },
+  "vue-sdk-navigation-manoeuvrecard--long-instruction": {
+    interaction: "manoeuvre-card",
+  },
+  "vue-sdk-navigation-manoeuvrecard--instruction-lines": {
+    interaction: "manoeuvre-card",
+  },
+  "vue-sdk-navigation-manoeuvrecard--german-parts": {
+    interaction: "manoeuvre-card",
+  },
+  "vue-sdk-navigation-manoeuvrecard--japanese-parts": {
+    interaction: "manoeuvre-card",
+  },
+  "vue-sdk-navigation-manoeuvrecard--arabic-parts": {
+    interaction: "manoeuvre-card",
+  },
+  "vue-sdk-navigation-manoeuvrecard--parts-itinerary": {
+    interaction: "manoeuvre-card",
+  },
+  "vue-sdk-navigation-manoeuvrecard--glass-parts": {
+    interaction: "manoeuvre-card",
+  },
+  "vue-sdk-navigation-routeprogressrail--start": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "RouteProgressRail is a progressbar, a status: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-navigation-routeprogressrail--midway": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "RouteProgressRail is a progressbar, a status: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-navigation-routeprogressrail--arriving": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "RouteProgressRail is a progressbar, a status: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-navigation-routeprogressrail--unknown": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "RouteProgressRail is a progressbar, a status: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-navigation-routeprogressrail--right-to-left": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "RouteProgressRail is a progressbar, a status: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-navigation-routeprogressrail--waypoints": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "RouteProgressRail is a progressbar, a status: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-navigation-routeprogressrail--active-leg": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "RouteProgressRail is a progressbar, a status: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-navigation-routeprogressrail--walking-within-leg": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "RouteProgressRail is a progressbar, a status: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-navigation-routeprogressrail--at-transition": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "RouteProgressRail is a progressbar, a status: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-navigation-routeprogressrail--after-transition": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "RouteProgressRail is a progressbar, a status: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-navigation-routeprogressrail--route-position-unknown": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "RouteProgressRail is a progressbar, a status: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-navigation-routeprogressrail--route-right-to-left": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "RouteProgressRail is a progressbar, a status: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-navigation-routeprogressrail--theme-route": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "RouteProgressRail is a progressbar, a status: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-navigation-routeprogressrail--static-after-transition": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "RouteProgressRail is a progressbar, a status: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-navigation-routeprogressrail--guidance-paused": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "RouteProgressRail is a progressbar, a status: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-navigation-routeprogressrail--live-start": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "RouteProgressRail is a progressbar, a status: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-navigation-routeprogressrail--next-waypoint-and-points": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "RouteProgressRail is a progressbar, a status: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-navigation-routeprogressrail--step-free": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "RouteProgressRail is a progressbar, a status: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-navigation-routeprogressrail--walking": {
+    interaction: "route-rail-walk",
+  },
+  "vue-sdk-navigation-routesummary--active": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "With nothing listening for End the estimate is words and a symbol: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-navigation-routesummary--active-with-end": {
+    interaction: "route-summary",
+  },
+  "vue-sdk-navigation-routesummary--preview": {
+    interaction: "route-summary",
+  },
+  "vue-sdk-navigation-routesummary--navigation": {
+    interaction: "route-summary",
+  },
+  "vue-sdk-navigation-routesummary--hosted": {
+    interaction: "route-summary",
+  },
+  "vue-sdk-navigation-routesummary--hosted-with-image": {
+    interaction: "route-summary",
+  },
+  "vue-sdk-navigation-routesummary--navigation-steps": {
+    interaction: "route-summary",
+  },
+  "vue-sdk-navigation-routesummary--hosted-steps": {
+    interaction: "route-summary",
+  },
+  "vue-sdk-navigation-routesummary--route-preview": {
+    interaction: "route-summary",
+  },
+  "vue-sdk-navigation-routesummary--live-status-available": {
+    interaction: "route-summary",
+  },
+  "vue-sdk-navigation-routesummary--live-status-busy": {
+    interaction: "route-summary",
+  },
+  "vue-sdk-navigation-routesummary--live-status-unknown": {
+    interaction: "route-summary",
+  },
+  "vue-sdk-navigation-routesummary--live-status-stale": {
+    interaction: "route-summary",
+  },
+  "vue-sdk-navigation-routesummary--live-status-on-glass": {
+    interaction: "route-summary",
+  },
+  "vue-sdk-navigation-arrivalpanel--hosted": {
+    interaction: "arrival-panel",
+  },
+  "vue-sdk-navigation-arrivalpanel--long-action": {
+    interaction: "arrival-panel",
+  },
+  "vue-sdk-navigation-arrivalpanel--actual-metrics": {
+    interaction: "arrival-panel",
+  },
+  "vue-sdk-navigation-arrivalpanel--standalone": {
+    interaction: "arrival-panel",
+  },
+  "vue-sdk-navigation-arrivalpanel--pending": {
+    interaction: "arrival-panel",
+  },
+  "vue-sdk-navigation-arrivalpanel--zero-duration": {
+    interaction: "arrival-panel",
+  },
+  "vue-sdk-navigation-arrivalpanel--long-destination": {
+    interaction: "arrival-panel",
+  },
+  "vue-sdk-navigation-arrivalpanel--missing-image": {
+    interaction: "arrival-panel",
+  },
+  "vue-sdk-navigation-arrivalpanel--arabic": {
+    interaction: "arrival-panel",
+  },
+  "vue-examples-navigation-guidance--directions": {
+    interaction: "guidance",
+  },
+  "vue-examples-navigation-guidance--phone-english": {
+    interaction: "guidance-phone",
+  },
+  "vue-examples-navigation-guidance--phone-english-notice": {
+    interaction: "guidance-phone",
+  },
+  "vue-examples-navigation-guidance--phone-german": {
+    interaction: "guidance-phone",
+  },
+  "vue-examples-navigation-guidance--phone-japanese": {
+    interaction: "guidance-phone",
+  },
+  "vue-examples-navigation-guidance--phone-german-itinerary": {
+    interaction: "guidance-phone",
+  },
+  // Pointr Cloud's Dashboard modules (`@kozmos-ds/vue/dashboard`, D1).
+  "vue-dashboard-brandloader--default": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "A status and its picture, with nothing to focus or press, as React's story: no interaction; axe scans it",
+    },
+  },
+  "vue-dashboard-brandloader--still": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "A status and its picture held still, with nothing to focus or press, as React's story: no interaction; axe scans it",
+    },
+  },
+  "vue-dashboard-brandloader--overlay": { interaction: "brand-loader-overlay" },
+  "vue-dashboard-propertyfield--default": { interaction: "property-field" },
+  "vue-dashboard-propertyfield--multi-selection": {
+    interaction: "property-fields-mixed",
+  },
+  "vue-dashboard-ratingeditor--default": { interaction: "rating-editor" },
+  "vue-dashboard-ratingeditor--out-of-100": { interaction: "rating-editor" },
+  "vue-dashboard-ratingeditor--errors": { interaction: "rating-editor-errors" },
+  "vue-dashboard-ratingeditor--mixed": {
+    interaction: "property-fields-mixed",
+  },
+  "vue-dashboard-keyvaluelist--default": { interaction: "key-value-list" },
+  "vue-dashboard-keyvaluelist--empty": { interaction: "key-value-list" },
+  "vue-dashboard-keyvaluelist--mixed": { interaction: "key-value-list-mixed" },
+  "vue-dashboard-openinghourseditor--default": { interaction: "opening-hours" },
+  "vue-dashboard-openinghourseditor--overnight": {
+    interaction: "opening-hours",
+  },
+  "vue-dashboard-openinghourseditor--localised": {
+    interaction: "opening-hours",
+  },
+  "vue-dashboard-openinghourseditor--mixed": {
+    interaction: "opening-hours-mixed",
+  },
+  "vue-dashboard-mapedittoolbar--narrow-map": {
+    interaction: "map-edit-toolbar-narrow",
+  },
+  "vue-dashboard-mapedittoolbar--right-to-left": {
+    interaction: "map-edit-toolbar",
+  },
+  "vue-dashboard-mapedittoolbar--create": { interaction: "map-edit-toolbar" },
+  "vue-dashboard-mapedittoolbar--tooltip-shown": {
+    interaction: "map-edit-toolbar-tooltip",
+  },
+  "vue-dashboard-mapedittoolbar--tour-step-on-an-item": {
+    interaction: "tour-step",
+  },
+  "vue-dashboard-mapedittoolbar--draw-polygon": {
+    interaction: "map-edit-toolbar",
+  },
+  "vue-dashboard-mapedittoolbar--draw-circle": {
+    interaction: "map-edit-toolbar",
+  },
+  "vue-dashboard-mapedittoolbar--draw-point": {
+    interaction: "map-edit-toolbar",
+  },
+  "vue-dashboard-mapedittoolbar--geometry-set": {
+    interaction: "map-edit-toolbar",
+  },
+  "vue-dashboard-mapedittoolbar--json": { interaction: "map-edit-toolbar" },
+  "vue-dashboard-mapedittoolbar--edit-existing": {
+    interaction: "map-edit-toolbar-narrow",
+  },
+  "vue-dashboard-propertypicker--in-a-form": {
+    interaction: "property-picker-form",
+  },
+  "vue-dashboard-propertypicker--default": { interaction: "property-picker" },
+  "vue-dashboard-propertypicker--suggested": { interaction: "property-picker" },
+  "vue-dashboard-propertypicker--open": { interaction: "property-picker" },
+  "vue-dashboard-imagefield--default": { interaction: "image-field" },
+  "vue-dashboard-imagefield--logo": { interaction: "image-field" },
+  "vue-dashboard-imagefield--full": { interaction: "image-field" },
+  "vue-dashboard-imagefield--no-ratio": { interaction: "image-field" },
+  "vue-dashboard-imagefield--disabled": { interaction: "image-field" },
+  "vue-dashboard-imagefield--right-to-left": { interaction: "image-field" },
 };
 
 /** What every Vue story's id starts with, and no React story's. */

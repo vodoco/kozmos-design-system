@@ -35,7 +35,7 @@
       "components": ["ColorPicker"],
       "react": "sent",
       "swiftui": "sent",
-      "compose": "Not sent yet: Compose's ColorPicker sends no color_changed; a follow-up of GAP-234."
+      "compose": "sent"
     },
     "compass_reset": {
       "components": ["MapControls", "MapControlsGroup"],
@@ -178,8 +178,8 @@
     "poi_selected": {
       "components": ["POICard"],
       "react": "sent",
-      "swiftui": "Not sent yet: SwiftUI's POICard sends no poi_selected; a follow-up of GAP-234.",
-      "compose": "Not sent yet: Compose's POICard sends no poi_selected; a follow-up of GAP-234."
+      "swiftui": "sent",
+      "compose": "sent"
     },
     "point_added": {
       "components": ["RoutingInputGroup"],

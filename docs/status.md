@@ -10,19 +10,19 @@ Variant and API parity are **not** covered here. Run `pnpm components:variant:ch
 
 Internal-only component directories are excluded from the table. Current exclusions: GlassSettingsPanel.
 
-Folders in a platform's component directory that hold no component are skipped too: Motion.
+Folders in a platform's component directory that hold no component are skipped too: Motion, recipes.
 
 ## Scope Of This Report
 
 A checkmark confirms repository structure only: the expected implementation, story, test, export, or Code Connect mapping file was found. It does not grade the depth or correctness of that file.
 
-This report does **not** prove visual fidelity, accessibility conformance, behavioral completeness, responsive coverage, API parity between React, Vue, SwiftUI, and Compose, meaningful test assertions, or production readiness. Those require separate contract, interaction, accessibility, visual-regression, and cross-platform review gates. Vue is not included in this table.
+This report does **not** prove visual fidelity, accessibility conformance, behavioral completeness, responsive coverage, API parity between React, Vue, SwiftUI, and Compose, meaningful test assertions, or production readiness. Those require separate contract, interaction, accessibility, visual-regression, and cross-platform review gates. Vue is not included in these tables; the Dashboard section says which of its modules Vue has.
 
 ## Lane Summary
 
 | Lane                   | Components | Web   | Web Tests | Web CCL | iOS   | iOS CCL | Android | Android CCL |
 | ---------------------- | ---------- | ----- | --------- | ------- | ----- | ------- | ------- | ----------- |
-| Core                   | 84         | 84/84 | 84/84     | 83/84   | 84/84 | 83/84   | 84/84   | 83/84       |
+| Core                   | 87         | 87/87 | 87/87     | 83/87   | 84/87 | 83/87   | 84/87   | 83/87       |
 | Code-Only / Utility    | 4          | 4/4   | 4/4       | —       | 4/4   | —       | 4/4     | —           |
 | Product / SDK          | 42         | 42/42 | 42/42     | 41/41   | 42/42 | 41/41   | 42/42   | 41/41       |
 | Platform / Form-Factor | 2          | 2/2   | 2/2       | 2/2     | 2/2   | 2/2     | 2/2     | 2/2         |
@@ -66,6 +66,7 @@ Domain-neutral design-system components expected to reach Figma, Code Connect, a
 | FileUpload           | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | FloatingActionButton | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | Grid                 | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
+| Hotspot              | ✅         | ✅          | ✅         | ❌                      | ❌                        | ✅           | ✅           | ❌         | ❌                      | ❌                        | ❌             | ❌                          | ❌                            |
 | Icon                 | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | IconButton           | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | ImageCropper         | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
@@ -90,6 +91,7 @@ Domain-neutral design-system components expected to reach Figma, Code Connect, a
 | Progress             | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | Radio                | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | Rating               | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
+| ResizeHandle         | ✅         | ✅          | ✅         | ❌                      | ❌                        | ✅           | ✅           | ❌         | ❌                      | ❌                        | ❌             | ❌                          | ❌                            |
 | ScrollArea           | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | Search               | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | SegmentedControl     | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
@@ -117,6 +119,7 @@ Domain-neutral design-system components expected to reach Figma, Code Connect, a
 | Tooltip              | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | TourStep             | ✅         | ✅          | ✅         | ❌                      | ❌                        | ✅           | ✅           | ✅         | ❌                      | ❌                        | ✅             | ❌                          | ❌                            |
 | Tree                 | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
+| TreeSelect           | ✅         | ✅          | ✅         | ❌                      | ❌                        | ✅           | ✅           | ❌         | ❌                      | ❌                        | ❌             | ❌                          | ❌                            |
 | UserMessage          | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 
 ## Code-Only / Utility
@@ -203,6 +206,8 @@ Pointr Cloud's Dashboard modules (decision 88): web parts built from Core, shipp
 | PropertyPicker     | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ❌         | ❌                      | ❌                        | ❌             | ❌                          | ❌                            |
 | RatingEditor       | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ❌         | ❌                      | ❌                        | ❌             | ❌                          | ❌                            |
 
+Vue has BrandLoader, ImageField, KeyValueList, MapEditToolbar, OpeningHoursEditor, PropertyField, PropertyPicker, RatingEditor, each with a component, a story file and an export from `@kozmos-ds/vue/dashboard`. Not in Vue yet: none.
+
 ## Code Connect Not Applicable
 
 - Heading: Typography primitive maintained through text styles/tokens rather than a Figma component set.
@@ -213,18 +218,18 @@ Pointr Cloud's Dashboard modules (decision 88): web parts built from Core, shipp
 
 ## Summary
 
-- Web components: 140/140
-- Web stories: 140/140
-- Web tests: 140/140
-- Web Code Connect files: 134/135
-- Web Code Connect scaffolds: 0/135
-- Web Code Connect linked: 134/135
-- iOS components: 132/140
-- iOS Code Connect files: 126/135
-- iOS Code Connect scaffolds: 0/135
-- iOS Code Connect linked: 126/135
-- Android components: 132/140
-- Android Code Connect files: 126/135
-- Android Code Connect scaffolds: 0/135
-- Android Code Connect linked: 126/135
-- Code Connect not applicable: 5/140
+- Web components: 143/143
+- Web stories: 143/143
+- Web tests: 143/143
+- Web Code Connect files: 134/138
+- Web Code Connect scaffolds: 0/138
+- Web Code Connect linked: 134/138
+- iOS components: 132/143
+- iOS Code Connect files: 126/138
+- iOS Code Connect scaffolds: 0/138
+- iOS Code Connect linked: 126/138
+- Android components: 132/143
+- Android Code Connect files: 126/138
+- Android Code Connect scaffolds: 0/138
+- Android Code Connect linked: 126/138
+- Code Connect not applicable: 5/143

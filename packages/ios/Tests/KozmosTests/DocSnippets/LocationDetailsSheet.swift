@@ -5,19 +5,16 @@ import SwiftUI
 import Kozmos
 
 // The system's sheet, with its drag indicator, at the medium and large
-// detents; a swipe down closes it. It draws no title, description, close
-// button or padding of its own: the content pads itself.
+// detents; a swipe down or its close closes it. Its title is drawn and is its
+// name to VoiceOver; the content under it pads itself.
 struct LocationDetailsSheet: View {
     @State private var isPresented = false
 
     var body: some View {
         KozmosButton("Show details") { isPresented = true }
-            .kozmosBottomSheet(isPresented: $isPresented) {
-                VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing100) {
-                    KozmosText("Location details", style: .headline)
-                    KozmosText("Reception is on the ground floor.", tone: .muted)
-                }
-                .padding(KozmosDimensions.primitivesLayoutSpacing300)
+            .kozmosBottomSheet(isPresented: $isPresented, title: "Location details", showsCloseButton: true) {
+                KozmosText("Reception is on the ground floor.", tone: .muted)
+                    .padding(KozmosDimensions.primitivesLayoutSpacing200)
             }
     }
 }

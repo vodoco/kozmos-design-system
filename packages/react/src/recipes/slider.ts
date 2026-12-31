@@ -15,17 +15,14 @@ import { cn } from "../utils";
  * `disabled:` never matches.
  */
 export function sliderClass({
-  hasError,
   showValue,
   className,
 }: {
-  hasError: boolean;
   showValue: boolean;
   className?: string;
 }) {
   return cn(
     "kozmos-slider relative flex w-full touch-none select-none items-center",
-    hasError && "ring-1 ring-destructive rounded-pill",
     showValue ? "min-w-0 flex-1" : className,
   );
 }
@@ -45,16 +42,51 @@ export const SLIDER_READOUT_CLASS = "kozmos-reset kozmos-slider-readout";
 /** Between a range's two ends in the readout: "20 – 80". */
 export const SLIDER_READOUT_SEPARATOR = " – ";
 
-/** The track the range fills. */
-export const SLIDER_TRACK_CLASS =
-  "relative h-2 w-full grow overflow-hidden rounded-pill border border-input bg-secondary data-[disabled]:border-border data-[disabled]:bg-disabled";
+/**
+ * The track the range fills. In error its own line is the danger colour, as
+ * its range and its thumb's ring are, and nothing stands round the slider
+ * (GAP-397). Disabled, it is the disabled greys whatever its status.
+ */
+export function sliderTrackClass(hasError: boolean) {
+  return cn(
+    "kozmos-slider-track relative h-2 w-full grow overflow-hidden rounded-pill border border-input bg-secondary data-[disabled]:border-border data-[disabled]:bg-disabled",
+    hasError && "border-destructive",
+  );
+}
 
 /** The range: the track filled from the start, or between a range's thumbs. */
 export function sliderRangeClass(hasError: boolean) {
   return cn(
-    "absolute h-full bg-primary data-[disabled]:bg-secondary",
+    "kozmos-slider-range absolute h-full bg-primary data-[disabled]:bg-secondary",
     hasError && "bg-destructive",
   );
+}
+
+/**
+ * A slider whose track is itself the scale, painted from end to end with
+ * `sliderPaint`'s colours in place of the fill: ColorPicker's hue and
+ * opacity (GAP-525). Disabled, it keeps its colours, as a swatch does.
+ */
+export const SLIDER_PAINTED_CLASS =
+  "[&_.kozmos-slider-track]:[background-image:var(--kozmos-slider-paint)] [&_.kozmos-slider-track]:bg-background [&_.kozmos-slider-range]:bg-transparent";
+
+/**
+ * The paint, as the slider's own style: the colours evenly from the least
+ * value to the greatest, in the way the slider runs. A thumb stands wholly on
+ * the track at either end, so the first and the last colour lie under the
+ * middles of the two, half a thumb in.
+ */
+export function sliderPaint(colors: readonly string[]) {
+  const last = colors.length - 1;
+  const stops = colors.map((color, index) => {
+    const share = index / last;
+    const along = Number((share * 100).toFixed(2));
+    const inset = Number((0.625 - share * 1.25).toFixed(4));
+    return `${color} calc(${along}% + ${inset}rem)`;
+  });
+  return {
+    "--kozmos-slider-paint": `linear-gradient(calc(90deg - 180deg * var(--kozmos-rtl, 0)), ${stops.join(", ")})`,
+  };
 }
 
 /** A thumb. */

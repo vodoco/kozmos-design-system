@@ -55,8 +55,10 @@ for (const dir of ["ltr", "rtl"] as const)
             action.left - close.right,
             toast.right - icon.right,
           ];
-    // The cross stands as far in as the tone's icon at the other end.
-    expect(room).toBeCloseTo(start, 0);
+    // The cross stands as far in as the tone's icon at the other end, 24 from
+    // the toast's edge as Figma's and the phones' does.
+    expect(room).toBeCloseTo(24, 1);
+    expect(start).toBeCloseTo(24, 1);
     expect(gap).toBeGreaterThanOrEqual(8);
     // Its 44 target is inside the toast, round the cross.
     for (const [dx, dy] of [
@@ -88,7 +90,38 @@ test("a Toast with no close ends as far in as it starts", async ({
   const toast = await boxOf(page.getByTestId("toast"));
   const action = await boxOf(page.getByRole("button", { name: "Undo" }));
   const icon = await boxOf(page.getByTestId("toast").locator("> svg"));
-  expect(toast.right - action.right).toBeCloseTo(icon.left - toast.left, 0);
+  expect(toast.right - action.right).toBeCloseTo(24, 1);
+  expect(icon.left - toast.left).toBeCloseTo(24, 1);
+});
+
+test("a Toast has 24 over its words and under them, and its cross is every close's grey, disabled too", async ({
+  mount,
+  page,
+}) => {
+  for (const [theme, grey] of [
+    ["light", "rgb(93, 98, 111)"],
+    ["dark", null],
+  ] as const)
+    for (const disabled of [false, true]) {
+      const mounted = await mount(
+        <ToastClosePlace theme={theme} disabled={disabled} />,
+      );
+      await atRest(page.getByTestId("toast"));
+      const toast = await boxOf(page.getByTestId("toast"));
+      const words = await boxOf(page.getByTestId("words"));
+      expect(words.top - toast.top).toBeCloseTo(24, 1);
+      expect(toast.bottom - words.bottom).toBeCloseTo(24, 1);
+      const close = page.getByRole("button", { name: "Dismiss" });
+      const description = page
+        .getByTestId("words")
+        .getByText("Find it in your saved places.");
+      const muted = await description.evaluate(
+        (e) => getComputedStyle(e).color,
+      );
+      if (grey) expect(muted).toBe(grey);
+      await expect(close, `${theme}, ${disabled}`).toHaveCSS("color", muted);
+      await mounted.unmount();
+    }
 });
 
 // Its last piece kept the margin it has above another, so there was 16 more

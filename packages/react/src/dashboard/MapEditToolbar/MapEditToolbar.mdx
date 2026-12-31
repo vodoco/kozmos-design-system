@@ -87,6 +87,29 @@ A disabled item can say why with `disabledReason` (decision 217): MAP-619's Merg
 }
 ```
 
+## Showing a tooltip open
+
+`openTooltip` takes the id of one item, and its tooltip is shown with no pointer or focus on it (GAP-328): its `disabledReason` while it is disabled, else its `tooltip`. Use it when the reason is needed at once, as after a press on an item that waits for something. The other items' tooltips show on hover and focus as before. Escape puts it away, and it is shown again when another id is given. An item with no words to show, or one in the More menu, shows nothing. Under a tour step's dim it is dimmed with the page, so say the reason in the step's own words there.
+
+<Canvas>
+  <Story of={MapEditToolbarStories.TooltipShown} />
+</Canvas>
+
+## Pointing a tour step at an item
+
+`mapEditToolbarItem(toolbar, id)` is one item as a ref, for a TourStep's `target` or `anchor`, or a Backdrop's `target`. Give it the ref you gave the toolbar: nothing looks in the page. It is read as the toolbar stands, so while the item is in the More menu, on a narrow map, the step points at the More button. With no such item, the step has no target and stands in the middle of the window, as TourStep does.
+
+```tsx
+const toolbar = React.useRef<HTMLDivElement>(null);
+
+<MapEditToolbar ref={toolbar} label="Geometry tools" items={items} />
+<TourStep target={mapEditToolbarItem(toolbar, "merge")} title="Merge two areas" />
+```
+
+<Canvas>
+  <Story of={MapEditToolbarStories.TourStepOnAnItem} />
+</Canvas>
+
 ## On a narrow map
 
 The toolbar spans the space it is given and centres its card in it. When the items do not fit, those that do not go, from the end, into a More menu: a tool there is a checkbox item, checked while chosen, and an action a menu item. Nothing runs off the screen.
@@ -98,6 +121,8 @@ The toolbar spans the space it is given and centres its card in it. When the ite
 Leave room above the card for the guidance strip (CLOUD-UI-006), which the toolbar does not draw.
 
 ## Implementation
+
+In Vue it is `KozmosMapEditToolbar`, from `@kozmos-ds/vue/dashboard`, with `@kozmos-ds/styles/dashboard.css` loaded after that package's `style.css`. The chosen tool is its `v-model`, `null` for none; an action pressed is the event `action`; `field` is a slot; and an item's `icon` is a component of `@kozmos-ds/icons/vue`. `mapEditToolbarItem` is exported beside it and takes the template ref on the toolbar.
 
 <div className="subheading">Code</div>
 
@@ -124,5 +149,30 @@ export function Example() {
     />
   );
 }
+    `}
+    vue={`
+<script setup>
+import { FlipBackward, Transform, XSquare } from "@kozmos-ds/icons/vue"
+import { KozmosMapEditToolbar } from "@kozmos-ds/vue/dashboard"
+import { ref } from "vue"
+
+const tool = ref("adjust")
+const items = [
+  { type: "tool", id: "adjust", label: "Adjust", icon: Transform },
+  { type: "divider" },
+  { type: "action", id: "undo", label: "Undo", icon: FlipBackward },
+  { type: "action", id: "clear", label: "Clear", icon: XSquare },
+]
+const run = (id) => console.log(id)
+</script>
+
+<template>
+  <KozmosMapEditToolbar
+    v-model="tool"
+    label="Geometry tools"
+    :items="items"
+    @action="run"
+  />
+</template>
     `}
 />

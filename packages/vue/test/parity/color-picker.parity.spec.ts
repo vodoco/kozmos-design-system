@@ -12,8 +12,12 @@ import {
   type KozmosAnalyticsEvent,
 } from "../../src/index";
 import { keyOn, typeInto } from "./mounted-both";
-import { normalizeHtml } from "./normalize-html";
-import { STEPS_TIMEOUT } from "./overlays";
+import {
+  alike as asDrawn,
+  STEPS_TIMEOUT,
+  useOverlayPage,
+  wait,
+} from "./overlays";
 import { renderBoth, type Drawn } from "./render";
 import { element } from "./slotted";
 
@@ -27,7 +31,8 @@ import { element } from "./slotted";
  * in both, in an analytics provider: typing a hex colour, the native
  * swatch, the toggle, the colour area by pointer and by arrow keys (Shift
  * for ten), the hue and opacity sliders, the format menu and each format's
- * fields, the presets, a controlled value that refuses a change, and the
+ * fields, which keep what is typed until they are left, a drag told to
+ * analytics once, an app's own words, the presets, a controlled value that refuses a change, and the
  * models (`v-model`, `v-model:alpha`, `v-model:format`, `v-model:open`)
  * hearing exactly what React's callbacks hear, with `color_changed`
  * reported alike; `change` is the hex field's, once a keystroke, and never
@@ -195,6 +200,7 @@ describe(
   "KozmosColorPicker, mounted, as React's",
   { timeout: STEPS_TIMEOUT },
   () => {
+    useOverlayPage();
     let reactRoot: Root | undefined;
     let vueApp: App | undefined;
     (
@@ -225,9 +231,10 @@ describe(
     });
     const read = (events: KozmosAnalyticsEvent[]) =>
       events.map(({ timestamp: _timestamp, ...event }) => event);
-    // Line by line, so a difference reads as one.
+    // Line by line, so a difference reads as one. Its Slider and Select are
+    // Radix's in React and Reka's in Vue: what each calls its own is one.
     const snapshot = (root: HTMLElement) =>
-      normalizeHtml(root.innerHTML).replace(/></g, ">\n<").split("\n");
+      asDrawn(root.innerHTML).replace(/></g, ">\n<").split("\n");
     type Heard = Record<string, unknown[][]> & {
       events: KozmosAnalyticsEvent[];
     };
@@ -387,12 +394,60 @@ describe(
       root: HTMLElement,
       label: string,
     ) => $<E>(root, `[aria-label="${label}"]`);
-    /** A range's or a number's value, as dragging or typing sets it. */
-    const slide = (control: HTMLInputElement, value: string) =>
+    /** A number's value, as typing sets it. */
+    const fill = (control: HTMLInputElement, value: string) =>
       typeInto(control, value);
-    const choose = (menu: HTMLSelectElement, value: string) => {
-      menu.value = value;
-      menu.dispatchEvent(new Event("change", { bubbles: true }));
+    /** A key pressed on one of the panel's sliders, one press at a time. */
+    const press = async (
+      hosts: Hosts,
+      slider: string,
+      key: string,
+      times: number,
+    ) => {
+      for (let index = 0; index < times; index++)
+        await inBoth(hosts, (root) => {
+          keyOn(labelled(root, slider), key);
+        });
+    };
+    /** Where each one's slider says it is. */
+    const at = (hosts: Hosts, slider: string) =>
+      [hosts.reactHost, hosts.vueHost].map((root) =>
+        labelled(root, slider).getAttribute("aria-valuenow"),
+      );
+    /** One of the panel's lists opened by the keyboard, and a row of it chosen. */
+    const choose = async (hosts: Hosts, list: string, row: string) => {
+      // Each step in an `act` of its own: React 18 draws nothing until the
+      // one it is in ends, the open list neither.
+      const steps = async (
+        root: HTMLElement,
+        settled: (step: () => void) => Promise<void>,
+      ) => {
+        const trigger = labelled<HTMLButtonElement>(root, list);
+        await settled(() => {
+          trigger.focus();
+          keyOn(trigger, "Enter");
+        });
+        const rows = [...document.querySelectorAll("[role=option]")];
+        const words = rows.map((option) => option.textContent);
+        const chosen = rows.find((option) => option.textContent === row)!;
+        await settled(() => {
+          keyOn(chosen, "Enter");
+        });
+        return words;
+      };
+      const react = await steps(hosts.reactHost, (step) =>
+        act(async () => {
+          step();
+          await wait();
+        }),
+      );
+      const vue = await steps(hosts.vueHost, async (step) => {
+        step();
+        await wait();
+      });
+      expect(vue).toEqual(react);
+      expect(document.querySelector("[role=option]")).toBeNull();
+      return react;
     };
     const pointer = (
       target: Element,
@@ -536,33 +591,35 @@ describe(
 
     it("the hue and opacity sliders, the format menu and each format's fields", async () => {
       const drawn = await drawBoth({ label: "Brand", defaultOpen: true });
-      await inBoth(drawn, (root) => slide(labelled(root, "Hue"), "120"));
+      await press(drawn, "Hue", "PageDown", 10);
+      expect(at(drawn, "Hue")).toEqual(["120", "120"]);
       alike(drawn);
-      await inBoth(drawn, (root) => slide(labelled(root, "Opacity"), "72"));
+      await press(drawn, "Opacity", "PageDown", 3);
+      expect(at(drawn, "Opacity")).toEqual(["70", "70"]);
       alike(drawn);
-      await inBoth(drawn, (root) => slide(labelled(root, "Hue value"), "300"));
+      await inBoth(drawn, (root) => fill(labelled(root, "Hue value"), "300"));
       await inBoth(drawn, (root) =>
-        slide(labelled(root, "Saturation value"), "40"),
+        fill(labelled(root, "Saturation value"), "40"),
       );
       await inBoth(drawn, (root) =>
-        slide(labelled(root, "Lightness value"), "180"),
+        fill(labelled(root, "Lightness value"), "180"),
       );
+      alike(drawn);
+      expect(await choose(drawn, "Color format", "RGB")).toEqual([
+        "HEX",
+        "RGB",
+        "HSL",
+      ]);
+      alike(drawn);
+      await inBoth(drawn, (root) => fill(labelled(root, "Red value"), "300"));
+      await inBoth(drawn, (root) => fill(labelled(root, "Green value"), "0"));
+      await inBoth(drawn, (root) => fill(labelled(root, "Blue value"), ""));
       alike(drawn);
       await inBoth(drawn, (root) =>
-        choose(labelled<HTMLSelectElement>(root, "Color format"), "rgb"),
+        fill(labelled(root, "Opacity value"), "150"),
       );
       alike(drawn);
-      await inBoth(drawn, (root) => slide(labelled(root, "Red value"), "300"));
-      await inBoth(drawn, (root) => slide(labelled(root, "Green value"), "0"));
-      await inBoth(drawn, (root) => slide(labelled(root, "Blue value"), ""));
-      alike(drawn);
-      await inBoth(drawn, (root) =>
-        slide(labelled(root, "Opacity value"), "150"),
-      );
-      alike(drawn);
-      await inBoth(drawn, (root) =>
-        choose(labelled<HTMLSelectElement>(root, "Color format"), "hex"),
-      );
+      await choose(drawn, "Color format", "HEX");
       alike(drawn);
       for (const text of ["#12", "#123", "#123456"]) {
         await inBoth(drawn, (root) =>
@@ -570,15 +627,34 @@ describe(
         );
         alike(drawn);
       }
-      await inBoth(drawn, (root) =>
-        choose(labelled<HTMLSelectElement>(root, "Color palette"), "Other"),
-      );
+      await choose(drawn, "Color palette", "Kozmos Design System 2.0");
       alike(drawn);
-      expect(drawn.heard.react.alpha).toEqual([[72], [100]]);
+      expect(drawn.heard.react.alpha).toEqual([[90], [80], [70], [100]]);
       expect(drawn.heard.react.format).toEqual([["rgb"], ["hex"]]);
       // The panel's controls are not the field: no change for any of them.
       expect(drawn.heard.react.change).toEqual([]);
       await heardAlike(drawn);
+    });
+
+    it("a grey from a preset or a typed hex keeps the hue of the colour before it", async () => {
+      const drawn = await drawBoth({
+        label: "Brand",
+        defaultOpen: true,
+        defaultValue: "#0F766E",
+        presets: ["#0F766E", "#808080", "#C2410C"],
+      });
+      const choose = (preset: string) =>
+        inBoth(drawn, (root) =>
+          labelled<HTMLButtonElement>(root, `Use ${preset}`).click(),
+        );
+      await choose("#808080");
+      expect(at(drawn, "Hue")).toEqual(["175", "175"]);
+      alike(drawn);
+      await choose("#C2410C");
+      for (const text of ["#80", "#8080", "#808080"])
+        await inBoth(drawn, (root) => fill(field(root), text));
+      expect(at(drawn, "Hue")).toEqual(["17", "17"]);
+      alike(drawn);
     });
 
     it.each([
@@ -597,14 +673,12 @@ describe(
           preset.click();
         });
         await inBoth(drawn, (root) =>
-          slide(labelled(root, "Saturation value"), "0"),
+          fill(labelled(root, "Saturation value"), "0"),
         );
-        await inBoth(drawn, (root) => slide(labelled(root, control), "200"));
-        const hues = () =>
-          [drawn.reactHost, drawn.vueHost].map(
-            (root) => labelled(root, "Hue").value,
-          );
-        expect(hues()).toEqual(["200", "200"]);
+        if (control === "Hue") await press(drawn, "Hue", "ArrowLeft", 21);
+        else
+          await inBoth(drawn, (root) => fill(labelled(root, control), "200"));
+        expect(at(drawn, "Hue")).toEqual(["200", "200"]);
         alike(drawn);
         // Saturation raised by the colour area's keys: a colour of hue 200.
         await inBoth(drawn, (root) =>
@@ -635,6 +709,24 @@ describe(
       },
     );
 
+    it.each(["#111827", "#747B8B", "#C7CAD1", "#374151"])(
+      "each press of an arrow key moves the hue of %s, both ways (GAP-604)",
+      async (defaultValue) => {
+        const drawn = await drawBoth({
+          label: "Brand",
+          defaultOpen: true,
+          defaultValue,
+        });
+        const start = Number(at(drawn, "Hue")[0]);
+        await press(drawn, "Hue", "ArrowRight", 6);
+        expect(at(drawn, "Hue")).toEqual([`${start + 6}`, `${start + 6}`]);
+        await press(drawn, "Hue", "ArrowLeft", 12);
+        expect(at(drawn, "Hue")).toEqual([`${start - 6}`, `${start - 6}`]);
+        alike(drawn);
+        await heardAlike(drawn);
+      },
+    );
+
     it("a preset is chosen, pressed, and said", async () => {
       const drawn = await drawBoth({
         label: "Theme",
@@ -658,9 +750,15 @@ describe(
         await inBoth(drawn, (root) =>
           labelled<HTMLButtonElement>(root, "Use #0F766E").click(),
         );
+        await press(drawn, "Hue", "ArrowRight", 1);
+        await press(drawn, "Opacity", "ArrowLeft", 1);
+        for (const root of [drawn.reactHost, drawn.vueHost])
+          for (const list of ["Color format", "Color palette"])
+            expect(labelled<HTMLButtonElement>(root, list).disabled).toBe(true);
         alike(drawn);
         await heardAlike(drawn);
         expect(drawn.heard.react.value).toEqual([]);
+        expect(drawn.heard.react.alpha).toEqual([]);
         act(() => reactRoot?.unmount());
         vueApp?.unmount();
         document.body.replaceChildren();
@@ -677,10 +775,8 @@ describe(
       await inBoth(drawn, (root) =>
         ($(root, "button[aria-expanded]") as HTMLElement).click(),
       );
-      await inBoth(drawn, (root) => slide(labelled(root, "Opacity"), "40"));
-      await inBoth(drawn, (root) =>
-        choose(labelled<HTMLSelectElement>(root, "Color format"), "hex"),
-      );
+      await press(drawn, "Opacity", "PageDown", 6);
+      await choose(drawn, "Color format", "HEX");
       await inBoth(drawn, (root) =>
         typeInto(labelled(root, "Hex value"), "#0f766e"),
       );
@@ -689,7 +785,14 @@ describe(
       );
       alike(drawn);
       expect(drawn.heard.react.open).toEqual([[true]]);
-      expect(drawn.heard.react.alpha).toEqual([[40]]);
+      expect(drawn.heard.react.alpha).toEqual([
+        [90],
+        [80],
+        [70],
+        [60],
+        [50],
+        [40],
+      ]);
       expect(drawn.heard.react.format).toEqual([["hex"]]);
       expect(drawn.heard.react.value).toEqual([["#0F766E"], ["#B91C1C"]]);
       await heardAlike(drawn);
@@ -722,6 +825,120 @@ describe(
       },
     );
 
+    it.each([
+      ["hex", "Hex value", ["#0", "#0f7"], "#00FF77"],
+      ["rgb", "Red value", ["", "9", "500"], "255"],
+      ["hsl", "Hue value", ["", "12.6"], "13"],
+      ["hsl", "Opacity value", ["", "150"], "100"],
+    ])(
+      "%s: %s keeps what is typed until it is left, then shows what stands (GAP-622)",
+      async (defaultFormat, name, typed, left) => {
+        const drawn = await drawBoth({
+          label: "Brand",
+          defaultOpen: true,
+          defaultFormat,
+        });
+        const shown = () =>
+          [drawn.reactHost, drawn.vueHost].map(
+            (root) => labelled(root, name).value,
+          );
+        for (const text of typed) {
+          await inBoth(drawn, (root) => fill(labelled(root, name), text));
+          expect(shown()).toEqual([text, text]);
+          alike(drawn);
+        }
+        await inBoth(drawn, (root) => {
+          labelled(root, name).focus();
+          labelled(root, name).blur();
+        });
+        expect(shown()).toEqual([left, left]);
+        alike(drawn);
+        await heardAlike(drawn);
+      },
+    );
+
+    it.each([
+      ["the square", "Choose saturation and lightness"],
+      ["the hue", "Hue"],
+    ])(
+      "a drag on %s tells analytics once, as it ends (GAP-625)",
+      async (_, name) => {
+        const drawn = await drawBoth({ label: "Brand", defaultOpen: true });
+        const part = (root: HTMLElement) =>
+          labelled<HTMLElement>(root, name).closest<HTMLElement>(
+            ".kozmos-slider, button",
+          )!;
+        const press = (type: string, clientX = 0) =>
+          inBoth(drawn, (root) =>
+            pointer(part(root), type, { clientX, clientY: 45, buttons: 1 }),
+          );
+        await press("pointerdown", 60);
+        if (name === "Hue")
+          await inBoth(drawn, (root) => {
+            for (const key of ["ArrowRight", "ArrowRight"])
+              keyOn(labelled(root, name), key);
+          });
+        else {
+          await press("pointermove", 80);
+          await press("pointermove", 160);
+        }
+        await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+        const told = (events: KozmosAnalyticsEvent[]) =>
+          read(events)
+            .filter(({ component }) => component === "ColorPicker")
+            .map(({ properties }) => properties?.value);
+        expect(told(drawn.heard.react.events)).toEqual([]);
+        await press("lostpointercapture");
+        await heardAlike(drawn);
+        const last = drawn.heard.react.value.at(-1)![0];
+        expect(drawn.heard.react.value.length).toBeGreaterThan(1);
+        expect(told(drawn.heard.react.events)).toEqual([last]);
+      },
+    );
+
+    it.each(["hex", "rgb", "hsl"])(
+      "%s: every word is the app's, and one left out stays English (GAP-623)",
+      async (defaultFormat) => {
+        const labels = {
+          swatch: (label?: string) => `Ω swatch ${label}`,
+          show: "Ω show",
+          hide: "Ω hide",
+          area: "Ω area",
+          hue: "Ω hue",
+          opacity: "Ω opacity",
+          format: "Ω format",
+          hexValue: "Ω hex",
+          redValue: "Ω red",
+          greenValue: "Ω green",
+          blueValue: "Ω blue",
+          hueValue: "Ω hue value",
+          saturationValue: "Ω saturation",
+          lightnessValue: "Ω lightness",
+          opacityValue: "Ω opacity value",
+          palette: "Ω palette",
+          presets: (label?: string) => `Ω presets ${label}`,
+          preset: (color: string) => `Ω ${color}`,
+        };
+        const drawn = await drawBoth({
+          label: "Ω",
+          defaultOpen: true,
+          defaultFormat,
+          labels,
+        });
+        alike(drawn);
+        const names = [
+          ...drawn.vueHost.querySelectorAll<HTMLElement>("[aria-label]"),
+        ].map((part) => part.getAttribute("aria-label")!);
+        expect(names.length).toBeGreaterThan(10);
+        expect(names.filter((name) => !name.startsWith("Ω"))).toEqual([]);
+        await inBoth(drawn, (root) =>
+          labelled<HTMLButtonElement>(root, "Ω hide").click(),
+        );
+        alike(drawn);
+        expect(labelled(drawn.vueHost, "Ω show")).not.toBeNull();
+      },
+    );
+
     it("a controlled hex typed and then moved past by its owner is gone, its colour coming back drawn as the colour (GAP-318)", async () => {
       const drawn = await drawBoth(
         { label: "Brand", defaultOpen: true, defaultFormat: "hex" },
@@ -732,8 +949,9 @@ describe(
           field(root).value,
           labelled(root, "Hex value").value,
         ]);
+      // The panel's box shows the colour that stands (GAP-622).
       await inBoth(drawn, (root) => typeInto(field(root), "#13"));
-      expect(shown()).toEqual(["#13", "#13", "#13", "#13"]);
+      expect(shown()).toEqual(["#13", "#135BEC", "#13", "#135BEC"]);
       await drawn.own({ value: "#7C3AED" });
       expect(shown()).toEqual(["#7C3AED", "#7C3AED", "#7C3AED", "#7C3AED"]);
       await drawn.own({ value: "#135BEC" });
@@ -759,7 +977,7 @@ describe(
         expect(field(drawn.reactHost).value).toBe(kept);
         expect(field(drawn.vueHost).value).toBe(kept);
       }
-      await inBoth(drawn, (root) => slide(labelled(root, "Red value"), "200"));
+      await inBoth(drawn, (root) => fill(labelled(root, "Red value"), "200"));
       expect(labelled(drawn.vueHost, "Red value").value).toBe(
         labelled(drawn.reactHost, "Red value").value,
       );

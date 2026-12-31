@@ -45,7 +45,10 @@
   .kozmos-corner-pad {
     padding: 1rem;
   }
-  .kozmos-corner-pad + .kozmos-corner-pad {
+  /* What follows a card's first row has its room over it already. A card that
+     follows a card has not, and keeps its own 16 (GAP-583). :where() adds no
+     weight, so a utility still wins as it did. */
+  .kozmos-corner-pad + .kozmos-corner-pad:where(:not(.kozmos-corner-card)) {
     padding-block-start: 0;
   }
   .kozmos-corner-row {
@@ -66,10 +69,6 @@
     position: absolute;
     inset-block-start: var(--kozmos-corner-inset);
     inset-inline-end: var(--kozmos-corner-inset);
-  }
-  /* A bottom sheet's is 44 at any density. */
-  .kozmos-corner-close.kozmos-bottom-sheet-close {
-    --kozmos-corner-inset: var(--kozmos-corner-gap);
   }
   /* A button, or a row of them, in the flow at the end of the card's first
      row: it reaches out of the card's 16. */

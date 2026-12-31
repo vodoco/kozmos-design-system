@@ -26,6 +26,22 @@ words, tags, a yes or a no, or carry an action after it such as Copy.
   - **An action:** `action`, a part after the value on its line, such as an `IconButton` that copies it. The line keeps
     its 20: a small button is drawn past it rather than making the item taller.
 
+## A long value
+
+`maxLines` on an item holds its value to that many lines at first (GAP-331). Where the words run past them, the last
+line ends in an ellipsis and a link under it, "Read more", shows the rest; "Read less" folds it again. Where they fit
+there is no link, and one comes and goes as the list's width changes. It is for words: a value of tags is not cut mid-row.
+Give the link your own words with `readMoreLabel` and `readLessLabel`. The link says whether the value is open
+(`aria-expanded`) and keeps the focus as its words change. A screen reader reads the whole value either way.
+
+<Canvas of={DescriptionListStories.LongValue} />
+
+```tsx
+<DescriptionListItem label="Notes" value={unit.notes} maxLines={3} />
+```
+
+In Vue it is `:max-lines="3"`. SwiftUI's and Compose's items show a value whole for now (GAP-331).
+
 ## Accessibility
 
 Each item is a term and its definition, so a screen reader hears each label with its value, and a list of how many.
