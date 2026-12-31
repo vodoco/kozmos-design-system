@@ -91,6 +91,18 @@ touch target (decisions 251 and 253). The close follows the drawer's corner (dec
 
 <Canvas of={DrawerStories.Inline} />
 
+## The page beside it
+
+A fixed left or right drawer is 24rem wide, 384, and never covers the whole page (decision 334): at
+least 48 of the page stays beside it, at every width, density and text size, so a 360 phone gives a
+drawer of 312. A press on that strip closes the drawer, as one anywhere on the page beside it does;
+where the product keeps it open, in `onInteractOutside`, the strip is there and does nothing. Under a
+display's own safe area (`viewport-fit=cover`) the 48 is what can be seen and pressed.
+
+It is a `max-width`, so it holds a `w-*` class or an inline `width` of your own on a narrow window, and
+takes nothing from a wider drawer on a wide one. A `max-w-*` class of your own replaces it. Top and
+bottom drawers, BottomSheet and an inline drawer are as they were.
+
 ## Corners
 
 A drawer at an edge rounds only the two corners that face the page, the panel's 24, and keeps

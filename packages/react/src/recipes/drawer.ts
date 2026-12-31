@@ -15,12 +15,17 @@ export const DRAWER_OVERLAY_CLASS =
 export const DRAWER_OVERLAY_INLINE_CLASS =
   "kozmos-modal-overlay-inline absolute";
 
+/**
+ * A left or right one is 24rem wide, and never so wide that less than 48 of
+ * the page stays beside it (decision 334): the owned `kozmos-drawer-left` and
+ * `-right` hold that as a max-width, over a caller's own width too.
+ */
 export const DRAWER_SIDE_CLASSES: Record<DrawerSideName, string> = {
   bottom:
     "kozmos-drawer-bottom inset-x-0 bottom-0 max-h-[80vh] rounded-t-panel border-t data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
-  left: "kozmos-drawer-left inset-y-0 left-0 h-full w-[min(100vw,24rem)] rounded-r-panel border-r data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left",
+  left: "kozmos-drawer-left inset-y-0 left-0 h-full w-96 rounded-r-panel border-r data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left",
   right:
-    "kozmos-drawer-right inset-y-0 right-0 h-full w-[min(100vw,24rem)] rounded-l-panel border-l data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right",
+    "kozmos-drawer-right inset-y-0 right-0 h-full w-96 rounded-l-panel border-l data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right",
   top: "kozmos-drawer-top inset-x-0 top-0 max-h-[80vh] rounded-b-panel border-b data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top",
 };
 

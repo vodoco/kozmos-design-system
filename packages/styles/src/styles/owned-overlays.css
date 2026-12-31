@@ -134,11 +134,18 @@
   .kozmos-drawer-top {
     @apply inset-x-0 top-0 max-h-[80vh] rounded-b-panel border-b;
   }
+  /* A side one never covers the whole page (decision 334): 48 of it stays
+     beside the drawer, clear of the window's own safe area there, and a press
+     on it closes the drawer. In px, so larger text takes none of it, and a
+     max-width, so it holds a caller's own width and takes nothing from a wider
+     drawer on a wide window. */
   .kozmos-drawer-left {
-    @apply inset-y-0 left-0 h-full w-[min(100vw,24rem)] rounded-r-panel border-r;
+    @apply inset-y-0 left-0 h-full w-96 rounded-r-panel border-r;
+    max-width: calc(100% - 48px - env(safe-area-inset-right, 0px));
   }
   .kozmos-drawer-right {
-    @apply inset-y-0 right-0 h-full w-[min(100vw,24rem)] rounded-l-panel border-l;
+    @apply inset-y-0 right-0 h-full w-96 rounded-l-panel border-l;
+    max-width: calc(100% - 48px - env(safe-area-inset-left, 0px));
   }
   /* Inline, over the nearest positioned box: a top or bottom one at its edge
      no taller than the box, a left or right one floating 16 in from its side
