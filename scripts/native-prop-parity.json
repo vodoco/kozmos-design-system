@@ -807,14 +807,6 @@
     },
     {
       "part": "ColorPicker",
-      "prop": "labels",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-623",
-      "why": "Android's own words for the picker's parts are English and cannot be changed yet; React's come from `labels`."
-    },
-    {
-      "part": "ColorPicker",
       "prop": "maxLength",
       "platform": ["ios", "android"],
       "kind": "gap",

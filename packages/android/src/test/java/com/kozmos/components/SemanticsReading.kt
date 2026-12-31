@@ -180,7 +180,9 @@ data class ReadNode(
      * width it was laid out in: where each line's words sit.
      */
     val textLines: List<Pair<Float, Float>>? = null,
-    val textWidth: Int? = null
+    val textWidth: Int? = null,
+    /** How TalkBack's swipe moves a value along its [progressRange]. */
+    val setProgress: ((Float) -> Boolean)? = null
 ) {
     /**
      * The node's id: the same node keeps it while it is composed, and a node
@@ -479,6 +481,7 @@ private fun copyOf(node: SemanticsNode): ReadNode = ReadNode(
     customActions = node.config.getOrNull(SemanticsActions.CustomActions)
         ?.associate { it.label to it.action }.orEmpty(),
     editableText = node.config.getOrNull(SemanticsProperties.EditableText)?.text,
+    setProgress = node.config.getOrNull(SemanticsActions.SetProgress)?.action,
     selection = node.config.getOrNull(SemanticsProperties.TextSelectionRange),
     password = node.config.contains(SemanticsProperties.Password),
     clickLabel = node.config.getOrNull(SemanticsActions.OnClick)?.label,

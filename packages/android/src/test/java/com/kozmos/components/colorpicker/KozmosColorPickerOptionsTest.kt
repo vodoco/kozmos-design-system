@@ -84,10 +84,10 @@ class KozmosColorPickerOptionsTest {
     @Test fun openingAndClosingAreHeardHeldOrNot() {
         var held by mutableStateOf<Boolean?>(null)
         val heard = mutableListOf<Boolean>()
-        paparazzi.live(content = { KozmosMaterialTheme { KozmosColorPicker("#135BEC", {}, expanded = held, onOpenChange = { heard += it }) } }) {
+        paparazzi.live(content = { KozmosMaterialTheme { KozmosColorPicker("#135BEC", {}, label = "Brand", expanded = held, onOpenChange = { heard += it }) } }) {
             opener().click!!()
             frames(3)
-            assertEquals("Close color picker", opener().description)
+            assertEquals("Hide color picker", opener().description)
             opener().click!!()
             frames(3)
             assertEquals(listOf(true, false), heard)
@@ -96,7 +96,7 @@ class KozmosColorPickerOptionsTest {
             opener().click!!()
             frames(3)
             assertEquals(listOf(true, false, true), heard)
-            assertEquals("held shut, the app opens it", "Open color picker", opener().description)
+            assertEquals("held shut, the app opens it", "Show color picker", opener().description)
         }
     }
 
@@ -167,8 +167,8 @@ class KozmosColorPickerOptionsTest {
 
     @Test fun aTypedHexThatCannotBeTypedInSaysSo() {
         fun said(content: @androidx.compose.runtime.Composable () -> Unit) = paparazzi.readSemantics { KozmosMaterialTheme { content() } }.merged.single { it.editableText != null }
-        assertEquals("Required, Nur lesen", said { KozmosColorPicker("#135BEC", {}, showPickerPanel = false, readOnly = true, readOnlyLabel = "Nur lesen", required = true) }.stateDescription)
+        assertEquals("Required, Nur lesen", said { KozmosColorPicker("#135BEC", {}, label = "Brand", showPickerPanel = false, readOnly = true, readOnlyLabel = "Nur lesen", required = true) }.stateDescription)
         assertEquals(false, said { KozmosColorPicker("#135BEC", {}, showPickerPanel = false, enabled = false) }.enabled)
-        assertNull(said { KozmosColorPicker("#135BEC", {}, showPickerPanel = false) }.stateDescription)
+        assertNull(said { KozmosColorPicker("#135BEC", {}, label = "Brand", showPickerPanel = false) }.stateDescription)
     }
 }

@@ -15,6 +15,8 @@ internal data class RgbColor(val r: Int, val g: Int, val b: Int)
 /** A hue of 0 to 360, a saturation and a lightness of 0 to 100. */
 internal data class HslColor(val h: Int, val s: Int, val l: Int)
 
+internal val HslColor.hex: String get() = rgbToHex(hslToRgb(this))
+
 /** The HSL last chosen, kept as the panel is, through a turn of the phone. */
 internal val HslColorSaver: Saver<HslColor?, Any> = Saver(
     save = { hsl -> hsl?.let { intArrayOf(it.h, it.s, it.l) } },

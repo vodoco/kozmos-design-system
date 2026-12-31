@@ -1,8 +1,8 @@
 package com.kozmos.components.drawer
 
 import android.view.WindowManager
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,8 +44,12 @@ import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
@@ -161,13 +165,27 @@ fun KozmosDrawer(
     drawerContent: @Composable ColumnScope.() -> Unit,
     content: @Composable () -> Unit
 ) {
+    // Open from the start, it is there: a phone that is turned does not bring
+    // it in again. It moves as `open` changes (GAP-620).
+    val presence = remember { MutableTransitionState(open) }
+    presence.targetState = open
+    // It leaves the way it came, whatever the app says of a closed one.
+    val place = remember { arrayOf(side to placement) }
+    if (open) place[0] = side to placement
+    // Asked for once: on its way out it is closed already.
+    val isOpen by rememberUpdatedState(open)
+    val dismissed by rememberUpdatedState(onDismissRequest)
+    val dismiss = remember { { if (isOpen) dismissed() } }
+
     Box(modifier = modifier.fillMaxSize()) {
         content()
 
-        if (open && placement == KozmosDrawerPlacement.Inline) {
-            InlineDrawer(side, showCloseButton, label, closeLabel, onDismissRequest, drawerContent)
-        } else if (open) {
-            // A window of its own while it is open, as KozmosDialog's
+        val move = if (presence.currentState || presence.targetState) rememberDrawerMove(presence) else null
+        val (from, where) = place[0]
+        if (move != null && where == KozmosDrawerPlacement.Inline) {
+            InlineDrawer(from, showCloseButton, label, closeLabel, dismiss, move, drawerContent)
+        } else if (move != null) {
+            // A window of its own while it is shown, as KozmosDialog's
             // (GAP-372): TalkBack walks the drawer alone, the page's controls
             // under its scrim left in the page's window, which this one
             // covers. It was drawn here, in the caller's box, where TalkBack
@@ -176,7 +194,7 @@ fun KozmosDrawer(
             // on back wherever it is shown, needing no back dispatcher of the
             // host's.
             Dialog(
-                onDismissRequest = onDismissRequest,
+                onDismissRequest = dismiss,
                 properties = DialogProperties(
                     dismissOnBackPress = dismissible,
                     dismissOnClickOutside = dismissible,
@@ -184,24 +202,27 @@ fun KozmosDrawer(
                     decorFitsSystemWindows = false
                 )
             ) {
-                KozmosDrawerWindowKeepsItsLook()
-                KozmosFixedDrawerLayer(side, showCloseButton, label, closeLabel, onDismissRequest, dismissible, drawerContent)
+                KozmosDrawerWindow(move.leaving)
+                KozmosFixedDrawerLayer(from, showCloseButton, label, closeLabel, dismiss, dismissible, move, drawerContent)
             }
         }
     }
 }
 
 /**
- * The drawer's window adds nothing of its own: no dim, as the drawer draws
- * its own scrim, and no motion, as the drawer drawn in place had none. A
- * dialog window takes both from its theme.
+ * The drawer's window adds nothing of its own: no dim and no motion, as the
+ * drawer draws its own scrim and its own way in. A dialog window takes both
+ * from its theme. While the drawer is [leaving] the page has its touches, its
+ * keys and back again, as if the window had gone.
  */
 @Composable
-private fun KozmosDrawerWindowKeepsItsLook() {
+private fun KozmosDrawerWindow(leaving: Boolean) {
     val window = (LocalView.current.parent as? DialogWindowProvider)?.window
     SideEffect {
         window?.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
         window?.setWindowAnimations(0)
+        val asleep = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+        window?.setFlags(if (leaving) asleep else 0, asleep)
     }
 }
 
@@ -220,13 +241,15 @@ internal fun KozmosFixedDrawerLayer(
     closeLabel: String,
     onDismissRequest: () -> Unit,
     dismissible: Boolean = true,
+    move: DrawerMove? = null,
     drawerContent: @Composable ColumnScope.() -> Unit
 ) {
-    Box(modifier = Modifier.fillMaxSize()) {
+    val scrim = KozmosThemeTokens.semanticsOverlayScrim
+    Box(modifier = if (move?.leaving == true) Modifier.fillMaxSize().onlySeen() else Modifier.fillMaxSize()) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(KozmosThemeTokens.semanticsOverlayScrim)
+                .drawBehind { drawRect(scrim, alpha = move?.shaded ?: 1f) }
                 .then(
                     if (dismissible) {
                         // A named action, as the close is: TalkBack reads
@@ -255,7 +278,8 @@ internal fun KozmosFixedDrawerLayer(
             Surface(
                 // A pane named by its title or label, as Compose's own sheets
                 // announce themselves.
-                modifier = drawerSurfaceModifier(side)
+                modifier = (if (move == null) Modifier else Modifier.onItsWay(move, side, WindowInsets.systemBars))
+                    .then(drawerSurfaceModifier(side))
                     .semantics { if (label != null) paneTitle = label }
                     .kozmosEdgeLine(facingEdge(side), drawerShape(side), KozmosThemeTokens.semanticsBorderSubtle),
                 shape = drawerShape(side),
@@ -342,20 +366,24 @@ fun KozmosDrawer(
     modifier: Modifier = Modifier,
     screenContent: @Composable () -> Unit = {}
 ) {
+    // An app often empties the words as it closes the drawer, which leaves with those it had.
+    val held = remember { arrayOf(content) }
+    if (open) held[0] = content
+    val shown = held[0]
     KozmosDrawer(
         open = open,
         onDismissRequest = onDismissRequest,
         modifier = modifier,
-        side = content.side,
+        side = shown.side,
         // Inline, the close is the header's own, in its row: the panel's
         // title never runs under it.
-        showCloseButton = content.showCloseButton && content.placement == KozmosDrawerPlacement.Fixed,
-        placement = content.placement,
-        label = content.title,
-        closeLabel = content.closeLabel,
-        dismissible = content.dismissible,
+        showCloseButton = shown.showCloseButton && shown.placement == KozmosDrawerPlacement.Fixed,
+        placement = shown.placement,
+        label = shown.title,
+        closeLabel = shown.closeLabel,
+        dismissible = shown.dismissible,
         drawerContent = {
-            KozmosDrawerWords(content, onDismissRequest)
+            KozmosDrawerWords(shown, onDismissRequest)
         },
         content = screenContent
     )
@@ -683,6 +711,7 @@ private fun androidx.compose.foundation.layout.BoxScope.InlineDrawer(
     label: String?,
     closeLabel: String,
     onDismissRequest: () -> Unit,
+    move: DrawerMove,
     drawerContent: @Composable ColumnScope.() -> Unit
 ) {
     val floats = side == KozmosDrawerSide.Left || side == KozmosDrawerSide.Right
@@ -690,6 +719,8 @@ private fun androidx.compose.foundation.layout.BoxScope.InlineDrawer(
     val line = KozmosThemeTokens.semanticsBorderSubtle
     Surface(
         modifier = inlineDrawerModifier(side)
+            .onItsWay(move, side, if (floats) WindowInsets(KozmosDrawerInlineEdge, KozmosDrawerInlineEdge, KozmosDrawerInlineEdge, KozmosDrawerInlineEdge) else WindowInsets(0))
+            .then(if (move.leaving) Modifier.onlySeen() else Modifier)
             .kozmosShadow(KozmosShadowRole.Overlay, shape)
             // A floating one's line is all the way round; one at its edge has
             // it where it faces the page.
