@@ -13,14 +13,6 @@ import XCTest
 /// Read from what the system is handed for its pointer: a simulator gives a
 /// test no pointer, and draws none in a picture.
 final class KozmosFieldEndHoverTests: XCTestCase {
-    /// A request for the pointer at a place, which UIKit alone can make.
-    private final class Request: UIPointerRegionRequest {
-        let place: CGPoint
-        init(_ place: CGPoint) { self.place = place; super.init() }
-        required init?(coder: NSCoder) { nil }
-        override var location: CGPoint { place }
-    }
-
     private static let options = [KozmosListboxOption(value: "cafe", label: "Cafe")]
 
     /// A field, and the names of the views it is made of.
@@ -56,7 +48,7 @@ final class KozmosFieldEndHoverTests: XCTestCase {
                         let fromEnd = CGFloat(button) * 44 + 22
                         // The field's start is 20 in, from the left or the right.
                         let middle = CGPoint(x: leading ? 340 - fromEnd : 390 - 340 + fromEnd, y: 42)
-                        guard let fill = self.fill(under: middle, in: host) else { XCTFail("\(name), \(direction): no pointer over button \(button) from the end"); continue }
+                        guard let fill = PointerFill(under: middle, in: host) else { XCTFail("\(name), \(direction): no pointer over button \(button) from the end"); continue }
                         XCTAssertEqual(fill.box.width, 36, accuracy: 0.5, "\(name), \(direction), \(button)")
                         XCTAssertEqual(fill.box.height, 36, accuracy: 0.5, "\(name), \(direction), \(button)")
                         XCTAssertEqual(fill.box.midX, middle.x, accuracy: 0.5, "\(name), \(direction), \(button): in the button's middle")
@@ -81,19 +73,6 @@ final class KozmosFieldEndHoverTests: XCTestCase {
         // Its corner's curve: 12 of radius cuts the corner's own point off, 2 in along each side does not.
         XCTAssertFalse(path.contains(CGPoint(x: 6, y: 6)))
         XCTAssertTrue(path.contains(CGPoint(x: 9, y: 9)))
-    }
-
-    /// What the system fills under a pointer at `place`, on the window.
-    @MainActor private func fill(under place: CGPoint, in host: UIView) -> (box: CGRect, corner: CGFloat)? {
-        for case let pointer as UIPointerInteraction in host.interactions {
-            guard let region = pointer.delegate?.pointerInteraction?(pointer, regionFor: Request(place), defaultRegion: UIPointerRegion(rect: host.bounds)),
-                  let style = pointer.delegate?.pointerInteraction?(pointer, styleFor: region),
-                  let shape = style.value(forKey: "pointerShape") as? NSObject, let rect = shape.value(forKey: "rect") as? CGRect,
-                  let corner = shape.value(forKey: "cornerRadius") as? CGFloat,
-                  let container = (style.value(forKey: "targetedPreview") as? UITargetedPreview)?.target.container else { continue }
-            return (container.convert(rect, to: host), corner)
-        }
-        return nil
     }
 }
 #endif

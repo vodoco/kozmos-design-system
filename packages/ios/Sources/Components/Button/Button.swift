@@ -408,7 +408,7 @@ struct KozmosButtonLook {
 }
 
 /// A button's own shape, inside a target that reaches past it.
-private struct KozmosReachedShape: Shape {
+struct KozmosReachedShape: Shape {
     let reach: EdgeInsets
     @available(iOS 17.0, macOS 14.0, *)
     var layoutDirectionBehavior: LayoutDirectionBehavior { .fixed }

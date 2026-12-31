@@ -139,7 +139,6 @@ public struct KozmosPasswordInput: View {
                             .frame(width: 44, height: 44)
                     }
                     .kozmosBorderlessButtonStyle(hoverShape: KozmosFieldEndShape())
-                    .kozmosPointerHover(KozmosFieldEndShape())
                     .disabled(drawsDisabled || readOnly)
                     .foregroundColor(toggleColor)
                     .accessibilityLabel(isVisible ? hidePasswordLabel : showPasswordLabel)

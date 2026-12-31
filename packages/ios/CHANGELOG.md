@@ -84,6 +84,17 @@ building")`, new: until the reply's first word is here the bubble holds those wo
   `KozmosInput`, `KozmosPasswordInput`'s eye, `KozmosSearch`'s clear and the clear and open of `KozmosCombobox` and
   `KozmosMultiSelect`. The system filled the whole button, over the edge and past its corner, and the eye had no fill; it
   is a square 4 in from the button's edges now, as the web's. Nothing at rest moves, and a press is taken where it was.
+- **An iPad's pointer is answered by every button without a fill** (GAP-642): `KozmosButton` and `KozmosIconButton` in
+  `.outline`, `.ghost`, `.glass` and `.ai`, `KozmosPagination`'s Previous and Next, `KozmosNumberInput`'s steps,
+  `KozmosBreadcrumb`'s links and a toast's action. Only filled buttons were. The system lights the button in its own
+  shape. From iOS 17 a disabled button is not lit, and neither is a disabled filled one, which was.
+- **`KozmosCombobox` and `KozmosMultiSelect` keep what is typed when you bind no text** (GAP-643). Without `inputValue` or
+  `searchValue` every letter was thrown away. The field holds its own text now: a combobox's is its choice's label until
+  the visitor types, so it no longer stands empty with a choice made. Both are `Binding<String>?` now, and a binding you
+  pass is used as it was.
+- **Opened on a choice, a `KozmosCombobox` lists every option** (GAP-588), the chosen one marked and in view, as the web's.
+  It was filtered by the choice's own name, so to change a choice the visitor had to empty the field first. The first
+  letter typed starts a search. With `filterLocally: false` the list is yours, as before.
 - **"No results found" is said to VoiceOver** (GAP-224), once and after what is being said, as typing leaves nothing in the
   list of a `KozmosCombobox`, a `KozmosMultiSelect` or a `KozmosRouteLocationField`. If your app announces it itself, take
   that out.

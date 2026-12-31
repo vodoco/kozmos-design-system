@@ -213,7 +213,7 @@ public struct KozmosToast: View {
                 .padding(.vertical, 6)
                 .contentShape(Rectangle())
         }
-        .kozmosBorderlessButtonStyle()
+        .kozmosBorderlessButtonStyle(hoverShape: KozmosReachedShape(reach: EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0)))
         .disabled(actionDisabled)
         .padding(.vertical, -6)
     }
