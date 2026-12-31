@@ -40,6 +40,7 @@ const OWNED_FILE = "packages/icons/src/owned/icons.ts";
  * its name instead, as every native close draws `x-close` (decision 253).
  */
 const PART_EXPORTS = [
+  { component: "BarChart01", part: "a rail item, for Analytics" },
   { component: "Car01", part: "SaveLocationCard, as the saved car's mark" },
   { component: "CheckCircle", part: "FeedbackCard and Alert, when it is done" },
   { component: "Circle", part: "Menu, beside the item chosen of several" },
