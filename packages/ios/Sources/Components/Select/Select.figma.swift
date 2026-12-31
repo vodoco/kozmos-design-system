@@ -36,13 +36,6 @@ struct KozmosSelectConnect: FigmaConnect {
     )
     var error: Bool = false
 
-    // Show Error Text says why under it, in Error Text (GAP-377).
-    @FigmaBoolean("Show Error Text")
-    var saysWhy: Bool = false
-
-    @FigmaString("Error Text")
-    var errorText: String = "Choose an option."
-
     // Decision 151 (CLOUD-UI-009): Ghost is the borderless trigger, the
     // map's level control.
     @FigmaEnum(
@@ -90,7 +83,6 @@ struct KozmosSelectConnect: FigmaConnect {
             placeholder: self.placeholder,
             disabled: self.state == "disabled",
             error: self.error,
-            errorMessage: self.error && self.saysWhy ? self.errorText : nil,
             mixed: self.state == "mixed",
             mixedLabel: self.mixedLabel,
             onResetMixed: self.resetMixed ? {} : nil,
@@ -167,8 +159,7 @@ struct KozmosSelectOpenConnect: FigmaConnect {
     )
     var selectVariant: KozmosSelectVariant = .default
 
-    // Open is drawn at State=Default only: no focus, disabled or mixed. Its
-    // list lies over the words under the trigger, so it has no Error Text.
+    // Open is drawn at State=Default only: no focus, disabled or mixed.
     var body: some View {
         KozmosSelect(
             value: nil,

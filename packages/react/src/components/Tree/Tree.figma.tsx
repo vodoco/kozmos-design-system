@@ -34,9 +34,7 @@ const itemUrl =
 // (decision 211, GAP-279) is checked="mixed", Checkbox's dash. A row's
 // checked is undefined when it has no box and false when its box is empty,
 // and Code Connect writes nothing for a prop mapped to false, so each row
-// has a connect for each: no box, mixed, checked, and checked={false}. Check
-// Disabled (GAP-533) is a row that opens and cannot be checked, its box in
-// place of Checkable's: the same three, with checkDisabled.
+// has a connect for each: no box, mixed, checked, and checked={false}.
 
 const treeParentRowProps = {
   name: figma.string("Label Text"),
@@ -77,7 +75,7 @@ const treeParentRowProps = {
 };
 
 figma.connect(TreeParentItemRow, parentUrl, {
-  variant: { Checkable: false, "Check Disabled": false },
+  variant: { Checkable: false },
   props: treeParentRowProps,
   example: ({
     count,
@@ -196,108 +194,6 @@ figma.connect(TreeParentItemRow, parentUrl, {
       meta={meta}
       metaPlacement={metaPlacement}
       checked={false}
-      disclosurePosition={disclosurePosition}
-      depth={depth}
-      density={density}
-      expanded={expanded}
-      selected={selected}
-      divided={divided}
-      rowFill={rowFill}
-    />
-  ),
-});
-
-figma.connect(TreeParentItemRow, parentUrl, {
-  variant: { "Check Disabled": true, Mixed: true },
-  props: treeParentRowProps,
-  example: ({
-    count,
-    density,
-    depth,
-    disclosurePosition,
-    divided,
-    expanded,
-    meta,
-    metaPlacement,
-    name,
-    rowFill,
-    selected,
-  }) => (
-    <TreeParentItemRow
-      name={name}
-      count={count}
-      meta={meta}
-      metaPlacement={metaPlacement}
-      checked="mixed"
-      checkDisabled
-      disclosurePosition={disclosurePosition}
-      depth={depth}
-      density={density}
-      expanded={expanded}
-      selected={selected}
-      divided={divided}
-      rowFill={rowFill}
-    />
-  ),
-});
-
-figma.connect(TreeParentItemRow, parentUrl, {
-  variant: { "Check Disabled": true, Mixed: false, Checked: true },
-  props: treeParentRowProps,
-  example: ({
-    count,
-    density,
-    depth,
-    disclosurePosition,
-    divided,
-    expanded,
-    meta,
-    metaPlacement,
-    name,
-    rowFill,
-    selected,
-  }) => (
-    <TreeParentItemRow
-      name={name}
-      count={count}
-      meta={meta}
-      metaPlacement={metaPlacement}
-      checked
-      checkDisabled
-      disclosurePosition={disclosurePosition}
-      depth={depth}
-      density={density}
-      expanded={expanded}
-      selected={selected}
-      divided={divided}
-      rowFill={rowFill}
-    />
-  ),
-});
-
-figma.connect(TreeParentItemRow, parentUrl, {
-  variant: { "Check Disabled": true, Mixed: false, Checked: false },
-  props: treeParentRowProps,
-  example: ({
-    count,
-    density,
-    depth,
-    disclosurePosition,
-    divided,
-    expanded,
-    meta,
-    metaPlacement,
-    name,
-    rowFill,
-    selected,
-  }) => (
-    <TreeParentItemRow
-      name={name}
-      count={count}
-      meta={meta}
-      metaPlacement={metaPlacement}
-      checked={false}
-      checkDisabled
       disclosurePosition={disclosurePosition}
       depth={depth}
       density={density}
@@ -347,7 +243,7 @@ const treeChildRowProps = {
 };
 
 figma.connect(TreeChildItemRow, childUrl, {
-  variant: { Checkable: false, "Check Disabled": false },
+  variant: { Checkable: false },
   props: treeChildRowProps,
   example: ({
     count,
@@ -459,102 +355,6 @@ figma.connect(TreeChildItemRow, childUrl, {
       meta={meta}
       metaPlacement={metaPlacement}
       checked={false}
-      disclosurePosition={disclosurePosition}
-      depth={depth}
-      density={density}
-      selected={selected}
-      divided={divided}
-      rowFill={rowFill}
-    />
-  ),
-});
-
-figma.connect(TreeChildItemRow, childUrl, {
-  variant: { "Check Disabled": true, Mixed: true },
-  props: treeChildRowProps,
-  example: ({
-    count,
-    density,
-    depth,
-    disclosurePosition,
-    divided,
-    meta,
-    metaPlacement,
-    name,
-    rowFill,
-    selected,
-  }) => (
-    <TreeChildItemRow
-      name={name}
-      count={count}
-      meta={meta}
-      metaPlacement={metaPlacement}
-      checked="mixed"
-      checkDisabled
-      disclosurePosition={disclosurePosition}
-      depth={depth}
-      density={density}
-      selected={selected}
-      divided={divided}
-      rowFill={rowFill}
-    />
-  ),
-});
-
-figma.connect(TreeChildItemRow, childUrl, {
-  variant: { "Check Disabled": true, Mixed: false, Checked: true },
-  props: treeChildRowProps,
-  example: ({
-    count,
-    density,
-    depth,
-    disclosurePosition,
-    divided,
-    meta,
-    metaPlacement,
-    name,
-    rowFill,
-    selected,
-  }) => (
-    <TreeChildItemRow
-      name={name}
-      count={count}
-      meta={meta}
-      metaPlacement={metaPlacement}
-      checked
-      checkDisabled
-      disclosurePosition={disclosurePosition}
-      depth={depth}
-      density={density}
-      selected={selected}
-      divided={divided}
-      rowFill={rowFill}
-    />
-  ),
-});
-
-figma.connect(TreeChildItemRow, childUrl, {
-  variant: { "Check Disabled": true, Mixed: false, Checked: false },
-  props: treeChildRowProps,
-  example: ({
-    count,
-    density,
-    depth,
-    disclosurePosition,
-    divided,
-    meta,
-    metaPlacement,
-    name,
-    rowFill,
-    selected,
-  }) => (
-    <TreeChildItemRow
-      name={name}
-      count={count}
-      meta={meta}
-      metaPlacement={metaPlacement}
-      checked={false}
-      checkDisabled
       disclosurePosition={disclosurePosition}
       depth={depth}
       density={density}
@@ -605,7 +405,7 @@ const treeItemRowProps = {
 };
 
 figma.connect(TreeItemRow, itemUrl, {
-  variant: { Checkable: false, "Check Disabled": false },
+  variant: { Checkable: false },
   props: treeItemRowProps,
   example: ({
     count,
@@ -731,114 +531,6 @@ figma.connect(TreeItemRow, itemUrl, {
       meta={meta}
       metaPlacement={metaPlacement}
       checked={false}
-      disclosurePosition={disclosurePosition}
-      depth={depth}
-      density={density}
-      hasChildren={hasChildren}
-      expanded={expanded}
-      selected={selected}
-      divided={divided}
-      rowFill={rowFill}
-    />
-  ),
-});
-
-figma.connect(TreeItemRow, itemUrl, {
-  variant: { "Check Disabled": true, Mixed: true },
-  props: treeItemRowProps,
-  example: ({
-    count,
-    density,
-    depth,
-    disclosurePosition,
-    divided,
-    expanded,
-    hasChildren,
-    meta,
-    metaPlacement,
-    name,
-    rowFill,
-    selected,
-  }) => (
-    <TreeItemRow
-      name={name}
-      count={count}
-      meta={meta}
-      metaPlacement={metaPlacement}
-      checked="mixed"
-      checkDisabled
-      disclosurePosition={disclosurePosition}
-      depth={depth}
-      density={density}
-      hasChildren={hasChildren}
-      expanded={expanded}
-      selected={selected}
-      divided={divided}
-      rowFill={rowFill}
-    />
-  ),
-});
-
-figma.connect(TreeItemRow, itemUrl, {
-  variant: { "Check Disabled": true, Mixed: false, Checked: true },
-  props: treeItemRowProps,
-  example: ({
-    count,
-    density,
-    depth,
-    disclosurePosition,
-    divided,
-    expanded,
-    hasChildren,
-    meta,
-    metaPlacement,
-    name,
-    rowFill,
-    selected,
-  }) => (
-    <TreeItemRow
-      name={name}
-      count={count}
-      meta={meta}
-      metaPlacement={metaPlacement}
-      checked
-      checkDisabled
-      disclosurePosition={disclosurePosition}
-      depth={depth}
-      density={density}
-      hasChildren={hasChildren}
-      expanded={expanded}
-      selected={selected}
-      divided={divided}
-      rowFill={rowFill}
-    />
-  ),
-});
-
-figma.connect(TreeItemRow, itemUrl, {
-  variant: { "Check Disabled": true, Mixed: false, Checked: false },
-  props: treeItemRowProps,
-  example: ({
-    count,
-    density,
-    depth,
-    disclosurePosition,
-    divided,
-    expanded,
-    hasChildren,
-    meta,
-    metaPlacement,
-    name,
-    rowFill,
-    selected,
-  }) => (
-    <TreeItemRow
-      name={name}
-      count={count}
-      meta={meta}
-      metaPlacement={metaPlacement}
-      checked={false}
-      checkDisabled
       disclosurePosition={disclosurePosition}
       depth={depth}
       density={density}

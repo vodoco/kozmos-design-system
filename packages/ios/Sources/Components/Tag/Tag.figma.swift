@@ -19,22 +19,6 @@ struct KozmosTagConnect: FigmaConnect {
     )
     var tagVariant: KozmosTag.KozmosTagVariant = .default
 
-    // GAP-380: it decides the colour of every filled variant, so Figma draws
-    // it on Default and Outline. None is a tag in its variant's colours.
-    @FigmaEnum(
-        "Emotion",
-        mapping: [
-            "None": nil,
-            "Themed": KozmosEmotion.themed,
-            "Neutral": KozmosEmotion.neutral,
-            "Success": KozmosEmotion.success,
-            "Danger": KozmosEmotion.danger,
-            "Informative": KozmosEmotion.informative,
-            "Alert": KozmosEmotion.alert
-        ]
-    )
-    var emotion: KozmosEmotion? = nil
-
     @FigmaEnum(
         "Removable",
         mapping: [
@@ -48,7 +32,6 @@ struct KozmosTagConnect: FigmaConnect {
         KozmosTag(
             self.label,
             variant: self.tagVariant,
-            emotion: self.emotion,
             onRemove: self.removable ? {} : nil
         )
     }

@@ -59,13 +59,6 @@ struct KozmosSegmentedControlConnect: FigmaConnect {
     )
     var error: Bool = false
 
-    // Show Error Text says why under it, in Error Text (GAP-378).
-    @FigmaBoolean("Show Error Text")
-    var saysWhy: Bool = false
-
-    @FigmaString("Error Text")
-    var errorText: String = "Choose a section before continuing."
-
     // Decision 191: no option chosen, and the "Multiple values" line.
     @FigmaString("Mixed Text")
     var mixedLabel: String = "Multiple values"
@@ -77,7 +70,6 @@ struct KozmosSegmentedControlConnect: FigmaConnect {
             size: self.size,
             disabled: self.state == "disabled",
             error: self.error,
-            errorMessage: self.error && self.saysWhy ? self.errorText : nil,
             mixed: self.state == "mixed",
             mixedLabel: self.mixedLabel
         )

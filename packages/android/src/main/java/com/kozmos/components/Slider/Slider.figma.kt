@@ -28,13 +28,6 @@ class KozmosSliderConnect {
         "Error" to true
     )
 
-    // Show Error Text says why under it, in Error Text (GAP-378).
-    @FigmaProperty(FigmaType.Boolean, "Show Error Text")
-    val saysWhy: Boolean = false
-
-    @FigmaProperty(FigmaType.Text, "Error Text")
-    val errorText: String = "Choose 40% or less."
-
     @Composable
     fun ComponentExample() {
         KozmosSlider(
@@ -43,8 +36,7 @@ class KozmosSliderConnect {
             enabled = state != "disabled",
             showValue = showValue,
             label = label,
-            error = error,
-            errorMessage = if (error && saysWhy) errorText else null
+            error = error
         )
     }
 }

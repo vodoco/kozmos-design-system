@@ -15,13 +15,6 @@ struct KozmosSearchConnect: FigmaConnect {
     @FigmaEnum("Status", mapping: ["Default": false, "Error": true])
     var error: Bool = false
 
-    // Show Error Text says why under it, in Error Text (GAP-378).
-    @FigmaBoolean("Show Error Text")
-    var saysWhy: Bool = false
-
-    @FigmaString("Error Text")
-    var errorText: String = "Enter what to look for."
-
     @FigmaBoolean("Show Clear")
     var clearable: Bool = false
 
@@ -36,7 +29,6 @@ struct KozmosSearchConnect: FigmaConnect {
             placeholder: self.placeholder,
             label: self.label,
             error: self.error,
-            errorMessage: self.error && self.saysWhy ? self.errorText : nil,
             clearable: self.clearable
         )
         .disabled(self.disabled)

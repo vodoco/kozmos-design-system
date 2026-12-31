@@ -21,13 +21,6 @@ class KozmosTextareaConnect {
         "Error" to true
     )
 
-    // Show Error Text says why under it, in Error Text (GAP-378).
-    @FigmaProperty(FigmaType.Boolean, "Show Error Text")
-    val saysWhy: Boolean = false
-
-    @FigmaProperty(FigmaType.Text, "Error Text")
-    val errorText: String = "Message cannot be empty."
-
     @Composable
     fun ComponentExample() {
         KozmosTextarea(
@@ -35,8 +28,7 @@ class KozmosTextareaConnect {
             onValueChange = {},
             placeholder = placeholder,
             label = label,
-            error = error,
-            errorMessage = if (error && saysWhy) errorText else null
+            error = error
         )
     }
 }

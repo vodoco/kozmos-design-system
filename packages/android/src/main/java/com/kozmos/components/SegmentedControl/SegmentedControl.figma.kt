@@ -50,13 +50,6 @@ class KozmosSegmentedControlConnect {
         "Mixed" to false
     )
 
-    // Show Error Text says why under it, in Error Text (GAP-378).
-    @FigmaProperty(FigmaType.Boolean, "Show Error Text")
-    val saysWhy: Boolean = false
-
-    @FigmaProperty(FigmaType.Text, "Error Text")
-    val errorText: String = "Choose a section before continuing."
-
     // Decision 191: no option chosen, and the "Multiple values" line.
     @FigmaProperty(FigmaType.Text, "Mixed Text")
     val mixedLabel: String = "Multiple values"
@@ -70,7 +63,6 @@ class KozmosSegmentedControlConnect {
             size = size,
             enabled = state != "disabled",
             error = error,
-            errorMessage = if (error && saysWhy) errorText else null,
             mixed = state == "mixed",
             mixedLabel = mixedLabel
         )

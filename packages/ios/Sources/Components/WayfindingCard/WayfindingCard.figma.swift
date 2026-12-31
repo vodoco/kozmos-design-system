@@ -11,18 +11,8 @@ struct KozmosWayfindingCardConnect: FigmaConnect {
     @FigmaString("Body Text")
     var body_: String = "Route content"
 
-    @FigmaBoolean("Input Row")
-    var showInputRow: Bool = false
-
     var body: some View {
         KozmosWayfindingCard(title: self.title, onClose: {}) {
-            if self.showInputRow {
-                KozmosWayfindingInputRow(
-                    originValue: .constant("Main entrance"),
-                    destinationValue: .constant("Gate 42"),
-                    onSwap: {}
-                )
-            }
             Text(self.body_)
         }
     }

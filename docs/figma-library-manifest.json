@@ -16212,13 +16212,7 @@
           "status": "linked",
           "issues": [],
           "connectedComponents": ["AICompanionPanel"],
-          "mappedProps": [
-            "actions",
-            "banner",
-            "headerVariant",
-            "open",
-            "title"
-          ],
+          "mappedProps": ["banner", "open", "title"],
           "unmappedProps": []
         },
         "props": [
@@ -16293,7 +16287,7 @@
           "status": "linked",
           "issues": [],
           "connectedComponents": ["AIMessage"],
-          "mappedProps": ["actionCard", "activity", "status", "timedOutLabel"],
+          "mappedProps": ["actionCard", "status", "timedOutLabel"],
           "unmappedProps": []
         },
         "props": [
@@ -17328,7 +17322,7 @@
           "status": "linked",
           "issues": [],
           "connectedComponents": ["ContextMenu", "ContextMenuContent"],
-          "mappedProps": ["aria-label", "header"],
+          "mappedProps": [],
           "unmappedProps": []
         },
         "props": [
@@ -18478,7 +18472,7 @@
           "status": "linked",
           "issues": [],
           "connectedComponents": ["List"],
-          "mappedProps": ["density", "marker"],
+          "mappedProps": ["density"],
           "unmappedProps": []
         },
         "props": [
@@ -19095,7 +19089,6 @@
           "connectedComponents": ["NavigationItem"],
           "mappedProps": [
             "badge",
-            "badgeVariant",
             "content",
             "density",
             "disabled",
@@ -19313,7 +19306,6 @@
             "breadcrumb",
             "description",
             "info",
-            "leading",
             "size",
             "title",
             "titleAddon",
@@ -19880,14 +19872,7 @@
           "status": "linked",
           "issues": [],
           "connectedComponents": ["Rating"],
-          "mappedProps": [
-            "max",
-            "readOnly",
-            "size",
-            "thumbsUpFirst",
-            "value",
-            "variant"
-          ],
+          "mappedProps": ["max", "readOnly", "value"],
           "unmappedProps": []
         },
         "props": [
@@ -20188,14 +20173,8 @@
           "issues": [],
           "connectedComponents": ["RouteSummary"],
           "mappedProps": [
-            "arrivalText",
-            "destination",
-            "destinationStatus",
             "distanceText",
-            "durationText",
             "etaText",
-            "locationText",
-            "progress",
             "state",
             "transportModeIcon"
           ],
@@ -21066,7 +21045,7 @@
           "status": "linked",
           "issues": [],
           "connectedComponents": ["Tag"],
-          "mappedProps": ["emotion", "variant"],
+          "mappedProps": ["variant"],
           "unmappedProps": []
         },
         "props": [
@@ -21478,7 +21457,6 @@
           ],
           "mappedProps": [
             "ariaLabel",
-            "checkDisabled",
             "checked",
             "count",
             "density",

@@ -25,21 +25,8 @@ struct KozmosSliderConnect: FigmaConnect {
     @FigmaEnum("Status", mapping: ["Default": false, "Error": true])
     var error: Bool = false
 
-    // Show Error Text says why under it, in Error Text (GAP-378).
-    @FigmaBoolean("Show Error Text")
-    var saysWhy: Bool = false
-
-    @FigmaString("Error Text")
-    var errorText: String = "Choose 40% or less."
-
     var body: some View {
-        KozmosSlider(
-            value: .constant(0.5),
-            showValue: self.showValue,
-            label: self.label,
-            error: self.error,
-            errorMessage: self.error && self.saysWhy ? self.errorText : nil
-        )
-        .disabled(self.state == "disabled")
+        KozmosSlider(value: .constant(0.5), showValue: self.showValue, label: self.label, error: self.error)
+            .disabled(self.state == "disabled")
     }
 }

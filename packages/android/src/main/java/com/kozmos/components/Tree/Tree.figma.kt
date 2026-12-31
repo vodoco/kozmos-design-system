@@ -74,11 +74,6 @@ class KozmosTreeParentItemConnect {
     @FigmaProperty(FigmaType.Boolean, "Checkable")
     val checkable: Boolean = false
 
-    // GAP-533: a row that opens and cannot be checked, its box in place of
-    // Checkable's.
-    @FigmaProperty(FigmaType.Boolean, "Check Disabled")
-    val checkDisabled: Boolean = false
-
     @FigmaProperty(FigmaType.Boolean, "Checked")
     val checked: Boolean = false
 
@@ -101,12 +96,12 @@ class KozmosTreeParentItemConnect {
     @Composable
     fun ComponentExample() {
         KozmosTreeItem(
-            item = KozmosTreeNode(id = "row", name = name, meta = if (metaBelow) metaText else null, checkDisabled = checkDisabled),
+            item = KozmosTreeNode(id = "row", name = name, meta = if (metaBelow) metaText else null),
             depth = depth,
             density = density,
             divided = divided,
             metaPlacement = if (metaBelow) KozmosTreeMetaPlacement.Below else KozmosTreeMetaPlacement.Inline,
-            checked = if (checkable || checkDisabled) checked else null,
+            checked = if (checkable) checked else null,
             disclosurePosition = if (disclosureEnd) KozmosTreeDisclosurePosition.End else KozmosTreeDisclosurePosition.Start,
             mixed = mixed,
             rowFill = rowFill
@@ -147,11 +142,6 @@ class KozmosTreeChildItemConnect {
     @FigmaProperty(FigmaType.Boolean, "Checkable")
     val checkable: Boolean = false
 
-    // GAP-533: a row that opens and cannot be checked, its box in place of
-    // Checkable's.
-    @FigmaProperty(FigmaType.Boolean, "Check Disabled")
-    val checkDisabled: Boolean = false
-
     @FigmaProperty(FigmaType.Boolean, "Checked")
     val checked: Boolean = false
 
@@ -174,12 +164,12 @@ class KozmosTreeChildItemConnect {
     @Composable
     fun ComponentExample() {
         KozmosTreeItem(
-            item = KozmosTreeNode(id = "row", name = name, meta = if (metaBelow) metaText else null, checkDisabled = checkDisabled),
+            item = KozmosTreeNode(id = "row", name = name, meta = if (metaBelow) metaText else null),
             depth = depth,
             density = density,
             divided = divided,
             metaPlacement = if (metaBelow) KozmosTreeMetaPlacement.Below else KozmosTreeMetaPlacement.Inline,
-            checked = if (checkable || checkDisabled) checked else null,
+            checked = if (checkable) checked else null,
             disclosurePosition = if (disclosureEnd) KozmosTreeDisclosurePosition.End else KozmosTreeDisclosurePosition.Start,
             mixed = mixed,
             rowFill = rowFill
@@ -220,11 +210,6 @@ class KozmosTreeItemConnect {
     @FigmaProperty(FigmaType.Boolean, "Checkable")
     val checkable: Boolean = false
 
-    // GAP-533: a row that opens and cannot be checked, its box in place of
-    // Checkable's.
-    @FigmaProperty(FigmaType.Boolean, "Check Disabled")
-    val checkDisabled: Boolean = false
-
     @FigmaProperty(FigmaType.Boolean, "Checked")
     val checked: Boolean = false
 
@@ -247,12 +232,12 @@ class KozmosTreeItemConnect {
     @Composable
     fun ComponentExample() {
         KozmosTreeItem(
-            item = KozmosTreeNode(id = "row", name = name, meta = if (metaBelow) metaText else null, checkDisabled = checkDisabled),
+            item = KozmosTreeNode(id = "row", name = name, meta = if (metaBelow) metaText else null),
             depth = depth,
             density = density,
             divided = divided,
             metaPlacement = if (metaBelow) KozmosTreeMetaPlacement.Below else KozmosTreeMetaPlacement.Inline,
-            checked = if (checkable || checkDisabled) checked else null,
+            checked = if (checkable) checked else null,
             disclosurePosition = if (disclosureEnd) KozmosTreeDisclosurePosition.End else KozmosTreeDisclosurePosition.Start,
             mixed = mixed,
             rowFill = rowFill
