@@ -141,8 +141,8 @@ export const CalculatingStepFreeRoute: Story = {
 };
 
 /**
- * The pill is as wide as what it says, up to a map control's longest, and
- * then wraps, to three lines at most.
+ * The pill is as wide as what it says, up to 416, the widest side panel, or
+ * the room it is given, and then wraps, to three lines at most.
  */
 export const LongerWordsWrap: Story = {
   args: {
@@ -155,7 +155,8 @@ export const LongerWordsWrap: Story = {
 /**
  * Past three lines the words end in "…" (GAP-338). The whole notice is still
  * announced: this one is 82 characters, past the 60 a notice should say, and
- * warns in development.
+ * warns in development. Drawn 160 wide, the room the bottom corners of a
+ * phone 320 wide leave it: a wider map shows all of it.
  */
 export const LongNoticeIsCut: Story = {
   args: {
@@ -163,6 +164,11 @@ export const LongNoticeIsCut: Story = {
     children:
       "The availability of Phone Pod 2.14 can no longer be confirmed. You can keep going.",
   },
+  render: (args) => (
+    <div style={{ width: 160 }}>
+      <MapStatusPill {...args} />
+    </div>
+  ),
 };
 
 /** The mark stays on the side reading starts from. */
