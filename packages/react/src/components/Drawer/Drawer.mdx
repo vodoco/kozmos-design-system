@@ -91,9 +91,22 @@ whichever `side` the drawer is on. `closeLabel` names the close, "Close drawer" 
 platform, as Dialog's does. Drawer's close and Dialog's are one on every platform: Figma's 16
 `x-close` in muted grey, in a 44 target on the web and SwiftUI and a 48 one on Compose, its minimum
 touch target (decisions 251 and 253). The close follows the drawer's corner (decision
-313): 8 from the top and the side, the title level with it, and the drawer's contents 16 in.
+313): 8 from the top and the side, the title level with it, and the drawer's contents 16 in. At
+compact density the close is 32 with a corner of 12, and 12 from both (decision 333).
 
 <Canvas of={DrawerStories.Inline} />
+
+## The page beside it
+
+A fixed left or right drawer is 24rem wide, 384, and never covers the whole page (decision 334): at
+least 48 of the page stays beside it, at every width, density and text size, so a 360 phone gives a
+drawer of 312. A press on that strip closes the drawer, as one anywhere on the page beside it does;
+where the product keeps it open, in `onInteractOutside`, the strip is there and does nothing. Under a
+display's own safe area (`viewport-fit=cover`) the 48 is what can be seen and pressed.
+
+It is a `max-width`, so it holds a `w-*` class or an inline `width` of your own on a narrow window, and
+takes nothing from a wider drawer on a wide one. A `max-w-*` class of your own replaces it. Top and
+bottom drawers, BottomSheet and an inline drawer are as they were.
 
 ## Corners
 

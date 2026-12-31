@@ -61,7 +61,8 @@ const BASELINE = {
   // rounded-[12px] segment. #628 moved them into recipes/segmented-control.ts,
   // which this check did not read, and lowered this to 0 in the same commit;
   // the debt was never fixed, so it is counted again where it now lives.
-  radius: { total: 2, components: 1 },
+  // 0 since decision 333, when the two took the control role, 4 apart.
+  radius: { total: 0, components: 0 },
 };
 
 console.log("Raw values that bypass a role\n");
@@ -170,8 +171,7 @@ for (const [kind, pattern] of Object.entries(PATTERNS)) {
 
 console.log(
   `
-  These are a frozen backlog, not a clean result. The largest piece is
-  SegmentedControl's two radii, its track's and its segment's.`,
+  These are a frozen backlog, not a clean result.`,
 );
 
 console.log(

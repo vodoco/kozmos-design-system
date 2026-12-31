@@ -91,7 +91,7 @@ const SplitButton = React.forwardRef<HTMLDivElement, SplitButtonProps>(
     return (
       <div
         ref={ref}
-        className={cn(splitButtonClass(variant), className)}
+        className={cn(splitButtonClass(variant, size), className)}
         {...props}
       >
         <WithoutGenericClick>

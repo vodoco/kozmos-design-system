@@ -915,7 +915,7 @@
       "sources": [
         {
           "file": "packages/styles/src/styles/owned-components.css",
-          "contains": "rounded-control bg-muted text-sm font-medium text-foreground transition-colors hover:bg-secondary"
+          "contains": "gap-2 bg-muted text-sm font-medium text-foreground transition-colors hover:bg-secondary"
         }
       ]
     },

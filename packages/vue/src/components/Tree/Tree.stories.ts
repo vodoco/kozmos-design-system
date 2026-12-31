@@ -77,7 +77,7 @@ const actionButton = (label: string, child: VNode) =>
       type: "button",
       "aria-label": label,
       class:
-        "inline-flex h-7 w-7 items-center justify-center rounded-control text-muted-foreground transition-colors hover:bg-hover-fill hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "inline-flex h-7 w-7 items-center justify-center rounded-icon-control-sm text-muted-foreground transition-colors hover:bg-hover-fill hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
     },
     [child],
   );

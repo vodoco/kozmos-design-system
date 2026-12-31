@@ -251,7 +251,7 @@ const DrawerContent = React.forwardRef<
         )}
         {showClose ? (
           // In the drawer's corner, level with the title (decision 313): 8
-          // from the top and the side at 44, 14 at 32 (decision 82).
+          // from the top and the side at 44, 12 at 32 (decision 333).
           <DialogPrimitive.Close className={DRAWER_CLOSE_CLASS}>
             <XClose aria-hidden="true" className={MODAL_CLOSE_ICON_CLASS} />
             <span className={MODAL_CLOSE_NAME_CLASS}>{closeLabel}</span>
