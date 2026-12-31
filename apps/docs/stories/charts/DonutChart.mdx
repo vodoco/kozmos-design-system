@@ -1,0 +1,176 @@
+import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Controls } from "../../../../packages/react/src/components/DocumentationControls";
+import { PlatformSnippets } from "../../src/components/PlatformSnippets";
+import * as Stories from "./DonutChart.stories";
+
+<Meta of={Stories} />
+
+# DonutChart
+
+The parts of one whole: levels by status, devices by kind. What they come to stands in the middle, with `totalLabel` under it. Two parts that are nearly
+the same are hard to compare in a ring: take a BarChart along for that.
+
+On the web it is in a package of its own, `@kozmos-ds/charts`, with its own stylesheet beside Kozmos's: React's parts from
+`@kozmos-ds/charts`, Vue's from `@kozmos-ds/charts/vue`. The package is not on npm yet. On iPhone and Android it is in
+Kozmos itself.
+
+```ts
+import "@kozmos-ds/styles/style.css";
+import "@kozmos-ds/charts/style.css";
+```
+
+<Canvas>
+  <Story of={Stories.Default} />
+</Canvas>
+
+<Controls />
+
+## Size
+
+144 across, or 192 with `size="lg"`. The parts' names stand beside the ring, or under it where the room is narrow.
+
+<Canvas of={Stories.Kinds} />
+
+## Six parts at most
+
+Six colours can be told apart. `foldSmall` puts the smallest of more into one last part and leaves the others in their order:
+`KozmosDonutPart.foldSmall` on iPhone, `foldSmall` on Android.
+
+<Canvas of={Stories.Folded} />
+
+## Something else in the middle
+
+`total` stands in the place of the number: a share, say. Vue takes it as the `total` slot, and SwiftUI and Compose as content of your own.
+
+<Canvas of={Stories.OwnTotal} />
+
+## Colours
+
+A part has its colour by its place in the order, so it keeps it when the chart is drawn again. There are six, told apart by
+people who do not see every colour, in light and in dark. An app that shows some of them at a time gives each its own `place`, 1 to
+6: without one, leaving a part out would repaint those after it.
+
+A `tone` takes a state's colour in place of one from the order: `success`, `alert`, `danger`, `informative`, `neutral`, or
+`themed`, the client's own, which is no state. A state always has its sign beside its name, so none is told by colour alone. Give
+tones to states, never to kinds.
+
+## Nothing yet
+
+A donut with no parts, or with nothing in them, is an empty ring that says `emptyLabel`, "No data".
+
+<Canvas of={Stories.Empty} />
+
+## Reading it
+
+A pointer over the chart, a finger on it, or the arrows from its one Tab stop say one part's numbers. Home and End go to the
+first and the last, and Escape ends it. The ring runs clockwise from the top in both reading directions. A finger
+that goes up or down scrolls the page.
+
+A screen reader has the chart as one value that it moves through, and always has the numbers as a table. `summary` says the chart
+in a sentence with its name; left out, an English one is written from the numbers, so write yours in your product's
+language. On iPhone VoiceOver has an audio graph too.
+
+## As a table
+
+`view="table"` shows everyone the numbers a screen reader has. Put the choice beside the chart, as a SegmentedControl: some
+people read numbers sooner than shapes.
+
+<Canvas of={Stories.AsATable} />
+
+## Words and numbers
+
+- `label` names the chart for a screen reader. A title you can see is your page's own.
+- `stepLabel` says what a part is: the table's first column.
+- Numbers are written in the page's language, or in `locale`, or by `formatValue`, which writes them everywhere the chart
+  shows one.
+- The words are English until you give your own: `valueLabel` and `shareLabel`, the table's columns, `emptyLabel` and `summary`.
+- Words grow with the reader's text size, and the chart makes room for them.
+
+<div className="subheading">Code</div>
+
+<PlatformSnippets
+    react={`
+import { DonutChart } from "@kozmos-ds/charts";
+
+// A state has its tone: its colour, and its sign beside its name.
+export function LevelsByStatus() {
+  return (
+    <DonutChart
+      label="Levels by status"
+      stepLabel="Status"
+      totalLabel="levels"
+      parts={[
+        { id: "published", label: "Published", value: 11, tone: "success" },
+        { id: "review", label: "In review", value: 4, tone: "alert" },
+        { id: "failed", label: "Failed", value: 2, tone: "danger" },
+        { id: "none", label: "Not started", value: 3, tone: "neutral" },
+      ]}
+    />
+  );
+}
+    `}
+    vue={`
+<script setup>
+import { KozmosDonutChart } from "@kozmos-ds/charts/vue"
+
+// A state has its tone: its colour, and its sign beside its name.
+const parts = [
+  { id: "published", label: "Published", value: 11, tone: "success" },
+  { id: "review", label: "In review", value: 4, tone: "alert" },
+  { id: "failed", label: "Failed", value: 2, tone: "danger" },
+  { id: "none", label: "Not started", value: 3, tone: "neutral" },
+]
+</script>
+
+<template>
+  <KozmosDonutChart label="Levels by status" step-label="Status" total-label="levels" :parts="parts" />
+</template>
+    `}
+    swift={`
+import SwiftUI
+import Kozmos
+
+// A state has its tone: its colour, and its sign beside its name.
+struct LevelsByStatus: View {
+    private let parts: [KozmosDonutPart] = [
+        KozmosDonutPart(id: "published", label: "Published", value: 11, tone: .success),
+        KozmosDonutPart(id: "review", label: "In review", value: 4, tone: .alert),
+        KozmosDonutPart(id: "failed", label: "Failed", value: 2, tone: .danger),
+        KozmosDonutPart(id: "none", label: "Not started", value: 3, tone: .neutral)
+    ]
+
+    var body: some View {
+        KozmosDonutChart(
+            parts: parts,
+            label: "Levels by status",
+            totalLabel: "levels",
+            stepLabel: "Status"
+        )
+    }
+}
+`}
+    kotlin={`
+import androidx.compose.runtime.Composable
+import com.kozmos.components.KozmosEmotion
+import com.kozmos.components.charts.KozmosDonutChart
+import com.kozmos.components.charts.KozmosDonutPart
+
+// A state has its tone: its colour, and its sign beside its name.
+private val parts = listOf(
+    KozmosDonutPart("published", "Published", 11, KozmosEmotion.Success),
+    KozmosDonutPart("review", "In review", 4, KozmosEmotion.Alert),
+    KozmosDonutPart("failed", "Failed", 2, KozmosEmotion.Danger),
+    KozmosDonutPart("none", "Not started", 3, KozmosEmotion.Neutral)
+)
+
+@Composable
+fun LevelsByStatus() {
+    KozmosDonutChart(
+        parts = parts,
+        label = "Levels by status",
+        totalLabel = "levels",
+        stepLabel = "Status"
+    )
+}
+`}
+/>

@@ -59,6 +59,9 @@ const ENTRIES = {
   [`${PACKAGE}/dashboard`]: "packages/vue/src/dashboard/index.ts",
   [`${PACKAGE}/react-bridge`]: "packages/vue/src/react-bridge/index.ts",
   "@kozmos-ds/icons/vue": "packages/icons/src/index.ts",
+  // The charts, a package of their own (GAP-038), and what they reckon for a map.
+  "@kozmos-ds/charts/vue": "packages/charts/src/vue/index.ts",
+  "@kozmos-ds/charts/map": "packages/charts/src/map/index.ts",
 };
 // The only modules a Vue tab may import from: Kozmos's entries, and Vue for
 // `ref` and the like. Nothing else is allowed today; see the header.
