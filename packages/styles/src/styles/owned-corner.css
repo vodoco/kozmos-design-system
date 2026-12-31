@@ -2,8 +2,9 @@
    same gap over it and beside it, and that gap is the card's corner less the
    button's, the panel role's 24 less the icon button's, so the two curves run
    parallel: 8 in touch, where the button is 44 with 16, and 12 in compact,
-   where it is 32 with 12 (decision 333). A card with such a button takes the panel corner, its
-   contents stand 16 in, and its title's first line is level with the button.
+   where it is 32 with 12 (decision 333). A card with such a button takes the
+   panel corner, its contents stand 16 in, and its title's first line is level
+   with the button.
 
    This is the one place that says it: a dialog, a drawer, a bottom sheet, a
    tour's step, a place, a route's setup, its summary, a wayfinding card and a
@@ -27,15 +28,17 @@
     /* From the contents' end, 16 in: the button, and 12 before it. */
     --kozmos-corner-room: calc(
       var(--kozmos-corner-gap) + var(--density-icon-control-size-md, 2.75rem) +
-        0.75rem - 1rem
+        0.75rem - var(--kozmos-corner-pad, 1rem)
     );
     /* What a first line that starts 16 down moves by, so its middle is the
        button's. 1lh is the line of whichever text reads this. Less than none
        where the line is taller than the button leaves room for: a tour's
-       title in compact, or larger text. */
+       title in compact, or larger text. --kozmos-corner-pad is the card's own
+       16, where it is not in rem. */
     --kozmos-corner-lead: calc(
       var(--kozmos-corner-gap) +
-        (var(--density-icon-control-size-md, 2.75rem) - 1lh) / 2 - 1rem
+        (var(--density-icon-control-size-md, 2.75rem) - 1lh) / 2 -
+        var(--kozmos-corner-pad, 1rem)
     );
   }
   /* The card, its 16 inside and its first row, for a card drawn with

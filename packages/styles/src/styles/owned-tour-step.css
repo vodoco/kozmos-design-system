@@ -90,6 +90,7 @@
      (owned-corner.css), which leaves its focus ring room inside the
      sections, which clip it. */
   .kozmos-tour-step .kozmos-tour-step-header {
+    --kozmos-corner-pad: calc(var(--primitives-layout-spacing-200) * 1px);
     display: flex;
     flex-direction: column;
     gap: calc(var(--primitives-layout-spacing-100) * 1px);

@@ -346,18 +346,22 @@ async function parts(page, list, column, where, { scope = true } = {}) {
 
 try {
   // Decision 333. Without @scope only the owned rules are left: the Button's
-  // sizes and what is owned with them.
-  for (const [mode, stylesheet] of [
-    ["", css],
-    ["without @scope, ", unscoped.toString()],
+  // sizes and what is owned with them. At a reader's larger text a close grows
+  // and keeps its corner and its place.
+  for (const [mode, stylesheet, root] of [
+    ["", css, 16],
+    ["at a 24px root, ", css, 24],
+    ["without @scope, ", unscoped.toString(), 16],
   ]) {
-    const page = await open(stylesheet, { width: 900, height: 900 });
-    const scope = mode === "";
+    const page = await open(stylesheet, { width: 900, height: 900 }, root);
+    const scope = stylesheet === css && root === 16;
     for (const [column, density] of DENSITIES.entries())
       for (const dir of DIRECTIONS) {
         const where = `${mode}${density} ${dir}`;
-        await draw(page, { scene: "buttons", density, dir }, id("fab"));
-        await parts(page, BUTTONS, column, where, { scope });
+        if (root === 16) {
+          await draw(page, { scene: "buttons", density, dir }, id("fab"));
+          await parts(page, BUTTONS, column, where, { scope });
+        }
         if (scope) {
           await draw(page, { scene: "sdk", density, dir }, id("scope-touch"));
           await parts(page, SDK, column, where);
@@ -420,7 +424,7 @@ try {
             continue;
           }
           const corner = [16, 12][column];
-          check(`${which}, size`, at.size, [44, 32][column]);
+          check(`${which}, size`, at.size, ([44, 32][column] * root) / 16);
           check(`${which}, corner`, at.corner, corner);
           check(`${which}, the card's corner`, at.card, 24);
           check(`${which}, from the top`, at.top, 24 - corner, 0.5);
