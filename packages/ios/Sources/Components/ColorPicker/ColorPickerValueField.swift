@@ -82,6 +82,8 @@ struct KozmosColorValueField: View {
     var body: some View {
         TextField("", text: Binding(get: { raw ?? shown }, set: type))
             .kozmosWordsAtStart(centred: true)
+            // A Mac draws a bezel of its own round a field.
+            .textFieldStyle(.plain)
             .monospacedDigit()
             .kozmosFont(.small, lineBox: false)
             .foregroundColor(typing.wrappedValue == name ? ink : .clear)

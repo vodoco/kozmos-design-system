@@ -270,4 +270,26 @@ final class KozmosColorPickerValueFieldTests: XCTestCase {
         }
     }
 }
+#elseif os(macOS)
+import AppKit
+import SwiftUI
+import XCTest
+@testable import Kozmos
+
+final class KozmosColorPickerValueFieldTests: XCTestCase {
+    /// A Mac's own field has a bezel and a ground, which stood over each value.
+    @MainActor func testAMacDrawsNoBezelOverAValue() {
+        let view = NSHostingView(rootView: KozmosColorPicker(value: .constant("#135BEC"), presets: [], defaultOpen: true))
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 352, height: 620), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = view
+        defer { window.close() }
+        view.layoutSubtreeIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+        func fields(_ view: NSView) -> [NSTextField] { view.subviews.flatMap { [$0 as? NSTextField].compactMap { $0 } + fields($0) } }
+        let boxes = fields(view).filter { ["220", "85", "50", "100"].contains($0.stringValue) }
+        XCTAssertEqual(Set(boxes.map(\.stringValue)), ["220", "85", "50", "100"])
+        for box in boxes { XCTAssertFalse(box.isBezeled || box.isBordered || box.drawsBackground, box.stringValue) }
+    }
+}
 #endif
