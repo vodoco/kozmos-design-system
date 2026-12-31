@@ -58,8 +58,6 @@ class KozmosSplitButtonVariantTest {
 
     @Test fun bothHalvesAreInTheVariantsOwnLook() {
         for (variant in KozmosButtonVariant.entries - KozmosButtonVariant.Glass) for (dark in listOf(false, true)) for (enabled in listOf(true, false)) for (rtl in listOf(false, true)) {
-            // Its edge and its arrow are of six colours: KozmosButtonAiTest reads them.
-            if (variant == KozmosButtonVariant.Ai && enabled) continue
             var want = Look(Color.Unspecified, Color.Unspecified, null)
             val drawn = paparazzi.drawPart(frames, dark) {
                 want = look(variant, enabled)

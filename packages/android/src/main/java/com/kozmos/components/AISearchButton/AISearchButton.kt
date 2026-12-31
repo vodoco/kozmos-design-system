@@ -1,6 +1,5 @@
 package com.kozmos.components.aisearchbutton
 
-import com.kozmos.components.KozmosAIColors
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.motion.rememberKozmosAnimationsOn
 import androidx.compose.ui.graphics.SolidColor
@@ -23,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -71,9 +71,19 @@ fun KozmosAISearchButton(
                 .clip(CircleShape)
                 .background(
                     if (enabled) {
-                        // The prototype's rainbow, which Button's Ai variant
-                        // and NavigationItem's share.
-                        KozmosAIColors.edge
+                        // The prototype's rainbow from the system's own data
+                        // colours and its success green.
+                        Brush.sweepGradient(
+                            listOf(
+                                KozmosThemeTokens.semanticsDataRed,
+                                KozmosThemeTokens.semanticsDataYellow,
+                                KozmosThemeTokens.primitivesColorsEmotionalSuccess500,
+                                KozmosThemeTokens.semanticsDataTeal,
+                                KozmosThemeTokens.semanticsDataBlue,
+                                KozmosThemeTokens.semanticsDataPurple,
+                                KozmosThemeTokens.semanticsDataRed
+                            )
+                        )
                     } else {
                         SolidColor(KozmosThemeTokens.semanticsBorderSubtle)
                     }

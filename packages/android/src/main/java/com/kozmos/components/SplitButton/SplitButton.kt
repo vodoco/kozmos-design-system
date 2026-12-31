@@ -1,7 +1,6 @@
 package com.kozmos.components.splitbutton
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.defaultMinSize
@@ -44,8 +43,6 @@ import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.kozmos.components.KozmosAIColors
-import com.kozmos.components.KozmosAIMark
 import com.kozmos.components.KozmosClickableSurface
 import com.kozmos.components.KozmosFillStates
 import com.kozmos.components.KozmosFillSurface
@@ -116,8 +113,7 @@ internal fun ColumnScope.KozmosSplitButtonMenuRows(
  * size is the room beside the words, 16, 12 or 32, and every size is 44 tall.
  * [KozmosButtonSize.Icon] is drawn as the default, since the pair has words.
  * Ghost and Link have no fill, so a thin pale edge goes round the pair
- * (decision 327); Ai has its six colours round the pair, and the arrow in them;
- * Glass is for over a map or a picture.
+ * (decision 327); Glass is for over a map or a picture.
  */
 @Composable
 fun KozmosSplitButton(
@@ -160,11 +156,8 @@ fun KozmosSplitButton(
     // rounded-control halves and SwiftUI's are.
     val corner = KozmosDimensions.semanticsRadiusControl
     val square = KozmosDimensions.semanticsRadiusNone
-    // The assistant's edge goes once round the two halves; disabled, there is none.
-    val assistants = variant == KozmosButtonVariant.Ai && enabled
-    val round = if (assistants) Modifier.border(KozmosAIColors.EdgeWidth, KozmosAIColors.edge, RoundedCornerShape(corner)) else Modifier
     // Android's 48 is kept round both halves: round each, it would part them.
-    SplitHalves(modifier = modifier.minimumInteractiveComponentSize().then(round)) {
+    SplitHalves(modifier = modifier.minimumInteractiveComponentSize()) {
         SplitHalf(
             variant = variant,
             main = true,
@@ -203,14 +196,11 @@ fun KozmosSplitButton(
                 ) {
                     // 16, and larger with the reader's font size as the words
                     // are, its half growing round it as theirs does.
-                    val caret: @Composable () -> Unit = {
-                        Icon(
-                            KozmosPointrIcons.ChevronDown,
-                            contentDescription = menuLabel,
-                            modifier = Modifier.size(with(LocalDensity.current) { 16.sp.toDp() })
-                        )
-                    }
-                    if (assistants) KozmosAIMark(icon = caret) else caret()
+                    Icon(
+                        KozmosPointrIcons.ChevronDown,
+                        contentDescription = menuLabel,
+                        modifier = Modifier.size(with(LocalDensity.current) { 16.sp.toDp() })
+                    )
                 }
             }
             KozmosMenuPopup(expanded, onDismissRequest = { expanded = false }, fromEnd = true) {
@@ -260,7 +250,7 @@ private fun SplitHalf(
         KozmosButtonVariant.Destructive -> KozmosFillStates.danger
         KozmosButtonVariant.Secondary -> KozmosFillStates.neutral
         KozmosButtonVariant.Subtle -> KozmosFillStates.subtleThemed
-        KozmosButtonVariant.Outline, KozmosButtonVariant.Ghost, KozmosButtonVariant.Link, KozmosButtonVariant.Glass, KozmosButtonVariant.Ai -> null
+        KozmosButtonVariant.Outline, KozmosButtonVariant.Ghost, KozmosButtonVariant.Link, KozmosButtonVariant.Glass -> null
     }
     if (fill != null) {
         KozmosFillSurface(
@@ -277,7 +267,7 @@ private fun SplitHalf(
     }
     val ink = when {
         !enabled -> KozmosThemeTokens.semanticsDisabledForeground
-        variant == KozmosButtonVariant.Glass || variant == KozmosButtonVariant.Ai -> KozmosInk.Default
+        variant == KozmosButtonVariant.Glass -> KozmosInk.Default
         else -> KozmosThemeTokens.componentsSecondaryButtonsThemedButtonForegroundContentIdle
     }
     val edge = when (variant) {
@@ -298,7 +288,7 @@ private fun SplitHalf(
         color = when {
             variant == KozmosButtonVariant.Outline -> KozmosThemeTokens.primitivesColorsBackground0
             variant == KozmosButtonVariant.Glass -> KozmosSurfaceDefaults.tint(KozmosSurfaceStyle.Glass)
-            (variant == KozmosButtonVariant.Ghost || variant == KozmosButtonVariant.Ai) && !enabled -> KozmosThemeTokens.semanticsDisabledFill
+            variant == KozmosButtonVariant.Ghost && !enabled -> KozmosThemeTokens.semanticsDisabledFill
             else -> Color.Transparent
         },
         contentColor = ink,
