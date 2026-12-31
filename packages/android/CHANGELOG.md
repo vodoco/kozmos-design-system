@@ -122,7 +122,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 - **Lists and menus take more of what React's do.** Every option is new, off until you pass it, and comes last or just before a
   part's content or callback: a call that compiled before draws and says what it did.
   - **`KozmosTableCell` and `KozmosTableHeaderCell`** (GAP-458): `numeric`, at the column's end in figures of one width. A number
-    stops 16 before the next column, and the last column's ends the row.
+    stops 32 before the next column's words, as on the web, and the last column's ends the row.
+  - **`KozmosTable`'s columns are 8 apart,** as on the iPhone: long words could touch the next column's. And a header with
+    `KozmosTableSelectAllCell` is 48 tall, as one without it and as the web's; it was 52.
   - **`KozmosTableHeaderCell`** (GAP-458): `onSort` makes the column's name a button that asks for its order, 44 to touch in
     a header no taller, with an arrow for `sortDirection`: `KozmosTableSortDirection.Ascending`, `Descending` or `None`.
     TalkBack hears `sortLabel` of it, "Sorted ascending", "Sorted descending" and "Not sorted" by default.

@@ -115,7 +115,7 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **`KozmosSidebar`** (GAP-453): `collapsible`, with which its width moves as `variant` changes, in 0.15 s, and what
     stands beside it moves with its edge. Where Reduce Motion is on it changes at once, as it does without the option.
   - **`KozmosTable`** (GAP-458, GAP-601): `numeric` on `KozmosTableCell` and `KozmosTableHeaderCell`, for a number at its
-    column's end in figures of one width, 16 before the next column; `onSort`, `sortDirection` and `sortLabel` on the
+    column's end in figures of one width, 32 before the next column's words, as on the web; `onSort`, `sortDirection` and `sortLabel` on the
     header cell, whose name becomes a button with an arrow, heard with the column's order; and, where rows can be
     selected, `rowSelectDisabled` and `selectAllDisabled`. **The first words are 16 after a row's checkbox, where they were
     40,** as on Compose, so the columns beside the boxes begin further left and share 24 more; and a box takes its press

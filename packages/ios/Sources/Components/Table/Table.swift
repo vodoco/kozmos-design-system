@@ -390,13 +390,13 @@ private struct KozmosTableNumericKey: LayoutValueKey {
     static let defaultValue = false
 }
 
-/// A row's cells in their columns: an `HStack`, but that a number stands 16
-/// before the column after it, the web's padding at that side, where a stack
-/// leaves 8. The last column's number ends on the row's edge. A row with no
+/// A row's cells in their columns: an `HStack`, but that a number stands 32
+/// before the words of the column after it, as the web's padding of 16 at each
+/// side of a cell leaves it, where a stack leaves 8. The last column's number ends on the row's edge. A row with no
 /// numeric cell is the stack's own.
 private struct KozmosTableColumns: Layout {
     private let stack = AnyLayout(HStackLayout())
-    private let room = KozmosDimensions.primitivesLayoutSpacing200
+    private let room = KozmosDimensions.primitivesLayoutSpacing400
 
     /// What stands in a row is told it is in a horizontal stack: a `Divider`
     /// stands up in it. `HStackLayout`'s own properties do not say so.

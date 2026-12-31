@@ -58,15 +58,17 @@ class KozmosTableSortTest {
         }
     }
 
-    // The table is 328 wide at a zoom of one; inside its 16 at each side, three columns of 98.67.
-    private val first = 16f + 296f / 3
+    // The table is 328 wide at a zoom of one; inside its 16 at each side, three
+    // columns of 93.33, 8 apart. The second's words start at 117.33.
+    private val first = 16f + 280f / 3
+    private val second = first + 8
     private val last = 312f
 
     @Test fun aNumberEndsItsColumn() {
         val drawing = paparazzi.drawPart(frames, zoom = 1f) { Counts { KozmosTableHeaderCell("POIs", numeric = true); KozmosTableHeaderCell("Floor"); KozmosTableHeaderCell("Beds", numeric = true) } }
-        for (number in listOf("1,204", "7")) assertEquals("$number stops 16 before the next column", first - 16, drawing.ink(number, 1f, first).right, 1.6f)
+        for (number in listOf("1,204", "7")) assertEquals("$number stops 32 before the next column", second - 32, drawing.ink(number, 1f, first).right, 1.6f)
         for (number in listOf("88", "5")) assertEquals("$number ends the row", last, drawing.ink(number, last - 90, 327f).right, 1.6f)
-        assertEquals("the name is over them", first - 16, drawing.ink("POIs", 1f, first).right, 1.6f)
+        assertEquals("the name is over them", second - 32, drawing.ink("POIs", 1f, first).right, 1.6f)
         assertEquals("and over the last ones", last, drawing.ink("Beds", last - 90, 327f).right, 1.6f)
         assertEquals("tabular", "tnum", drawing.tree.unmerged.first { "1,204" in it.texts }.textLayout?.layoutInput?.style?.fontFeatureSettings)
         assertEquals("the name's too", "tnum", drawing.tree.unmerged.first { "POIs" in it.texts }.textLayout?.layoutInput?.style?.fontFeatureSettings)
@@ -74,7 +76,7 @@ class KozmosTableSortTest {
 
     @Test fun aNumberEndsItsColumnRightToLeft() {
         val drawing = paparazzi.drawPart(frames, zoom = 1f) { Counts(rtl = true) { KozmosTableHeaderCell("POIs", numeric = true); KozmosTableHeaderCell("Floor"); KozmosTableHeaderCell("Beds", numeric = true) } }
-        assertEquals("16 before the next column", 328 - first + 16, drawing.ink("1,204", 328 - first, 327f).left, 1.6f)
+        assertEquals("32 before the next column", 328 - second + 32, drawing.ink("1,204", 328 - first, 327f).left, 1.6f)
         assertEquals("the last at the row's end", 16f, drawing.ink("88", 1f, 100f).left, 1.6f)
     }
 
@@ -83,7 +85,7 @@ class KozmosTableSortTest {
             KozmosTable { KozmosTableRow { KozmosTableCell("1,234,567,890", numeric = true); KozmosTableCell("Ground"); KozmosTableCell("Open") } }
         }
         assertEquals(1, drawing.tree.unmerged.first { "1,234,567,890" in it.texts }.textLayout?.lineCount)
-        assertTrue("into the 16", drawing.ink("1,234,567,890", 1f, first).right > first - 15)
+        assertTrue("into the 32", drawing.ink("1,234,567,890", 1f, first + 1).right > second - 31)
     }
 
     @Test fun aCellAndANameWithoutTheOptionDrawWhatTheyDrew() {
@@ -94,7 +96,7 @@ class KozmosTableSortTest {
         }
         for (text in listOf("POIs", "1,204")) {
             assertEquals("$text starts its column", 16f, drawing.words(text).left, 0.6f)
-            assertEquals("$text has all of it", 148f, drawing.words(text).width, 0.6f)
+            assertEquals("$text has all of it", 144f, drawing.words(text).width, 0.6f)
             assertNull(drawing.tree.unmerged.first { text in it.texts }.textLayout?.layoutInput?.style?.fontFeatureSettings)
         }
         assertTrue("a direction alone makes no button", drawing.tree.unmerged.none { it.role == Role.Button || it.stateDescription != null })

@@ -31,7 +31,8 @@ final class KozmosTableSortingTests: XCTestCase {
     // MARK: - Numbers
 
     /// Two columns of 320: each is (320 - 32 - 8) / 2 = 140. The first ends at
-    /// 156 and the second begins at 164, so a number in the first ends at 148;
+    /// 156 and the second begins at 164, so a number in the first ends at 132, 32
+    /// before it;
     /// one in the last column ends on the row's edge, 304. Right to left it is
     /// all the other way round.
     @MainActor func testANumberEndsAtItsColumnsEnd() throws {
@@ -44,7 +45,7 @@ final class KozmosTableSortingTests: XCTestCase {
             let plain = try draw(row(first: false, last: false), direction), numbers = try draw(row(first: true, last: true), direction)
             XCTAssertEqual(start(try ink(plain, span(0, 160))), 16, accuracy: 2, "\(direction)")
             XCTAssertEqual(start(try ink(plain, span(160, 160))), 164, accuracy: 2, "\(direction)")
-            XCTAssertEqual(end(try ink(numbers, span(0, 160))), 148, accuracy: 2, "\(direction): 16 before the next column")
+            XCTAssertEqual(end(try ink(numbers, span(0, 160))), 132, accuracy: 2, "\(direction): 32 before the next column, as the web's")
             XCTAssertEqual(end(try ink(numbers, span(160, 160))), 304, accuracy: 1.5, "\(direction): the last column's is on the row's edge")
             XCTAssertEqual(numbers.size.height, plain.size.height, "\(direction): the row changed its height")
         }
@@ -54,10 +55,10 @@ final class KozmosTableSortingTests: XCTestCase {
 
     /// The room before the next column goes before a number is broken.
     @MainActor func testALongNumberTakesTheRoomBeforeTheNextColumn() throws {
-        // Two columns of (114 - 32 - 8) / 2 = 37: the number is wider than the 29
-        // that would leave 16, and no wider than the 37.
+        // Two columns of (114 - 32 - 8) / 2 = 37: the number is wider than the 13
+        // that would leave 32, and no wider than the 37.
         let cell = try DrawnPixels.draw(Text("1204").kozmosFont(.small).monospacedDigit().fixedSize(), scale: 3).size
-        XCTAssertGreaterThan(cell.width, 29)
+        XCTAssertGreaterThan(cell.width, 13)
         XCTAssertLessThan(cell.width, 37)
         let row = try draw(KozmosTableRow { KozmosTableCell("1204", numeric: true); KozmosTableCell("A") }, width: 114)
         XCTAssertEqual(row.size.height, 52, accuracy: 0.5, "the number was broken over two lines")
@@ -100,7 +101,7 @@ final class KozmosTableSortingTests: XCTestCase {
         }
         let drawn = try draw(table)
         for (y, height) in [(2.0, 44.0), (52, 48), (105, 48)] {
-            XCTAssertEqual(try ink(drawn, CGRect(x: 2, y: y, width: 156, height: height)).maxX, 148, accuracy: 1.5, "at \(y)")
+            XCTAssertEqual(try ink(drawn, CGRect(x: 2, y: y, width: 156, height: height)).maxX, 132, accuracy: 1.5, "at \(y)")
         }
     }
 

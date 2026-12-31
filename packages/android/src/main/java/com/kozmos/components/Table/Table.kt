@@ -202,7 +202,8 @@ fun KozmosTableRow(
                 .then(if (compact && inHeader) Modifier.heightIn(min = TableControlHeight) else Modifier)
                 .padding(horizontal = KozmosDimensions.primitivesLayoutSpacing200, vertical = tableCellPadding(compact)),
             // Every cell in the row's middle, as React's `align-middle`.
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(TableColumnGap)
         ) {
             if (onSelectedChange != null) {
                 KozmosCheckbox(
@@ -237,6 +238,12 @@ fun KozmosTableRow(
 /** What a control in a row keeps to touch. */
 private val TableControlHeight = 44.dp
 
+/** Between two columns, so that long words do not touch the next one's: an `HStack`'s, as on the iPhone. */
+private val TableColumnGap = KozmosDimensions.primitivesLayoutSpacing100
+
+/** From a number's end to the next column's words: the web's 16 at each side of a cell. */
+private val TableNumberRoom = KozmosDimensions.primitivesLayoutSpacing400
+
 /** Over a row's words, and under them. */
 private fun tableCellPadding(compact: Boolean): Dp =
     if (compact) KozmosDimensions.primitivesLayoutSpacing100 else KozmosDimensions.primitivesLayoutSpacing200
@@ -245,13 +252,14 @@ private fun tableCellPadding(compact: Boolean): Dp =
  * A selection checkbox's cell: the 20 box, and 16 to the next cell, as React's.
  * Its 44 touch target stands out of the cell above and below, into the row's
  * padding, so it makes no row taller; but a [compact] one, whose padding holds
- * less of it, is 44 tall, so no two rows' targets meet.
+ * less of it, is 44 tall, so no two rows' targets meet. In a [header], 48 with
+ * its line of 16, the box itself stands 2 into it.
  */
-private fun Modifier.tableCheckboxCell(compact: Boolean): Modifier = this
-    .padding(end = KozmosDimensions.primitivesLayoutSpacing200)
+private fun Modifier.tableCheckboxCell(compact: Boolean, header: Boolean = false): Modifier = this
+    .padding(end = KozmosDimensions.primitivesLayoutSpacing200 - TableColumnGap)
     .layout { measurable, constraints ->
         val box = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
-        val height = maxOf(20.dp, TableControlHeight - tableCellPadding(compact) * 2).roundToPx()
+        val height = maxOf(if (header) 16.dp else 20.dp, TableControlHeight - tableCellPadding(compact) * 2).roundToPx()
         layout(box.width, height) { box.place(0, (height - box.height) / 2) }
     }
 
@@ -305,25 +313,27 @@ fun RowScope.KozmosTableSelectAllCell(
     enabled: Boolean = true,
     announcement: (count: Int, total: Int) -> String = ::kozmosTableSelectionAnnouncement
 ) {
-    KozmosCheckbox(
-        state = kozmosTableSelectAllState(selectedCount, rowCount),
-        onCheckedChange = onSelectAllChange,
-        enabled = enabled && rowCount > 0,
-        modifier = modifier
-            .tableCheckboxCell(LocalKozmosTableDensity.current == KozmosTableDensity.Compact)
-            .semantics { contentDescription = label }
-    )
-    // The count, in a polite live region there from the start, so each
-    // change is read, as React's status. It takes no room, or the header's
-    // words stood 1 after the rows'.
-    val said = announcement(selectedCount, rowCount)
-    Box(Modifier.layout { measurable, _ ->
-        val region = measurable.measure(Constraints.fixed(1.dp.roundToPx(), 1.dp.roundToPx()))
-        layout(0, 0) { region.place(0, 0) }
-    }.clearAndSetSemantics {
-        liveRegion = LiveRegionMode.Polite
-        contentDescription = said
-    })
+    Box {
+        KozmosCheckbox(
+            state = kozmosTableSelectAllState(selectedCount, rowCount),
+            onCheckedChange = onSelectAllChange,
+            enabled = enabled && rowCount > 0,
+            modifier = modifier
+                .tableCheckboxCell(LocalKozmosTableDensity.current == KozmosTableDensity.Compact, header = true)
+                .semantics { contentDescription = label }
+        )
+        // The count, in a polite live region there from the start, so each
+        // change is read, as React's status. It is in the box's cell and takes
+        // no room, or the header's words stood after the rows'.
+        val said = announcement(selectedCount, rowCount)
+        Box(Modifier.layout { measurable, _ ->
+            val region = measurable.measure(Constraints.fixed(1.dp.roundToPx(), 1.dp.roundToPx()))
+            layout(0, 0) { region.place(0, 0) }
+        }.clearAndSetSemantics {
+            liveRegion = LiveRegionMode.Polite
+            contentDescription = said
+        })
+    }
 }
 
 /** The signature before `enabled` (GAP-458), kept for a call that passes everything by position. */
@@ -424,10 +434,10 @@ private fun TableWords(text: String, style: TextStyle, color: Color, numeric: Bo
 private const val TabularFigures = "tnum"
 
 /**
- * Puts what is in a cell at the cell's end. The columns touch, so a number
- * with another column after it stops 16 short of that column's words, the
- * web's padding there; the last column's ends where the row's words do. A
- * number that needs the 16 takes them before it takes a second line.
+ * Puts what is in a cell at the cell's end. A number with another column after
+ * it stops [TableNumberRoom] short of that column's words; the last column's
+ * ends where the row's words do. A number that needs the room takes it before
+ * it takes a second line.
  */
 private fun Modifier.tableNumericCell(): Modifier = layout { measurable, constraints ->
     val number = measurable.measure(constraints.copy(minWidth = 0))
@@ -440,7 +450,7 @@ private fun Modifier.tableNumericCell(): Modifier = layout { measurable, constra
             layoutDirection == LayoutDirection.Ltr -> row.size.width - (start + width)
             else -> start
         }
-        val clear = if (after < 1f) 0 else minOf(KozmosDimensions.primitivesLayoutSpacing200.roundToPx(), width - number.width)
+        val clear = if (after < 1f) 0 else minOf((TableNumberRoom - TableColumnGap).roundToPx(), width - number.width)
         number.placeRelative(width - number.width - clear, 0)
     }
 }

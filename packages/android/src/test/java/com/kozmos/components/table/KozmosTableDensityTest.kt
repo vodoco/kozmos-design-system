@@ -73,6 +73,16 @@ class KozmosTableDensityTest {
         assertEquals("a header with no box too", 44f, plain.row("header").height, 1.4f)
     }
 
+    /** The header is 48 with the box that selects every row as without, as the web's and the iPhone's: it was 52. */
+    @Test fun aHeaderIsAsTallWithItsBoxAndWordsStand16AfterOne() {
+        for (selectable in listOf(true, false)) {
+            val drawing = paparazzi.drawPart(frames, zoom = 1f) { People(KozmosTableDensity.Default, selectable) }
+            assertEquals("the header, selectable $selectable", 48f, drawing.row("header").height, 0.4f)
+            assertEquals("a row and its line, selectable $selectable", 53f, drawing.row("Grace").top - drawing.row("Ada").top, 0.4f)
+            for (words in listOf("Name", "Ada")) assertEquals("$words, selectable $selectable", if (selectable) 16f + 20 + 16 else 16f, drawing.words(words).left, 0.4f)
+        }
+    }
+
     @Test fun aCompactRowGrowsWithTheLargestText() {
         val drawing = paparazzi.drawPart(frames, zoom = 1f) {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) { People(KozmosTableDensity.Compact, selectable = true) }
