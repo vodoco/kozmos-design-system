@@ -408,9 +408,9 @@ final class KozmosHotspotDotView: UIView {
             let end = KozmosHotspotAnchorView.place(of: CGPoint(x: cover.bounds.maxX, y: cover.bounds.maxY), in: cover, on: screen, carried: carried)
             let box = CGRect(x: start.x - frame.minX, y: start.y - frame.minY, width: end.x - start.x, height: end.y - start.y)
             guard box.intersects(bounds) else { continue }
-            let corner = min(cover.corner, box.width / 2, box.height / 2)
+            // The card's own corner, smooth as it is drawn.
             left = (left ?? CGPath(rect: bounds, transform: nil))
-                .subtracting(UIBezierPath(roundedRect: box, cornerRadius: corner).cgPath)
+                .subtracting(RoundedRectangle(cornerRadius: cover.corner, style: .continuous).path(in: box).cgPath)
         }
         guard let left else { return layer.mask = nil }
         let mask = layer.mask as? CAShapeLayer ?? CAShapeLayer()
