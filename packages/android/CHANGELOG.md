@@ -18,6 +18,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **`KozmosTree`'s selected band has a mark at its start** (GAP-329), for every app with `divided = true` and
     `rowFill = KozmosTreeRowFill.Band`: 2 wide, the row's height, in the theme's colour, at the bleed's edge. The fill alone hardly
     showed beside an open row. No other tree changes.
+  - **`KozmosPasswordInput`'s reveal works in a read-only field** (GAP-639), for every app. It was disabled there, so a
+    password that is only to be read could not be. In a disabled field it is disabled, as it was.
 - **The assistant says what it is doing** (GAP-619). `KozmosAIMessage(activity = "Looking through this
 building", status = KozmosAIMessageStatus.Streaming)`, new: until the reply's first word is here the bubble holds those words, with a light in the assistant's
   colours passing over them from the reading side. They are plain and still with the phone's animations off, and from the first word
