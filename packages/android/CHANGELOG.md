@@ -23,8 +23,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 - **`KozmosPOIDetailPanel`'s gallery can be translated** (GAP-487): `mediaPreviousLabel`, `mediaNextLabel`,
   `mediaControlsLabel` and `mediaUnavailableLabel`, new, and the English words it had until you pass them.
 - **`KozmosFileUpload`'s image preview says which file and how large** (GAP-400). For every app: TalkBack hears "Change:
-  acme-logo.svg", where it heard "Change", and the size, "12 KB", stands under the name, which is medium (regular), as in the
-  list of files. A UI test that finds the button by "Change" as its description finds it by the whole name; its text is the same.
+  acme-logo.svg", where it heard "Change", and the size, "12 KB", stands under the name, which is medium now and no longer
+  regular, as in the list of files. A UI test that finds the button by "Change" as its description finds it by the whole name; its text is the same.
 - **`KozmosDynamicIsland` says a new state to TalkBack** (GAP-333), politely and once: the words that come in as it grows or
   shrinks, and never words that change in place, a distance counting down. For every app. **If yours says its turns itself,**
   with `KozmosNavigationAnnouncer`, pass `live = false`, new, or a turn is heard twice.
