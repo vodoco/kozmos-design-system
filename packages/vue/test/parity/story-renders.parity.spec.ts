@@ -39,22 +39,6 @@ const NOT_DRAWN: Record<string, string> = {
   // story in both, closed and open.
   "Tooltip/Default":
     "React's Tooltip throws outside its meta's TooltipProvider decorator",
-  // Both fill the region a task after it is in the page, so assistive
-  // technology meets it empty first: React in its passive effect, Vue in a
-  // timer from onMounted. This check reads React's inside act, which runs
-  // the effect at once, and Vue's before its timer:
-  // navigation-announcer.parity.spec.ts draws the story in both, mounted
-  // and settled, and on the server.
-  "NavigationAnnouncer/Default":
-    "act fills React's region at mount, where a browser fills it a task later, as Vue's",
-  // React's shell hosts a route preview, which Vue draws natively from SDK
-  // S6, and a native story never draws a bridged part: Vue's stories are
-  // written with that part. adaptive-map-shell.parity.spec.ts draws the
-  // glass sheet and hosted parts in both meanwhile.
-  "AdaptiveMapShell/SheetWithRoutePreview":
-    "React's story hosts RoutePreviewPanel, which Vue draws natively from SDK S6",
-  "AdaptiveMapShell/GlassSheetWithRoutePreview":
-    "React's story hosts RoutePreviewPanel, which Vue draws natively from SDK S6",
 };
 
 /**
@@ -75,12 +59,15 @@ type Story = {
 type Meta = Story & { component?: unknown; title?: string };
 type StoriesModule = Record<string, unknown> & { default: Meta };
 
-const reactStories = import.meta.glob<StoriesModule>(
+// The core parts' stories, and the Dashboard modules'.
+const reactStories = import.meta.glob<StoriesModule>([
   "../../../react/src/components/*/*.stories.tsx",
-);
-const vueStories = import.meta.glob<StoriesModule>(
+  "../../../react/src/dashboard/*/*.stories.tsx",
+]);
+const vueStories = import.meta.glob<StoriesModule>([
   "../../src/components/*/*.stories.ts",
-);
+  "../../src/dashboard/*/*.stories.ts",
+]);
 
 const storiesOf = (module: StoriesModule) =>
   Object.entries(module).filter(
@@ -157,6 +144,11 @@ function drawn(mounted: HTMLElement) {
   // write nothing. A search field's empty default is the same either way.
   for (const field of host.querySelectorAll('input[type=search][value=""]'))
     field.removeAttribute("value");
+  // So is a mixed field's (PropertyField's MultiSelection), which says in its
+  // placeholder that it holds several: read alike on React 18 alone.
+  if (React.version.startsWith("18."))
+    for (const field of host.querySelectorAll('input[data-mixed][value=""]'))
+      field.removeAttribute("value");
   // jsdom moves a margin's or a padding's longhand to the end of the style
   // whenever it is set, set before or not. Vue sets each declaration again
   // at every patch and React only those that changed, so a style patched
@@ -212,6 +204,11 @@ async function drawVue(meta: Meta, story: Story) {
   });
   app.mount(element);
   await nextTick();
+  // React's passive effects run inside its act. A live region fills in
+  // one (NavigationAnnouncer's, BrandLoader's), and Vue's in a timer from
+  // onMounted, a task after the region is in the page, as a browser runs
+  // React's: read once that task has run.
+  await new Promise((resolve) => setTimeout(resolve, 0));
   const html = drawn(element);
   app.unmount();
   return html;
@@ -228,7 +225,7 @@ async function findings(
 ) {
   const part = path.basename(path.dirname(port.stories));
   const reactFile = `../../../react/src/${port.stories}`;
-  const vueFile = `../../src/components/${part}/${vueStoriesFile ?? `${part}.stories.ts`}`;
+  const vueFile = `../../src/${path.dirname(port.stories)}/${vueStoriesFile ?? `${part}.stories.ts`}`;
   const found: string[] = [];
   if (!reactStories[reactFile] || !vueStories[vueFile])
     return [`${port.vue}:stories file`];
@@ -243,7 +240,7 @@ async function findings(
     const own = vue[name] as Story | undefined;
     // A story named in NOT_DRAWN is accepted before it is counted as
     // missing: one this cannot draw in both, or one Vue writes in a later
-    // step (AdaptiveMapShell's with a route preview, from SDK S6).
+    // step.
     const notDrawn = `${part}/${name}` in NOT_DRAWN;
     if (!own) {
       if (!notDrawn) found.push(`${port.vue}:${name} missing`);
@@ -279,6 +276,11 @@ const EXAMPLES = [
     stories: "components/POIDetailPanel/POIDetailExamples.stories.tsx",
     file: "POIDetailExamples.stories.ts",
   },
+  {
+    vue: "KozmosManoeuvreCard",
+    stories: "components/ManoeuvreCard/NavigationExamples.stories.tsx",
+    file: "NavigationExamples.stories.ts",
+  },
 ];
 
 describe("each Vue story draws what React's story of its name draws", () => {
@@ -310,7 +312,9 @@ describe("each Vue story draws what React's story of its name draws", () => {
   it("names in NOT_DRAWN only stories that exist", async () => {
     for (const key of Object.keys(NOT_DRAWN)) {
       const [part, name] = key.split("/");
-      const file = `../../../react/src/components/${part}/${part}.stories.tsx`;
+      const file = Object.keys(reactStories).find((path) =>
+        path.endsWith(`/${part}/${part}.stories.tsx`),
+      )!;
       expect((await reactStories[file]())[name], key).toBeTruthy();
     }
   });

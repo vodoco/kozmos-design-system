@@ -39,6 +39,46 @@ export function Example() {
   </RouteSetupPanel>;
 }
 `}
+  vue={`
+<script setup lang="ts">
+import { computed, ref } from "vue";
+import { KozmosRouteLocationField, KozmosRouteSetupPanel } from "@kozmos-ds/vue";
+type Place = { value: string; label: string; description?: string };
+defineProps<{ places: Place[] }>();
+const emit = defineEmits<{ calculate: [originId: string, destinationId: string]; close: [] }>();
+const origin = ref<Place | null>(null);
+const destination = ref<Place | null>(null);
+const originQuery = ref("");
+const destinationQuery = ref("");
+// Ready once both points have resolved to a place: typed text is not one.
+const ready = computed(() => !!origin.value && !!destination.value);
+</script>
+
+<template>
+  <KozmosRouteSetupPanel
+    :ready="ready"
+    @continue="emit('calculate', origin!.value, destination!.value)"
+    @close="emit('close')"
+  >
+    <KozmosRouteLocationField
+      v-model:query="originQuery"
+      label="From"
+      :location="origin"
+      :options="places"
+      @select="(place) => (origin = place)"
+      @clear="origin = null; originQuery = '';"
+    />
+    <KozmosRouteLocationField
+      v-model:query="destinationQuery"
+      label="To"
+      :location="destination"
+      :options="places"
+      @select="(place) => (destination = place)"
+      @clear="destination = null; destinationQuery = '';"
+    />
+  </KozmosRouteSetupPanel>
+</template>
+`}
   swift={`
 KozmosRouteSetupPanel(ready: false, onContinue: {}, onClose: {}) {
     KozmosRouteLocationField(label: "From", location: nil, query: "", options: [], onQueryChange: { _ in }, onSelect: { _ in }, onClear: {})

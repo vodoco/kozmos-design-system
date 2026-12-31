@@ -102,12 +102,13 @@ public struct KozmosSearch: View {
         inError ? KozmosColors.primitivesColorsEmotionalDanger600 : KozmosColors.semanticsBorderInput
     }
 
-    /// What VoiceOver hears after the field: "Required", "Read only", then
-    /// its error message, in error.
+    /// The field's hint: "Required", then "Read only".
     var fieldHint: String {
-        KozmosFieldState.hint(readOnly: readOnly, readOnlyLabel: readOnlyLabel, inError: inError, errorMessage: errorMessage,
-                              required: required, requiredLabel: requiredLabel)
+        KozmosFieldState.hint(readOnly: readOnly, readOnlyLabel: readOnlyLabel, required: required, requiredLabel: requiredLabel)
     }
+
+    /// The error's words, said on the field (GAP-394).
+    var fieldError: String? { KozmosFieldState.errorWords(inError: inError, message: errorMessage) }
 
     public var body: some View {
         KozmosFieldFrame(label: label, message: inError ? errorMessage : nil, status: inError ? .error : .default,
@@ -129,7 +130,9 @@ public struct KozmosSearch: View {
                     placeholderColor: KozmosColors.primitivesColorsForeground400,
                     alignment: .leading,
                     accessibilityName: (label ?? "").isEmpty ? placeholder : (label ?? ""),
-                    hint: fieldHint
+                    hint: fieldHint,
+                    error: fieldError,
+                    labelled: !(label ?? "").isEmpty
                 )
             } else {
                 // At most `maxLength` characters (GAP-471).
@@ -146,6 +149,7 @@ public struct KozmosSearch: View {
                     // Required and in error, said on the field (GAP-236,
                     // GAP-375, GAP-469).
                     .accessibilityHint(fieldHint)
+                    .kozmosFieldError(fieldError)
             }
 
             if showsClear {
@@ -155,7 +159,7 @@ public struct KozmosSearch: View {
                         .frame(width: Self.clearHitArea, height: Self.clearHitArea)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: Rectangle()))
+                .buttonStyle(KozmosFieldAction.style)
                 .foregroundColor(KozmosFieldLook.muted(disabled: !isEnabled))
                 .accessibilityLabel(clearLabel)
                 // The button is the field's height and sits on its trailing
@@ -177,6 +181,7 @@ public struct KozmosSearch: View {
             RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
                 .strokeBorder(edgeColor, lineWidth: 1)
         )
+        .kozmosOverKeyboard(focused)
     }
 
     /// Empties the field through its binding, tells the product, and gives

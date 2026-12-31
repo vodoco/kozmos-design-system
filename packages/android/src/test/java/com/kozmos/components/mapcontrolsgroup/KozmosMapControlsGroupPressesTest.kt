@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.dp
+import com.kozmos.components.film
 import com.kozmos.components.semanticsPaparazzi
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
 import org.junit.Assert.assertEquals
@@ -101,7 +102,7 @@ class KozmosMapControlsGroupPressesTest {
             }
         }
         view.setLayerType(View.LAYER_TYPE_SOFTWARE, null)
-        paparazzi.gif(view, "presses", start = 0L, end = 3000L, fps = 20)
+        paparazzi.film(view, "presses", end = 3000L)
         return controls
     }
 

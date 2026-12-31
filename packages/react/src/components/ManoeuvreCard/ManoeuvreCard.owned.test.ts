@@ -41,6 +41,12 @@ describe("ManoeuvreCard's owned sizes (decision 235)", () => {
     expect(declarations(".kozmos-manoeuvre-card").container).toBeUndefined();
   });
 
+  it("gives that row its width itself, since a size container is not as wide as its words", () => {
+    // By a utility alone, a host without @scope drew the row 16 wide and an
+    // instruction a letter to a line (GAP-582).
+    expect(declarations(".kozmos-manoeuvre-row").width).toBe("100%");
+  });
+
   it("sizes everything in rem, so it follows the reader's text size", () => {
     for (const query of [undefined, LARGE])
       for (const selector of [

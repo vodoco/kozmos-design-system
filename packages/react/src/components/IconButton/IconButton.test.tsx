@@ -26,6 +26,9 @@ describe("IconButton", () => {
     // (decision 82; scripts/check-density.mjs measures both).
     expect(button).toHaveClass("h-icon-control-sm");
     expect(button).toHaveClass("w-icon-control-sm");
+    // And its size's corner: 16 in touch, 10 in compact (decision 333;
+    // scripts/check-part-geometry.mjs measures every button's).
+    expect(button).toHaveClass("rounded-icon-control-sm");
     expect(button).toHaveClass("px-0");
     expect(button).not.toHaveClass("rounded-pill");
     expect(button).toHaveClass("kozmos-button");

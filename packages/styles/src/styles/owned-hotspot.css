@@ -1,0 +1,64 @@
+/* Hotspot (GAP-324): the dot on the corner of the control to press. A layer
+   over the window at the popovers' order, which takes no pointer and cuts off
+   what would scroll it, holds one dot, 8 across, placed by its centre in the
+   layer's own coordinates (recipes/hotspot.ts). Before it is the still circle,
+   24 across at a quarter, and after it the ripple, 8 to 32.
+
+   The recipe says what moves: `data-ripples` is 3 as the dot arrives, which
+   holds the still circle back, 1 when the control is hovered or focused, and
+   away otherwise, and always where motion is reduced. */
+@kozmos-owned {
+  .kozmos-hotspot {
+    position: fixed;
+    inset: 0;
+    z-index: var(--primitives-layer-50);
+    overflow: hidden;
+    pointer-events: none;
+    color: var(--primitives-colors-theme-500);
+  }
+  /* Over a Backdrop whichever came first, and under its step card. */
+  .kozmos-hotspot:has(~ .kozmos-backdrop-layer) {
+    z-index: calc(var(--primitives-layer-50) + 1);
+  }
+  .kozmos-hotspot-dot,
+  .kozmos-hotspot-dot::before,
+  .kozmos-hotspot-dot::after {
+    content: "";
+    position: absolute;
+    inset: -12px;
+    border-radius: 50%;
+    background-color: currentColor;
+    opacity: 0;
+  }
+  .kozmos-hotspot-dot {
+    inset: -4px auto auto -4px;
+    width: 8px;
+    height: 8px;
+    opacity: 1;
+  }
+  .kozmos-hotspot-dot:not([data-ripples="3"])::before {
+    inset: -8px;
+    opacity: 0.25;
+  }
+  /* 1.2 s of ripple, then 0.4 s of rest, as often as the dot says. */
+  .kozmos-hotspot-dot[data-ripples]::after {
+    animation: hotspot 1.6s var(--semantics-motion-easing-in-out);
+    animation-iteration-count: inherit;
+  }
+  @keyframes hotspot {
+    from {
+      transform: scale(0.25);
+      opacity: 0.35;
+    }
+    75%,
+    to {
+      opacity: 0;
+    }
+  }
+  @media (forced-colors: active) {
+    .kozmos-hotspot {
+      forced-color-adjust: none;
+      color: Highlight;
+    }
+  }
+}

@@ -42,6 +42,8 @@ import com.kozmos.components.input.fieldWords
 import com.kozmos.components.popover.KozmosPickerPopover
 import com.kozmos.components.surface.KozmosDisabled
 import com.kozmos.components.surface.KozmosInk
+import com.kozmos.providers.KozmosAnalyticsEvent
+import com.kozmos.providers.LocalKozmosAnalytics
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import java.time.LocalDate
@@ -62,9 +64,10 @@ data class KozmosDateRangeValue(
 /**
  * From this text size the two fields stand one under the other: past the
  * largest an iPhone has outside its accessibility sizes (1.35), where the
- * iPhone's stack too. Half a phone's width cuts "Start date" there.
+ * iPhone's stack too. Half a phone's width cuts "Start date" there. The
+ * assistant's panel puts its header's actions under its title from here.
  */
-private const val STACKED_FROM = 1.5f
+internal const val STACKED_FROM = 1.5f
 
 /**
  * Two dates, a start and an end, in two Kozmos fields that open one
@@ -138,6 +141,7 @@ fun KozmosDateRangePicker(
     hideFieldLabels: Boolean = false
 ) {
     val statusColor = status.fieldWords
+    val trackEvent = LocalKozmosAnalytics.current
     var ownOpen by remember { mutableStateOf(false) }
     val isOpen = open ?: ownOpen
     // The field it opened from, which focus goes back to.
@@ -251,6 +255,13 @@ fun KozmosDateRangePicker(
                     value = range,
                     onValueChange = { next ->
                         pending = next
+                        // An end not chosen yet is empty, as the web's field is.
+                        trackEvent(
+                            KozmosAnalyticsEvent(
+                                component = "DateRangePicker", eventName = "date_range_changed",
+                                properties = mapOf("start" to next.start?.toString().orEmpty(), "end" to next.end?.toString().orEmpty())
+                            )
+                        )
                         onValueChange(next)
                         if (next.end != null) setOpen(false)
                     },

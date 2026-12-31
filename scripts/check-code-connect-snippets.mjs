@@ -18,6 +18,12 @@
 //
 // It also fails a property mapped to false that reaches an attribute or
 // children: Code Connect writes nothing for it (below).
+//
+// And it fails a file the parse could not read. `figma connect parse` leaves
+// such a file out, says so on stderr and exits 0, so a count of what was read
+// looks whole: on 31 Dec 2026 Dialog's file named a mapping in a constant and
+// used it as a shorthand property, which the parser refuses, and Dev Mode
+// would have lost Dialog's snippets with every check green.
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import { createRequire } from "node:module";
@@ -27,6 +33,7 @@ import { fileURLToPath } from "node:url";
 import {
   falsesInAttributes,
   renderDocument,
+  unreadFiles,
 } from "./lib/code-connect-render.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -60,6 +67,19 @@ if (!parsePath) {
 const docs = JSON.parse(fs.readFileSync(parsePath, "utf8"));
 if (!Array.isArray(docs) || docs.length === 0) {
   console.error(`${parsePath} holds no Code Connect documents`);
+  process.exit(1);
+}
+const included = JSON.parse(
+  fs.readFileSync(path.join(root, "figma.linked.config.json"), "utf8"),
+).codeConnect.include;
+const unread = unreadFiles(
+  included.filter((file) => file.endsWith(".figma.tsx")),
+  docs,
+);
+if (unread.length) {
+  console.error(
+    `Code Connect could not read ${unread.length} file(s), so Dev Mode would show none of their snippets:\n${unread.map((file) => `- ${file}`).join("\n")}\nRun \`pnpm figma:parse:linked\` for the parser's own words. A common cause is a mapping kept in a constant: write each property as \`name: figma.enum(…)\` where it is used.`,
+  );
   process.exit(1);
 }
 
@@ -97,7 +117,7 @@ const node = (doc) => doc.figmaNode.match(/node-id=([0-9-]+)/)?.[1] ?? "?";
 //
 // Another pull request's to fix, and left to it: what it fixes passes here
 // until it lands, and the check says when an entry is no longer needed.
-const FIXED_ELSEWHERE = new Map([["MapAttribution showBrand", "#689"]]);
+const FIXED_ELSEWHERE = new Map();
 const fixedElsewhereSeen = new Set();
 let falsesWritten = 0;
 function droppedFalses(doc) {

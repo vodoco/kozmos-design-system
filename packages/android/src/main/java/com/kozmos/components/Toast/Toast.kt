@@ -49,6 +49,8 @@ import com.kozmos.components.notice.targetReaching
 import com.kozmos.components.surface.KozmosDisabled
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.kozmosShadow
+import com.kozmos.providers.KozmosAnalyticsEvent
+import com.kozmos.providers.LocalKozmosAnalytics
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosShadowRole
 import com.kozmos.tokens.KozmosThemeTokens
@@ -222,6 +224,9 @@ internal val ToastShadow = KozmosShadowRole.Floating
  * TalkBack announces what is written on it. With a [label] said first, or an
  * action said in other words, its words are one node that says them all, and
  * the region (GAP-464); the buttons keep their own names after it.
+ *
+ * Every toast is drawn by this, so it says once that one is shown, as React's
+ * does (GAP-648): none for one that waits its turn, and none of its words.
  */
 @Composable
 internal fun KozmosToastSurface(
@@ -232,6 +237,8 @@ internal fun KozmosToastSurface(
     live: KozmosToastLive? = null,
     label: String? = null
 ) {
+    val trackEvent = LocalKozmosAnalytics.current
+    LaunchedEffect(Unit) { trackEvent(KozmosAnalyticsEvent(component = "Toast", eventName = "toast_shown")) }
     val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
     val region = when (live) {
         KozmosToastLive.Assertive -> LiveRegionMode.Assertive

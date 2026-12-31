@@ -18,8 +18,9 @@ Use inputs to get text data from the user. Common use cases include:
 
 On SwiftUI and Compose the field itself says it is read only and says its error (GAP-235, GAP-236): Compose
 puts "Read only" in the field's state description (`readOnlyLabel`, for the product's own words) and the error
-message as the field's `error`; SwiftUI says "Read only", then the error message, as the field's accessibility hint
-(`readOnlyLabel` too). SwiftUI draws a read-only field read only, not disabled (decision 222): its value at full
+message as the field's `error`; SwiftUI says the error right after the field's name and value, whatever the reader's
+"Speak Hints" setting (GAP-394; its name, "Error", is looked up in your app's strings), and "Read only" as its
+accessibility hint (`readOnlyLabel` too). The field is named by its `label`, never by its placeholder (GAP-492). SwiftUI draws a read-only field read only, not disabled (decision 222): its value at full
 strength and selectable, never dimmed, as React's and Compose's; so are its date and time pickers and ColorPicker.
 
 ## Implementation
@@ -147,7 +148,9 @@ Compose. The button is the field's 44 end, the pressed fill 36 across inside it 
 radius less 4, and only a disabled field disables it. A copy puts the value on the pasteboard or the
 clipboard and says "Copied": a VoiceOver announcement, a polite live region on Compose. A toggle's
 `icon` is the product's image, or a Kozmos icon by name: `KozmosIcon.image("eye")` on SwiftUI,
-`kozmosIconVector("eye")` on Compose. Pressed, it is selected to VoiceOver and on to TalkBack. Neither platform has a pointer hover to draw.
+`kozmosIconVector("eye")` on Compose. Pressed, it is selected to VoiceOver and on to TalkBack.
+With a mouse or a trackpad Compose draws the same hover, and a press in the same shape.
+Under an iPad's pointer the system fills the same shape, 4 in from the button's edges.
 
 <Canvas of={InputStories.Actions} />
 
@@ -325,6 +328,15 @@ struct NameAcrossSelection: View {
     }
 }
 ```
+
+## Saved values
+
+`autoComplete` says what the field holds, "email" or "username", and the browser offers what it has saved. On Compose
+it is `autoComplete`, a `KozmosAutoComplete` with an entry for each of the common tokens
+(`KozmosAutoComplete.Email`), on `KozmosInput`, `KozmosPasswordInput`, `KozmosSearch` and `KozmosSearchBar` (GAP-474):
+Android's autofill offers what it has saved as the field is focused, and fills a name and its password together. It does
+not ask to save what was typed: the Compose that Kozmos is built on has no such call. A field that says nothing is
+offered nothing. On SwiftUI it is `.textContentType` round the field.
 
 ## In Safari
 

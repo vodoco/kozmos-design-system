@@ -442,6 +442,26 @@ describe("KozmosSelect draws what React's Select draws, closed", () => {
       }
   });
 
+  it("keeps the arrow whole beside a long value, 8 clear of it, in both variants", async () => {
+    for (const variant of ["default", "ghost"] as const) {
+      const html = await vueToString(
+        createSSRApp({
+          render: () =>
+            h(KozmosSelect, null, () =>
+              h(KozmosSelectTrigger, { variant }, () => h(KozmosSelectValue)),
+            ),
+        }),
+      );
+      const box = document.createElement("div");
+      box.innerHTML = html;
+      const trigger = box.querySelector('[role="combobox"]')!;
+      expect([...trigger.classList]).toContain("gap-2");
+      expect([...trigger.querySelector("svg")!.classList]).toContain(
+        "shrink-0",
+      );
+    }
+  });
+
   // The owned rule that draws a Select's placeholder in foreground/400, as
   // every other field's (keyed off Radix's and Reka's data-placeholder),
   // names the words Vue's trigger shows with no value and mixed, and never

@@ -19,7 +19,7 @@ const RUN_NAMESPACE = "kozmos_ds_importer";
  * Derived from a hash of this file by `pnpm figma:stamp`, and held current by
  * `pnpm figma:stamp --check`. Never edit it by hand.
  */
-const PLUGIN_BUILD = "c9cef6038eba";
+const PLUGIN_BUILD = "9a00fc1590cb";
 const EXAMPLE_CHILD_SIZING_DATA_KEY = "exampleChildSizing";
 // Inter, because Figma takes one real family and the System role is a stack.
 // `ui-sans-serif, system-ui, -apple-system, ... Roboto ...` resolves to SF Pro
@@ -284,15 +284,44 @@ const TREE_CHECKBOX_MIXED = {
   kind: "tree-checkbox-mixed",
   markName: "Checkbox Mixed Mark",
 };
+// A row that opens and cannot be checked (GAP-533), as React's item with
+// `checkDisabled`: its box alone is the disabled pair's, and its words and its
+// icon keep their ink. Check Disabled, a boolean off by default, shows that box
+// in the Checkable one's place: a designer turns the first on and the second
+// off, as with the two disclosures. Checked and Mixed fill both.
+const TREE_CHECK_DISABLED = {
+  property: "Check Disabled",
+  name: "Checkbox Disabled",
+  kind: "tree-checkbox-disabled",
+};
+// A divided tree's selected band has a bar of 2 at the row's start (GAP-329),
+// NavigationItem's on a rail. Divided shows it, as it shows the line under the
+// other rows.
+const TREE_BAND_MARK = {
+  name: "Selected Mark",
+  kind: "tree-band-mark",
+  width: 2,
+  token: "Colors/theme/600",
+  fallback: "#1051E8",
+};
+// A row's actions show on the row under the pointer, the selected one and the
+// one in focus. With `actionsVisibility="always"` (GAP-608) they stand on every
+// row: Actions Always, a boolean off by default, shows them on a row at rest.
+const TREE_ACTIONS_ALWAYS = {
+  property: "Actions Always",
+  kind: "tree-actions-always",
+};
 const TREE_DISCLOSURE_END = {
   name: "Disclosure End",
   iconKind: "tree-disclosure-end-icon",
   spacerKind: "tree-disclosure-end-spacer",
 };
-// The column the name and its meta share. Its vertical padding is the row's
-// py-1.5 (py-1 compact), so a row with its meta below is 48 (44 compact), as
-// in code, while a row without it stays at its minimum height.
+// The column the name and its meta share, 4 apart (GAP-505). Its vertical
+// padding is the row's py-1.5 (py-1 compact), so a row with its meta below is
+// 52 (48 compact), as in code, while a row without it stays at its minimum
+// height.
 const TREE_ITEM_TEXT_COLUMN_NAME = "Tree Item Text";
+const TREE_META_GAP = 4;
 // TreeSectionRow (GAP-151, decision 132): a section's heading, its name in
 // 11px medium words in the theme's colour and the rows' count pill after it,
 // no surface and no divider. Depth indents it as a row; Density is its height.
@@ -309,6 +338,29 @@ const ACCORDION_STATES = ["Closed", "Open", "Disabled", "Loading"];
 const ACCORDION_VARIANTS = ["Default", "Boxed"];
 const TAG_VARIANTS = ["Default", "Secondary", "Destructive", "Outline"];
 const TAG_REMOVABLE = ["False", "True"];
+// GAP-380: Tag's `emotion`, in Chip's order. None, the variant's own drawing,
+// comes first, so a variant drawn before the axis is None and Update renames
+// it. In code an emotion decides the colour of every filled variant alike, so
+// it is drawn on Default, for them, and on Outline, which takes it as words
+// and an edge: 24 variants under the eight.
+const TAG_EMOTIONS = [
+  "None",
+  "Themed",
+  "Neutral",
+  "Success",
+  "Danger",
+  "Informative",
+  "Alert",
+];
+const TAG_EMOTION_VARIANTS = ["Default", "Outline"];
+const TAG_EMOTION_FALLBACKS = {
+  Themed: { surface: "#CAD9FC", ink: "#082975", text: "#1051E8" },
+  Neutral: { surface: "#C7CAD1", ink: "#000000", text: "#5D626F" },
+  Success: { surface: "#CBF5E0", ink: "#14653D", text: "#14653D" },
+  Danger: { surface: "#F8C6D0", ink: "#670E20", text: "#B01736" },
+  Informative: { surface: "#CAE6F3", ink: "#154761", text: "#1C6082" },
+  Alert: { surface: "#FEEED0", ink: "#744D03", text: "#744D03" },
+};
 // Decision 59 (Olcay, 2026-10-07): a prominent fill is the theme fill, the
 // themed Primary Button's background, which aliases theme 500 (the client's
 // base colour, #135BEC) in both themes, and every word or mark on it is the
@@ -331,7 +383,15 @@ const THEME_FILL_FOREGROUND = {
 // foreground is foreground/400 (#5D626F light, #A29D90 dark), every variant's
 // label, icon, spinner and an outline's edge: 4.80:1 on the fill in light and
 // 6.51:1 in dark. Import Foundations writes both; until it has, a painter
-// draws the fallbacks.
+// draws the fallbacks. Decision 301 (24 Dec 2026) gives every disabled part the
+// same pair and fades none: a control takes the fill where it was chosen, a
+// field and a track take it whole, the edge is Border/Subtle (a field keeps its
+// own), and every word and mark is the foreground.
+// An outline or a ghost Button's ink, and an outline one's edge.
+const THEME_OUTLINE_INK = {
+  name: "Secondary Buttons/themed/button/foreground/content/idle",
+  fallback: "#0D44C2",
+};
 const DISABLED_FILL = { name: "Disabled/fill", fallback: "#E3E4E8" };
 const DISABLED_FOREGROUND = {
   name: "Disabled/foreground",
@@ -346,10 +406,11 @@ const BUTTON_VARIANTS = [
   "Link",
   "Glass",
   "Subtle",
+  "AI",
 ];
-// IconButton keeps the seven it had: the subtle variant (GAP-200) is the
-// labelled Button's, Pointr Cloud's "+ Add additional field" and Delete
-// Feature, and no board draws an icon-only one.
+// IconButton leaves the subtle variant (GAP-200) out: it is the labelled
+// Button's, Pointr Cloud's "+ Add additional field" and Delete Feature, and
+// no board draws an icon-only one. The assistant's (GAP-532) it has.
 const ICON_BUTTON_VARIANTS = [
   "Default",
   "Destructive",
@@ -358,6 +419,7 @@ const ICON_BUTTON_VARIANTS = [
   "Ghost",
   "Link",
   "Glass",
+  "AI",
 ];
 const BUTTON_SIZES = ["Default", "Small", "Large", "Icon"];
 const BUTTON_STATES = ["Default", "Disabled", "Loading"];
@@ -393,6 +455,7 @@ const SPLIT_BUTTON_VARIANTS = [
   "Secondary",
   "Destructive",
   "Outline",
+  "AI",
 ];
 const SPLIT_BUTTON_SIZES = ["Small", "Default", "Large"];
 const SPLIT_BUTTON_STATES = ["Default", "Disabled", "Focus"];
@@ -540,6 +603,17 @@ const RESET_MIXED_PROPERTY = "Reset Mixed";
 const RESET_MIXED_LAYER = "Reset Mixed";
 const RESET_MIXED_TEXT = "Reset to multiple values";
 const RESET_MIXED_TEXT_PROPERTY = "Reset Mixed Text";
+// GAP-377, GAP-378: the line under a field in error, shown by its boolean,
+// and what each set's says until a board writes its own.
+const ERROR_TEXT_LAYER = "Error Text";
+const SHOW_ERROR_TEXT_PROPERTY = "Show Error Text";
+const FIELD_ERROR_TEXT = {
+  Select: "Choose an option.",
+  Textarea: "Message cannot be empty.",
+  Search: "Enter what to look for.",
+  Slider: "Choose 40% or less.",
+  SegmentedControl: "Choose a section before continuing.",
+};
 const MIXED_TEXT_LAYER = "Mixed Text";
 const MIXED_TEXT_PROPERTY = "Mixed Text";
 const COMBOBOX_STATES = [
@@ -697,6 +771,34 @@ const RATING_READONLY_STAR_VALUES = [
 function ratingValuesForScale(scale, state) {
   if (scale === "Thumbs") return RATING_THUMB_VALUES;
   return state === "Readonly" ? RATING_READONLY_STAR_VALUES : RATING_VALUES;
+}
+// A rating in a line of small controls (GAP-507): a star of 16, or a thumb's
+// disc of 28 with a 16 mark, each still a press of 44. One to read has no press
+// round it and is as tall as its marks.
+const RATING_SIZES = ["Default", "Small"];
+const RATING_MARKS = {
+  Default: { star: 24, disc: 40, icon: 20 },
+  Small: { star: 16, disc: 28, icon: 16 },
+};
+// Thumbs up before thumbs down (GAP-507); what each means stays. Only a choice
+// has it: a read-only pair keeps its order on every platform, and stars rise.
+const RATING_THUMBS_UP_FIRST = ["False", "True"];
+/** Every variant of the set, in the order a Build draws them. */
+function ratingVariantCombinations() {
+  const combinations = [];
+  for (const size of RATING_SIZES)
+    for (const upFirst of RATING_THUMBS_UP_FIRST)
+      for (const scale of RATING_SCALES)
+        for (const state of RATING_STATES) {
+          if (upFirst === "True" && (scale !== "Thumbs" || state !== "Default"))
+            continue;
+          for (const value of ratingValuesForScale(scale, state))
+            combinations.push({ scale, value, state, size, upFirst });
+        }
+  return combinations;
+}
+function ratingVariantKey({ scale, value, state, size, upFirst }) {
+  return [scale, value, state, size, upFirst].join("/");
 }
 // How the steps are drawn (GAP-191): Numbered, a numbered circle over each
 // label, or Dots, a tour's progress, one dot per step with no label shown.
@@ -1011,6 +1113,13 @@ const CARD_HEADER_ACTIONS_GAP = 16;
 const CARD_HEADER_ACTION_SPACING = 8;
 const CARD_TITLE_LINE_HEIGHT = 24;
 const LIST_DENSITIES = ["Default", "Compact"];
+// GAP-502: React's `marker`. Number and Bullet are a list of words, not of
+// rows, so they have no density and are drawn on Default alone.
+const LIST_MARKERS = ["None", "Number", "Bullet"];
+
+function listHasCombination(density, marker) {
+  return !marker || marker === "None" || density === "Default";
+}
 const TABLE_DENSITIES = ["Default", "Compact"];
 // Product / SDK lane. These compose Core primitives and stay domain-specific,
 // so they are not promoted into Core, which stays domain-neutral.
@@ -1070,6 +1179,13 @@ const FLOOR_SELECTOR_VARIANTS = [
   "HorizontalList",
   "CompactStepper",
 ];
+// Variants kept for the designs that hold them and for nothing new (decision
+// 304), each with what its own description says. A deprecated variant keeps
+// its name and its node id until it is removed.
+const FLOOR_SELECTOR_DEPRECATED = {
+  CompactStepper:
+    "Deprecated (decision 304). Kept so that designs already using it still draw; it will be removed. Use VerticalList or HorizontalList.",
+};
 // The SDK's map result markers (decision 71): Kind is the marker, State its
 // selection, Content whether a result shows its number or a dot. A featured
 // tile and a place have no Content; a place has no Selected.
@@ -1210,7 +1326,7 @@ const CATEGORY_FIELD_ICON_SIZE = 28;
 const CATEGORY_FIELD_PILL_HEIGHT = 22;
 const CATEGORY_FIELD_CLEAR_SIZE = 32;
 const CATEGORY_FIELD_LABEL_FONT_SIZE = 15;
-const CATEGORY_FIELD_LABEL_LINE_HEIGHT = 20;
+const CATEGORY_FIELD_LABEL_LINE_HEIGHT = 22.5;
 // The field's text and its clear's cross: the foreground, not the category.
 const CATEGORY_FIELD_INK = { name: "Colors/foreground/0", fallback: "#000000" };
 const CATEGORY_FIELD_WASH_OPACITY = 0.12;
@@ -1312,6 +1428,43 @@ const POI_RESULT_CARD_SECONDS = POI_RESULT_CARD_APPEARANCES.reduce(
   POI_RESULT_CARD_APPEARANCES.slice(),
 );
 
+// GAP-381: the opening hours, `poi.availability`, under the place and over a
+// live status in 12/16 semibold, in one of three tones: open the success text
+// role, opening or closing soon the alert text role, closed and not known
+// muted. A boolean cannot change a colour, so each tone is a layer of its own
+// with its own words, and a boolean, off, shows it on any variant.
+const POI_RESULT_CARD_HOURS = [
+  {
+    name: "Hours Open",
+    characters: "Open until 22:00",
+    ink: { name: "Emotion/success/text", fallback: "#14653D" },
+  },
+  {
+    name: "Hours Soon",
+    characters: "Closes in 20 min",
+    ink: { name: "Emotion/alert/text", fallback: "#744D03" },
+  },
+  {
+    name: "Hours Closed",
+    characters: "Closed",
+    ink: { name: "Colors/foreground/400", fallback: "#5D626F" },
+  },
+];
+// GAP-381: the walk, `result.travelEstimate`, at the card's end under its
+// logo: its words, or Nearby, the one band in the success text role.
+const POI_RESULT_CARD_TIMES = [
+  {
+    name: "Travel Time",
+    characters: "4 min",
+    ink: { name: "Colors/foreground/0", fallback: "#000000" },
+  },
+  {
+    name: "Nearby",
+    characters: "Nearby",
+    ink: { name: "Emotion/success/text", fallback: "#14653D" },
+  },
+];
+
 /** A POIResultCard second, "Card/Busy", as its Appearance and LiveStatus. */
 function poiResultCardSecond(second) {
   const parts = String(second || "Card").split("/");
@@ -1351,6 +1504,35 @@ const ROUTE_PREVIEW_PANEL_STATUS_COPY = {
   Error: "Routes could not be loaded.",
 };
 const ROUTE_SUMMARY_STATES = ["Preview", "Active"];
+// GAP-371: the code's two layouts. Estimate is the route's card before the
+// way; Navigation, given a destination, is the way itself, so it is drawn on
+// Active alone. A variant drawn before the axis is Estimate.
+const ROUTE_SUMMARY_LAYOUTS = ["Estimate", "Navigation"];
+// The destination's live status (decision 241), under its name in Navigation:
+// POIResultCard's own statuses, words and colours, at 14.
+const ROUTE_SUMMARY_LIVE_STATUSES = [
+  "None",
+  "Available",
+  "Busy",
+  "Unknown",
+  "Stale",
+];
+// The single-axis builder's second axis, "Estimate", "Navigation" and
+// "Navigation/Busy", as POIResultCard's is.
+const ROUTE_SUMMARY_SECONDS = ROUTE_SUMMARY_LAYOUTS.concat(
+  ROUTE_SUMMARY_LIVE_STATUSES.slice(1).map((status) => "Navigation/" + status),
+);
+
+/** A RouteSummary second as its Layout and LiveStatus. */
+function routeSummarySecond(second) {
+  const parts = String(second || "Estimate").split("/");
+  return { layout: parts[0], liveStatus: parts[1] || "None" };
+}
+
+/** The way itself is drawn once it is under way. */
+function routeSummaryHasCombination(value, second) {
+  return routeSummarySecond(second).layout === "Estimate" || value === "Active";
+}
 const ROUTING_INPUT_GROUP_CONTENT = ["TwoPoints", "ThreePoints"];
 const SAVE_LOCATION_CARD_STATES = ["Default", "Saved"];
 const USER_LOCATION_MARKER_HEADINGS = ["Hidden", "Visible"];
@@ -1558,6 +1740,40 @@ const PAGINATION_SIZES = ["Small", "Default"];
 const DIALOG_CONTENT = ["Basic", "Form", "Footer", "Media", "Full"];
 // The media's height in the Media variant: an illustration's band.
 const DIALOG_MEDIA_HEIGHT = 160;
+// What a dialog's header says of it (GAP-531), DialogHeader's `tone`: none, or
+// the status it is about. Drawn on a dialog of words and on one with its two
+// actions, which is what a status asks for. A picture's dialog has the mark and
+// no tint in the code.
+const DIALOG_TONES = ["Default", "Warning", "Critical", "Success", "Info"];
+const DIALOG_TONE_CONTENT = ["Basic", "Footer"];
+const DIALOG_TONE_SPECS = {
+  Warning: {
+    tint: { name: "Emotion/alert/surface", fallback: "#FEEED0" },
+    ink: { name: "Emotion/alert/text", fallback: "#744D03" },
+    icon: "alert-triangle",
+  },
+  Critical: {
+    tint: { name: "Emotion/danger/surface", fallback: "#F8C6D0" },
+    ink: { name: "Emotion/danger/text", fallback: "#B01736" },
+    icon: "alert-circle",
+  },
+  Success: {
+    tint: { name: "Emotion/success/surface", fallback: "#CBF5E0" },
+    ink: { name: "Emotion/success/text", fallback: "#14653D" },
+    icon: "check",
+  },
+  Info: {
+    tint: { name: "Emotion/informative/surface", fallback: "#CAE6F3" },
+    ink: { name: "Emotion/informative/text", fallback: "#1C6082" },
+    icon: "info-circle",
+  },
+};
+// The mark, the room between it and the title, the tint's strength (decision
+// 323), and the 8 it reaches under the title, where the title's area ends.
+const DIALOG_TONE_MARK = { size: 20, gap: 8, strength: 0.35, under: 8 };
+function dialogVariantIsGenerated(value, second) {
+  return second === "Default" || DIALOG_TONE_CONTENT.indexOf(value) !== -1;
+}
 const DRAWER_SIDES = ["Right", "Left", "Top", "Bottom"];
 // Where the drawer is drawn, as React's placement (GAP-198). Inline, a left or
 // right drawer floats in its region (decisions 139 and 148): 420 wide, as tall
@@ -1568,6 +1784,17 @@ const DRAWER_SIDES = ["Right", "Left", "Top", "Bottom"];
 const DRAWER_PLACEMENTS = ["Fixed", "Inline"];
 const POPOVER_SIDES = ["Top", "Right", "Bottom", "Left"];
 const MENU_CONTENT = ["Basic", "Checkbox", "Radio", "Submenu"];
+// GAP-499: a context menu alone may have a header over its rows, the picker of
+// what they act on. Menu's own list has none, so this is ContextMenu's value.
+const CONTEXT_MENU_CONTENT = [
+  "Basic",
+  "Checkbox",
+  "Radio",
+  "Submenu",
+  "Header",
+];
+const MENU_HEADER_NAME = "Menu Header";
+const MENU_HEADED = { width: 256, padding: 8, inset: 4 };
 // GAP-156: React's Kbd draws one key, `<Kbd>Esc</Kbd>`, or a combination,
 // `<Kbd keys={["Ctrl", "C"]} />`, its caps joined by a "+". One key comes
 // first, so the set's default is the plain cap.
@@ -1581,9 +1808,21 @@ const IMAGE_CROPPER_RATIOS = ["Square", "Landscape"];
 const DESCRIPTION_LIST_LAYOUTS = ["Stack", "Row"];
 // GAP-222, decision 216: ChipInput's State, the input family's, with its
 // Error status drawn as a state of its own (the danger edge and label, the
-// error under the field); and its Content, two entries as chips or the
-// empty field's placeholder. Filled first, so the set's default holds chips.
-const CHIP_INPUT_STATES = ["Default", "Focus", "Disabled", "Readonly", "Error"];
+// error under the field), and after it Warning and Success, `status`'s two
+// others (GAP-379), the helper text in the status's words; and its Content,
+// two entries as chips or the empty field's placeholder. Filled first, so the
+// set's default holds chips.
+const CHIP_INPUT_STATES = [
+  "Default",
+  "Focus",
+  "Disabled",
+  "Readonly",
+  "Error",
+  "Warning",
+  "Success",
+];
+// The states that are a status of the field at rest.
+const CHIP_INPUT_STATUSES = ["Error", "Warning", "Success"];
 const CHIP_INPUT_CONTENT = ["Filled", "Empty"];
 // GAP-150, decision 219: React's SpriteIcon `size`, the box a sprite cell is
 // drawn in. 24, React's default, is the last; the set's first is 16.
@@ -1596,6 +1835,35 @@ const CODE_BLOCK_OVERFLOWS = ["Wrap", "Scroll"];
 // PersonaMarkGroup the diamonds of the personas a row is visible to. One
 // mark comes first, so the set's default is the plain diamond.
 const PERSONA_MARK_FORMS = ["Single", "Group"];
+// GAP-322: React's TreeSelect, Select's field showing the path to one item of
+// a tree. State is the field's, as Input's is, with an error's in it; Content
+// is what it shows: nothing chosen, the path, or the path over the open list.
+const TREE_SELECT_STATES = [
+  "Default",
+  "Focus",
+  "Error",
+  "Readonly",
+  "Disabled",
+];
+const TREE_SELECT_CONTENT = ["Empty", "Selected", "Open"];
+// GAP-324: React's Hotspot, the dot on the corner of the control to press: at
+// rest in its still circle, or part-way through a ripple.
+const HOTSPOT_STATES = ["Rest", "Ripple"];
+// GAP-530: React's ResizeHandle, a panel's edge. State is what shows on it: the
+// line alone, the line at 2 and the grip under a pointer (and in a drag), the
+// same with the keyboard's focus, or the grip in grey on touch. Panel is the
+// panel beside it: open, or put away, the handle left at the page's edge with
+// its grip inside, at the row's start or its end.
+const RESIZE_HANDLE_STATES = ["Default", "Hover", "Focus", "Touch"];
+const RESIZE_HANDLE_PANELS = ["Open", "Away At Start", "Away At End"];
+const RESIZE_HANDLE_SIZE = {
+  width: 1,
+  height: 240,
+  pressed: 13,
+  line: 2,
+  grip: { width: 6, height: 40 },
+  ring: { offset: 2, weight: 2 },
+};
 // GAP-036 (decision 135): React's PageHeader `tone`, the tinted band or none,
 // and `size`, the title at Heading 3's 24 (md) or Heading 2's 30 (lg). The
 // band comes first, as React's default.
@@ -1686,6 +1954,9 @@ const SEARCH_BAR_VARIANTS = ["Inline", "Floating"];
 const SEARCH_BAR_STATES = ["Default", "Focus", "Filled", "Disabled"];
 const BOTTOM_NAVIGATION_COUNTS = ["Three", "Four", "Five"];
 const BOTTOM_NAVIGATION_ACTIVE = ["One", "Two", "Three", "Four", "Five"];
+/** React's px-2 and gap-1: the bar's own ends, and between two items. */
+const BOTTOM_NAVIGATION_INSET = 8;
+const BOTTOM_NAVIGATION_GAP = 4;
 const NAVIGATION_ITEM_PLACEMENTS = ["Top", "Side", "Rail"];
 const NAVIGATION_ITEM_CONTENT = [
   "Label",
@@ -1754,6 +2025,18 @@ const NAVBAR_SLOT_NAMES = [
 /** A rail item is tighter than a side item, on both axes. */
 const NAVIGATION_ITEM_RAIL_PADDING_X = 8;
 
+/**
+ * What a rail item's icon can carry on its corner (GAP-504), each off: a
+ * count, whose left edge stands 16 into the icon's box so that a longer one
+ * grows away from the icon, and a dot of 8 for the words of a badge. The code's
+ * box is 24 with the icon in its middle; Figma's hugs the icon's 20, so each
+ * stands 2 further back in it.
+ */
+const NAVIGATION_ITEM_RAIL_COUNT = "Rail Count";
+const NAVIGATION_ITEM_RAIL_DOT = "Rail Dot";
+const NAVIGATION_ITEM_RAIL_COUNT_AT = { x: 16 - 2, y: -10 - 2 };
+const NAVIGATION_ITEM_RAIL_DOT_AT = { size: 8, x: 18 - 2, y: -2 - 2 };
+
 const NAVIGATION_ITEM_SLOT_NAMES = ["Badge Slot", "Trailing Slot"];
 const NAVBAR_DEFAULT_WIDTH = 880;
 const NAVBAR_DEFAULT_HEIGHT = 64;
@@ -1812,6 +2095,38 @@ const KOZMOS_RADIUS = {
   panel: 24,
   pill: 9999,
 };
+
+// A colour preset's corner (decision 318): half a control's, 8 of its 32.
+const COLOR_PICKER_PRESET_RADIUS = KOZMOS_RADIUS.control / 2;
+
+/**
+ * A button in a card's corner follows the card's curve (decision 313): as far
+ * from the card's top as from its side, by the card's corner less the button's,
+ * so the two curves run parallel. The card takes the panel corner, its contents
+ * stand 16 in, and its title's first line is level with the button's middle.
+ *
+ * - `gap`: from the card's edge to the button, over it and beside it.
+ * - `button`: the button's box, IconButton's default size.
+ * - `padding`: from the card's edge to its contents.
+ * - `room`: what the words before the button leave at the contents' end: the
+ *   button, and 12 before it.
+ */
+const CARD_CORNER = {
+  gap: KOZMOS_RADIUS.panel - KOZMOS_RADIUS.control,
+  button: 44,
+  padding: 16,
+  room: KOZMOS_RADIUS.panel - KOZMOS_RADIUS.control + 44 + 12 - 16,
+};
+
+/** Over a first line that starts 16 down, so its middle is the button's. */
+function cardCornerLead(lineHeight) {
+  return Math.max(
+    0,
+    CARD_CORNER.gap +
+      (CARD_CORNER.button - lineHeight) / 2 -
+      CARD_CORNER.padding,
+  );
+}
 
 /**
  * How far a Product / SDK slot sits inside its card: 12px of padding plus the
@@ -2019,6 +2334,9 @@ const COMPONENT_PAGE_LAYOUT_MIN_HEIGHTS = {
   Separator: 260,
   Kbd: 260,
   PersonaMark: 260,
+  ResizeHandle: 320,
+  TreeSelect: 640,
+  Hotspot: 260,
   PageHeader: 560,
   ListItem: 260,
   SettingsRow: 520,
@@ -2166,6 +2484,7 @@ const COMPONENT_PAGE_LAYOUT_SECTIONS = [
       "Container",
       "Grid",
       "PageHeader",
+      "ResizeHandle",
       "ScrollArea",
       "Stack",
       "Surface",
@@ -2288,6 +2607,7 @@ const COMPONENT_PAGE_LAYOUT_SECTIONS = [
       "Popover",
       "Tooltip",
       "TourStep",
+      "Hotspot",
     ],
   },
   { title: "Controls", components: ["Checkbox", "Radio", "Switch"] },
@@ -2313,6 +2633,7 @@ const COMPONENT_PAGE_LAYOUT_SECTIONS = [
       "SearchBar",
       "Search",
       "Select",
+      "TreeSelect",
       "Slider",
       "Rating",
       "Textarea",
@@ -2554,7 +2875,7 @@ const COMPONENT_DOCS = [
     ],
     properties: ["Presentation: IconOnly, Labelled", "Label Text"],
     accessibility: [
-      "Both presentations keep a 44px target, including the icon-only variant.",
+      "Both presentations are 48 tall, the icon-only one 48 wide, over the 44px target.",
       "label is the accessible name in both presentations, not just the visible one.",
       "Glyphs never auto-mirror, so a compass keeps its physical orientation in RTL.",
     ],
@@ -2621,7 +2942,7 @@ const COMPONENT_DOCS = [
       "POIDetailPanel presents one venue in full: media, description, services, and actions.",
     usage: [
       "Use Panel when docked beside the map, Sheet when anchored to the bottom edge.",
-      "Use Inline when the panel sits in document flow with no surface chrome.",
+      "Use Inline when the panel sits in the page: a card with no close.",
       "Compose the media slot with POIMediaGallery rather than extending this set.",
     ],
     api: [
@@ -2635,7 +2956,7 @@ const COMPONENT_DOCS = [
       "Title Text, Subtitle Text, Description Text",
     ],
     accessibility: [
-      "Sheet shows a grabber so the drag affordance is not gesture-only.",
+      "Sheet has no handle of its own: the sheet it sits in draws it.",
       "Inline drops the close affordance because there is nothing to dismiss.",
       "actionStates carry loading and error messages that product code must announce.",
     ],
@@ -2710,18 +3031,20 @@ const COMPONENT_DOCS = [
     summary:
       "AIMessage is the assistant's turn: an outlined bubble, and the action card under it.",
     usage: [
-      "Use Streaming while a reply arrives: its acknowledgement is the first visible response (Story 10).",
+      "Use Streaming until a reply's first word is here: say what the assistant is doing, the first visible response (Story 10).",
+      "In the product a light in the assistant's colours passes over Activity Text; here it is drawn between two passes.",
       "Use TimedOut at the ten-second stop.",
       "Show Action Card for an answer that carries results.",
     ],
     api: [
       "Status maps to status.",
-      "Message Text maps to children; Timed Out Text to timedOutLabel.",
+      "Activity Text maps to activity, Message Text to children, Timed Out Text to timedOutLabel.",
       "Show Action Card shows Action Card Slot, actionCard.",
       "trailing is the product's control and is not drawn.",
     ],
     properties: [
       "Status: Complete, Streaming, TimedOut",
+      "Activity Text",
       "Message Text",
       "Timed Out Text",
       "Show Action Card",
@@ -2729,7 +3052,7 @@ const COMPONENT_DOCS = [
     ],
     accessibility: [
       "speakerLabel and streamingLabel are read, never drawn.",
-      "The dots are decoration; the thread's log announces the reply.",
+      "Activity Text is read with the turn; the thread's log announces the reply.",
     ],
   },
   {
@@ -2789,15 +3112,21 @@ const COMPONENT_DOCS = [
       "Use over the search sheet; closing it returns the visitor to the search they left.",
       "Show Banner for the Story 14 notice or an offline EmptyState.",
       "Turn Show Close off where nothing can close it (Story 18).",
+      "Header=Panel for an assistant that takes its turn with a product's other side panels.",
+      "Show Actions for one or two of the panel's own, New conversation say.",
     ],
     api: [
       "Title Text maps to title; Show Close to onClose; Show Banner and Banner Slot to banner.",
+      "Show Actions and Actions Slot map to actions (GAP-501); Header maps to headerVariant (GAP-506).",
       "Content picks the thread's Content; the thread and the bar are exposed instances.",
-      "open, titleLevel and the focus handlers are behaviour.",
+      "open, titleLevel, density and the focus handlers are behaviour.",
     ],
     properties: [
       "Content: Conversation, Streaming, TimedOut",
+      "Header: Default, Panel (on Conversation)",
       "Title Text",
+      "Show Actions",
+      "Actions Slot",
       "Show Close",
       "Show Banner",
       "Banner Slot",
@@ -2858,7 +3187,7 @@ const COMPONENT_DOCS = [
     accessibility: [
       "Selection thickens the border as well as recolouring it, so it is not colour-only.",
       "The tile is a button; product code owns its pressed state.",
-      "Disabled dims the tile but must also be exposed as disabled to assistive technology.",
+      "Disabled greys the tile and must also be exposed as disabled to assistive technology.",
     ],
   },
   {
@@ -2901,20 +3230,26 @@ const COMPONENT_DOCS = [
       "Appearance maps to appearance: Card in a list, Row as POIResultGroup draws its members.",
       "LiveStatus maps to result.liveStatus, or poi.liveStatus (decision 241): None draws nothing.",
       "Available Text, Busy Text and Unknown Text map to the status's label; Stale Status Text to its label and Stale Time Text to its staleLabel.",
+      "Hours Open, Hours Soon and Hours Closed map to poi.availability, one at a time: open, openingSoon or closingSoon, and closed or unknown. Each one's text is poi.availabilityLabel (GAP-381).",
+      "Travel Time and Nearby map to result.travelEstimate, one at a time: its durationLabel, or a band's words. Nearby is the nearby band, the one in the success colour (GAP-381).",
+      "On a glass panel the card keeps its own fill, so its words keep these colours there.",
       "Title Text maps to poi.name.",
-      "Meta Text maps to floorLabel and travelEstimate.",
+      "Category Text maps to poi.categoryLabel.",
+      "Meta Text maps to result.unitLabel, poi.floorLabel and poi.buildingLabel.",
       "onSelect receives the canonical POI ID.",
     ],
     properties: [
       "State: Default, Selected, Featured, Unavailable",
       "Appearance: Card, Row",
       "LiveStatus: None, Available, Busy, Unknown, Stale (on Default only)",
-      "Title Text, Meta Text",
+      "Title Text, Category Text, Meta Text",
       "Available Text, Busy Text, Unknown Text, Stale Status Text, Stale Time Text",
+      "Hours Open, Hours Soon, Hours Closed, each with its text",
+      "Travel Time, Nearby, each with its text",
     ],
     accessibility: [
       "Featured uses a labelled badge, so a sponsored result is never identified by colour alone.",
-      "Selection thickens the border as well as recolouring it.",
+      "Selection changes the fill alone, so product code must also say it.",
       "Product code must keep the row and its LocationPin announced together.",
     ],
   },
@@ -2923,7 +3258,7 @@ const COMPONENT_DOCS = [
     componentSetName: "POIResultList",
     category: "Product / SDK",
     summary:
-      "POIResultList stacks venue results under a count and an optional empty state.",
+      "POIResultList stacks venue results, 12 apart, or shows an empty state.",
     usage: [
       "Use Basic for a plain result list.",
       "Use Selected to show the list with an active row.",
@@ -2931,7 +3266,7 @@ const COMPONENT_DOCS = [
     ],
     api: [
       "Content covers the plain list, a selected row, and the empty state.",
-      "Result Count Text maps to POIResultList.resultCountLabel.",
+      "Result Count Text maps to POIResultList.resultCountLabel. A screen reader says it and nothing draws it, so its layer is hidden.",
       "Result Slots map to items rendered through POIResultCard.",
       "selectedPoiId is a single canonical POI ID.",
     ],
@@ -2947,7 +3282,7 @@ const COMPONENT_DOCS = [
     componentSetName: "RouteOptionCard",
     category: "Product / SDK",
     summary:
-      "RouteOptionCard presents one route choice with its duration, distance, and caveats.",
+      "RouteOptionCard presents one route choice: its symbol and name, how long it takes, how far it is, and a caveat.",
     usage: [
       "Use Selected for the route the user has picked.",
       "Use Warning when the route has a caveat such as a lift outage.",
@@ -2956,12 +3291,12 @@ const COMPONENT_DOCS = [
     api: [
       "State maps to option.selected, option.warning, and option.available.",
       "Option Label Text maps to option.label.",
-      "Option Meta Text maps to durationLabel and distanceLabel.",
+      "Option Duration Text maps to option.durationLabel; Option Meta Text maps to option.distanceLabel.",
       "Warning Text maps to option.warning.",
     ],
     properties: [
       "State: Default, Selected, Warning, Unavailable",
-      "Option Label Text, Option Meta Text, Warning Text",
+      "Option Label Text, Option Duration Text, Option Meta Text, Warning Text",
     ],
     accessibility: [
       "The warning is its own text node, so assistive technology reads it as separate content.",
@@ -2983,8 +3318,9 @@ const COMPONENT_DOCS = [
     api: [
       "Status maps to RoutePreviewPanel.status (idle, calculating, ready, no-route, error).",
       "Destination Text maps to destinationName.",
-      "Status Text maps to the readiness copy; Status Slot maps to statusContent.",
-      "Option Slots map to options rendered through RouteOptionCard.",
+      "Status Text maps to optionsCountLabel, under the routes; Status Slot maps to statusContent, on every other status.",
+      "Destination Caption maps to destinationLabel.",
+      "Option Slots map to options: each is a RouteOptionCard, 224 wide in a row that scrolls.",
     ],
     properties: [
       "Status: Idle, Calculating, Ready, NoRoute, Error",
@@ -2993,7 +3329,7 @@ const COMPONENT_DOCS = [
     accessibility: [
       "Only Ready lists options, so the panel never renders an empty option list.",
       "selectedRouteAnnouncement must be announced when the choice changes.",
-      "Error uses the danger token plus its own copy, so it is not colour-only.",
+      "Every status is said in words, in a box of its own.",
     ],
   },
   {
@@ -3005,16 +3341,28 @@ const COMPONENT_DOCS = [
     usage: [
       "Use Preview before navigation starts, while the user can still change their mind.",
       "Use Active once turn-by-turn guidance is running.",
-      "Given a destination, it is the journey card in the map shell's panel: destination, End, estimates and a progress slot.",
-      "In that panel it is hosted, with no card of its own: the panel is the one surface. This set draws only the estimate bar.",
+      "Given a destination, it is the journey card in the map shell's panel: destination, End, estimates and a progress slot. Layout=Navigation draws it.",
+      "In that panel it is hosted, with no card of its own: the panel is the one surface. This set draws the card it is on its own.",
     ],
     api: [
       "State maps to RouteSummary.state (preview, active).",
+      "Layout: Estimate has no destination; Navigation has one, and is drawn on Active alone (GAP-371).",
+      "Destination Text maps to destination, Location Text to locationText, Duration Text to durationText, Route Distance Text to distanceText, Arrival Text to arrivalText.",
+      "LiveStatus maps to destinationStatus, on Navigation alone, in POIResultCard's words and colours.",
       "ETA Text maps to etaText; Distance Text maps to distanceText.",
-      "Start Navigation Button maps to onStartNavigation, End Route Button to onEndRoute.",
-      "transportModeIcon fills the mode slot.",
+      "Start Navigation Button maps to onStartNavigation and stands under the estimate, across the card; End Route maps to onEndRoute.",
+      "End Route is off by default, as End is drawn only when the app passes onEndRoute; it shows on Active only.",
+      "transportModeIcon is the symbol before the words: 24, with nothing behind it.",
     ],
-    properties: ["State: Preview, Active", "ETA Text, Distance Text"],
+    properties: [
+      "State: Preview, Active",
+      "Layout: Estimate, Navigation (on Active)",
+      "LiveStatus: None, Available, Busy, Unknown, Stale (on Navigation)",
+      "ETA Text, Distance Text",
+      "Destination Text, Location Text, Duration Text, Route Distance Text, Arrival Text",
+      "Available Text, Busy Text, Unknown Text, Stale Status Text, Stale Time Text",
+      "End Route",
+    ],
     accessibility: [
       "Preview and Active never show both actions, so there is no ambiguous control.",
       "Both strings arrive already localized from product code.",
@@ -3156,7 +3504,7 @@ const COMPONENT_DOCS = [
     api: [
       "State maps to ready and pending; Presentation to presentation.",
       "Title Text maps to title, Description Text to description.",
-      "The fields are RouteLocationField instances; Continue is a Button, the close an outline IconButton.",
+      "The fields are RouteLocationField instances; Continue is a Button, the close an outline icon button.",
     ],
     properties: [
       "State: Incomplete, Ready, Pending",
@@ -3212,8 +3560,8 @@ const COMPONENT_DOCS = [
       "Content covers two points and an added intermediate stop.",
       "Point Field Slots map to points; Point Label Text maps to points[0].placeholder and Destination Point Label Text to the last point's.",
       "The intermediate stop carries a static label because it exists only in ThreePoints.",
-      "Swap Button maps to onSwap.",
-      "onAddPoint and onRemovePoint are behaviour with no visual slot.",
+      "Swap Button maps to onSwap, Add Button to onAddPoint and Remove Stop Button to onRemovePoint.",
+      "With a stop there is nothing to swap, so ThreePoints has no Swap Button.",
     ],
     properties: [
       "Content: TwoPoints, ThreePoints",
@@ -3241,7 +3589,7 @@ const COMPONENT_DOCS = [
       "State maps to SaveLocationCard.isSaved.",
       "Title Text maps to title; Description Text maps to description.",
       "Save Toggle Button maps to onSaveToggle.",
-      "Route and Edit Note map to onRouteToLocation and onEditNote.",
+      "Route and Edit Note map to onRouteToLocation and onEditNote; Edit Note is in the Saved card's corner and on no other.",
     ],
     properties: ["State: Default, Saved", "Title Text, Description Text"],
     accessibility: [
@@ -3321,7 +3669,7 @@ const COMPONENT_DOCS = [
     ],
     accessibility: [
       "Success replaces the form, so nothing reads as still editable after submitting.",
-      "Submitting must be announced; the dimmed button alone is not sufficient.",
+      "Submitting must be announced; the button's changed words alone are not sufficient.",
       "The rating control owns its own accessible value.",
     ],
   },
@@ -3553,7 +3901,7 @@ const COMPONENT_DOCS = [
     usage: [
       "Use VerticalList beside a map on tall surfaces.",
       "Use HorizontalList when vertical space is constrained.",
-      "Use CompactStepper when only the current level and stepping matter.",
+      "CompactStepper is deprecated (decision 304) and will be removed: keep it only where a design already uses it, and use VerticalList or HorizontalList instead.",
     ],
     api: [
       "Variant maps to FloorSelector.variant.",
@@ -3562,7 +3910,7 @@ const COMPONENT_DOCS = [
       "Floor identity and ordering remain product data.",
     ],
     properties: [
-      "Variant: VerticalList, HorizontalList, CompactStepper",
+      "Variant: VerticalList, HorizontalList, CompactStepper (deprecated)",
       "Selected Floor Text, Floor 2 Text, Floor 3 Text",
     ],
     accessibility: [
@@ -3586,6 +3934,7 @@ const COMPONENT_DOCS = [
     api: [
       "Kind maps to featured and place; State maps to selected; Content to number.",
       "Label Text maps to LocationPin.label or externalLabel.",
+      "The name is the Pin Label layer, hidden until a design shows it: words with a thin outline of the ground, as the map writes its own names, and no pill.",
       "Number Text maps to LocationPin.number.",
       "Placement and collision handling stay with the map renderer.",
     ],
@@ -3667,8 +4016,13 @@ const COMPONENT_DOCS = [
       "Title Text maps to WayfindingCard.title.",
       "Body Text maps to WayfindingCard.children.",
       "Titled cards compose a live IconButton instance for onClose.",
+      "Input Row shows WayfindingInputRow: the origin, the destination and the swap.",
     ],
-    properties: ["Content: Basic, Titled", "Title Text, Body Text"],
+    properties: [
+      "Content: Basic, Titled",
+      "Title Text, Body Text",
+      "Input Row (off by default)",
+    ],
     accessibility: [
       "The close control is a live IconButton, so it keeps its 44px target.",
       "Product code must give the close control a localized accessible name.",
@@ -3882,6 +4236,83 @@ const COMPONENT_DOCS = [
     ],
   },
   {
+    componentName: "TreeSelect",
+    componentSetName: "TreeSelect",
+    category: "Inputs",
+    summary:
+      "TreeSelect picks one item of a tree: Select's field, showing the path to the choice, over the tree in a list (GAP-322).",
+    usage: [
+      "Use for one choice from things that sit inside other things, such as a client's type under its sector or a room under its level.",
+      "Use Select for a flat list, and Tree where the tree stays on the page.",
+      "Write a path from the top of the tree, its names parted by ›. In code a long one is cut at its start, so the choice stays; Figma cuts only the end: shorten the start of Value Text by hand, with an ellipsis.",
+    ],
+    api: [
+      "State is Default, Focus, Error (error), Readonly (readOnly) or Disabled (disabled).",
+      "Content is Empty, the placeholder; Selected, the path to value; or Open, open with the list under it.",
+      "Placeholder Text maps to placeholder. Value Text is the path code writes from data and value.",
+      "Row N Text is the name of a row of data. A parent has a chevron at its start; the chosen row has the fill and the check.",
+      "Show Error Text shows Error Text under the field in error: error as words.",
+      "The label is FormField's, as Select's is. leavesOnly draws nothing: it says whether a press on a parent chooses it.",
+    ],
+    properties: [
+      "State: Default, Focus, Error, Readonly, Disabled",
+      "Content: Empty, Selected, Open",
+      "Placeholder Text, Value Text, Row 1 Text to Row 7 Text",
+      "Error Text, Show Error Text, Focus Visible",
+    ],
+    accessibility: [
+      "The field is a combobox that opens a tree. It is named by its label and read with the path, without the separators.",
+      "The list opens at the choice. Arrows move and open, letters find a row, Enter chooses, and Escape closes with focus back on the field.",
+    ],
+  },
+  {
+    componentName: "Hotspot",
+    componentSetName: "Hotspot",
+    category: "Overlay",
+    summary:
+      "Hotspot is a dot on the corner of the control to press, in a guided tour or a hint (GAP-324).",
+    usage: [
+      "Place its middle on the control's top corner at the end of the line: the right, or the left in a right to left design.",
+      "Use it with a TourStep or a hint beside the control, which says what to press. Use a Counter or a Badge for news on a control.",
+      "Use one at a time.",
+    ],
+    api: [
+      "State is what shows and no prop: Rest, the dot in its still circle; Ripple, a moment of the ripple, three as it arrives and one more when the control is hovered or focused.",
+      "target is the control it marks, and visible whether it is drawn: a layer's place and its visibility here.",
+      "Under reduced motion it is always Rest.",
+    ],
+    properties: ["State: Rest, Ripple"],
+    accessibility: [
+      "It is hidden from assistive technology and takes no pointer: the words beside it say what to press.",
+    ],
+  },
+  {
+    componentName: "ResizeHandle",
+    componentSetName: "ResizeHandle",
+    category: "Layout",
+    summary:
+      "ResizeHandle is the edge of a panel, dragged to resize it: a side panel beside its page (GAP-530). It is the handle alone, a line 1 wide.",
+    usage: [
+      "Put it between the panel and what is beside it, in a row, stretched to the row's height.",
+      "Use Away At Start or Away At End for a panel that is put away: the handle stays at the page's edge with its grip in view.",
+      "Hover is a drag's look too.",
+    ],
+    api: [
+      "State is what a pointer, the keyboard or a touch screen shows; the code takes no prop for it.",
+      "Panel=Away is a value of 0, which a collapsible handle reaches; At End is panelPlacement end.",
+      "min, max, step, value and collapsible are the code's: the panel's width is the row's own in a drawing.",
+    ],
+    properties: [
+      "State: Default, Hover, Focus, Touch",
+      "Panel: Open, Away At Start, Away At End",
+    ],
+    accessibility: [
+      "A separator with a value (the ARIA window splitter): name it for its panel.",
+      "It is pressed 13 wide along its length, and 44 round its grip on touch.",
+      "The arrow keys resize the panel, Home and End are its limits, and Enter puts a collapsible one away.",
+    ],
+  },
+  {
     componentName: "PersonaMark",
     componentSetName: "PersonaMark",
     category: "Data display",
@@ -4078,13 +4509,14 @@ const COMPONENT_DOCS = [
       "Title Text maps to title; Description Text to description.",
       "Breadcrumb, Info and Actions show the breadcrumb, info and actions React is given.",
       "Show Title Addon shows PageHeader.titleAddon, a Tag beside the title, outside its h1 (decision 210); Addon Text is its words.",
+      "Show Leading shows PageHeader.leading before the title and on its middle, a client's logo or an Avatar in the Leading Slot (GAP-327). The actions keep to the title's middle for a leading 40 tall.",
       "Its content takes Container's window inset and block inset, 32 above and 24 below (GAP-116).",
     ],
     properties: [
       "Tone: Subtle, Default",
       "Size: Medium, Large",
       "Title Text, Description Text",
-      "Breadcrumb, Info, Description, Actions, Show Title Addon, Addon Text",
+      "Breadcrumb, Info, Description, Actions, Show Title Addon, Addon Text, Show Leading, Leading Slot",
     ],
     accessibility: [
       "In code the title is the page's one h1 at either size.",
@@ -4105,7 +4537,7 @@ const COMPONENT_DOCS = [
     ],
     api: [
       "Count maps to the number of visible navigation items.",
-      "Active maps to the selected destination example.",
+      "Active maps to the selected destination example: the item on the muted fill, its icon and label in the theme's 600.",
       "Item text properties map to each destination label.",
       "Runtime code owns safe-area padding, routing, and platform navigation semantics.",
     ],
@@ -4139,6 +4571,7 @@ const COMPONENT_DOCS = [
       "Density maps to default and compact row rhythm.",
       "State maps to selected, disabled, focus-visible, and hover preview states.",
       "Label Text maps to NavigationItem children.",
+      'Rail Count maps to badgeVariant="count" on a rail (GAP-504): the badge a small number at the icon\'s top end, in the badge\'s own colours, its words Rail Count Text. Rail Dot maps to badgeVariant="dot": 8, in the badge\'s colour. Turn one of them on. Neither shows on Top or Side, which draw the badge in the row.',
     ],
     properties: [
       "Placement: Top, Side, Rail",
@@ -4149,6 +4582,7 @@ const COMPONENT_DOCS = [
       "Leading Icon",
       "Badge Slot",
       "Trailing Slot",
+      "Rail Count, Rail Count Text, Rail Dot",
       "Focus Visible",
     ],
     accessibility: [
@@ -4343,15 +4777,17 @@ const COMPONENT_DOCS = [
       "Use Default for the main action in a local context.",
       "Use Destructive only when the action can remove or damage user data.",
       "Use Ghost, Link, or Glass when the surrounding surface already carries visual weight.",
+      "Use AI only for what calls the assistant.",
     ],
     api: [
       "Variant maps to Button.variant.",
+      "AI is the assistant's: the page's words on no fill, in a still ring 2 wide of AISearchButton's colours, its icon in the same ones. Disabled it is the disabled pair, with no ring.",
       "Size maps to Button.size.",
       "State maps to disabled and isLoading in Code Connect.",
       "Label Text maps to children and Icon is an instance-swap slot.",
     ],
     properties: [
-      "Variant: Default, Destructive, Outline, Secondary, Ghost, Link, Glass",
+      "Variant: Default, Destructive, Outline, Secondary, Ghost, Link, Glass, Subtle, AI",
       "Size: Default, Small, Large, Icon",
       "State: Default, Disabled, Loading",
       "Label Text, Icon, Focus Visible",
@@ -4372,16 +4808,19 @@ const COMPONENT_DOCS = [
       "Use for dense toolbars, map controls, and repeated actions.",
       "Prefer a text Button when the action is uncommon or ambiguous.",
       "Swap the Icon property with a curated icon source.",
+      "Use AI only for what calls the assistant.",
     ],
     api: [
       "Variant maps to IconButton.variant.",
+      "AI is the assistant's: no fill, a still ring 2 wide of AISearchButton's colours, the icon in the same ones. Disabled it is the disabled pair, with no ring.",
       "Size maps to IconButton.size: Default to icon, Small to sm, Large to lg.",
+      "Every size is a rounded square on the control radius; FloatingActionButton is the round one.",
       "State maps to disabled and isLoading in Code Connect.",
       "Icon is an instance-swap slot with curated preferred values.",
       "Counter shows IconButton.counter, a brand Counter over the icon's top-end corner; Counter Text is its count.",
     ],
     properties: [
-      "Variant: Default, Destructive, Outline, Secondary, Ghost, Link, Glass",
+      "Variant: Default, Destructive, Outline, Secondary, Ghost, Link, Glass, AI",
       "Size: Default, Small, Large",
       "State: Default, Disabled, Loading",
       "Icon, Counter, Counter Text, Focus Visible",
@@ -4432,15 +4871,17 @@ const COMPONENT_DOCS = [
       "Use when one action is clearly primary and related alternatives belong behind a menu.",
       "Prefer a normal Button when there is only one meaningful action.",
       "Keep menu items short and aligned to the primary action context.",
+      "Use AI only for what calls the assistant.",
     ],
     api: [
       "Variant maps to SplitButton.variant.",
+      "AI is the assistant's: no fill, one still ring 2 wide of AISearchButton's colours round both halves, the chevron in the same ones. Disabled it is the disabled pair, with no ring.",
       "Size maps to SplitButton.size.",
       "State maps to disabled and focus examples in Code Connect.",
       "Label Text maps to children; the chevron trigger remains part of the component anatomy.",
     ],
     properties: [
-      "Variant: Default, Secondary, Destructive, Outline",
+      "Variant: Default, Secondary, Destructive, Outline, AI",
       "Size: Small, Default, Large",
       "State: Default, Disabled, Focus",
       "Label Text, Focus Visible",
@@ -4554,12 +4995,14 @@ const COMPONENT_DOCS = [
     api: [
       "Variant maps to Tag.variant.",
       "Removable maps to whether a remove affordance is shown.",
+      "Emotion maps to Tag.emotion, None to leaving it out (GAP-380). It decides the colour of every filled variant alike, so it is drawn on Default for them, and on Outline as its words and its edge.",
       "Label Text maps to Tag children in Code Connect.",
       "Runtime code owns remove callbacks and accessible labels for removable tags.",
     ],
     properties: [
       "Variant: Default, Secondary, Destructive, Outline",
       "Removable: False, True",
+      "Emotion: None, Themed, Neutral, Success, Danger, Informative, Alert (on Default and Outline)",
       "Label Text",
     ],
     accessibility: [
@@ -4616,6 +5059,7 @@ const COMPONENT_DOCS = [
       "Size maps to SegmentedControl.size.",
       "Active maps to defaultValue or selectedIndex in Code Connect.",
       "State maps to disabled, focus, and error examples.",
+      "Show Error Text draws why, Error Text, under the track in State=Error: a string error (GAP-378).",
       "State=Mixed maps to SegmentedControl.mixed (decision 191): no option chosen, and Multiple values under the track; Mixed Text is SegmentedControl.mixedLabel.",
       "Item text properties map to segment labels.",
     ],
@@ -4623,7 +5067,7 @@ const COMPONENT_DOCS = [
       "Size: Small, Default, Large",
       "Active: One, Two, Three",
       "State: Default, Focus, Disabled, Error, Mixed",
-      "Item 1 Text, Item 2 Text, Item 3 Text, Mixed Text, Focus Visible",
+      "Item 1 Text, Item 2 Text, Item 3 Text, Mixed Text, Show Error Text, Error Text, Focus Visible",
     ],
     accessibility: [
       "Product code exposes the group as a single-choice segmented control.",
@@ -4672,14 +5116,17 @@ const COMPONENT_DOCS = [
       "Use for simple grouped options, settings, and scannable item lists.",
       "Keep POI rows, taxonomy rows, and dashboard records as product compositions.",
       "Use Compact only where surrounding density is already high.",
+      "Use Marker=Number for steps in their order and Bullet for things in none: words in a page or an answer, not rows.",
     ],
     api: [
       "Density maps to the row spacing example in Code Connect.",
+      "Marker maps to marker (GAP-502): a list of words has no frame and no density, so it is drawn on Default.",
       "Item text properties map to ListItem children.",
       "Product-specific leading icons, metadata, and actions remain composition concerns.",
     ],
     properties: [
       "Density: Default, Compact",
+      "Marker: None, Number, Bullet (on Default)",
       "Item 1 Text, Item 2 Text, Item 3 Text",
     ],
     accessibility: [
@@ -4779,12 +5226,12 @@ const COMPONENT_DOCS = [
       "Enter or a comma adds the typed text; Backspace in the empty field removes the last entry; each chip has its own remove.",
     ],
     api: [
-      "State maps to disabled and readOnly; Focus draws the focus ring; Error is error, with Error Text its message.",
+      "State maps to disabled and readOnly; Focus draws the focus ring; Error is error, with Error Text its message; Warning and Success are status, the edge, the label and the helper text in it (GAP-379).",
       "Content: Filled draws two entries as Chip instances (Small, Selected, Removable), each exposed so its words are edited on the chip; Empty draws the placeholder.",
       "Label Text maps to label, Placeholder Text to placeholder, Helper Text to helperText.",
     ],
     properties: [
-      "State: Default, Focus, Disabled, Readonly, Error",
+      "State: Default, Focus, Disabled, Readonly, Error, Warning, Success",
       "Content: Filled, Empty",
       "Label Text, Placeholder Text, Helper Text, Error Text",
     ],
@@ -4809,10 +5256,12 @@ const COMPONENT_DOCS = [
       'Layout maps to layout: Stack is "stack", Row is "row".',
       "Each item is a DescriptionListItem: Label N Text its label, Value N Text its value. A value can be words, tags (Badges or Chips as children), true or false (written Yes or No), or carry an action after it.",
       "Action shows the third item's trailing action, a copy IconButton: DescriptionListItem's action.",
+      "Show Long Value shows a fourth item whose value is held to its first three lines: DescriptionListItem's maxLines, with readMoreLabel's link under it (GAP-331). In code the link is there only when words are cut: turn Show Read More off where none are.",
     ],
     properties: [
       "Layout: Stack, Row",
       "Label 1 Text, Value 1 Text, Label 2 Text, Value 2 Text, Label 3 Text, Value 3 Text, Action",
+      "Show Long Value, Label 4 Text, Value 4 Text, Show Read More, Read More Text",
     ],
     accessibility: [
       "A <dl>: each item a <dt> and its <dd>, so a screen reader hears each label with its value.",
@@ -4854,7 +5303,7 @@ const COMPONENT_DOCS = [
       "Use Compact only for dense operational views where scanning speed matters.",
     ],
     api: [
-      "Density maps to the row spacing example in Code Connect.",
+      "Density maps to Table.density (GAP-503): a row of 52, or of 36 at Compact, under a header of 48 or 36.",
       "Header and cell text properties map to TableHead and TableCell children.",
       "Selection, sorting, pagination, and empty states remain separate Core or product concerns.",
     ],
@@ -4914,7 +5363,10 @@ const COMPONENT_DOCS = [
       "RowFill maps to rowFill on Tree and TreeParentItemRow (GAP-217, decision 196): Inset, the default, draws the hover and selected fill as a pill on the control radius; Band draws it with no corners, as code's band, which Tree's bleed runs to a panel's edges. Band variants exist for Hover and Selected, where a fill shows.",
       "Divided maps to divided on Tree and TreeParentItemRow: a 1px Border/Subtle divider along the bottom of every row but a selected one (decision 207), edge to edge, and on an open row that is neither selected nor hovered a Colors/background/50 surface behind it; both hidden while Divided is off.",
       "With RowFill Inset the hover and selected fills stay rounded, as in code. Code draws the divider under the row, a pixel below its height, and Tree's bleed takes it and the surface to a panel's edges; a boolean cannot, so here both sit within the row.",
-      'Meta Below maps to metaPlacement="below" on Tree and TreeParentItemRow, and Meta Text to the row\'s meta: a Meta line under the label in Text / XS (12/16) and Colors/foreground/400, and the row grows to take it (48, 44 compact). Off, metaPlacement is unset and the row has no meta; the Meta layer is hidden and the row is as it was.',
+      'Meta Below maps to metaPlacement="below" on Tree and TreeParentItemRow, and Meta Text to the row\'s meta: a Meta line under the label in Text / XS (12/16) and Colors/foreground/400, and the row grows to take it (52, 48 compact). Off, metaPlacement is unset and the row has no meta; the Meta layer is hidden and the row is as it was.',
+      "On a selected Band row Divided shows a bar of 2 in Colors/theme/600 down the row's start (GAP-329), as code's divided tree marks its selected band.",
+      "Check Disabled maps to checkDisabled on TreeParentItemRow (GAP-533): a row that opens but cannot be checked, its box in the disabled pair and the rest of the row as it is. Turn Checkable off and Check Disabled on; Checked and Mixed fill either box.",
+      'Actions Always maps to actionsVisibility="always" on Tree and TreeParentItemRow (GAP-608): a row at rest shows its actions too. Content=Actions has them.',
       'Checkable maps to checkable on Tree and checked on TreeParentItemRow (GAP-277): Checkbox\'s 20 box before the leading icon, a 1px Border/Input edge, radius 4; Checked shows its theme fill and check mark. Mixed maps to checked="mixed" (decision 211, GAP-279): a parent some but not all of whose rows are checked under checkRule="independent", the theme fill with Checkbox\'s dash; turn Checked off and Mixed on. Disclosure End maps to disclosurePosition="end": turn Disclosure Start off and Disclosure End on to move the disclosure to the row\'s end, after its actions. At their defaults (off, off, off, on, off) the row is as it was.',
       "Product code owns data, keyboard behavior, selection callbacks, and nested action handlers.",
     ],
@@ -4928,6 +5380,9 @@ const COMPONENT_DOCS = [
       "Label Text, Count Text",
       "Divided",
       "Meta Below, Meta Text",
+      "Checkable, Check Disabled, Checked, Mixed",
+      "Disclosure Start, Disclosure End",
+      "Actions Always",
     ],
     accessibility: [
       "TreeParentItem rows should expose aria-expanded in product code.",
@@ -4953,7 +5408,10 @@ const COMPONENT_DOCS = [
       "RowFill maps to rowFill on Tree and TreeChildItemRow (GAP-217, decision 196): Inset, the default, draws the hover and selected fill as a pill on the control radius; Band draws it with no corners, as code's band, which Tree's bleed runs to a panel's edges. Band variants exist for Hover and Selected, where a fill shows.",
       "Divided maps to divided on Tree and TreeChildItemRow: a 1px Border/Subtle divider along the bottom of every row but a selected one (decision 207), edge to edge, hidden while Divided is off.",
       "With RowFill Inset the hover and selected fills stay rounded, as in code. Code draws the divider under the row, a pixel below its height, and Tree's bleed takes it and the surface to a panel's edges; a boolean cannot, so here both sit within the row.",
-      'Meta Below maps to metaPlacement="below" on Tree and TreeChildItemRow, and Meta Text to the row\'s meta: a Meta line under the label in Text / XS (12/16) and Colors/foreground/400, and the row grows to take it (48, 44 compact). Off, metaPlacement is unset and the row has no meta; the Meta layer is hidden and the row is as it was.',
+      'Meta Below maps to metaPlacement="below" on Tree and TreeChildItemRow, and Meta Text to the row\'s meta: a Meta line under the label in Text / XS (12/16) and Colors/foreground/400, and the row grows to take it (52, 48 compact). Off, metaPlacement is unset and the row has no meta; the Meta layer is hidden and the row is as it was.',
+      "On a selected Band row Divided shows a bar of 2 in Colors/theme/600 down the row's start (GAP-329), as code's divided tree marks its selected band.",
+      "Check Disabled maps to checkDisabled on TreeChildItemRow (GAP-533): a row that opens but cannot be checked, its box in the disabled pair and the rest of the row as it is. Turn Checkable off and Check Disabled on; Checked and Mixed fill either box.",
+      'Actions Always maps to actionsVisibility="always" on Tree and TreeChildItemRow (GAP-608): a row at rest shows its actions too. Content=Actions has them.',
       'Checkable maps to checkable on Tree and checked on TreeChildItemRow (GAP-277): Checkbox\'s 20 box before the leading icon, a 1px Border/Input edge, radius 4; Checked shows its theme fill and check mark. Mixed maps to checked="mixed" (decision 211, GAP-279): a parent some but not all of whose rows are checked under checkRule="independent", the theme fill with Checkbox\'s dash; turn Checked off and Mixed on. Disclosure End maps to disclosurePosition="end": turn Disclosure Start off and Disclosure End on to move the disclosure to the row\'s end, after its actions. At their defaults (off, off, off, on, off) the row is as it was.',
       "Product code owns data, keyboard behavior, selection callbacks, and nested action handlers.",
     ],
@@ -4966,6 +5424,9 @@ const COMPONENT_DOCS = [
       "Label Text, Count Text",
       "Divided",
       "Meta Below, Meta Text",
+      "Checkable, Check Disabled, Checked, Mixed",
+      "Disclosure Start, Disclosure End",
+      "Actions Always",
     ],
     accessibility: [
       "TreeChildItem rows should live inside a semantic Tree or equivalent platform hierarchy.",
@@ -4993,7 +5454,10 @@ const COMPONENT_DOCS = [
       "RowFill maps to rowFill on Tree and TreeItemRow (GAP-217, decision 196): Inset, the default, draws the hover and selected fill as a pill on the control radius; Band draws it with no corners, as code's band, which Tree's bleed runs to a panel's edges. Band variants exist for Hover and Selected, where a fill shows.",
       "Divided maps to divided on Tree and TreeItemRow: a 1px Border/Subtle divider along the bottom of every row but a selected one (decision 207), edge to edge, and on an open Parent row that is neither selected nor hovered a Colors/background/50 surface behind it; both hidden while Divided is off.",
       "With RowFill Inset the hover and selected fills stay rounded, as in code. Code draws the divider under the row, a pixel below its height, and Tree's bleed takes it and the surface to a panel's edges; a boolean cannot, so here both sit within the row.",
-      'Meta Below maps to metaPlacement="below" on Tree and TreeItemRow, and Meta Text to the row\'s meta: a Meta line under the label in Text / XS (12/16) and Colors/foreground/400, and the row grows to take it (48, 44 compact). Off, metaPlacement is unset and the row has no meta; the Meta layer is hidden and the row is as it was.',
+      'Meta Below maps to metaPlacement="below" on Tree and TreeItemRow, and Meta Text to the row\'s meta: a Meta line under the label in Text / XS (12/16) and Colors/foreground/400, and the row grows to take it (52, 48 compact). Off, metaPlacement is unset and the row has no meta; the Meta layer is hidden and the row is as it was.',
+      "On a selected Band row Divided shows a bar of 2 in Colors/theme/600 down the row's start (GAP-329), as code's divided tree marks its selected band.",
+      "Check Disabled maps to checkDisabled on TreeItemRow (GAP-533): a row that opens but cannot be checked, its box in the disabled pair and the rest of the row as it is. Turn Checkable off and Check Disabled on; Checked and Mixed fill either box.",
+      'Actions Always maps to actionsVisibility="always" on Tree and TreeItemRow (GAP-608): a row at rest shows its actions too. Content=Actions has them.',
       'Checkable maps to checkable on Tree and checked on TreeItemRow (GAP-277): Checkbox\'s 20 box before the leading icon, a 1px Border/Input edge, radius 4; Checked shows its theme fill and check mark. Mixed maps to checked="mixed" (decision 211, GAP-279): a parent some but not all of whose rows are checked under checkRule="independent", the theme fill with Checkbox\'s dash; turn Checked off and Mixed on. Disclosure End maps to disclosurePosition="end": turn Disclosure Start off and Disclosure End on to move the disclosure to the row\'s end, after its actions. At their defaults (off, off, off, on, off) the row is as it was.',
       "Tree composes this row anatomy as a generated example; product code owns actual data and keyboard behavior.",
     ],
@@ -5008,6 +5472,9 @@ const COMPONENT_DOCS = [
       "Label Text, Count Text",
       "Divided",
       "Meta Below, Meta Text",
+      "Checkable, Check Disabled, Checked, Mixed",
+      "Disclosure Start, Disclosure End",
+      "Actions Always",
     ],
     accessibility: [
       "TreeItem rows should live inside a semantic Tree or equivalent platform hierarchy.",
@@ -5059,6 +5526,7 @@ const COMPONENT_DOCS = [
       "Content maps to Basic and Detailed event examples.",
       "Density maps to vertical row rhythm.",
       "Item time, title, and description text map to composed Timeline children.",
+      "Every event draws the same blue dot; the set has no current event of its own.",
       "Timeline is non-interactive by default; product code owns links, actions, and live updates.",
     ],
     properties: [
@@ -5237,15 +5705,19 @@ const COMPONENT_DOCS = [
     ],
     api: [
       "Content maps to composed DialogContent anatomy in Code Connect.",
+      "Tone maps to DialogHeader.tone (GAP-531): the status the dialog is about, its mark before the title and a tint of its colour that ends 8 under the title. Drawn at Content=Basic and Footer. It never colours a button: choose a destructive one for what cannot be undone.",
       "Title Text maps to DialogTitle children.",
       "Description Text maps to DialogDescription children.",
       "Body Text maps to composed dialog body content.",
+      "Show Close maps to DialogContent.showClose, on by default.",
       "Form content composes live Input instances.",
       "Footer actions compose live Button instances.",
     ],
     properties: [
-      "Content: Basic, Form, Footer",
+      "Content: Basic, Form, Footer, Media, Full",
+      "Tone: Default, Warning, Critical, Success, Info",
       "Title Text, Description Text, Body Text",
+      "Show Close: True, False",
       "Nested Input and Button instances expose their own component properties.",
     ],
     accessibility: [
@@ -5268,7 +5740,7 @@ const COMPONENT_DOCS = [
     api: [
       "Side maps to DrawerContent.side in Code Connect.",
       "Placement maps to Drawer.placement: Fixed, the default, over the window, or Inline, in a region under a fixed header.",
-      "At Placement=Inline a Right or Left drawer floats: 420 wide, as tall as its content, its border and the container's corners all round. Place it 16 from every edge of its region. Top and Bottom stay at their edge.",
+      "At Placement=Inline a Right or Left drawer floats: 420 wide, as tall as its content, its border and the panel's corners all round. Place it 16 from every edge of its region. Top and Bottom stay at their edge.",
       "Title Text, Description Text, and Body Text map to composed drawer content.",
       "Footer actions compose live Button instances.",
       "The runtime owns focus trapping, dismiss behavior, and trigger composition.",
@@ -5378,18 +5850,19 @@ const COMPONENT_DOCS = [
       "ContextMenu is the menu a right click, a long press or the context-menu key opens at the pointer or at the item (GAP-155). Its panel is Menu's.",
     usage: [
       "Use for the actions on a thing under the pointer: a map feature, a tree row.",
-      "Its panel, items and properties are Menu's, painted by the same code; only the way it opens differs.",
+      "Its panel, items and properties are Menu's, painted by the same code; only the way it opens, and its header, differ.",
+      "Use Header where several things lie under the pointer: a field over the items picks the one they act on.",
       "Use Menu instead when a visible button opens the list.",
     ],
     api: [
-      "Content maps to composed ContextMenuContent examples in Code Connect.",
+      "Content maps to composed ContextMenuContent examples in Code Connect. Header is ContextMenuContent.header (GAP-499), a Select or a Combobox: swap the Menu Header instance for the one you use.",
       "Label Text maps to ContextMenuLabel children.",
       "Item text properties map to ContextMenuItem, ContextMenuCheckboxItem, or ContextMenuRadioItem children.",
       "Shortcut Text maps to ContextMenuShortcut children.",
       "External maps to ContextMenuItem.external: the new-tab icon at the item's end.",
     ],
     properties: [
-      "Content: Basic, Checkbox, Radio, Submenu",
+      "Content: Basic, Checkbox, Radio, Submenu, Header",
       "Label Text, Item 1 Text, Item 2 Text, Item 3 Text, Shortcut Text, External",
     ],
     accessibility: [
@@ -5951,13 +6424,14 @@ const COMPONENT_DOCS = [
     api: [
       "State maps to focus, disabled, and readOnly props in Code Connect.",
       "Status maps to Textarea.error in Code Connect.",
+      "Show Error Text draws why, Error Text, under a field in error: a string error (GAP-378).",
       "Label Text maps to Textarea.label.",
       "Placeholder Text maps to Textarea.placeholder.",
     ],
     properties: [
       "State: Default, Focus, Disabled, Readonly",
       "Status: Default, Error",
-      "Label Text, Placeholder Text, Focus Visible",
+      "Label Text, Placeholder Text, Show Error Text, Error Text, Focus Visible",
     ],
     accessibility: [
       "Default height exceeds the 44px minimum interactive target.",
@@ -5979,6 +6453,7 @@ const COMPONENT_DOCS = [
     api: [
       "State maps to focus, disabled, and readOnly props in Code Connect.",
       "Status maps to Search.error in Code Connect.",
+      "Show Error Text draws why, Error Text, under a field in error: a string error (GAP-378).",
       "Label Text maps to Search.label.",
       "Placeholder Text maps to Search.placeholder.",
       "Show Clear maps to Search.clearable: React draws the clear only while the field holds text (GAP-161).",
@@ -5986,7 +6461,7 @@ const COMPONENT_DOCS = [
     properties: [
       "State: Default, Focus, Disabled, Readonly",
       "Status: Default, Error",
-      "Label Text, Placeholder Text, Show Clear, Focus Visible",
+      "Label Text, Placeholder Text, Show Clear, Show Error Text, Error Text, Focus Visible",
     ],
     accessibility: [
       "Field height meets the 44px minimum target.",
@@ -6038,6 +6513,7 @@ const COMPONENT_DOCS = [
     api: [
       "State maps to focus and disabled props in Code Connect.",
       "Status maps to SelectTrigger.error in Code Connect.",
+      "Show Error Text draws why, Error Text, under a closed trigger in error: a string error (GAP-377). Open, the list lies over it.",
       "Content maps to the list: Closed is the trigger alone; Open draws SelectContent under it, at State=Default only (GAP-164).",
       "Placeholder Text maps to SelectValue.placeholder.",
       "Option 1 Text through Option 3 Text map to SelectItem children.",
@@ -6051,7 +6527,7 @@ const COMPONENT_DOCS = [
       "Status: Default, Error",
       "Content: Closed, Open",
       "Variant: Default, Ghost",
-      "Placeholder Text, Reset Mixed, Reset Mixed Text, Mixed Text, Focus Visible",
+      "Placeholder Text, Reset Mixed, Reset Mixed Text, Mixed Text, Show Error Text, Error Text, Focus Visible",
       "Option 1 Text, Option 2 Text, Option 3 Text",
       "Option 1 Count, Option 2 Count, Option 3 Count, Show Counts",
     ],
@@ -6075,6 +6551,7 @@ const COMPONENT_DOCS = [
     api: [
       "State maps to focus and disabled props in Code Connect.",
       "Status maps to Slider.error in Code Connect.",
+      "Show Error Text draws why, Error Text, under a slider in error: a string error (GAP-378).",
       "Type maps to Slider.defaultValue and thumbCount in Code Connect.",
       "Label Text maps to Slider.label.",
       "Show Value maps to Slider.showValue, the readout at the track's end that stays at rest; Value Text is formatValue's words (GAP-163).",
@@ -6085,7 +6562,7 @@ const COMPONENT_DOCS = [
       "State: Default, Focus, Disabled",
       "Status: Default, Error",
       "Type: Single, Range",
-      "Label Text, Value Text, Show Value, Focus Visible",
+      "Label Text, Value Text, Show Value, Show Error Text, Error Text, Focus Visible",
     ],
     accessibility: [
       "Overall control height meets the 44px interaction target.",
@@ -6106,11 +6583,20 @@ const COMPONENT_DOCS = [
       "Use Readonly when showing an existing score rather than asking for input.",
     ],
     api: [
-      "Value maps to Rating.value in Code Connect.",
+      "Scale maps to Rating.variant: Stars is a scale of five, Thumbs a choice of two.",
+      "Value maps to Rating.value in Code Connect. 0 is unanswered; on Thumbs 1 is down and 2 is up. A read-only star rating also takes the halves.",
       "State maps to Rating.readOnly.",
+      'Size maps to Rating.size (GAP-507): Small, "sm", has stars of 16 and thumbs of 28, for a rating in a line of small controls. A press is 44 at either.',
+      "ThumbsUpFirst maps to Rating.thumbsUpFirst (GAP-507): thumbs up before thumbs down. The values keep what they mean.",
       "Max remains five in the Core component; product code can compose a longer scale if needed.",
     ],
-    properties: ["Value: 0, 1, 2, 3, 4, 5", "State: Default, Readonly"],
+    properties: [
+      "Scale: Stars, Thumbs",
+      "Value: 0 to 5, and 0.5 to 4.5 on read-only stars",
+      "State: Default, Readonly",
+      "Size: Default, Small",
+      "ThumbsUpFirst: False, True (Scale=Thumbs, State=Default)",
+    ],
     accessibility: [
       "Product code exposes the control as a radiogroup with one radio per value.",
       "Each star keeps a 44px interaction cell in the Figma component.",
@@ -7015,6 +7501,13 @@ const IMPORTER_UI_ICON_DEFINITIONS = [
     componentKey: "c8ebc8ec2f83fef56a7b9f509be4056486056a60",
     description: "The assistant speaking: AIInputBar (GAP-206).",
   },
+  {
+    name: "car-01",
+    figmaName: "car-01",
+    category: "Maps & travel",
+    componentKey: "cdbecf6e5c108b3bd85a603be72cb298878d6ffe",
+    description: "The parked car a place is saved for: SaveLocationCard.",
+  },
 ];
 /** Every Pointr icon the importer imports: the registry's, then the UI's. */
 function importerPointrIconDefinitions() {
@@ -7321,6 +7814,8 @@ const COMPONENT_FLOAT_TOKENS = [
     alias: "Border Width/sm",
     scopes: ["STROKE_FLOAT"],
   },
+  // The assistant's ring (GAP-532).
+  { name: "Button/ai/stroke/width", value: 2, scopes: ["STROKE_FLOAT"] },
   { name: "Button/label/font-size", value: 14, scopes: ["FONT_SIZE"] },
   { name: "Button/label/line-height", value: 20, scopes: ["LINE_HEIGHT"] },
   {
@@ -7361,15 +7856,23 @@ const COMPONENT_FLOAT_TOKENS = [
     scopes: ["WIDTH_HEIGHT"],
   },
   {
+    // A rounded square (decision 302); FloatingActionButton/radius keeps the
+    // round one.
     name: "IconButton/radius",
-    value: 9999,
-    alias: "Radius/full",
+    value: 16,
+    alias: "Radius/Control",
     scopes: ["CORNER_RADIUS"],
   },
   {
     name: "IconButton/stroke/width",
     value: 1,
     alias: "Border Width/sm",
+    scopes: ["STROKE_FLOAT"],
+  },
+  {
+    name: "IconButton/ai/stroke/width",
+    value: 2,
+    alias: "Button/ai/stroke/width",
     scopes: ["STROKE_FLOAT"],
   },
   { name: "ToggleButton/width/small", value: 96, scopes: ["WIDTH_HEIGHT"] },
@@ -7487,6 +7990,12 @@ const COMPONENT_FLOAT_TOKENS = [
     scopes: ["STROKE_FLOAT"],
   },
   {
+    name: "SplitButton/ai/stroke/width",
+    value: 2,
+    alias: "Button/ai/stroke/width",
+    scopes: ["STROKE_FLOAT"],
+  },
+  {
     // The divider is a 1 px rectangle: this is its width.
     name: "SplitButton/divider/width",
     value: 1,
@@ -7516,7 +8025,8 @@ const COMPONENT_FLOAT_TOKENS = [
   },
   {
     name: "FloatingActionButton/icon/size/small",
-    value: 20,
+    value: 24,
+    alias: "Layout/sizing/300",
     scopes: ["WIDTH_HEIGHT"],
   },
   {
@@ -7527,7 +8037,8 @@ const COMPONENT_FLOAT_TOKENS = [
   },
   {
     name: "FloatingActionButton/icon/size/large",
-    value: 28,
+    value: 24,
+    alias: "Layout/sizing/300",
     scopes: ["WIDTH_HEIGHT"],
   },
   {
@@ -7753,23 +8264,21 @@ const COMPONENT_FLOAT_TOKENS = [
     scopes: ["GAP"],
   },
   // A removable chip's end (decision 238): its 20 remove concentric with
-  // the pill's round end, (height − 20) / 2 from the end.
+  // the pill's round end, (height − 20) / 2 from it, less the edge's 1, which
+  // every end is measured inside. No spacing step is 3, 5 or 7.
   {
     name: "Chip/padding/end/removable/small",
-    value: 4,
-    alias: "Layout/spacing/50",
+    value: 3,
     scopes: ["GAP"],
   },
   {
     name: "Chip/padding/end/removable/default",
-    value: 6,
-    alias: "Layout/spacing/75",
+    value: 5,
     scopes: ["GAP"],
   },
   {
     name: "Chip/padding/end/removable/large",
-    value: 8,
-    alias: "Layout/spacing/100",
+    value: 7,
     scopes: ["GAP"],
   },
   {
@@ -8031,6 +8540,16 @@ const COMPONENT_FLOAT_TOKENS = [
   { name: "List/width/default", value: 360, scopes: ["WIDTH_HEIGHT"] },
   { name: "List/item/height/default", value: 48, scopes: ["WIDTH_HEIGHT"] },
   { name: "List/item/height/compact", value: 40, scopes: ["WIDTH_HEIGHT"] },
+  // A list of words (GAP-502): from its start to its words, room for 99 and
+  // its dot, or for a bullet; and between two items.
+  { name: "List/words/number/width", value: 28, scopes: ["WIDTH_HEIGHT"] },
+  { name: "List/words/bullet/width", value: 20, scopes: ["WIDTH_HEIGHT"] },
+  {
+    name: "List/words/gap",
+    value: 4,
+    alias: "Layout/spacing/50",
+    scopes: ["GAP"],
+  },
   {
     name: "List/item/padding/x",
     value: 16,
@@ -8076,10 +8595,11 @@ const COMPONENT_FLOAT_TOKENS = [
   // Product / SDK geometry. Aliases reuse Core primitives wherever the value
   // already exists so the lane cannot drift from Core spacing and radii.
   { name: "DirectionStep/width/default", value: 360, scopes: ["WIDTH_HEIGHT"] },
-  { name: "DirectionStep/height/default", value: 72, scopes: ["WIDTH_HEIGHT"] },
+  { name: "DirectionStep/height/default", value: 66, scopes: ["WIDTH_HEIGHT"] },
+  // The symbol's box: 32 with nothing behind it (decision 315).
   {
     name: "DirectionStep/icon/container/size",
-    value: 40,
+    value: 32,
     scopes: ["WIDTH_HEIGHT"],
   },
   { name: "DirectionStep/icon/size", value: 24, scopes: ["WIDTH_HEIGHT"] },
@@ -8097,8 +8617,8 @@ const COMPONENT_FLOAT_TOKENS = [
   },
   {
     name: "DirectionStep/radius",
-    value: 16,
-    alias: "Radius/Control",
+    value: 20,
+    alias: "Radius/Container",
     scopes: ["CORNER_RADIUS"],
   },
   {
@@ -8109,14 +8629,12 @@ const COMPONENT_FLOAT_TOKENS = [
   },
   {
     name: "DirectionStep/instruction/font-size",
-    value: 14,
-    alias: "Input/text/font-size",
+    value: 16,
     scopes: ["FONT_SIZE"],
   },
   {
     name: "DirectionStep/instruction/line-height",
-    value: 20,
-    alias: "Input/text/line-height",
+    value: 24,
     scopes: ["LINE_HEIGHT"],
   },
   { name: "DirectionStep/meta/font-size", value: 12, scopes: ["FONT_SIZE"] },
@@ -8125,6 +8643,8 @@ const COMPONENT_FLOAT_TOKENS = [
     value: 16,
     scopes: ["LINE_HEIGHT"],
   },
+  { name: "MapControlButton/size", value: 48, scopes: ["WIDTH_HEIGHT"] },
+  { name: "MapControlButton/padding/x", value: 12, scopes: ["GAP"] },
   { name: "FloorSelector/width/vertical", value: 64, scopes: ["WIDTH_HEIGHT"] },
   {
     name: "FloorSelector/width/horizontal",
@@ -8264,13 +8784,6 @@ const COMPONENT_FLOAT_TOKENS = [
     scopes: ["GAP"],
   },
   {
-    name: "AIMessage/dots/gap",
-    value: 4,
-    alias: "Layout/spacing/50",
-    scopes: ["GAP"],
-  },
-  { name: "AIMessage/dot/size", value: 6, scopes: ["WIDTH_HEIGHT"] },
-  {
     name: "AIMessageList/padding",
     value: 16,
     alias: "Layout/spacing/200",
@@ -8339,6 +8852,12 @@ const COMPONENT_FLOAT_TOKENS = [
     name: "AICompanionPanel/header/padding/y",
     value: 12,
     alias: "Layout/spacing/150",
+    scopes: ["GAP"],
+  },
+  {
+    name: "AICompanionPanel/header/panel/padding/top",
+    value: 16,
+    alias: "Layout/spacing/200",
     scopes: ["GAP"],
   },
   {
@@ -8440,8 +8959,8 @@ const COMPONENT_FLOAT_TOKENS = [
   },
   {
     name: "WayfindingCard/radius",
-    value: 20,
-    alias: "Radius/Container",
+    value: 24,
+    alias: "Radius/Panel",
     scopes: ["CORNER_RADIUS"],
   },
   {
@@ -8516,6 +9035,12 @@ const COMPONENT_FLOAT_TOKENS = [
     scopes: ["FONT_SIZE"],
   },
   {
+    name: "Tree/meta/gap",
+    value: TREE_META_GAP,
+    alias: "Layout/spacing/50",
+    scopes: ["GAP"],
+  },
+  {
     name: "Tree/meta/line-height",
     value: 16,
     alias: "Text/line-height/xs",
@@ -8525,6 +9050,17 @@ const COMPONENT_FLOAT_TOKENS = [
   // 11px medium and the count pill gap-1.5 after it.
   { name: "Tree/section/height/default", value: 32, scopes: ["WIDTH_HEIGHT"] },
   { name: "Tree/section/height/compact", value: 24, scopes: ["WIDTH_HEIGHT"] },
+  {
+    name: "Tree/section/count/font-size",
+    value: 12,
+    alias: "Text/font-size/xs",
+    scopes: ["FONT_SIZE"],
+  },
+  {
+    name: "Tree/section/count/line-height",
+    value: 12,
+    scopes: ["LINE_HEIGHT"],
+  },
   {
     name: "Tree/section/gap",
     value: 6,
@@ -8608,19 +9144,21 @@ const COMPONENT_FLOAT_TOKENS = [
   },
   {
     name: "NavigationItem/rail/font-size",
-    value: 12,
-    alias: "Text/font-size/xs",
+    value: 11,
     scopes: ["FONT_SIZE"],
   },
   {
     name: "NavigationItem/rail/line-height",
-    value: 16,
-    alias: "Text/line-height/xs",
+    value: 14,
     scopes: ["LINE_HEIGHT"],
   },
   { name: "Table/width/default", value: 720, scopes: ["WIDTH_HEIGHT"] },
-  { name: "Table/row/height/default", value: 48, scopes: ["WIDTH_HEIGHT"] },
-  { name: "Table/row/height/compact", value: 40, scopes: ["WIDTH_HEIGHT"] },
+  // Table's own density (GAP-503): a cell's 20 line in 16 above and below it,
+  // or in 8, and a header of 48 or 36.
+  { name: "Table/row/height/default", value: 52, scopes: ["WIDTH_HEIGHT"] },
+  { name: "Table/row/height/compact", value: 36, scopes: ["WIDTH_HEIGHT"] },
+  { name: "Table/header/height/default", value: 48, scopes: ["WIDTH_HEIGHT"] },
+  { name: "Table/header/height/compact", value: 36, scopes: ["WIDTH_HEIGHT"] },
   {
     name: "Table/cell/padding/x",
     value: 16,
@@ -8629,8 +9167,8 @@ const COMPONENT_FLOAT_TOKENS = [
   },
   {
     name: "Table/cell/padding/y/default",
-    value: 12,
-    alias: "Layout/spacing/150",
+    value: 16,
+    alias: "Layout/spacing/200",
     scopes: ["GAP"],
   },
   {
@@ -9230,8 +9768,8 @@ const COMPONENT_FLOAT_TOKENS = [
   },
   {
     name: "FormField/meta/line-height",
-    value: 16,
-    alias: "Text/line-height/xs",
+    value: 20,
+    alias: "Text/line-height/sm",
     scopes: ["LINE_HEIGHT"],
   },
   {
@@ -9379,6 +9917,19 @@ const COMPONENT_FLOAT_TOKENS = [
     alias: "Input/text/line-height",
     scopes: ["LINE_HEIGHT"],
   },
+  // A digit is larger than the words under it, so it has its own pair.
+  {
+    name: "OTPInput/digit/font-size",
+    value: 18,
+    alias: "Text/font-size/lg",
+    scopes: ["FONT_SIZE"],
+  },
+  {
+    name: "OTPInput/digit/line-height",
+    value: 28,
+    alias: "Text/line-height/lg",
+    scopes: ["LINE_HEIGHT"],
+  },
   {
     name: "Tooltip/padding/x",
     value: 12,
@@ -9442,8 +9993,8 @@ const COMPONENT_FLOAT_TOKENS = [
   { name: "Dialog/media/height", value: 160, scopes: ["WIDTH_HEIGHT"] },
   {
     name: "Dialog/padding",
-    value: 24,
-    alias: "Layout/spacing/300",
+    value: 16,
+    alias: "Layout/spacing/200",
     scopes: ["GAP"],
   },
   // React's gap-6 (Dialog.tsx).
@@ -9478,11 +10029,12 @@ const COMPONENT_FLOAT_TOKENS = [
     alias: "Button/height/default",
     scopes: ["WIDTH_HEIGHT"],
   },
-  // A container's corner, 20 (decision 118): React's rounded-container.
+  // A panel's corner, 24, which its close follows (decision 313): React's
+  // rounded-panel.
   {
     name: "Dialog/radius",
-    value: 20,
-    alias: "Radius/Container",
+    value: 24,
+    alias: "Radius/Panel",
     scopes: ["CORNER_RADIUS"],
   },
   {
@@ -9504,6 +10056,11 @@ const COMPONENT_FLOAT_TOKENS = [
     alias: "Button/icon/size",
     scopes: ["WIDTH_HEIGHT"],
   },
+  {
+    name: "Dialog/mark/size",
+    value: DIALOG_TONE_MARK.size,
+    scopes: ["WIDTH_HEIGHT"],
+  },
   { name: "Dialog/title/font-size", value: 18, scopes: ["FONT_SIZE"] },
   { name: "Dialog/title/line-height", value: 24, scopes: ["LINE_HEIGHT"] },
   {
@@ -9514,20 +10071,19 @@ const COMPONENT_FLOAT_TOKENS = [
   },
   {
     name: "Dialog/description/line-height",
-    value: 20,
-    alias: "Input/text/line-height",
+    value: 22.75,
     scopes: ["LINE_HEIGHT"],
   },
   {
     name: "Dialog/body/font-size",
-    value: 14,
-    alias: "Input/text/font-size",
+    value: 16,
+    alias: "Text/font-size/base",
     scopes: ["FONT_SIZE"],
   },
   {
     name: "Dialog/body/line-height",
-    value: 20,
-    alias: "Input/text/line-height",
+    value: 24,
+    alias: "Text/line-height/base",
     scopes: ["LINE_HEIGHT"],
   },
   { name: "Drawer/width/default", value: 408, scopes: ["WIDTH_HEIGHT"] },
@@ -9537,8 +10093,8 @@ const COMPONENT_FLOAT_TOKENS = [
   { name: "Drawer/sheet/height", value: 320, scopes: ["WIDTH_HEIGHT"] },
   {
     name: "Drawer/padding",
-    value: 24,
-    alias: "Layout/spacing/300",
+    value: 16,
+    alias: "Layout/spacing/200",
     scopes: ["GAP"],
   },
   {
@@ -9566,18 +10122,18 @@ const COMPONENT_FLOAT_TOKENS = [
     alias: "Dialog/footer/height",
     scopes: ["WIDTH_HEIGHT"],
   },
-  // A container's corner, 20, on the edge that faces the page: React rounds
-  // only those two corners of a drawer at its edge (Drawer.tsx).
+  // A panel's corner, 24 (decision 313), on the edge that faces the page: React
+  // rounds only those two corners of a drawer at its edge (Drawer.tsx).
   {
     name: "Drawer/radius",
-    value: 20,
-    alias: "Radius/Container",
+    value: 24,
+    alias: "Radius/Panel",
     scopes: ["CORNER_RADIUS"],
   },
   {
     name: "Drawer/radius/inline",
-    value: 20,
-    alias: "Radius/Container",
+    value: 24,
+    alias: "Radius/Panel",
     scopes: ["CORNER_RADIUS"],
   },
   {
@@ -9593,10 +10149,12 @@ const COMPONENT_FLOAT_TOKENS = [
     alias: "Layout/spacing/200",
     scopes: ["GAP"],
   },
+  // The header starts 16 down, as in any other panel (decision 313): the grip
+  // is out of the flow, in the sheet's middle, over the words' space.
   {
     name: "BottomSheet/padding/top",
-    value: 8,
-    alias: "Layout/spacing/100",
+    value: 16,
+    alias: "Layout/spacing/200",
     scopes: ["GAP"],
   },
   {
@@ -9633,11 +10191,11 @@ const COMPONENT_FLOAT_TOKENS = [
   },
   { name: "BottomSheet/handle/width", value: 48, scopes: ["WIDTH_HEIGHT"] },
   { name: "BottomSheet/handle/height", value: 5, scopes: ["WIDTH_HEIGHT"] },
-  // A container's corner, 20 (decision 118): React's rounded-t-container.
+  // A panel's corner, 24 (decision 313): React's rounded-t-panel.
   {
     name: "BottomSheet/radius",
-    value: 20,
-    alias: "Radius/Container",
+    value: 24,
+    alias: "Radius/Panel",
     scopes: ["CORNER_RADIUS"],
   },
   {
@@ -9679,18 +10237,18 @@ const COMPONENT_FLOAT_TOKENS = [
   {
     name: "Drawer/description/line-height",
     value: 20,
-    alias: "Dialog/description/line-height",
+    alias: "Input/text/line-height",
     scopes: ["LINE_HEIGHT"],
   },
   {
     name: "Drawer/body/font-size",
-    value: 14,
+    value: 16,
     alias: "Dialog/body/font-size",
     scopes: ["FONT_SIZE"],
   },
   {
     name: "Drawer/body/line-height",
-    value: 20,
+    value: 24,
     alias: "Dialog/body/line-height",
     scopes: ["LINE_HEIGHT"],
   },
@@ -9731,6 +10289,10 @@ const COMPONENT_FLOAT_TOKENS = [
     alias: "Layout/spacing/50",
     scopes: ["GAP"],
   },
+  // Timeline's title, 16 on 24 semibold (decision 309). Its time and its
+  // description are the list's 14 on 20.
+  { name: "Timeline/title/font-size", value: 16, scopes: ["FONT_SIZE"] },
+  { name: "Timeline/title/line-height", value: 24, scopes: ["LINE_HEIGHT"] },
   {
     name: "Popover/title/font-size",
     value: 14,
@@ -9756,6 +10318,29 @@ const COMPONENT_FLOAT_TOKENS = [
     scopes: ["LINE_HEIGHT"],
   },
   { name: "Menu/width/default", value: 192, scopes: ["WIDTH_HEIGHT"] },
+  {
+    name: "Menu/width/headed",
+    value: MENU_HEADED.width,
+    scopes: ["WIDTH_HEIGHT"],
+  },
+  {
+    name: "Menu/padding/headed",
+    value: MENU_HEADED.padding,
+    alias: "Layout/spacing/100",
+    scopes: ["GAP"],
+  },
+  {
+    name: "Menu/rows/inset",
+    value: MENU_HEADED.inset,
+    alias: "Layout/spacing/50",
+    scopes: ["GAP"],
+  },
+  {
+    name: "Menu/radius/headed",
+    value: 24,
+    alias: "Radius/Panel",
+    scopes: ["CORNER_RADIUS"],
+  },
   {
     name: "Menu/padding",
     value: POPOVER_ROW_INSET,
@@ -9852,6 +10437,75 @@ const COMPONENT_FLOAT_TOKENS = [
   { name: "Kbd/line-height", value: 16, scopes: ["LINE_HEIGHT"] },
   // GAP-106: React's PersonaMark, a 12 diamond, and a group's marks
   // layout spacing 25 (2) apart.
+  // GAP-322: TreeSelect's open list, a compact Tree in a Popover's panel, with
+  // an open list's room round its rows and their corner. The field is
+  // Select's, on Select's own tokens.
+  {
+    name: "TreeSelect/list/offset",
+    value: 4,
+    alias: "Select/listbox/offset",
+    scopes: ["GAP"],
+  },
+  {
+    name: "TreeSelect/list/padding",
+    value: POPOVER_ROW_INSET,
+    alias: "Select/listbox/padding",
+    scopes: ["GAP"],
+  },
+  {
+    name: "TreeSelect/list/radius",
+    value: 16,
+    alias: "Select/listbox/radius",
+    scopes: ["CORNER_RADIUS"],
+  },
+  {
+    name: "TreeSelect/list/stroke/width",
+    value: 1,
+    alias: "Select/listbox/stroke/width",
+    scopes: ["STROKE_FLOAT"],
+  },
+  { name: "TreeSelect/row/height", value: 32, scopes: ["WIDTH_HEIGHT"] },
+  {
+    name: "TreeSelect/row/padding/x",
+    value: 8,
+    alias: "Layout/spacing/100",
+    scopes: ["GAP"],
+  },
+  // A row one level down: the row's 8 and a step in, 20.
+  { name: "TreeSelect/row/padding/nested", value: 28, scopes: ["GAP"] },
+  {
+    name: "TreeSelect/row/gap",
+    value: 8,
+    alias: "Layout/spacing/100",
+    scopes: ["GAP"],
+  },
+  {
+    name: "TreeSelect/row/radius",
+    value: 4,
+    alias: "Select/option/radius",
+    scopes: ["CORNER_RADIUS"],
+  },
+  // GAP-324: Hotspot: the dot, the still circle round it, and the room a
+  // ripple grows to, which is the set's own box.
+  { name: "Hotspot/size", value: 32, scopes: ["WIDTH_HEIGHT"] },
+  { name: "Hotspot/dot/size", value: 8, scopes: ["WIDTH_HEIGHT"] },
+  { name: "Hotspot/circle/size", value: 24, scopes: ["WIDTH_HEIGHT"] },
+  {
+    name: "ResizeHandle/line/width",
+    value: RESIZE_HANDLE_SIZE.line,
+    scopes: ["WIDTH_HEIGHT"],
+  },
+  {
+    name: "ResizeHandle/grip/width",
+    value: RESIZE_HANDLE_SIZE.grip.width,
+    scopes: ["WIDTH_HEIGHT"],
+  },
+  {
+    name: "ResizeHandle/grip/height",
+    value: RESIZE_HANDLE_SIZE.grip.height,
+    alias: "Layout/sizing/500",
+    scopes: ["WIDTH_HEIGHT"],
+  },
   { name: "PersonaMark/size", value: 12, scopes: ["WIDTH_HEIGHT"] },
   {
     name: "PersonaMark/gap",
@@ -9878,6 +10532,12 @@ const COMPONENT_FLOAT_TOKENS = [
     name: "PageHeader/title/gap",
     value: 8,
     alias: "Layout/spacing/100",
+    scopes: ["GAP"],
+  },
+  {
+    name: "PageHeader/leading/gap",
+    value: 12,
+    alias: "Layout/spacing/150",
     scopes: ["GAP"],
   },
   {
@@ -10374,15 +11034,16 @@ const COMPONENT_FLOAT_TOKENS = [
     scopes: ["GAP"],
   },
   {
+    // 8 round a chip of 28 in the field's 44, the same as at its start.
     name: "MultiSelect/field/padding/y",
-    value: 4,
-    alias: "Layout/spacing/50",
+    value: 8,
+    alias: "Layout/spacing/100",
     scopes: ["GAP"],
   },
   {
     name: "MultiSelect/field/gap",
-    value: 8,
-    alias: "Layout/spacing/100",
+    value: 6,
+    alias: "Layout/spacing/75",
     scopes: ["GAP"],
   },
   {
@@ -10405,7 +11066,7 @@ const COMPONENT_FLOAT_TOKENS = [
   },
   {
     name: "MultiSelect/chip/height",
-    value: 24,
+    value: 28,
     scopes: ["WIDTH_HEIGHT"],
   },
   {
@@ -10521,8 +11182,8 @@ const COMPONENT_FLOAT_TOKENS = [
   },
   {
     name: "ChipInput/field/padding/y",
-    value: 4,
-    alias: "Layout/spacing/50",
+    value: 8,
+    alias: "Layout/spacing/100",
     scopes: ["GAP"],
   },
   {
@@ -11108,6 +11769,12 @@ const COMPONENT_FLOAT_TOKENS = [
     scopes: ["WIDTH_HEIGHT"],
   },
   {
+    name: "DescriptionList/more/height",
+    value: 44,
+    alias: "Button/height/default",
+    scopes: ["WIDTH_HEIGHT"],
+  },
+  {
     name: "ImageCropper/width/default",
     value: 320,
     scopes: ["WIDTH_HEIGHT"],
@@ -11254,6 +11921,13 @@ const COMPONENT_FLOAT_TOKENS = [
   {
     name: "FileUpload/meta/line-height",
     value: 16,
+    alias: "Text/line-height/xs",
+    scopes: ["LINE_HEIGHT"],
+  },
+  // What a file may be, a line of the drop area: 12 on 20, as Optional is.
+  {
+    name: "FileUpload/limits/line-height",
+    value: 20,
     alias: "FormField/meta/line-height",
     scopes: ["LINE_HEIGHT"],
   },
@@ -11394,13 +12068,12 @@ const COMPONENT_FLOAT_TOKENS = [
     value: 32,
     scopes: ["WIDTH_HEIGHT"],
   },
-  // A preset is a React button, h-8 rounded-control (ColorPicker.tsx), not
-  // the field's swatch: it sits in the popover's grid, not inside the
-  // field, so the field's concentric 6 never applied to it.
+  // Decision 318: a preset is a rounded square as the field's is, its corner the
+  // same quarter of its side, 8 of 32. At the control's 16 it drew a circle. No
+  // role is 8, so it carries no alias.
   {
     name: "ColorPicker/preset/radius",
-    value: 16,
-    alias: "Radius/Control",
+    value: COLOR_PICKER_PRESET_RADIUS,
     scopes: ["CORNER_RADIUS"],
   },
   {
@@ -11446,9 +12119,11 @@ const COMPONENT_FLOAT_TOKENS = [
     scopes: ["WIDTH_HEIGHT"],
   },
   {
+    // The thumb's 20: the control starts 6 under its label (Slider/gap), as
+    // the code draws it. The 44 a finger needs is the code's hit area.
     name: "Slider/height/default",
-    value: 44,
-    alias: "Button/height/default",
+    value: 20,
+    alias: "Radio/control/size",
     scopes: ["WIDTH_HEIGHT"],
   },
   { name: "Slider/track/height", value: 8, scopes: ["WIDTH_HEIGHT"] },
@@ -11456,6 +12131,17 @@ const COMPONENT_FLOAT_TOKENS = [
     name: "Slider/thumb/size",
     value: 20,
     alias: "Radio/control/size",
+    scopes: ["WIDTH_HEIGHT"],
+  },
+  {
+    name: "Rating/thumb/icon/size",
+    value: RATING_MARKS.Default.icon,
+    scopes: ["WIDTH_HEIGHT"],
+  },
+  {
+    name: "Rating/thumb/icon/size/small",
+    value: RATING_MARKS.Small.icon,
+    alias: "Layout/sizing/200",
     scopes: ["WIDTH_HEIGHT"],
   },
   { name: "Slider/gap", value: 6, alias: "Input/gap", scopes: ["GAP"] },
@@ -11847,8 +12533,8 @@ const COMPONENT_FLOAT_TOKENS = [
   },
   {
     name: "EmptyState/title/line-height",
-    value: 20,
-    alias: "Button/label/line-height",
+    value: 24,
+    alias: "Text/line-height/base",
     scopes: ["LINE_HEIGHT"],
   },
   {
@@ -13712,26 +14398,33 @@ let lastSetProgressAt = 0;
  * leaves one of these behind says which to update next.
  */
 const SETS_THAT_OVERRIDE_INSIDE = {
-  Counter: ["CategoryTile"],
+  // Badge's own counter, on its theme fill: white under the theme's words.
+  Counter: ["CategoryTile", "Badge"],
   // TourStep's Close: x-close, and Card's header action: the pencil (GAP-169),
   // each tinted again after the swap.
   // PageHeader's Info: info-circle (GAP-036).
-  // GAP-206: ClientAppBanner's Dismiss, MapInfoPanel's and RouteSetupPanel's
-  // close (x-close), and the assistant's send (send-01) and close (x-close),
-  // each tinted again after the swap.
+  // GAP-206: ClientAppBanner's Dismiss, MapInfoPanel's close (x-close), and
+  // the assistant's send (send-01) and close (x-close), each tinted again
+  // after the swap.
+  // RouteSummary's End and WayfindingCard's Close (x-close), the same.
   IconButton: [
     "TourStep",
     "Card",
     "PageHeader",
     "ClientAppBanner",
     "MapInfoPanel",
-    "RouteSetupPanel",
+    "RouteSummary",
+    "WayfindingCard",
     "AIInputBar",
     "AICompanionPanel",
   ],
+  // A map control is a Button on the map's ground, 48 with a 24 icon.
+  Button: ["MapControlButton"],
   // GAP-206: RouteLocationField hides its search's own label.
   Combobox: ["RouteLocationField"],
   CategoryTile: ["BrowseCategoriesPanel"],
+  // A field that takes no change greys its chips and keeps their words black.
+  Chip: ["MultiSelect", "ChipInput"],
   NavigationItem: ["Navbar", "Sidebar"],
 };
 
@@ -13817,6 +14510,7 @@ const CORE_UPDATE_SEQUENCE = [
   ["Separator", updateSeparatorComponent],
   ["Kbd", updateKbdComponent],
   ["PersonaMark", updatePersonaMarkComponent],
+  ["ResizeHandle", updateResizeHandleComponent],
   ["MetaStrip", updateMetaStripComponent],
   ["Skeleton", updateSkeletonComponent],
   ["Box", updateBoxComponent],
@@ -13836,7 +14530,7 @@ const CORE_UPDATE_SEQUENCE = [
   ["Chip", updateChipComponent],
   ["SegmentedControl", updateSegmentedControlComponent],
   ["Card", updateCardComponent],
-  ["PageHeader", updatePageHeaderComponent],
+
   ["List", updateListComponent],
   ["ListItem", updateListItemComponent],
   ["SettingsRow", updateSettingsRowComponent],
@@ -13847,7 +14541,6 @@ const CORE_UPDATE_SEQUENCE = [
   ["Drawer", updateDrawerComponent],
   ["Popover", updatePopoverComponent],
   ["Menu", updateMenuComponent],
-  ["ContextMenu", updateContextMenuComponent],
   ["Checkbox", updateCheckboxComponent],
   ["Radio", updateRadioComponent],
   ["Switch", updateSwitchComponent],
@@ -13873,12 +14566,17 @@ const CORE_UPDATE_SEQUENCE = [
   ["Textarea", updateTextareaComponent],
   ["Search", updateSearchComponent],
   ["Select", updateSelectComponent],
+  // Its header holds a Select (GAP-499).
+  ["ContextMenu", updateContextMenuComponent],
+  ["TreeSelect", updateTreeSelectComponent],
   ["Slider", updateSliderComponent],
   ["Rating", updateRatingComponent],
   ["Stepper", updateStepperComponent],
   ["Progress", updateProgressComponent],
   ["Spinner", updateSpinnerComponent],
   ["Avatar", updateAvatarComponent],
+  // Its leading place holds an Avatar (GAP-327).
+  ["PageHeader", updatePageHeaderComponent],
   ["Alert", updateAlertComponent],
   ["Notice", updateNoticeComponent],
   ["Surface", updateSurfaceComponent],
@@ -13893,6 +14591,7 @@ const CORE_UPDATE_SEQUENCE = [
   ["Sidebar", updateSidebarComponent],
   ["Backdrop", updateBackdropComponent],
   ["TourStep", updateTourStepComponent],
+  ["Hotspot", updateHotspotComponent],
   ["BottomSheet", updateBottomSheetComponent],
   ["SearchBar", updateSearchBarComponent],
   ["TreeItem", updateTreeItemComponent],
@@ -14161,6 +14860,15 @@ function additionalComponentActionHandlers() {
     "build-persona-mark": buildPersonaMarkComponent,
     "update-persona-mark": updatePersonaMarkComponent,
     "rebuild-persona-mark": rebuildPersonaMarkComponent,
+    "build-resize-handle": buildResizeHandleComponent,
+    "update-resize-handle": updateResizeHandleComponent,
+    "rebuild-resize-handle": rebuildResizeHandleComponent,
+    "build-tree-select": buildTreeSelectComponent,
+    "update-tree-select": updateTreeSelectComponent,
+    "rebuild-tree-select": rebuildTreeSelectComponent,
+    "build-hotspot": buildHotspotComponent,
+    "update-hotspot": updateHotspotComponent,
+    "rebuild-hotspot": rebuildHotspotComponent,
     "build-surface": buildSurfaceComponent,
     "update-surface": updateSurfaceComponent,
     "rebuild-surface": rebuildSurfaceComponent,
@@ -20858,6 +21566,9 @@ function shouldAuditLayoutBindings(name) {
       "Separator",
       "Kbd",
       "PersonaMark",
+      "ResizeHandle",
+      "TreeSelect",
+      "Hotspot",
       "Skeleton",
       "Box",
       "Stack",
@@ -21151,6 +21862,7 @@ function expectedVariantAxesForComponentSetName(name) {
   if (canonicalName === "AICompanionPanel") {
     return {
       Content: AI_COMPANION_PANEL_CONTENT,
+      Header: AI_COMPANION_PANEL_HEADERS,
     };
   }
 
@@ -21234,6 +21946,8 @@ function expectedVariantAxesForComponentSetName(name) {
   if (canonicalName === "RouteSummary") {
     return {
       State: ROUTE_SUMMARY_STATES,
+      Layout: ROUTE_SUMMARY_LAYOUTS,
+      LiveStatus: ROUTE_SUMMARY_LIVE_STATUSES,
     };
   }
 
@@ -21490,6 +22204,7 @@ function expectedVariantAxesForComponentSetName(name) {
     return {
       Variant: TAG_VARIANTS,
       Removable: TAG_REMOVABLE,
+      Emotion: TAG_EMOTIONS,
     };
   }
 
@@ -21531,6 +22246,7 @@ function expectedVariantAxesForComponentSetName(name) {
   if (canonicalName === "List") {
     return {
       Density: LIST_DENSITIES,
+      Marker: LIST_MARKERS,
     };
   }
 
@@ -21656,6 +22372,7 @@ function expectedVariantAxesForComponentSetName(name) {
   if (canonicalName === "Dialog") {
     return {
       Content: DIALOG_CONTENT,
+      Tone: DIALOG_TONES,
     };
   }
 
@@ -21686,7 +22403,7 @@ function expectedVariantAxesForComponentSetName(name) {
 
   if (canonicalName === "ContextMenu") {
     return {
-      Content: MENU_CONTENT,
+      Content: CONTEXT_MENU_CONTENT,
     };
   }
 
@@ -21720,6 +22437,26 @@ function expectedVariantAxesForComponentSetName(name) {
   if (canonicalName === "PersonaMark") {
     return {
       Form: PERSONA_MARK_FORMS,
+    };
+  }
+
+  if (canonicalName === "TreeSelect") {
+    return {
+      State: TREE_SELECT_STATES,
+      Content: TREE_SELECT_CONTENT,
+    };
+  }
+
+  if (canonicalName === "Hotspot") {
+    return {
+      State: HOTSPOT_STATES,
+    };
+  }
+
+  if (canonicalName === "ResizeHandle") {
+    return {
+      State: RESIZE_HANDLE_STATES,
+      Panel: RESIZE_HANDLE_PANELS,
     };
   }
 
@@ -21962,6 +22699,8 @@ function expectedVariantAxesForComponentSetName(name) {
       Scale: RATING_SCALES,
       Value: RATING_READONLY_STAR_VALUES,
       State: RATING_STATES,
+      Size: RATING_SIZES,
+      ThumbsUpFirst: RATING_THUMBS_UP_FIRST,
     };
   }
 
@@ -24765,12 +25504,28 @@ function auditDialogFooterActionSizing(component, issues) {
       });
     }
 
-    const expectedSize = nodeName === "Primary Action" ? "Large" : "Default";
+    const expectedSize = "Default";
     const metrics = buttonMetrics(expectedSize);
     const minWidth = expectedDialogFooterActionWidth(
       nodeName === "Primary Action" ? "Save changes" : "Cancel",
       expectedSize,
     );
+
+    // The width below is a floor, so a larger Button would pass it.
+    const drawnSize =
+      action.componentProperties && action.componentProperties.Size;
+    if (drawnSize && drawnSize.value !== expectedSize) {
+      issues.push({
+        kind: "dialog-footer-action-size",
+        variant: component.name,
+        node: action.name,
+        nodeType: action.type,
+        nodeId: action.id,
+        urlNodeId: nodeIdForUrl(action.id),
+        expected: expectedSize,
+        actual: drawnSize.value,
+      });
+    }
 
     if (typeof action.width === "number" && action.width < minWidth) {
       issues.push({
@@ -25801,10 +26556,11 @@ function isGeneratedCardAction(node) {
   if (!node || !node.getSharedPluginData) return false;
 
   const kind = node.getSharedPluginData(RUN_NAMESPACE, "kind");
+  // A toast's action is not held to an edge of 3:1: it is known by its words,
+  // which are read at 4.5:1, and its edge is the subtle one (decision 306).
   return (
-    ((kind === "card-action" || kind === "dialog-action") &&
-      (node.name === "Primary Action" || node.name === "Secondary Action")) ||
-    (kind === "toast-action" && node.name === "Toast Action")
+    (kind === "card-action" || kind === "dialog-action") &&
+    (node.name === "Primary Action" || node.name === "Secondary Action")
   );
 }
 
@@ -27955,7 +28711,7 @@ function addComponentTextStyleSpecs(specs, fonts) {
     semibold,
     CATEGORY_FIELD_LABEL_FONT_SIZE,
     CATEGORY_FIELD_LABEL_LINE_HEIGHT,
-    "Typography contract for the chosen category's name in the search row: 15/20 semibold.",
+    "Typography contract for the chosen category's name in the search row: 15/22.5 semibold.",
   );
   addTextStyleSpec(
     specs,
@@ -28051,6 +28807,14 @@ function addComponentTextStyleSpecs(specs, fonts) {
     "Typography contract for a tour step's instruction, Notice's summary: 14 semibold at 19.25 (leading-snug).",
   );
   addTextStyleSpec(specs, "listItem", "List / Item", fonts.regular, 14, 20);
+  addTextStyleSpec(
+    specs,
+    "timelineTitle",
+    "Timeline / Title",
+    semibold,
+    16,
+    24,
+  );
   addTextStyleSpec(specs, "treeItem", "Tree / Item", fonts.regular, 14, 20);
   addTextStyleSpec(
     specs,
@@ -28094,9 +28858,9 @@ function addComponentTextStyleSpecs(specs, fonts) {
     specs,
     "navigationItemRail",
     "NavigationItem / Rail Label",
-    fonts.medium,
-    12,
-    16,
+    fonts.regular,
+    11,
+    14,
   );
   addTextStyleSpec(specs, "navbarLogo", "Navbar / Logo", fonts.medium, 14, 20);
   addTextStyleSpec(specs, "navbarItem", "Navbar / Item", fonts.medium, 14, 20);
@@ -28164,9 +28928,19 @@ function addComponentTextStyleSpecs(specs, fonts) {
     "Dialog / Description",
     fonts.regular,
     14,
+    22.75,
+  );
+  addTextStyleSpec(specs, "dialogBody", "Dialog / Body", fonts.regular, 16, 24);
+  // A drawer's and a sheet's description keeps the field's 14/20; a dialog's
+  // is looser, on 22.75.
+  addTextStyleSpec(
+    specs,
+    "drawerDescription",
+    "Drawer / Description",
+    fonts.regular,
+    14,
     20,
   );
-  addTextStyleSpec(specs, "dialogBody", "Dialog / Body", fonts.regular, 14, 20);
   addTextStyleSpec(
     specs,
     "popoverTitle",
@@ -28196,7 +28970,7 @@ function addComponentTextStyleSpecs(specs, fonts) {
     specs,
     "menuShortcut",
     "Menu / Shortcut",
-    fonts.medium,
+    fonts.regular,
     12,
     16,
   );
@@ -28223,14 +28997,80 @@ function addComponentTextStyleSpecs(specs, fonts) {
   addTextStyleSpec(specs, "fieldLabel", "Field / Label", semibold, 14, 20);
   addTextStyleSpec(specs, "fieldText", "Field / Text", fonts.regular, 14, 20);
   addTextStyleSpec(specs, "fieldMeta", "Field / Meta", fonts.regular, 12, 16);
-  // A pin's side label: code draws it 12/16 semibold on every platform
-  // (Olcay, 16 Oct), Semi Bold here (GAP-374).
+  // A pin's name: 12/16 medium, as the map writes its own names (decision
+  // 305).
   addTextStyleSpec(
     specs,
     "locationPinLabel",
     "LocationPin / Label",
-    semibold,
+    fonts.medium,
     12,
+    16,
+  );
+  addTextStyleSpec(
+    specs,
+    "locationPinNumber",
+    "LocationPin / Number",
+    semibold,
+    14,
+    14,
+  );
+  addTextStyleSpec(
+    specs,
+    "mapAttributionCredit",
+    "MapAttribution / Credit",
+    fonts.regular,
+    11,
+    14,
+  );
+  addTextStyleSpec(
+    specs,
+    "mapAttributionLink",
+    "MapAttribution / Linked Credit",
+    fonts.medium,
+    11,
+    14,
+  );
+  addTextStyleSpec(
+    specs,
+    "mapControlLabel",
+    "MapControlButton / Label",
+    fonts.bold,
+    16,
+    16,
+  );
+  addTextStyleSpec(
+    specs,
+    "poiCardDescription",
+    "POICard / Description",
+    fonts.regular,
+    14,
+    22.75,
+  );
+  // How long a route takes, on its own size, as the web's leading-none.
+  addTextStyleSpec(
+    specs,
+    "routeOptionDuration",
+    "RouteOptionCard / Duration",
+    semibold,
+    20,
+    20,
+  );
+  // A result's name, and the words of the tab a featured one has in its corner.
+  addTextStyleSpec(
+    specs,
+    "poiResultName",
+    "POIResultCard / Name",
+    fonts.regular,
+    18,
+    22.5,
+  );
+  addTextStyleSpec(
+    specs,
+    "poiResultTab",
+    "POIResultCard / Tab",
+    fonts.regular,
+    11,
     16,
   );
   // A result's live status (decision 241): code draws it 12/16 semibold,
@@ -28242,6 +29082,15 @@ function addComponentTextStyleSpecs(specs, fonts) {
     semibold,
     12,
     16,
+  );
+  addTextStyleSpec(
+    specs,
+    "routeSummaryDestination",
+    "RouteSummary / Destination",
+    semibold,
+    20,
+    25,
+    "Typography contract for where a route goes, over its time and distance: 20/25 semibold (leading-tight).",
   );
   addTextStyleSpec(
     specs,
@@ -28266,7 +29115,55 @@ function addComponentTextStyleSpecs(specs, fonts) {
     "EmptyState / Title",
     fonts.medium,
     16,
+    24,
+  );
+  addTextStyleSpec(
+    specs,
+    "noticeSummary",
+    "Notice / Summary",
+    semibold,
+    14,
+    19.25,
+  );
+  addTextStyleSpec(
+    specs,
+    "noticeDetail",
+    "Notice / Detail",
+    fonts.regular,
+    14,
+    19.25,
+  );
+  addTextStyleSpec(
+    specs,
+    "bottomNavigationLabel",
+    "BottomNavigation / Label",
+    fonts.medium,
+    11,
+    14,
+  );
+  addTextStyleSpec(
+    specs,
+    "otpDigit",
+    "OTPInput / Digit",
+    fonts.regular,
+    18,
+    28,
+  );
+  addTextStyleSpec(
+    specs,
+    "fieldLimits",
+    "Field / Limits",
+    fonts.regular,
+    12,
     20,
+  );
+  addTextStyleSpec(
+    specs,
+    "treeSectionCount",
+    "Tree / Section Count",
+    fonts.medium,
+    12,
+    12,
   );
   addTextStyleSpec(
     specs,
@@ -28342,7 +29239,7 @@ function addComponentTextStyleSpecs(specs, fonts) {
     specs,
     "accordionTrigger",
     "Accordion / Trigger",
-    fonts.regular,
+    fonts.medium,
     14,
     20,
   );
@@ -28758,7 +29655,19 @@ function inferTextStyleKeyForComponentText(text, componentSet) {
     if (paginationProps) return "paginationLabel";
   }
   if (setName === "Stepper") {
-    return textName === "Step Number" ? "fieldText" : "fieldMeta";
+    if (textName === "Step Number")
+      return textStyleKeyForText("Small", "Medium");
+    const stepperProps = component
+      ? parseStepperVariantName(component.name)
+      : null;
+    return textStyleKeyForText(
+      "XS",
+      stepperProps &&
+        textName ===
+          `Step ${stepperCurrentIndex(stepperProps.current) + 1} Text`
+        ? "Medium"
+        : "Normal",
+    );
   }
   if (setName === "Accordion") {
     const accordionProps = component
@@ -28772,7 +29681,7 @@ function inferTextStyleKeyForComponentText(text, componentSet) {
       ? "accordionTrigger"
       : "accordionContent";
   }
-  if (setName === "BottomNavigation") return "fieldMeta";
+  if (setName === "BottomNavigation") return "bottomNavigationLabel";
   if (setName === "Progress") return "fieldMeta";
   if (setName === "NavigationItem") {
     return textStyleKeyForNavigationItemText(component, textName);
@@ -28799,11 +29708,9 @@ function inferTextStyleKeyForComponentText(text, componentSet) {
   if (setName === "Alert") {
     return textName === "Title" ? "alertTitle" : "alertDescription";
   }
-  // Notice's summary is font-semibold, Text / Small / Semibold (GAP-374).
+  // Notice's two lines are on 19.25, its summary semibold (GAP-374).
   if (setName === "Notice") {
-    return textName === "Summary"
-      ? textStyleKeyForText("Small", "Semibold")
-      : "alertDescription";
+    return textName === "Summary" ? "noticeSummary" : "noticeDetail";
   }
   {
     const gap206 = gap206TextStyleKey(setName, textName);
@@ -28842,7 +29749,7 @@ function inferTextStyleKeyForComponentText(text, componentSet) {
     return "treeItem";
   }
   if (setName === "TreeSection") {
-    if (/Count Text$/.test(textName)) return "treeCount";
+    if (/Count Text$/.test(textName)) return "treeSectionCount";
     return "treeSection";
   }
   if (setName === "MapEditToolbar") {
@@ -28853,7 +29760,7 @@ function inferTextStyleKeyForComponentText(text, componentSet) {
     return "tableCell";
   }
   if (setName === "Timeline") {
-    if (/^Item \d+ Time$/.test(textName)) return "fieldMeta";
+    if (/^Item \d+ Title$/.test(textName)) return "timelineTitle";
     return "listItem";
   }
   if (setName === "Dialog") {
@@ -28865,7 +29772,12 @@ function inferTextStyleKeyForComponentText(text, componentSet) {
     if (textName === "Title Text") return "popoverTitle";
     return "popoverDescription";
   }
-  if (setName === "Kbd") return textStyleKeyForText("XS", "Medium");
+  if (setName === "Kbd") {
+    return textStyleKeyForText(
+      "XS",
+      textName === KBD_PLUS_NAME ? "Normal" : "Medium",
+    );
+  }
   if (setName === "PageHeader") {
     if (textName === "Description Text")
       return textStyleKeyForText("Small", "Normal");
@@ -28917,6 +29829,7 @@ function inferTextStyleKeyForComponentText(text, componentSet) {
     setName === "Textarea" ||
     setName === "Search" ||
     setName === "Select" ||
+    setName === "TreeSelect" ||
     setName === "DatePicker" ||
     setName === "DateRangePicker" ||
     setName === "TimePicker" ||
@@ -28924,7 +29837,12 @@ function inferTextStyleKeyForComponentText(text, componentSet) {
     setName === "ColorPicker" ||
     setName === "Slider"
   ) {
-    if (textName === "Optional Text") return "fieldMeta";
+    if (textName === "Optional Text") return "fieldLimits";
+    if (setName === "FileUpload") {
+      if (textName === "Description Text") return "fieldLimits";
+      if (/^File Name Text( \d+)?$/.test(textName))
+        return FIELD_MEDIUM_TEXT_STYLE_KEY;
+    }
     // The field painters draw the label, FieldWrapper's semibold, in Field /
     // Label with applyFieldLabelTypography, and the required mark inside it.
     // Beside it at 500 they draw the calendar's month titles, a range's
@@ -28966,9 +29884,7 @@ function inferTextStyleKeyForComponentText(text, componentSet) {
     // text, 656 of them were restyled at 14/20 in the live file (2026-09-21).
     if (
       textName === "Weekday Text" ||
-      (setName === "FileUpload" &&
-        (textName === "Description Text" ||
-          /^File Meta Text( \d+)?$/.test(textName))) ||
+      (setName === "FileUpload" && /^File Meta Text( \d+)?$/.test(textName)) ||
       (setName === "ColorPicker" &&
         (/ Value Text$/.test(textName) ||
           textName === "Alpha Unit Text" ||
@@ -29165,11 +30081,23 @@ async function applyCounterTypography(
   stats,
   styleKey,
 ) {
-  const metrics = counterMetrics(size);
+  // A section's count is 12 on 12 in the small pill (TREE_SECTION_COUNT_CLASS);
+  // every other count is its own size's.
+  const metrics =
+    styleKey === "treeSectionCount"
+      ? {
+          fontSize: 12,
+          lineHeight: 12,
+          fontSizeToken: "Tree/section/count/font-size",
+          lineHeightToken: "Tree/section/count/line-height",
+        }
+      : counterMetrics(size);
   const key =
     styleKey || (size === "Small" ? "counterSmall" : "counterDefault");
   label.fontName =
-    key === "treeCount" ? fonts.medium : textFontForWeight("Semibold", fonts);
+    key === "treeCount" || key === "treeSectionCount"
+      ? fonts.medium
+      : textFontForWeight("Semibold", fonts);
   label.fontSize = metrics.fontSize;
   label.lineHeight = { unit: "PIXELS", value: metrics.lineHeight };
   label.textAutoResize = "WIDTH_AND_HEIGHT";
@@ -29356,9 +30284,9 @@ async function applyNavigationItemTypography(
     text,
     fonts,
     {
-      fontWeight: "medium",
-      fontSize: rail ? 12 : 14,
-      lineHeight: rail ? 16 : 20,
+      fontWeight: rail ? "regular" : "medium",
+      fontSize: rail ? 11 : 14,
+      lineHeight: rail ? 14 : 20,
       textStyleKey: rail ? "navigationItemRail" : "navigationItem",
       fontSizeToken: rail
         ? "NavigationItem/rail/font-size"
@@ -29485,7 +30413,26 @@ async function applyTimelineTitleTypography(
   variableByName,
   stats,
 ) {
-  await applyListItemTypography(text, fonts, variableByName, stats);
+  text.fontName = textFontForWeight("Semibold", fonts);
+  text.fontSize = 16;
+  text.lineHeight = { unit: "PIXELS", value: 24 };
+  text.textAutoResize = "TRUNCATE";
+  await applyTextStyleToNodeAsync(text, "timelineTitle", stats);
+
+  bindFloatVariable(
+    text,
+    "fontSize",
+    "Timeline/title/font-size",
+    variableByName,
+    stats,
+  );
+  bindFloatVariable(
+    text,
+    "lineHeight",
+    "Timeline/title/line-height",
+    variableByName,
+    stats,
+  );
 }
 
 async function applyTimelineDescriptionTypography(
@@ -29498,7 +30445,7 @@ async function applyTimelineDescriptionTypography(
 }
 
 async function applyTimelineTimeTypography(text, fonts, variableByName, stats) {
-  await applyFormFieldMetaTypography(text, fonts, variableByName, stats);
+  await applyListItemTypography(text, fonts, variableByName, stats);
 }
 
 async function applyTableHeaderTypography(text, fonts, variableByName, stats) {
@@ -29662,7 +30609,7 @@ async function applyDialogDescriptionTypography(
 ) {
   text.fontName = fonts.regular;
   text.fontSize = 14;
-  text.lineHeight = { unit: "PIXELS", value: 20 };
+  text.lineHeight = { unit: "PIXELS", value: 22.75 };
   text.textAutoResize = "HEIGHT";
   await applyTextStyleToNodeAsync(text, "dialogDescription", stats);
 
@@ -29684,8 +30631,8 @@ async function applyDialogDescriptionTypography(
 
 async function applyDialogBodyTypography(text, fonts, variableByName, stats) {
   text.fontName = fonts.regular;
-  text.fontSize = 14;
-  text.lineHeight = { unit: "PIXELS", value: 20 };
+  text.fontSize = 16;
+  text.lineHeight = { unit: "PIXELS", value: 24 };
   text.textAutoResize = "HEIGHT";
   await applyTextStyleToNodeAsync(text, "dialogBody", stats);
 
@@ -29738,7 +30685,7 @@ async function applyDrawerDescriptionTypography(
   text.fontSize = 14;
   text.lineHeight = { unit: "PIXELS", value: 20 };
   text.textAutoResize = "HEIGHT";
-  await applyTextStyleToNodeAsync(text, "dialogDescription", stats);
+  await applyTextStyleToNodeAsync(text, "drawerDescription", stats);
 
   bindFloatVariable(
     text,
@@ -29758,8 +30705,8 @@ async function applyDrawerDescriptionTypography(
 
 async function applyDrawerBodyTypography(text, fonts, variableByName, stats) {
   text.fontName = fonts.regular;
-  text.fontSize = 14;
-  text.lineHeight = { unit: "PIXELS", value: 20 };
+  text.fontSize = 16;
+  text.lineHeight = { unit: "PIXELS", value: 24 };
   text.textAutoResize = "HEIGHT";
   await applyTextStyleToNodeAsync(text, "dialogBody", stats);
 
@@ -29864,7 +30811,7 @@ async function applyMenuItemTypography(
 }
 
 async function applyMenuShortcutTypography(text, fonts, variableByName, stats) {
-  text.fontName = fonts.medium;
+  text.fontName = fonts.regular;
   text.fontSize = 12;
   text.lineHeight = { unit: "PIXELS", value: 16 };
   text.textAutoResize = "WIDTH_AND_HEIGHT";
@@ -30116,12 +31063,13 @@ async function applyFieldTextTypography(
   tokenPrefix,
   variableByName,
   stats,
+  styleKey = "fieldText",
 ) {
-  text.fontName = fonts.regular;
+  text.fontName = styleKey === "fieldText" ? fonts.regular : fonts.medium;
   text.fontSize = 14;
   text.lineHeight = { unit: "PIXELS", value: 20 };
   text.textAutoResize = "WIDTH_AND_HEIGHT";
-  await applyTextStyleToNodeAsync(text, "fieldText", stats);
+  await applyTextStyleToNodeAsync(text, styleKey, stats);
 
   bindFloatVariable(
     text,
@@ -30147,9 +31095,9 @@ async function applyFormFieldMetaTypography(
 ) {
   text.fontName = fonts.regular;
   text.fontSize = 12;
-  text.lineHeight = { unit: "PIXELS", value: 16 };
+  text.lineHeight = { unit: "PIXELS", value: 20 };
   text.textAutoResize = "WIDTH_AND_HEIGHT";
-  await applyTextStyleToNodeAsync(text, "fieldMeta", stats);
+  await applyTextStyleToNodeAsync(text, "fieldLimits", stats);
 
   bindFloatVariable(
     text,
@@ -30228,12 +31176,17 @@ async function applyFileUploadMetaTypography(
   fonts,
   variableByName,
   stats,
+  limits = false,
 ) {
   text.fontName = fonts.regular;
   text.fontSize = 12;
-  text.lineHeight = { unit: "PIXELS", value: 16 };
+  text.lineHeight = { unit: "PIXELS", value: limits ? 20 : 16 };
   text.textAutoResize = "WIDTH_AND_HEIGHT";
-  await applyTextStyleToNodeAsync(text, "fieldMeta", stats);
+  await applyTextStyleToNodeAsync(
+    text,
+    limits ? "fieldLimits" : "fieldMeta",
+    stats,
+  );
 
   bindFloatVariable(
     text,
@@ -30245,7 +31198,7 @@ async function applyFileUploadMetaTypography(
   bindFloatVariable(
     text,
     "lineHeight",
-    "FileUpload/meta/line-height",
+    limits ? "FileUpload/limits/line-height" : "FileUpload/meta/line-height",
     variableByName,
     stats,
   );
@@ -30386,7 +31339,7 @@ async function applyEmptyStateTitleTypography(
 ) {
   text.fontName = fonts.medium;
   text.fontSize = 16;
-  text.lineHeight = { unit: "PIXELS", value: 20 };
+  text.lineHeight = { unit: "PIXELS", value: 24 };
   text.textAutoResize = "HEIGHT";
   await applyTextStyleToNodeAsync(text, "emptyStateTitle", stats);
 
@@ -30566,6 +31519,9 @@ function bindButtonGeometryVariables(
       stats,
     );
   }
+  if (config && config.assistant) {
+    paintAssistantRing(component, "Button", variableByName, stats);
+  }
 }
 
 function bindIconButtonGeometryVariables(
@@ -30633,6 +31589,9 @@ function bindIconButtonGeometryVariables(
       variableByName,
       stats,
     );
+  }
+  if (config && config.assistant) {
+    paintAssistantRing(component, "IconButton", variableByName, stats);
   }
 }
 
@@ -30730,6 +31689,9 @@ function bindSplitButtonGeometryVariables(
       variableByName,
       stats,
     );
+  }
+  if (config && config.assistant) {
+    paintAssistantRing(component, "SplitButton", variableByName, stats);
   }
 
   if (mainAction) {
@@ -31315,10 +32277,11 @@ function bindTableGeometryVariables(
   );
 
   for (const row of rows) {
+    const part = row.name === "Table Header" ? "header" : "row";
     bindFloatVariable(
       row,
       "height",
-      `Table/row/height/${key}`,
+      `Table/${part}/height/${key}`,
       variableByName,
       stats,
     );
@@ -34934,6 +35897,7 @@ async function buildButtonComponent() {
   applyComponentSetDescription(componentSet, "Button", false, [
     "Kozmos Button component set generated from React Button API.",
     "Variant maps to Button.variant.",
+    "AI is the assistant's: the page's words on no fill, in a still ring 2 wide of AISearchButton's colours, its icon in the same ones. Disabled it is the disabled pair, with no ring.",
     "Size maps to Button.size.",
     "State maps to disabled/isLoading in Code Connect.",
     "Focus follows the React focus-visible ring; documented in metadata for v1.",
@@ -34991,6 +35955,7 @@ async function updateButtonComponent() {
   applyComponentSetDescription(existing, "Button", true, [
     "Kozmos Button component set generated from React Button API.",
     "Variant maps to Button.variant.",
+    "AI is the assistant's: the page's words on no fill, in a still ring 2 wide of AISearchButton's colours, its icon in the same ones. Disabled it is the disabled pair, with no ring.",
     "Size maps to Button.size.",
     "State maps to disabled/isLoading in Code Connect.",
     "Focus follows the React focus-visible ring; documented in metadata for v1.",
@@ -35134,7 +36099,8 @@ async function buildIconButtonComponent() {
   applyComponentSetDescription(componentSet, "IconButton", false, [
     "Kozmos IconButton component set generated from React IconButton API.",
     "Variant maps to IconButton.variant.",
-    "Size maps to IconButton.size: Default maps to icon, Small maps to sm, Large maps to lg.",
+    "AI is the assistant's: no fill, a still ring 2 wide of AISearchButton's colours, the icon in the same ones. Disabled it is the disabled pair, with no ring.",
+    "Size maps to IconButton.size: Default maps to icon, Small maps to sm, Large maps to lg. Every size is a rounded square on the control radius (decision 302).",
     "State maps to disabled/isLoading in Code Connect.",
     "Icon is an instance-swap slot. Swap with Pointr Icon Library symbols.",
     "Counter shows IconButton.counter over the icon's top-end corner; Counter Text is the count.",
@@ -35168,6 +36134,7 @@ async function updateIconButtonComponent() {
     componentSetId: null,
     urlNodeId: null,
     variantsUpdated: 0,
+    variantsCreated: 0,
     variantsMissing: 0,
     iconSlotsBound: 0,
     warnings: [],
@@ -35201,7 +36168,8 @@ async function updateIconButtonComponent() {
   applyComponentSetDescription(existing, "IconButton", true, [
     "Kozmos IconButton component set generated from React IconButton API.",
     "Variant maps to IconButton.variant.",
-    "Size maps to IconButton.size: Default maps to icon, Small maps to sm, Large maps to lg.",
+    "AI is the assistant's: no fill, a still ring 2 wide of AISearchButton's colours, the icon in the same ones. Disabled it is the disabled pair, with no ring.",
+    "Size maps to IconButton.size: Default maps to icon, Small maps to sm, Large maps to lg. Every size is a rounded square on the control radius (decision 302).",
     "State maps to disabled/isLoading in Code Connect.",
     "Icon is an instance-swap slot. Swap with Pointr Icon Library symbols.",
     "Counter shows IconButton.counter over the icon's top-end corner; Counter Text is the count.",
@@ -35232,17 +36200,32 @@ async function updateIconButtonComponent() {
     stats.variantsUpdated += 1;
   }
 
+  // A variant the set does not have yet is drawn where Build would have put
+  // it, as Button's Update does, and those already there keep their node ids.
+  let index = 0;
   for (const variant of ICON_BUTTON_VARIANTS) {
     for (const size of ICON_BUTTON_SIZES) {
       for (const state of BUTTON_STATES) {
         const key = `${variant}/${size}/${state}`;
         if (!seenKeys[key]) {
-          stats.variantsMissing += 1;
-          stats.warnings.push(`Missing IconButton variant ${key}.`);
+          const component = await createIconButtonVariant({
+            variant,
+            size,
+            state,
+            variableByName,
+            fonts,
+            stats,
+          });
+          component.x = (index % 9) * 120;
+          component.y = Math.floor(index / 9) * 88;
+          existing.appendChild(component);
+          stats.variantsCreated += 1;
         }
+        index += 1;
       }
     }
   }
+  if (stats.variantsCreated > 0) resizeComponentSetToContainChildren(existing);
 
   stats.updated = true;
   stats.componentSetId = existing.id;
@@ -35503,6 +36486,7 @@ async function buildSplitButtonComponent() {
   applyComponentSetDescription(componentSet, "SplitButton", false, [
     "Kozmos SplitButton component set generated from React SplitButton API.",
     "Variant maps to SplitButton.variant.",
+    "AI is the assistant's: no fill, one still ring 2 wide of AISearchButton's colours round both halves, the chevron in the same ones. Disabled it is the disabled pair, with no ring.",
     "Size maps to SplitButton.size.",
     "State maps to disabled and focus examples in Code Connect.",
     "Label Text maps to children; the chevron trigger remains component anatomy.",
@@ -35557,6 +36541,7 @@ async function updateSplitButtonComponent() {
   applyComponentSetDescription(existing, "SplitButton", true, [
     "Kozmos SplitButton component set generated from React SplitButton API.",
     "Variant maps to SplitButton.variant.",
+    "AI is the assistant's: no fill, one still ring 2 wide of AISearchButton's colours round both halves, the chevron in the same ones. Disabled it is the disabled pair, with no ring.",
     "Size maps to SplitButton.size.",
     "State maps to disabled and focus examples in Code Connect.",
     "Label Text maps to children; the chevron trigger remains component anatomy.",
@@ -37587,6 +38572,7 @@ async function buildSegmentedControlComponent() {
     "Size maps to SegmentedControl.size.",
     "Active maps to the selected/default value.",
     "State maps to disabled, focus, and error examples.",
+    "Error Text maps to the words of SegmentedControl.error, 6 under the track; Show Error Text, off, shows them on State=Error (GAP-378).",
     "State=Mixed maps to SegmentedControl.mixed (decision 191): no option chosen, whatever Active says, and Multiple values under the track; Mixed Text is SegmentedControl.mixedLabel.",
     "Item text properties map to segment labels.",
   ]);
@@ -37643,6 +38629,7 @@ async function updateSegmentedControlComponent() {
     "Size maps to SegmentedControl.size.",
     "Active maps to the selected/default value.",
     "State maps to disabled, focus, and error examples.",
+    "Error Text maps to the words of SegmentedControl.error, 6 under the track; Show Error Text, off, shows them on State=Error (GAP-378).",
     "State=Mixed maps to SegmentedControl.mixed (decision 191): no option chosen, whatever Active says, and Multiple values under the track; Mixed Text is SegmentedControl.mixedLabel.",
     "Item text properties map to segment labels.",
     "Updated in place to preserve the Code Connect node ID.",
@@ -37789,6 +38776,10 @@ async function buildListComponent() {
     componentSetName: "List",
     axisName: "Density",
     values: LIST_DENSITIES,
+    axis2Name: "Marker",
+    axis2Values: LIST_MARKERS,
+    hasCombination: listHasCombination,
+    yStep: 200,
     x: 80,
     y: 4300,
     xStep: 420,
@@ -37798,6 +38789,7 @@ async function buildListComponent() {
     description: [
       "Kozmos List component set generated from React List API.",
       "Density maps to default and compact row spacing examples.",
+      "Marker maps to List.marker (GAP-502): Number or Bullet is a list of words, with no frame and no density.",
       "Item text properties map to ListItem children.",
       "Domain-specific row content remains a composition concern.",
     ],
@@ -37810,6 +38802,10 @@ async function updateListComponent() {
     componentSetName: "List",
     axisName: "Density",
     values: LIST_DENSITIES,
+    axis2Name: "Marker",
+    axis2Values: LIST_MARKERS,
+    hasCombination: listHasCombination,
+    yStep: 200,
     xStep: 420,
     createVariant: createListVariant,
     updateVariant: updateListVariant,
@@ -37819,6 +38815,7 @@ async function updateListComponent() {
     description: [
       "Kozmos List component set generated from React List API.",
       "Density maps to default and compact row spacing examples.",
+      "Marker maps to List.marker (GAP-502): Number or Bullet is a list of words, with no frame and no density.",
       "Item text properties map to ListItem children.",
       "Domain-specific row content remains a composition concern.",
       "Updated in place to preserve the Code Connect node ID.",
@@ -38107,6 +39104,10 @@ async function buildDialogComponent() {
     x: 80,
     y: 5600,
     xStep: 560,
+    axis2Name: "Tone",
+    axis2Values: DIALOG_TONES,
+    yStep: 460,
+    hasCombination: dialogVariantIsGenerated,
     createVariant: createDialogVariant,
     configureProperties: configureDialogProperties,
     description: [
@@ -38130,6 +39131,10 @@ async function updateDialogComponent() {
     axisName: "Content",
     values: DIALOG_CONTENT,
     xStep: 560,
+    axis2Name: "Tone",
+    axis2Values: DIALOG_TONES,
+    yStep: 460,
+    hasCombination: dialogVariantIsGenerated,
     createVariant: createDialogVariant,
     updateVariant: updateDialogVariant,
     parseVariantName: parseDialogVariantName,
@@ -38144,6 +39149,7 @@ async function updateDialogComponent() {
       "Media maps to DialogHeader media with mediaBleed (decision 195).",
       'Full maps to DialogContent size="full" (decision 202).',
       "Show Close maps to DialogContent showClose, on by default (decision 245): the close is Drawer's, borderless and grey.",
+      "The close is in the corner, 44, 8 from the top and 8 from the side (decision 313): the dialog's corner is 24 and the button's 16, the content is 16 in, and the title's first line is level with the button.",
       "Updated in place to preserve the Code Connect node ID.",
     ],
   });
@@ -38174,7 +39180,7 @@ async function buildDrawerComponent() {
     description: [
       "Kozmos Drawer component set generated from React DrawerContent API.",
       "Side maps to DrawerContent.side.",
-      "Placement maps to Drawer.placement. At Inline a Right or Left drawer floats: 420 wide, as tall as its content, its border and the container's corners all round; place it 16 from every edge of its region. Top and Bottom stay at their edge.",
+      "Placement maps to Drawer.placement. At Inline a Right or Left drawer floats: 420 wide, as tall as its content, its border and the panel's corners all round; place it 16 from every edge of its region. Top and Bottom stay at their edge.",
       "Title Text, Description Text, and Body Text map to composed drawer content.",
       "Footer actions compose live Button instances.",
       "Drawer is a generic edge sheet; product-specific navigation, filters, and map content remain composition concerns.",
@@ -38199,9 +39205,10 @@ async function updateDrawerComponent() {
     description: [
       "Kozmos Drawer component set generated from React DrawerContent API.",
       "Side maps to DrawerContent.side.",
-      "Placement maps to Drawer.placement. At Inline a Right or Left drawer floats: 420 wide, as tall as its content, its border and the container's corners all round; place it 16 from every edge of its region. Top and Bottom stay at their edge.",
+      "Placement maps to Drawer.placement. At Inline a Right or Left drawer floats: 420 wide, as tall as its content, its border and the panel's corners all round; place it 16 from every edge of its region. Top and Bottom stay at their edge.",
       "Title Text, Description Text, and Body Text map to composed drawer content.",
       "Footer actions compose live Button instances.",
+      "The close is in the corner, 44, 8 from the top and 8 from the side (decision 313): the drawer's corner is 24 and the button's 16, the content is 16 in, and the title's first line is level with the button.",
       "Drawer is a generic edge sheet; product-specific navigation, filters, and map content remain composition concerns.",
       "Updated in place to preserve the Code Connect node ID.",
     ],
@@ -38312,10 +39319,10 @@ async function buildContextMenuComponent() {
     componentName: "ContextMenu",
     componentSetName: "ContextMenu",
     axisName: "Content",
-    values: MENU_CONTENT,
+    values: CONTEXT_MENU_CONTENT,
     x: 80,
     y: 6680,
-    xStep: 240,
+    xStep: 280,
     createVariant: createContextMenuVariant,
     configureProperties: configureMenuProperties,
     description: CONTEXT_MENU_DESCRIPTION,
@@ -38327,11 +39334,11 @@ async function updateContextMenuComponent() {
     componentName: "ContextMenu",
     componentSetName: "ContextMenu",
     axisName: "Content",
-    values: MENU_CONTENT,
-    xStep: 240,
+    values: CONTEXT_MENU_CONTENT,
+    xStep: 280,
     createVariant: createContextMenuVariant,
     updateVariant: updateContextMenuVariant,
-    parseVariantName: parseMenuVariantName,
+    parseVariantName: parseContextMenuVariantName,
     configureProperties: configureMenuProperties,
     description: CONTEXT_MENU_DESCRIPTION.concat([
       "Updated in place to preserve the Code Connect node ID.",
@@ -38376,6 +39383,45 @@ async function updateKbdComponent() {
       "Key Text maps to the key; Modifier Text to the first of keys.",
       "Updated in place to preserve the Code Connect node ID.",
     ],
+  });
+}
+
+// GAP-530: ResizeHandle, a panel's edge.
+function resizeHandleSetConfig() {
+  return {
+    componentName: "ResizeHandle",
+    componentSetName: "ResizeHandle",
+    axisName: "State",
+    values: RESIZE_HANDLE_STATES,
+    axis2Name: "Panel",
+    axis2Values: RESIZE_HANDLE_PANELS,
+    // On touch the grip is always in view, as it is on one put away.
+    hasCombination: (state, panel) => state !== "Touch" || panel === "Open",
+    x: 80,
+    y: 7360,
+    xStep: 80,
+    yStep: 280,
+    createVariant: createResizeHandleVariant,
+    updateVariant: updateResizeHandleVariant,
+    parseVariantName: parseResizeHandleVariantName,
+    configureProperties: configureResizeHandleProperties,
+    description: ["Kozmos ResizeHandle generated from React ResizeHandle."],
+  };
+}
+
+function buildResizeHandleComponent() {
+  return buildSingleAxisComponent(resizeHandleSetConfig());
+}
+
+function updateResizeHandleComponent() {
+  return updateSingleAxisComponent(resizeHandleSetConfig());
+}
+
+async function rebuildResizeHandleComponent() {
+  return rebuildGeneratedComponentSet({
+    componentName: "ResizeHandle",
+    componentSetName: "ResizeHandle",
+    build: buildResizeHandleComponent,
   });
 }
 
@@ -41855,6 +42901,7 @@ async function buildTextareaComponent() {
       "Kozmos Textarea component set generated from React Textarea API.",
       "State maps to focus, disabled, and readOnly props in Code Connect.",
       "Status maps to Textarea.error in Code Connect.",
+      "Error Text maps to the words of Textarea.error, 6 under the field; Show Error Text, off, shows them on Status=Error (GAP-378).",
       "Label Text maps to Textarea.label.",
       "Placeholder Text maps to Textarea.placeholder.",
       "Focus follows the React focus-visible ring; documented in metadata for v1.",
@@ -41878,6 +42925,7 @@ async function updateTextareaComponent() {
       "Kozmos Textarea component set generated from React Textarea API.",
       "State maps to focus, disabled, and readOnly props in Code Connect.",
       "Status maps to Textarea.error in Code Connect.",
+      "Error Text maps to the words of Textarea.error, 6 under the field; Show Error Text, off, shows them on Status=Error (GAP-378).",
       "Label Text maps to Textarea.label.",
       "Placeholder Text maps to Textarea.placeholder.",
       "Focus follows the React focus-visible ring; documented in metadata for v1.",
@@ -41902,6 +42950,7 @@ async function buildSearchComponent() {
       "Kozmos Search component set generated from React Search API.",
       "State maps to focus, disabled, and readOnly props in Code Connect.",
       "Status maps to Search.error in Code Connect.",
+      "Error Text maps to the words of Search.error, 6 under the field; Show Error Text, off, shows them on Status=Error (GAP-378).",
       "Label Text maps to Search.label.",
       "Placeholder Text maps to Search.placeholder.",
       "Show Clear maps to Search.clearable (GAP-161).",
@@ -41926,6 +42975,7 @@ async function updateSearchComponent() {
       "Kozmos Search component set generated from React Search API.",
       "State maps to focus, disabled, and readOnly props in Code Connect.",
       "Status maps to Search.error in Code Connect.",
+      "Error Text maps to the words of Search.error, 6 under the field; Show Error Text, off, shows them on Status=Error (GAP-378).",
       "Label Text maps to Search.label.",
       "Placeholder Text maps to Search.placeholder.",
       "Show Clear maps to Search.clearable (GAP-161).",
@@ -41954,6 +43004,7 @@ async function buildSelectComponent() {
       "Kozmos SelectTrigger component set generated from React Select API.",
       "State maps to focus and disabled props in Code Connect.",
       "Status maps to SelectTrigger.error in Code Connect.",
+      "Error Text maps to the words of SelectTrigger.error, 6 under the trigger; Show Error Text, off, shows them on Status=Error, Content=Closed (GAP-377).",
       "Content maps to the list: Closed is the trigger alone; Open draws SelectContent under it, at State=Default only (GAP-164).",
       "State=Mixed maps to Select.mixed (GAP-153); Reset Mixed shows Reset to multiple values, Select.onResetMixed.",
       "Variant maps to SelectTrigger.variant: Ghost draws no edge and no fill, as wide as its value (decision 151, CLOUD-UI-009).",
@@ -41984,6 +43035,7 @@ async function updateSelectComponent() {
       "Kozmos SelectTrigger component set generated from React Select API.",
       "State maps to focus and disabled props in Code Connect.",
       "Status maps to SelectTrigger.error in Code Connect.",
+      "Error Text maps to the words of SelectTrigger.error, 6 under the trigger; Show Error Text, off, shows them on Status=Error, Content=Closed (GAP-377).",
       "Content maps to the list: Closed is the trigger alone; Open draws SelectContent under it, at State=Default only (GAP-164).",
       "State=Mixed maps to Select.mixed (GAP-153); Reset Mixed shows Reset to multiple values, Select.onResetMixed.",
       "Variant maps to SelectTrigger.variant: Ghost draws no edge and no fill, as wide as its value (decision 151, CLOUD-UI-009).",
@@ -42012,6 +43064,7 @@ async function buildSliderComponent() {
       "Kozmos Slider component set generated from React Slider API.",
       "State maps to focus and disabled props in Code Connect.",
       "Status maps to Slider.error in Code Connect.",
+      "Error Text maps to the words of Slider.error, 6 under the field; Show Error Text, off, shows them on Status=Error (GAP-378).",
       "Type maps to Slider.defaultValue and thumbCount in Code Connect.",
       "Label Text maps to Slider.label.",
       "Show Value and Value Text map to Slider.showValue and formatValue (GAP-163).",
@@ -42037,6 +43090,7 @@ async function updateSliderComponent() {
       "Kozmos Slider component set generated from React Slider API.",
       "State maps to focus and disabled props in Code Connect.",
       "Status maps to Slider.error in Code Connect.",
+      "Error Text maps to the words of Slider.error, 6 under the field; Show Error Text, off, shows them on Status=Error (GAP-378).",
       "Type maps to Slider.defaultValue and thumbCount in Code Connect.",
       "Label Text maps to Slider.label.",
       "Show Value and Value Text map to Slider.showValue and formatValue (GAP-163).",
@@ -43331,7 +44385,7 @@ async function updateMetaStripVariant(
   component.setSharedPluginData(RUN_NAMESPACE, "component", "MetaStrip");
 
   component.fills = [
-    paintFromVariable("Surface/0", "#FFFFFF", variableByName, stats),
+    paintFromVariable("Colors/background/0", "#FFFFFF", variableByName, stats),
   ];
   // The edge and the dividers are the same role, which is what makes the strip
   // read as one object rather than a row of cards.
@@ -43636,6 +44690,7 @@ function tagComponentConfig() {
       "Kozmos Tag component set generated from React Tag API.",
       "Variant maps to Tag.variant.",
       "Removable maps to whether remove affordance is present.",
+      "Emotion maps to Tag.emotion, None to leaving it out (GAP-380); it is drawn on Default, for every filled variant, and on Outline.",
       "Label Text maps to children in Code Connect.",
       "Tag is static metadata unless product code wraps it in a control.",
     ],
@@ -43660,6 +44715,7 @@ function timelineComponentConfig() {
       "Content maps to simple or detailed event examples.",
       "Density maps to vertical spacing and row rhythm.",
       "Item time, title, and description text map to composed Timeline children.",
+      "Every event draws the same 10 dot in the theme on a 2 wide line in the subtle border (decision 309): the time and the description 14 in the muted foreground, the title 16 semibold.",
       "Timeline is non-interactive by default; product-specific event content remains composition-owned.",
     ],
   };
@@ -43704,7 +44760,7 @@ function bottomNavigationComponentConfig() {
     description: [
       "Kozmos BottomNavigation component set generated from React BottomNavigation API.",
       "Count maps to the number of destination items.",
-      "Active maps to the selected destination example.",
+      "Active maps to the selected destination example: the item on the muted fill, its icon and label in the theme's 600.",
       "Item text properties map to each BottomNavigation item label.",
       "Safe-area padding and native platform placement remain runtime concerns.",
     ],
@@ -43840,6 +44896,8 @@ function bottomSheetComponentConfig() {
       "Title Text and Description Text map to composed sheet header content.",
       "Content Slot maps to arbitrary sheet children; Form and Footer variants compose live Input and Button examples.",
       "Footer actions compose live Button instances.",
+      "The close is in the corner, 44, 8 from the top and 8 from the side (decision 313): the sheet's corner is 24 and the button's 16, the content is 16 in, and the title's first line is level with the button.",
+      "The grip is over the content's space, 8 from the top in the middle, and takes no room.",
       "Backdrop, portal placement, safe-area behavior, snap points, and drag gestures remain runtime concerns.",
     ],
   };
@@ -44009,27 +45067,34 @@ function treeSectionComponentConfig() {
 
 function tagVariantCombinations() {
   const combinations = [];
-  for (const variant of TAG_VARIANTS) {
-    for (const removable of TAG_REMOVABLE) {
-      combinations.push({ variant, removable });
+  for (const emotion of TAG_EMOTIONS) {
+    const variants = emotion === "None" ? TAG_VARIANTS : TAG_EMOTION_VARIANTS;
+    for (const variant of variants) {
+      for (const removable of TAG_REMOVABLE) {
+        combinations.push({ variant, removable, emotion });
+      }
     }
   }
   return combinations;
 }
 
 function tagVariantKey(props) {
-  return `${props.variant}/${props.removable}`;
+  return `${props.variant}/${props.removable}/${props.emotion || "None"}`;
 }
 
 function parseTagVariantName(name) {
   const values = parseVariantValueMap(name);
+  // A variant drawn before the Emotion axis is None (GAP-380).
+  const emotion = values.Emotion || "None";
   if (
     TAG_VARIANTS.indexOf(values.Variant) === -1 ||
-    TAG_REMOVABLE.indexOf(values.Removable) === -1
+    TAG_REMOVABLE.indexOf(values.Removable) === -1 ||
+    TAG_EMOTIONS.indexOf(emotion) === -1 ||
+    (emotion !== "None" && TAG_EMOTION_VARIANTS.indexOf(values.Variant) === -1)
   ) {
     return null;
   }
-  return { variant: values.Variant, removable: values.Removable };
+  return { variant: values.Variant, removable: values.Removable, emotion };
 }
 
 function scrollAreaVariantCombinations() {
@@ -44482,10 +45547,11 @@ async function updateTagVariant(
   component,
   { props, variableByName, fonts, stats },
 ) {
-  const config = tagConfig(props.variant);
+  const emotion = props.emotion || "None";
+  const config = tagConfig(props.variant, emotion);
   const removable = props.removable === "True";
 
-  component.name = `Variant=${props.variant}, Removable=${props.removable}`;
+  component.name = `Variant=${props.variant}, Removable=${props.removable}, Emotion=${emotion}`;
   component.layoutMode = "HORIZONTAL";
   component.primaryAxisSizingMode = "AUTO";
   component.counterAxisSizingMode = "FIXED";
@@ -44860,7 +45926,7 @@ function treeMetrics(props) {
     indent: 20,
     paddingX: 8,
     actionSize: 28,
-    actionIconSize: 14,
+    actionIconSize: 16,
   };
 }
 
@@ -44946,10 +46012,13 @@ async function syncTreeRowNode(
   iconNodes.push(chevron);
 
   // GAP-277: Checkbox's box before the leading icon, hidden until Checkable.
-  const checkbox = await createTreeCheckbox(row, variableByName, stats);
-  rowNode.appendChild(checkbox);
-  setFixedChildSizing(checkbox);
-  checkbox.visible = false;
+  // GAP-533: and the one that cannot be checked, hidden until Check Disabled.
+  for (const cannot of [false, true]) {
+    const checkbox = await createTreeCheckbox(cannot, variableByName, stats);
+    rowNode.appendChild(checkbox);
+    setFixedChildSizing(checkbox);
+    checkbox.visible = false;
+  }
 
   const typeIcon = await createFixedIconInstance(
     row.iconName || (row.expandable ? "map-01" : "marker-pin-01"),
@@ -45016,7 +46085,7 @@ async function syncTreeRowNode(
 
   // The name's line and the meta under it share a column (GAP-107), padded
   // as React's row is, so the row is its minimum height without the meta and
-  // 48 (44 compact) with it.
+  // 52 (48 compact) with it.
   const textColumn = createTreeItemTextColumn(props.density);
   textColumn.appendChild(labelGroup);
   setHugChildSizing(labelGroup);
@@ -45044,7 +46113,7 @@ async function syncTreeRowNode(
   rowNode.appendChild(spacer);
   setHorizontalStackFillHugChildSizing(spacer);
 
-  if (row.actions && row.actions.length > 0 && shouldShowTreeActions(row)) {
+  if (row.actions && row.actions.length > 0) {
     const actions = await createTreeActions({
       actions: row.actions,
       metrics,
@@ -45054,6 +46123,15 @@ async function syncTreeRowNode(
     rowNode.appendChild(actions.node);
     setHugChildSizing(actions.node);
     for (const icon of actions.iconNodes) iconNodes.push(icon);
+    // GAP-608: at rest, hidden until Actions Always.
+    if (!shouldShowTreeActions(row)) {
+      actions.node.setSharedPluginData(
+        RUN_NAMESPACE,
+        "kind",
+        TREE_ACTIONS_ALWAYS.kind,
+      );
+      actions.node.visible = false;
+    }
   }
 
   // GAP-277: the disclosure at the row's end, after its actions, hidden
@@ -45070,7 +46148,13 @@ async function syncTreeRowNode(
   setLayoutSizingVertical(rowNode, "HUG");
 
   if (asComponentVariant) {
-    syncTreeDividedLayers(rowNode, { row, metrics, variableByName, stats });
+    syncTreeDividedLayers(rowNode, {
+      row,
+      band: props.rowFill === "Band",
+      metrics,
+      variableByName,
+      stats,
+    });
   }
 
   syncFocusRing(rowNode, {
@@ -45119,7 +46203,7 @@ function treeRowDrawsDividedSurface(row) {
  */
 function syncTreeDividedLayers(
   rowNode,
-  { row, metrics, variableByName, stats },
+  { row, band, metrics, variableByName, stats },
 ) {
   const absolute = rowNode.layoutMode && rowNode.layoutMode !== "NONE";
 
@@ -45152,8 +46236,32 @@ function syncTreeDividedLayers(
 
   // Decision 207 (GAP-250): no divider under a selected row, inset or band.
   // Its fill is Border/Subtle's own colour in dark, so code skips it; here a
-  // Selected row draws no Divider layer for Divided to show.
-  if (row.selected) return;
+  // Selected row draws no Divider layer for Divided to show. A band has its
+  // bar instead (GAP-329), down the row's start.
+  if (row.selected) {
+    if (!band) return;
+    const mark = figma.createRectangle();
+    mark.name = TREE_BAND_MARK.name;
+    mark.resize(TREE_BAND_MARK.width, metrics.rowHeight);
+    mark.cornerRadius = KOZMOS_RADIUS.none;
+    mark.fills = [
+      paintFromVariable(
+        TREE_BAND_MARK.token,
+        TREE_BAND_MARK.fallback,
+        variableByName,
+        stats,
+      ),
+    ];
+    mark.strokes = [];
+    mark.setSharedPluginData(RUN_NAMESPACE, "kind", TREE_BAND_MARK.kind);
+    rowNode.appendChild(mark);
+    if (absolute) mark.layoutPositioning = "ABSOLUTE";
+    mark.x = 0;
+    mark.y = 0;
+    mark.constraints = { horizontal: "MIN", vertical: "STRETCH" };
+    mark.visible = false;
+    return;
+  }
 
   const divider = figma.createRectangle();
   divider.name = TREE_DIVIDER.name;
@@ -45241,7 +46349,7 @@ function createTreeItemTextColumn(density) {
   column.counterAxisSizingMode = "AUTO";
   column.primaryAxisAlignItems = "MIN";
   column.counterAxisAlignItems = "MIN";
-  column.itemSpacing = 0;
+  column.itemSpacing = TREE_META_GAP;
   column.paddingLeft = 0;
   column.paddingRight = 0;
   column.paddingTop = paddingY;
@@ -45267,6 +46375,13 @@ function bindTreeItemTextColumnPadding(column, density, variableByName, stats) {
       stats,
     );
   }
+  bindFloatVariable(
+    column,
+    "itemSpacing",
+    "Tree/meta/gap",
+    variableByName,
+    stats,
+  );
 }
 
 /**
@@ -45342,7 +46457,14 @@ function createTreeItemSpacer(metrics) {
   return spacer;
 }
 
-async function createTreeCount({ name, value, variableByName, fonts, stats }) {
+async function createTreeCount({
+  name,
+  value,
+  section = false,
+  variableByName,
+  fonts,
+  stats,
+}) {
   const metrics = counterMetrics("Small");
   const count = figma.createFrame();
   count.name = "Count";
@@ -45381,7 +46503,7 @@ async function createTreeCount({ name, value, variableByName, fonts, stats }) {
     fonts,
     variableByName,
     stats,
-    "treeCount",
+    section ? "treeSectionCount" : "treeCount",
   );
   label.characters = value;
   label.fills = [
@@ -45491,124 +46613,77 @@ async function createTreeChevron(row, variableByName, stats) {
  * Checkbox's box (GAP-277), as React's checkable row draws it: 20 square,
  * radius marker, a 1px Border/Input edge; inside it Checkbox Checked, the
  * theme fill with its own edge and the check mark in the theme foreground
- * (decision 59), hidden until Checked shows it.
+ * (decision 59), hidden until Checked shows it, and Checkbox Mixed, the same
+ * with a minus (GAP-279), as Checkbox's Indeterminate draws its dash (decision
+ * 188). A box that cannot be checked (GAP-533) is the same three in the
+ * disabled pair under the pale edge.
  */
-async function createTreeCheckbox(row, variableByName, stats) {
-  const box = figma.createFrame();
-  box.name = TREE_CHECKBOX.name;
-  box.layoutMode = "NONE";
-  box.resizeWithoutConstraints(20, 20);
-  box.cornerRadius = KOZMOS_RADIUS.marker;
-  box.clipsContent = false;
-  box.fills = [];
-  box.strokes = [
-    paintFromVariable(
-      TREE_CHECKBOX.stroke,
-      TREE_CHECKBOX.strokeFallback,
-      variableByName,
-      stats,
-    ),
-  ];
-  box.strokeWeight = 1;
-  box.setSharedPluginData(RUN_NAMESPACE, "kind", TREE_CHECKBOX.kind);
-
-  const checked = figma.createFrame();
-  checked.name = TREE_CHECKBOX_CHECKED.name;
-  checked.layoutMode = "NONE";
-  checked.resizeWithoutConstraints(20, 20);
-  checked.x = 0;
-  checked.y = 0;
-  checked.cornerRadius = KOZMOS_RADIUS.marker;
-  checked.clipsContent = false;
-  checked.fills = [
-    paintFromVariable(
-      THEME_FILL.name,
-      THEME_FILL.fallback,
-      variableByName,
-      stats,
-    ),
-  ];
-  checked.strokes = [
-    paintFromVariable(
-      THEME_FILL.name,
-      THEME_FILL.fallback,
-      variableByName,
-      stats,
-    ),
-  ];
-  checked.strokeWeight = 1;
-  checked.setSharedPluginData(
-    RUN_NAMESPACE,
-    "kind",
-    TREE_CHECKBOX_CHECKED.kind,
-  );
-
-  const mark = await createFixedIconInstance(
-    "check",
-    THEME_FILL_FOREGROUND.name,
-    THEME_FILL_FOREGROUND.fallback,
+async function createTreeCheckbox(cannot, variableByName, stats) {
+  const pale = { name: TREE_DIVIDER.token, fallback: TREE_DIVIDER.fallback };
+  const box = createTreeCheckSquare({
+    name: cannot ? TREE_CHECK_DISABLED.name : TREE_CHECKBOX.name,
+    kind: cannot ? TREE_CHECK_DISABLED.kind : TREE_CHECKBOX.kind,
+    fill: null,
+    edge: cannot
+      ? pale
+      : { name: TREE_CHECKBOX.stroke, fallback: TREE_CHECKBOX.strokeFallback },
     variableByName,
     stats,
-    16,
-    "Tree/icon/size",
-  );
-  mark.name = TREE_CHECKBOX_CHECKED.markName;
-  checked.appendChild(mark);
-  mark.x = 2;
-  mark.y = 2;
-  box.appendChild(checked);
-  checked.visible = false;
-  box.appendChild(await createTreeCheckboxMixed(variableByName, stats));
+  });
+  for (const [look, iconName] of [
+    [TREE_CHECKBOX_CHECKED, "check"],
+    [TREE_CHECKBOX_MIXED, "minus"],
+  ]) {
+    const square = createTreeCheckSquare({
+      name: look.name,
+      kind: look.kind,
+      fill: cannot ? DISABLED_FILL : THEME_FILL,
+      edge: cannot ? pale : THEME_FILL,
+      variableByName,
+      stats,
+    });
+    const ink = cannot ? DISABLED_FOREGROUND : THEME_FILL_FOREGROUND;
+    const mark = await createFixedIconInstance(
+      iconName,
+      ink.name,
+      ink.fallback,
+      variableByName,
+      stats,
+      16,
+      "Tree/icon/size",
+    );
+    mark.name = look.markName;
+    square.appendChild(mark);
+    mark.x = 2;
+    mark.y = 2;
+    box.appendChild(square);
+    square.x = 0;
+    square.y = 0;
+    square.visible = false;
+  }
   return box;
 }
 
-/**
- * GAP-279: the Checkbox's mixed look, hidden until Mixed: the theme fill and
- * edge on the marker radius with a 16 minus at 2,2, as Checkbox's
- * Indeterminate draws its dash (decision 188).
- */
-async function createTreeCheckboxMixed(variableByName, stats) {
-  const mixed = figma.createFrame();
-  mixed.name = TREE_CHECKBOX_MIXED.name;
-  mixed.layoutMode = "NONE";
-  mixed.resizeWithoutConstraints(20, 20);
-  mixed.x = 0;
-  mixed.y = 0;
-  mixed.cornerRadius = KOZMOS_RADIUS.marker;
-  mixed.clipsContent = false;
-  mixed.fills = [
-    paintFromVariable(
-      THEME_FILL.name,
-      THEME_FILL.fallback,
-      variableByName,
-      stats,
-    ),
-  ];
-  mixed.strokes = [
-    paintFromVariable(
-      THEME_FILL.name,
-      THEME_FILL.fallback,
-      variableByName,
-      stats,
-    ),
-  ];
-  mixed.strokeWeight = 1;
-  mixed.setSharedPluginData(RUN_NAMESPACE, "kind", TREE_CHECKBOX_MIXED.kind);
-  const mark = await createFixedIconInstance(
-    "minus",
-    THEME_FILL_FOREGROUND.name,
-    THEME_FILL_FOREGROUND.fallback,
-    variableByName,
-    stats,
-    16,
-    "Tree/icon/size",
-  );
-  mark.name = TREE_CHECKBOX_MIXED.markName;
-  mixed.appendChild(mark);
-  mark.x = 2;
-  mark.y = 2;
-  mixed.visible = false;
-  return mixed;
+/** One 20 square of a row's checkbox: its box, or a fill inside it. */
+function createTreeCheckSquare({
+  name,
+  kind,
+  fill,
+  edge,
+  variableByName,
+  stats,
+}) {
+  const square = figma.createFrame();
+  square.name = name;
+  square.layoutMode = "NONE";
+  square.resizeWithoutConstraints(20, 20);
+  square.cornerRadius = KOZMOS_RADIUS.marker;
+  square.clipsContent = false;
+  square.fills = fill ? [tokenPaint(fill, variableByName, stats)] : [];
+  square.strokes = [tokenPaint(edge, variableByName, stats)];
+  square.strokeWeight = 1;
+  square.setSharedPluginData(RUN_NAMESPACE, "kind", kind);
+  return square;
 }
 
 /**
@@ -45727,6 +46802,7 @@ async function updateTreeSectionVariant(
   const count = await createTreeCount({
     name: "Count Text",
     value: TREE_SECTION_SAMPLE.count,
+    section: true,
     variableByName,
     fonts,
     stats,
@@ -46031,43 +47107,43 @@ async function updateBottomNavigationVariant(
   component.counterAxisSizingMode = "FIXED";
   component.primaryAxisAlignItems = "CENTER";
   component.counterAxisAlignItems = "CENTER";
-  component.itemSpacing = 0;
-  component.paddingLeft = 0;
-  component.paddingRight = 0;
+  component.itemSpacing = BOTTOM_NAVIGATION_GAP;
+  component.paddingLeft = BOTTOM_NAVIGATION_INSET;
+  component.paddingRight = BOTTOM_NAVIGATION_INSET;
   component.paddingTop = 0;
   component.paddingBottom = 0;
   component.resizeWithoutConstraints(width, height);
-  component.cornerRadius = KOZMOS_RADIUS.container;
+  // A flat bar across the foot of the page: no corner and no shadow, and a
+  // line at its top alone, drawn over its items as the web's is.
+  component.cornerRadius = 0;
   component.clipsContent = false;
-  component.fills = [
-    paintFromVariable("Surface/0", "#FFFFFF", variableByName, stats),
-  ];
+  component.fills = [tokenPaint(PLACE_GROUND, variableByName, stats)];
   component.strokes = [
     paintFromVariable("Border/Subtle", "#C7CAD1", variableByName, stats),
   ];
   component.strokeWeight = 1;
-  component.effects = [
-    {
-      type: "DROP_SHADOW",
-      color: { r: 0, g: 0, b: 0, a: 0.08 },
-      offset: { x: 0, y: -1 },
-      radius: 8,
-      spread: 0,
-      visible: true,
-      blendMode: "NORMAL",
-    },
-  ];
+  component.strokeAlign = "INSIDE";
+  component.strokeTopWeight = 1;
+  component.strokeRightWeight = 0;
+  component.strokeBottomWeight = 0;
+  component.strokeLeftWeight = 0;
+  keepStrokeOutOfLayout(component);
+  component.effects = [];
   component.setSharedPluginData(RUN_NAMESPACE, "kind", "component-variant");
   component.setSharedPluginData(RUN_NAMESPACE, "component", "BottomNavigation");
 
   removeDirectChildren(component);
 
+  const itemWidth =
+    (width -
+      2 * BOTTOM_NAVIGATION_INSET -
+      (itemCount - 1) * BOTTOM_NAVIGATION_GAP) /
+    itemCount;
   for (let index = 0; index < itemCount; index += 1) {
     const item = await createBottomNavigationItem({
       index,
-      itemCount,
       active: index === activeIndex,
-      width,
+      width: itemWidth,
       variableByName,
       fonts,
       stats,
@@ -46170,10 +47246,9 @@ async function updateNavigationItemVariant(
 
   if (hasIcon) {
     const iconSlot = await createNavigationItemLeadingIconFrame({
-      active: selected,
-      disabled,
-      rail,
+      props,
       variableByName,
+      fonts,
       stats,
     });
     component.appendChild(iconSlot);
@@ -46201,7 +47276,7 @@ async function updateNavigationItemVariant(
     ];
     label.textAlignHorizontal = rail ? "CENTER" : "LEFT";
     label.textAlignVertical = "CENTER";
-    label.resizeWithoutConstraints(metrics.labelWidth, rail ? 16 : 20);
+    label.resizeWithoutConstraints(metrics.labelWidth, rail ? 14 : 20);
     setTextAutoResize(label, "TRUNCATE");
     component.appendChild(label);
     if (rail || props.placement === "Top") {
@@ -46293,14 +47368,22 @@ function navigationItemDefaultLabel(props) {
 // The selected label is the theme as text, 600, as React, SwiftUI and Compose
 // draw it (decision 59; Olcay, 2026-10-07). It was theme/700.
 function navigationItemTextColorToken(props) {
-  if (props.state === "Disabled") return "Colors/foreground/400";
+  const rail = props.placement === "Rail";
+  // A rail item at rest is already the disabled foreground's grey, so disabled
+  // it is the next paler one (decision 301).
+  if (props.state === "Disabled")
+    return rail ? "Colors/foreground/500" : DISABLED_FOREGROUND.name;
   if (props.state === "Selected") return "Colors/theme/600";
+  if (rail && props.state !== "Hover") return "Colors/foreground/400";
   return "Colors/foreground/0";
 }
 
 function navigationItemTextColorFallback(props) {
-  if (props.state === "Disabled") return "#5E6575";
+  const rail = props.placement === "Rail";
+  if (props.state === "Disabled")
+    return rail ? "#747B8B" : DISABLED_FOREGROUND.fallback;
   if (props.state === "Selected") return "#1051E8";
+  if (rail && props.state !== "Hover") return "#5D626F";
   return "#000000";
 }
 
@@ -46403,12 +47486,12 @@ function bindNavigationItemGeometryVariables(
  * counts.
  */
 async function createNavigationItemLeadingIconFrame({
-  active,
-  disabled,
-  rail,
+  props,
   variableByName,
+  fonts,
   stats,
 }) {
+  const rail = props.placement === "Rail";
   const frame = figma.createFrame();
   frame.name = "Leading Icon Frame";
   frame.layoutMode = "HORIZONTAL";
@@ -46429,12 +47512,8 @@ async function createNavigationItemLeadingIconFrame({
 
   const icon = await createFixedIconInstance(
     "home-line",
-    active
-      ? "Colors/theme/600"
-      : disabled
-        ? "Colors/foreground/400"
-        : "Colors/foreground/400",
-    active ? "#1051E8" : "#5E6575",
+    navigationItemTextColorToken(props),
+    navigationItemTextColorFallback(props),
     variableByName,
     stats,
     rail ? 20 : 18,
@@ -46444,7 +47523,97 @@ async function createNavigationItemLeadingIconFrame({
   // An icon instance is sized, not hugged: HUG takes only an auto-layout frame
   // or text, and Figma refused it 240 times across NavigationItem's rows.
   setFixedChildSizing(icon);
+  // With a badge after its label an item has none on its icon.
+  if (rail && props.content !== "Badge")
+    await appendNavigationItemRailMarks(frame, {
+      props,
+      variableByName,
+      fonts,
+      stats,
+    });
   return frame;
+}
+
+/** The count and the dot a rail item's icon can carry (GAP-504), both off. */
+async function appendNavigationItemRailMarks(
+  frame,
+  { props, variableByName, fonts, stats },
+) {
+  const disabled = props.state === "Disabled";
+  const count = await createSmallCount({
+    name: NAVIGATION_ITEM_RAIL_COUNT,
+    textName: `${NAVIGATION_ITEM_RAIL_COUNT} Text`,
+    background: disabled ? DISABLED_FILL : THEME_FILL,
+    foreground: disabled ? DISABLED_FOREGROUND : THEME_FILL_FOREGROUND,
+    variableByName,
+    fonts,
+    stats,
+  });
+  const dot = figma.createEllipse();
+  dot.name = NAVIGATION_ITEM_RAIL_DOT;
+  dot.resizeWithoutConstraints(
+    NAVIGATION_ITEM_RAIL_DOT_AT.size,
+    NAVIGATION_ITEM_RAIL_DOT_AT.size,
+  );
+  dot.fills = [
+    disabled
+      ? paintFromVariable(
+          navigationItemTextColorToken(props),
+          navigationItemTextColorFallback(props),
+          variableByName,
+          stats,
+        )
+      : tokenPaint(THEME_FILL, variableByName, stats),
+  ];
+  dot.strokes = [];
+  for (const [mark, at] of [
+    [count, NAVIGATION_ITEM_RAIL_COUNT_AT],
+    [dot, NAVIGATION_ITEM_RAIL_DOT_AT],
+  ]) {
+    frame.appendChild(mark);
+    placeAbsolute(mark, at.x, at.y);
+    mark.constraints = { horizontal: "MIN", vertical: "MIN" };
+    mark.visible = false;
+  }
+}
+
+/** Counter's Small pill as a layer of another part's, 18 tall and no less wide. */
+async function createSmallCount({
+  name,
+  textName,
+  background,
+  foreground,
+  variableByName,
+  fonts,
+  stats,
+}) {
+  const metrics = counterMetrics("Small");
+  const pill = productSdkFrame(name, {
+    direction: "horizontal",
+    primarySizing: "AUTO",
+    counterSizing: "FIXED",
+    primaryAlign: "CENTER",
+    counterAlign: "CENTER",
+    paddingLeft: metrics.paddingX,
+    paddingRight: metrics.paddingX,
+    width: metrics.minWidth,
+    height: metrics.height,
+  });
+  // A resize fixes both axes; the width is its words'.
+  pill.primaryAxisSizingMode = "AUTO";
+  setNodePropertyIfSupported(pill, "minWidth", metrics.minWidth);
+  pill.cornerRadius = KOZMOS_RADIUS.pill;
+  pill.fills = [tokenPaint(background, variableByName, stats)];
+  bindCounterGeometryVariables(pill, metrics, variableByName, stats);
+  const text = figma.createText();
+  text.name = textName;
+  pill.appendChild(text);
+  await applyCounterTypography(text, "Small", fonts, variableByName, stats);
+  text.characters = "3";
+  text.fills = [tokenPaint(foreground, variableByName, stats)];
+  text.textAlignVertical = "CENTER";
+  setHugChildSizing(text);
+  return pill;
 }
 
 async function createNavigationItemBadgeSlot({
@@ -47018,7 +48187,7 @@ async function createNavbarNavigationItem({
 // The same move BrowseCategoriesPanel makes after swapping a tile's Icon.
 function retintNavigationItemLeadingIcon(
   instance,
-  state,
+  props,
   variableByName,
   stats,
 ) {
@@ -47046,8 +48215,8 @@ function retintNavigationItemLeadingIcon(
   // one cannot disagree about what Selected looks like.
   applyIconColorOverrides(
     icon,
-    state === "Selected" ? "Colors/theme/600" : "Colors/foreground/400",
-    state === "Selected" ? "#1051E8" : "#5E6575",
+    navigationItemTextColorToken(props),
+    navigationItemTextColorFallback(props),
     variableByName,
     stats,
   );
@@ -47098,7 +48267,12 @@ async function createNavigationItemNestedInstance({
         iconComponent ? iconComponent.id : null,
         stats,
       );
-      retintNavigationItemLeadingIcon(instance, state, variableByName, stats);
+      retintNavigationItemLeadingIcon(
+        instance,
+        { placement, state },
+        variableByName,
+        stats,
+      );
     }
     markNestedComponentInstance(instance, "NavigationItem", role);
     return instance;
@@ -47139,8 +48313,8 @@ async function createNavigationItemNestedInstance({
   if (content !== "Label") {
     const icon = await createFixedIconInstance(
       iconName || "home-line",
-      state === "Selected" ? "Colors/theme/600" : "Colors/foreground/400",
-      state === "Selected" ? "#1051E8" : "#5E6575",
+      navigationItemTextColorToken({ placement, state }),
+      navigationItemTextColorFallback({ placement, state }),
       variableByName,
       stats,
       placement === "Rail" ? 20 : 18,
@@ -47163,8 +48337,8 @@ async function createNavigationItemNestedInstance({
     text.characters = label;
     text.fills = [
       paintFromVariable(
-        state === "Selected" ? "Colors/theme/600" : "Colors/foreground/0",
-        state === "Selected" ? "#1051E8" : "#000000",
+        navigationItemTextColorToken({ placement, state }),
+        navigationItemTextColorFallback({ placement, state }),
         variableByName,
         stats,
       ),
@@ -48032,18 +49206,18 @@ async function updateBottomSheetVariant(
   component.counterAxisAlignItems = "CENTER";
   // DrawerContent's gap-4, which BottomSheetContent keeps.
   component.itemSpacing = 16;
-  component.paddingLeft = 16;
-  component.paddingRight = 16;
-  component.paddingTop = 8;
+  component.paddingLeft = CARD_CORNER.padding;
+  component.paddingRight = CARD_CORNER.padding;
+  component.paddingTop = CARD_CORNER.padding;
   component.paddingBottom = 24;
   component.resizeWithoutConstraints(360, 280);
   try {
-    component.topLeftRadius = KOZMOS_RADIUS.container;
-    component.topRightRadius = KOZMOS_RADIUS.container;
+    component.topLeftRadius = KOZMOS_RADIUS.panel;
+    component.topRightRadius = KOZMOS_RADIUS.panel;
     component.bottomLeftRadius = KOZMOS_RADIUS.none;
     component.bottomRightRadius = KOZMOS_RADIUS.none;
   } catch (_error) {
-    component.cornerRadius = KOZMOS_RADIUS.container;
+    component.cornerRadius = KOZMOS_RADIUS.panel;
   }
   component.clipsContent = false;
   component.fills = [
@@ -48053,6 +49227,8 @@ async function updateBottomSheetVariant(
     paintFromVariable("Border/Subtle", "#C7CAD1", variableByName, stats),
   ];
   component.strokeWeight = 1;
+  // As Dialog's and Drawer's: the close's 8 is from the sheet's outer edge.
+  keepStrokeOutOfLayout(component);
   component.effects = [elevationEffect("overlay")];
   component.setSharedPluginData(RUN_NAMESPACE, "kind", "component-variant");
   component.setSharedPluginData(RUN_NAMESPACE, "component", "BottomSheet");
@@ -48091,9 +49267,9 @@ async function updateSearchBarVariant(
   component.counterAxisSizingMode = "FIXED";
   component.primaryAxisAlignItems = "MIN";
   component.counterAxisAlignItems = "CENTER";
-  component.itemSpacing = 10;
-  component.paddingLeft = 16;
-  component.paddingRight = 14;
+  component.itemSpacing = 8;
+  component.paddingLeft = 12;
+  component.paddingRight = 12;
   component.paddingTop = 0;
   component.paddingBottom = 0;
   component.resizeWithoutConstraints(config.width, config.height);
@@ -48128,7 +49304,7 @@ async function updateSearchBarVariant(
     config.iconFallback,
     variableByName,
     stats,
-    20,
+    18,
   );
   icon.name = "Search Icon";
   component.appendChild(icon);
@@ -48154,17 +49330,34 @@ async function updateSearchBarVariant(
   setTextAutoResize(text, "TRUNCATE");
 
   if (filled) {
+    // The clear as the code draws it: a 24 grey disc round a 14 cross, in the
+    // middle of the 44 a finger needs.
+    const clear = searchBarClearFrame("Clear Button", 44);
+    const disc = searchBarClearFrame("Clear Mark", 24);
+    disc.cornerRadius = KOZMOS_RADIUS.pill;
+    disc.fills = [
+      paintFromVariable(
+        "Colors/background/100",
+        "#E3E4E8",
+        variableByName,
+        stats,
+      ),
+    ];
     const clearIcon = await createFixedIconInstance(
       "x-close",
       config.icon,
       config.iconFallback,
       variableByName,
       stats,
-      18,
+      14,
     );
     clearIcon.name = "Clear Icon";
-    component.appendChild(clearIcon);
-    setHugChildSizing(clearIcon);
+    disc.appendChild(clearIcon);
+    setFixedChildSizing(clearIcon);
+    clear.appendChild(disc);
+    setFixedChildSizing(disc);
+    component.appendChild(clear);
+    setFixedChildSizing(clear);
   }
 
   syncFocusRing(component, {
@@ -48179,6 +49372,26 @@ async function updateSearchBarVariant(
   });
 }
 
+function searchBarClearFrame(name, size) {
+  const frame = figma.createFrame();
+  frame.name = name;
+  frame.layoutMode = "HORIZONTAL";
+  frame.primaryAxisSizingMode = "FIXED";
+  frame.counterAxisSizingMode = "FIXED";
+  frame.primaryAxisAlignItems = "CENTER";
+  frame.counterAxisAlignItems = "CENTER";
+  frame.itemSpacing = 0;
+  frame.paddingLeft = 0;
+  frame.paddingRight = 0;
+  frame.paddingTop = 0;
+  frame.paddingBottom = 0;
+  frame.resizeWithoutConstraints(size, size);
+  frame.fills = [];
+  frame.strokes = [];
+  frame.clipsContent = false;
+  return frame;
+}
+
 function layoutTagVariants(componentSet) {
   if (!componentSet || !componentSet.children) return;
 
@@ -48188,8 +49401,19 @@ function layoutTagVariants(componentSet) {
     if (!props) continue;
     const variantIndex = TAG_VARIANTS.indexOf(props.variant);
     const removableIndex = TAG_REMOVABLE.indexOf(props.removable);
-    child.x = variantIndex * 180;
-    child.y = removableIndex * 64;
+    // The eight None variants where they always were; each emotion a row of
+    // its own under them, Default's two and then Outline's.
+    const emotionIndex = TAG_EMOTIONS.indexOf(props.emotion);
+    const column =
+      emotionIndex > 0
+        ? TAG_EMOTION_VARIANTS.indexOf(props.variant) * TAG_REMOVABLE.length +
+          removableIndex
+        : variantIndex;
+    child.x = column * 180;
+    child.y =
+      (emotionIndex > 0
+        ? TAG_REMOVABLE.length + emotionIndex - 1
+        : removableIndex) * 64;
   }
 
   resizeComponentSetToContainChildren(componentSet);
@@ -48402,7 +49626,7 @@ function layoutTimelineVariants(componentSet) {
     const props = parseTimelineVariantName(child.name);
     if (!props) continue;
     child.x = TIMELINE_CONTENT.indexOf(props.content) * 500;
-    child.y = TIMELINE_DENSITIES.indexOf(props.density) * 320;
+    child.y = TIMELINE_DENSITIES.indexOf(props.density) * 352;
   }
 
   resizeComponentSetToContainChildren(componentSet);
@@ -48556,6 +49780,15 @@ async function configureNavigationItemProperties(
   );
   configureFocusVisibleProperty(componentSet, stats);
   await configureNavigationItemIconSlots(componentSet, variableByName, stats);
+  for (const mark of [NAVIGATION_ITEM_RAIL_COUNT, NAVIGATION_ITEM_RAIL_DOT])
+    configureNamedBooleanProperty(componentSet, mark, mark, false, stats);
+  configureNamedTextProperty(
+    componentSet,
+    `${NAVIGATION_ITEM_RAIL_COUNT} Text`,
+    `${NAVIGATION_ITEM_RAIL_COUNT} Text`,
+    "3",
+    stats,
+  );
 }
 
 async function configureNavigationItemIconSlots(
@@ -48712,6 +49945,11 @@ function configureTreeCheckableProperties(componentSet, stats) {
       (node) => generatedKind(node) === TREE_CHECKBOX.kind,
     ],
     [
+      TREE_CHECK_DISABLED.property,
+      false,
+      (node) => generatedKind(node) === TREE_CHECK_DISABLED.kind,
+    ],
+    [
       TREE_CHECKED_PROPERTY_NAME,
       false,
       (node) => generatedKind(node) === TREE_CHECKBOX_CHECKED.kind,
@@ -48815,7 +50053,11 @@ function configureTreeDividedProperty(componentSet, stats) {
   let boundCount = 0;
   (function walk(node) {
     const kind = generatedKind(node);
-    if (kind === TREE_DIVIDER.kind || kind === TREE_DIVIDED_SURFACE.kind) {
+    if (
+      kind === TREE_DIVIDER.kind ||
+      kind === TREE_DIVIDED_SURFACE.kind ||
+      kind === TREE_BAND_MARK.kind
+    ) {
       bindVisibilityProperty(node, propertyName, stats);
       boundCount += 1;
     }
@@ -48878,6 +50120,21 @@ function configureTreeActionVisibilityProperties(componentSet, stats) {
   }
 
   stats.treeActionVisibilityBindings = boundCount;
+
+  const always = ensureBooleanProperty(
+    componentSet,
+    TREE_ACTIONS_ALWAYS.property,
+    false,
+    stats,
+  );
+  if (!always) return;
+  (function walk(node) {
+    if (generatedKind(node) === TREE_ACTIONS_ALWAYS.kind)
+      bindVisibilityProperty(node, always, stats);
+    if (node.children) {
+      for (const child of node.children) walk(child);
+    }
+  })(componentSet);
 }
 
 async function configureTreeItemIconSlots(componentSet, variableByName, stats) {
@@ -49252,7 +50509,28 @@ function configureTimelineProperties(componentSet, stats) {
   }
 }
 
-function tagConfig(variant) {
+function tagConfig(variant, emotion = "None") {
+  // GAP-380: an emotion decides the colour. Outline is its words and its edge
+  // in the emotion's text colour, with no fill; every other variant is its
+  // surface under its ink, with no edge.
+  if (TAG_EMOTION_FALLBACKS[emotion]) {
+    const role = `Emotion/${emotion.toLowerCase()}`;
+    const fallback = TAG_EMOTION_FALLBACKS[emotion];
+    return variant === "Outline"
+      ? {
+          foreground: `${role}/text`,
+          stroke: `${role}/text`,
+          foregroundFallback: fallback.text,
+          strokeFallback: fallback.text,
+        }
+      : {
+          background: `${role}/surface`,
+          foreground: `${role}/onSurface`,
+          backgroundFallback: fallback.surface,
+          foregroundFallback: fallback.ink,
+        };
+  }
+
   if (variant === "Destructive") {
     return {
       background: "Colors/emotional/danger/600",
@@ -49406,15 +50684,31 @@ function bottomNavigationIcon(index) {
 function timelineMetrics(props) {
   const compact = props.density === "Compact";
   const detailed = props.content === "Detailed";
-  const itemHeight = compact ? (detailed ? 76 : 64) : detailed ? 96 : 80;
+  // An event's words, 20 for its time, 24 for its title and 20 for its
+  // description, and the room under them that sets the density.
+  // 32, or 16 compact, under the last of them, with a time and without.
+  const lines = detailed ? 3 : 2;
+  const words = (detailed ? 20 : 0) + 24 + 20;
+  const contentGap = compact ? 2 : 4;
+  const itemHeight = words + contentGap * (lines - 1) + (compact ? 16 : 32);
   return {
     width: 420,
     height: itemHeight * 3,
     itemHeight,
-    contentGap: compact ? 2 : 4,
+    contentGap,
     railWidth: 28,
+    // The first line, whose middle the dot sits on: the time's, or the
+    // title's where there is no time.
+    firstLineHeight: detailed ? 20 : 24,
   };
 }
+
+// Timeline's dot and line (decision 309): every event draws the same 10 dot in
+// the theme, and a line 2 wide in the subtle border from 4 under it to 4 above
+// the next one.
+const TIMELINE_MARKER_SIZE = 10;
+const TIMELINE_CONNECTOR_WIDTH = 2;
+const TIMELINE_CONNECTOR_GAP = 4;
 
 function timelineTimeText(index) {
   return ["09:00", "10:30", "Now"][index] || "Now";
@@ -49443,7 +50737,6 @@ async function createTimelineItem({
   fonts,
   stats,
 }) {
-  const active = index === 0;
   const detailed = props.content === "Detailed";
 
   const item = figma.createFrame();
@@ -49466,10 +50759,10 @@ async function createTimelineItem({
   item.setSharedPluginData(RUN_NAMESPACE, "kind", "timeline-item");
 
   const rail = createTimelineRail({
-    active,
     isLast,
     height: metrics.itemHeight,
     width: metrics.railWidth,
+    firstLineHeight: metrics.firstLineHeight,
     variableByName,
     stats,
   });
@@ -49486,7 +50779,7 @@ async function createTimelineItem({
   content.itemSpacing = metrics.contentGap;
   content.paddingLeft = 0;
   content.paddingRight = 0;
-  content.paddingTop = active ? 0 : 2;
+  content.paddingTop = 0;
   content.paddingBottom = 0;
   content.resizeWithoutConstraints(
     metrics.width - metrics.railWidth - 8,
@@ -49505,8 +50798,8 @@ async function createTimelineItem({
     time.characters = timelineTimeText(index);
     time.fills = [
       paintFromVariable(
-        "Colors/foreground/0",
-        "#000000",
+        "Colors/foreground/400",
+        "#5D626F",
         variableByName,
         stats,
       ),
@@ -49524,7 +50817,7 @@ async function createTimelineItem({
     paintFromVariable("Colors/foreground/0", "#000000", variableByName, stats),
   ];
   setTextAutoResize(title, "TRUNCATE");
-  title.resizeWithoutConstraints(metrics.width - metrics.railWidth - 8, 20);
+  title.resizeWithoutConstraints(metrics.width - metrics.railWidth - 8, 24);
   content.appendChild(title);
   setVerticalStackChildSizing(title);
 
@@ -49538,7 +50831,12 @@ async function createTimelineItem({
   );
   description.characters = timelineDescriptionText(index);
   description.fills = [
-    paintFromVariable("Colors/foreground/0", "#000000", variableByName, stats),
+    paintFromVariable(
+      "Colors/foreground/400",
+      "#5D626F",
+      variableByName,
+      stats,
+    ),
   ];
   setTextAutoResize(description, "TRUNCATE");
   description.resizeWithoutConstraints(
@@ -49552,13 +50850,16 @@ async function createTimelineItem({
 }
 
 function createTimelineRail({
-  active,
   isLast,
   height,
   width,
+  firstLineHeight,
   variableByName,
   stats,
 }) {
+  const markerTop = (firstLineHeight - TIMELINE_MARKER_SIZE) / 2;
+  const connectorTop =
+    markerTop + TIMELINE_MARKER_SIZE + TIMELINE_CONNECTOR_GAP;
   const rail = figma.createFrame();
   rail.name = "Timeline Rail";
   rail.layoutMode = "NONE";
@@ -49571,17 +50872,16 @@ function createTimelineRail({
   if (!isLast) {
     const connector = figma.createRectangle();
     connector.name = "Timeline Connector";
-    connector.resizeWithoutConstraints(2, Math.max(1, height - 18));
-    connector.x = (width - 2) / 2;
-    connector.y = 18;
+    // Down to 4 above the next event's dot, which starts in the next item.
+    connector.resizeWithoutConstraints(
+      TIMELINE_CONNECTOR_WIDTH,
+      Math.max(1, height + markerTop - TIMELINE_CONNECTOR_GAP - connectorTop),
+    );
+    connector.x = (width - TIMELINE_CONNECTOR_WIDTH) / 2;
+    connector.y = connectorTop;
     connector.cornerRadius = KOZMOS_RADIUS.pill;
     connector.fills = [
-      paintFromVariable(
-        active ? "Colors/theme/600" : "Border/Subtle",
-        active ? "#1051E8" : "#C7CAD1",
-        variableByName,
-        stats,
-      ),
+      paintFromVariable("Border/Subtle", "#C7CAD1", variableByName, stats),
     ];
     connector.strokes = [];
     rail.appendChild(connector);
@@ -49589,26 +50889,14 @@ function createTimelineRail({
 
   const marker = figma.createEllipse();
   marker.name = "Timeline Marker";
-  marker.resizeWithoutConstraints(10, 10);
-  marker.x = (width - 10) / 2;
-  marker.y = 6;
+  marker.resizeWithoutConstraints(TIMELINE_MARKER_SIZE, TIMELINE_MARKER_SIZE);
+  marker.x = (width - TIMELINE_MARKER_SIZE) / 2;
+  marker.y = markerTop;
   marker.fills = [
-    paintFromVariable(
-      active ? "Colors/theme/600" : "Surface/0",
-      active ? "#1051E8" : "#FFFFFF",
-      variableByName,
-      stats,
-    ),
+    paintFromVariable("Colors/theme/600", "#1051E8", variableByName, stats),
   ];
-  marker.strokes = [
-    paintFromVariable(
-      active ? "Colors/theme/600" : "Border/Subtle",
-      active ? "#1051E8" : "#C7CAD1",
-      variableByName,
-      stats,
-    ),
-  ];
-  marker.strokeWeight = active ? 0 : 1;
+  marker.strokes = [];
+  marker.strokeWeight = 0;
   rail.appendChild(marker);
 
   return rail;
@@ -49616,7 +50904,6 @@ function createTimelineRail({
 
 async function createBottomNavigationItem({
   index,
-  itemCount,
   active,
   width,
   variableByName,
@@ -49630,20 +50917,29 @@ async function createBottomNavigationItem({
   item.counterAxisSizingMode = "FIXED";
   item.primaryAxisAlignItems = "CENTER";
   item.counterAxisAlignItems = "CENTER";
-  item.itemSpacing = 3;
-  item.paddingLeft = 4;
-  item.paddingRight = 4;
-  item.paddingTop = 8;
+  item.itemSpacing = 4;
+  item.paddingLeft = 6;
+  item.paddingRight = 6;
+  item.paddingTop = 6;
   item.paddingBottom = 6;
-  item.resizeWithoutConstraints(width / itemCount, 64);
-  item.cornerRadius = 12;
+  item.resizeWithoutConstraints(width, 64);
+  item.cornerRadius = KOZMOS_RADIUS.control;
   item.clipsContent = false;
-  item.fills = [];
+  item.fills = active
+    ? [
+        paintFromVariable(
+          "Colors/background/100",
+          "#E3E4E8",
+          variableByName,
+          stats,
+        ),
+      ]
+    : [];
   item.strokes = [];
   item.setSharedPluginData(RUN_NAMESPACE, "kind", "bottom-navigation-item");
 
-  const foreground = active ? "Colors/theme/600" : "Colors/foreground/400";
-  const foregroundFallback = active ? "#1051E8" : "#5D626F";
+  const foreground = active ? "Colors/theme/600" : "Colors/foreground/0";
+  const foregroundFallback = active ? "#1051E8" : "#000000";
 
   const icon = await createFixedIconInstance(
     bottomNavigationIcon(index),
@@ -49654,15 +50950,25 @@ async function createBottomNavigationItem({
     20,
   );
   icon.name = `Item ${index + 1} Icon`;
-  item.appendChild(icon);
-  setHugChildSizing(icon);
+  // The icon is 20 in the middle of a box of 24, and the word 4 under the box.
+  const box = productSdkFrame(`Item ${index + 1} Icon Box`, {
+    direction: "horizontal",
+    primarySizing: "FIXED",
+    counterSizing: "FIXED",
+    primaryAlign: "CENTER",
+    counterAlign: "CENTER",
+    width: 24,
+    height: 24,
+  });
+  appendWithSizing(box, icon, "FIXED", "FIXED");
+  appendWithSizing(item, box, "FIXED", "FIXED");
 
   const label = figma.createText();
   label.name = `Item ${index + 1} Text`;
-  label.fontName = active ? fonts.medium : fonts.regular;
-  label.fontSize = 12;
-  label.lineHeight = { unit: "PIXELS", value: 16 };
-  await applyTextStyleToNodeAsync(label, "fieldMeta", stats);
+  label.fontName = fonts.medium;
+  label.fontSize = 11;
+  label.lineHeight = { unit: "PIXELS", value: 14 };
+  await applyTextStyleToNodeAsync(label, "bottomNavigationLabel", stats);
   label.characters = bottomNavigationLabel(index);
   label.textAlignHorizontal = "CENTER";
   label.textAlignVertical = "CENTER";
@@ -49670,7 +50976,7 @@ async function createBottomNavigationItem({
     paintFromVariable(foreground, foregroundFallback, variableByName, stats),
   ];
   setTextAutoResize(label, "TRUNCATE");
-  label.resizeWithoutConstraints(width / itemCount - 16, 16);
+  label.resizeWithoutConstraints(width - 12, 14);
   item.appendChild(label);
   setLayoutSizingHorizontal(label, "FILL");
   setLayoutSizingVertical(label, "HUG");
@@ -49685,25 +50991,29 @@ function searchBarConfig(variant, state) {
 
   return {
     width: floating ? 360 : 320,
-    height: floating ? 56 : 52,
-    radius: floating ? 18 : 16,
-    background: disabled ? "Colors/background/100" : "Colors/background/0",
+    // One bar in both variants, 44 with the control's corner and the floating
+    // shadow, as the code draws it; Floating is where it is put. Disabled it
+    // keeps the page's fill: it lies on a map.
+    height: 44,
+    radius: KOZMOS_RADIUS.control,
+    background: "Colors/background/0",
     stroke: focused ? "Colors/theme/600" : "Border/Input",
-    icon: disabled ? "Colors/foreground/500" : "Colors/foreground/400",
-    placeholder: disabled ? "Colors/foreground/500" : "Colors/foreground/400",
-    value: disabled ? "Colors/foreground/500" : "Colors/foreground/0",
-    backgroundFallback: disabled ? "#E3E4E8" : "#FFFFFF",
+    icon: disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/400",
+    placeholder: disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/400",
+    value: disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/0",
+    backgroundFallback: "#FFFFFF",
     strokeFallback: focused ? "#1051E8" : "#747B8B",
-    iconFallback: disabled ? "#747B8B" : "#5D626F",
-    placeholderFallback: disabled ? "#747B8B" : "#5D626F",
-    valueFallback: disabled ? "#747B8B" : "#000000",
-    effects: floating ? [elevationEffect("floating")] : [],
+    iconFallback: disabled ? DISABLED_FOREGROUND.fallback : "#5D626F",
+    placeholderFallback: disabled ? DISABLED_FOREGROUND.fallback : "#5D626F",
+    valueFallback: disabled ? DISABLED_FOREGROUND.fallback : "#000000",
+    effects: [elevationEffect("floating")],
   };
 }
 
 function configureTextareaProperties(componentSet, stats) {
   configureLabelTextProperty(componentSet, "Textarea", stats);
   configurePlaceholderTextProperty(componentSet, "Placeholder", stats);
+  configureErrorTextProperties(componentSet, FIELD_ERROR_TEXT.Textarea, stats);
   configureFocusVisibleProperty(componentSet, stats);
 }
 
@@ -49718,12 +51028,14 @@ function configureSearchProperties(componentSet, stats) {
     false,
     stats,
   );
+  configureErrorTextProperties(componentSet, FIELD_ERROR_TEXT.Search, stats);
   configureFocusVisibleProperty(componentSet, stats);
 }
 
 function configureSelectProperties(componentSet, stats) {
   configurePlaceholderTextProperty(componentSet, "Select an option", stats);
   configureResetMixedProperty(componentSet, stats);
+  configureErrorTextProperties(componentSet, FIELD_ERROR_TEXT.Select, stats);
   configureFocusVisibleProperty(componentSet, stats);
   // Content=Open's rows (GAP-164).
   for (let index = 0; index < SELECT_OPTION_DEFAULTS.length; index += 1) {
@@ -50287,6 +51599,7 @@ function configureSliderProperties(componentSet, stats) {
     false,
     stats,
   );
+  configureErrorTextProperties(componentSet, FIELD_ERROR_TEXT.Slider, stats);
   configureFocusVisibleProperty(componentSet, stats);
 }
 
@@ -50366,24 +51679,15 @@ async function buildRatingComponent() {
   const variableByName = await ensureComponentRuntimeVariables(stats);
   const components = [];
 
-  for (const scale of RATING_SCALES) {
-    for (const state of RATING_STATES) {
-      // Thumbs has no third, fourth or fifth value: the set skips them rather
-      // than drawing variants that mean nothing, as Stepper skips a Current
-      // past its Count.
-      for (const value of ratingValuesForScale(scale, state)) {
-        const component = await createRatingVariant({
-          scale,
-          value,
-          state,
-          variableByName,
-          fonts,
-          stats,
-        });
-        page.appendChild(component);
-        components.push(component);
-      }
-    }
+  // Thumbs has no third, fourth or fifth value: the set skips them rather than
+  // drawing variants that mean nothing, as Stepper skips a Current past its
+  // Count.
+  for (const props of ratingVariantCombinations()) {
+    const component = await createRatingVariant(
+      Object.assign({ variableByName, fonts, stats }, props),
+    );
+    page.appendChild(component);
+    components.push(component);
   }
 
   const componentSet = figma.combineAsVariants(components, page);
@@ -50470,38 +51774,24 @@ async function updateRatingComponent() {
     // "Value=3, State=Default" and parses as Stars, so Update RENAMES it
     // rather than replacing it — which is the whole point of Update: the node
     // ids Code Connect pins survive.
-    const key = `${props.scale}/${props.value}/${props.state}`;
-    seenKeys[key] = true;
-    await updateRatingVariant(child, {
-      scale: props.scale,
-      value: props.value,
-      state: props.state,
-      variableByName,
-      fonts,
-      stats,
-    });
+    seenKeys[ratingVariantKey(props)] = true;
+    await updateRatingVariant(
+      child,
+      Object.assign({ variableByName, fonts, stats }, props),
+    );
     stats.variantsUpdated += 1;
   }
 
-  for (const scale of RATING_SCALES) {
-    for (const state of RATING_STATES) {
-      for (const value of ratingValuesForScale(scale, state)) {
-        const key = `${scale}/${value}/${state}`;
-        if (seenKeys[key]) continue;
+  for (const props of ratingVariantCombinations()) {
+    const key = ratingVariantKey(props);
+    if (seenKeys[key]) continue;
 
-        const component = await createRatingVariant({
-          scale,
-          value,
-          state,
-          variableByName,
-          fonts,
-          stats,
-        });
-        existing.appendChild(component);
-        seenKeys[key] = true;
-        stats.variantsCreated += 1;
-      }
-    }
+    const component = await createRatingVariant(
+      Object.assign({ variableByName, fonts, stats }, props),
+    );
+    existing.appendChild(component);
+    seenKeys[key] = true;
+    stats.variantsCreated += 1;
   }
 
   layoutRatingVariants(existing);
@@ -51047,10 +52337,16 @@ function productSdkVariantValues(name, axisName, allowedValues) {
   return { value: values[axisName] };
 }
 
-function productSdkSurface(component, radiusToken, variableByName, stats) {
-  component.fills = [
-    paintFromVariable("Surface/0", "#FFFFFF", variableByName, stats),
-  ];
+/** The ground a place's card is, and each of its buttons. */
+const PLACE_GROUND = { name: "Colors/background/0", fallback: "#FFFFFF" };
+function productSdkSurface(
+  component,
+  radiusToken,
+  variableByName,
+  stats,
+  ground = { name: "Surface/0", fallback: "#FFFFFF" },
+) {
+  component.fills = [tokenPaint(ground, variableByName, stats)];
   component.strokes = [
     paintFromVariable("Border/Subtle", "#C7CAD1", variableByName, stats),
   ];
@@ -51172,6 +52468,33 @@ const DIRECTION_STEP_GLYPHS = {
   RampDown: "↘",
 };
 
+/**
+ * A direction's symbol, in DirectionStep and in RouteSummary's estimate
+ * (decision 315): 24 in the theme's colour, in the middle of a clear 32 box,
+ * straight on the card. The box keeps the words 12 from it.
+ */
+const DIRECTION_SYMBOL_BOX = 32;
+const DIRECTION_SYMBOL_INK = {
+  name: "Colors/theme/600",
+  fallback: "#1051E8",
+};
+
+function directionSymbolBox(name) {
+  return productSdkFrame(name, {
+    direction: "horizontal",
+    primarySizing: "FIXED",
+    counterSizing: "FIXED",
+    primaryAlign: "CENTER",
+    counterAlign: "CENTER",
+    width: DIRECTION_SYMBOL_BOX,
+    height: DIRECTION_SYMBOL_BOX,
+  });
+}
+
+// A step's height with a distance or without: 32 of symbol, 4 over and under
+// it, 12 of padding and the edge, which takes its own 1 on each side.
+const DIRECTION_STEP_HEIGHT = 66;
+
 async function createDirectionStepVariant(args) {
   const component = figma.createComponent();
   await updateDirectionStepVariant(component, args);
@@ -51197,41 +52520,37 @@ async function updateDirectionStepVariant(
   component.paddingRight = 12;
   component.paddingTop = 12;
   component.paddingBottom = 12;
-  component.resizeWithoutConstraints(360, 72);
+  component.resizeWithoutConstraints(360, DIRECTION_STEP_HEIGHT);
   component.clipsContent = false;
-  productSdkSurface(component, 8, variableByName, stats);
+  productSdkSurface(
+    component,
+    KOZMOS_RADIUS.container,
+    variableByName,
+    stats,
+    PLACE_GROUND,
+  );
+  // Kept variants leave the edge out of the layout and new ones lay it in;
+  // said here, every one lays it in, as the web's border takes its room.
+  setNodePropertyIfSupported(component, "strokesIncludedInLayout", true);
   component.setSharedPluginData(RUN_NAMESPACE, "kind", "component-variant");
   component.setSharedPluginData(RUN_NAMESPACE, "component", "DirectionStep");
 
   removeDirectChildren(component);
 
-  const badge = figma.createFrame();
-  badge.name = "Direction Icon";
-  badge.layoutMode = "HORIZONTAL";
-  badge.primaryAxisSizingMode = "FIXED";
-  badge.counterAxisSizingMode = "FIXED";
-  badge.primaryAxisAlignItems = "CENTER";
-  badge.counterAxisAlignItems = "CENTER";
-  badge.resizeWithoutConstraints(40, 40);
-  badge.cornerRadius = 20;
-  // The React's `bg-primary/10` behind a `text-primary` symbol: the disc is a
-  // wash layer of its own, so the icon on it stays at full strength.
-  badge.fills = [];
-  badge.strokes = [];
-  insertTranslucentTokenLayer(badge, {
-    name: "Direction Wash",
-    token: { name: "Colors/theme/600", fallback: "#1051E8" },
-    opacity: 0.1,
-    shape: "ellipse",
+  const badge = directionSymbolBox("Direction Icon");
+  bindSizeVariables(
+    badge,
+    "DirectionStep/icon/container/size",
+    "DirectionStep/icon/container/size",
     variableByName,
     stats,
-  });
+  );
 
   // The symbol is a real icon from the Pointr Icon Library, 24 in the theme's
   // colour, as the React draws Lucide's; an instance does not mirror, so a
   // left turn stays a physical left turn in RTL locales. A file without the
   // curated icons gets the typed glyph.
-  const symbolToken = { name: "Colors/theme/600", fallback: "#1051E8" };
+  const symbolToken = DIRECTION_SYMBOL_INK;
   const symbol = await productSdkIconInstance({
     iconName: DIRECTION_STEP_ICONS[value] || DIRECTION_STEP_ICONS.Straight,
     token: symbolToken,
@@ -51269,18 +52588,18 @@ async function updateDirectionStepVariant(
   copy.layoutMode = "VERTICAL";
   copy.primaryAxisSizingMode = "AUTO";
   copy.counterAxisSizingMode = "FIXED";
-  copy.itemSpacing = 2;
+  copy.itemSpacing = 0;
   copy.fills = [];
   copy.resizeWithoutConstraints(268, 44);
 
   const instruction = await productSdkText({
     name: "Instruction Text",
     characters: "Continue past the escalators",
-    styleKey: "listItem",
+    styleKey: textStyleKeyForText("Base", "Medium"),
     fonts,
-    bold: true,
-    fontSize: 14,
-    lineHeight: 20,
+    weight: "Medium",
+    fontSize: 16,
+    lineHeight: 24,
     colorToken: "Colors/foreground/0",
     colorFallback: "#000000",
     variableByName,
@@ -51376,7 +52695,8 @@ function configureDirectionStepProperties(componentSet, stats) {
 
 const DIRECTION_STEP_DESCRIPTION = [
   "Kozmos DirectionStep generated from the React DirectionStep API.",
-  "Type maps to type: the four turns, the six level changes by lift, escalator and stairs, a level change, a transition between buildings, turning back, walking, entry, exit and the two ramps — each a 24 icon from the Icons page in the theme's colour on a 40 disc at 10 %.",
+  "Type maps to type: the four turns, the six level changes by lift, escalator and stairs, a level change, a transition between buildings, turning back, walking, entry, exit and the two ramps — each a 24 icon from the Icons page in the theme's colour, in the middle of a 32 box with nothing behind it (decision 315).",
+  "A step is 66 tall with a distance or without, a card of its own with the container's corner, 20.",
   "Type maps to DirectionStep.type (straight, left, right, destination).",
   "Instruction Text maps to DirectionStep.instruction.",
   "Distance Text maps to DirectionStep.distance.",
@@ -51449,6 +52769,7 @@ async function updateFloorSelectorVariant(
   const labels = compact ? ["L1"] : FLOOR_SELECTOR_LABELS;
 
   component.name = `Variant=${value}`;
+  component.description = FLOOR_SELECTOR_DEPRECATED[value] || "";
   component.layoutMode = horizontal ? "HORIZONTAL" : "VERTICAL";
   component.primaryAxisSizingMode = "AUTO";
   component.counterAxisSizingMode = "AUTO";
@@ -51465,6 +52786,7 @@ async function updateFloorSelectorVariant(
     FLOOR_SELECTOR_TRAY_RADIUS,
     variableByName,
     stats,
+    PLACE_GROUND,
   );
   component.setSharedPluginData(RUN_NAMESPACE, "kind", "component-variant");
   component.setSharedPluginData(RUN_NAMESPACE, "component", "FloorSelector");
@@ -51649,6 +52971,7 @@ function configureFloorSelectorProperties(componentSet, stats) {
 const FLOOR_SELECTOR_DESCRIPTION = [
   "Kozmos FloorSelector generated from the React FloorSelector API.",
   "Variant maps to FloorSelector.variant (vertical-list, horizontal-list, compact-stepper).",
+  "CompactStepper is deprecated (decision 304) and will be removed; use VerticalList or HorizontalList.",
   "Selected Floor Text maps to the option matching FloorSelector.selectedFloor.",
   "Floor n Text maps to FloorSelector.floors[n].shortLabel.",
   "Floor identity and ordering stay product data, not Figma variants.",
@@ -51849,7 +53172,8 @@ async function updateLocationPinVariant(
   component.counterAxisSizingMode = "AUTO";
   component.primaryAxisAlignItems = "MIN";
   component.counterAxisAlignItems = "CENTER";
-  component.itemSpacing = 0;
+  // The name, once shown, is 4 under the marker.
+  component.itemSpacing = LOCATION_PIN_NAME_GAP;
   component.paddingLeft = 0;
   component.paddingRight = 0;
   component.paddingTop = 0;
@@ -51884,11 +53208,11 @@ async function updateLocationPinVariant(
   const number = await productSdkText({
     name: "Number Text",
     characters: "12",
-    styleKey: "badgeLabel",
+    styleKey: "locationPinNumber",
     fonts,
-    bold: true,
+    weight: "Semibold",
     fontSize: 14,
-    lineHeight: 16,
+    lineHeight: 14,
     colorToken: selected
       ? LOCATION_PIN_ON_THEME.name
       : LOCATION_PIN_THEME_600.name,
@@ -51912,9 +53236,9 @@ async function updateLocationPinVariant(
     pill.counterAxisSizingMode = "FIXED";
     pill.primaryAxisAlignItems = "CENTER";
     pill.counterAxisAlignItems = "CENTER";
-    // 8 from the number to the pill's outer edge; the border is drawn inside.
-    pill.paddingLeft = 8;
-    pill.paddingRight = 8;
+    // 6 from the number to the pill's outer edge; the border is drawn inside.
+    pill.paddingLeft = 6;
+    pill.paddingRight = 6;
     pill.paddingTop = 0;
     pill.paddingBottom = 0;
     pill.itemSpacing = 0;
@@ -52044,49 +53368,93 @@ async function updateLocationPinVariant(
   }
   component.appendChild(marker);
 
-  // The external label (`externalLabel`), off by default: the SDK's sprites
-  // carry none. It keeps the Label Text property on the set.
-  const label = await productSdkText({
-    name: "Label Text",
-    characters: "Gate 42",
-    styleKey: "locationPinLabel",
-    fonts,
-    weight: "Semibold",
-    fontSize: 12,
-    lineHeight: 16,
-    colorToken: "Colors/foreground/0",
-    colorFallback: "#000000",
-    variableByName,
-    stats,
-  });
-  label.textAlignHorizontal = "CENTER";
-  label.textAutoResize = "WIDTH_AND_HEIGHT";
-  label.visible = false;
-  bindFloatVariable(
-    label,
-    "fontSize",
-    "LocationPin/label/font-size",
+  component.appendChild(
+    await locationPinName({ fonts, variableByName, stats }),
+  );
+}
+
+// The pin's name is words with a thin outline and no pill, as the map style
+// draws its own names (decision 305): 1 of the ground at 80 % round each letter.
+const LOCATION_PIN_NAME_GAP = 4;
+const LOCATION_PIN_OUTLINE_WIDTH = 1;
+const LOCATION_PIN_OUTLINE_OPACITY = 0.8;
+
+/**
+ * The external label (`externalLabel`), off by default: the SDK's sprites carry
+ * none. It keeps the Label Text property on the set.
+ *
+ * Two texts, one on the other, both of them Label Text. A strength on a bound
+ * opaque colour does not hold (setTranslucentTokenPaint), and the words must
+ * not fade with their outline, so the outline is a text of its own, behind, at
+ * 80 % as a layer. Its stroke runs along the letters' edge, twice as wide as
+ * what shows, so the ground lies under the edge of the words too.
+ */
+async function locationPinName({ fonts, variableByName, stats }) {
+  const name = productSdkFrame("Pin Label", { direction: "horizontal" });
+  const words = {};
+  for (const layer of ["Label Outline", "Label Text"]) {
+    const text = await productSdkText({
+      name: layer,
+      characters: "Gate 42",
+      styleKey: "locationPinLabel",
+      fonts,
+      weight: "Medium",
+      fontSize: 12,
+      lineHeight: 16,
+      colorToken: "Colors/foreground/0",
+      colorFallback: "#000000",
+      variableByName,
+      stats,
+    });
+    text.textAlignHorizontal = "CENTER";
+    text.textAutoResize = "WIDTH_AND_HEIGHT";
+    bindFloatVariable(
+      text,
+      "fontSize",
+      "LocationPin/label/font-size",
+      variableByName,
+      stats,
+    );
+    bindFloatVariable(
+      text,
+      "lineHeight",
+      "LocationPin/label/line-height",
+      variableByName,
+      stats,
+    );
+    name.appendChild(text);
+    words[layer] = text;
+  }
+  const outline = words["Label Outline"];
+  outline.fills = [];
+  setTranslucentTokenPaint(
+    outline,
+    "strokes",
+    LOCATION_PIN_BACKGROUND,
+    LOCATION_PIN_OUTLINE_OPACITY,
     variableByName,
     stats,
   );
-  bindFloatVariable(
-    label,
-    "lineHeight",
-    "LocationPin/label/line-height",
-    variableByName,
-    stats,
-  );
-  component.appendChild(label);
+  outline.strokeWeight = 2 * LOCATION_PIN_OUTLINE_WIDTH;
+  outline.strokeAlign = "CENTER";
+  setNodePropertyIfSupported(outline, "strokeJoin", "ROUND");
+  outline.layoutPositioning = "ABSOLUTE";
+  outline.x = 0;
+  outline.y = 0;
+  name.visible = false;
+  return name;
 }
 
 function configureLocationPinProperties(componentSet, stats) {
-  configureNamedTextProperty(
-    componentSet,
-    "Label Text",
-    "Label Text",
-    "Gate 42",
-    stats,
-  );
+  for (const layer of ["Label Outline", "Label Text"]) {
+    configureNamedTextProperty(
+      componentSet,
+      layer,
+      "Label Text",
+      "Gate 42",
+      stats,
+    );
+  }
   configureNamedTextProperty(
     componentSet,
     "Number Text",
@@ -52103,7 +53471,8 @@ const LOCATION_PIN_DESCRIPTION = [
   "State maps to selected: a Result fills, a Featured tile grows from 44 to 52.",
   "Content maps to number: Number shows Number Text, Dot shows none; a Featured tile and a Place are None.",
   "Label Text maps to LocationPin.label or externalLabel; Number Text maps to LocationPin.number.",
-  "Disabled has no variant: draw the variant at 50% layer opacity, as code dims a disabled pin, which takes no press.",
+  "The name is the Pin Label layer, hidden until a design shows it: 12 medium with an outline 1 wide at 80% of the ground and no pill (decision 305).",
+  "Disabled has no variant: code draws a disabled pin in the grey of everything disabled, Disabled/foreground on the ground with a Border/Subtle edge, and it takes no press (decision 301).",
   "A Result's anchor is its pointer's tip; a Featured tile's and a Place's is their dot's centre.",
   "Marker placement and collision handling stay with the map renderer.",
 ];
@@ -52355,7 +53724,13 @@ async function updatePOICardVariant(
   component.paddingBottom = 0;
   component.resizeWithoutConstraints(320, 200);
   component.clipsContent = true;
-  productSdkSurface(component, KOZMOS_RADIUS.container, variableByName, stats);
+  productSdkSurface(
+    component,
+    KOZMOS_RADIUS.container,
+    variableByName,
+    stats,
+    PLACE_GROUND,
+  );
   component.setSharedPluginData(RUN_NAMESPACE, "kind", "component-variant");
   component.setSharedPluginData(RUN_NAMESPACE, "component", "POICard");
 
@@ -52470,11 +53845,11 @@ async function updatePOICardVariant(
   const description = await productSdkText({
     name: "Description Text",
     characters: "Open until 9pm. Prescription collection available.",
-    styleKey: "cardBody",
+    styleKey: "poiCardDescription",
     fonts,
     bold: false,
     fontSize: 14,
-    lineHeight: 20,
+    lineHeight: 22.75,
     colorToken: "Colors/foreground/400",
     colorFallback: "#5D626F",
     variableByName,
@@ -53266,6 +54641,7 @@ async function updateManoeuvreCardVariant(
       KOZMOS_RADIUS.container,
       variableByName,
       stats,
+      PLACE_GROUND,
     );
   }
   component.effects = [elevationEffect("floating")];
@@ -54105,11 +55481,198 @@ function parseWayfindingCardVariantName(name) {
   return productSdkVariantValues(name, "Content", WAYFINDING_CARD_CONTENT);
 }
 
+/** The swap's fill, over the two fields: RoutingInputGroup's and this one's. */
+const ROUTE_SWAP_FILL = { name: "Colors/background/200", fallback: "#C7CAD1" };
+const ROUTE_POINT_INK = { name: "Colors/theme/600", fallback: "#1051E8" };
+const ROUTE_STOP_INK = { name: "Colors/foreground/400", fallback: "#5D626F" };
+/** A field without an edge: the wash the web lays under its words. */
+const FIELD_WASH = {
+  token: { name: "Colors/background/100", fallback: "#E3E4E8" },
+  opacity: 0.5,
+};
+const WAYFINDING_INPUT_ROW_PROPERTY = "Input Row";
+
+/** A washed field with its words in it, 40 tall and 12 in. */
+async function routeInputField({
+  name,
+  characters,
+  width,
+  room = 12,
+  raised,
+  fonts,
+  variableByName,
+  stats,
+}) {
+  const field = productSdkFrame(name, {
+    direction: "horizontal",
+    primarySizing: "FIXED",
+    counterSizing: "FIXED",
+    counterAlign: "CENTER",
+    paddingLeft: 12,
+    paddingRight: room,
+    width,
+    height: 40,
+  });
+  field.cornerRadius = KOZMOS_RADIUS.control;
+  // Its own ground under the wash, or the shadow would show through it.
+  field.fills = [tokenPaint(PLACE_GROUND, variableByName, stats)];
+  if (raised) field.effects = [elevationEffect("raised")];
+  insertTranslucentTokenLayer(field, {
+    name: name + " Wash",
+    token: FIELD_WASH.token,
+    opacity: FIELD_WASH.opacity,
+    cornerRadius: KOZMOS_RADIUS.control,
+    variableByName,
+    stats,
+  });
+  const words = await productSdkText({
+    name: name + " Text",
+    characters,
+    styleKey: textStyleKeyForText("Small", "Normal"),
+    fonts,
+    bold: false,
+    fontSize: 14,
+    lineHeight: 20,
+    colorToken: "Colors/foreground/0",
+    colorFallback: "#000000",
+    variableByName,
+    stats,
+    width: width - 12 - room,
+  });
+  appendWithSizing(field, words, "FILL", null);
+  setTextAutoResize(words, "TRUNCATE");
+  return field;
+}
+
+/** A point's ring: the start's in the theme's blue, a stop's in grey. */
+function routePointRing(name, size, ink, variableByName, stats) {
+  const ring = productSdkFrame(name, { width: size, height: size });
+  ring.primaryAxisSizingMode = "FIXED";
+  ring.counterAxisSizingMode = "FIXED";
+  ring.cornerRadius = KOZMOS_RADIUS.pill;
+  ring.strokes = [tokenPaint(ink, variableByName, stats)];
+  ring.strokeWeight = 2;
+  ring.strokeAlign = "INSIDE";
+  return ring;
+}
+
+function routePointLine(height, variableByName, stats) {
+  const line = figma.createRectangle();
+  line.name = "Route Line";
+  line.resize(2, height);
+  line.cornerRadius = KOZMOS_RADIUS.pill;
+  line.fills = [
+    paintFromVariable("Border/Subtle", "#C7CAD1", variableByName, stats),
+  ];
+  line.strokes = [];
+  return line;
+}
+
+async function routePointPin(owner, variableByName, stats) {
+  const pin = await productSdkIconInstance({
+    iconName: "marker-pin-01",
+    token: ROUTE_POINT_INK,
+    size: 16,
+    sizeToken: null,
+    variableByName,
+    stats,
+    owner,
+  });
+  if (!pin) return null;
+  pin.name = "Destination Pin";
+  markDecorativeIcon(pin);
+  return pin;
+}
+
+/** The marks beside the fields, on one centre line. */
+function routePointMarks(options) {
+  return productSdkFrame(
+    "Route Marks",
+    Object.assign(
+      {
+        primarySizing: "FIXED",
+        counterSizing: "FIXED",
+        counterAlign: "CENTER",
+        paddingTop: 12,
+        width: 16,
+      },
+      options,
+    ),
+  );
+}
+
+/**
+ * React's WayfindingInputRow: from where, to where, and the swap over both
+ * fields' end. Hidden until its property is on.
+ */
+async function wayfindingInputs(width, variableByName, fonts, stats) {
+  const row = productSdkFrame("Wayfinding Inputs", {
+    direction: "horizontal",
+    primarySizing: "FIXED",
+    counterSizing: "AUTO",
+    spacing: 12,
+    width,
+    height: 88,
+  });
+  const marks = routePointMarks({ paddingBottom: 12, height: 88 });
+  marks.appendChild(
+    routePointRing("Start Ring", 10, ROUTE_POINT_INK, variableByName, stats),
+  );
+  marks.appendChild(routePointLine(38, variableByName, stats));
+  const pin = await routePointPin("WayfindingCard", variableByName, stats);
+  if (pin) appendWithSizing(marks, pin, "FIXED", "FIXED");
+  appendWithSizing(row, marks, "FIXED", "FIXED");
+
+  const fieldWidth = width - 16 - 12;
+  const fields = productSdkFrame("Wayfinding Fields", {
+    primarySizing: "AUTO",
+    counterSizing: "FIXED",
+    spacing: 8,
+    width: fieldWidth,
+    height: 88,
+  });
+  for (const [name, characters] of [
+    ["Origin Field", "Main entrance"],
+    ["Destination Field", "Gate 42"],
+  ]) {
+    const field = await routeInputField({
+      name,
+      characters,
+      width: fieldWidth,
+      // The words stop before the swap.
+      room: 12 + 44 + 8,
+      raised: true,
+      fonts,
+      variableByName,
+      stats,
+    });
+    appendWithSizing(fields, field, "FILL", "FIXED");
+  }
+  appendWithSizing(row, fields, "FILL", "HUG");
+
+  const swap = await productSdkControlButton({
+    name: "Swap Button",
+    glyph: "⇅",
+    iconName: "switch-vertical-01",
+    ghost: { ground: ROUTE_SWAP_FILL },
+    fonts,
+    variableByName,
+    stats,
+  });
+  swap.effects = [elevationEffect("raised")];
+  fields.appendChild(swap);
+  placeAbsolute(swap, fieldWidth - 12 - 44, 22);
+  swap.constraints = { horizontal: "MAX", vertical: "CENTER" };
+  return row;
+}
+
 async function updateWayfindingCardVariant(
   component,
   { value, variableByName, fonts, stats },
 ) {
   const titled = value === "Titled";
+  // Inside the 16 of padding and the line on each side.
+  const inner = 320 - 2 * CARD_CORNER.padding - 2;
 
   component.name = `Content=${value}`;
   component.layoutMode = "VERTICAL";
@@ -54124,7 +55687,24 @@ async function updateWayfindingCardVariant(
   component.paddingBottom = 16;
   component.resizeWithoutConstraints(320, 160);
   component.clipsContent = false;
-  productSdkSurface(component, KOZMOS_RADIUS.container, variableByName, stats);
+  // The panel's corner, which Close follows (decision 313).
+  productSdkSurface(
+    component,
+    KOZMOS_RADIUS.panel,
+    variableByName,
+    stats,
+    PLACE_GROUND,
+  );
+  component.effects = [elevationEffect("floating")];
+  bindFloatVariable(
+    component,
+    "cornerRadius",
+    "WayfindingCard/radius",
+    variableByName,
+    stats,
+  );
+  // Its line takes its room, as the web's border does.
+  setNodePropertyIfSupported(component, "strokesIncludedInLayout", true);
   component.setSharedPluginData(RUN_NAMESPACE, "kind", "component-variant");
   component.setSharedPluginData(RUN_NAMESPACE, "component", "WayfindingCard");
 
@@ -54137,10 +55717,12 @@ async function updateWayfindingCardVariant(
     header.primaryAxisSizingMode = "FIXED";
     header.counterAxisSizingMode = "AUTO";
     header.primaryAxisAlignItems = "SPACE_BETWEEN";
-    header.counterAxisAlignItems = "CENTER";
+    header.counterAxisAlignItems = "MIN";
     header.itemSpacing = 12;
     header.fills = [];
-    header.resizeWithoutConstraints(288, 24);
+    header.clipsContent = false;
+    header.resizeWithoutConstraints(inner, 24);
+    clearCardCorner(header, 20);
 
     // React's CardTitle at text-sm font-medium (WayfindingCard.tsx): 14/20.
     // The style is what Figma draws; the size variables bound below are not.
@@ -54156,7 +55738,7 @@ async function updateWayfindingCardVariant(
       colorFallback: "#000000",
       variableByName,
       stats,
-      width: 236,
+      width: inner - CARD_CORNER.room,
     });
     bindFloatVariable(
       title,
@@ -54174,29 +55756,20 @@ async function updateWayfindingCardVariant(
     );
     appendWithSizing(header, title, "FILL", null);
 
-    const created = await createNestedComponentInstance({
-      componentSetName: "IconButton",
-      variantProperties: {
-        Variant: "Ghost",
-        Size: "Default",
-        State: "Default",
-      },
+    const close = await blackCloseButton({
       name: "Close Action",
       role: "wayfinding-card-close",
+      owner: "WayfindingCard",
+      variableByName,
       stats,
     });
-
-    header.appendChild(
-      created
-        ? created.instance
-        : createMissingNestedComponentNode(
-            "Close Action",
-            "Build IconButton first",
-            stats,
-          ),
-    );
+    header.appendChild(close);
 
     appendWithSizing(component, header, "FILL", "HUG");
+    placeInCardCorner(close, {
+      width: header.width,
+      inset: CARD_CORNER.padding,
+    });
   }
 
   const slot = figma.createFrame();
@@ -54204,9 +55777,13 @@ async function updateWayfindingCardVariant(
   slot.layoutMode = "VERTICAL";
   slot.primaryAxisSizingMode = "AUTO";
   slot.counterAxisSizingMode = "FIXED";
-  slot.itemSpacing = 8;
+  slot.itemSpacing = 16;
   slot.fills = [];
-  slot.resizeWithoutConstraints(288, 80);
+  slot.resizeWithoutConstraints(inner, 80);
+
+  const inputs = await wayfindingInputs(inner, variableByName, fonts, stats);
+  inputs.visible = false;
+  appendWithSizing(slot, inputs, "FILL", "HUG");
 
   const body = await productSdkText({
     name: "Body Text",
@@ -54220,7 +55797,7 @@ async function updateWayfindingCardVariant(
     colorFallback: "#5D626F",
     variableByName,
     stats,
-    width: 288,
+    width: inner,
     wrap: true,
   });
   appendWithSizing(slot, body, "FILL", "HUG");
@@ -54242,6 +55819,13 @@ function configureWayfindingCardProperties(componentSet, stats) {
     "Head towards the escalators and continue to Level 2.",
     stats,
   );
+  configureNamedBooleanProperty(
+    componentSet,
+    "Wayfinding Inputs",
+    WAYFINDING_INPUT_ROW_PROPERTY,
+    false,
+    stats,
+  );
 }
 
 const WAYFINDING_CARD_DESCRIPTION = [
@@ -54249,7 +55833,8 @@ const WAYFINDING_CARD_DESCRIPTION = [
   "Content maps to the presence of WayfindingCard.title and onClose.",
   "Title Text maps to WayfindingCard.title.",
   "Body Text maps to WayfindingCard.children.",
-  "Titled cards compose a live IconButton instance for onClose.",
+  "Titled cards compose a live IconButton instance for onClose, black in the pale edge with its X at 20 (decision 319), in the card's corner: 8 from the top and 8 from the side, the card's corner 24 and the button's 16, level with the title (decision 313).",
+  "Input Row, off by default, shows WayfindingInputRow in the card: the origin and the destination, their marks beside them, and the swap over the fields' end.",
 ];
 
 async function buildWayfindingCardComponent() {
@@ -54568,6 +56153,12 @@ async function productSdkControlButton({
   label,
   filled,
   disabled,
+  place,
+  outline,
+  ghost,
+  prominent,
+  mapControl,
+  iconSize = mapControl ? 24 : 16,
   fonts,
   variableByName,
   stats,
@@ -54576,16 +56167,33 @@ async function productSdkControlButton({
   // A disabled filled control is a disabled default Button: decision 197's
   // pair, Disabled/fill under Disabled/foreground, nothing dimmed. A disabled
   // one off the fill is a disabled outline Button: the surface, its edge and
-  // marks Disabled/foreground (a caller that draws a ghost lays the fill).
+  // marks Disabled/foreground (a caller that draws a ghost lays the fill). A
+  // place's button keeps its pale edge and stands on the fill (decision 303).
   const offFill = Boolean(filled && disabled);
   const fillToken = offFill ? DISABLED_FILL : THEME_FILL;
   const onFillToken = offFill ? DISABLED_FOREGROUND : THEME_FILL_FOREGROUND;
+  // `outline` is React's outline IconButton: its mark and its edge in the
+  // theme's own ink, or in the ink it names.
+  const outlineInk = outline && outline.name ? outline : THEME_OUTLINE_INK;
   const surfaceInk = disabled
     ? DISABLED_FOREGROUND
-    : { name: "Colors/foreground/0", fallback: "#000000" };
-  const surfaceEdge = disabled
-    ? DISABLED_FOREGROUND
-    : { name: "Border/Subtle", fallback: "#C7CAD1" };
+    : ghost && ghost.ink
+      ? ghost.ink
+      : outline
+        ? outlineInk
+        : { name: "Colors/foreground/0", fallback: "#000000" };
+  const surfaceEdge =
+    disabled && !place
+      ? DISABLED_FOREGROUND
+      : outline
+        ? outlineInk
+        : { name: "Border/Subtle", fallback: "#C7CAD1" };
+  const surfaceFill =
+    disabled && place
+      ? DISABLED_FILL
+      : place || mapControl || outline
+        ? PLACE_GROUND
+        : { name: "Surface/0", fallback: "#FFFFFF" };
   const button = productSdkFrame(name, {
     direction: "horizontal",
     primarySizing: labelled ? "AUTO" : "FIXED",
@@ -54593,13 +56201,14 @@ async function productSdkControlButton({
     primaryAlign: "CENTER",
     counterAlign: "CENTER",
     spacing: labelled ? 8 : 0,
-    paddingLeft: labelled ? 12 : 0,
-    paddingRight: labelled ? 12 : 0,
-    width: 44,
-    height: 44,
+    paddingLeft: labelled ? (prominent ? 16 : 12) : 0,
+    paddingRight: labelled ? (prominent ? 16 : 12) : 0,
+    width: mapControl ? 48 : 44,
+    height: mapControl ? 48 : 44,
   });
   markControlSurface(button);
-  button.cornerRadius = KOZMOS_RADIUS.control;
+  if (labelled) button.cornerRadius = KOZMOS_RADIUS.control;
+  else setIconButtonCorner(button, variableByName, stats);
   if (filled) {
     button.fills = [
       paintFromVariable(
@@ -54613,7 +56222,12 @@ async function productSdkControlButton({
     button.strokeWeight = 0;
   } else {
     button.fills = [
-      paintFromVariable("Surface/0", "#FFFFFF", variableByName, stats),
+      paintFromVariable(
+        surfaceFill.name,
+        surfaceFill.fallback,
+        variableByName,
+        stats,
+      ),
     ];
     button.strokes = [
       paintFromVariable(
@@ -54625,6 +56239,21 @@ async function productSdkControlButton({
     ];
     button.strokeWeight = 1;
   }
+  if (ghost) {
+    // A ghost keeps its box and its mark: on nothing, or on a ground of its
+    // own, never with an edge.
+    button.fills = ghost.ground
+      ? [tokenPaint(ghost.ground, variableByName, stats)]
+      : [];
+    button.strokes = [];
+    button.strokeWeight = 0;
+  }
+  if (mapControl) {
+    // Over a map a control is told by its shadow, not by an edge.
+    button.strokes = [];
+    button.strokeWeight = 0;
+    button.effects = [elevationEffect("floating")];
+  }
 
   // A real symbol from the Pointr Icon Library when the caller names one and
   // the file has it — the typed glyph otherwise, so a file without the
@@ -54635,7 +56264,7 @@ async function productSdkControlButton({
     ? await productSdkIconInstance({
         iconName,
         token: symbolToken,
-        size: 16,
+        size: iconSize,
         sizeToken: null,
         variableByName,
         stats,
@@ -54645,7 +56274,8 @@ async function productSdkControlButton({
   if (symbol) {
     symbol.name = name + " Icon";
     button.appendChild(symbol);
-  } else {
+  } else if (glyph) {
+    // A button with neither a symbol nor a glyph is its words alone.
     const glyphText = await productSdkText({
       name: name + " Glyph",
       characters: glyph,
@@ -54666,14 +56296,34 @@ async function productSdkControlButton({
   }
 
   if (labelled) {
+    const type = prominent
+      ? {
+          styleKey: textStyleKeyForText("Base", "Semibold"),
+          weight: "Semibold",
+          fontSize: 16,
+          lineHeight: 24,
+        }
+      : mapControl
+        ? {
+            styleKey: "mapControlLabel",
+            weight: "Bold",
+            fontSize: 16,
+            lineHeight: 16,
+          }
+        : {
+            styleKey: "controlLabel",
+            weight: "Medium",
+            fontSize: 14,
+            lineHeight: 20,
+          };
     const labelText = await productSdkText({
       name: name + " Label",
       characters: label,
-      styleKey: "controlLabel",
+      styleKey: type.styleKey,
       fonts,
-      bold: false,
-      fontSize: 14,
-      lineHeight: 20,
+      weight: type.weight,
+      fontSize: type.fontSize,
+      lineHeight: type.lineHeight,
       colorToken: filled ? onFillToken.name : surfaceInk.name,
       colorFallback: filled ? onFillToken.fallback : surfaceInk.fallback,
       variableByName,
@@ -54687,11 +56337,18 @@ async function productSdkControlButton({
   return button;
 }
 
-/** Title row with an optional trailing close affordance. */
+/**
+ * Title row with an optional trailing close affordance. `corner`: the panel is a
+ * card of its own, so the close is 44 and in its corner (decision 313), and the
+ * title's line is level with it. In a sheet the corner is the sheet's, and the
+ * close stays in the row at 32.
+ */
 async function productSdkPanelHeader({
   title,
   titleNodeName,
   closeGlyph,
+  corner,
+  place,
   width,
   fonts,
   variableByName,
@@ -54702,8 +56359,10 @@ async function productSdkPanelHeader({
     primarySizing: "FIXED",
     counterSizing: "AUTO",
     primaryAlign: "SPACE_BETWEEN",
-    counterAlign: "CENTER",
+    counterAlign: corner ? "MIN" : "CENTER",
     spacing: 12,
+    paddingTop: corner ? cardCornerLead(place ? 28 : 24) : 0,
+    paddingRight: corner ? CARD_CORNER.room : 0,
     width,
     height: 32,
   });
@@ -54711,16 +56370,20 @@ async function productSdkPanelHeader({
   const titleText = await productSdkText({
     name: titleNodeName,
     characters: title,
-    styleKey: "cardTitle",
+    // A place's name is 20/28.
+    styleKey: place ? textStyleKeyForText("XLarge", "Semibold") : "cardTitle",
     fonts,
     weight: "Semibold",
-    fontSize: 16,
-    lineHeight: 24,
+    fontSize: place ? 20 : 16,
+    lineHeight: place ? 28 : 24,
     colorToken: "Colors/foreground/0",
     colorFallback: "#000000",
     variableByName,
     stats,
-    width: Math.max(24, width - (closeGlyph ? 56 : 0)),
+    width: Math.max(
+      24,
+      width - (corner ? CARD_CORNER.room : closeGlyph ? 56 : 0),
+    ),
   });
   appendWithSizing(header, titleText, "FILL", null);
 
@@ -54729,12 +56392,15 @@ async function productSdkPanelHeader({
       name: "Close Slot",
       glyph: closeGlyph,
       iconName: "x-close",
+      iconSize: place ? 20 : 16,
+      place,
       fonts,
       variableByName,
       stats,
     });
-    close.resizeWithoutConstraints(32, 32);
+    if (!corner) close.resizeWithoutConstraints(32, 32);
     appendWithSizing(header, close, "FIXED", "FIXED");
+    if (corner) placeInCardCorner(close, { width, inset: CARD_CORNER.padding });
   }
 
   return header;
@@ -54765,8 +56431,8 @@ async function updateAdaptiveMapShellVariant(
     "AdaptiveMapShell",
     "PanelPlacement=" + value,
     {
-      spacing: 12,
-      padding: 12,
+      spacing: 16,
+      padding: 16,
       width: 760,
       height: 440,
     },
@@ -54776,7 +56442,7 @@ async function updateAdaptiveMapShellVariant(
   const topBar = await productSdkSlot({
     name: "Top Bar Slot",
     label: "Top bar slot",
-    width: 736,
+    width: 728,
     height: 48,
     fonts,
     variableByName,
@@ -54789,8 +56455,8 @@ async function updateAdaptiveMapShellVariant(
     direction: "horizontal",
     primarySizing: "FIXED",
     counterSizing: "FIXED",
-    spacing: 12,
-    width: 736,
+    spacing: 16,
+    width: 728,
     height: 344,
   });
 
@@ -54933,6 +56599,8 @@ async function updateAdaptiveMapShellVariant(
     stats,
     muted: true,
   });
+  // A side panel is a card of its own over the map, 16 in from its edges.
+  panel.cornerRadius = KOZMOS_RADIUS.panel;
 
   // Start places the panel at the inline start, End at the inline end. Both
   // are laid out in flow, so the shell mirrors correctly in RTL.
@@ -55049,6 +56717,130 @@ function parseMapControlButtonVariantName(name) {
  * Button inside it: the surface, the radius, the border, the label, and an
  * icon swapped from the Pointr Icon Library.
  */
+/** A control over the map: a square this wide, its icon 24. */
+const MAP_CONTROL_SIZE = 48;
+const MAP_CONTROL_ICON_SIZE = 24;
+
+/**
+ * A map control is a Button on the map's ground, 48 square with a 24 icon, and
+ * no size of Button has either. The numbers are set on the instance itself,
+ * which may have its own; a layer inside it may not, so the icon is made 24 by
+ * scaling the whole instance, and the frame's numbers are given back after it.
+ * Where the scale does not reach the icon it stays 16, in the middle of the
+ * 48, and the run says so.
+ */
+async function dressMapControl(
+  button,
+  { state, labelled, variableByName, fonts, stats },
+) {
+  const icon = button.findOne((node) => node.name === "Icon");
+  if (icon && icon.width !== MAP_CONTROL_ICON_SIZE) {
+    try {
+      button.rescale(MAP_CONTROL_ICON_SIZE / icon.width);
+    } catch (_error) {
+      // Read back below, whatever the runtime made of it.
+    }
+    if (Math.abs(icon.width - MAP_CONTROL_ICON_SIZE) > 0.1)
+      pushUniqueWarning(
+        stats,
+        "map-control-icon",
+        `MapControlButton: the icon is ${icon.width}, not ${MAP_CONTROL_ICON_SIZE}. Figma did not scale it inside the Button.`,
+      );
+  }
+
+  // A scale takes the line with it, and the Button's icon has 2 at 16.
+  if (icon) scaleIconStrokes(icon, MAP_CONTROL_ICON_SIZE);
+
+  const label = button.findOne((node) => node.name === "Label Text");
+  if (label) {
+    for (const field of ["fontSize", "lineHeight"])
+      clearBoundVariable(label, field, stats);
+    label.fontName = textFontForWeight("Bold", fonts);
+    label.fontSize = 16;
+    label.lineHeight = { unit: "PIXELS", value: 16 };
+    await applyTextStyleToNodeAsync(label, "mapControlLabel", stats);
+  }
+
+  const side = labelled ? 12 : 0;
+  button.paddingLeft = side;
+  button.paddingRight = side;
+  button.paddingTop = 0;
+  button.paddingBottom = 0;
+  button.itemSpacing = labelled ? 8 : 0;
+  for (const [field, token] of [
+    ["paddingLeft", labelled ? "MapControlButton/padding/x" : null],
+    ["paddingRight", labelled ? "MapControlButton/padding/x" : null],
+    ["paddingTop", "Button/padding/y"],
+    ["paddingBottom", "Button/padding/y"],
+    ["itemSpacing", labelled ? "Button/gap/default" : "Button/gap/icon"],
+    ["cornerRadius", "Button/radius"],
+  ])
+    bindFloatVariable(
+      button,
+      field,
+      token || "Button/padding/x/icon",
+      variableByName,
+      stats,
+    );
+  button.cornerRadius = KOZMOS_RADIUS.control;
+  button.resize(MAP_CONTROL_SIZE, MAP_CONTROL_SIZE);
+  bindFloatVariable(
+    button,
+    "height",
+    "MapControlButton/size",
+    variableByName,
+    stats,
+  );
+  if (labelled) {
+    clearBoundVariable(button, "width", stats);
+    setLayoutSizingHorizontal(button, "HUG");
+  } else {
+    bindFloatVariable(
+      button,
+      "width",
+      "MapControlButton/size",
+      variableByName,
+      stats,
+    );
+  }
+  markControlSurface(button);
+
+  // Disabled, the Button nested is already the pair's fill and words. An icon
+  // swapped in has its own colour until it is given the words'.
+  if (state === "Disabled") {
+    if (icon)
+      applyIconColorOverrides(
+        icon,
+        DISABLED_FOREGROUND.name,
+        DISABLED_FOREGROUND.fallback,
+        variableByName,
+        stats,
+      );
+    return;
+  }
+  button.fills = [
+    paintFromVariable("Colors/background/0", "#FFFFFF", variableByName, stats),
+  ];
+  const on = state === "Pressed";
+  if (label)
+    label.fills = [
+      paintFromVariable(
+        on ? "Colors/theme/1000" : "Colors/foreground/0",
+        on ? "#051C4F" : "#000000",
+        variableByName,
+        stats,
+      ),
+    ];
+  if (icon)
+    applyIconColorOverrides(
+      icon,
+      on ? "Colors/theme/600" : "Colors/foreground/0",
+      on ? "#1051E8" : "#000000",
+      variableByName,
+      stats,
+    );
+}
+
 async function updateMapControlButtonVariant(
   component,
   { props, variableByName, fonts, stats },
@@ -55070,12 +56862,12 @@ async function updateMapControlButtonVariant(
       counterAlign: "CENTER",
       spacing: 0,
       padding: 0,
-      width: labelled ? 112 : 44,
-      height: 44,
+      width: labelled ? 128 : MAP_CONTROL_SIZE,
+      height: MAP_CONTROL_SIZE,
     },
   );
-  // Fill, stroke and radius belong to the Button. A root that painted its own
-  // would draw a second border around the first.
+  // The fill and the corner belong to the Button. A root that painted its own
+  // would draw a second surface under the first.
   component.fills = [];
   component.strokes = [];
   component.strokeWeight = 0;
@@ -55135,6 +56927,14 @@ async function updateMapControlButtonVariant(
     );
   }
 
+  await dressMapControl(button, {
+    state,
+    labelled,
+    variableByName,
+    fonts,
+    stats,
+  });
+
   // A component's own property cannot drive a node inside a nested instance,
   // so the Button's own panel is the API: exposing it puts Label Text and the
   // Icon swap in the designer's reach on the parent.
@@ -55148,9 +56948,9 @@ async function updateMapControlButtonVariant(
 /**
  * Which Button a map control is, in each state.
  *
- * React writes this as `variant = pressed ? "default" : "ghost"` over a white
- * background with a ring, which is Outline in the library's vocabulary. Size
- * follows the presentation: Icon is the 44px square, Default hugs its label.
+ * React's is the ghost tier on the map's ground, on or off (the tinted look),
+ * and dressMapControl gives it that ground, its size and its ink. Size follows
+ * the presentation: Icon is the square, Default hugs its label.
  * Disabled (decision 197), a map control's surface is its fill, so it takes
  * the disabled pair's fill under its foreground, on or off, with no edge
  * (.kozmos-map-control:disabled): a filled Button's Disabled, which every
@@ -55158,8 +56958,7 @@ async function updateMapControlButtonVariant(
  */
 function mapControlButtonNestedVariant(presentation, state) {
   return {
-    Variant:
-      state === "Pressed" || state === "Disabled" ? "Default" : "Outline",
+    Variant: state === "Disabled" ? "Default" : "Ghost",
     Size: presentation === "Labelled" ? "Default" : "Icon",
     State: state === "Disabled" ? "Disabled" : "Default",
   };
@@ -55234,12 +57033,12 @@ const MAP_CONTROL_BUTTON_DESCRIPTION = [
   "Kozmos MapControlButton generated from the React MapControlButton API.",
   "Composed of a nested Button instance, the way React composes Button. The icon is a real Pointr Icon Library symbol swapped through the Button's own Icon property.",
   "The nested Button is exposed, so its Label Text and Icon are edited on this instance rather than duplicated here.",
-  "Presentation maps to MapControlButton.presentation (icon-only, labelled), and picks the Button size: Icon or Default.",
+  "Presentation maps to MapControlButton.presentation (icon-only, labelled), and picks the Button size: Icon or Default. Either is 48 tall with a 24 icon on the map's ground, told by its shadow, with no edge.",
   "State maps to MapControlButton.pressed and .disabled: Pressed is aria-pressed, Disabled is the native attribute. Disabled is drawn from the disabled pair (decision 197): the Disabled/fill surface under Disabled/foreground words and mark, on or off, nothing dimmed.",
-  "Pressed is for a mode that stays on - location tracking, wheelchair routing, 2D/3D - not the moment of a click.",
+  "Pressed is for a mode that stays on - location tracking, wheelchair routing, 2D/3D - not the moment of a click. It is the tinted look, emphasis unasked: the ground stays and the icon is the theme's.",
   "Label Text maps to MapControlButton.label, which is the accessible name in both presentations.",
   "stateLabel is appended to the accessible name and has no visual counterpart.",
-  "Both presentations keep a 44px target so the touch-target contract holds.",
+  "Both presentations are 48 tall, so the touch-target contract holds.",
 ];
 
 async function buildMapControlButtonComponent() {
@@ -55289,7 +57088,7 @@ async function updateMapControlsGroupVariant(
   { value, variableByName, fonts, stats },
 ) {
   const labelled = value === "Labelled";
-  const width = labelled ? 188 : 44;
+  const width = labelled ? 188 : MAP_CONTROL_SIZE;
   productSdkVariantRoot(
     component,
     "MapControlsGroup",
@@ -55300,7 +57099,7 @@ async function updateMapControlsGroupVariant(
       counterAlign: "MAX",
       spacing: 8,
       width,
-      height: 188,
+      height: 4 * MAP_CONTROL_SIZE + 3 * 8,
     },
   );
   component.fills = [];
@@ -55311,6 +57110,7 @@ async function updateMapControlsGroupVariant(
       name: spec.name,
       glyph: spec.glyph,
       iconName: spec.iconName,
+      mapControl: true,
       fonts,
       variableByName,
       stats,
@@ -55324,6 +57124,7 @@ async function updateMapControlsGroupVariant(
     name: "My Location Button",
     glyph: "◎",
     iconName: "navigation-pointer-01",
+    mapControl: true,
     label: labelled ? "My location" : null,
     fonts,
     variableByName,
@@ -55666,15 +57467,20 @@ async function updatePOIDetailPanelVariant(
       height: 420,
     },
   );
-  productSdkSurface(component, KOZMOS_RADIUS.container, variableByName, stats);
+  productSdkSurface(
+    component,
+    KOZMOS_RADIUS.panel,
+    variableByName,
+    stats,
+    PLACE_GROUND,
+  );
   // The card's edge takes no room, in every variant: Figma lays a new frame's
   // stroke out and leaves an old one's out, and an Update adds six GoState
   // variants beside the three kept (8 Dec, Badge's and Chip's added ones).
   setNodePropertyIfSupported(component, "strokesIncludedInLayout", false);
 
-  // Sheet is anchored to the bottom edge, so only its top corners round and it
-  // carries a grabber. Inline sits in the document flow with no elevation
-  // affordance at all. Panel is the free-standing docked card.
+  // Sheet is anchored to the bottom edge, so only its top corners round. Inline
+  // and Panel are the card of their own, Inline without a close.
   // In a sheet the panel paints no surface, border or shadow of its own: it
   // sits on the sheet's grey, which draws the handle (2026-09-21,
   // `components.poiDetailPanel.content.sheetSurface`). Only its top corners
@@ -55686,15 +57492,16 @@ async function updatePOIDetailPanelVariant(
     component.cornerRadius = KOZMOS_RADIUS.none;
     component.topLeftRadius = KOZMOS_RADIUS.control;
     component.topRightRadius = KOZMOS_RADIUS.control;
-  } else if (value === "Inline") {
-    component.strokes = [];
-    component.cornerRadius = KOZMOS_RADIUS.none;
   }
 
   const header = await productSdkPanelHeader({
     title: "Kozmos Cafe",
     titleNodeName: "Title Text",
     closeGlyph: value === "Inline" ? null : "×",
+    // In a sheet too, 8 from its top and its side, beside the small bar
+    // (decision 316).
+    corner: value !== "Inline",
+    place: true,
     width: contentWidth,
     fonts,
     variableByName,
@@ -55708,8 +57515,8 @@ async function updatePOIDetailPanelVariant(
     styleKey: "cardDescription",
     fonts,
     bold: false,
-    fontSize: 12,
-    lineHeight: 16,
+    fontSize: 14,
+    lineHeight: 20,
     colorToken: "Colors/foreground/400",
     colorFallback: "#5D626F",
     variableByName,
@@ -55741,7 +57548,7 @@ async function updatePOIDetailPanelVariant(
     name: "Description Text",
     characters:
       "Speciality coffee and pastries beside the north atrium escalators.",
-    styleKey: "cardBody",
+    styleKey: "cardDescription",
     fonts,
     bold: false,
     fontSize: 14,
@@ -55787,6 +57594,9 @@ async function updatePOIDetailPanelVariant(
       label: POI_DETAIL_PANEL_ACTION_LABELS[actionLabel],
       // Navigate is React's default Button; Save and Share are outline ones.
       filled: actionLabel === "Navigate",
+      prominent: actionLabel === "Navigate",
+      iconSize: actionLabel === "Navigate" ? 24 : 16,
+      place: true,
       fonts,
       variableByName,
       stats,
@@ -55823,6 +57633,7 @@ async function updatePOIDetailPanelVariant(
     iconName: "map-01",
     label: "Open in app",
     filled: false,
+    place: true,
     fonts,
     variableByName,
     stats,
@@ -55895,13 +57706,14 @@ const POI_DETAIL_PANEL_GO_STATE_Y_STEP = 520;
 const POI_DETAIL_PANEL_DESCRIPTION = [
   "Kozmos POIDetailPanel generated from the React POIDetailPanel API.",
   "Presentation maps to POIDetailPanel.presentation (inline, sheet, panel).",
+  "Panel is a card of its own: its corner is 24, and Close is in it, 44, 8 from the top and 8 from the side, level with the title (decision 313).",
   "Title Text maps to poi.name, Subtitle Text to the category, floor, and availability labels.",
   "Description Text maps to poi.description.",
   "Actions Slot maps to poi.actions with actionLabels; actionStates stay product state. Go is 56 tall in every GoState, with or without a line under its label (decision 249).",
   "Show Estimate shows Go's travel estimate under its label in Ready, details.travelEstimate; its words are Estimate Text, the time and distance as the code joins them.",
   "Host Action, last in the Actions Slot, is a product's own action, details.hostActions (GAP-130): its words are Host Action Text, its icon the product's.",
   "GoState maps to actionStates.navigate while the SDK waits after a tap on Go (decision 248): Ready is Go as it is; Finding location and Finding route are Go loading with its state's loadingLabel, \"Finding your location…\" then \"Finding your route…\", drawn on Go's second line in the estimate's 11/14, the spinner in the arrow's place, Go in its own colours and taking no press.",
-  "Sheet paints no surface, border or shadow of its own — it sits on the sheet's grey, which draws the handle — rounds only its top corners at the control radius, and its inset blocks (media, services) go white; Inline has no surface chrome.",
+  "Sheet paints no surface, border or shadow of its own — it sits on the sheet's grey, which draws the handle — rounds only its top corners at the control radius, and its inset blocks (media, services) go white. Its close is 44, 8 from the sheet's top and side, beside the small bar (decision 316). Inline is a card with no close.",
 ];
 
 async function buildPOIDetailPanelComponent() {
@@ -56345,11 +58157,12 @@ const AI_SEARCH_BUTTON_RING_STOPS = [
 
 /**
  * Whether Figma kept the bound stops of the gradient just written to `node`'s
- * fills. It may keep the paint and drop a stop's binding without throwing,
+ * fills, or its strokes. It may keep the paint and drop a stop's binding without throwing,
  * which would leave plain colours unremarked, so a painter reads them back.
  */
-function gradientStopBindingsKept(node, gradient) {
-  const kept = node.fills && node.fills[0] && node.fills[0].gradientStops;
+function gradientStopBindingsKept(node, gradient, property) {
+  const paints = node[property || "fills"];
+  const kept = paints && paints[0] && paints[0].gradientStops;
   return gradient.gradientStops.every(
     (stop, index) =>
       !stop.boundVariables ||
@@ -56392,6 +58205,136 @@ function angularGradientFromVariables(stops, variableByName, stats) {
   };
 }
 
+/**
+ * Writes a gradient of bound stops to `node`'s fills or strokes. Figma may
+ * refuse the bindings, or keep the paint and drop them: the colours are plain
+ * then, and the run says so.
+ */
+function writeBoundGradient(node, property, gradient, owner, stats) {
+  try {
+    node[property] = [gradient];
+    if (!gradientStopBindingsKept(node, gradient, property)) {
+      stats.warnings.push(
+        `${owner}: Figma kept the gradient but not its stops' bindings; the colours are plain.`,
+      );
+    }
+  } catch (_error) {
+    node[property] = [
+      Object.assign({}, gradient, {
+        gradientStops: gradient.gradientStops.map((stop) => ({
+          position: stop.position,
+          color: stop.color,
+        })),
+      }),
+    ];
+    stats.warnings.push(
+      `${owner}: the gradient's stops could not bind to variables; plain colours used.`,
+    );
+  }
+}
+
+/**
+ * The assistant's ring round a button (GAP-532), React's .kozmos-button-ai:
+ * AISearchButton's colours, as an edge 2 wide inside the button, with no fill
+ * under it. The stylesheet's gradient turns by true angles, where Figma's
+ * fits its box, so the paint is squared to the button: at a wide one's ends
+ * the colours stand where the web's do.
+ */
+function paintAssistantRing(node, owner, variableByName, stats) {
+  const gradient = angularGradientFromVariables(
+    AI_SEARCH_BUTTON_RING_STOPS,
+    variableByName,
+    stats,
+  );
+  const share = node.height / node.width;
+  gradient.gradientTransform = [
+    [1, 0, 0],
+    [0, share, (1 - share) / 2],
+  ];
+  writeBoundGradient(node, "strokes", gradient, owner, stats);
+  node.strokeWeight = 2;
+  node.strokeAlign = "INSIDE";
+  keepStrokeOutOfLayout(node);
+  bindFloatVariable(
+    node,
+    "strokeWeight",
+    `${owner}/ai/stroke/width`,
+    variableByName,
+    stats,
+  );
+}
+
+/**
+ * An icon in the assistant's colours, from its bottom left corner to its top
+ * right (React's recipes/ai-colors.ts). There each colour is mixed with the
+ * page's ink where it is too pale for a mark; a bound stop is a variable
+ * whole, so green is its next step, success/700, which is that mix within a
+ * hair in both modes, and yellow and teal are the ring's own.
+ */
+const ASSISTANT_ICON_STOPS = [
+  { name: "Data/Red", fallback: "#DC2626" },
+  { name: "Data/Yellow", fallback: "#D97706" },
+  { name: "Colors/emotional/success/700", fallback: "#1E995B" },
+  { name: "Data/Teal", fallback: "#0D9488" },
+  { name: "Data/Blue", fallback: "#2563EB" },
+  { name: "Data/Purple", fallback: "#9333EA" },
+];
+const ASSISTANT_ICON_MARK = "icon-in-assistant-colours";
+
+/**
+ * Paints what an icon draws, its lines and its fills, with one gradient run
+ * across the whole icon: given to each shape as it is, it would start again
+ * in each. The first and the last colour stand an eighth in from the corners.
+ */
+function paintAssistantIcon(icon, owner, variableByName, stats) {
+  if (!icon) return;
+  const size = icon.width || 16;
+  const stops = angularGradientFromVariables(
+    ASSISTANT_ICON_STOPS,
+    variableByName,
+    stats,
+  ).gradientStops;
+  const visible = (paints) =>
+    Array.isArray(paints) &&
+    paints.some((paint) => paint && paint.visible !== false);
+  let painted = 0;
+  const walk = (node, x, y) => {
+    const properties = ["fills", "strokes"].filter((property) =>
+      visible(node[property]),
+    );
+    if (properties.length > 0) {
+      // A straight line has no height, or no width: a hair keeps its paint's
+      // transform one that can be turned round.
+      const wide = (2 * Math.max(node.width, 0.01)) / (3 * size);
+      const tall = (2 * Math.max(node.height, 0.01)) / (3 * size);
+      const gradient = {
+        type: "GRADIENT_LINEAR",
+        gradientTransform: [
+          [wide, -tall, (2 * (x - y)) / (3 * size) + 1 / 2],
+          [wide, tall, (2 * (x + y)) / (3 * size) - 1 / 6],
+        ],
+        gradientStops: stops,
+      };
+      for (const property of properties) {
+        writeBoundGradient(node, property, gradient, owner, stats);
+        painted += 1;
+      }
+    }
+    for (const child of node.children || []) {
+      walk(child, x + child.x, y + child.y);
+    }
+  };
+  walk(icon, 0, 0);
+  if (painted === 0) {
+    stats.warnings.push(
+      `${owner}: the icon draws nothing the assistant's colours could go on.`,
+    );
+  }
+  if (icon.setSharedPluginData) {
+    icon.setSharedPluginData(RUN_NAMESPACE, ASSISTANT_ICON_MARK, "true");
+  }
+}
+
 async function createAISearchButtonVariant(args) {
   const component = figma.createComponent();
   await updateAISearchButtonVariant(component, args);
@@ -56423,7 +58366,7 @@ async function updateAISearchButtonVariant(
   component.fills = [];
   component.strokes = [];
   // Disabled is the disabled pair, not half (decision 197): the disc
-  // Disabled/fill, the glyph Disabled/foreground, the ring as it is.
+  // Disabled/fill, the glyph Disabled/foreground, the ring one still grey.
   component.opacity = 1;
   markControlSurface(component);
   bindSizeVariables(
@@ -56437,30 +58380,24 @@ async function updateAISearchButtonVariant(
   const gradientRing = figma.createEllipse();
   gradientRing.name = "Ring";
   gradientRing.resize(AI_SEARCH_BUTTON_SIZE, AI_SEARCH_BUTTON_SIZE);
-  const gradient = angularGradientFromVariables(
-    AI_SEARCH_BUTTON_RING_STOPS,
-    variableByName,
-    stats,
-  );
-  try {
-    gradientRing.fills = [gradient];
-    if (!gradientStopBindingsKept(gradientRing, gradient)) {
-      stats.warnings.push(
-        "AISearchButton: Figma kept the ring's gradient but not its stops' bindings; the colours are plain.",
+  const gradient = disabled
+    ? null
+    : angularGradientFromVariables(
+        AI_SEARCH_BUTTON_RING_STOPS,
+        variableByName,
+        stats,
       );
-    }
-  } catch (_error) {
-    // A runtime that refuses bound stops takes the plain colours.
+  if (disabled) {
     gradientRing.fills = [
-      Object.assign({}, gradient, {
-        gradientStops: gradient.gradientStops.map((stop) => ({
-          position: stop.position,
-          color: stop.color,
-        })),
-      }),
+      paintFromVariable("Border/Subtle", "#C7CAD1", variableByName, stats),
     ];
-    stats.warnings.push(
-      "AISearchButton: the gradientRing's stops could not bind to variables; plain colours used.",
+  } else {
+    writeBoundGradient(
+      gradientRing,
+      "fills",
+      gradient,
+      "AISearchButton",
+      stats,
     );
   }
   gradientRing.strokes = [];
@@ -56527,7 +58464,7 @@ async function configureAISearchButtonProperties(componentSet, stats) {
 
 const AI_SEARCH_BUTTON_DESCRIPTION = [
   "Kozmos AISearchButton generated from the React AISearchButton API — the search row's AI search, the prototype's.",
-  "State maps to disabled; a disabled button is the disabled pair (decision 197): the disc Disabled/fill and the icon Disabled/foreground, the ring as it is, nothing dimmed.",
+  "State maps to disabled; a disabled button is the disabled pair (decision 197): the disc Disabled/fill and the icon Disabled/foreground in one still grey ring, nothing dimmed.",
   "A 48 circle: the ring is a band 2.5 wide around a 43 disc, a conic gradient of the six data colours (red, yellow, success, teal, blue, purple, red) that turns in the product — 3.6 s a turn, still under reduced motion — and rests here; the icon is 16 in the theme's colour.",
   "Icon swaps from the Icons page; label is what assistive technology hears and draws nothing.",
 ];
@@ -56602,6 +58539,13 @@ const AI_INPUT_BAR_VOICES = [
   "Error",
 ];
 const AI_COMPANION_PANEL_CONTENT = ["Conversation", "Streaming", "TimedOut"];
+// GAP-506: React's `headerVariant`. Panel is the header of a product's own
+// side panel, over the same thread, so it is drawn on Conversation alone.
+const AI_COMPANION_PANEL_HEADERS = ["Default", "Panel"];
+
+function aiCompanionPanelHasCombination(value, header) {
+  return header !== "Panel" || value === "Conversation";
+}
 
 const AI_PANEL_WIDTH = 360;
 const AI_PANEL_HEIGHT = 560;
@@ -56618,10 +58562,6 @@ const AI_BUBBLE_STROKE = 1;
 const AI_BUBBLE_TEXT_WIDTH =
   AI_BUBBLE_MAX_WIDTH - 2 * AI_BUBBLE_PADDING_X - 2 * AI_BUBBLE_STROKE;
 const AI_MESSAGE_GAP = 8;
-const AI_STREAMING_DOT = 6;
-const AI_STREAMING_DOT_GAP = 4;
-/** The dots' me-2. */
-const AI_STREAMING_DOTS_END = 8;
 const AI_INPUT_BAR_PADDING_X = 16;
 const AI_INPUT_BAR_PADDING_Y = 12;
 const AI_INPUT_BAR_GAP = 8;
@@ -56638,6 +58578,8 @@ const AI_PANEL_MARK_ICON_SIZE = 16;
 const AI_PANEL_BANNER_PADDING_TOP = 16;
 const AI_ACTION_CARD_SLOT = "Action Card Slot";
 const AI_PANEL_BANNER_SLOT = "Banner Slot";
+// GAP-501: the header's actions, before the close.
+const AI_PANEL_ACTIONS_SLOT = "Actions Slot";
 
 const AI_WORDS = {
   greeting:
@@ -56646,7 +58588,7 @@ const AI_WORDS = {
   answer: "The closest accessible restroom is on the second floor.",
   answerFull:
     "The closest accessible restroom is on the second floor, 2 minutes away.",
-  acknowledgement: "Looking through this building…",
+  activity: "Looking through this building",
   timedOut: "The assistant did not reply in time.",
   placeholder: "Ask anything",
   value: "Somewhere quiet to work",
@@ -56661,21 +58603,12 @@ const AI_INPUT_BAR_VOICE_WORDS = {
   Speaking: "Assistant is speaking…",
 };
 
-const AI_CARD_FILL = { name: "Surface/0", fallback: "#FFFFFF" };
+const AI_CARD_FILL = { name: "Colors/background/0", fallback: "#FFFFFF" };
 const AI_EDGE = { name: "Border/Subtle", fallback: "#C7CAD1" };
 const AI_INK = { name: "Colors/foreground/0", fallback: "#000000" };
 const AI_MUTED_INK = { name: "Colors/foreground/400", fallback: "#5D626F" };
-const AI_MUTED_FILL = { name: "Colors/background/100", fallback: "#E3E4E8" };
 const AI_PRIMARY = { name: "Colors/theme/600", fallback: "#1051E8" };
 const AI_PANEL_FILL = { name: "Colors/background/0", fallback: "#FFFFFF" };
-// The close's outline, neutral (decision 73): the neutral emotion's ink, as
-// its edge and its X. Emotion/neutral/text is foreground/400 in both themes,
-// as the neutral Secondary Buttons ink React's outline draws, and is scoped to
-// strokes, which that one is not.
-const AI_NEUTRAL_OUTLINE_INK = {
-  name: "Emotion/neutral/text",
-  fallback: "#5D626F",
-};
 
 function aiPaint(token, variableByName, stats) {
   return paintFromVariable(token.name, token.fallback, variableByName, stats);
@@ -56750,7 +58683,7 @@ function aiBubble({ name, fill, edge, variableByName, stats }) {
     primarySizing: "AUTO",
     counterSizing: "AUTO",
     counterAlign: "CENTER",
-    spacing: AI_STREAMING_DOTS_END,
+    spacing: 0,
     paddingLeft: AI_BUBBLE_PADDING_X,
     paddingRight: AI_BUBBLE_PADDING_X,
     paddingTop: AI_BUBBLE_PADDING_Y,
@@ -56787,9 +58720,8 @@ function aiBubble({ name, fill, edge, variableByName, stats }) {
 }
 
 /**
- * A turn's words, 14/20, sizing themselves up to the bubble's widest less
- * `reserved` (the streaming dots), and wrapping there. Call once the words
- * are in the bubble: a max width holds only on an auto-layout child.
+ * A turn's words, 14/20, sizing themselves up to the bubble's widest, and
+ * wrapping there (aiHoldTurnText).
  */
 async function aiTurnText({
   name,
@@ -56818,10 +58750,12 @@ async function aiTurnText({
   return text;
 }
 
-/** The words in their bubble, held under its widest less `reserved`. */
-function aiHoldTurnText(text, reserved, owner, stats) {
-  const most = AI_BUBBLE_TEXT_WIDTH - (reserved || 0);
-  if (!setNodePropertyIfSupported(text, "maxWidth", most)) {
+/**
+ * The words in their bubble, held under its widest. Call once the words are
+ * in the bubble: a max width holds only on an auto-layout child.
+ */
+function aiHoldTurnText(text, owner, stats) {
+  if (!setNodePropertyIfSupported(text, "maxWidth", AI_BUBBLE_TEXT_WIDTH)) {
     pushUniqueWarning(
       stats,
       `ai-turn-max-width:${owner}`,
@@ -56877,7 +58811,7 @@ async function updateUserMessageVariant(
     stats,
   });
   bubble.appendChild(text);
-  aiHoldTurnText(text, 0, "UserMessage", stats);
+  aiHoldTurnText(text, "UserMessage", stats);
 }
 
 function configureUserMessageProperties(componentSet, stats) {
@@ -56944,9 +58878,9 @@ async function rebuildUserMessageComponent() {
 // The assistant's turn, as React's AIMessage draws it: a column as wide as the
 // turn, 8 apart, the bubble at its start, outlined (bg-card, border-border)
 // with the words in the foreground, and the action card under it. Streaming
-// puts three 6 dots in the theme's 600, 4 apart, 8 before the words (the
-// acknowledgement arrives with them, Story 10); TimedOut draws
-// timedOutLabel in the muted foreground. The action card is a slot, shown by
+// says what the assistant is doing, in the muted foreground, until the reply's
+// first word is here (decision 330; Story 10's first visible response);
+// TimedOut draws timedOutLabel in the muted foreground. The action card is a slot, shown by
 // Show Action Card, off as React's actionCard is until it is given one.
 
 async function createAIMessageVariant(args) {
@@ -56959,45 +58893,13 @@ function parseAIMessageVariantName(name) {
   return productSdkVariantValues(name, "Status", AI_MESSAGE_STATUSES);
 }
 
-function aiStreamingDots(variableByName, stats) {
-  const dots = productSdkFrame("Streaming Dots", {
-    direction: "horizontal",
-    primarySizing: "AUTO",
-    counterSizing: "AUTO",
-    counterAlign: "CENTER",
-    spacing: AI_STREAMING_DOT_GAP,
-  });
-  bindFloatVariable(
-    dots,
-    "itemSpacing",
-    "AIMessage/dots/gap",
-    variableByName,
-    stats,
-  );
-  for (let index = 1; index <= 3; index += 1) {
-    const dot = figma.createEllipse();
-    dot.name = `Dot ${index}`;
-    dot.resize(AI_STREAMING_DOT, AI_STREAMING_DOT);
-    dot.fills = [aiPaint(AI_PRIMARY, variableByName, stats)];
-    dot.strokes = [];
-    bindSizeVariables(
-      dot,
-      "AIMessage/dot/size",
-      "AIMessage/dot/size",
-      variableByName,
-      stats,
-    );
-    dots.appendChild(dot);
-  }
-  return dots;
-}
-
 async function updateAIMessageVariant(
   component,
   { value, variableByName, fonts, stats },
 ) {
   const status = value;
   const kept = {
+    activity: firstDescendantTextCharactersByName(component, "Activity Text"),
     message: firstDescendantTextCharactersByName(component, "Message Text"),
     timedOut: firstDescendantTextCharactersByName(component, "Timed Out Text"),
   };
@@ -57050,28 +58952,33 @@ async function updateAIMessageVariant(
   });
   appendWithSizing(row, bubble, "HUG", "HUG");
 
-  const streaming = status === "Streaming";
-  if (streaming) bubble.appendChild(aiStreamingDots(variableByName, stats));
-  const timedOut = status === "TimedOut";
+  const words = {
+    Complete: {
+      name: "Message Text",
+      characters: kept.message || AI_WORDS.answer,
+      ink: AI_INK,
+    },
+    Streaming: {
+      name: "Activity Text",
+      characters: kept.activity || AI_WORDS.activity,
+      ink: AI_MUTED_INK,
+    },
+    TimedOut: {
+      name: "Timed Out Text",
+      characters: kept.timedOut || AI_WORDS.timedOut,
+      ink: AI_MUTED_INK,
+    },
+  }[status];
   const text = await aiTurnText({
-    name: timedOut ? "Timed Out Text" : "Message Text",
-    characters: timedOut
-      ? kept.timedOut || AI_WORDS.timedOut
-      : kept.message || AI_WORDS.answer,
-    ink: timedOut ? AI_MUTED_INK : AI_INK,
+    name: words.name,
+    characters: words.characters,
+    ink: words.ink,
     fonts,
     variableByName,
     stats,
   });
   bubble.appendChild(text);
-  aiHoldTurnText(
-    text,
-    streaming
-      ? 3 * AI_STREAMING_DOT + 2 * AI_STREAMING_DOT_GAP + AI_STREAMING_DOTS_END
-      : 0,
-    "AIMessage",
-    stats,
-  );
+  aiHoldTurnText(text, "AIMessage", stats);
 
   // The action card: a frame Show Action Card drives, holding the slot. A
   // property drives no node inside a slot, and the slot is the one node a
@@ -57122,6 +59029,13 @@ async function updateAIMessageVariant(
 function configureAIMessageProperties(componentSet, stats) {
   configureNamedTextProperty(
     componentSet,
+    "Activity Text",
+    "Activity Text",
+    AI_WORDS.activity,
+    stats,
+  );
+  configureNamedTextProperty(
+    componentSet,
     "Message Text",
     "Message Text",
     AI_WORDS.answer,
@@ -57146,8 +59060,8 @@ function configureAIMessageProperties(componentSet, stats) {
 
 const AI_MESSAGE_DESCRIPTION = [
   "Kozmos AIMessage generated from the React AIMessage API (GAP-206): the assistant's turn in the thread.",
-  "Status maps to status: Complete, Streaming (three dots in the theme's 600 before the acknowledgement, Story 10) and TimedOut (timedOutLabel in the muted foreground, the ten-second stop).",
-  "Message Text maps to children; Timed Out Text to timedOutLabel. Show Action Card shows Action Card Slot, actionCard: an ActionCard holding results.",
+  "Status maps to status: Complete, Streaming (what the assistant is doing, in the muted foreground, until the reply's first word is here; decision 330, Story 10) and TimedOut (timedOutLabel in the muted foreground, the ten-second stop).",
+  "Activity Text maps to activity, Message Text to children, Timed Out Text to timedOutLabel. Show Action Card shows Action Card Slot, actionCard: an ActionCard holding results.",
   "The bubble is bg-card with a 1 border-border on the container radius, 16 across and 12 down; its words size themselves up to 85 % of the turn and wrap there.",
   "trailing is the product's control beside the bubble, and is not drawn; speakerLabel, streamingLabel are read, never drawn.",
 ];
@@ -57219,7 +59133,7 @@ const AI_MESSAGE_LIST_TURNS = {
     {
       set: "AIMessage",
       status: "Streaming",
-      words: AI_WORDS.acknowledgement,
+      words: AI_WORDS.activity,
     },
   ],
   TimedOut: [
@@ -57263,7 +59177,7 @@ async function aiThreadTurn(turn, index, owner, stats) {
     setInstanceTextProperty(
       instance,
       created.componentSet,
-      "Message Text",
+      turn.status === "Streaming" ? "Activity Text" : "Message Text",
       turn.words,
       stats,
     );
@@ -57418,9 +59332,9 @@ function aiVoiceLook(voice, disabled) {
   const live = aiVoiceIsLive(voice);
   if (voice === "Unavailable" || (disabled && !live)) {
     return {
-      fill: AI_MUTED_FILL,
+      fill: DISABLED_FILL,
       edge: AI_EDGE,
-      ink: AI_MUTED_INK,
+      ink: DISABLED_FOREGROUND,
       icon: "microphone-off-01",
     };
   }
@@ -57536,7 +59450,7 @@ async function aiVoiceButton(voice, disabled, variableByName, stats) {
  * again: the swap replaces the layer the variant's tint was laid on, so the
  * glyph would draw in its source's black. CORE_UPDATE_SEQUENCE runs IconButton
  * before Product / SDK, and SETS_THAT_OVERRIDE_INSIDE lists these sets after
- * it. `ink` is the variant's own unless given (the close's neutral outline).
+ * it. `ink` is the variant's own unless given (a close's black).
  */
 async function aiIconButton({
   name,
@@ -57551,7 +59465,8 @@ async function aiIconButton({
 }) {
   const created = await createNestedComponentInstance({
     componentSetName: "IconButton",
-    variantProperties: { Variant: variant, Size: "Default", State: state },
+    // Large, for its icon of 20; the box is 44 again below.
+    variantProperties: { Variant: variant, Size: "Large", State: state },
     name,
     role,
     stats,
@@ -57564,6 +59479,14 @@ async function aiIconButton({
     );
   }
   const button = created.instance;
+  button.resize(AI_CONTROL_SIZE, AI_CONTROL_SIZE);
+  bindSizeVariables(
+    button,
+    "IconButton/size/default",
+    "IconButton/size/default",
+    variableByName,
+    stats,
+  );
   const glyph = await findImporterIconSource(iconName, owner, stats);
   if (
     glyph &&
@@ -57586,8 +59509,43 @@ async function aiIconButton({
       variableByName,
       stats,
     );
+    if (ink) {
+      // What it asked for, for the repair that reads its icon later.
+      button.setSharedPluginData(RUN_NAMESPACE, ASKED_INK, ink.name);
+      button.setSharedPluginData(
+        RUN_NAMESPACE,
+        ASKED_INK_FALLBACK,
+        ink.fallback,
+      );
+    }
   }
   return button;
+}
+
+/**
+ * A panel's close as a place's is (decisions 303 and 319): the outline
+ * IconButton, 44, its X at 20, black in the pale edge, so the one button in
+ * colour is the one that goes on.
+ */
+async function blackCloseButton({ name, role, owner, variableByName, stats }) {
+  const close = await aiIconButton({
+    name,
+    role,
+    variant: "Outline",
+    state: "Default",
+    iconName: "x-close",
+    ink: { name: "Colors/foreground/0", fallback: "#000000" },
+    owner,
+    variableByName,
+    stats,
+  });
+  if (close.type === "INSTANCE") {
+    // The edge is the instance's own.
+    close.strokes = [
+      paintFromVariable("Border/Subtle", "#C7CAD1", variableByName, stats),
+    ];
+  }
+  return close;
 }
 
 function retintAIIconButtonIcon(button, ink, owner, variableByName, stats) {
@@ -57612,8 +59570,6 @@ function retintAIIconButtonIcon(button, ink, owner, variableByName, stats) {
     );
     return;
   }
-  // h-5 w-5: 20, where IconButton's own icon is 16.
-  icon.resize(AI_CONTROL_ICON_SIZE, AI_CONTROL_ICON_SIZE);
   applyIconColorOverrides(icon, ink.name, ink.fallback, variableByName, stats);
   scaleIconStrokes(icon, AI_CONTROL_ICON_SIZE);
 }
@@ -57682,7 +59638,7 @@ async function updateAIInputBarVariant(
   });
   field.cornerRadius = KOZMOS_RADIUS.pill;
   field.fills = [
-    aiPaint(disabled ? AI_MUTED_FILL : AI_CARD_FILL, variableByName, stats),
+    aiPaint(disabled ? DISABLED_FILL : AI_CARD_FILL, variableByName, stats),
   ];
   field.strokes = [aiPaint(AI_EDGE, variableByName, stats)];
   field.strokeWeight = 1;
@@ -57720,6 +59676,7 @@ async function updateAIInputBarVariant(
             characters: kept.placeholder || AI_WORDS.placeholder,
             ink: AI_MUTED_INK,
           };
+  const ink = disabled ? DISABLED_FOREGROUND : wordsLayer.ink;
   const words = await productSdkText({
     name: wordsLayer.name,
     characters: wordsLayer.characters,
@@ -57728,8 +59685,8 @@ async function updateAIInputBarVariant(
     bold: false,
     fontSize: 14,
     lineHeight: 20,
-    colorToken: wordsLayer.ink.name,
-    colorFallback: wordsLayer.ink.fallback,
+    colorToken: ink.name,
+    colorFallback: ink.fallback,
     variableByName,
     stats,
     width: 120,
@@ -57755,8 +59712,11 @@ async function updateAIInputBarVariant(
     variableByName,
     stats,
   });
-  // React's rounded-pill on the send.
+  // React's rounded-pill on the send. The IconButton it is made of binds its
+  // corner to the control radius, and a bound corner draws its variable, so
+  // the pill is bound here too.
   setNodePropertyIfSupported(send, "cornerRadius", KOZMOS_RADIUS.pill);
+  bindFloatVariable(send, "cornerRadius", "Radius/Pill", variableByName, stats);
   appendWithSizing(component, send, "FIXED", "FIXED");
 }
 
@@ -57779,7 +59739,7 @@ function configureAIInputBarProperties(componentSet, stats) {
 
 const AI_INPUT_BAR_DESCRIPTION = [
   "Kozmos AIInputBar generated from the React AIInputBar API (GAP-206): the question's field, at the foot of the assistant.",
-  "State: Empty (value empty, send disabled), Filled (value, send enabled) and Disabled (disabled: the field's muted fill, the microphone unavailable unless a conversation is live).",
+  "State: Empty (value empty, send disabled), Filled (value, send enabled) and Disabled (disabled: the field, its words and the microphone in the disabled pair, unless a conversation is live).",
   "VoiceState maps to voiceState (decision 22), Off to no onVoiceStart: Idle, Connecting (the loading arc), Listening, Speaking (volume-max), Unavailable and Error (microphone-off-01). While live the empty field shows voiceConnectingLabel, voiceListeningLabel or voiceSpeakingLabel.",
   "Placeholder Text maps to placeholder; Value Text to value. Send is a live IconButton, the default variant on the pill radius with send-01; sendLabel, inputLabel and the voice labels are read, never drawn.",
 ];
@@ -57842,7 +59802,10 @@ async function rebuildAIInputBarComponent() {
 // (16 across, 16 above, 12 below, an edge under it), a slot Show Banner shows;
 // then the thread, a live AIMessageList filling the height, and a live
 // AIInputBar. Content picks the thread's Content; the thread and the bar are
-// exposed, so their states are picked from the panel.
+// exposed, so their states are picked from the panel. Header=Panel (GAP-506)
+// heads it as a product's side panel is headed: no mark, no edge, the title
+// 18/28 bold and 16 over it. Show Actions (GAP-501) shows a slot 8 before the
+// close, at the header's end, so it is the title that gives way.
 
 async function createAICompanionPanelVariant(args) {
   const component = figma.createComponent();
@@ -57851,7 +59814,18 @@ async function createAICompanionPanelVariant(args) {
 }
 
 function parseAICompanionPanelVariantName(name) {
-  return productSdkVariantValues(name, "Content", AI_COMPANION_PANEL_CONTENT);
+  const base = productSdkVariantValues(
+    name,
+    "Content",
+    AI_COMPANION_PANEL_CONTENT,
+  );
+  if (!base) return null;
+  // One drawn before the Header axis has the assistant's own header, so
+  // Update renames it and its node id survives.
+  const header = variantAxisValue(name, "Header") || "Default";
+  if (AI_COMPANION_PANEL_HEADERS.indexOf(header) === -1) return null;
+  if (!aiCompanionPanelHasCombination(base.value, header)) return null;
+  return { value: base.value, second: header };
 }
 
 /** A frame with a 1 edge under it, as React's border-b draws one. */
@@ -57890,10 +59864,7 @@ async function aiNestedPart(componentSetName, variantProperties, owner, stats) {
 
 async function aiPanelHeader(
   component,
-  keptTitle,
-  variableByName,
-  fonts,
-  stats,
+  { keptTitle, plain, actionsSlot, variableByName, fonts, stats },
 ) {
   const header = productSdkFrame("Header", {
     direction: "horizontal",
@@ -57903,17 +59874,22 @@ async function aiPanelHeader(
     spacing: AI_PANEL_HEADER_GAP,
     paddingLeft: AI_PANEL_HEADER_PADDING_X,
     paddingRight: AI_PANEL_HEADER_PADDING_X,
-    paddingTop: AI_PANEL_HEADER_PADDING_Y,
+    paddingTop: plain ? AI_PANEL_HEADER_PADDING_X : AI_PANEL_HEADER_PADDING_Y,
     paddingBottom: AI_PANEL_HEADER_PADDING_Y,
     width: AI_PANEL_WIDTH,
-    height: 69,
+    height: plain ? 72 : 69,
   });
-  aiEdgeBelow(header, variableByName, stats);
+  if (!plain) aiEdgeBelow(header, variableByName, stats);
   for (const [property, token] of [
     ["itemSpacing", "AICompanionPanel/header/gap"],
     ["paddingLeft", "AICompanionPanel/header/padding/x"],
     ["paddingRight", "AICompanionPanel/header/padding/x"],
-    ["paddingTop", "AICompanionPanel/header/padding/y"],
+    [
+      "paddingTop",
+      plain
+        ? "AICompanionPanel/header/panel/padding/top"
+        : "AICompanionPanel/header/padding/y",
+    ],
     ["paddingBottom", "AICompanionPanel/header/padding/y"],
   ]) {
     bindFloatVariable(header, property, token, variableByName, stats);
@@ -57922,45 +59898,49 @@ async function aiPanelHeader(
   setLayoutSizingHorizontal(header, "FILL");
   setLayoutSizingVertical(header, "HUG");
 
-  const mark = productSdkFrame("Mark", {
-    direction: "horizontal",
-    primarySizing: "FIXED",
-    counterSizing: "FIXED",
-    primaryAlign: "CENTER",
-    counterAlign: "CENTER",
-    width: AI_PANEL_MARK_SIZE,
-    height: AI_PANEL_MARK_SIZE,
-  });
-  mark.cornerRadius = KOZMOS_RADIUS.pill;
-  mark.strokes = [aiPaint(AI_EDGE, variableByName, stats)];
-  mark.strokeWeight = 1;
-  bindSizeVariables(
-    mark,
-    "AICompanionPanel/mark/size",
-    "AICompanionPanel/mark/size",
-    variableByName,
-    stats,
-  );
-  const stars = await productSdkIconInstance({
-    iconName: "stars-01",
-    token: AI_PRIMARY,
-    size: AI_PANEL_MARK_ICON_SIZE,
-    sizeToken: "AICompanionPanel/mark/icon/size",
-    variableByName,
-    stats,
-    owner: "AICompanionPanel",
-  });
-  if (stars) appendWithSizing(mark, stars, "FIXED", "FIXED");
-  appendWithSizing(header, mark, "FIXED", "FIXED");
+  if (!plain) {
+    const mark = productSdkFrame("Mark", {
+      direction: "horizontal",
+      primarySizing: "FIXED",
+      counterSizing: "FIXED",
+      primaryAlign: "CENTER",
+      counterAlign: "CENTER",
+      width: AI_PANEL_MARK_SIZE,
+      height: AI_PANEL_MARK_SIZE,
+    });
+    mark.cornerRadius = KOZMOS_RADIUS.pill;
+    mark.strokes = [aiPaint(AI_EDGE, variableByName, stats)];
+    mark.strokeWeight = 1;
+    bindSizeVariables(
+      mark,
+      "AICompanionPanel/mark/size",
+      "AICompanionPanel/mark/size",
+      variableByName,
+      stats,
+    );
+    const stars = await productSdkIconInstance({
+      iconName: "stars-01",
+      token: AI_PRIMARY,
+      size: AI_PANEL_MARK_ICON_SIZE,
+      sizeToken: "AICompanionPanel/mark/icon/size",
+      variableByName,
+      stats,
+      owner: "AICompanionPanel",
+    });
+    if (stars) appendWithSizing(mark, stars, "FIXED", "FIXED");
+    appendWithSizing(header, mark, "FIXED", "FIXED");
+  }
 
   const title = await productSdkText({
     name: "Title Text",
     characters: keptTitle || AI_WORDS.title,
-    styleKey: "cardTitle",
+    styleKey: plain
+      ? textStyleKeyForText("Large", "Bold")
+      : textStyleKeyForText("Base", "Semibold"),
     fonts,
-    weight: "Semibold",
-    fontSize: 16,
-    lineHeight: 24,
+    weight: plain ? "Bold" : "Semibold",
+    fontSize: plain ? 18 : 16,
+    lineHeight: plain ? 28 : 24,
     colorToken: AI_INK.name,
     colorFallback: AI_INK.fallback,
     variableByName,
@@ -57971,28 +59951,62 @@ async function aiPanelHeader(
   setHorizontalFillTextSizing(title);
   setTextAutoResize(title, "TRUNCATE");
 
-  const close = await aiIconButton({
+  // GAP-501: as wide as what is in them, and hidden until a design has some.
+  const actions = productSdkFrame("Actions", {
+    direction: "horizontal",
+    primarySizing: "AUTO",
+    counterSizing: "AUTO",
+    counterAlign: "CENTER",
+    spacing: 0,
+    width: AI_CONTROL_SIZE,
+    height: AI_CONTROL_SIZE,
+  });
+  appendWithSizing(header, actions, "HUG", "HUG");
+  const shell = createOrReuseShellSlot({
+    component,
+    reusableSlot: actionsSlot,
+    ownerName: "AICompanionPanel",
+    stats,
+    slotName: AI_PANEL_ACTIONS_SLOT,
+    width: AI_CONTROL_SIZE,
+    height: AI_CONTROL_SIZE,
+    layoutMode: "HORIZONTAL",
+    itemSpacing: 8,
+  });
+  actions.appendChild(shell.node);
+  setNodePropertyIfSupported(shell.node, "counterAxisAlignItems", "CENTER");
+  setLayoutSizingHorizontal(shell.node, "HUG");
+  setLayoutSizingVertical(shell.node, "HUG");
+  if (!shell.reusedContent) {
+    const action = await aiIconButton({
+      name: "Action",
+      role: "ai-companion-panel-action",
+      variant: "Ghost",
+      state: "Default",
+      iconName: "plus",
+      owner: "AICompanionPanel",
+      variableByName,
+      stats,
+    });
+    appendWithSizing(shell.node, action, "FIXED", "FIXED");
+  }
+  actions.visible = false;
+
+  const close = await blackCloseButton({
     name: "Close",
     role: "ai-companion-panel-close",
-    variant: "Outline",
-    state: "Default",
-    iconName: "x-close",
-    ink: AI_NEUTRAL_OUTLINE_INK,
     owner: "AICompanionPanel",
     variableByName,
     stats,
   });
-  if (close.type === "INSTANCE") {
-    // The neutral outline's edge, on the instance itself.
-    close.strokes = [aiPaint(AI_NEUTRAL_OUTLINE_INK, variableByName, stats)];
-  }
   appendWithSizing(header, close, "FIXED", "FIXED");
 }
 
 async function updateAICompanionPanelVariant(
   component,
-  { value, variableByName, fonts, stats },
+  { value, second, variableByName, fonts, stats },
 ) {
+  const plain = second === "Panel";
   // The title is read before the header is drawn again.
   const keptTitle = firstDescendantTextCharactersByName(
     component,
@@ -58004,10 +60018,16 @@ async function updateAICompanionPanelVariant(
     "AICompanionPanel",
     stats,
   );
+  const actionsSlot = aiReusableSlot(
+    component,
+    AI_PANEL_ACTIONS_SLOT,
+    "AICompanionPanel",
+    stats,
+  );
   aiVariantRoot(
     component,
     "AICompanionPanel",
-    `Content=${value}`,
+    `Content=${value}, Header=${plain ? "Panel" : "Default"}`,
     {
       primarySizing: "FIXED",
       counterSizing: "FIXED",
@@ -58015,7 +60035,7 @@ async function updateAICompanionPanelVariant(
       height: AI_PANEL_HEIGHT,
       clip: true,
     },
-    slot ? [slot] : [],
+    [slot, actionsSlot].filter(Boolean),
   );
   component.fills = [aiPaint(AI_PANEL_FILL, variableByName, stats)];
   bindSizeVariables(
@@ -58026,7 +60046,14 @@ async function updateAICompanionPanelVariant(
     stats,
   );
 
-  await aiPanelHeader(component, keptTitle, variableByName, fonts, stats);
+  await aiPanelHeader(component, {
+    keptTitle,
+    plain,
+    actionsSlot,
+    variableByName,
+    fonts,
+    stats,
+  });
 
   const banner = productSdkFrame("Banner", {
     primarySizing: "AUTO",
@@ -58119,7 +60146,18 @@ function configureAICompanionPanelProperties(componentSet, stats) {
     true,
     stats,
   );
-  configureSharedSlotProperties(componentSet, [AI_PANEL_BANNER_SLOT], stats);
+  configureSharedSlotProperties(
+    componentSet,
+    [AI_PANEL_BANNER_SLOT, AI_PANEL_ACTIONS_SLOT],
+    stats,
+  );
+  configureNamedBooleanProperty(
+    componentSet,
+    "Actions",
+    "Show Actions",
+    false,
+    stats,
+  );
   configureNamedBooleanProperty(
     componentSet,
     "Banner",
@@ -58133,7 +60171,9 @@ const AI_COMPANION_PANEL_DESCRIPTION = [
   "Kozmos AICompanionPanel generated from the React AICompanionPanel API (GAP-206): the assistant surface, 360 by 560 as the stories frame it.",
   "Title Text maps to title; Show Close to onClose (the close is a live IconButton, the neutral outline with x-close, decision 73); Show Banner shows Banner Slot, banner: the Story 14 notice or an offline EmptyState.",
   "Content picks the thread: Conversation, Streaming and TimedOut, the stories'. children are a live AIMessageList, filling the height, and a live AIInputBar, both exposed so their states are picked here.",
-  "open, titleLevel, closeLabel and the focus handlers are behaviour and are not drawn.",
+  "Header maps to headerVariant (GAP-506): Panel, a product's own side panel's, has no mark and no line and the title in 18/28 bold; it is drawn on Conversation, whose thread's Content is picked on the thread.",
+  "Show Actions shows Actions Slot, actions, before the close (GAP-501): one or two ghost IconButtons or small Buttons.",
+  "open, titleLevel, closeLabel, density and the focus handlers are behaviour and are not drawn.",
 ];
 
 async function buildAICompanionPanelComponent() {
@@ -58142,6 +60182,10 @@ async function buildAICompanionPanelComponent() {
     componentSetName: "AICompanionPanel",
     axisName: "Content",
     values: AI_COMPANION_PANEL_CONTENT,
+    axis2Name: "Header",
+    axis2Values: AI_COMPANION_PANEL_HEADERS,
+    hasCombination: aiCompanionPanelHasCombination,
+    yStep: AI_PANEL_HEIGHT + 40,
     x: 80,
     y: 17000,
     xStep: AI_PANEL_WIDTH + 40,
@@ -58158,6 +60202,10 @@ async function updateAICompanionPanelComponent() {
     componentSetName: "AICompanionPanel",
     axisName: "Content",
     values: AI_COMPANION_PANEL_CONTENT,
+    axis2Name: "Header",
+    axis2Values: AI_COMPANION_PANEL_HEADERS,
+    hasCombination: aiCompanionPanelHasCombination,
+    yStep: AI_PANEL_HEIGHT + 40,
     xStep: AI_PANEL_WIDTH + 40,
     createVariant: createAICompanionPanelVariant,
     updateVariant: updateAICompanionPanelVariant,
@@ -58704,8 +60752,9 @@ async function updateCategoryTileVariant(
   component.fills = [];
   component.strokes = [];
   component.cornerRadius = KOZMOS_RADIUS.control;
-  // The whole tile fades when disabled, as `disabled:opacity-50` does.
-  component.opacity = disabled ? 0.5 : 1;
+  // Disabled, the icon, the caption and the count are the one grey (decision
+  // 301). Nothing fades.
+  component.opacity = 1;
 
   // The icon's square: 64 at the control radius with the container edge,
   // neutral whatever the tint. The selection shows on it — the accent as the
@@ -58758,7 +60807,7 @@ async function updateCategoryTileVariant(
   const icon = await productSdkIconInstance({
     iconName: CATEGORY_TILE_DEFAULT_ICON,
     fallbackToDefault: true,
-    token: tint.accent,
+    token: disabled ? DISABLED_FOREGROUND : tint.accent,
     size: CATEGORY_TILE_ICON_SIZE,
     sizeToken: "CategoryTile/icon/size",
     variableByName,
@@ -58807,11 +60856,18 @@ async function updateCategoryTileVariant(
       stats,
     );
     markNestedComponentInstance(counter, "Counter", "category-tile-count");
-    if (tint.fill) {
-      counter.fills = [tokenPaint(tint.fill, variableByName, stats)];
+    const pill = disabled ? DISABLED_FILL : tint.fill;
+    if (pill) {
+      counter.fills = [tokenPaint(pill, variableByName, stats)];
       const digits = counter.findOne((node) => node.type === "TEXT");
       if (digits) {
-        digits.fills = [tokenPaint(tint.onFill, variableByName, stats)];
+        digits.fills = [
+          tokenPaint(
+            disabled ? DISABLED_FOREGROUND : tint.onFill,
+            variableByName,
+            stats,
+          ),
+        ];
       }
     }
   } else {
@@ -58839,8 +60895,8 @@ async function updateCategoryTileVariant(
     bold: false,
     fontSize: CATEGORY_TILE_LABEL_FONT_SIZE,
     lineHeight: CATEGORY_TILE_LABEL_LINE_HEIGHT,
-    colorToken: "Colors/foreground/0",
-    colorFallback: "#000000",
+    colorToken: disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/0",
+    colorFallback: disabled ? DISABLED_FOREGROUND.fallback : "#000000",
     variableByName,
     stats,
     width: CATEGORY_TILE_WIDTH - CATEGORY_TILE_PADDING * 2,
@@ -58922,7 +60978,7 @@ async function configureCategoryTileProperties(componentSet, stats) {
 
 const CATEGORY_TILE_DESCRIPTION = [
   "Kozmos CategoryTile generated from the React CategoryTile API.",
-  "State maps to category.selected and category.disabled; a disabled tile is at 50 %.",
+  "State maps to category.selected and category.disabled; a disabled tile's icon, words and count are the disabled grey, and nothing fades (decision 301).",
   "Tint maps to tint: Theme is a tile without one; the eight are Semantics.Category, the taxonomy's quick-access colours. The accent takes the icon and the selection's stroke, the inked fill the counter; the square stays neutral.",
   "Label Text maps to category.label, 11/14 and two lines at most; Icon maps to icon and swaps from the Icons page, the taxonomy's quick-access symbols among them.",
   "A symbol swapped in by hand comes in its source's black, since the tint was set on the icon it replaced: fill its shape with the tile's Category/Accent, as BrowseCategoriesPanel's tiles show.",
@@ -59011,6 +61067,65 @@ async function updatePOIMediaGalleryVariant(
     return;
   }
 
+  // Where the photo is among the others, then the two arrows, 8 apart at the
+  // end, over it. Single media has nothing to page between, so it drops the
+  // whole row rather than showing disabled arrows.
+  if (value !== "Single") {
+    const controls = productSdkFrame("Gallery Controls", {
+      direction: "horizontal",
+      primarySizing: "FIXED",
+      counterSizing: "FIXED",
+      counterAlign: "CENTER",
+      spacing: 8,
+      width: contentWidth,
+      height: 44,
+    });
+
+    const position = await productSdkText({
+      name: "Position Text",
+      characters: "1 of 4",
+      styleKey: "fieldMeta",
+      fonts,
+      bold: false,
+      fontSize: 12,
+      lineHeight: 16,
+      colorToken: "Colors/foreground/400",
+      colorFallback: "#5D626F",
+      variableByName,
+      stats,
+      width: 120,
+    });
+    appendWithSizing(controls, position, "FILL", null);
+
+    const previous = await productSdkControlButton({
+      name: "Previous Button",
+      glyph: "‹",
+      iconName: "chevron-left",
+      iconSize: 20,
+      // The first of the photos: there is none before it.
+      disabled: true,
+      place: true,
+      fonts,
+      variableByName,
+      stats,
+    });
+    appendWithSizing(controls, previous, "FIXED", "FIXED");
+
+    const next = await productSdkControlButton({
+      name: "Next Button",
+      glyph: "›",
+      iconName: "chevron-right",
+      iconSize: 20,
+      place: true,
+      fonts,
+      variableByName,
+      stats,
+    });
+    appendWithSizing(controls, next, "FIXED", "FIXED");
+
+    appendWithSizing(component, controls, "FILL", "FIXED");
+  }
+
   const media = await productSdkSlot({
     name: "Media Slot",
     label: "Venue image",
@@ -59021,60 +61136,6 @@ async function updatePOIMediaGalleryVariant(
     stats,
   });
   appendWithSizing(component, media, "FILL", "FIXED");
-
-  // Single media has nothing to page between, so it drops the whole control
-  // row rather than showing disabled arrows.
-  if (value === "Single") return;
-
-  const controls = productSdkFrame("Gallery Controls", {
-    direction: "horizontal",
-    primarySizing: "FIXED",
-    counterSizing: "FIXED",
-    primaryAlign: "SPACE_BETWEEN",
-    counterAlign: "CENTER",
-    spacing: 8,
-    width: contentWidth,
-    height: 44,
-  });
-
-  const previous = await productSdkControlButton({
-    name: "Previous Button",
-    glyph: "‹",
-    iconName: "chevron-left",
-    fonts,
-    variableByName,
-    stats,
-  });
-  appendWithSizing(controls, previous, "FIXED", "FIXED");
-
-  const position = await productSdkText({
-    name: "Position Text",
-    characters: "1 of 4",
-    styleKey: "fieldMeta",
-    fonts,
-    bold: false,
-    fontSize: 12,
-    lineHeight: 16,
-    colorToken: "Colors/foreground/400",
-    colorFallback: "#5D626F",
-    variableByName,
-    stats,
-    width: 120,
-  });
-  position.textAlignHorizontal = "CENTER";
-  appendWithSizing(controls, position, "FILL", null);
-
-  const next = await productSdkControlButton({
-    name: "Next Button",
-    glyph: "›",
-    iconName: "chevron-right",
-    fonts,
-    variableByName,
-    stats,
-  });
-  appendWithSizing(controls, next, "FIXED", "FIXED");
-
-  appendWithSizing(component, controls, "FILL", "FIXED");
 }
 
 function configurePOIMediaGalleryProperties(componentSet, stats) {
@@ -59199,46 +61260,96 @@ async function updatePOIResultCardVariant(
     },
   );
   // A row sits in a list that already draws the edges.
-  component.cornerRadius = isRow ? KOZMOS_RADIUS.none : KOZMOS_RADIUS.container;
+  component.cornerRadius = isRow ? KOZMOS_RADIUS.none : KOZMOS_RADIUS.control;
   component.fills = [
     paintFromVariable(
-      selected ? "Colors/theme/100" : "Surface/0",
-      selected ? "#CAD9FC" : "#FFFFFF",
+      selected ? "Result/selected surface" : "Colors/background/0",
+      selected ? "#F9FAFB" : "#FFFFFF",
       variableByName,
       stats,
     ),
   ];
-  // A featured card's edge is the accent, as its Featured badge is (decision
-  // 68), as the code draws it.
+  // Chosen, a result changes its fill alone. A featured card's edge is the
+  // accent, as its Featured tab is (decision 68).
   component.strokes = isRow
     ? []
     : [
         paintFromVariable(
-          selected
-            ? "Colors/theme/600"
-            : featured
-              ? "Accent/fill"
-              : "Border/Subtle",
-          selected ? "#1051E8" : featured ? "#FAB735" : "#C7CAD1",
+          featured ? "Accent/fill" : "Border/Subtle",
+          featured ? "#FAB735" : "#C7CAD1",
           variableByName,
           stats,
         ),
       ];
-  component.strokeWeight = isRow ? 0 : selected ? 2 : 1;
-  component.opacity = unavailable ? 0.55 : 1;
+  component.strokeWeight = isRow ? 0 : 1;
+  // The edge takes its room, as the code's does.
+  setNodePropertyIfSupported(component, "strokesIncludedInLayout", true);
+  // A result that cannot be opened is greyed, never faded (decision 301).
+  component.opacity = 1;
+  const ink = unavailable
+    ? DISABLED_FOREGROUND
+    : { name: "Colors/foreground/0", fallback: "#000000" };
+  const mutedInk = unavailable
+    ? DISABLED_FOREGROUND
+    : { name: "Colors/foreground/400", fallback: "#5D626F" };
+
+  // Featured is carried by an explicit tab rather than a colour swap: a
+  // sponsored result must stay identifiable without relying on hue. It lies in
+  // the card's top corner, over the words, and its inner corner is the card's.
+  if (featured) {
+    const badge = productSdkFrame("Featured Badge", {
+      direction: "horizontal",
+      primarySizing: "AUTO",
+      counterSizing: "FIXED",
+      primaryAlign: "CENTER",
+      counterAlign: "CENTER",
+      paddingLeft: 10,
+      paddingRight: 10,
+      width: 72,
+      height: 20,
+    });
+    badge.topLeftRadius = KOZMOS_RADIUS.control;
+    badge.topRightRadius = KOZMOS_RADIUS.none;
+    badge.bottomRightRadius = KOZMOS_RADIUS.control;
+    badge.bottomLeftRadius = KOZMOS_RADIUS.none;
+    badge.fills = [
+      paintFromVariable("Accent/fill", "#FAB735", variableByName, stats),
+    ];
+    const badgeText = await productSdkText({
+      name: "Featured Text",
+      characters: "Featured",
+      styleKey: "poiResultTab",
+      fonts,
+      weight: "Normal",
+      fontSize: 11,
+      lineHeight: 16,
+      colorToken: "Accent/onFill",
+      colorFallback: "#000000",
+      variableByName,
+      stats,
+      width: 56,
+    });
+    badgeText.textAutoResize = "WIDTH_AND_HEIGHT";
+    badge.appendChild(badgeText);
+    appendWithSizing(component, badge, "HUG", "FIXED");
+  }
 
   // Everything the card drew before now lives in this row.
   const resultRow = productSdkFrame("Result Row", {
     direction: "horizontal",
     primarySizing: "FIXED",
     counterSizing: "AUTO",
-    counterAlign: "CENTER",
+    counterAlign: "MIN",
     spacing: 12,
-    padding: 12,
+    paddingLeft: 16,
+    paddingRight: 16,
+    paddingTop: 12,
+    paddingBottom: 12,
     width,
     height: 92,
   });
 
+  // The place's logo is at the end of the row, level with its name.
   const logo = await productSdkSlot({
     name: "Logo Slot",
     label: "Logo",
@@ -59248,8 +61359,9 @@ async function updatePOIResultCardVariant(
     variableByName,
     stats,
     muted: true,
+    parentRadius: KOZMOS_RADIUS.control,
+    inset: 0,
   });
-  appendWithSizing(resultRow, logo, "FIXED", "FIXED");
 
   const copy = productSdkFrame("Result Copy", {
     primarySizing: "AUTO",
@@ -59272,75 +61384,86 @@ async function updatePOIResultCardVariant(
   const title = await productSdkText({
     name: "Title Text",
     characters: "Kozmos Cafe",
-    styleKey: "listItem",
+    styleKey: "poiResultName",
     fonts,
-    bold: true,
-    fontSize: 14,
-    lineHeight: 20,
-    colorToken: "Colors/foreground/0",
-    colorFallback: "#000000",
+    weight: "Normal",
+    fontSize: 18,
+    lineHeight: 22.5,
+    colorToken: ink.name,
+    colorFallback: ink.fallback,
     variableByName,
     stats,
-    width: featured ? 156 : 240,
+    width: 240,
   });
   appendWithSizing(titleRow, title, "FILL", null);
 
-  // Featured is carried by an explicit badge rather than a colour swap: a
-  // sponsored result must stay identifiable without relying on hue.
-  if (featured) {
-    const badge = productSdkFrame("Featured Badge", {
-      direction: "horizontal",
-      primarySizing: "AUTO",
-      counterSizing: "FIXED",
-      primaryAlign: "CENTER",
-      counterAlign: "CENTER",
-      paddingLeft: 8,
-      paddingRight: 8,
-      width: 72,
-      height: 20,
-    });
-    badge.cornerRadius = 10;
-    // The Featured tag is the accent under its ink (decision 68), as the code
-    // draws the card's Featured tab. It was background/100 under alert 900.
-    badge.fills = [
-      paintFromVariable("Accent/fill", "#FAB735", variableByName, stats),
-    ];
-    const badgeText = await productSdkText({
-      name: "Featured Text",
-      characters: "Featured",
-      styleKey: "badgeLabel",
-      fonts,
-      bold: true,
-      fontSize: 11,
-      lineHeight: 16,
-      colorToken: "Accent/onFill",
-      colorFallback: "#000000",
-      variableByName,
-      stats,
-      width: 56,
-    });
-    badgeText.textAutoResize = "WIDTH_AND_HEIGHT";
-    badge.appendChild(badgeText);
-    appendWithSizing(titleRow, badge, "HUG", "FIXED");
-  }
-
   appendWithSizing(copy, titleRow, "FILL", "HUG");
+
+  // What the place is, then where: its unit, its level and its building.
+  const category = await productSdkText({
+    name: "Category Text",
+    characters: "Cafe",
+    styleKey: "cardDescription",
+    fonts,
+    bold: false,
+    fontSize: 14,
+    lineHeight: 20,
+    colorToken: mutedInk.name,
+    colorFallback: mutedInk.fallback,
+    variableByName,
+    stats,
+    width: 240,
+  });
+  appendWithSizing(copy, category, "FILL", null);
 
   const meta = await productSdkText({
     name: "Meta Text",
-    characters: unavailable ? "Closed · Level 2" : "Level 2 · 3 min · 180 m",
-    styleKey: "fieldMeta",
+    characters: POI_RESULT_CARD_PLACE,
+    styleKey: "cardDescription",
     fonts,
     bold: false,
-    fontSize: 12,
-    lineHeight: 16,
-    colorToken: "Colors/foreground/300",
-    colorFallback: "#464A53",
+    fontSize: 14,
+    lineHeight: 20,
+    colorToken: mutedInk.name,
+    colorFallback: mutedInk.fallback,
     variableByName,
     stats,
     width: 240,
   });
   appendWithSizing(copy, meta, "FILL", null);
+
+  // The opening hours, a line for each tone, hidden until its boolean. A
+  // place that cannot be opened greys them with the rest.
+  for (const hours of POI_RESULT_CARD_HOURS) {
+    const line = productSdkFrame(hours.name, {
+      direction: "horizontal",
+      primarySizing: "FIXED",
+      counterSizing: "AUTO",
+      // 4 under the place, 2 of them the words' own.
+      paddingTop: 2,
+      width: 240,
+      height: 18,
+    });
+    const words = await productSdkText({
+      name: hours.name + " Text",
+      characters: hours.characters,
+      styleKey: "poiResultLiveStatus",
+      fonts,
+      weight: "Semibold",
+      fontSize: 12,
+      lineHeight: 16,
+      colorToken: unavailable ? DISABLED_FOREGROUND.name : hours.ink.name,
+      colorFallback: unavailable
+        ? DISABLED_FOREGROUND.fallback
+        : hours.ink.fallback,
+      variableByName,
+      stats,
+      width: 240,
+    });
+    appendWithSizing(line, words, "FILL", null);
+    appendWithSizing(copy, line, "FILL", "HUG");
+    line.visible = false;
+  }
 
   // The place's live status (decision 241), under the meta in its emotion,
   // 12/16 semibold as the code's text-xs font-semibold. Drawn only on a
@@ -59354,8 +61477,10 @@ async function updatePOIResultCardVariant(
       primarySizing: "FIXED",
       counterSizing: "AUTO",
       spacing: 4,
+      // 4 under the place, 2 of them the words' own.
+      paddingTop: 2,
       width: 240,
-      height: 16,
+      height: 18,
     });
     setNodePropertyIfSupported(line, "layoutWrap", "WRAP");
     for (const part of status.words) {
@@ -59380,7 +61505,43 @@ async function updatePOIResultCardVariant(
     appendWithSizing(copy, line, "FILL", "HUG");
   }
 
+  // The end of the row: the logo, then the walk under it, 8 apart, each at
+  // the end. As wide as the wider of them, so a long time takes its room from
+  // the words, as the code's grid gives it.
+  const trailing = productSdkFrame("Trailing", {
+    primarySizing: "AUTO",
+    counterSizing: "AUTO",
+    counterAlign: "MAX",
+    spacing: 8,
+    width: 48,
+    height: 48,
+  });
+  appendWithSizing(trailing, logo, "FIXED", "FIXED");
+  for (const time of POI_RESULT_CARD_TIMES) {
+    const words = await productSdkText({
+      name: time.name + " Text",
+      characters: time.characters,
+      styleKey: "cardDescription",
+      fonts,
+      bold: false,
+      fontSize: 14,
+      lineHeight: 20,
+      colorToken: unavailable ? DISABLED_FOREGROUND.name : time.ink.name,
+      colorFallback: unavailable
+        ? DISABLED_FOREGROUND.fallback
+        : time.ink.fallback,
+      variableByName,
+      stats,
+      width: 48,
+    });
+    words.textAlignHorizontal = "RIGHT";
+    words.textAutoResize = "WIDTH_AND_HEIGHT";
+    trailing.appendChild(words);
+    words.visible = false;
+  }
+
   appendWithSizing(resultRow, copy, "FILL", "HUG");
+  appendWithSizing(resultRow, trailing, "HUG", "HUG");
   appendWithSizing(component, resultRow, "FILL", "HUG");
 
   // The action row is drawn on every variant and hidden, because the Actions
@@ -59393,13 +61554,23 @@ async function updatePOIResultCardVariant(
     counterSizing: "AUTO",
     counterAlign: "CENTER",
     spacing: 8,
-    paddingLeft: 12,
-    paddingRight: 12,
-    paddingTop: 0,
+    paddingLeft: 16,
+    paddingRight: 16,
+    paddingTop: 12,
     paddingBottom: 12,
     width,
-    height: 56,
+    height: 69,
   });
+  // A line over the row, taking its room, as the code's does.
+  actionsRow.strokes = [
+    paintFromVariable("Border/Subtle", "#C7CAD1", variableByName, stats),
+  ];
+  actionsRow.strokeWeight = 1;
+  actionsRow.strokeTopWeight = 1;
+  actionsRow.strokeRightWeight = 0;
+  actionsRow.strokeBottomWeight = 0;
+  actionsRow.strokeLeftWeight = 0;
+  setNodePropertyIfSupported(actionsRow, "strokesIncludedInLayout", true);
 
   for (const action of [
     { name: "Primary Action", label: "Go", primary: true },
@@ -59430,7 +61601,7 @@ async function updatePOIResultCardVariant(
     button.cornerRadius = KOZMOS_RADIUS.control;
     button.fills = [
       paintFromVariable(
-        action.primary ? THEME_FILL.name : "Surface/0",
+        action.primary ? THEME_FILL.name : "Colors/background/0",
         action.primary ? THEME_FILL.fallback : "#FFFFFF",
         variableByName,
         stats,
@@ -59483,7 +61654,7 @@ async function updatePOIResultCardVariant(
     if (action.hidden) button.visible = false;
   }
 
-  appendWithSizing(component, actionsRow, "FILL", "FIXED");
+  appendWithSizing(component, actionsRow, "FILL", "HUG");
   actionsRow.visible = false;
 }
 
@@ -59524,9 +61695,16 @@ function configurePOIResultCardProperties(componentSet, stats) {
   );
   configureNamedTextProperty(
     componentSet,
+    "Category Text",
+    "Category Text",
+    "Cafe",
+    stats,
+  );
+  configureNamedTextProperty(
+    componentSet,
     "Meta Text",
     "Meta Text",
-    "Level 2 · 3 min · 180 m",
+    POI_RESULT_CARD_PLACE,
     stats,
   );
   // A live status's words (decision 241), one property each, so each
@@ -59542,13 +61720,35 @@ function configurePOIResultCardProperties(componentSet, stats) {
       stats,
     );
   }
+  // The opening hours and the walk (GAP-381): off, so a card draws as it did.
+  for (const part of POI_RESULT_CARD_HOURS.concat(POI_RESULT_CARD_TIMES)) {
+    configureNamedBooleanProperty(
+      componentSet,
+      // The hours' line holds the 4 over it; the walk is its words alone.
+      POI_RESULT_CARD_HOURS.indexOf(part) === -1
+        ? part.name + " Text"
+        : part.name,
+      part.name,
+      false,
+      stats,
+    );
+    configureNamedTextProperty(
+      componentSet,
+      part.name + " Text",
+      part.name + " Text",
+      part.characters,
+      stats,
+    );
+  }
 }
 
+/** Where a result is, in the three parts the code joins. */
+const POI_RESULT_CARD_PLACE = "Unit 12 · Level 2 · Main building";
 const POI_RESULT_CARD_DESCRIPTION = [
   "Kozmos POIResultCard generated from the React POIResultCard API.",
   "State maps to result.selected, result.featured, and result.available.",
-  "Title Text maps to poi.name; Meta Text to floorLabel and travelEstimate.",
-  "Featured uses a labelled badge, so a sponsored result is not identified by colour alone.",
+  "Title Text maps to poi.name; Category Text to poi.categoryLabel; Meta Text to result.unitLabel, poi.floorLabel and poi.buildingLabel.",
+  "Featured has a labelled tab in its corner, so a sponsored result is not identified by colour alone.",
   "Selection must stay in step with the matching LocationPin on the map.",
   "Host Action, in the action row, is a product's own action, result.hostActions (GAP-028): its words are Host Action Text, its icon the product's.",
   "LiveStatus maps to result.liveStatus, or poi.liveStatus (decision 241, GAP-348): Available, Busy and Status unknown in their emotion's text colour, Stale grey with its time. None draws nothing. Drawn on the Default card and the Default row.",
@@ -59622,16 +61822,19 @@ async function updatePOIResultListVariant(
   { value, variableByName, fonts, stats },
 ) {
   const width = 380;
-  const contentWidth = width - 24;
+  // The list has no card of its own: the results are cards, 12 apart, and stand
+  // on what the list stands on.
+  const contentWidth = width;
   productSdkVariantRoot(component, "POIResultList", "Content=" + value, {
     primarySizing: "AUTO",
     counterSizing: "FIXED",
-    spacing: 8,
-    padding: 12,
+    spacing: 12,
     width,
     height: 360,
   });
-  productSdkSurface(component, KOZMOS_RADIUS.container, variableByName, stats);
+  component.fills = [];
+  component.strokes = [];
+  component.cornerRadius = KOZMOS_RADIUS.none;
 
   const count = await productSdkText({
     name: "Result Count Text",
@@ -59648,17 +61851,20 @@ async function updatePOIResultListVariant(
     width: contentWidth,
   });
   appendWithSizing(component, count, "FILL", null);
+  // The count is read out and never drawn.
+  count.visible = false;
 
   if (value === "Empty") {
     const empty = await productSdkSlot({
       name: "Empty State Slot",
       label: "EmptyState slot",
       width: contentWidth,
-      height: 200,
+      height: 80,
       fonts,
       variableByName,
       stats,
       muted: true,
+      inset: 0,
     });
     appendWithSizing(component, empty, "FILL", "FIXED");
     return;
@@ -59676,13 +61882,19 @@ async function updatePOIResultListVariant(
       fonts,
       variableByName,
       stats,
-      muted: !isSelected,
+      muted: true,
+      parentRadius: KOZMOS_RADIUS.control,
+      inset: 0,
     });
     if (isSelected) {
-      row.strokes = [
-        paintFromVariable("Colors/theme/600", "#1051E8", variableByName, stats),
+      row.fills = [
+        paintFromVariable(
+          "Result/selected surface",
+          "#F9FAFB",
+          variableByName,
+          stats,
+        ),
       ];
-      row.strokeWeight = 2;
     }
     appendWithSizing(component, row, "FILL", "FIXED");
   }
@@ -59701,7 +61913,7 @@ function configurePOIResultListProperties(componentSet, stats) {
 const POI_RESULT_LIST_DESCRIPTION = [
   "Kozmos POIResultList generated from the React POIResultList API.",
   "Content covers the plain list, a list with a selected row, and the empty state.",
-  "Result Count Text maps to POIResultList.resultCountLabel.",
+  "Result Count Text maps to POIResultList.resultCountLabel. A screen reader says it and nothing draws it, so its layer is hidden.",
   "Result Slots map to items rendered through POIResultCard.",
   "Exactly one row is selected, mirroring selectedPoiId being a single canonical ID.",
 ];
@@ -59760,6 +61972,12 @@ function parseRouteOptionCardVariantName(name) {
   return productSdkVariantValues(name, "State", ROUTE_OPTION_CARD_STATES);
 }
 
+const ROUTE_OPTION_CARD_WIDTH = 340;
+const ROUTE_OPTION_CARD_INSET = 13;
+const ROUTE_OPTION_CARD_HEIGHT = 96;
+// The same with a warning, 16, 8 under the two rows, which stay 12 apart.
+const ROUTE_OPTION_CARD_WARNING_HEIGHT = 102;
+
 async function updateRouteOptionCardVariant(
   component,
   { value, variableByName, fonts, stats },
@@ -59767,113 +61985,167 @@ async function updateRouteOptionCardVariant(
   const selected = value === "Selected";
   const warning = value === "Warning";
   const unavailable = value === "Unavailable";
-  const width = 340;
-  const copyWidth = width - 24 - 48 - 12;
+  const strong = { name: "Colors/foreground/0", fallback: "#000000" };
+  const ink = (token) => (unavailable ? DISABLED_FOREGROUND : token);
+  const inner = ROUTE_OPTION_CARD_WIDTH - 2 * ROUTE_OPTION_CARD_INSET;
+  // What is in the card is 12 inside a line of 1. The chosen line's second
+  // pixel is inside the first and moves nothing, so no line is laid out.
   productSdkVariantRoot(component, "RouteOptionCard", "State=" + value, {
+    primarySizing: "FIXED",
+    counterSizing: "FIXED",
+    primaryAlign: "SPACE_BETWEEN",
+    padding: ROUTE_OPTION_CARD_INSET,
+    width: ROUTE_OPTION_CARD_WIDTH,
+    height: warning
+      ? ROUTE_OPTION_CARD_WARNING_HEIGHT
+      : ROUTE_OPTION_CARD_HEIGHT,
+  });
+  productSdkSurface(
+    component,
+    KOZMOS_RADIUS.container,
+    variableByName,
+    stats,
+    PLACE_GROUND,
+  );
+  keepStrokeOutOfLayout(component);
+  if (selected) {
+    component.strokes = [
+      paintFromVariable("Colors/theme/600", "#1051E8", variableByName, stats),
+    ];
+    component.strokeWeight = 2;
+  }
+  // A route that cannot be taken is greyed, never faded (decision 301).
+  component.opacity = 1;
+
+  const row = productSdkFrame("Option Label Row", {
     direction: "horizontal",
     primarySizing: "FIXED",
     counterSizing: "AUTO",
     counterAlign: "CENTER",
-    spacing: 12,
-    padding: 12,
-    width,
-    height: warning ? 104 : 84,
+    spacing: 8,
+    width: inner,
+    height: 20,
   });
-  component.cornerRadius = KOZMOS_RADIUS.container;
-  component.fills = [
-    paintFromVariable(
-      selected ? "Colors/theme/100" : "Surface/0",
-      selected ? "#CAD9FC" : "#FFFFFF",
-      variableByName,
-      stats,
-    ),
-  ];
-  component.strokes = [
-    paintFromVariable(
-      selected ? "Colors/theme/600" : "Border/Subtle",
-      selected ? "#1051E8" : "#C7CAD1",
-      variableByName,
-      stats,
-    ),
-  ];
-  component.strokeWeight = selected ? 2 : 1;
-  component.opacity = unavailable ? 0.55 : 1;
-
-  const mode = await productSdkSlot({
-    name: "Mode Icon Slot",
-    label: "Mode",
-    width: 48,
-    height: 48,
-    fonts,
+  // The route's own symbol: the app may pass another.
+  const mode = productSdkFrame("Mode Icon Slot", {
+    direction: "horizontal",
+    primarySizing: "FIXED",
+    counterSizing: "FIXED",
+    primaryAlign: "CENTER",
+    counterAlign: "CENTER",
+    width: 16,
+    height: 16,
+  });
+  const symbol = await productSdkIconInstance({
+    iconName: "accessibility",
+    token: ink({ name: "Colors/theme/600", fallback: "#1051E8" }),
+    size: 16,
+    sizeToken: null,
     variableByName,
     stats,
-    muted: true,
+    owner: "RouteOptionCard",
+    fallbackToDefault: true,
   });
-  mode.cornerRadius = KOZMOS_RADIUS.panel;
-  appendWithSizing(component, mode, "FIXED", "FIXED");
-
-  const copy = productSdkFrame("Option Copy", {
-    primarySizing: "AUTO",
-    counterSizing: "FIXED",
-    spacing: 2,
-    width: copyWidth,
-    height: 60,
-  });
-
-  const label = await productSdkText({
+  if (symbol) appendWithSizing(mode, symbol, "FIXED", "FIXED");
+  appendWithSizing(row, mode, "FIXED", "FIXED");
+  const words = (token, text) =>
+    productSdkText(
+      Object.assign(
+        {
+          fonts,
+          colorToken: ink(token).name,
+          colorFallback: ink(token).fallback,
+          variableByName,
+          stats,
+        },
+        text,
+      ),
+    );
+  const label = await words(strong, {
     name: "Option Label Text",
     characters: "Step-free route",
-    styleKey: "listItem",
-    fonts,
-    bold: true,
+    styleKey: textStyleKeyForText("Small", "Semibold"),
+    weight: "Semibold",
     fontSize: 14,
     lineHeight: 20,
-    colorToken: "Colors/foreground/0",
-    colorFallback: "#000000",
-    variableByName,
-    stats,
-    width: copyWidth,
+    width: inner - 24,
   });
-  appendWithSizing(copy, label, "FILL", null);
+  appendWithSizing(row, label, "FILL", null);
+  appendWithSizing(component, row, "FILL", "HUG");
 
-  const meta = await productSdkText({
-    name: "Option Meta Text",
-    characters: "6 min · 320 m",
-    styleKey: "fieldMeta",
-    fonts,
-    bold: false,
-    fontSize: 12,
-    lineHeight: 16,
-    colorToken: "Colors/foreground/300",
-    colorFallback: "#464A53",
-    variableByName,
-    stats,
-    width: copyWidth,
+  const foot = productSdkFrame("Option Foot", {
+    primarySizing: "AUTO",
+    counterSizing: "FIXED",
+    spacing: 8,
+    width: inner,
+    height: 20,
   });
-  appendWithSizing(copy, meta, "FILL", null);
+  // How long at the start and how far at the end, both on the row's foot.
+  const copy = productSdkFrame("Option Copy", {
+    direction: "horizontal",
+    primarySizing: "FIXED",
+    counterSizing: "AUTO",
+    primaryAlign: "SPACE_BETWEEN",
+    counterAlign: "MAX",
+    width: inner,
+    height: 20,
+  });
+  const duration = await words(strong, {
+    name: "Option Duration Text",
+    characters: "6 min",
+    styleKey: "routeOptionDuration",
+    weight: "Semibold",
+    fontSize: 20,
+    lineHeight: 20,
+  });
+  const meta = await words(
+    { name: "Colors/foreground/400", fallback: "#5D626F" },
+    {
+      name: "Option Meta Text",
+      characters: "320 m",
+      styleKey: "fieldMeta",
+      weight: "Regular",
+      fontSize: 12,
+      lineHeight: 16,
+    },
+  );
+  for (const text of [duration, meta]) {
+    text.textAutoResize = "WIDTH_AND_HEIGHT";
+    copy.appendChild(text);
+  }
+  appendWithSizing(foot, copy, "FILL", "HUG");
 
   // The warning is its own text node rather than a recoloured meta line, so it
   // is readable by assistive technology as separate content.
   if (warning) {
-    const warningText = await productSdkText({
-      name: "Warning Text",
-      characters: "Lift out of service",
-      styleKey: "fieldMeta",
-      fonts,
-      bold: true,
-      fontSize: 12,
-      lineHeight: 16,
-      // The alert text role, as the code's warning is (decision 250).
-      colorToken: "Emotion/alert/text",
-      colorFallback: "#744D03",
+    // The alert text role, as the code's warning is (decision 250).
+    const warningText = await words(
+      { name: "Emotion/alert/text", fallback: "#744D03" },
+      {
+        name: "Warning Text",
+        characters: "Lift out of service",
+        styleKey: "fieldMeta",
+        weight: "Regular",
+        fontSize: 12,
+        lineHeight: 16,
+        width: inner,
+      },
+    );
+    appendWithSizing(foot, warningText, "FILL", null);
+  }
+  appendWithSizing(component, foot, "FILL", "HUG");
+
+  // The chosen card's fill: the theme at 5 % over the ground.
+  if (selected) {
+    insertTranslucentTokenLayer(component, {
+      name: "Selection Tint",
+      token: { name: "Colors/theme/600", fallback: "#1051E8" },
+      opacity: 0.05,
+      cornerRadius: KOZMOS_RADIUS.container,
       variableByName,
       stats,
-      width: copyWidth,
     });
-    appendWithSizing(copy, warningText, "FILL", null);
   }
-
-  appendWithSizing(component, copy, "FILL", "HUG");
 }
 
 function configureRouteOptionCardProperties(componentSet, stats) {
@@ -59888,7 +62160,14 @@ function configureRouteOptionCardProperties(componentSet, stats) {
     componentSet,
     "Option Meta Text",
     "Option Meta Text",
-    "6 min · 320 m",
+    "320 m",
+    stats,
+  );
+  configureNamedTextProperty(
+    componentSet,
+    "Option Duration Text",
+    "Option Duration Text",
+    "6 min",
     stats,
   );
   configureNamedTextProperty(
@@ -59903,9 +62182,10 @@ function configureRouteOptionCardProperties(componentSet, stats) {
 const ROUTE_OPTION_CARD_DESCRIPTION = [
   "Kozmos RouteOptionCard generated from the React RouteOptionCard API.",
   "State maps to option.selected, option.warning, and option.available.",
-  "Option Label Text maps to option.label; Option Meta Text to durationLabel and distanceLabel.",
+  "Option Label Text maps to option.label; Option Duration Text to durationLabel and Option Meta Text to distanceLabel.",
   "Warning Text maps to option.warning and is a separate node, not a recoloured meta line.",
-  "preference is product data; it selects the icon rather than adding a variant axis.",
+  "preference is product data; it selects the icon rather than adding a variant axis. The app may pass another icon.",
+  "The card is 96 tall, 102 with a warning. Chosen, its line is 2, the second pixel inside the first, over the theme at 5%.",
 ];
 
 async function buildRouteOptionCardComponent() {
@@ -59962,116 +62242,248 @@ function parseRoutePreviewPanelVariantName(name) {
   return productSdkVariantValues(name, "Status", ROUTE_PREVIEW_PANEL_STATUSES);
 }
 
+const ROUTE_PREVIEW_PANEL_WIDTH = 380;
+const ROUTE_PREVIEW_PANEL_INSET = 16;
+const ROUTE_PREVIEW_PANEL_OPTIONS = [
+  { label: "Step-free route", duration: "6 min", distance: "320 m" },
+  { label: "Step-free, outdoors", duration: "9 min", distance: "480 m" },
+  { label: "Step-free, Level 1", duration: "11 min", distance: "560 m" },
+];
+
+/** A line across the panel, a layer of its own: it reaches both edges. */
+function routePreviewPanelLine(name, variableByName, stats) {
+  const line = figma.createRectangle();
+  line.name = name;
+  line.resizeWithoutConstraints(ROUTE_PREVIEW_PANEL_WIDTH, 1);
+  line.fills = [
+    paintFromVariable("Border/Subtle", "#C7CAD1", variableByName, stats),
+  ];
+  line.strokes = [];
+  return line;
+}
+
+/** The routes in a row that scrolls: 224 each, 12 apart, cut at the inset. */
+async function createRoutePreviewPanelOptions(stats) {
+  const width = ROUTE_PREVIEW_PANEL_WIDTH - 2 * ROUTE_PREVIEW_PANEL_INSET;
+  const row = productSdkFrame("Route Options", {
+    direction: "horizontal",
+    primarySizing: "FIXED",
+    counterSizing: "FIXED",
+    spacing: 12,
+    width,
+    height: ROUTE_OPTION_CARD_HEIGHT,
+  });
+  row.clipsContent = true;
+  for (const [index, route] of ROUTE_PREVIEW_PANEL_OPTIONS.entries()) {
+    const { node } = await mapPartInstance({
+      owner: "RoutePreviewPanel",
+      setName: "RouteOptionCard",
+      variant: { State: index === 0 ? "Selected" : "Default" },
+      name: index === 0 ? "Selected Option Slot" : "Option Slot",
+      textProperties: {
+        "Option Label Text": route.label,
+        "Option Duration Text": route.duration,
+        "Option Meta Text": route.distance,
+      },
+      stats,
+    });
+    node.resizeWithoutConstraints(224, ROUTE_OPTION_CARD_HEIGHT);
+    appendWithSizing(row, node, "FIXED", "FIXED");
+  }
+  return row;
+}
+
+/** What the panel says instead of routes: a dashed box, its words centred. */
+async function createRoutePreviewPanelStatus({
+  value,
+  fonts,
+  variableByName,
+  stats,
+}) {
+  const width = ROUTE_PREVIEW_PANEL_WIDTH - 2 * ROUTE_PREVIEW_PANEL_INSET;
+  const box = productSdkFrame("Status Slot", {
+    primarySizing: "AUTO",
+    counterSizing: "FIXED",
+    padding: 24,
+    width,
+    height: 70,
+  });
+  box.cornerRadius = KOZMOS_RADIUS.container;
+  box.strokes = [
+    paintFromVariable("Border/Subtle", "#C7CAD1", variableByName, stats),
+  ];
+  box.strokeWeight = 1;
+  box.dashPattern = [3, 3];
+  const words = await productSdkText({
+    name: "Status Slot Text",
+    characters: ROUTE_PREVIEW_PANEL_STATUS_COPY[value],
+    styleKey: textStyleKeyForText("Small", "Normal"),
+    fonts,
+    weight: "Regular",
+    fontSize: 14,
+    lineHeight: 20,
+    colorToken: "Colors/foreground/400",
+    colorFallback: "#5D626F",
+    variableByName,
+    stats,
+    width: width - 50,
+    wrap: true,
+  });
+  words.textAlignHorizontal = "CENTER";
+  appendWithSizing(box, words, "FILL", null);
+  insertTranslucentTokenLayer(box, {
+    name: "Status Slot Wash",
+    token: { name: "Colors/background/100", fallback: "#E3E4E8" },
+    opacity: 0.4,
+    cornerRadius: KOZMOS_RADIUS.container,
+    variableByName,
+    stats,
+  });
+  return box;
+}
+
 async function updateRoutePreviewPanelVariant(
   component,
   { value, variableByName, fonts, stats },
 ) {
-  const width = 380;
-  const contentWidth = width - 32;
+  const width = ROUTE_PREVIEW_PANEL_WIDTH;
+  const inner = width - 2 * ROUTE_PREVIEW_PANEL_INSET;
   const ready = value === "Ready";
+  // The panel it stands in is the surface: no edge, no corner, and lines that
+  // go from side to side.
   productSdkVariantRoot(component, "RoutePreviewPanel", "Status=" + value, {
     primarySizing: "AUTO",
     counterSizing: "FIXED",
-    spacing: 12,
-    padding: 16,
     width,
     height: 380,
   });
-  productSdkSurface(component, KOZMOS_RADIUS.container, variableByName, stats);
+  component.fills = [tokenPaint(PLACE_GROUND, variableByName, stats)];
+  component.strokes = [];
+  component.cornerRadius = 0;
 
-  const header = await productSdkPanelHeader({
-    title: "Kozmos Cafe",
-    titleNodeName: "Destination Text",
-    closeGlyph: "‹",
-    width: contentWidth,
-    fonts,
-    variableByName,
-    stats,
+  const header = productSdkFrame("Panel Header", {
+    primarySizing: "AUTO",
+    counterSizing: "FIXED",
+    spacing: 4,
+    padding: ROUTE_PREVIEW_PANEL_INSET,
+    width,
+    height: 80,
   });
-  appendWithSizing(component, header, "FILL", "HUG");
-
-  const statusText = await productSdkText({
-    name: "Status Text",
-    characters: ROUTE_PREVIEW_PANEL_STATUS_COPY[value],
-    styleKey: "fieldMeta",
+  const caption = await productSdkText({
+    name: "Destination Caption",
+    characters: "TO",
+    styleKey: textStyleKeyForText("XS", "Semibold"),
     fonts,
-    bold: false,
+    weight: "Semibold",
     fontSize: 12,
     lineHeight: 16,
-    colorToken:
-      value === "Error"
-        ? "Colors/emotional/danger/600"
-        : "Colors/foreground/400",
-    colorFallback: value === "Error" ? "#D41C42" : "#5D626F",
+    colorToken: "Colors/foreground/400",
+    colorFallback: "#5D626F",
     variableByName,
     stats,
-    width: contentWidth,
+    width: inner,
   });
-  appendWithSizing(component, statusText, "FILL", null);
+  appendWithSizing(header, caption, "FILL", null);
+  const destination = await productSdkText({
+    name: "Destination Text",
+    characters: "Kozmos Cafe",
+    styleKey: textStyleKeyForText("XLarge", "Semibold"),
+    fonts,
+    weight: "Semibold",
+    fontSize: 20,
+    lineHeight: 28,
+    colorToken: "Colors/foreground/0",
+    colorFallback: "#000000",
+    variableByName,
+    stats,
+    width: inner,
+  });
+  appendWithSizing(header, destination, "FILL", null);
+  appendWithSizing(component, header, "FILL", "HUG");
+  appendWithSizing(
+    component,
+    routePreviewPanelLine("Panel Header Line", variableByName, stats),
+    "FILL",
+    "FIXED",
+  );
 
+  const body = productSdkFrame("Panel Body", {
+    primarySizing: "AUTO",
+    counterSizing: "FIXED",
+    spacing: 12,
+    padding: ROUTE_PREVIEW_PANEL_INSET,
+    width,
+    height: 156,
+  });
   // Only Ready has routes to choose between. Every other readiness shows its
-  // status surface instead, so the panel never renders an empty option list.
+  // status box instead, so the panel never renders an empty option list.
   if (ready) {
-    for (let index = 0; index < 3; index += 1) {
-      const option = await productSdkSlot({
-        name: index === 0 ? "Selected Option Slot" : "Option Slot",
-        label: "RouteOptionCard",
-        width: contentWidth,
-        height: 84,
+    appendWithSizing(
+      body,
+      await createRoutePreviewPanelOptions(stats),
+      "FILL",
+      "FIXED",
+    );
+    const count = await productSdkText({
+      name: "Status Text",
+      characters: ROUTE_PREVIEW_PANEL_STATUS_COPY.Ready,
+      styleKey: "fieldMeta",
+      fonts,
+      bold: false,
+      fontSize: 12,
+      lineHeight: 16,
+      colorToken: "Colors/foreground/400",
+      colorFallback: "#5D626F",
+      variableByName,
+      stats,
+      width: inner,
+    });
+    appendWithSizing(body, count, "FILL", null);
+  } else {
+    appendWithSizing(
+      body,
+      await createRoutePreviewPanelStatus({
+        value,
         fonts,
         variableByName,
         stats,
-        muted: index !== 0,
-      });
-      if (index === 0) {
-        option.strokes = [
-          paintFromVariable(
-            "Colors/theme/600",
-            "#1051E8",
-            variableByName,
-            stats,
-          ),
-        ];
-        option.strokeWeight = 2;
-      }
-      appendWithSizing(component, option, "FILL", "FIXED");
-    }
-  } else {
-    const statusSlot = await productSdkSlot({
-      name: "Status Slot",
-      label: "Status content slot",
-      width: contentWidth,
-      height: 180,
-      fonts,
-      variableByName,
-      stats,
-      muted: true,
-    });
-    appendWithSizing(component, statusSlot, "FILL", "FIXED");
+      }),
+      "FILL",
+      "HUG",
+    );
   }
+  appendWithSizing(component, body, "FILL", "HUG");
+  appendWithSizing(
+    component,
+    routePreviewPanelLine("Panel Actions Line", variableByName, stats),
+    "FILL",
+    "FIXED",
+  );
 
   const actions = productSdkFrame("Panel Actions", {
     direction: "horizontal",
     primarySizing: "FIXED",
-    counterSizing: "FIXED",
-    spacing: 8,
-    width: contentWidth,
-    height: 44,
+    counterSizing: "AUTO",
+    spacing: 12,
+    padding: ROUTE_PREVIEW_PANEL_INSET,
+    width,
+    height: 76,
   });
   const back = await productSdkControlButton({
+    // Black in the pale edge, so Continue is the one button in colour
+    // (decision 319).
     name: "Back Button",
     glyph: "‹",
-    iconName: "chevron-left",
-    label: "Back",
+    iconName: "arrow-left",
+    iconSize: 20,
+    place: true,
     fonts,
     variableByName,
     stats,
   });
-  appendWithSizing(actions, back, "HUG", "FIXED");
+  appendWithSizing(actions, back, "FIXED", "FIXED");
   const proceed = await productSdkControlButton({
     name: "Continue Button",
-    glyph: "→",
-    iconName: "arrow-right",
     label: "Continue",
     // React's default Button, disabled until a route is ready: a disabled
     // default Button is the disabled pair (decision 197), as the Button set
@@ -60083,7 +62495,7 @@ async function updateRoutePreviewPanelVariant(
     stats,
   });
   appendWithSizing(actions, proceed, "FILL", "FIXED");
-  appendWithSizing(component, actions, "FILL", "FIXED");
+  appendWithSizing(component, actions, "FILL", "HUG");
 }
 
 function configureRoutePreviewPanelProperties(componentSet, stats) {
@@ -60106,9 +62518,10 @@ function configureRoutePreviewPanelProperties(componentSet, stats) {
 const ROUTE_PREVIEW_PANEL_DESCRIPTION = [
   "Kozmos RoutePreviewPanel generated from the React RoutePreviewPanel API.",
   "Status maps to RoutePreviewPanel.status (idle, calculating, ready, no-route, error).",
-  "Destination Text maps to destinationName; Status Text to the readiness copy.",
-  "Option Slots map to options rendered through RouteOptionCard.",
-  "Only Ready lists options; every other readiness shows the status slot instead.",
+  "Destination Text maps to destinationName, under destinationLabel; Status Text to optionsCountLabel.",
+  "Option Slots map to options rendered through RouteOptionCard, 224 wide in a row that scrolls.",
+  "Only Ready lists options; every other readiness shows statusContent in the status slot instead.",
+  "It has no card of its own: the panel or the sheet it stands in is the surface.",
 ];
 
 async function buildRoutePreviewPanelComponent() {
@@ -60162,60 +62575,352 @@ async function createRouteSummaryVariant(args) {
 }
 
 function parseRouteSummaryVariantName(name) {
-  return productSdkVariantValues(name, "State", ROUTE_SUMMARY_STATES);
+  const base = productSdkVariantValues(name, "State", ROUTE_SUMMARY_STATES);
+  if (!base) return null;
+  // One drawn before the Layout axis is the estimate's card (GAP-371), so
+  // Update renames it and its node id survives.
+  const layout = variantAxisValue(name, "Layout") || "Estimate";
+  const liveStatus = variantAxisValue(name, "LiveStatus") || "None";
+  const second = liveStatus === "None" ? layout : layout + "/" + liveStatus;
+  if (ROUTE_SUMMARY_SECONDS.indexOf(second) === -1) return null;
+  if (!routeSummaryHasCombination(base.value, second)) return null;
+  return { value: base.value, second };
+}
+
+// The estimate's card (decision 314). Its row is 48, 16 in all round, so 82
+// tall with the edge, and 142 with Start, 44, 16 under the row. With End shown it is 66: End, 48, sits 8 from the top,
+// the foot and the side, and the symbol's box 12 from the start.
+const ROUTE_SUMMARY_PADDING = 16;
+const ROUTE_SUMMARY_ROW_HEIGHT = 48;
+const ROUTE_SUMMARY_HEIGHT = 82;
+const ROUTE_SUMMARY_PREVIEW_HEIGHT = 142;
+const ROUTE_SUMMARY_END_INSET = 8;
+const ROUTE_SUMMARY_SYMBOL_INSET = 12;
+
+/**
+ * What the card draws in by when End is shown. A Figma boolean shows a layer
+ * and does nothing else, and a layer shown takes room where this one has to
+ * give it back. So End Route shows four thin clear layers with End, one at each
+ * side of the row, and the gap beside each is negative: a layer 1 thick and a
+ * gap of -9 leave the row 8 nearer the edge. Hidden, a layer takes its gap
+ * with it, and the card is 16 in all round.
+ */
+const ROUTE_SUMMARY_END_OVERLAP =
+  ROUTE_SUMMARY_END_INSET - ROUTE_SUMMARY_PADDING - 1;
+const ROUTE_SUMMARY_END_ROOMS = ["Top", "Foot", "Start", "Side", "Lead"];
+const ROUTE_SUMMARY_END_PROPERTY = "End Route";
+
+function routeSummaryEndRoom(side, width, height) {
+  const room = figma.createFrame();
+  room.name = `End Room ${side}`;
+  room.fills = [];
+  room.strokes = [];
+  room.clipsContent = false;
+  room.resizeWithoutConstraints(width, height);
+  room.visible = false;
+  return room;
+}
+
+// End on the way: React's outline Button in the danger emotion.
+const ROUTE_SUMMARY_END_INK = {
+  name: "Secondary Buttons/danger/button/foreground/content/idle",
+  fallback: "#B01736",
+};
+const ROUTE_SUMMARY_TITLE_LINE = 25;
+
+/**
+ * GAP-371: the way itself, given a destination: its name with its live status
+ * and its location under it, then the time, the distance and the arrival on a
+ * line, 12 under them, on the same card as the estimate.
+ *
+ * End, the app's to offer, follows End Route as it does on the estimate. It is
+ * in the card's corner (decision 313), 8 from the top and the side, and the
+ * name's first line comes down to its middle: four clear layers shown with it
+ * give the room, so without it the name is at the card's 16.
+ */
+async function drawRouteSummaryNavigation(
+  component,
+  { liveStatus, width, variableByName, fonts, stats },
+) {
+  const inner = width - 2 * ROUTE_SUMMARY_PADDING - 2;
+  const column = productSdkFrame("Destination Column", {
+    primarySizing: "AUTO",
+    counterSizing: "FIXED",
+    spacing: ROUTE_SUMMARY_END_OVERLAP,
+    width: inner,
+    height: 45,
+  });
+  const head = productSdkFrame("Destination Row", {
+    direction: "horizontal",
+    primarySizing: "FIXED",
+    counterSizing: "AUTO",
+    spacing: ROUTE_SUMMARY_END_OVERLAP,
+    width: inner,
+    height: 45,
+  });
+  const content = productSdkFrame("Destination Content", {
+    direction: "horizontal",
+    primarySizing: "FIXED",
+    counterSizing: "AUTO",
+    spacing: 12,
+    width: inner,
+    height: 45,
+  });
+  const words = productSdkFrame("Destination Words", {
+    primarySizing: "AUTO",
+    counterSizing: "FIXED",
+    spacing: 0,
+    width: inner,
+    height: 45,
+  });
+  words.appendChild(
+    routeSummaryEndRoom(
+      "Lead",
+      1,
+      (CARD_CORNER.button - ROUTE_SUMMARY_TITLE_LINE) / 2,
+    ),
+  );
+  const line = async (parent, part, sizing) => {
+    const text = await productSdkText({
+      name: part.name,
+      characters: part.characters,
+      styleKey: part.styleKey,
+      fonts,
+      weight: part.weight,
+      fontSize: part.fontSize,
+      lineHeight: part.lineHeight,
+      colorToken: part.ink.name,
+      colorFallback: part.ink.fallback,
+      variableByName,
+      stats,
+      width: inner,
+      wrap: true,
+    });
+    if (sizing === "FILL") {
+      appendWithSizing(parent, text, "FILL", null);
+    } else {
+      text.textAutoResize = "WIDTH_AND_HEIGHT";
+      parent.appendChild(text);
+    }
+    return text;
+  };
+  const ink = { name: "Colors/foreground/0", fallback: "#000000" };
+  const muted = { name: "Colors/foreground/400", fallback: "#5D626F" };
+  await line(
+    words,
+    {
+      name: "Destination Text",
+      characters: "Kozmos Cafe",
+      styleKey: "routeSummaryDestination",
+      weight: "Semibold",
+      fontSize: 20,
+      lineHeight: ROUTE_SUMMARY_TITLE_LINE,
+      ink,
+    },
+    "FILL",
+  );
+  const status = POI_RESULT_CARD_LIVE_STATUS_SPECS[liveStatus];
+  if (status) {
+    const row = productSdkFrame("Live Status", {
+      direction: "horizontal",
+      primarySizing: "FIXED",
+      counterSizing: "AUTO",
+      spacing: 4,
+      width: inner,
+      height: 20,
+    });
+    setNodePropertyIfSupported(row, "layoutWrap", "WRAP");
+    for (const part of status.words) {
+      await line(row, {
+        name: part.name,
+        characters: part.characters,
+        styleKey: textStyleKeyForText("Small", "Semibold"),
+        weight: "Semibold",
+        fontSize: 14,
+        lineHeight: 20,
+        ink: status.ink,
+      });
+    }
+    appendWithSizing(words, row, "FILL", "HUG");
+  }
+  await line(
+    words,
+    {
+      name: "Location Text",
+      characters: "Level 2 · Main building",
+      styleKey: textStyleKeyForText("Small", "Normal"),
+      weight: "Normal",
+      fontSize: 14,
+      lineHeight: 20,
+      ink: muted,
+    },
+    "FILL",
+  );
+  appendWithSizing(content, words, "FILL", "HUG");
+  const end = await productSdkControlButton({
+    name: "End Route Button",
+    label: "End",
+    outline: ROUTE_SUMMARY_END_INK,
+    fonts,
+    variableByName,
+    stats,
+  });
+  appendWithSizing(content, end, "HUG", "FIXED");
+  end.visible = false;
+  appendWithSizing(head, content, "FILL", "HUG");
+  head.appendChild(routeSummaryEndRoom("Side", 1, 1));
+  column.appendChild(routeSummaryEndRoom("Top", 1, 1));
+  appendWithSizing(column, head, "FILL", "HUG");
+  appendWithSizing(component, column, "FILL", "HUG");
+
+  // What is left of the way, the arrival at the end of the line.
+  const facts = productSdkFrame("Route Stats", {
+    direction: "horizontal",
+    primarySizing: "FIXED",
+    counterSizing: "AUTO",
+    spacing: 12,
+    width: inner,
+    height: 23,
+  });
+  for (const part of [
+    { name: "Duration Text", characters: "6 min", strong: true },
+    { name: "Route Distance Text", characters: "320 m" },
+    { name: "Arrival Text", characters: "Arrive 14:32", last: true },
+  ]) {
+    const text = await line(
+      facts,
+      {
+        name: part.name,
+        characters: part.characters,
+        styleKey: part.strong ? "itineraryTextStrong" : "itineraryText",
+        weight: part.strong ? "Semibold" : "Normal",
+        fontSize: 15,
+        lineHeight: 22.5,
+        ink,
+      },
+      part.last ? "FILL" : "HUG",
+    );
+    if (part.last) text.textAlignHorizontal = "RIGHT";
+  }
+  appendWithSizing(component, facts, "FILL", "HUG");
 }
 
 async function updateRouteSummaryVariant(
   component,
-  { value, variableByName, fonts, stats },
+  { value, second, variableByName, fonts, stats },
 ) {
   const active = value === "Active";
+  const { layout, liveStatus } = routeSummarySecond(second);
+  const onTheWay = layout === "Navigation";
   const width = 360;
-  productSdkVariantRoot(component, "RouteSummary", "State=" + value, {
-    direction: "horizontal",
-    primarySizing: "FIXED",
-    counterSizing: "AUTO",
-    counterAlign: "CENTER",
-    spacing: 12,
-    padding: 12,
+  const variantName =
+    "State=" + value + ", Layout=" + layout + ", LiveStatus=" + liveStatus;
+  productSdkVariantRoot(component, "RouteSummary", variantName, {
+    primarySizing: "AUTO",
+    counterSizing: "FIXED",
+    // In Preview the gap is the one above Start; on the way, the one over the
+    // time.
+    spacing: onTheWay
+      ? 12
+      : active
+        ? ROUTE_SUMMARY_END_OVERLAP
+        : ROUTE_SUMMARY_PADDING,
+    padding: ROUTE_SUMMARY_PADDING,
     width,
-    height: 76,
+    height: active ? ROUTE_SUMMARY_HEIGHT : ROUTE_SUMMARY_PREVIEW_HEIGHT,
   });
   // The panel role, 24, as SwiftUI and Compose draw these cards, and React
   // since 2026-09-22 (the 2xl primitive, 32, before). It was the container,
   // 20, here; the slots nest in the panel.
-  productSdkSurface(component, KOZMOS_RADIUS.panel, variableByName, stats);
-
-  const mode = await productSdkSlot({
-    parentRadius: KOZMOS_RADIUS.panel,
-    name: "Transport Mode Slot",
-    label: "Mode",
-    width: 44,
-    height: 44,
-    fonts,
+  productSdkSurface(
+    component,
+    KOZMOS_RADIUS.panel,
     variableByName,
     stats,
-    muted: true,
+    PLACE_GROUND,
+  );
+  component.effects = [elevationEffect("overlay")];
+  setNodePropertyIfSupported(component, "strokesIncludedInLayout", true);
+  if (onTheWay) {
+    await drawRouteSummaryNavigation(component, {
+      liveStatus,
+      width,
+      variableByName,
+      fonts,
+      stats,
+    });
+    return;
+  }
+
+  const row = productSdkFrame("Summary Row", {
+    direction: "horizontal",
+    primarySizing: "FIXED",
+    counterSizing: "FIXED",
+    counterAlign: "CENTER",
+    spacing: ROUTE_SUMMARY_END_OVERLAP,
+    width: width - 2 * ROUTE_SUMMARY_PADDING - 2,
+    height: ROUTE_SUMMARY_ROW_HEIGHT,
   });
-  mode.cornerRadius = 22;
-  appendWithSizing(component, mode, "FIXED", "FIXED");
+  const content = productSdkFrame("Summary Content", {
+    direction: "horizontal",
+    primarySizing: "FIXED",
+    counterSizing: "FIXED",
+    counterAlign: "CENTER",
+    spacing: 12,
+    width: width - 2 * ROUTE_SUMMARY_PADDING - 2,
+    height: ROUTE_SUMMARY_ROW_HEIGHT,
+  });
+  if (active) {
+    component.appendChild(routeSummaryEndRoom("Top", 1, 1));
+  }
+  appendWithSizing(component, row, "FILL", "FIXED");
+  if (active) {
+    component.appendChild(routeSummaryEndRoom("Foot", 1, 1));
+    row.appendChild(
+      routeSummaryEndRoom(
+        "Start",
+        ROUTE_SUMMARY_SYMBOL_INSET -
+          ROUTE_SUMMARY_PADDING -
+          ROUTE_SUMMARY_END_OVERLAP,
+        1,
+      ),
+    );
+  }
+  appendWithSizing(row, content, "FILL", "FIXED");
+  if (active) row.appendChild(routeSummaryEndRoom("Side", 1, 1));
+
+  // How the route is travelled: the app's own icon in code, so the design's
+  // to swap.
+  const mode = directionSymbolBox("Transport Mode Slot");
+  const symbol = await productSdkIconInstance({
+    iconName: "navigation-pointer-01",
+    token: DIRECTION_SYMBOL_INK,
+    size: DIRECTION_STEP_ICON_SIZE,
+    sizeToken: null,
+    variableByName,
+    stats,
+    owner: "RouteSummary",
+    fallbackToDefault: true,
+  });
+  if (symbol) mode.appendChild(symbol);
+  appendWithSizing(content, mode, "FIXED", "FIXED");
 
   const copy = productSdkFrame("Summary Copy", {
     primarySizing: "AUTO",
     counterSizing: "FIXED",
-    spacing: 2,
+    spacing: 0,
     width: 152,
-    height: 44,
+    height: ROUTE_SUMMARY_ROW_HEIGHT,
   });
 
   const eta = await productSdkText({
     name: "ETA Text",
     characters: "6 min",
-    styleKey: "cardTitle",
+    styleKey: textStyleKeyForText("XLarge", "Bold"),
     fonts,
-    weight: "Semibold",
-    fontSize: 16,
-    lineHeight: 24,
+    weight: "Bold",
+    fontSize: 20,
+    lineHeight: 28,
     colorToken: "Colors/foreground/0",
     colorFallback: "#000000",
     variableByName,
@@ -60227,11 +62932,11 @@ async function updateRouteSummaryVariant(
   const distance = await productSdkText({
     name: "Distance Text",
     characters: "320 m",
-    styleKey: "fieldMeta",
+    styleKey: textStyleKeyForText("Small", "Medium"),
     fonts,
-    bold: false,
-    fontSize: 12,
-    lineHeight: 16,
+    weight: "Medium",
+    fontSize: 14,
+    lineHeight: 20,
     colorToken: "Colors/foreground/400",
     colorFallback: "#5D626F",
     variableByName,
@@ -60239,26 +62944,37 @@ async function updateRouteSummaryVariant(
     width: 152,
   });
   appendWithSizing(copy, distance, "FILL", null);
-  appendWithSizing(component, copy, "FILL", "HUG");
+  appendWithSizing(content, copy, "FILL", "HUG");
 
   // Preview offers Start; Active has already started, so it offers only End.
   // Showing both at once would let a designer build a state React never emits.
-  const action = await productSdkControlButton({
-    name: active ? "End Route Button" : "Start Navigation Button",
-    glyph: active ? "×" : "→",
-    iconName: active ? "x-close" : "arrow-right",
-    label: active ? "End" : "Start",
-    // Start is React's default Button, drawn as one: the theme fill. End is
-    // drawn here as an outline control on the surface, labelled, but React
-    // draws a destructive icon Button (RouteSummary.tsx: variant
-    // "destructive", size "icon", a 44 danger-filled pill with no visible
-    // label): a parity gap this set has not closed.
-    filled: !active,
+  if (active) {
+    // React's destructive icon Button at 48: an IconButton at Large.
+    const end = await mapPartCloseButton(
+      "RouteSummary",
+      "Destructive",
+      variableByName,
+      stats,
+      { size: "Large", name: "End Route Button" },
+    );
+    appendWithSizing(content, end, "FIXED", "FIXED");
+    end.visible = false;
+    return;
+  }
+  const start = await productSdkControlButton({
+    name: "Start Navigation Button",
+    glyph: "→",
+    iconName: "navigation-pointer-01",
+    iconSize: 20,
+    label: "Start navigation",
+    // React's default Button, drawn as one: the theme fill, as wide as the
+    // row above it.
+    filled: true,
     fonts,
     variableByName,
     stats,
   });
-  appendWithSizing(component, action, "HUG", "FIXED");
+  appendWithSizing(component, start, "FILL", "FIXED");
 }
 
 function configureRouteSummaryProperties(componentSet, stats) {
@@ -60276,13 +62992,45 @@ function configureRouteSummaryProperties(componentSet, stats) {
     "320 m",
     stats,
   );
+  // End is drawn only when the app passes onEndRoute, so it is off until a
+  // design turns it on, and the card's room follows it.
+  for (const layer of ["End Route Button"].concat(
+    ROUTE_SUMMARY_END_ROOMS.map((side) => `End Room ${side}`),
+  )) {
+    configureNamedBooleanProperty(
+      componentSet,
+      layer,
+      ROUTE_SUMMARY_END_PROPERTY,
+      false,
+      stats,
+    );
+  }
+  // The way itself (GAP-371).
+  for (const [name, words] of [
+    ["Destination Text", "Kozmos Cafe"],
+    ["Location Text", "Level 2 · Main building"],
+    ["Duration Text", "6 min"],
+    ["Route Distance Text", "320 m"],
+    ["Arrival Text", "Arrive 14:32"],
+  ].concat(
+    POI_RESULT_CARD_LIVE_STATUS_TEXT.map((part) => [
+      part.name,
+      part.characters,
+    ]),
+  )) {
+    configureNamedTextProperty(componentSet, name, name, words, stats);
+  }
 }
 
 const ROUTE_SUMMARY_DESCRIPTION = [
   "Kozmos RouteSummary generated from the React RouteSummary API.",
   "State maps to RouteSummary.state (preview, active).",
+  "Layout: Estimate is the route's card; Navigation, on Active alone, is what a destination draws, the way itself (GAP-371).",
   "ETA Text maps to etaText; Distance Text maps to distanceText.",
-  "Preview offers Start Navigation, Active offers End Route; they are never both present.",
+  "On the way, Destination Text maps to destination, Location Text to locationText, Duration Text to durationText, Route Distance Text to distanceText and Arrival Text to arrivalText. LiveStatus maps to destinationStatus, its words as POIResultCard's.",
+  "End Route maps to onEndRoute being passed, on Active only and off by default (decision 314): End is a 48 icon button in the middle of the card's height, 8 from the top, the foot and the side, and the card is 66 tall. Off, the card is 16 in all round and 82 tall.",
+  "The symbol is transportModeIcon, 24 in the theme's colour in a 32 box with nothing behind it (decision 315).",
+  "Preview offers Start, 44 across the card under the estimate, so it is 142 tall; Active offers End Route. They are never both present.",
   "Both strings arrive already localized from product code.",
 ];
 
@@ -60292,6 +63040,10 @@ async function buildRouteSummaryComponent() {
     componentSetName: "RouteSummary",
     axisName: "State",
     values: ROUTE_SUMMARY_STATES,
+    axis2Name: "Layout",
+    axis2Values: ROUTE_SUMMARY_SECONDS,
+    hasCombination: routeSummaryHasCombination,
+    yStep: 200,
     x: 80,
     y: 16800,
     xStep: 420,
@@ -60308,6 +63060,10 @@ async function updateRouteSummaryComponent() {
     componentSetName: "RouteSummary",
     axisName: "State",
     values: ROUTE_SUMMARY_STATES,
+    axis2Name: "Layout",
+    axis2Values: ROUTE_SUMMARY_SECONDS,
+    hasCombination: routeSummaryHasCombination,
+    yStep: 200,
     xStep: 420,
     createVariant: createRouteSummaryVariant,
     updateVariant: updateRouteSummaryVariant,
@@ -60518,12 +63274,20 @@ async function mapPartGhostButton(owner, name, label, stats) {
  * IconButton's variant, and its stroke drawn at React's 2 × 16 / 24, as
  * TourStep's Close is. IconButton is in SETS_THAT_OVERRIDE_INSIDE for these.
  */
-async function mapPartCloseButton(owner, variant, variableByName, stats) {
+async function mapPartCloseButton(
+  owner,
+  variant,
+  variableByName,
+  stats,
+  options,
+) {
+  const settings = options || {};
+  const size = settings.size || "Default";
   const close = await mapPartInstance({
     owner,
     setName: "IconButton",
-    variant: { Variant: variant, Size: "Default", State: "Default" },
-    name: "Close Button",
+    variant: { Variant: variant, Size: size, State: "Default" },
+    name: settings.name || "Close Button",
     stats,
   });
   if (!close.componentSet) return close.node;
@@ -60543,7 +63307,14 @@ async function mapPartCloseButton(owner, variant, variableByName, stats) {
       stats,
     )
   ) {
-    retintMapPartCloseIcon(close.node, variant, owner, variableByName, stats);
+    retintMapPartCloseIcon(
+      close.node,
+      variant,
+      owner,
+      variableByName,
+      stats,
+      componentFloatTokenValue(iconButtonMetrics(size).iconSizeToken),
+    );
   }
   return close.node;
 }
@@ -60554,6 +63325,7 @@ function retintMapPartCloseIcon(
   owner,
   variableByName,
   stats,
+  iconSize,
 ) {
   const config = buttonConfig(variant, "Default");
   // The layer the Icon property drives, whatever the swap made of its name.
@@ -60584,23 +63356,29 @@ function retintMapPartCloseIcon(
     variableByName,
     stats,
   );
-  scaleIconStrokes(icon, MAP_PART_CLOSE_ICON);
+  scaleIconStrokes(icon, iconSize || MAP_PART_CLOSE_ICON);
 }
 
 /** Hosted or Standalone: the sheet's surface, or one of its own. */
 function mapPartPresentation(component, presentation, variableByName, stats) {
   if (presentation === "Standalone") {
-    component.fills = [
-      paintFromVariable("Surface/0", "#FFFFFF", variableByName, stats),
-    ];
-    component.cornerRadius = KOZMOS_RADIUS.panel;
+    productSdkSurface(
+      component,
+      KOZMOS_RADIUS.panel,
+      variableByName,
+      stats,
+      PLACE_GROUND,
+    );
     component.effects = [elevationEffect("overlay")];
   } else {
     component.fills = [];
     component.cornerRadius = KOZMOS_RADIUS.none;
     component.effects = [];
+    component.strokes = [];
   }
-  component.strokes = [];
+  // Its line takes its room, as the web's border does: what is in the card is
+  // 16 from the line. Hosted has none, and says the same.
+  setNodePropertyIfSupported(component, "strokesIncludedInLayout", true);
 }
 
 function mapPartPresentationValue(second) {
@@ -60739,14 +63517,17 @@ async function updateMapStatusPillVariant(
       height: 20,
     });
     if (tone.mark === "spinner") {
-      const spinner = await mapPartInstance({
-        owner: "MapStatusPill",
-        setName: "Spinner",
-        variant: { Size: "Medium" },
-        name: "Spinner",
+      // 20 in the themed text colour, which no size of the Spinner set is, and
+      // an instance's layer keeps its component's size.
+      const spinner = createSpinnerGlyph(
+        "Emotion/themed/text",
+        "#1051E8",
+        variableByName,
         stats,
-      });
-      mark.appendChild(spinner.node);
+        20,
+      );
+      spinner.name = "Spinner";
+      mark.appendChild(spinner);
     } else {
       const icon = await productSdkIconInstance({
         iconName: tone.mark,
@@ -60802,7 +63583,7 @@ function configureMapStatusPillProperties(componentSet, stats) {
 const MAP_STATUS_PILL_DESCRIPTION = [
   "Kozmos MapStatusPill generated from the React MapStatusPill API (decision 39).",
   "Tone maps to tone: Neutral, Progress, Success, Danger, Warning, Info.",
-  "Status Text maps to children; Show Mark off is icon={null}. The mark is a nested instance: swap it for the product's icon (icon).",
+  "Status Text maps to children; Show Mark off is icon={null}. The mark is a nested instance: swap it for the product's icon (icon). Progress has the loading ring, 20, in Emotion/themed/text.",
   "Warning is Turn Back: Emotion/alert/fill under Emotion/alert/onFill, amber under black in both themes, with the turn-back glyph (GAP-338).",
   "Info is a route notice: Emotion/informative/surface under its onSurface, with an info circle. A notice says at most 60 characters; the words show three lines at most.",
   "live (polite, assertive, off) is announcement only and draws nothing.",
@@ -60906,10 +63687,10 @@ async function updateMapAttributionVariant(
   });
   appendWithSizing(component, brand, "FIXED", "FIXED");
 
-  // One line of credits, 4 apart, each 10 on 12: on the map in the
+  // One line of credits, 4 apart, each 11 on 14: on the map in the
   // attribution's own colour (Map attribution/text; its halo is a text shadow
   // Figma cannot bind, so it is not drawn), on the surface in the ink. A
-  // credit with an address is a Link, underlined.
+  // credit with an address is a Link, medium and underlined.
   const ink = surface
     ? MAP_PART_INK
     : { name: "Map attribution/text", fallback: "#000000" };
@@ -60927,11 +63708,11 @@ async function updateMapAttributionVariant(
     const credit = await productSdkText({
       name,
       characters,
-      styleKey: null,
+      styleKey: linked ? "mapAttributionLink" : "mapAttributionCredit",
       fonts,
-      bold: false,
-      fontSize: 10,
-      lineHeight: 12,
+      weight: linked ? "Medium" : "Normal",
+      fontSize: 11,
+      lineHeight: 14,
       colorToken: ink.name,
       colorFallback: ink.fallback,
       variableByName,
@@ -61339,7 +64120,7 @@ async function updatePOIResultGroupVariant(
     clip: true,
   });
   component.fills = [
-    paintFromVariable("Surface/0", "#FFFFFF", variableByName, stats),
+    paintFromVariable("Colors/background/0", "#FFFFFF", variableByName, stats),
   ];
   component.strokes = [
     paintFromVariable("Border/Subtle", "#C7CAD1", variableByName, stats),
@@ -61375,7 +64156,7 @@ async function updatePOIResultGroupVariant(
     appendWithSizing(component, member.node, "FILL", null);
   }
 
-  // The toggle: the muted fill under a divider, 12 by 16, its words 14
+  // The toggle: a chosen result's fill under a divider, 12 by 16, its words 14
   // medium in the muted ink beside a 16 chevron, which turns over open.
   appendWithSizing(
     component,
@@ -61399,8 +64180,8 @@ async function updatePOIResultGroupVariant(
   });
   toggle.fills = [
     paintFromVariable(
-      "Colors/background/100",
-      "#E3E4E8",
+      "Result/selected surface",
+      "#F9FAFB",
       variableByName,
       stats,
     ),
@@ -61556,16 +64337,19 @@ async function updateRouteLocationFieldVariant(
   component.cornerRadius = resolved ? KOZMOS_RADIUS.control : 0;
 
   // The label, 14 in the muted ink, at the start of a row whose end holds
-  // the field's action.
+  // the field's action. Over a search the row stays the label's 20 whatever
+  // stands in it, so the field does not move when Clear search appears: the
+  // 44 of its press lies over the row's edges (decision 321).
+  const message = ROUTE_LOCATION_FIELD_MESSAGES[value];
   const header = productSdkFrame("Header", {
     direction: "horizontal",
     primarySizing: "FIXED",
-    counterSizing: "AUTO",
+    counterSizing: resolved ? "AUTO" : "FIXED",
     primaryAlign: "SPACE_BETWEEN",
     counterAlign: "CENTER",
     spacing: 8,
     width: inner,
-    height: 44,
+    height: resolved ? 44 : 20,
   });
   const label = await mapPartText({
     name: "Field Label",
@@ -61578,7 +64362,6 @@ async function updateRouteLocationFieldVariant(
     width: 160,
   });
   appendWithSizing(header, label, "FILL", "HUG");
-  const message = ROUTE_LOCATION_FIELD_MESSAGES[value];
   if (resolved) {
     appendWithSizing(
       header,
@@ -61605,7 +64388,7 @@ async function updateRouteLocationFieldVariant(
       null,
     );
   }
-  appendWithSizing(component, header, "FILL", "HUG");
+  appendWithSizing(component, header, "FILL", resolved ? "HUG" : "FIXED");
 
   if (resolved) {
     const place = productSdkFrame("Place", {
@@ -61708,7 +64491,7 @@ const ROUTE_LOCATION_FIELD_DESCRIPTION = [
   "State maps to location and status: Search (no location, idle or ready), Loading, Empty, Error, and Resolved (location set).",
   "Label Text maps to label; Location Text to location.label, Description Text to location.description (Show Description).",
   "The search is a Combobox instance, its own label hidden as React's is; Placeholder Text is placeholder and Helper Text the status's statusText.",
-  "Clear search, Clear location (clearLabel) and, with onEdit, Change (changeLabel) are ghost Buttons, edited on the instance.",
+  "Clear search (clearSearchLabel), Clear location (clearLabel) and, with onEdit, Change (changeLabel) are ghost Buttons, edited on the instance.",
 ];
 
 async function buildRouteLocationFieldComponent() {
@@ -61763,7 +64546,7 @@ async function updateRouteSetupPanelVariant(
 ) {
   const presentation = mapPartPresentationValue(second);
   const standalone = presentation === "Standalone";
-  const inner = MAP_PART_PANEL_WIDTH - (standalone ? 32 : 0);
+  const inner = MAP_PART_PANEL_WIDTH - (standalone ? 34 : 0);
   productSdkVariantRoot(
     component,
     "RouteSetupPanel",
@@ -61779,7 +64562,9 @@ async function updateRouteSetupPanelVariant(
   );
   mapPartPresentation(component, presentation, variableByName, stats);
 
-  // The title, 20 semibold, and the outline close at its end.
+  // The title, 20 semibold, and the outline close at its end. On its own the
+  // panel is the card, and the close is in its corner (decision 313); hosted,
+  // the corner is the host's.
   const header = productSdkFrame("Header", {
     direction: "horizontal",
     primarySizing: "FIXED",
@@ -61799,20 +64584,31 @@ async function updateRouteSetupPanelVariant(
       variableByName,
       fonts,
       stats,
-      width: inner - 56,
+      width: inner - (standalone ? CARD_CORNER.room : 56),
     }),
     "FILL",
     "HUG",
   );
-  header.appendChild(
-    await mapPartCloseButton(
-      "RouteSetupPanel",
-      "Outline",
-      variableByName,
-      stats,
-    ),
-  );
+  // A place's close (decision 303): black in the pale edge, its X at 20.
+  const close = await productSdkControlButton({
+    name: "Close Button",
+    glyph: "×",
+    iconName: "x-close",
+    iconSize: 20,
+    place: true,
+    fonts,
+    variableByName,
+    stats,
+  });
+  header.appendChild(close);
+  if (standalone) clearCardCorner(header, 28);
   appendWithSizing(component, header, "FILL", "HUG");
+  if (standalone) {
+    placeInCardCorner(close, {
+      width: header.width,
+      inset: CARD_CORNER.padding,
+    });
+  }
 
   appendWithSizing(
     component,
@@ -61896,7 +64692,8 @@ const ROUTE_SETUP_PANEL_DESCRIPTION = [
   "State maps to ready and pending: Incomplete (ready false), Ready, Pending (pending: Continue stays disabled while the host works).",
   "Presentation maps to presentation: Hosted (the sheet owns the surface) or Standalone (the solid surface, the panel corner, the overlay shadow).",
   "Title Text maps to title, Description Text to description (Show Description).",
-  "The places are RouteLocationField instances (children); Continue is a Button (continueLabel), the close an outline IconButton (closeLabel).",
+  "The places are RouteLocationField instances (children); Continue is a Button (continueLabel), the close an outline icon button with its X at 24 (closeLabel).",
+  "Standalone is a card of its own: the close is in its corner, 8 from the top and 8 from the side, level with the title (decision 313). Hosted keeps it in the header's row, since the corner is the sheet's.",
 ];
 
 function routeSetupPanelSetConfig(extra) {
@@ -62009,7 +64806,7 @@ async function updateArrivalPanelVariant(
 ) {
   const presentation = mapPartPresentationValue(second);
   const standalone = presentation === "Standalone";
-  const inner = MAP_PART_PANEL_WIDTH - (standalone ? 32 : 0);
+  const inner = MAP_PART_PANEL_WIDTH - (standalone ? 34 : 0);
   productSdkVariantRoot(
     component,
     "ArrivalPanel",
@@ -62312,28 +65109,82 @@ async function updateRoutingInputGroupVariant(
 ) {
   const pointCount = value === "ThreePoints" ? 3 : 2;
   const width = 360;
-  const fieldWidth = width - 24 - 44 - 8;
+  // The line, 16 of padding, the marks, the fields and a column of 44, 12
+  // apart.
+  const fieldWidth = width - 2 - 32 - 16 - 12 - 12 - 44;
   productSdkVariantRoot(component, "RoutingInputGroup", "Content=" + value, {
     direction: "horizontal",
     primarySizing: "FIXED",
     counterSizing: "AUTO",
     counterAlign: "MIN",
-    spacing: 8,
-    padding: 12,
+    spacing: 12,
+    padding: 16,
     width,
-    height: pointCount * 52 + 24,
+    height: 174,
   });
   // The panel role, 24, as SwiftUI and Compose draw these cards, and React
   // since 2026-09-22 (the 2xl primitive, 32, before). It was the container,
   // 20, here; the slots nest in the panel.
-  productSdkSurface(component, KOZMOS_RADIUS.panel, variableByName, stats);
+  productSdkSurface(
+    component,
+    KOZMOS_RADIUS.panel,
+    variableByName,
+    stats,
+    PLACE_GROUND,
+  );
+  component.effects = [elevationEffect("overlay")];
+  setNodePropertyIfSupported(component, "strokesIncludedInLayout", true);
+
+  // Each mark stands in the middle of its own row, and the line between two
+  // fills what is left, 8 clear of each (decision 320). A row is its field's
+  // 40, or 44 with a Remove, and the rows are 12 apart.
+  const rows = pointCount === 3 ? [40, 44, 40] : [40, 40];
+  const sizes = rows.map((_, index) => (index < rows.length - 1 ? 14 : 16));
+  const lead = (index) => (rows[index] - sizes[index]) / 2;
+  const marks = routePointMarks({
+    primarySizing: "FIXED",
+    spacing: 8,
+    paddingTop: lead(0),
+    height: rows.reduce((sum, row) => sum + row, 12 * (rows.length - 1)),
+  });
+  for (let index = 0; index < pointCount - 1; index += 1) {
+    const first = index === 0;
+    const ring = routePointRing(
+      first ? "Start Ring" : "Stop Ring",
+      14,
+      first ? ROUTE_POINT_INK : ROUTE_STOP_INK,
+      variableByName,
+      stats,
+    );
+    if (first) {
+      insertTranslucentTokenLayer(ring, {
+        name: "Start Ring Wash",
+        token: ROUTE_POINT_INK,
+        opacity: 0.2,
+        shape: "ellipse",
+        variableByName,
+        stats,
+      });
+    }
+    marks.appendChild(ring);
+    marks.appendChild(
+      routePointLine(
+        lead(index) + 12 + lead(index + 1) - 2 * 8,
+        variableByName,
+        stats,
+      ),
+    );
+  }
+  const pin = await routePointPin("RoutingInputGroup", variableByName, stats);
+  if (pin) appendWithSizing(marks, pin, "FIXED", "FIXED");
+  appendWithSizing(component, marks, "FIXED", "FIXED");
 
   const fields = productSdkFrame("Point Fields", {
     primarySizing: "AUTO",
     counterSizing: "FIXED",
-    spacing: 8,
+    spacing: 12,
     width: fieldWidth,
-    height: pointCount * 52,
+    height: 92,
   });
 
   for (let index = 0; index < pointCount; index += 1) {
@@ -62346,31 +65197,78 @@ async function updateRoutingInputGroupVariant(
       pointCount === 3
         ? ROUTING_INPUT_GROUP_POINTS[index]
         : ROUTING_INPUT_GROUP_POINTS[index === 0 ? 0 : 2];
-    const field = await productSdkSlot({
-      parentRadius: KOZMOS_RADIUS.panel,
+    const stop = pointCount === 3 && index === 1;
+    const field = await routeInputField({
       name: point.slot,
-      label: point.label,
-      width: fieldWidth,
-      height: 44,
+      characters: point.label,
+      width: stop ? fieldWidth - 8 - 44 : fieldWidth,
       fonts,
       variableByName,
       stats,
-      muted: true,
     });
-    appendWithSizing(fields, field, "FILL", "FIXED");
+    if (!stop) {
+      appendWithSizing(fields, field, "FILL", "FIXED");
+      continue;
+    }
+    // A stop between the two can be taken out again.
+    const row = productSdkFrame("Stop Row", {
+      direction: "horizontal",
+      primarySizing: "FIXED",
+      counterSizing: "AUTO",
+      counterAlign: "CENTER",
+      spacing: 8,
+      width: fieldWidth,
+      height: 44,
+    });
+    appendWithSizing(row, field, "FILL", "FIXED");
+    const remove = await productSdkControlButton({
+      name: "Remove Stop Button",
+      glyph: "×",
+      iconName: "x-close",
+      ghost: { ink: ROUTE_STOP_INK },
+      fonts,
+      variableByName,
+      stats,
+    });
+    appendWithSizing(row, remove, "FIXED", "FIXED");
+    appendWithSizing(fields, row, "FILL", "HUG");
   }
 
   appendWithSizing(component, fields, "FILL", "HUG");
 
-  const swap = await productSdkControlButton({
-    name: "Swap Button",
-    glyph: "⇅",
-    iconName: "switch-vertical-01",
+  // The swap, level with the two fields' middle, over the add; with a stop
+  // there is nothing to swap, and the add stands at the top.
+  const actions = productSdkFrame("Route Actions", {
+    primarySizing: "AUTO",
+    counterSizing: "FIXED",
+    spacing: 28,
+    paddingTop: pointCount === 2 ? 24 : 0,
+    width: 44,
+    height: 140,
+  });
+  if (pointCount === 2) {
+    const swap = await productSdkControlButton({
+      name: "Swap Button",
+      glyph: "⇅",
+      iconName: "switch-vertical-01",
+      ghost: { ground: ROUTE_SWAP_FILL },
+      fonts,
+      variableByName,
+      stats,
+    });
+    appendWithSizing(actions, swap, "FIXED", "FIXED");
+  }
+  const add = await productSdkControlButton({
+    name: "Add Button",
+    glyph: "+",
+    iconName: "plus",
+    ghost: { ink: ROUTE_STOP_INK },
     fonts,
     variableByName,
     stats,
   });
-  appendWithSizing(component, swap, "FIXED", "FIXED");
+  appendWithSizing(actions, add, "FIXED", "FIXED");
+  appendWithSizing(component, actions, "FIXED", "HUG");
 }
 
 function configureRoutingInputGroupProperties(componentSet, stats) {
@@ -62394,7 +65292,7 @@ const ROUTING_INPUT_GROUP_DESCRIPTION = [
   "Content covers the two-point origin/destination case and an added intermediate stop.",
   "Point Label Text maps to points[0].placeholder, Destination Point Label Text to the last point's.",
   "The intermediate stop carries a static label because it exists only in ThreePoints.",
-  "Swap Button maps to onSwap; onAddPoint and onRemovePoint are behaviour.",
+  "Swap Button maps to onSwap, Add Button to onAddPoint and Remove Stop Button to onRemovePoint. With a stop there is nothing to swap.",
   "Labels follow route order, so a third point reads as a stop between start and destination.",
 ];
 
@@ -62452,30 +65350,106 @@ function parseSaveLocationCardVariantName(name) {
   return productSdkVariantValues(name, "State", SAVE_LOCATION_CARD_STATES);
 }
 
+const SAVE_LOCATION_DISC = 48;
 async function updateSaveLocationCardVariant(
   component,
   { value, variableByName, fonts, stats },
 ) {
   const saved = value === "Saved";
   const width = 340;
-  const contentWidth = width - 24;
+  const contentWidth = width - 2 * CARD_CORNER.padding;
   productSdkVariantRoot(component, "SaveLocationCard", "State=" + value, {
     primarySizing: "AUTO",
     counterSizing: "FIXED",
-    spacing: 8,
-    padding: 12,
+    spacing: 24,
+    padding: CARD_CORNER.padding,
     width,
     height: 160,
   });
   // The panel role, 24, as SwiftUI and Compose draw these cards, and React
   // since 2026-09-22 (the 2xl primitive, 32, before). It was the container,
   // 20, here; the slots nest in the panel.
-  productSdkSurface(component, KOZMOS_RADIUS.panel, variableByName, stats);
+  productSdkSurface(
+    component,
+    KOZMOS_RADIUS.panel,
+    variableByName,
+    stats,
+    PLACE_GROUND,
+  );
+  keepStrokeOutOfLayout(component);
+
+  // Once saved, the note's button is in the card's corner, level with the title
+  // (decision 313): a ghost, as React draws it, and only then, as there is no
+  // note before.
+  const room = saved ? CARD_CORNER.room : 0;
+  const header = productSdkFrame("Card Header", {
+    direction: "horizontal",
+    primarySizing: "FIXED",
+    counterSizing: "AUTO",
+    spacing: 16,
+    paddingRight: room,
+    width: contentWidth,
+    height: 64,
+  });
+
+  // The mark on its disc: the ground, and the theme's fill once it is saved,
+  // with the pale edge round it (decision 295).
+  const disc = productSdkFrame("Location Disc", {
+    direction: "horizontal",
+    primarySizing: "FIXED",
+    counterSizing: "FIXED",
+    primaryAlign: "CENTER",
+    counterAlign: "CENTER",
+    width: SAVE_LOCATION_DISC,
+    height: SAVE_LOCATION_DISC,
+  });
+  disc.cornerRadius = KOZMOS_RADIUS.pill;
+  disc.fills = [
+    tokenPaint(
+      saved ? THEME_FILL : { name: "Colors/background/0", fallback: "#FFFFFF" },
+      variableByName,
+      stats,
+    ),
+  ];
+  disc.strokes = [
+    paintFromVariable("Border/Subtle", "#C7CAD1", variableByName, stats),
+  ];
+  disc.strokeWeight = 1;
+  disc.strokeAlign = "OUTSIDE";
+  disc.effects = [elevationEffect("raised")];
+  const car = await productSdkIconInstance({
+    // Not on the Icons page, the run says so: never another icon in its place.
+    iconName: "car-01",
+    token: saved
+      ? THEME_FILL_FOREGROUND
+      : { name: "Colors/foreground/0", fallback: "#000000" },
+    size: 24,
+    sizeToken: null,
+    variableByName,
+    stats,
+    owner: "SaveLocationCard",
+  });
+  if (car) {
+    car.name = "Location Disc Icon";
+    markDecorativeIcon(car);
+    disc.appendChild(car);
+  }
+  appendWithSizing(header, disc, "FIXED", "FIXED");
+
+  const titlesWidth = contentWidth - room - SAVE_LOCATION_DISC - 16;
+  const titles = productSdkFrame("Card Titles", {
+    direction: "vertical",
+    primarySizing: "AUTO",
+    counterSizing: "FIXED",
+    paddingTop: cardCornerLead(24),
+    width: titlesWidth,
+    height: 64,
+  });
 
   const title = await productSdkText({
     name: "Title Text",
     characters: "Save this location",
-    styleKey: "cardTitle",
+    styleKey: textStyleKeyForText("Base", "Semibold"),
     fonts,
     weight: "Semibold",
     fontSize: 16,
@@ -62484,9 +65458,9 @@ async function updateSaveLocationCardVariant(
     colorFallback: "#000000",
     variableByName,
     stats,
-    width: contentWidth,
+    width: titlesWidth,
   });
-  appendWithSizing(component, title, "FILL", null);
+  appendWithSizing(titles, title, "FILL", null);
 
   const description = await productSdkText({
     name: "Description Text",
@@ -62500,16 +65474,35 @@ async function updateSaveLocationCardVariant(
     colorFallback: "#5D626F",
     variableByName,
     stats,
-    width: contentWidth,
+    width: titlesWidth,
     wrap: true,
   });
-  appendWithSizing(component, description, "FILL", "HUG");
+  appendWithSizing(titles, description, "FILL", "HUG");
+  appendWithSizing(header, titles, "FILL", "HUG");
+  appendWithSizing(component, header, "FILL", "HUG");
+  if (saved) {
+    const note = await productSdkControlButton({
+      name: "Edit Note Button",
+      glyph: "✎",
+      iconName: "edit-01",
+      fonts,
+      variableByName,
+      stats,
+    });
+    note.fills = [];
+    note.strokes = [];
+    header.appendChild(note);
+    placeInCardCorner(note, {
+      width: header.width,
+      inset: CARD_CORNER.padding,
+    });
+  }
 
   const actions = productSdkFrame("Card Actions", {
     direction: "horizontal",
     primarySizing: "FIXED",
     counterSizing: "FIXED",
-    spacing: 8,
+    spacing: 12,
     width: contentWidth,
     height: 44,
   });
@@ -62540,16 +65533,6 @@ async function updateSaveLocationCardVariant(
   });
   appendWithSizing(actions, route, "FIXED", "FIXED");
 
-  const note = await productSdkControlButton({
-    name: "Edit Note Button",
-    glyph: "✎",
-    iconName: "edit-01",
-    fonts,
-    variableByName,
-    stats,
-  });
-  appendWithSizing(actions, note, "FIXED", "FIXED");
-
   appendWithSizing(component, actions, "FILL", "FIXED");
 }
 
@@ -62574,7 +65557,8 @@ const SAVE_LOCATION_CARD_DESCRIPTION = [
   "Kozmos SaveLocationCard generated from the React SaveLocationCard API.",
   "State maps to SaveLocationCard.isSaved.",
   "Title Text maps to title; Description Text maps to description.",
-  "Save Toggle Button maps to onSaveToggle, Route to onRouteToLocation, Edit Note to onEditNote.",
+  "Save Toggle Button maps to onSaveToggle, Route to onRouteToLocation, Edit Note to onEditNote. The disc holds a car (car-01).",
+  "Edit Note is in the Saved card's corner, 8 from the top and 8 from the side, level with the title (decision 313); the card before it is saved has none.",
   "Saved changes the glyph and the label, so the state is not carried by colour alone.",
 ];
 
@@ -62954,7 +65938,7 @@ async function updateDynamicIslandVariant(
   component.cornerRadius = geometry.radius;
   await applyKozmosDarkMode(component, stats);
   component.fills = [
-    paintFromVariable("Surface/0", "#000000", variableByName, stats),
+    paintFromVariable("Colors/background/0", "#000000", variableByName, stats),
   ];
   component.strokes = [];
 
@@ -63136,19 +66120,30 @@ async function updateFeedbackCardVariant(
   const submitting = value === "Submitting";
   const success = value === "Success";
   const width = 340;
-  const contentWidth = width - 32;
+  // Inside the line and 24 of padding.
+  const contentWidth = width - 2 - 48;
   productSdkVariantRoot(component, "FeedbackCard", "State=" + value, {
     primarySizing: "AUTO",
     counterSizing: "FIXED",
-    spacing: 12,
-    padding: 16,
+    spacing: success ? 16 : 32,
+    padding: 24,
+    paddingTop: success ? 48 : 24,
+    paddingBottom: success ? 48 : 24,
     width,
     height: 240,
   });
   // The panel role, 24, as SwiftUI and Compose draw these cards, and React
   // since 2026-09-22 (the 2xl primitive, 32, before). It was the container,
   // 20, here; the slots nest in the panel.
-  productSdkSurface(component, KOZMOS_RADIUS.panel, variableByName, stats);
+  productSdkSurface(
+    component,
+    KOZMOS_RADIUS.panel,
+    variableByName,
+    stats,
+    PLACE_GROUND,
+  );
+  component.effects = [elevationEffect("overlay")];
+  setNodePropertyIfSupported(component, "strokesIncludedInLayout", true);
 
   // Success replaces the form outright. Leaving a disabled form behind the
   // confirmation would suggest the rating is still editable.
@@ -63194,11 +66189,11 @@ async function updateFeedbackCardVariant(
     const successText = await productSdkText({
       name: "Success Text",
       characters: "Thanks for your feedback.",
-      styleKey: "cardTitle",
+      styleKey: textStyleKeyForText("Large", "Semibold"),
       fonts,
       weight: "Semibold",
-      fontSize: 16,
-      lineHeight: 24,
+      fontSize: 18,
+      lineHeight: 28,
       colorToken: "Colors/foreground/0",
       colorFallback: "#000000",
       variableByName,
@@ -63211,21 +66206,29 @@ async function updateFeedbackCardVariant(
     return;
   }
 
+  const question = productSdkFrame("Question", {
+    primarySizing: "AUTO",
+    counterSizing: "FIXED",
+    spacing: 6,
+    width: contentWidth,
+    height: 74,
+  });
   const title = await productSdkText({
     name: "Title Text",
     characters: "How was your visit?",
-    styleKey: "cardTitle",
+    styleKey: textStyleKeyForText("Large", "Semibold"),
     fonts,
     weight: "Semibold",
-    fontSize: 16,
-    lineHeight: 24,
+    fontSize: 18,
+    lineHeight: 28,
     colorToken: "Colors/foreground/0",
     colorFallback: "#000000",
     variableByName,
     stats,
     width: contentWidth,
   });
-  appendWithSizing(component, title, "FILL", null);
+  title.textAlignHorizontal = "CENTER";
+  appendWithSizing(question, title, "FILL", null);
 
   const description = await productSdkText({
     name: "Description Text",
@@ -63242,7 +66245,9 @@ async function updateFeedbackCardVariant(
     width: contentWidth,
     wrap: true,
   });
-  appendWithSizing(component, description, "FILL", "HUG");
+  description.textAlignHorizontal = "CENTER";
+  appendWithSizing(question, description, "FILL", "HUG");
+  appendWithSizing(component, question, "FILL", "HUG");
 
   const rating = await productSdkSlot({
     parentRadius: KOZMOS_RADIUS.panel,
@@ -63257,32 +66262,50 @@ async function updateFeedbackCardVariant(
   });
   appendWithSizing(component, rating, "FILL", "FIXED");
 
+  // The comment on the field wash with no edge, and the send 12 under it.
+  const form = productSdkFrame("Feedback Form", {
+    primarySizing: "AUTO",
+    counterSizing: "FIXED",
+    spacing: 12,
+    width: contentWidth,
+    height: 136,
+  });
   const comment = await productSdkSlot({
     parentRadius: KOZMOS_RADIUS.panel,
     name: "Comment Slot",
     label: "Textarea slot",
     width: contentWidth,
-    height: 56,
+    height: 80,
     fonts,
     variableByName,
     stats,
     muted: true,
   });
-  appendWithSizing(component, comment, "FILL", "FIXED");
+  comment.cornerRadius = KOZMOS_RADIUS.control;
+  comment.fills = [];
+  comment.strokes = [];
+  insertTranslucentTokenLayer(comment, {
+    name: "Comment Slot Wash",
+    token: FIELD_WASH.token,
+    opacity: FIELD_WASH.opacity,
+    cornerRadius: KOZMOS_RADIUS.control,
+    variableByName,
+    stats,
+  });
+  appendWithSizing(form, comment, "FILL", "FIXED");
 
   const submit = await productSdkControlButton({
     name: "Submit Button",
-    glyph: submitting ? "◌" : "→",
-    iconName: submitting ? "loading-01" : "arrow-right",
     label: submitting ? "Sending" : "Send feedback",
-    // React's default Button, dimmed while it sends.
+    // React's default Button, off until there is a star, and while it sends.
     filled: true,
+    disabled: true,
     fonts,
     variableByName,
     stats,
   });
-  submit.opacity = submitting ? 0.6 : 1;
-  appendWithSizing(component, submit, "FILL", "FIXED");
+  appendWithSizing(form, submit, "FILL", "FIXED");
+  appendWithSizing(component, form, "FILL", "HUG");
 }
 
 function configureFeedbackCardProperties(componentSet, stats) {
@@ -63313,7 +66336,7 @@ const FEEDBACK_CARD_DESCRIPTION = [
   "Kozmos FeedbackCard generated from the React FeedbackCard API.",
   "State covers the editable form, the in-flight submit, and the confirmation.",
   "Title Text maps to title; Description Text to description; Success Text to successMessage.",
-  "Rating Slot and Comment Slot compose Core Rating and Textarea.",
+  "Rating Slot and Comment Slot compose Core Rating and Textarea. The send is off until there is a star, and while it sends.",
   "Success replaces the form rather than disabling it, so nothing reads as still editable.",
 ];
 
@@ -63583,7 +66606,7 @@ async function rebuildBrandLoaderComponent() {
 // Input and an outline Add. The Core parts are slots, as FeedbackCard draws
 // its Rating and Textarea: they are Core's sets, not this one's. State is
 // what changes the drawing: Default; Full, the count at max, the drop zone
-// and the URL field off (their slots at 50%) and Add a disabled Button;
+// and the URL field off (their slots the disabled pair) and Add a disabled Button;
 // Disabled, the Buttons React disables drawn disabled (decision 197: Frame
 // and Remove disabled ghosts, the pair's fill under its foreground, and Add
 // a disabled outline; Preview stays enabled) with the slots off as Full's,
@@ -63609,6 +66632,13 @@ async function createImageFieldVariant(args) {
 
 function parseImageFieldVariantName(name) {
   return productSdkVariantValues(name, "State", IMAGE_FIELD_STATES);
+}
+
+/** A slot for a part that cannot be used: the disabled pair, never a fade. */
+function greyProductSdkSlot(slot, variableByName, stats) {
+  slot.fills = [tokenPaint(DISABLED_FILL, variableByName, stats)];
+  for (const words of slot.findAll((node) => node.type === "TEXT"))
+    words.fills = [tokenPaint(DISABLED_FOREGROUND, variableByName, stats)];
 }
 
 async function updateImageFieldVariant(
@@ -63768,7 +66798,7 @@ async function updateImageFieldVariant(
     stats,
     muted: true,
   });
-  upload.opacity = full || disabled ? 0.5 : 1;
+  if (full || disabled) greyProductSdkSlot(upload, variableByName, stats);
   appendWithSizing(component, upload, "FILL", "FIXED");
 
   const url = productSdkFrame("URL Row", {
@@ -63792,7 +66822,7 @@ async function updateImageFieldVariant(
     stats,
     muted: true,
   });
-  urlField.opacity = full || disabled ? 0.5 : 1;
+  if (full || disabled) greyProductSdkSlot(urlField, variableByName, stats);
   appendWithSizing(url, urlField, "FILL", "FIXED");
   // The curated plus, as every Button draws it; "+" only in a file without
   // the curated icons. Full or disabled, a disabled outline Button.
@@ -63822,7 +66852,7 @@ function configureImageFieldProperties(componentSet, stats) {
 
 const IMAGE_FIELD_DESCRIPTION = [
   "Kozmos ImageField generated from the React ImageField API (@kozmos-ds/react/dashboard), a Dashboard module (decision 183), CLOUD-UI-004's image part.",
-  "Label maps to label. State: Default; Full, the count at max with the drop zone and URL field off and Add disabled; Disabled maps to disabled: Frame, Remove and Add disabled (decision 197, the disabled pair), Preview enabled, the slots off, the field itself undimmed.",
+  "Label maps to label. State: Default; Full, the count at max with the drop zone and URL field the disabled pair and Add disabled; Disabled maps to disabled: Frame, Remove and Add disabled (decision 197, the disabled pair), Preview enabled, the slots as Full's, the field itself as it is.",
   "Each image: a thumbnail at aspectRatio, its alt text (an Input), Preview, Frame (the cropper) and Remove. The slots are Core's FileUpload, Input and Button.",
   "The cropper and the full-screen preview are Dialogs React opens; max, accept, maxSize and aspectRatio are set in code.",
 ];
@@ -66543,6 +69573,11 @@ function configureSegmentedControlProperties(componentSet, stats) {
     stats,
   );
   configureMixedGroupTextProperty(componentSet, stats);
+  configureErrorTextProperties(
+    componentSet,
+    FIELD_ERROR_TEXT.SegmentedControl,
+    stats,
+  );
   configureFocusVisibleProperty(componentSet, stats);
 }
 
@@ -66560,7 +69595,7 @@ function configureToggleButtonProperties(componentSet, stats) {
 // Decision 209 (17 Nov 2026), GAP-168: SplitButton's menu takes Menu's
 // items. Menu Open, a boolean off by default, shows the open menu under the
 // button, at its end, as React's MenuContent align="end" with its 4 offset:
-// an item with an icon, a separator and a disabled item at half, as React's
+// an item with an icon, a separator and a disabled item in the disabled grey, as React's
 // SplitButton `menuItems` draw them.
 const SPLIT_BUTTON_MENU_PROPERTY_NAME = "Menu Open";
 const SPLIT_BUTTON_MENU = "Split Menu";
@@ -66640,8 +69675,9 @@ async function syncSplitButtonMenu(
     fonts,
     stats,
   });
-  // React's data-[disabled]:opacity-50.
-  production.opacity = 0.5;
+  // One that cannot be used is greyed, never faded (decision 301).
+  for (const words of production.findAll((node) => node.type === "TEXT"))
+    words.fills = [tokenPaint(DISABLED_FOREGROUND, variableByName, stats)];
 
   component.appendChild(menu);
   menu.layoutPositioning = "ABSOLUTE";
@@ -66947,6 +69983,13 @@ function configureDialogProperties(componentSet, stats) {
     true,
     stats,
   );
+  configureNamedBooleanProperty(
+    componentSet,
+    DIALOG_CLOSE_ROOM,
+    "Show Close",
+    true,
+    stats,
+  );
   normalizeDialogCompositeSizing(componentSet, stats);
 }
 
@@ -67060,6 +70103,9 @@ function configureKbdProperties(componentSet, stats) {
 // PersonaMark has no component property: the persona's name is never drawn,
 // and its colour is the diamond's fill, which a designer overrides.
 function configurePersonaMarkProperties() {}
+
+// ResizeHandle has none either: its name is never drawn.
+function configureResizeHandleProperties() {}
 
 function configureToastProperties(componentSet, stats) {
   configureNamedTextProperty(
@@ -67930,6 +70976,26 @@ function parseIconButtonVariantName(name) {
   };
 }
 
+/**
+ * An icon button's corner (decision 302): a rounded square on the control
+ * radius, smoothed with every other fixed corner (smoothFixedCorners). With
+ * `variableByName` the corner is bound to IconButton's variable too;
+ * IconButton's own painter binds its corner with the rest of its geometry.
+ */
+function setIconButtonCorner(node, variableByName, stats) {
+  if (!node) return;
+  node.cornerRadius = KOZMOS_RADIUS.control;
+  if (variableByName) {
+    bindFloatVariable(
+      node,
+      "cornerRadius",
+      "IconButton/radius",
+      variableByName,
+      stats,
+    );
+  }
+}
+
 async function updateIconButtonVariant(
   component,
   { variant, size, state, variableByName, fonts, stats },
@@ -67949,7 +71015,7 @@ async function updateIconButtonVariant(
   component.paddingTop = 0;
   component.paddingBottom = 0;
   component.resizeWithoutConstraints(metrics.size, metrics.size);
-  component.cornerRadius = metrics.size / 2;
+  setIconButtonCorner(component);
   component.clipsContent = false;
   component.setSharedPluginData(RUN_NAMESPACE, "kind", "component-variant");
   component.setSharedPluginData(RUN_NAMESPACE, "component", "IconButton");
@@ -67988,7 +71054,7 @@ async function updateIconButtonVariant(
     stats,
   );
 
-  paintButtonGlass(component, variant, metrics.size / 2, {
+  paintButtonGlass(component, variant, KOZMOS_RADIUS.control, {
     radiusToken: "IconButton/radius",
     variableByName,
     stats,
@@ -68011,7 +71077,7 @@ async function updateIconButtonVariant(
     enabled: state === "Default",
     width: metrics.size,
     height: metrics.size,
-    radius: metrics.size / 2,
+    radius: KOZMOS_RADIUS.control,
     variableName: "Colors/theme/600",
     fallback: "#1051E8",
     variableByName,
@@ -68299,9 +71365,13 @@ async function updateToggleButtonVariant(
     component.strokes = [];
     component.strokeWeight = 0;
   }
-  // The edge takes no room, in every variant, as in every variant drawn
-  // before: the variants an Update added laid it out (figma:verify, 11 Dec).
-  keepStrokeOutOfLayout(component);
+  // The room at each side is inside the edge, so the edge takes its 1 where
+  // there is one, said on every variant.
+  setNodePropertyIfSupported(
+    component,
+    "strokesIncludedInLayout",
+    Boolean(config.stroke),
+  );
   // Mixed's edge is dashed, 3 and 3, as a 1px CSS dashed border draws it;
   // every other state's is solid. Written only when it changes.
   const dashPattern = config.dashed ? [3, 3] : [];
@@ -68606,6 +71676,9 @@ async function updateSplitButtonVariant(
     16,
     "SplitButton/icon/size",
   );
+  if (config.assistant) {
+    paintAssistantIcon(icon, "SplitButton", variableByName, stats);
+  }
   trigger.appendChild(icon);
 
   component.appendChild(mainAction);
@@ -68750,19 +71823,9 @@ async function updateFloatingActionButtonVariant(
     component.strokeWeight = 0;
   }
 
-  // Disabled keeps its shadow, as React's shadow-lg stays on a disabled
-  // FloatingActionButton: decision 197 changes its paint, not its lift.
-  component.effects = [
-    {
-      type: "DROP_SHADOW",
-      color: { r: 0, g: 0, b: 0, a: 0.18 },
-      offset: { x: 0, y: 8 },
-      radius: 16,
-      spread: -8,
-      visible: true,
-      blendMode: "NORMAL",
-    },
-  ];
+  // The overlay elevation, as the code draws it. Disabled keeps it: decision
+  // 197 changes its paint, not its lift.
+  component.effects = [elevationEffect("overlay")];
 
   bindFloatingActionButtonGeometryVariables(
     component,
@@ -69393,8 +72456,8 @@ async function updateLabelVariant(
   text.characters = disabled ? "Disabled label" : "Label";
   text.fills = [
     paintFromVariable(
-      disabled ? "Colors/foreground/500" : "Colors/foreground/0",
-      disabled ? "#747B8B" : "#000000",
+      disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/0",
+      disabled ? DISABLED_FOREGROUND.fallback : "#000000",
       variableByName,
       stats,
     ),
@@ -70642,7 +73705,12 @@ async function appendPaginationControl({
 
   if (active) {
     frame.fills = [
-      paintFromVariable("Surface/0", "#FFFFFF", variableByName, stats),
+      paintFromVariable(
+        "Colors/background/0",
+        "#FFFFFF",
+        variableByName,
+        stats,
+      ),
     ];
     frame.strokes = [
       paintFromVariable("Colors/theme/600", "#1051E8", variableByName, stats),
@@ -70718,7 +73786,8 @@ function appendPaginationEllipsis(parent, metrics, variableByName, stats) {
   frame.counterAxisSizingMode = "FIXED";
   frame.primaryAxisAlignItems = "CENTER";
   frame.counterAxisAlignItems = "CENTER";
-  frame.itemSpacing = 3;
+  // The code's dots-horizontal at 16: each dot a sixth of it, 2 apart.
+  frame.itemSpacing = 2;
   frame.paddingLeft = 0;
   frame.paddingRight = 0;
   frame.paddingTop = 0;
@@ -70735,7 +73804,7 @@ function appendPaginationEllipsis(parent, metrics, variableByName, stats) {
   for (let index = 0; index < 3; index += 1) {
     const dot = figma.createEllipse();
     dot.name = "Ellipsis Dot";
-    dot.resizeWithoutConstraints(4, 4);
+    dot.resizeWithoutConstraints(16 / 6, 16 / 6);
     dot.fills = [
       paintFromVariable(
         "Colors/foreground/400",
@@ -70821,14 +73890,14 @@ function parseAccordionVariantName(name) {
 function accordionBoxedPaint(state) {
   if (state === "Disabled" || state === "Loading") {
     return {
-      fill: "Colors/background/100",
-      fillFallback: "#E3E4E8",
+      fill: DISABLED_FILL.name,
+      fillFallback: DISABLED_FILL.fallback,
       edge: "Border/Subtle",
       edgeFallback: "#C7CAD1",
-      ink: "Colors/foreground/400",
-      inkFallback: "#5D626F",
-      label: "Colors/foreground/400",
-      labelFallback: "#5D626F",
+      ink: DISABLED_FOREGROUND.name,
+      inkFallback: DISABLED_FOREGROUND.fallback,
+      label: DISABLED_FOREGROUND.name,
+      labelFallback: DISABLED_FOREGROUND.fallback,
     };
   }
   if (state === "Open") {
@@ -71304,7 +74373,8 @@ async function appendAccordionText({
 }) {
   const text = figma.createText();
   text.name = name;
-  text.fontName = fonts.regular;
+  text.fontName =
+    name === "Trigger Text" && !styleKey ? fonts.medium : fonts.regular;
   text.fontSize = 14;
   text.lineHeight = { unit: "PIXELS", value: 20 };
   await applyTextStyleToNodeAsync(
@@ -71489,7 +74559,8 @@ async function updateChipVariant(
   component.counterAxisAlignItems = "CENTER";
   component.itemSpacing = metrics.gap;
   component.paddingLeft = metrics.paddingX;
-  // A removable chip's remove sits concentric with its end (decision 238).
+  // A removable chip's remove sits concentric with its end (decision 238),
+  // measured inside the edge as every end is.
   component.paddingRight =
     removable === "True" ? metrics.removableEnd : metrics.paddingX;
   component.paddingTop = 0;
@@ -71521,11 +74592,15 @@ async function updateChipVariant(
       ]
     : [];
   component.strokeWeight = 1;
-  // The edge takes no room, in every variant: React measures each end from
-  // the pill's outer edge (decision 238). Figma lays a new frame's stroke
-  // out and leaves an old one's out, so the 24 emotion variants an Update
-  // added sat a pixel further in than the 54 it kept.
-  setNodePropertyIfSupported(component, "strokesIncludedInLayout", false);
+  // The room at each end is inside the edge, on every platform, so the edge
+  // takes its 1 in every variant that has it. Said on each: Figma lays a new
+  // frame's stroke out and leaves an old one's out. The two whose edge is a
+  // layer (decision 256) carry that 1 in their padding below.
+  setNodePropertyIfSupported(
+    component,
+    "strokesIncludedInLayout",
+    component.strokes.length > 0,
+  );
 
   bindChipGeometryVariables(
     component,
@@ -71534,6 +74609,13 @@ async function updateChipVariant(
     stats,
     removable === "True",
   );
+  if (config.edge) {
+    for (const side of ["paddingLeft", "paddingRight"]) {
+      const inside = component[side];
+      clearBoundVariable(component, side, stats);
+      component[side] = inside + 1;
+    }
+  }
 
   await syncChipVariantChildren({
     component,
@@ -71661,11 +74743,29 @@ async function updateSegmentedControlVariant(
   component.setSharedPluginData(RUN_NAMESPACE, "kind", "component-variant");
   component.setSharedPluginData(RUN_NAMESPACE, "component", "SegmentedControl");
 
-  // Every other State is the track itself. Mixed is a stack: the track, a
-  // frame painted as theirs is, then the "Multiple values" line under it,
-  // as React's FieldWrapper stacks them.
+  // Every other State is the track itself. Mixed and Error are a stack: the
+  // track, a frame painted as theirs is, then the line under it, "Multiple
+  // values" or what is wrong (GAP-378), as React's FieldWrapper stacks them.
   let track = component;
-  if (mixed) {
+  if (mixed || state === "Error") {
+    // An Error variant was the track itself: what bound it is the track's.
+    for (const property of [
+      "height",
+      "paddingLeft",
+      "paddingRight",
+      "paddingTop",
+      "paddingBottom",
+      "cornerRadius",
+      "topLeftRadius",
+      "topRightRadius",
+      "bottomLeftRadius",
+      "bottomRightRadius",
+      "strokeWeight",
+    ]) {
+      clearBoundVariable(component, property, stats);
+    }
+    setNodePropertyIfSupported(component, "minWidth", null);
+    setNodePropertyIfSupported(component, "minHeight", null);
     component.layoutMode = "VERTICAL";
     component.primaryAxisSizingMode = "AUTO";
     component.counterAxisSizingMode = "AUTO";
@@ -71691,7 +74791,13 @@ async function updateSegmentedControlVariant(
     }
     component.insertChild(0, track);
     for (const child of Array.from(component.children)) {
-      if (child !== track && child.name !== MIXED_TEXT_LAYER) child.remove();
+      if (
+        child !== track &&
+        child.name !== MIXED_TEXT_LAYER &&
+        child.name !== ERROR_TEXT_LAYER
+      ) {
+        child.remove();
+      }
     }
   }
 
@@ -71748,14 +74854,22 @@ async function updateSegmentedControlVariant(
   );
   track.primaryAxisSizingMode = "AUTO";
 
-  if (mixed) {
-    await syncMixedGroupLine(component, {
-      mixed,
-      fonts,
-      variableByName,
-      stats,
-    });
-  }
+  if (track === component) return;
+  await syncMixedGroupLine(component, {
+    mixed,
+    fonts,
+    variableByName,
+    stats,
+  });
+  await syncFieldErrorText(component, {
+    inError: state === "Error",
+    words: FIELD_ERROR_TEXT.SegmentedControl,
+    tokenPrefix: "Input",
+    hug: true,
+    fonts,
+    variableByName,
+    stats,
+  });
 }
 
 async function updateCounterVariant(
@@ -71942,11 +75056,13 @@ async function updateBadgeVariant(
     component.strokes = [];
     component.strokeWeight = 0;
   }
-  // The outline takes no room, in every variant: React measures the
-  // concentric end from the outer edge (--kz-badge-edge, decision 238).
-  // Figma lays a new frame's stroke out and leaves an old one's out, so the
-  // Outline, Counter=True badges an Update added were a pixel off.
-  setNodePropertyIfSupported(component, "strokesIncludedInLayout", false);
+  // The room at each side is inside the outline's edge, so the edge takes its
+  // 1, said on every variant.
+  setNodePropertyIfSupported(
+    component,
+    "strokesIncludedInLayout",
+    Boolean(config.stroke),
+  );
 
   bindBadgeGeometryVariables(
     component,
@@ -71956,6 +75072,12 @@ async function updateBadgeVariant(
     stats,
     showsCounter ? "True" : "False",
   );
+  if (config.stroke && showsCounter) {
+    // The counter's end is measured from the outer edge (decision 238), so its
+    // curve and the badge's stay concentric: less the edge's 1 here.
+    clearBoundVariable(component, "paddingRight", stats);
+    component.paddingRight = metrics.counterEnd - component.strokeWeight;
+  }
 
   await syncBadgeVariantChildren({
     component,
@@ -72078,10 +75200,17 @@ async function updateCardVariant(
   });
 }
 
-async function createListVariant({ value, variableByName, fonts, stats }) {
+async function createListVariant({
+  value,
+  second,
+  variableByName,
+  fonts,
+  stats,
+}) {
   const component = figma.createComponent();
   await updateListVariant(component, {
     value,
+    second,
     variableByName,
     fonts,
     stats,
@@ -72101,12 +75230,20 @@ function parseListVariantName(name) {
     values[key] = value;
   }
 
-  if (LIST_DENSITIES.indexOf(values.Density) === -1) {
+  // One drawn before the Marker axis is a list of rows, so Update renames it
+  // and its node id survives.
+  const marker = values.Marker || "None";
+  if (
+    LIST_DENSITIES.indexOf(values.Density) === -1 ||
+    LIST_MARKERS.indexOf(marker) === -1 ||
+    !listHasCombination(values.Density, marker)
+  ) {
     return null;
   }
 
   return {
     value: values.Density,
+    second: marker,
   };
 }
 
@@ -72120,14 +75257,118 @@ function listMetrics(density) {
   };
 }
 
+/**
+ * GAP-502: a list of words, numbered or bulleted, as React's List with a
+ * `marker`: no frame, 14 on 20, 4 between two items, and each item's mark in
+ * the colour of its words. A number ends 4 before them, 28 from the list's
+ * start, dot under dot to 99; a bullet is 5, 4 from the start, its middle 4
+ * over the line's baseline. A wrapped line hangs under its own words.
+ */
+async function updateWordsListVariant(
+  component,
+  { marker, metrics, variableByName, fonts, stats },
+) {
+  const numbered = marker === "Number";
+  const room = numbered ? 28 : 20;
+  const ink = () =>
+    paintFromVariable("Colors/foreground/0", "#000000", variableByName, stats);
+  component.itemSpacing = 4;
+  bindFloatVariable(
+    component,
+    "itemSpacing",
+    "List/words/gap",
+    variableByName,
+    stats,
+  );
+  component.resizeWithoutConstraints(metrics.width, 68);
+  component.primaryAxisSizingMode = "AUTO";
+  component.cornerRadius = 0;
+  component.clipsContent = false;
+  component.fills = [];
+  component.strokes = [];
+  component.strokeWeight = 0;
+  bindFloatVariable(
+    component,
+    "width",
+    "List/width/default",
+    variableByName,
+    stats,
+  );
+  component.setSharedPluginData(RUN_NAMESPACE, "kind", "component-variant");
+  component.setSharedPluginData(RUN_NAMESPACE, "component", "List");
+  removeDirectChildren(component);
+
+  for (let index = 0; index < 3; index += 1) {
+    const item = productSdkFrame(`List Item ${index + 1}`, {
+      direction: "horizontal",
+      primarySizing: "FIXED",
+      counterSizing: "AUTO",
+      spacing: 0,
+      width: metrics.width,
+      height: 20,
+    });
+    item.setSharedPluginData(RUN_NAMESPACE, "kind", "list-item");
+    const mark = productSdkFrame("Mark", {
+      direction: "horizontal",
+      primarySizing: "FIXED",
+      counterSizing: "FIXED",
+      primaryAlign: numbered ? "MAX" : "MIN",
+      counterAlign: numbered ? "CENTER" : "MIN",
+      spacing: 0,
+      paddingLeft: numbered ? 0 : 4,
+      paddingRight: numbered ? 4 : 0,
+      paddingTop: numbered ? 0 : 8.5,
+      width: room,
+      height: 20,
+    });
+    bindFloatVariable(
+      mark,
+      "width",
+      numbered ? "List/words/number/width" : "List/words/bullet/width",
+      variableByName,
+      stats,
+    );
+    if (numbered) {
+      const number = figma.createText();
+      number.name = "Number";
+      await applyListItemTypography(number, fonts, variableByName, stats);
+      number.characters = `${index + 1}.`;
+      number.textAlignHorizontal = "RIGHT";
+      number.fills = [ink()];
+      setTextAutoResize(number, "WIDTH_AND_HEIGHT");
+      mark.appendChild(number);
+    } else {
+      const bullet = figma.createEllipse();
+      bullet.name = "Bullet";
+      bullet.resizeWithoutConstraints(5, 5);
+      bullet.fills = [ink()];
+      bullet.strokes = [];
+      mark.appendChild(bullet);
+    }
+    appendWithSizing(item, mark, "FIXED", "FIXED");
+
+    const text = figma.createText();
+    text.name = `Item ${index + 1} Text`;
+    await applyListItemTypography(text, fonts, variableByName, stats);
+    text.characters = `Item ${index + 1}`;
+    text.textAlignHorizontal = "LEFT";
+    text.fills = [ink()];
+    item.appendChild(text);
+    setLayoutSizingHorizontal(text, "FILL");
+    setTextAutoResize(text, "HEIGHT");
+    appendWithSizing(component, item, "FILL", "HUG");
+  }
+}
+
 async function updateListVariant(
   component,
-  { value, variableByName, fonts, stats },
+  { value, second, variableByName, fonts, stats },
 ) {
   const metrics = listMetrics(value);
   const itemCount = 3;
+  const marker = second || "None";
 
-  component.name = `Density=${value}`;
+  component.name = `Density=${value}, Marker=${marker}`;
   component.layoutMode = "VERTICAL";
   component.primaryAxisSizingMode = "AUTO";
   component.counterAxisSizingMode = "FIXED";
@@ -72138,6 +75379,16 @@ async function updateListVariant(
   component.paddingRight = 0;
   component.paddingTop = 0;
   component.paddingBottom = 0;
+  if (marker !== "None") {
+    await updateWordsListVariant(component, {
+      marker,
+      metrics,
+      variableByName,
+      fonts,
+      stats,
+    });
+    return;
+  }
   component.resizeWithoutConstraints(
     metrics.width,
     metrics.rowHeight * itemCount,
@@ -72200,8 +75451,9 @@ function tableMetrics(density) {
   const compact = density === "Compact";
   return {
     width: 720,
-    rowHeight: compact ? 40 : 48,
-    paddingY: compact ? 8 : 12,
+    rowHeight: compact ? 36 : 52,
+    headerHeight: compact ? 36 : 48,
+    paddingY: compact ? 8 : 16,
     columnCount: 3,
     rowCount: 4,
     textHeight: 20,
@@ -72227,7 +75479,7 @@ async function updateTableVariant(
   component.paddingBottom = 0;
   component.resizeWithoutConstraints(
     metrics.width,
-    metrics.rowHeight * metrics.rowCount,
+    metrics.headerHeight + metrics.rowHeight * (metrics.rowCount - 1),
   );
   component.cornerRadius = KOZMOS_RADIUS.control;
   component.clipsContent = true;
@@ -72329,7 +75581,7 @@ async function updateTabsVariant(
   // React's h-10: a 32 trigger inside 4 all round; stacked, a 56 trigger
   // (6, the 20 icon, 4, the 20 line, 6) inside the same 4 is 64.
   component.resizeWithoutConstraints(width, stacked ? 64 : 40);
-  component.cornerRadius = KOZMOS_RADIUS.container;
+  component.cornerRadius = KOZMOS_RADIUS.control;
   component.clipsContent = false;
   component.fills = [
     paintFromVariable(
@@ -72460,10 +75712,17 @@ async function updateTooltipVariant(
   });
 }
 
-async function createDialogVariant({ value, variableByName, fonts, stats }) {
+async function createDialogVariant({
+  value,
+  second,
+  variableByName,
+  fonts,
+  stats,
+}) {
   const component = figma.createComponent();
   await updateDialogVariant(component, {
     value,
+    second,
     variableByName,
     fonts,
     stats,
@@ -72483,21 +75742,29 @@ function parseDialogVariantName(name) {
     values[key] = value;
   }
 
-  if (DIALOG_CONTENT.indexOf(values.Content) === -1) {
+  // A variant built before the Tone axis existed parses as Default, so Update
+  // renames it in place and the node ids Code Connect pins survive.
+  const tone = values.Tone || "Default";
+  if (
+    DIALOG_CONTENT.indexOf(values.Content) === -1 ||
+    DIALOG_TONES.indexOf(tone) === -1
+  ) {
     return null;
   }
 
   return {
     value: values.Content,
+    second: tone,
   };
 }
 
 async function updateDialogVariant(
   component,
-  { value, variableByName, fonts, stats },
+  { value, second = "Default", variableByName, fonts, stats },
 ) {
   const full = value === "Full";
-  component.name = `Content=${value}`;
+  const tone = DIALOG_TONE_SPECS[second] || null;
+  component.name = `Content=${value}, Tone=${second}`;
   component.layoutMode = "VERTICAL";
   // Full is the window's height less 32; the rest are their content's.
   component.primaryAxisSizingMode = full ? "FIXED" : "AUTO";
@@ -72505,18 +75772,19 @@ async function updateDialogVariant(
   component.primaryAxisAlignItems = "MIN";
   component.counterAxisAlignItems = "MIN";
   component.itemSpacing = 24;
-  component.paddingLeft = 24;
-  component.paddingRight = 24;
-  component.paddingTop = 24;
-  component.paddingBottom = 24;
+  component.paddingLeft = CARD_CORNER.padding;
+  component.paddingRight = CARD_CORNER.padding;
+  component.paddingTop = CARD_CORNER.padding;
+  component.paddingBottom = CARD_CORNER.padding;
   // Media's top padding holds the band and the 16 under it (177), so it is
   // drawn taller than that from the start; it hugs its content after.
   component.resizeWithoutConstraints(
     full ? 1248 : 512,
     full ? 768 : value === "Media" ? 240 : 100,
   );
-  component.cornerRadius = KOZMOS_RADIUS.container;
-  component.clipsContent = false;
+  component.cornerRadius = KOZMOS_RADIUS.panel;
+  // A tint is cut by the dialog's corners, as the code's scroller cuts it.
+  component.clipsContent = tone !== null;
   component.fills = [
     paintFromVariable("Surface/0", "#FFFFFF", variableByName, stats),
   ];
@@ -72534,6 +75802,7 @@ async function updateDialogVariant(
   await syncDialogVariantChildren({
     component,
     value,
+    tone,
     variableByName,
     fonts,
     stats,
@@ -72601,7 +75870,7 @@ const DRAWER_CORNER_FIELDS = [
 
 /**
  * The corners a drawer at its edge rounds: the two on the side that faces the
- * page, as React's rounded-l-container on the right edge (Drawer.tsx), with
+ * page, as React's rounded-l-panel on the right edge (Drawer.tsx), with
  * the two against the edge square. A floating one rounds all four.
  */
 function drawerRoundedCorners(side, floats) {
@@ -72614,7 +75883,7 @@ function drawerRoundedCorners(side, floats) {
 
 function setDrawerCorners(component, side, floats, stats) {
   if (floats) {
-    component.cornerRadius = KOZMOS_RADIUS.container;
+    component.cornerRadius = KOZMOS_RADIUS.panel;
     return;
   }
   // An older Update bound every corner through cornerRadius; each corner is
@@ -72629,10 +75898,10 @@ function setDrawerCorners(component, side, floats, stats) {
       component[field] =
         rounded.indexOf(field) === -1
           ? KOZMOS_RADIUS.none
-          : KOZMOS_RADIUS.container;
+          : KOZMOS_RADIUS.panel;
     }
   } catch (_error) {
-    component.cornerRadius = KOZMOS_RADIUS.container;
+    component.cornerRadius = KOZMOS_RADIUS.panel;
   }
 }
 
@@ -72660,10 +75929,10 @@ async function updateDrawerVariant(
   component.primaryAxisAlignItems = "MIN";
   component.counterAxisAlignItems = "MIN";
   component.itemSpacing = 16;
-  component.paddingLeft = 24;
-  component.paddingRight = 24;
-  component.paddingTop = 24;
-  component.paddingBottom = 24;
+  component.paddingLeft = CARD_CORNER.padding;
+  component.paddingRight = CARD_CORNER.padding;
+  component.paddingTop = CARD_CORNER.padding;
+  component.paddingBottom = CARD_CORNER.padding;
   component.resizeWithoutConstraints(size.width, size.height);
   setDrawerCorners(component, side, floats, stats);
   component.clipsContent = false;
@@ -72770,13 +76039,14 @@ async function updatePopoverVariant(
 
 // GAP-188 (decision 116), drawn as the MAP-64 design draws it (canvas v104,
 // decision 136) and as React's TourStep draws it in Storybook. Popover's
-// surface (Surface/0, the subtle edge all round, the Control corner, the
-// overlay elevation), 372 wide, 16 inside, the sections 12 apart, and no top
+// surface (Surface/0, the subtle edge all round, the overlay elevation) with
+// the Panel corner, 372 wide, 16 inside, the sections 12 apart, and no top
 // edge. The header hugs the eyebrow (the tour and the position, XS semibold in
 // the theme ink, sentence case) 8 over the title, Heading 4; with no eyebrow
 // the title starts at the top of the card. Close (IconButton's Ghost with
-// x-close) takes no row: it is out of the flow in the card's top corner, and
-// the eyebrow and the title wrap before it. The body is Small in the muted
+// x-close) takes no row: it is out of the flow in the card's top corner, as
+// far from the top as from the side (decision 313), and the eyebrow and the
+// title wrap before it. The body is Small in the muted
 // ink. The instruction is Notice's
 // box: its tone's fill at 5 % behind and its edge at 50 %, as layers of
 // their own, the Container corner, a 1 border and 8/12 inside it, a 16 icon
@@ -72802,7 +76072,7 @@ async function updatePopoverVariant(
 // - First step: 1 of 4, Next.
 // - Step: 2 of 4, Back and Next.
 // - Last step: 4 of 4, Back and Next drawn disabled (D11: a step its own
-//   action completes), the Default Button at 50 %.
+//   action completes), the disabled pair.
 // - Warning: 4 of 4, the instruction in the alert tone, Back and Finish
 //   without adding as the secondary action, no Next (US2-SaveFail, D24).
 // - Coachmark: no position, no progress, no instruction, no Back or Next
@@ -72842,14 +76112,8 @@ const TOUR_STEP_EYEBROW_GAP = 8;
 const TOUR_STEP_EYEBROW_LINE = 16;
 const TOUR_STEP_TITLE_LINE = 28;
 const TOUR_STEP_CLOSE_ICON = 16;
-// Close at Touch, as owned-tour-step.css places it. Its 16 icon ends on the
-// padding, so its box stops 2 from the card's inner edge, and the words stop 8
-// before the box: 38 of the 338.
-const TOUR_STEP_CLOSE_SIZE = 44;
-const TOUR_STEP_CLOSE_INSET =
-  TOUR_STEP_PADDING + (TOUR_STEP_CLOSE_ICON - TOUR_STEP_CLOSE_SIZE) / 2;
-const TOUR_STEP_CLOSE_ROOM =
-  TOUR_STEP_CLOSE_INSET + TOUR_STEP_CLOSE_SIZE - TOUR_STEP_PADDING + 8;
+// Close at Touch, in the card's corner (CARD_CORNER, decision 313).
+const TOUR_STEP_CLOSE_SIZE = CARD_CORNER.button;
 // Notice's summary: 14 semibold at leading-snug.
 const TOUR_STEP_INSTRUCTION_LINE = 19.25;
 // Notice's 8/12 and its 1 border, which the edge layer draws out of the flow.
@@ -73406,13 +76670,12 @@ async function tourStepProgress({ spec, width, variableByName, fonts, stats }) {
   return row;
 }
 
-/** Where Close's corner is on the card: its icon ends on the padding, on its line. */
+/** Where Close is on the card: the corner's gap from the edge, over and beside. */
 function tourStepClosePlace(spec) {
   const edge = 1;
-  const line = spec.eyebrow ? TOUR_STEP_EYEBROW_LINE : TOUR_STEP_TITLE_LINE;
   return {
-    x: spec.width - edge - TOUR_STEP_CLOSE_INSET - TOUR_STEP_CLOSE_SIZE,
-    y: edge + TOUR_STEP_PADDING + (line - TOUR_STEP_CLOSE_SIZE) / 2,
+    x: spec.width - edge - CARD_CORNER.gap - TOUR_STEP_CLOSE_SIZE,
+    y: edge + CARD_CORNER.gap,
   };
 }
 
@@ -73525,7 +76788,7 @@ async function updateTourStepVariant(
     height: 240,
     clip: false,
   });
-  productSdkSurface(component, KOZMOS_RADIUS.control, variableByName, stats);
+  productSdkSurface(component, KOZMOS_RADIUS.panel, variableByName, stats);
   // Neither is documented, and the card's 338 inside and the arrow's cover of
   // the edge both lean on them: the border is inside the box, and laid out.
   component.strokeAlign = "INSIDE";
@@ -73544,13 +76807,19 @@ async function updateTourStepVariant(
 
   // The tour's name and position, 8 over the title. The group hugs them, so
   // with no eyebrow the title starts at the top of the card; with a Close, and
-  // only then, they wrap before it.
-  const room = spec.close ? TOUR_STEP_CLOSE_ROOM : 0;
+  // only then, they wrap before it and the first line is level with it: the
+  // eyebrow starts 6 lower, and a title with none over it already is.
+  const room = spec.close ? CARD_CORNER.room : 0;
   const header = productSdkFrame("Header", {
     direction: "vertical",
     primarySizing: "AUTO",
     counterSizing: "FIXED",
     spacing: TOUR_STEP_EYEBROW_GAP,
+    paddingTop: spec.close
+      ? cardCornerLead(
+          spec.eyebrow ? TOUR_STEP_EYEBROW_LINE : TOUR_STEP_TITLE_LINE,
+        )
+      : 0,
     paddingRight: room,
     width: inner,
     height: TOUR_STEP_TITLE_LINE,
@@ -73653,6 +76922,22 @@ async function updateTourStepVariant(
   holdTourStepClose(component, spec, stats);
 }
 
+/**
+ * A link Button under text starts where the text starts (decision 312): it
+ * pads neither side, and its least width, 44, keeps a short word a full target.
+ * On the instance: Button's own Link is padded wherever else it stands.
+ */
+function startLinkWithText(button, stats) {
+  if (!button || button.type !== "INSTANCE") return button;
+  for (const side of ["paddingLeft", "paddingRight"]) {
+    clearBoundVariable(button, side, stats);
+    button[side] = 0;
+  }
+  button.minWidth = 44;
+  button.primaryAxisAlignItems = "MIN";
+  return button;
+}
+
 /** The dismiss link at the start; Back, the secondary action and Next at the end. */
 async function tourStepFooter(component, spec, inner, stats) {
   const footer = productSdkFrame("Footer", {
@@ -73667,12 +76952,15 @@ async function tourStepFooter(component, spec, inner, stats) {
   });
   if (spec.dismiss) {
     footer.appendChild(
-      await tourStepButton({
-        name: "Dismiss",
-        variant: "Link",
-        label: spec.dismiss,
+      startLinkWithText(
+        await tourStepButton({
+          name: "Dismiss",
+          variant: "Link",
+          label: spec.dismiss,
+          stats,
+        }),
         stats,
-      }),
+      ),
     );
   }
   const actions = productSdkFrame("Actions", {
@@ -73785,7 +77073,8 @@ function tourStepComponentConfig() {
       "Content maps to the design's states: First step (no onBack), Step (onBack and onNext), Last step (nextDisabled), Warning (instructionTone warning, onSecondary, no onNext), Coachmark (no stepCount, onBack or onNext; GAP-157), Welcome (no onClose, onDismiss, onSecondary, 432 wide).",
       "Tour Text maps to tourLabel, Title Text to title, Body Text to body and Instruction Text to instruction; the Instruction boolean shows it, and the Arrow boolean the arrow. Their sample words are shared by all six variants, as a text property has one default.",
       "The position is the variant's own, in the eyebrow and beside the bar: React writes it from step and stepCount with positionLabel.",
-      "Back, the secondary action, Next and the dismiss link are live Button instances at Size Small, as wide as their words, exposed; Close is IconButton Ghost with x-close, out of the flow in the card's top corner, and the eyebrow and title wrap before it.",
+      "Back, the secondary action, Next and the dismiss link are live Button instances at Size Small, as wide as their words, exposed; the dismiss link pads neither side, so it starts where the text starts (decision 312).",
+      "Close is IconButton Ghost with x-close, out of the flow in the card's top corner, 8 from its top and 8 from its side (decision 313): the card's corner is 24 and the button's 16. The eyebrow and title wrap before it, and the first line is level with it.",
       "Drawn at Touch density, the only one the file has (GAP-146): compact, as Pointr Cloud is, Close and the buttons are 32 and the card 12 shorter.",
       "The card is drawn without its target: in code its arrow's tip is 3 past Backdrop's cut-out ring, and the card 14.",
     ],
@@ -73808,6 +77097,125 @@ async function rebuildTourStepComponent() {
   });
 }
 
+// --- Hotspot ------------------------------------------------------------------
+
+// The dot, the still circle and the ripple of owned-hotspot.css, on one middle.
+// The ripple grows from the dot to the box and fades by three quarters of the
+// way: here it is as wide as twice the dot, where it is at 16 %.
+const HOTSPOT_SIZE = { box: 32, dot: 8, circle: 24, ripple: 16 };
+const HOTSPOT_OPACITY = { circle: 0.25, ripple: 0.16 };
+
+function parseHotspotVariantName(name) {
+  return productSdkVariantValues(name, "State", HOTSPOT_STATES);
+}
+
+async function createHotspotVariant(options) {
+  const component = figma.createComponent();
+  await updateHotspotVariant(component, options);
+  return component;
+}
+
+/**
+ * GAP-324: React's `.kozmos-hotspot-dot`: a dot 8 across in the theme's fill
+ * with no edge, in a still circle 24 across at a quarter, or in the ripple. The
+ * box is what the ripple grows to, 32, so its middle is the dot's.
+ */
+async function updateHotspotVariant(
+  component,
+  { value, variableByName, stats },
+) {
+  const size = HOTSPOT_SIZE;
+  component.name = `State=${value}`;
+  removeDirectChildren(component);
+  component.layoutMode = "NONE";
+  component.resizeWithoutConstraints(size.box, size.box);
+  component.cornerRadius = KOZMOS_RADIUS.none;
+  component.clipsContent = false;
+  component.fills = [];
+  component.strokes = [];
+  component.effects = [];
+  component.setSharedPluginData(RUN_NAMESPACE, "kind", "component-variant");
+  component.setSharedPluginData(RUN_NAMESPACE, "component", "Hotspot");
+  bindSizeVariables(
+    component,
+    "Hotspot/size",
+    "Hotspot/size",
+    variableByName,
+    stats,
+  );
+
+  const round = (name, across, opacity, token) => {
+    const shape = figma.createEllipse();
+    shape.name = name;
+    shape.resizeWithoutConstraints(across, across);
+    shape.fills = [
+      paintFromVariable(
+        THEME_FILL.name,
+        THEME_FILL.fallback,
+        variableByName,
+        stats,
+      ),
+    ];
+    shape.strokes = [];
+    shape.opacity = opacity;
+    component.appendChild(shape);
+    shape.x = (size.box - across) / 2;
+    shape.y = (size.box - across) / 2;
+    shape.constraints = { horizontal: "CENTER", vertical: "CENTER" };
+    if (token) bindSizeVariables(shape, token, token, variableByName, stats);
+  };
+  if (value === "Ripple")
+    round("Ripple", size.ripple, HOTSPOT_OPACITY.ripple, null);
+  else
+    round(
+      "Still Circle",
+      size.circle,
+      HOTSPOT_OPACITY.circle,
+      "Hotspot/circle/size",
+    );
+  round("Dot", size.dot, 1, "Hotspot/dot/size");
+}
+
+// Nothing in it is a caller's: where it stands says what it marks.
+function configureHotspotProperties() {}
+
+function hotspotSetConfig() {
+  return {
+    componentName: "Hotspot",
+    componentSetName: "Hotspot",
+    axisName: "State",
+    values: HOTSPOT_STATES,
+    x: 80,
+    y: 21600,
+    xStep: 96,
+    createVariant: createHotspotVariant,
+    updateVariant: updateHotspotVariant,
+    parseVariantName: parseHotspotVariantName,
+    configureProperties: configureHotspotProperties,
+    autoReorganize: true,
+    description: [
+      "Kozmos Hotspot component set generated from React Hotspot API (GAP-324).",
+      "Rest is the dot in its still circle; Ripple a moment of its ripple. Place its middle on the control's top corner at the end of the line.",
+    ],
+  };
+}
+
+function buildHotspotComponent() {
+  return buildSingleAxisComponent(hotspotSetConfig());
+}
+
+function updateHotspotComponent() {
+  return updateSingleAxisComponent(hotspotSetConfig());
+}
+
+async function rebuildHotspotComponent() {
+  return rebuildGeneratedComponentSet({
+    componentName: "Hotspot",
+    componentSetName: "Hotspot",
+    build: buildHotspotComponent,
+  });
+}
+
 async function createMenuVariant({ value, variableByName, fonts, stats }) {
   const component = figma.createComponent();
   await updateMenuVariant(component, {
@@ -73819,7 +77227,11 @@ async function createMenuVariant({ value, variableByName, fonts, stats }) {
   return component;
 }
 
-function parseMenuVariantName(name) {
+function parseContextMenuVariantName(name) {
+  return parseMenuVariantName(name, CONTEXT_MENU_CONTENT);
+}
+
+function parseMenuVariantName(name, contents = MENU_CONTENT) {
   const values = {};
   const parts = name.split(",");
 
@@ -73831,7 +77243,7 @@ function parseMenuVariantName(name) {
     values[key] = value;
   }
 
-  if (MENU_CONTENT.indexOf(values.Content) === -1) {
+  if (contents.indexOf(values.Content) === -1) {
     return null;
   }
 
@@ -73851,12 +77263,14 @@ async function updateMenuVariant(
   component.primaryAxisAlignItems = "MIN";
   component.counterAxisAlignItems = "MIN";
   component.itemSpacing = 0;
-  component.paddingLeft = POPOVER_ROW_INSET;
-  component.paddingRight = POPOVER_ROW_INSET;
-  component.paddingTop = POPOVER_ROW_INSET;
-  component.paddingBottom = POPOVER_ROW_INSET;
-  component.resizeWithoutConstraints(192, 100);
-  component.cornerRadius = KOZMOS_RADIUS.control;
+  const headed = value === "Header";
+  const inset = headed ? MENU_HEADED.padding : POPOVER_ROW_INSET;
+  component.paddingLeft = inset;
+  component.paddingRight = inset;
+  component.paddingTop = inset;
+  component.paddingBottom = inset;
+  component.resizeWithoutConstraints(headed ? MENU_HEADED.width : 192, 100);
+  component.cornerRadius = headed ? KOZMOS_RADIUS.panel : KOZMOS_RADIUS.control;
   component.clipsContent = false;
   component.fills = [
     paintFromVariable("Surface/0", "#FFFFFF", variableByName, stats),
@@ -73979,7 +77393,7 @@ async function updateKbdVariant(
     );
     const plus = figma.createText();
     plus.name = KBD_PLUS_NAME;
-    await applyKbdTypography(plus, fonts, variableByName, stats);
+    await applyKbdTypography(plus, fonts, variableByName, stats, "Normal");
     plus.characters = "+";
     plus.fills = [
       paintFromVariable(
@@ -74089,14 +77503,20 @@ async function createKbdCap({
   return cap;
 }
 
-async function applyKbdTypography(text, fonts, variableByName, stats) {
-  text.fontName = fonts.medium;
+async function applyKbdTypography(
+  text,
+  fonts,
+  variableByName,
+  stats,
+  weight = "Medium",
+) {
+  text.fontName = weight === "Medium" ? fonts.medium : fonts.regular;
   text.fontSize = 12;
   text.lineHeight = { unit: "PIXELS", value: 16 };
   text.textAutoResize = "WIDTH_AND_HEIGHT";
   await applyTextStyleToNodeAsync(
     text,
-    textStyleKeyForText("XS", "Medium"),
+    textStyleKeyForText("XS", weight),
     stats,
   );
   bindFloatVariable(text, "fontSize", "Kbd/font-size", variableByName, stats);
@@ -74135,8 +77555,18 @@ const DESCRIPTION_LIST_ITEMS = [
   { label: "Name", value: "Gate A12" },
   { label: "Featured", value: "Yes" },
   { label: "FID", value: "f-1209", action: true },
+  // GAP-331: a value held to its first lines, and the link that shows the
+  // rest. Off until a design has one, so every other value stays whole.
+  {
+    label: "Notes",
+    value:
+      "Merged on 12 March from units 104, 105 and 106 after the wall between them came down. Unit 104 keeps its name and its opening hours; the other two were closed. The sign over the north door still says 105.",
+    long: true,
+  },
 ];
 const DESCRIPTION_LIST_ACTION_NAME = "Action";
+const DESCRIPTION_LIST_LONG_LINES = 3;
+const DESCRIPTION_LIST_MORE_NAME = "Read More";
 
 async function createDescriptionListVariant(args) {
   const component = figma.createComponent();
@@ -74154,7 +77584,7 @@ async function updateDescriptionListVariant(
 ) {
   const geometry = DESCRIPTION_LIST_GEOMETRY;
   const row = value === "Row";
-  const count = DESCRIPTION_LIST_ITEMS.length;
+  const count = DESCRIPTION_LIST_ITEMS.filter((item) => !item.long).length;
   const itemHeight = 16 + geometry.itemGap + geometry.line;
   productSdkVariantRoot(component, "DescriptionList", "Layout=" + value, {
     direction: row ? "horizontal" : "vertical",
@@ -74176,17 +77606,20 @@ async function updateDescriptionListVariant(
     stats,
   );
 
-  for (let index = 0; index < count; index += 1) {
+  for (let index = 0; index < DESCRIPTION_LIST_ITEMS.length; index += 1) {
     const spec = DESCRIPTION_LIST_ITEMS[index];
     const n = index + 1;
     const itemWidth = row ? geometry.itemWidth : geometry.width;
+    const longHeight = DESCRIPTION_LIST_LONG_LINES * geometry.line + 44;
     const item = productSdkFrame("Item " + n, {
       primarySizing: "AUTO",
       counterSizing: "FIXED",
       spacing: geometry.itemGap,
       width: itemWidth,
-      height: itemHeight,
+      height: spec.long ? itemHeight - geometry.line + longHeight : itemHeight,
     });
+    // Hidden before it joins the list, which is as long as what shows in it.
+    if (spec.long) item.visible = false;
     item.setSharedPluginData(RUN_NAMESPACE, "kind", "description-list-item");
     bindFloatVariable(
       item,
@@ -74235,10 +77668,29 @@ async function updateDescriptionListVariant(
       width: spec.action
         ? itemWidth - geometry.line - geometry.actionGap
         : itemWidth,
+      wrap: spec.long,
     });
 
     if (!spec.action) {
-      appendWithSizing(item, valueText, "FILL", "HUG");
+      if (!spec.long) {
+        appendWithSizing(item, valueText, "FILL", "HUG");
+        continue;
+      }
+      const long = productSdkFrame("Long Value " + n, {
+        primarySizing: "AUTO",
+        counterSizing: "FIXED",
+        width: itemWidth,
+        height: longHeight,
+      });
+      appendWithSizing(item, long, "FILL", "HUG");
+      appendWithSizing(long, valueText, "FILL", "HUG");
+      clampTextLines(
+        valueText,
+        DESCRIPTION_LIST_LONG_LINES,
+        "DescriptionList",
+        stats,
+      );
+      await appendDescriptionListMore(long, variableByName, fonts, stats);
       continue;
     }
     const line = productSdkFrame("Value Row " + n, {
@@ -74282,6 +77734,47 @@ async function updateDescriptionListVariant(
   }
 }
 
+/**
+ * GAP-331: React's link Button under a cut value: 44 tall, its words where the
+ * value's start, so it pads neither side, and never narrower than a target.
+ */
+async function appendDescriptionListMore(long, variableByName, fonts, stats) {
+  const more = productSdkFrame(DESCRIPTION_LIST_MORE_NAME, {
+    direction: "horizontal",
+    primarySizing: "AUTO",
+    counterSizing: "FIXED",
+    counterAlign: "CENTER",
+    width: 80,
+    height: 44,
+  });
+  more.setSharedPluginData(RUN_NAMESPACE, "kind", "description-list-more");
+  appendWithSizing(long, more, "HUG", "FIXED");
+  setNodePropertyIfSupported(more, "minWidth", 44);
+  bindFloatVariable(
+    more,
+    "height",
+    "DescriptionList/more/height",
+    variableByName,
+    stats,
+  );
+  const words = await productSdkText({
+    name: DESCRIPTION_LIST_MORE_NAME + " Text",
+    characters: "Read more",
+    styleKey: textStyleKeyForText("Small", "Medium"),
+    fonts,
+    weight: "Medium",
+    fontSize: 14,
+    lineHeight: 20,
+    colorToken: THEME_OUTLINE_INK.name,
+    colorFallback: THEME_OUTLINE_INK.fallback,
+    variableByName,
+    stats,
+  });
+  more.appendChild(words);
+  setTextAutoResize(words, "WIDTH_AND_HEIGHT");
+  setHugChildSizing(words);
+}
+
 function configureDescriptionListProperties(componentSet, stats) {
   DESCRIPTION_LIST_ITEMS.forEach((spec, index) => {
     const n = index + 1;
@@ -74307,11 +77800,34 @@ function configureDescriptionListProperties(componentSet, stats) {
     true,
     stats,
   );
+  // GAP-331: the cut value, off, and its link, on where the value is cut.
+  configureNamedBooleanProperty(
+    componentSet,
+    "Item " + DESCRIPTION_LIST_ITEMS.length,
+    "Show Long Value",
+    false,
+    stats,
+  );
+  configureNamedBooleanProperty(
+    componentSet,
+    DESCRIPTION_LIST_MORE_NAME,
+    "Show Read More",
+    true,
+    stats,
+  );
+  configureNamedTextProperty(
+    componentSet,
+    DESCRIPTION_LIST_MORE_NAME + " Text",
+    "Read More Text",
+    "Read more",
+    stats,
+  );
 }
 
 const DESCRIPTION_LIST_DESCRIPTION = [
   "Kozmos DescriptionList component set generated from React DescriptionList API (GAP-221, decision 199).",
   'Layout maps to layout: Stack is "stack", Row is "row". Each item is a DescriptionListItem: Label N Text its label, Value N Text its value; Action is the third item\'s action.',
+  "Show Long Value shows a fourth item whose value is held to three lines, maxLines, with the link that shows the rest, Show Read More and Read More Text (GAP-331).",
   "A <dl>: each item a <dt> and its <dd>, heard as label and value. No field chrome.",
 ];
 
@@ -74357,6 +77873,394 @@ async function rebuildDescriptionListComponent() {
   });
 }
 
+// --- TreeSelect -----------------------------------------------------------------
+
+// GAP-322: the words of its story: what a client does, a sector and what is
+// under it. The path is written as code writes it, a name to a level.
+const TREE_SELECT_WORDS = {
+  placeholder: "Choose a type",
+  value: "Healthcare \u203a Clinic",
+  error: "Choose the client's type.",
+};
+const TREE_SELECT_ROWS = [
+  { text: "Aviation" },
+  { text: "Healthcare", chevron: "chevron-down" },
+  { text: "Clinic", nested: true, chosen: true },
+  { text: "Hospital", nested: true },
+  { text: "Laboratory", nested: true },
+  { text: "Retail", chevron: "chevron-right" },
+  { text: "Workplace" },
+];
+
+function parseTreeSelectVariantName(name) {
+  return twoAxisVariantValues(
+    name,
+    "State",
+    TREE_SELECT_STATES,
+    "Content",
+    TREE_SELECT_CONTENT,
+  );
+}
+
+async function createTreeSelectVariant(options) {
+  const component = figma.createComponent();
+  await updateTreeSelectVariant(component, options);
+  return component;
+}
+
+/**
+ * GAP-322: React's TreeSelect. The field is Select's, 44 tall, with the path in
+ * the foreground where a choice is and the placeholder in the muted grey where
+ * none is; read only it takes the grey of every read-only field, and its
+ * chevron stays as it is. The list is a Popover's panel 4 under it, as wide as
+ * the field, 12 round a compact Tree's rows.
+ */
+async function updateTreeSelectVariant(
+  component,
+  { value, second, variableByName, fonts, stats },
+) {
+  const inError = value === "Error";
+  const disabled = value === "Disabled";
+  const open = second === "Open";
+  const config = inputConfig(
+    inError ? "Default" : value,
+    inError ? "Error" : "Default",
+  );
+  component.name = `State=${value}, Content=${second}`;
+  removeDirectChildren(component);
+  component.layoutMode = "VERTICAL";
+  component.primaryAxisSizingMode = "AUTO";
+  component.counterAxisSizingMode = "FIXED";
+  component.primaryAxisAlignItems = "MIN";
+  component.counterAxisAlignItems = "MIN";
+  component.itemSpacing = open ? 4 : 6;
+  component.paddingLeft = 0;
+  component.paddingRight = 0;
+  component.paddingTop = 0;
+  component.paddingBottom = 0;
+  component.resizeWithoutConstraints(320, 44);
+  component.primaryAxisSizingMode = "AUTO";
+  component.cornerRadius = KOZMOS_RADIUS.none;
+  component.clipsContent = false;
+  component.fills = [];
+  component.strokes = [];
+  component.setSharedPluginData(RUN_NAMESPACE, "kind", "component-variant");
+  component.setSharedPluginData(RUN_NAMESPACE, "component", "TreeSelect");
+
+  const field = productSdkFrame("Tree Select Field", {
+    direction: "horizontal",
+    primarySizing: "FIXED",
+    counterSizing: "FIXED",
+    counterAlign: "CENTER",
+    spacing: 8,
+    paddingLeft: 12,
+    paddingRight: 12,
+    width: 320,
+    height: 44,
+  });
+  field.cornerRadius = KOZMOS_RADIUS.control;
+  field.setSharedPluginData(RUN_NAMESPACE, "kind", "input-field");
+  field.fills = [
+    paintFromVariable(
+      config.fieldFill,
+      config.fieldFillFallback,
+      variableByName,
+      stats,
+    ),
+  ];
+  field.strokes = [
+    paintFromVariable(
+      config.fieldStroke,
+      config.fieldStrokeFallback,
+      variableByName,
+      stats,
+    ),
+  ];
+  field.strokeWeight = 1;
+  keepStrokeOutOfLayout(field);
+  appendWithSizing(component, field, "FILL", "FIXED");
+
+  const empty = second === "Empty";
+  const words = await treeSelectText({
+    name: empty ? "Placeholder Text" : "Value Text",
+    characters: empty ? TREE_SELECT_WORDS.placeholder : TREE_SELECT_WORDS.value,
+    ink: disabled
+      ? DISABLED_FOREGROUND
+      : empty
+        ? { name: "Colors/foreground/400", fallback: "#5D626F" }
+        : { name: "Colors/foreground/0", fallback: "#000000" },
+    variableByName,
+    fonts,
+    stats,
+  });
+  field.appendChild(words);
+  setHorizontalFillTextSizing(words);
+  setTextAutoResize(words, "TRUNCATE");
+  const chevron = await createFixedIconInstance(
+    "chevron-down",
+    config.muted,
+    config.mutedFallback,
+    variableByName,
+    stats,
+    16,
+    "Select/icon/size",
+  );
+  chevron.name = "Icon";
+  field.appendChild(chevron);
+  syncFocusRing(field, {
+    enabled: !disabled,
+    width: 320,
+    height: 44,
+    radius: KOZMOS_RADIUS.control,
+    variableName: focusRingVariableForInputStatus(inError ? "Error" : ""),
+    fallback: focusRingFallbackForInputStatus(inError ? "Error" : ""),
+    variableByName,
+    stats,
+  });
+  // The field is Select's: its width, height, padding, corner and edge.
+  bindSelectGeometryVariables(component, field, chevron, variableByName, stats);
+
+  await syncFieldErrorText(component, {
+    inError,
+    words: TREE_SELECT_WORDS.error,
+    tokenPrefix: "Select",
+    fonts,
+    variableByName,
+    stats,
+  });
+  if (!open) return;
+  bindFloatVariable(
+    component,
+    "itemSpacing",
+    "TreeSelect/list/offset",
+    variableByName,
+    stats,
+  );
+  await appendTreeSelectList(component, variableByName, fonts, stats);
+}
+
+/** A name in the field or on a row: 14/20, as every field's words are. */
+async function treeSelectText({
+  name,
+  characters,
+  ink,
+  variableByName,
+  fonts,
+  stats,
+}) {
+  const text = figma.createText();
+  text.name = name;
+  await applyFieldTextTypography(text, fonts, "Select", variableByName, stats);
+  text.characters = characters;
+  text.fills = [
+    paintFromVariable(ink.name, ink.fallback, variableByName, stats),
+  ];
+  text.textAlignVertical = "CENTER";
+  return text;
+}
+
+async function appendTreeSelectList(component, variableByName, fonts, stats) {
+  const list = productSdkFrame("Tree Select List", {
+    primarySizing: "AUTO",
+    counterSizing: "FIXED",
+    padding: POPOVER_ROW_INSET,
+    width: 320,
+    height: TREE_SELECT_ROWS.length * 32 + 2 * POPOVER_ROW_INSET,
+  });
+  list.primaryAxisSizingMode = "AUTO";
+  list.cornerRadius = KOZMOS_RADIUS.control;
+  list.setSharedPluginData(RUN_NAMESPACE, "kind", "tree-select-list");
+  list.fills = [
+    paintFromVariable("Surface/0", "#FFFFFF", variableByName, stats),
+  ];
+  list.strokes = [
+    paintFromVariable("Border/Subtle", "#C7CAD1", variableByName, stats),
+  ];
+  list.strokeWeight = 1;
+  list.effects = [elevationEffect("overlay")];
+  appendWithSizing(component, list, "FILL", "HUG");
+  const bind = (node, fields) => {
+    for (const field of Object.keys(fields))
+      bindFloatVariable(
+        node,
+        field,
+        "TreeSelect/" + fields[field],
+        variableByName,
+        stats,
+      );
+  };
+  bind(list, {
+    paddingLeft: "list/padding",
+    paddingRight: "list/padding",
+    paddingTop: "list/padding",
+    paddingBottom: "list/padding",
+    cornerRadius: "list/radius",
+    strokeWeight: "list/stroke/width",
+  });
+
+  for (let index = 0; index < TREE_SELECT_ROWS.length; index += 1) {
+    const spec = TREE_SELECT_ROWS[index];
+    const n = index + 1;
+    const row = productSdkFrame("Row " + n, {
+      direction: "horizontal",
+      primarySizing: "FIXED",
+      counterSizing: "FIXED",
+      counterAlign: "CENTER",
+      spacing: 8,
+      paddingLeft: spec.nested ? 28 : 8,
+      paddingRight: 8,
+      width: 294,
+      height: 32,
+    });
+    row.cornerRadius = KOZMOS_RADIUS.marker;
+    row.setSharedPluginData(RUN_NAMESPACE, "kind", "tree-select-row");
+    if (spec.chosen)
+      row.fills = [
+        paintFromVariable(
+          "Colors/background/100",
+          "#E3E4E8",
+          variableByName,
+          stats,
+        ),
+      ];
+    appendWithSizing(list, row, "FILL", "FIXED");
+    bind(row, {
+      height: "row/height",
+      paddingLeft: spec.nested ? "row/padding/nested" : "row/padding/x",
+      paddingRight: "row/padding/x",
+      itemSpacing: "row/gap",
+      cornerRadius: "row/radius",
+    });
+    await appendTreeSelectMark(row, {
+      name: "Disclosure",
+      iconName: spec.chevron,
+      ink: { name: "Colors/foreground/400", fallback: "#5D626F" },
+      variableByName,
+      stats,
+    });
+    const words = await treeSelectText({
+      name: `Row ${n} Text`,
+      characters: spec.text,
+      ink: { name: "Colors/foreground/0", fallback: "#000000" },
+      variableByName,
+      fonts,
+      stats,
+    });
+    row.appendChild(words);
+    setHorizontalFillTextSizing(words);
+    setTextAutoResize(words, "TRUNCATE");
+    await appendTreeSelectMark(row, {
+      name: "Check",
+      iconName: spec.chosen ? "check" : null,
+      ink: { name: "Colors/theme/600", fallback: "#1051E8" },
+      variableByName,
+      stats,
+    });
+  }
+}
+
+/** A row's 16 at either end: its icon, or the place that keeps the words still. */
+async function appendTreeSelectMark(
+  row,
+  { name, iconName, ink, variableByName, stats },
+) {
+  if (iconName) {
+    const icon = await createFixedIconInstance(
+      iconName,
+      ink.name,
+      ink.fallback,
+      variableByName,
+      stats,
+      16,
+      "Select/icon/size",
+    );
+    icon.name = name + " Icon";
+    row.appendChild(icon);
+    return;
+  }
+  const place = productSdkFrame(name + " Slot", {
+    primarySizing: "FIXED",
+    counterSizing: "FIXED",
+    width: 16,
+    height: 16,
+  });
+  appendWithSizing(row, place, "FIXED", "FIXED");
+  bindSizeVariables(
+    place,
+    "Select/icon/size",
+    "Select/icon/size",
+    variableByName,
+    stats,
+  );
+}
+
+function configureTreeSelectProperties(componentSet, stats) {
+  configurePlaceholderTextProperty(
+    componentSet,
+    TREE_SELECT_WORDS.placeholder,
+    stats,
+  );
+  configureNamedTextProperty(
+    componentSet,
+    "Value Text",
+    "Value Text",
+    TREE_SELECT_WORDS.value,
+    stats,
+  );
+  configureErrorTextProperties(componentSet, TREE_SELECT_WORDS.error, stats);
+  configureFocusVisibleProperty(componentSet, stats);
+  TREE_SELECT_ROWS.forEach((row, index) => {
+    const name = `Row ${index + 1} Text`;
+    configureNamedTextProperty(componentSet, name, name, row.text, stats);
+  });
+}
+
+function treeSelectSetConfig() {
+  return {
+    componentName: "TreeSelect",
+    componentSetName: "TreeSelect",
+    axisName: "State",
+    values: TREE_SELECT_STATES,
+    axis2Name: "Content",
+    axis2Values: TREE_SELECT_CONTENT,
+    // Open, the list has the focus and the field is as at rest; read only is
+    // there to be read, so it has a choice.
+    hasCombination: (state, content) =>
+      content === "Selected" ||
+      (content === "Open" ? state === "Default" : state !== "Readonly"),
+    x: 80,
+    y: 22000,
+    xStep: 360,
+    yStep: 96,
+    createVariant: createTreeSelectVariant,
+    updateVariant: updateTreeSelectVariant,
+    parseVariantName: parseTreeSelectVariantName,
+    configureProperties: configureTreeSelectProperties,
+    autoReorganize: true,
+    description: [
+      "Kozmos TreeSelect component set generated from React TreeSelect API (GAP-322).",
+      "Select's field, showing the path to one item of a tree: Value Text, its names parted by \u203a. Content=Open is the tree under it, with a Row N Text to each name.",
+      "Figma cuts a long path at its end where code cuts its start: shorten the start by hand.",
+    ],
+  };
+}
+
+function buildTreeSelectComponent() {
+  return buildSingleAxisComponent(treeSelectSetConfig());
+}
+
+function updateTreeSelectComponent() {
+  return updateSingleAxisComponent(treeSelectSetConfig());
+}
+
+async function rebuildTreeSelectComponent() {
+  return rebuildGeneratedComponentSet({
+    componentName: "TreeSelect",
+    componentSetName: "TreeSelect",
+    build: buildTreeSelectComponent,
+  });
+}
+
 // --- ChipInput ------------------------------------------------------------------
 
 // GAP-222, decision 216: React's ChipInput, a field that takes free text and
@@ -74379,7 +78283,7 @@ const CHIP_INPUT_GEOMETRY = {
   gap: 6,
   fieldGap: 6,
   paddingX: 8,
-  paddingY: 4,
+  paddingY: 8,
 };
 const CHIP_INPUT_ENTRIES = ["coffee", "wifi"];
 
@@ -74418,14 +78322,21 @@ function chipInputEntryText(component, index) {
   );
 }
 
-async function createChipInputChip({ index, text, disabled, readonly, stats }) {
+async function createChipInputChip({
+  index,
+  text,
+  disabled,
+  readonly,
+  variableByName,
+  stats,
+}) {
   const nested = await createNestedComponentInstance({
     componentSetName: "Chip",
     variantProperties: {
       Variant: "Neutral",
       Size: "Small",
-      State: disabled ? "Disabled" : "Selected",
-      Removable: readonly ? "False" : "True",
+      State: disabled || readonly ? "Disabled" : "Selected",
+      Removable: "True",
     },
     name: `ChipInput Chip ${index + 1}`,
     role: "chip-input-chip",
@@ -74446,8 +78357,34 @@ async function createChipInputChip({ index, text, disabled, readonly, stats }) {
   } catch (_error) {
     // Older Figma runtimes may not support exposing nested instances.
   }
-  setHugChildSizing(chip);
+  setHugWidthChildSizing(chip, chipMetrics("Small").height);
+  if (disabled || readonly) {
+    paintInertFieldChip(chip, { readonly, variableByName, stats });
+  }
   return chip;
+}
+
+// A chip in a field that takes no change, disabled or read only: a chosen chip
+// that is disabled, so on the disabled fill, its remove drawn and grey. Read
+// only, its words stay black: they are there to be read (decision 310). Chip
+// has no State for it, so it is Chip's Disabled with these two set over it.
+function paintInertFieldChip(chip, { readonly, variableByName, stats }) {
+  chip.fills = [
+    paintFromVariable(
+      DISABLED_FILL.name,
+      DISABLED_FILL.fallback,
+      variableByName,
+      stats,
+    ),
+  ];
+  if (!readonly) return;
+  const words = chip.findOne(
+    (node) => node.type === "TEXT" && node.name === "Label Text",
+  );
+  if (!words) return;
+  words.fills = [
+    paintFromVariable("Colors/foreground/0", "#000000", variableByName, stats),
+  ];
 }
 
 async function updateChipInputVariant(
@@ -74456,8 +78393,9 @@ async function updateChipInputVariant(
 ) {
   const state = value;
   const content = second || "Filled";
-  const status = state === "Error" ? "Error" : "Default";
-  const config = inputConfig(state === "Error" ? "Default" : state, status);
+  const inStatus = CHIP_INPUT_STATUSES.indexOf(state) !== -1;
+  const status = inStatus ? state : "Default";
+  const config = inputConfig(inStatus ? "Default" : state, status);
   const geometry = CHIP_INPUT_GEOMETRY;
   const disabled = state === "Disabled";
   const readonly = state === "Readonly";
@@ -74557,6 +78495,7 @@ async function updateChipInputVariant(
     ),
   ];
   field.strokeWeight = 1;
+  keepStrokeOutOfLayout(field);
   for (const [property, token] of [
     ["height", "ChipInput/field/min-height"],
     ["paddingLeft", "ChipInput/field/padding/x"],
@@ -74579,6 +78518,7 @@ async function updateChipInputVariant(
         text: kept.entries[index],
         disabled,
         readonly,
+        variableByName,
         stats,
       });
       if (chip) field.appendChild(chip);
@@ -74667,7 +78607,7 @@ function configureChipInputProperties(componentSet, stats) {
 const CHIP_INPUT_DESCRIPTION = [
   "Kozmos ChipInput component set generated from React ChipInput API (GAP-222, decision 216).",
   "A field that takes free text and holds each entry as a removable Chip inside it. MultiSelect picks from options; ChipInput takes what is typed.",
-  "State maps to disabled and readOnly; Focus draws the focus ring; Error is error, its Error Text the message. Content: Filled shows two entries as live Chip instances (Small, Selected, Removable), each exposed so its words are edited on the chip; Empty shows the placeholder.",
+  "State maps to disabled and readOnly; Focus draws the focus ring; Error is error, its Error Text the message; Warning and Success are status, with the helper text in its words (GAP-379). Content: Filled shows two entries as live Chip instances (Small, Selected, Removable), each exposed so its words are edited on the chip; Empty shows the placeholder.",
   "Label Text maps to ChipInput.label, Placeholder Text to ChipInput.placeholder, Helper Text to ChipInput.helperText.",
 ];
 
@@ -75465,6 +79405,11 @@ const PAGE_HEADER_INFO_NAME = "Info";
 // a Tag's pill, here in the alert emotion ("Changes Awaiting Publish").
 const PAGE_HEADER_TITLE_ADDON_NAME = "Title Addon";
 const PAGE_HEADER_BREADCRUMB_NAME = "Breadcrumb";
+// GAP-327: what stands before the title, off until a page has one.
+const PAGE_HEADER_LEADING_NAME = "Leading";
+const PAGE_HEADER_LEADING_SLOT = "Leading Slot";
+const PAGE_HEADER_LEADING_SIZE = 40;
+const PAGE_HEADER_ACTIONS_OFFSET_NAME = "Leading Offset";
 
 function pageHeaderTitleMetrics(size) {
   return size === "Large"
@@ -75588,7 +79533,14 @@ async function updatePageHeaderVariant(
   );
 
   // Redrawn whole on every Update: the layers hold nothing a designer
-  // overrides but the texts and the booleans, which the properties carry.
+  // overrides but the texts and the booleans, which the properties carry, and
+  // the leading slot, which is kept with what is in it.
+  const leadingSlot = aiReusableSlot(
+    component,
+    PAGE_HEADER_LEADING_SLOT,
+    "PageHeader",
+    stats,
+  );
   removeDirectChildren(component);
 
   const breadcrumb = await createPageHeaderInstance({
@@ -75624,6 +79576,21 @@ async function updatePageHeaderVariant(
   row.appendChild(text);
   setLayoutSizingHorizontal(text, "FILL");
 
+  // GAP-327: the leading place, 12 before the title and on its middle, the
+  // line as tall as the taller of the two.
+  const lead = pageHeaderFrame("Lead", "page-header-lead", "HORIZONTAL");
+  lead.counterAxisAlignItems = "CENTER";
+  lead.itemSpacing = 12;
+  bindFloatVariable(
+    lead,
+    "itemSpacing",
+    "PageHeader/leading/gap",
+    variableByName,
+    stats,
+  );
+  text.appendChild(lead);
+  await appendPageHeaderLeading(component, lead, leadingSlot, stats);
+
   const line = pageHeaderFrame("Title Row", "page-header-title", "HORIZONTAL");
   line.itemSpacing = 8;
   bindFloatVariable(
@@ -75633,7 +79600,7 @@ async function updatePageHeaderVariant(
     variableByName,
     stats,
   );
-  text.appendChild(line);
+  lead.appendChild(line);
 
   const title = figma.createText();
   title.name = "Title Text";
@@ -75754,7 +79721,28 @@ async function updatePageHeaderVariant(
   setLayoutSizingHorizontal(description, "FILL");
   setTextAutoResize(description, "HEIGHT");
 
-  const actions = pageHeaderLine(PAGE_HEADER_ACTIONS_NAME, metrics.lineHeight);
+  // The actions keep to the title's middle, which a leading taller than the
+  // line lowers by half of what it is over: the room over them, shown with it.
+  const actionsColumn = pageHeaderFrame(
+    PAGE_HEADER_ACTIONS_NAME,
+    "page-header-actions",
+    "VERTICAL",
+  );
+  row.appendChild(actionsColumn);
+  const offset = pageHeaderFrame(
+    PAGE_HEADER_ACTIONS_OFFSET_NAME,
+    "page-header-actions-offset",
+    "HORIZONTAL",
+  );
+  offset.primaryAxisSizingMode = "FIXED";
+  offset.counterAxisSizingMode = "FIXED";
+  offset.resizeWithoutConstraints(
+    1,
+    (PAGE_HEADER_LEADING_SIZE - metrics.lineHeight) / 2,
+  );
+  actionsColumn.appendChild(offset);
+  offset.visible = false;
+  const actions = pageHeaderLine("Actions Line", metrics.lineHeight);
   actions.itemSpacing = 8;
   bindFloatVariable(
     actions,
@@ -75763,7 +79751,7 @@ async function updatePageHeaderVariant(
     variableByName,
     stats,
   );
-  row.appendChild(actions);
+  actionsColumn.appendChild(actions);
   const created = await createNestedComponentInstance({
     componentSetName: "Button",
     variantProperties: {
@@ -75808,6 +79796,61 @@ function pageHeaderLine(name, lineHeight) {
   frame.counterAxisAlignItems = "CENTER";
   frame.resizeWithoutConstraints(44, lineHeight);
   return frame;
+}
+
+/**
+ * GAP-327: React's `leading`, a slot as wide as what is in it, an Avatar here.
+ * An Update keeps the slot and what a library's keeper put in it.
+ */
+async function appendPageHeaderLeading(component, lead, reusableSlot, stats) {
+  const leading = pageHeaderFrame(
+    PAGE_HEADER_LEADING_NAME,
+    "page-header-leading",
+    "HORIZONTAL",
+  );
+  leading.counterAxisAlignItems = "CENTER";
+  lead.appendChild(leading);
+  const slot = createOrReuseShellSlot({
+    component,
+    reusableSlot,
+    ownerName: "PageHeader",
+    stats,
+    slotName: PAGE_HEADER_LEADING_SLOT,
+    width: PAGE_HEADER_LEADING_SIZE,
+    height: PAGE_HEADER_LEADING_SIZE,
+    layoutMode: "HORIZONTAL",
+    itemSpacing: 8,
+  });
+  leading.appendChild(slot.node);
+  setNodePropertyIfSupported(slot.node, "counterAxisAlignItems", "CENTER");
+  setLayoutSizingHorizontal(slot.node, "HUG");
+  setLayoutSizingVertical(slot.node, "HUG");
+  leading.visible = false;
+  if (slot.reusedContent) return;
+  const created = await createNestedComponentInstance({
+    componentSetName: "Avatar",
+    variantProperties: { Content: "Fallback", Size: "Default" },
+    name: "Leading Avatar",
+    role: "page-header-leading",
+    stats,
+  });
+  if (created)
+    setInstanceTextProperty(
+      created.instance,
+      created.componentSet,
+      "Fallback",
+      "NH",
+      stats,
+    );
+  slot.node.appendChild(
+    created
+      ? created.instance
+      : createMissingNestedComponentNode(
+          "Leading Avatar",
+          "Build Avatar before updating PageHeader.",
+          stats,
+        ),
+  );
 }
 
 async function createPageHeaderInstance({
@@ -75962,6 +80005,24 @@ function configurePageHeaderProperties(componentSet, stats) {
     true,
     stats,
   );
+  // GAP-327: the place before the title, off, with the actions' room over
+  // them.
+  configureSharedSlotProperties(
+    componentSet,
+    [PAGE_HEADER_LEADING_SLOT],
+    stats,
+  );
+  for (const layer of [
+    PAGE_HEADER_LEADING_NAME,
+    PAGE_HEADER_ACTIONS_OFFSET_NAME,
+  ])
+    configureNamedBooleanProperty(
+      componentSet,
+      layer,
+      "Show Leading",
+      false,
+      stats,
+    );
 }
 
 const PAGE_HEADER_DESCRIPTION = [
@@ -75970,6 +80031,7 @@ const PAGE_HEADER_DESCRIPTION = [
   "Title Text maps to title; Description Text to description.",
   "Breadcrumb, Info, Description and Actions show what React draws when it is given each.",
   "Show Title Addon shows PageHeader.titleAddon beside the title, outside its h1 (decision 210); Addon Text is its Tag's words.",
+  "Show Leading shows PageHeader.leading before the title, what is in the Leading Slot (GAP-327).",
 ];
 
 async function buildPageHeaderComponent() {
@@ -76099,6 +80161,143 @@ async function updatePersonaMarkVariant(
       stats,
     );
   });
+}
+
+// --- ResizeHandle -------------------------------------------------------------
+
+/** The two axes of a variant's name, or null where either is not the set's. */
+function twoAxisVariantValues(name, first, firstValues, second, secondValues) {
+  const values = {};
+  for (const part of name.split(",")) {
+    const index = part.indexOf("=");
+    if (index === -1) continue;
+    values[part.slice(0, index).trim()] = part.slice(index + 1).trim();
+  }
+  if (
+    firstValues.indexOf(values[first]) === -1 ||
+    secondValues.indexOf(values[second]) === -1
+  )
+    return null;
+  return { value: values[first], second: values[second] };
+}
+
+function parseResizeHandleVariantName(name) {
+  return twoAxisVariantValues(
+    name,
+    "State",
+    RESIZE_HANDLE_STATES,
+    "Panel",
+    RESIZE_HANDLE_PANELS,
+  );
+}
+
+async function createResizeHandleVariant(options) {
+  const component = figma.createComponent();
+  await updateResizeHandleVariant(component, options);
+  return component;
+}
+
+/**
+ * GAP-530: React's `.kozmos-resize-handle`: the border colour 1 wide, which is
+ * all the room it takes in a row; over it the ring's colour 2 wide and a grip 6
+ * by 40 half way down, under a pointer, in a drag and with focus, which has the
+ * focus ring 2 off the grip; the grip alone in the muted grey on touch and on a
+ * panel put away, where it stands inside the page, not across its edge. Every
+ * layer over the line is out of the flow and hangs over the component's edge.
+ */
+async function updateResizeHandleVariant(
+  component,
+  { value, second, variableByName, stats },
+) {
+  const { width, height, line, grip, ring } = RESIZE_HANDLE_SIZE;
+  component.name = `State=${value}, Panel=${second}`;
+  removeDirectChildren(component);
+  component.layoutMode = "NONE";
+  component.resizeWithoutConstraints(width, height);
+  component.cornerRadius = KOZMOS_RADIUS.none;
+  component.clipsContent = false;
+  component.fills = [
+    paintFromVariable("Border/Subtle", "#C7CAD1", variableByName, stats),
+  ];
+  component.strokes = [];
+  component.effects = [];
+  component.setSharedPluginData(RUN_NAMESPACE, "kind", "component-variant");
+  component.setSharedPluginData(RUN_NAMESPACE, "component", "ResizeHandle");
+
+  const active = value === "Hover" || value === "Focus";
+  const away = second !== "Open";
+  const bar = (name, size, radius, token, fallback, constraints) => {
+    const shape = figma.createRectangle();
+    shape.name = name;
+    shape.resizeWithoutConstraints(size.width, size.height);
+    shape.cornerRadius = radius;
+    shape.fills = [paintFromVariable(token, fallback, variableByName, stats)];
+    shape.strokes = [];
+    component.appendChild(shape);
+    shape.constraints = constraints;
+    return shape;
+  };
+
+  if (active) {
+    const drawn = bar(
+      "Line",
+      { width: line, height },
+      KOZMOS_RADIUS.none,
+      "Colors/theme/600",
+      "#1051E8",
+      { horizontal: "CENTER", vertical: "STRETCH" },
+    );
+    drawn.x = (width - line) / 2;
+    drawn.y = 0;
+    bindFloatVariable(
+      drawn,
+      "width",
+      "ResizeHandle/line/width",
+      variableByName,
+      stats,
+    );
+  }
+  if (!active && !away && value !== "Touch") return;
+
+  const held = bar(
+    "Grip",
+    grip,
+    KOZMOS_RADIUS.pill,
+    active ? "Colors/theme/600" : "Colors/foreground/400",
+    active ? "#1051E8" : "#5D626F",
+    { horizontal: "CENTER", vertical: "CENTER" },
+  );
+  held.x = !away
+    ? (width - grip.width) / 2
+    : second === "Away At Start"
+      ? 0
+      : width - grip.width;
+  held.y = (height - grip.height) / 2;
+  for (const field of ["width", "height"])
+    bindFloatVariable(
+      held,
+      field,
+      `ResizeHandle/grip/${field}`,
+      variableByName,
+      stats,
+    );
+  if (value !== "Focus") return;
+
+  const out = ring.offset + ring.weight;
+  const outline = figma.createRectangle();
+  outline.name = "Focus Ring";
+  outline.resizeWithoutConstraints(grip.width + 2 * out, grip.height + 2 * out);
+  outline.cornerRadius = KOZMOS_RADIUS.pill;
+  outline.fills = [];
+  outline.strokes = [
+    paintFromVariable("Colors/theme/600", "#1051E8", variableByName, stats),
+  ];
+  outline.strokeWeight = ring.weight;
+  outline.strokeAlign = "INSIDE";
+  component.appendChild(outline);
+  outline.constraints = { horizontal: "CENTER", vertical: "CENTER" };
+  outline.x = held.x - out;
+  outline.y = held.y - out;
 }
 
 // --- ListItem and SettingsRow -------------------------------------------------
@@ -76787,7 +80986,7 @@ async function rebuildListItemComponent() {
 // and the control at the end: Switch's track 44 by 24, on in the theme fill.
 // Overridden draws Reset to default under the description, in the theme's
 // 600 at 14 medium; Disabled draws the reason there instead, the label in the
-// muted foreground and the switch at half, as React draws a disabled row.
+// disabled grey and the switch a disabled one, as React draws a disabled row.
 const SETTINGS_ROW_CONTROL_NAME = "Control";
 
 async function createSettingsRowVariant({
@@ -76818,6 +81017,8 @@ function parseSettingsRowVariantName(name) {
 
 /** Switch's track and thumb, on: React's h-6 w-11, the thumb 20. */
 function createSettingsRowSwitch(disabled, variableByName, stats) {
+  // Off for good, it is a disabled Switch that is on (decision 301).
+  const config = switchConfig("Checked", disabled ? "Disabled" : "Default");
   const track = figma.createFrame();
   track.name = SETTINGS_ROW_CONTROL_NAME;
   track.layoutMode = "HORIZONTAL";
@@ -76832,16 +81033,29 @@ function createSettingsRowSwitch(disabled, variableByName, stats) {
   track.resizeWithoutConstraints(44, 24);
   track.cornerRadius = KOZMOS_RADIUS.pill;
   track.clipsContent = false;
-  track.opacity = disabled ? 0.5 : 1;
+  track.opacity = 1;
   track.fills = [
     paintFromVariable(
-      THEME_FILL.name,
-      THEME_FILL.fallback,
+      config.trackFill,
+      config.trackFillFallback,
       variableByName,
       stats,
     ),
   ];
-  track.strokes = [];
+  track.strokes = disabled
+    ? [
+        paintFromVariable(
+          config.trackStroke,
+          config.trackStrokeFallback,
+          variableByName,
+          stats,
+        ),
+      ]
+    : [];
+  if (disabled) {
+    track.strokeWeight = config.trackStrokeWidth;
+    keepStrokeOutOfLayout(track);
+  }
   bindFloatVariable(
     track,
     "width",
@@ -76861,8 +81075,8 @@ function createSettingsRowSwitch(disabled, variableByName, stats) {
   thumb.resize(20, 20);
   thumb.fills = [
     paintFromVariable(
-      THEME_FILL_FOREGROUND.name,
-      THEME_FILL_FOREGROUND.fallback,
+      config.thumbFill,
+      config.thumbFillFallback,
       variableByName,
       stats,
     ),
@@ -79134,7 +83348,7 @@ async function updateSliderVariant(
   component.paddingRight = 0;
   component.paddingTop = 0;
   component.paddingBottom = 0;
-  component.resizeWithoutConstraints(320, 70);
+  component.resizeWithoutConstraints(320, 46);
   component.cornerRadius = KOZMOS_RADIUS.none;
   component.clipsContent = false;
   component.fills = [];
@@ -79154,23 +83368,9 @@ async function updateSliderVariant(
   });
 }
 
-async function createRatingVariant({
-  scale,
-  value,
-  state,
-  variableByName,
-  fonts,
-  stats,
-}) {
+async function createRatingVariant(options) {
   const component = figma.createComponent();
-  await updateRatingVariant(component, {
-    scale,
-    value,
-    state,
-    variableByName,
-    fonts,
-    stats,
-  });
+  await updateRatingVariant(component, options);
   return component;
 }
 
@@ -79192,24 +83392,43 @@ function parseRatingVariantName(name) {
   // held before thumbs existed. Reading them as Stars is what lets Update
   // keep their node ids instead of replacing them.
   const scale = values.Scale || "Stars";
+  // The same of the size and the order (GAP-507): a variant without them is the
+  // default size, its thumbs rising.
+  const size = values.Size || "Default";
+  const upFirst = values.ThumbsUpFirst || "False";
 
   if (
     RATING_SCALES.indexOf(scale) === -1 ||
     ratingValuesForScale(scale, state).indexOf(value) === -1 ||
-    RATING_STATES.indexOf(state) === -1
+    RATING_STATES.indexOf(state) === -1 ||
+    RATING_SIZES.indexOf(size) === -1 ||
+    RATING_THUMBS_UP_FIRST.indexOf(upFirst) === -1
   ) {
     return null;
   }
 
-  return { scale, value, state };
+  return { scale, value, state, size, upFirst };
 }
 
 async function updateRatingVariant(
   component,
-  { scale, value, state, variableByName, fonts, stats },
+  {
+    scale,
+    value,
+    state,
+    size = "Default",
+    upFirst = "False",
+    variableByName,
+    fonts,
+    stats,
+  },
 ) {
   const resolvedScale = RATING_SCALES.indexOf(scale) === -1 ? "Stars" : scale;
-  component.name = `Scale=${resolvedScale}, Value=${value}, State=${state}`;
+  const thumbs = resolvedScale === "Thumbs";
+  const marks = RATING_MARKS[size];
+  // One to read at the small size is its marks and nothing round them.
+  const bare = size === "Small" && state === "Readonly";
+  component.name = `Scale=${resolvedScale}, Value=${value}, State=${state}, Size=${size}, ThumbsUpFirst=${upFirst}`;
   component.layoutMode = "HORIZONTAL";
   component.primaryAxisSizingMode = "FIXED";
   component.counterAxisSizingMode = "FIXED";
@@ -79220,10 +83439,15 @@ async function updateRatingVariant(
   component.paddingRight = 0;
   component.paddingTop = 0;
   component.paddingBottom = 0;
-  // Two 44 cells for thumbs, five for stars, plus the 8 between the thumbs.
-  // 8 between the two thumbs; the stars space themselves inside their cells.
-  component.itemSpacing = resolvedScale === "Thumbs" ? 8 : 0;
-  component.resizeWithoutConstraints(resolvedScale === "Thumbs" ? 96 : 220, 44);
+  // Two cells of 44 for thumbs, 4 apart (the code's gap), or five for stars,
+  // which space themselves inside their cells.
+  component.itemSpacing = thumbs || bare ? RATING_GAP : 0;
+  const count = thumbs ? 2 : 5;
+  const cell = bare ? (thumbs ? marks.disc : marks.star) : 44;
+  component.resizeWithoutConstraints(
+    count * cell + (count - 1) * component.itemSpacing,
+    cell,
+  );
   component.cornerRadius = KOZMOS_RADIUS.none;
   component.clipsContent = false;
   component.fills = [];
@@ -79236,11 +83460,17 @@ async function updateRatingVariant(
     scale: resolvedScale,
     value,
     state,
+    marks,
+    bare,
+    upFirst: upFirst === "True",
     variableByName,
     fonts,
     stats,
   });
 }
+
+/** Between two marks that are not each in a cell of their own. */
+const RATING_GAP = 4;
 
 function layoutRatingVariants(componentSet) {
   if (!componentSet || !componentSet.children) return;
@@ -79255,8 +83485,15 @@ function layoutRatingVariants(componentSet) {
     const stateIndex = RATING_STATES.indexOf(props.state);
     const scaleIndex = RATING_SCALES.indexOf(props.scale);
     child.x = valueIndex * 260;
-    // Each scale takes its own band of rows, so the two never overlap.
-    child.y = (scaleIndex * RATING_STATES.length + stateIndex) * 80;
+    // Each scale takes its own band of rows, so the two never overlap, and
+    // under a size's four rows stands the one with thumbs up first.
+    child.y =
+      (RATING_SIZES.indexOf(props.size) *
+        (RATING_SCALES.length * RATING_STATES.length + 1) +
+        (props.upFirst === "True"
+          ? RATING_SCALES.length * RATING_STATES.length
+          : scaleIndex * RATING_STATES.length + stateIndex)) *
+      80;
   }
 
   resizeComponentSetToContainChildren(componentSet);
@@ -79476,6 +83713,9 @@ async function syncRatingVariantChildren({
   scale,
   value,
   state,
+  marks,
+  bare,
+  upFirst,
   variableByName,
   fonts,
   stats,
@@ -79491,11 +83731,12 @@ async function syncRatingVariantChildren({
     // A choice between two, so exactly the one chosen fills. Down is 1 and up
     // is 2, the same "1 is the lowest" rule the stars follow, so a product
     // stores one shape whichever scale it asks on.
-    for (let index = 1; index <= 2; index += 1) {
+    for (const index of upFirst ? [2, 1] : [1, 2]) {
       const thumb = await createRatingThumb({
         index,
         chosen: index === valueNumber,
-        readonly,
+        marks,
+        cellSize: bare ? marks.disc : 44,
         variableByName,
         stats,
       });
@@ -79510,7 +83751,11 @@ async function syncRatingVariantChildren({
       filled: index <= valueNumber,
       // Only a read-only score's halves reach here (decision 181).
       half: index - 0.5 === valueNumber,
-      readonly,
+      // A press each when a star is a control (decision 311); a score to read
+      // keeps its stars 28 apart, React's 24 star and the 4 between two.
+      cellWidth: bare ? marks.star : readonly ? 28 : 44,
+      cellHeight: bare ? marks.star : 44,
+      starSize: marks.star,
       variableByName,
       fonts,
       stats,
@@ -79520,14 +83765,16 @@ async function syncRatingVariantChildren({
 }
 
 /**
- * One thumb: a 40 disc in a 44 target, as every other control's hit area is.
+ * One thumb: a 40 disc, or 28, in a 44 target, as every other control's hit
+ * area is.
  * Chosen is the theme's colour on its own wash with a 2 ring; unchosen is the
  * muted background with the foreground's quiet grey and no ring.
  */
 async function createRatingThumb({
   index,
   chosen,
-  readonly,
+  marks,
+  cellSize,
   variableByName,
   stats,
 }) {
@@ -79538,12 +83785,12 @@ async function createRatingThumb({
   cell.counterAxisSizingMode = "FIXED";
   cell.primaryAxisAlignItems = "CENTER";
   cell.counterAxisAlignItems = "CENTER";
-  cell.resizeWithoutConstraints(44, 44);
+  cell.resizeWithoutConstraints(cellSize, cellSize);
   cell.cornerRadius = KOZMOS_RADIUS.pill;
   cell.clipsContent = false;
   cell.fills = [];
   cell.strokes = [];
-  cell.opacity = readonly ? 0.72 : 1;
+  cell.opacity = 1;
   cell.setSharedPluginData(RUN_NAMESPACE, "kind", "rating-thumb-hit-area");
   setFixedChildSizing(cell);
 
@@ -79554,7 +83801,7 @@ async function createRatingThumb({
   disc.counterAxisSizingMode = "FIXED";
   disc.primaryAxisAlignItems = "CENTER";
   disc.counterAxisAlignItems = "CENTER";
-  disc.resizeWithoutConstraints(40, 40);
+  disc.resizeWithoutConstraints(marks.disc, marks.disc);
   disc.cornerRadius = KOZMOS_RADIUS.pill;
   disc.clipsContent = false;
   disc.fills = [
@@ -79580,8 +83827,10 @@ async function createRatingThumb({
     chosen ? "#1051E8" : "#5D626F",
     variableByName,
     stats,
-    20,
-    "Rating/thumb/icon/size",
+    marks.icon,
+    marks.icon === 20
+      ? "Rating/thumb/icon/size"
+      : "Rating/thumb/icon/size/small",
   );
   disc.appendChild(icon);
   setHugChildSizing(icon);
@@ -79592,14 +83841,15 @@ async function createRatingThumb({
 
 /**
  * One five-point star glyph: filled in Data/Yellow and outlined in it, or
- * empty and outlined in foreground/500.
+ * empty and outlined in foreground/500. Its points reach 22 of the mark's 24.
  */
-function createRatingStarGlyph(filled, variableByName, stats) {
+function createRatingStarGlyph(filled, starSize, variableByName, stats) {
+  const scale = starSize / 24;
   const glyph = figma.createStar();
   glyph.name = filled ? "Star / filled" : "Star / empty";
   glyph.pointCount = 5;
   glyph.innerRadius = 0.45;
-  glyph.resizeWithoutConstraints(22, 22);
+  glyph.resizeWithoutConstraints(22 * scale, 22 * scale);
   glyph.fills = filled
     ? [paintFromVariable("Data/Yellow", "#A66A00", variableByName, stats)]
     : [];
@@ -79611,7 +83861,7 @@ function createRatingStarGlyph(filled, variableByName, stats) {
       stats,
     ),
   ];
-  glyph.strokeWeight = 1.5;
+  glyph.strokeWeight = 1.5 * scale;
   glyph.setSharedPluginData(RUN_NAMESPACE, "kind", "rating-star-glyph");
   return glyph;
 }
@@ -79620,11 +83870,14 @@ async function createRatingStar({
   index,
   filled,
   half = false,
-  readonly,
+  cellWidth,
+  cellHeight,
+  starSize,
   variableByName,
   fonts,
   stats,
 }) {
+  const glyphSize = (22 * starSize) / 24;
   const cell = figma.createFrame();
   cell.name = `Rating Star ${index}`;
   cell.layoutMode = "HORIZONTAL";
@@ -79632,12 +83885,14 @@ async function createRatingStar({
   cell.counterAxisSizingMode = "FIXED";
   cell.primaryAxisAlignItems = "CENTER";
   cell.counterAxisAlignItems = "CENTER";
-  cell.resizeWithoutConstraints(44, 44);
-  cell.cornerRadius = KOZMOS_RADIUS.control;
+  cell.resizeWithoutConstraints(cellWidth, cellHeight);
+  cell.cornerRadius =
+    cellHeight === 44 ? KOZMOS_RADIUS.control : KOZMOS_RADIUS.none;
   cell.clipsContent = false;
   cell.fills = [];
   cell.strokes = [];
-  cell.opacity = readonly ? 0.72 : 1;
+  // A score is read, not switched off: nothing of it fades.
+  cell.opacity = 1;
   cell.setSharedPluginData(RUN_NAMESPACE, "kind", "rating-star-hit-area");
   setFixedChildSizing(cell);
 
@@ -79647,25 +83902,25 @@ async function createRatingStar({
     // Same glyphs, size and colours as a full and an empty star.
     const star = figma.createFrame();
     star.name = "Star / half";
-    star.resizeWithoutConstraints(22, 22);
+    star.resizeWithoutConstraints(glyphSize, glyphSize);
     star.clipsContent = false;
     star.fills = [];
     star.strokes = [];
     star.setSharedPluginData(RUN_NAMESPACE, "kind", "rating-star-half");
-    const empty = createRatingStarGlyph(false, variableByName, stats);
+    const empty = createRatingStarGlyph(false, starSize, variableByName, stats);
     star.appendChild(empty);
     empty.x = 0;
     empty.y = 0;
     const clip = figma.createFrame();
     clip.name = "Half Clip";
-    clip.resizeWithoutConstraints(11, 22);
+    clip.resizeWithoutConstraints(glyphSize / 2, glyphSize);
     clip.clipsContent = true;
     clip.fills = [];
     clip.strokes = [];
     star.appendChild(clip);
     clip.x = 0;
     clip.y = 0;
-    const full = createRatingStarGlyph(true, variableByName, stats);
+    const full = createRatingStarGlyph(true, starSize, variableByName, stats);
     clip.appendChild(full);
     full.x = 0;
     full.y = 0;
@@ -79675,7 +83930,9 @@ async function createRatingStar({
   }
 
   if (typeof figma.createStar === "function") {
-    cell.appendChild(createRatingStarGlyph(filled, variableByName, stats));
+    cell.appendChild(
+      createRatingStarGlyph(filled, starSize, variableByName, stats),
+    );
     return cell;
   }
 
@@ -79851,7 +84108,11 @@ async function createStepperStepItem({
     number.fontSize = 14;
     number.lineHeight = { unit: "PIXELS", value: 20 };
     number.characters = String(index + 1);
-    await applyTextStyleToNodeAsync(number, "fieldText", stats);
+    await applyTextStyleToNodeAsync(
+      number,
+      textStyleKeyForText("Small", "Medium"),
+      stats,
+    );
     number.textAlignHorizontal = "CENTER";
     number.textAlignVertical = "CENTER";
     number.fills = [
@@ -79872,7 +84133,11 @@ async function createStepperStepItem({
   text.fontSize = 12;
   text.lineHeight = { unit: "PIXELS", value: 16 };
   text.characters = label;
-  await applyTextStyleToNodeAsync(text, "fieldMeta", stats);
+  await applyTextStyleToNodeAsync(
+    text,
+    textStyleKeyForText("XS", current ? "Medium" : "Normal"),
+    stats,
+  );
   text.textAlignHorizontal = "CENTER";
   text.textAlignVertical = "CENTER";
   text.resizeWithoutConstraints(88, 32);
@@ -80307,7 +84572,7 @@ async function noticeText({
   text.name = name;
   text.fontName = font;
   text.fontSize = 14;
-  text.lineHeight = { unit: "PIXELS", value: 20 };
+  text.lineHeight = { unit: "PIXELS", value: 19.25 };
   text.characters = characters;
   text.textAlignHorizontal = "LEFT";
   await applyTextStyleToNodeAsync(text, styleKey, stats);
@@ -80397,12 +84662,12 @@ async function updateNoticeVariant(
     slot.appendChild(icon);
     row.appendChild(slot);
   }
-  // The summary is font-semibold at 14 (NOTICE_SUMMARY_CLASS): Text / Small
-  // / Semibold, where Alert's title is medium (GAP-374).
+  // The summary is font-semibold at 14 on 19.25 (NOTICE_SUMMARY_CLASS), and
+  // the detail regular on the same line, where Alert's are on 20 (GAP-374).
   const summary = await noticeText({
     name: "Summary",
     characters: NOTICE_SAMPLE.summary,
-    styleKey: textStyleKeyForText("Small", "Semibold"),
+    styleKey: "noticeSummary",
     font: textFontForWeight("Semibold", fonts),
     ink: spec.ink,
     variableByName,
@@ -80467,7 +84732,7 @@ async function updateNoticeVariant(
   const detail = await noticeText({
     name: "Detail",
     characters: NOTICE_SAMPLE.detail,
-    styleKey: "alertDescription",
+    styleKey: "noticeDetail",
     font: fonts.regular,
     ink: spec.ink,
     variableByName,
@@ -81303,7 +85568,7 @@ async function rebuildActionCardComponent() {
 // Colors/background/100; the chosen day, or a range's two ends, on the theme
 // fill in its foreground; the days between on Colors/theme/100; the days of
 // the months either side in Colors/foreground/400. Two months sit 12 apart
-// (Calendar/months/gap). Disabled (the whole grid at half strength) and
+// (Calendar/months/gap). Disabled (every day in the disabled grey) and
 // unavailable days (as the months either side) are not variants.
 const CALENDAR_EXAMPLE = {
   year: 2026,
@@ -81338,7 +85603,7 @@ const CALENDAR_DESCRIPTION = [
   "Kozmos Calendar component set generated from React Calendar API (GAP-206, decision 104).",
   "Mode maps to mode: Single (the default) or Range. Months maps to months: One (the default) or Two.",
   "Drawn in en-US, May 2026, today the 22nd; Single chooses the 25th, Range the 21st to the 25th. The days, months and week's first day are code's, from locale.",
-  "It draws no surface: DatePicker opens it in a Popover, and a page can set it on a Card. disabled (half strength) and unavailable days are not variants.",
+  "It draws no surface: DatePicker opens it in a Popover, and a page can set it on a Card. disabled (every day in the disabled grey, the chosen one filled with it) and unavailable days are not variants.",
 ];
 
 /** A day's edge in a range, or a single chosen day, is 40; otherwise 36. */
@@ -81495,8 +85760,9 @@ async function calendarNavButton(name, iconName, variableByName, stats) {
   );
   const icon = await createFixedIconInstance(
     iconName,
-    GAP206_INK.muted.name,
-    GAP206_INK.muted.fallback,
+    // It works, so it is a button's own ink, not a muted mark.
+    GAP206_INK.foreground.name,
+    GAP206_INK.foreground.fallback,
     variableByName,
     stats,
     CALENDAR_ICON,
@@ -82111,7 +86377,7 @@ async function rebuildClientAppBannerComponent() {
 // 12 across, the Control corner, Colors/background/0 with no edge and map
 // chrome's floating elevation, the committed language's native name in Text
 // Small and Select's 16 chevron-down in Colors/foreground/400. Pending and
-// Disabled draw the trigger at half strength; Pending says so 8 under it in
+// Disabled draw the trigger in the disabled pair; Pending says so 8 under it in
 // Text Small muted. Failed says why 8 under it in Text Small in
 // Emotion/danger/text, over a live ghost Button, Retry. The open list is
 // Select's and the host's: it is not drawn here.
@@ -82151,7 +86417,12 @@ function parseLanguageSwitcherVariantName(name) {
   return parseSingleAxisVariantName(name, "State", LANGUAGE_SWITCHER_STATES);
 }
 
-async function languageSwitcherTrigger(variableByName, fonts, stats) {
+async function languageSwitcherTrigger(
+  { unavailable },
+  variableByName,
+  fonts,
+  stats,
+) {
   const trigger = gap206Frame("Trigger", "HORIZONTAL");
   trigger.primaryAxisSizingMode = "FIXED";
   trigger.counterAxisSizingMode = "FIXED";
@@ -82166,7 +86437,14 @@ async function languageSwitcherTrigger(variableByName, fonts, stats) {
   );
   trigger.cornerRadius = KOZMOS_RADIUS.control;
   trigger.fills = [
-    paintFromVariable("Colors/background/0", "#FFFFFF", variableByName, stats),
+    unavailable
+      ? tokenPaint(DISABLED_FILL, variableByName, stats)
+      : paintFromVariable(
+          "Colors/background/0",
+          "#FFFFFF",
+          variableByName,
+          stats,
+        ),
   ];
   trigger.effects = [elevationEffect("floating")];
   trigger.setSharedPluginData(
@@ -82194,7 +86472,7 @@ async function languageSwitcherTrigger(variableByName, fonts, stats) {
     characters: LANGUAGE_SWITCHER_SAMPLE.language,
     size: "Small",
     weight: "Normal",
-    ink: GAP206_INK.foreground,
+    ink: unavailable ? DISABLED_FOREGROUND : GAP206_INK.foreground,
     fonts,
     variableByName,
     stats,
@@ -82203,8 +86481,8 @@ async function languageSwitcherTrigger(variableByName, fonts, stats) {
   setTextAutoResize(language, "TRUNCATE");
   const icon = await createFixedIconInstance(
     "chevron-down",
-    GAP206_INK.muted.name,
-    GAP206_INK.muted.fallback,
+    unavailable ? DISABLED_FOREGROUND.name : GAP206_INK.muted.name,
+    unavailable ? DISABLED_FOREGROUND.fallback : GAP206_INK.muted.fallback,
     variableByName,
     stats,
     16,
@@ -82233,9 +86511,15 @@ async function updateLanguageSwitcherVariant(
     LANGUAGE_SWITCHER_HEIGHT,
   );
   removeDirectChildren(component);
-  const trigger = await languageSwitcherTrigger(variableByName, fonts, stats);
+  // Waiting, it cannot be used either: both are the disabled pair (decision
+  // 301), and nothing fades.
+  const trigger = await languageSwitcherTrigger(
+    { unavailable: state === "Pending" || state === "Disabled" },
+    variableByName,
+    fonts,
+    stats,
+  );
   appendWithSizing(component, trigger, "FILL", null);
-  trigger.opacity = state === "Pending" || state === "Disabled" ? 0.5 : 1;
 
   if (state === "Pending") {
     const row = gap206Frame("Pending Row", "VERTICAL");
@@ -83084,17 +87368,23 @@ async function syncBadgeVariantChildren({
       stats,
     ),
   ];
-  label.textDecoration = variant === "Link" ? "UNDERLINE" : "NONE";
+  // A badge is not pressed, so its link look has no line under its words.
+  label.textDecoration = "NONE";
   label.textAlignHorizontal = "CENTER";
   label.textAlignVertical = "CENTER";
   component.appendChild(label);
   setHugChildSizing(label);
 
   if (counter !== "True") return;
-  await syncBadgeCounterChild(component, variant, stats);
+  await syncBadgeCounterChild(component, variant, variableByName, stats);
 }
 
-async function syncBadgeCounterChild(component, variant, stats) {
+async function syncBadgeCounterChild(
+  component,
+  variant,
+  variableByName,
+  stats,
+) {
   let counter = directChildNamed(component, "Counter");
   if (counter && !isNestedComponentInstance(counter, "Counter")) {
     counter.remove();
@@ -83163,11 +87453,40 @@ async function syncBadgeCounterChild(component, variant, stats) {
   }
   counter.visible = true;
   component.appendChild(counter);
-  setHugChildSizing(counter);
+  setHugWidthChildSizing(counter, counterMetrics("Default").height);
+  if (variant === "Default" && counter.type === "INSTANCE") {
+    inkThemedBadgeCounter(counter, variableByName, stats);
+  }
 
   if (counter.type === "INSTANCE" && counterSet) {
     exposeNestedCounterInstance(counter, stats);
   }
+}
+
+// On the theme fill the counter is the badge turned over: the theme's own
+// foreground, white in both modes, under the theme's words. Inverse, whose
+// place it takes, follows the page and turns black in the dark.
+function inkThemedBadgeCounter(counter, variableByName, stats) {
+  counter.fills = [
+    paintFromVariable(
+      THEME_FILL_FOREGROUND.name,
+      THEME_FILL_FOREGROUND.fallback,
+      variableByName,
+      stats,
+    ),
+  ];
+  const digits = counter.findOne(
+    (node) => node.type === "TEXT" && node.name === "Counter Text",
+  );
+  if (!digits) return;
+  digits.fills = [
+    paintFromVariable(
+      THEME_FILL.name,
+      THEME_FILL.fallback,
+      variableByName,
+      stats,
+    ),
+  ];
 }
 
 /**
@@ -83388,7 +87707,7 @@ async function syncSegmentedControlVariantChildren({
     item.fills = selected
       ? [
           paintFromVariable(
-            disabled ? "Colors/background/200" : "Surface/0",
+            disabled ? "Colors/background/200" : "Colors/background/0",
             disabled ? "#C7CAD1" : "#FFFFFF",
             variableByName,
             stats,
@@ -84137,6 +88456,7 @@ async function syncTableRow({
   fonts,
   stats,
 }) {
+  const height = header ? metrics.headerHeight : metrics.rowHeight;
   const row = figma.createFrame();
   row.name = name;
   row.layoutMode = "HORIZONTAL";
@@ -84149,7 +88469,7 @@ async function syncTableRow({
   row.paddingRight = 0;
   row.paddingTop = 0;
   row.paddingBottom = 0;
-  row.resizeWithoutConstraints(metrics.width, metrics.rowHeight);
+  row.resizeWithoutConstraints(metrics.width, height);
   row.fills = header
     ? [paintFromVariable("Surface/100", "#F7F7F8", variableByName, stats)]
     : [];
@@ -84176,7 +88496,7 @@ async function syncTableRow({
   if (!header && lastRow) {
     const fill = figma.createRectangle();
     fill.name = TABLE_SELECTED_FILL;
-    fill.resizeWithoutConstraints(metrics.width, metrics.rowHeight);
+    fill.resizeWithoutConstraints(metrics.width, height);
     fill.fills = [
       paintFromVariable(
         "Colors/background/100",
@@ -84210,7 +88530,7 @@ async function syncTableRow({
   selectCell.paddingRight = 0;
   selectCell.paddingTop = 0;
   selectCell.paddingBottom = 0;
-  selectCell.resizeWithoutConstraints(36, metrics.rowHeight);
+  selectCell.resizeWithoutConstraints(36, height);
   selectCell.fills = [];
   selectCell.strokes = [];
   selectCell.clipsContent = false;
@@ -84246,10 +88566,7 @@ async function syncTableRow({
     cell.paddingRight = 16;
     cell.paddingTop = metrics.paddingY;
     cell.paddingBottom = metrics.paddingY;
-    cell.resizeWithoutConstraints(
-      metrics.width / metrics.columnCount,
-      metrics.rowHeight,
-    );
+    cell.resizeWithoutConstraints(metrics.width / metrics.columnCount, height);
     cell.fills = [];
     cell.strokes = [];
     cell.clipsContent = false;
@@ -84332,7 +88649,7 @@ async function syncTableRow({
   numericCell.paddingBottom = metrics.paddingY;
   numericCell.resizeWithoutConstraints(
     metrics.width / metrics.columnCount,
-    metrics.rowHeight,
+    height,
   );
   numericCell.fills = [];
   numericCell.strokes = [];
@@ -84883,6 +89200,7 @@ function tooltipContentText(side) {
 async function syncDialogVariantChildren({
   component,
   value,
+  tone,
   variableByName,
   fonts,
   stats,
@@ -84890,8 +89208,8 @@ async function syncDialogVariantChildren({
   const hasFooter = value === "Form" || value === "Footer";
   const withMedia = value === "Media";
   const full = value === "Full";
-  // Over media the close sits in the dialog's corner, as React's does in
-  // every dialog; elsewhere it is in the header's row, beside the title.
+  // The close is in the dialog's corner in every variant (decision 313): over
+  // media it is the dialog's own layer, elsewhere the header's.
   removeGeneratedButtonChild(component, "Dialog Close", !withMedia);
   await syncDialogMedia({ component, withMedia, variableByName, stats });
 
@@ -84914,7 +89232,7 @@ async function syncDialogVariantChildren({
   header.paddingRight = 0;
   header.paddingTop = 0;
   header.paddingBottom = 0;
-  header.resizeWithoutConstraints(464, 56);
+  header.resizeWithoutConstraints(480, 56);
   header.fills = [];
   header.strokes = [];
   header.clipsContent = false;
@@ -84936,9 +89254,9 @@ async function syncDialogVariantChildren({
   headerContent.itemSpacing = 8;
   headerContent.paddingLeft = 0;
   headerContent.paddingRight = 0;
-  headerContent.paddingTop = 0;
+  headerContent.paddingTop = cardCornerLead(MODAL_TITLE_LINE);
   headerContent.paddingBottom = 0;
-  headerContent.resizeWithoutConstraints(420, 56);
+  headerContent.resizeWithoutConstraints(432, 56);
   headerContent.fills = [];
   headerContent.strokes = [];
   headerContent.clipsContent = false;
@@ -84948,7 +89266,9 @@ async function syncDialogVariantChildren({
     // layoutGrow is unavailable on older plugin runtimes.
   }
 
-  let title = migratedLayerNamed(headerContent, header, "Title Text");
+  // A status's title stands in a row after its mark, and keeps its node there.
+  const toned = directChildNamed(headerContent, DIALOG_TITLE_ROW);
+  let title = migratedLayerNamed(headerContent, toned || header, "Title Text");
   if (title && title.type !== "TEXT") {
     title.remove();
     title = null;
@@ -84962,7 +89282,7 @@ async function syncDialogVariantChildren({
   title.fills = [
     paintFromVariable("Colors/foreground/0", "#000000", variableByName, stats),
   ];
-  title.resizeWithoutConstraints(420, 24);
+  title.resizeWithoutConstraints(432, MODAL_TITLE_LINE);
   setTextAutoResize(title, "HEIGHT");
 
   let description = migratedLayerNamed(
@@ -84993,10 +89313,18 @@ async function syncDialogVariantChildren({
       stats,
     ),
   ];
-  description.resizeWithoutConstraints(420, 40);
+  description.resizeWithoutConstraints(432, 40);
   setTextAutoResize(description, "HEIGHT");
 
-  headerContent.appendChild(title);
+  let titleRow = null;
+  if (tone) {
+    titleRow = await createDialogTitleRow(tone, variableByName, stats);
+    headerContent.appendChild(titleRow);
+    setLayoutSizingHorizontal(titleRow, "FILL");
+    setLayoutSizingVertical(titleRow, "HUG");
+  }
+  (titleRow || headerContent).appendChild(title);
+  if (toned) toned.remove();
   setLayoutSizingHorizontal(title, "FILL");
   setLayoutSizingHorizontal(title, "FILL");
   setLayoutSizingVertical(title, "HUG");
@@ -85008,6 +89336,16 @@ async function syncDialogVariantChildren({
   setLayoutSizingHorizontal(headerContent, "FILL");
   setLayoutSizingHorizontal(headerContent, "FILL");
   setLayoutSizingVertical(headerContent, "HUG");
+
+  // What the words leave the close: the 36 of it that stands over the contents,
+  // and the row's 12. Show Close hides it with the close, so the words take the
+  // header's width without one.
+  removeGeneratedButtonChild(header, DIALOG_CLOSE_ROOM, true);
+  if (!withMedia) {
+    header.appendChild(
+      closeRoomLayer(DIALOG_CLOSE_ROOM, CARD_CORNER.room - header.itemSpacing),
+    );
+  }
 
   removeGeneratedButtonChild(header, "Dialog Close", withMedia);
   // Drawer's close (decision 245, GAP-360): borderless, the glyph muted
@@ -85026,6 +89364,13 @@ async function syncDialogVariantChildren({
   component.appendChild(header);
   setLayoutSizingHorizontal(header, "FILL");
   setVerticalStackChildSizing(header);
+  if (!withMedia)
+    placeCloseInCorner(close, {
+      width: header.width,
+      inset: CARD_CORNER.padding,
+      variableByName,
+      stats,
+    });
 
   let body = directChildNamed(component, "Dialog Body");
   if (body && body.type !== "FRAME") {
@@ -85046,7 +89391,7 @@ async function syncDialogVariantChildren({
   body.paddingRight = 0;
   body.paddingTop = 0;
   body.paddingBottom = 0;
-  body.resizeWithoutConstraints(full ? 1200 : 464, value === "Form" ? 132 : 60);
+  body.resizeWithoutConstraints(full ? 1216 : 480, value === "Form" ? 132 : 60);
   body.fills = [];
   body.strokes = [];
   body.clipsContent = false;
@@ -85074,7 +89419,7 @@ async function syncDialogVariantChildren({
   bodyText.fills = [
     paintFromVariable("Colors/foreground/0", "#000000", variableByName, stats),
   ];
-  bodyText.resizeWithoutConstraints(464, 44);
+  bodyText.resizeWithoutConstraints(480, 44);
   setTextAutoResize(bodyText, "HEIGHT");
   body.appendChild(bodyText);
   setLayoutSizingHorizontal(bodyText, "FILL");
@@ -85093,7 +89438,7 @@ async function syncDialogVariantChildren({
       preview.name = "Full Media";
     }
     preview.layoutMode = "NONE";
-    preview.resizeWithoutConstraints(1200, 480);
+    preview.resizeWithoutConstraints(1216, 480);
     preview.cornerRadius = KOZMOS_RADIUS.control;
     preview.fills = [
       paintFromVariable("Colors/theme/0", "#EDF2FE", variableByName, stats),
@@ -85155,7 +89500,7 @@ async function syncDialogVariantChildren({
     footer.paddingRight = 0;
     footer.paddingTop = 0;
     footer.paddingBottom = 0;
-    footer.resizeWithoutConstraints(464, 44);
+    footer.resizeWithoutConstraints(480, 44);
     footer.fills = [];
     footer.strokes = [];
     footer.clipsContent = false;
@@ -85208,6 +89553,148 @@ async function syncDialogVariantChildren({
     );
   }
   if (withMedia) placeDialogMediaClose(component, close, variableByName, stats);
+  if (titleRow) placeDialogTint(component, titleRow);
+}
+
+const DIALOG_TITLE_ROW = "Dialog Title Row";
+const DIALOG_TINT = "Dialog Tint";
+
+/**
+ * A status's title (GAP-531, decision 323): its mark, 20, in the status's ink,
+ * centred on the title's first line and 8 before it, and under both the
+ * status's surface, fading out where the title's area ends. The fade ends in
+ * the dialog's own surface, not in nothing: over that surface the two are one
+ * picture, and both ends follow the theme.
+ */
+async function createDialogTitleRow(tone, variableByName, stats) {
+  const row = productSdkFrame(DIALOG_TITLE_ROW, {
+    direction: "horizontal",
+    primarySizing: "FIXED",
+    counterSizing: "AUTO",
+    primaryAlign: "MIN",
+    counterAlign: "MIN",
+    spacing: DIALOG_TONE_MARK.gap,
+    width: 432,
+    height: MODAL_TITLE_LINE,
+  });
+  row.clipsContent = false;
+
+  const tint = figma.createRectangle();
+  tint.name = DIALOG_TINT;
+  tint.fills = [
+    Object.assign(
+      routeRailGradient(
+        tone.tint,
+        { name: "Surface/0", fallback: "#FFFFFF" },
+        variableByName,
+        stats,
+      ),
+      {
+        gradientTransform: [
+          [0, 1, 0],
+          [-1, 0, 1],
+        ],
+      },
+    ),
+  ];
+  tint.strokes = [];
+  tint.opacity = DIALOG_TONE_MARK.strength;
+  tint.setSharedPluginData(RUN_NAMESPACE, "kind", "dialog-tint");
+  // Out of the flow before the row has its words, which are its height.
+  row.appendChild(tint);
+  placeAbsolute(tint, 0, 0);
+
+  const line = productSdkFrame("Dialog Mark", {
+    direction: "horizontal",
+    primarySizing: "FIXED",
+    counterSizing: "FIXED",
+    primaryAlign: "CENTER",
+    counterAlign: "CENTER",
+    width: DIALOG_TONE_MARK.size,
+    height: MODAL_TITLE_LINE,
+  });
+  const mark = await createFixedIconInstance(
+    tone.icon,
+    tone.ink.name,
+    tone.ink.fallback,
+    variableByName,
+    stats,
+    DIALOG_TONE_MARK.size,
+    "Dialog/mark/size",
+  );
+  line.appendChild(mark);
+  row.appendChild(line);
+  setFixedChildSizing(line);
+  return row;
+}
+
+/**
+ * The tint's place: from the dialog's top edge and sides, inside its edge, to
+ * 8 under the title. It stretches with the title's row, so a title of two
+ * lines has a taller one. With Show Close off the row is wider, and the
+ * dialog's own corner cuts what reaches past its side.
+ */
+function placeDialogTint(component, row) {
+  const tint = directChildNamed(row, DIALOG_TINT);
+  const inside = CARD_CORNER.padding - 1;
+  const over = inside + cardCornerLead(MODAL_TITLE_LINE);
+  tint.resizeWithoutConstraints(
+    component.width - 2,
+    over + row.height + DIALOG_TONE_MARK.under,
+  );
+  placeAbsolute(tint, -inside, -over);
+  tint.constraints = { horizontal: "STRETCH", vertical: "STRETCH" };
+}
+
+// The title's line in a dialog, a drawer and a bottom sheet: 18 on 24.
+const MODAL_TITLE_LINE = 24;
+const DIALOG_CLOSE_ROOM = "Dialog Close Room";
+
+/** A clear strip, 1 tall, that holds the words of a row off a close. */
+function closeRoomLayer(name, width) {
+  const room = figma.createFrame();
+  room.name = name;
+  room.resizeWithoutConstraints(width, 1);
+  room.fills = [];
+  room.strokes = [];
+  room.clipsContent = false;
+  return room;
+}
+
+/**
+ * A close in its panel's corner (decision 313): as far from the top as from the
+ * side, out of the flow, and held there as the panel is resized. `width` is its
+ * parent's, and `inset` how far that parent stands inside the panel: a header is
+ * in the panel's 16, so the close reaches 8 past its end and 8 over its top.
+ *
+ * Called once the parent has its words: an absolute layer starts as a child in
+ * the flow, and a frame that hugs nothing else keeps the size it gave it.
+ */
+function placeCloseInCorner(close, { width, inset, variableByName, stats }) {
+  setIconButtonCorner(close, variableByName, stats);
+  placeInCardCorner(close, { width, inset });
+}
+
+/** The same for a button that draws its own corner, such as an IconButton. */
+function placeInCardCorner(button, { width, inset }) {
+  if (!button) return;
+  placeAbsolute(
+    button,
+    width + inset - CARD_CORNER.gap - (button.width || CARD_CORNER.button),
+    CARD_CORNER.gap - inset,
+  );
+  button.constraints = { horizontal: "MAX", vertical: "MIN" };
+}
+
+/**
+ * A card's header row under its corner's button (decision 313): the first line
+ * level with the button, and what follows the row starting under it, as in the
+ * code, where the button stands in the row and reaches out of the card's 16.
+ */
+function clearCardCorner(header, lineHeight) {
+  header.paddingTop = cardCornerLead(lineHeight);
+  header.paddingRight = CARD_CORNER.room;
+  header.minHeight = CARD_CORNER.gap + CARD_CORNER.button - CARD_CORNER.padding;
 }
 
 /**
@@ -85239,7 +89726,7 @@ async function syncDialogMedia({
   ];
   media.strokes = [];
   media.clipsContent = true;
-  const inner = KOZMOS_RADIUS.container - 1;
+  const inner = KOZMOS_RADIUS.panel - 1;
   media.topLeftRadius = inner;
   media.topRightRadius = inner;
   media.bottomLeftRadius = 0;
@@ -85268,22 +89755,22 @@ async function syncDialogMedia({
 }
 
 /**
- * The Media variant's close: in the dialog's corner, 24 in, over the media,
- * on the dialog's surface so it reads over any picture, borderless as every
- * Dialog's close is (decision 245), as React's is; and the dialog's top
- * padding the media's band, its edge and the 16 under it.
+ * The Media variant's close: in the dialog's corner, as every other variant's
+ * is (decision 313), over the media, on the dialog's surface so it reads over
+ * any picture, borderless as every Dialog's close is (decision 245), as
+ * React's is; and the dialog's top padding the media's band, its edge and the
+ * 16 under it.
  */
 function placeDialogMediaClose(component, close, variableByName, stats) {
   clearBoundVariable(component, "paddingTop", stats);
   component.paddingTop = 1 + DIALOG_MEDIA_HEIGHT + 16;
   if (!close) return;
-  try {
-    close.layoutPositioning = "ABSOLUTE";
-  } catch (_error) {
-    // Older Figma runtimes may not expose absolute positioning.
-  }
-  close.x = (component.width || 512) - 24 - (close.width || 44);
-  close.y = 24;
+  placeCloseInCorner(close, {
+    width: component.width || 512,
+    inset: 0,
+    variableByName,
+    stats,
+  });
   close.fills = [
     paintFromVariable("Surface/0", "#FFFFFF", variableByName, stats),
   ];
@@ -85338,7 +89825,8 @@ async function syncBottomSheetVariantChildren({
   header.counterAxisAlignItems = "MIN";
   header.itemSpacing = 12;
   header.paddingLeft = 0;
-  header.paddingRight = 0;
+  // The close is out of the row, in the sheet's corner; the words stop before it.
+  header.paddingRight = CARD_CORNER.room;
   header.paddingTop = 0;
   header.paddingBottom = 0;
   header.resizeWithoutConstraints(contentWidth, 64);
@@ -85356,9 +89844,9 @@ async function syncBottomSheetVariantChildren({
   headerContent.itemSpacing = 8;
   headerContent.paddingLeft = 0;
   headerContent.paddingRight = 0;
-  headerContent.paddingTop = 0;
+  headerContent.paddingTop = cardCornerLead(MODAL_TITLE_LINE);
   headerContent.paddingBottom = 0;
-  headerContent.resizeWithoutConstraints(contentWidth - 56, 64);
+  headerContent.resizeWithoutConstraints(contentWidth - CARD_CORNER.room, 64);
   headerContent.fills = [];
   headerContent.strokes = [];
   headerContent.clipsContent = false;
@@ -85376,7 +89864,10 @@ async function syncBottomSheetVariantChildren({
   title.fills = [
     paintFromVariable("Colors/foreground/0", "#000000", variableByName, stats),
   ];
-  title.resizeWithoutConstraints(contentWidth - 56, 24);
+  title.resizeWithoutConstraints(
+    contentWidth - CARD_CORNER.room,
+    MODAL_TITLE_LINE,
+  );
   setTextAutoResize(title, "HEIGHT");
 
   const description = figma.createText();
@@ -85396,7 +89887,7 @@ async function syncBottomSheetVariantChildren({
       stats,
     ),
   ];
-  description.resizeWithoutConstraints(contentWidth - 56, 40);
+  description.resizeWithoutConstraints(contentWidth - CARD_CORNER.room, 40);
   setTextAutoResize(description, "HEIGHT");
 
   headerContent.appendChild(title);
@@ -85411,6 +89902,8 @@ async function syncBottomSheetVariantChildren({
   setLayoutSizingHorizontal(headerContent, "FIXED");
   setLayoutSizingVertical(headerContent, "HUG");
 
+  // The cross in the middle of its 44 (decision 313), as Dialog's and
+  // Drawer's.
   const close = await syncInlineCloseButton({
     parent: header,
     name: "BottomSheet Close Button",
@@ -85423,15 +89916,20 @@ async function syncBottomSheetVariantChildren({
   });
   setLayoutSizingHorizontal(close, "FIXED");
   setLayoutSizingVertical(close, "FIXED");
-  const closeIcon = directChildNamed(close, "Close Icon");
-  if (closeIcon) {
-    closeIcon.x = 20;
-    closeIcon.y = 8;
-  }
 
   component.appendChild(header);
   setLayoutSizingHorizontal(header, "FILL");
   setVerticalStackChildSizing(header);
+  placeCloseInCorner(close, {
+    width: header.width,
+    inset: CARD_CORNER.padding,
+    variableByName,
+    stats,
+  });
+  // The grip leaves the flow once the header is in it: 8 under the top, in the
+  // sheet's middle, where the header's first line runs beside it.
+  placeAbsolute(handle, ((component.width || 360) - handle.width) / 2, 8);
+  handle.constraints = { horizontal: "CENTER", vertical: "MIN" };
 
   const body = figma.createFrame();
   body.name = "BottomSheet Body";
@@ -85942,7 +90440,7 @@ async function syncDrawerVariantChildren({
   const reusableContentSlot = reusableSlotNamed(reusableSlots, "Content Slot");
   const floats = drawerFloats(side, placement);
   const size = drawerVariantSize(side, placement);
-  const contentWidth = size.width - 48;
+  const contentWidth = size.width - 2 * CARD_CORNER.padding;
 
   const header = figma.createFrame();
   header.name = "Drawer Header";
@@ -85953,7 +90451,9 @@ async function syncDrawerVariantChildren({
   header.counterAxisAlignItems = "MIN";
   header.itemSpacing = 12;
   header.paddingLeft = 0;
-  header.paddingRight = 0;
+  // The close is out of the row, in the drawer's corner; the words and the slot
+  // stop before it.
+  header.paddingRight = CARD_CORNER.room;
   header.paddingTop = 0;
   header.paddingBottom = 0;
   header.resizeWithoutConstraints(contentWidth, 64);
@@ -85971,9 +90471,9 @@ async function syncDrawerVariantChildren({
   headerContent.itemSpacing = 8;
   headerContent.paddingLeft = 0;
   headerContent.paddingRight = 0;
-  headerContent.paddingTop = 0;
+  headerContent.paddingTop = cardCornerLead(MODAL_TITLE_LINE);
   headerContent.paddingBottom = 0;
-  headerContent.resizeWithoutConstraints(contentWidth - 56, 64);
+  headerContent.resizeWithoutConstraints(contentWidth - CARD_CORNER.room, 64);
   headerContent.fills = [];
   headerContent.strokes = [];
   headerContent.clipsContent = false;
@@ -85990,7 +90490,10 @@ async function syncDrawerVariantChildren({
   title.fills = [
     paintFromVariable("Colors/foreground/0", "#000000", variableByName, stats),
   ];
-  title.resizeWithoutConstraints(contentWidth - 56, 24);
+  title.resizeWithoutConstraints(
+    contentWidth - CARD_CORNER.room,
+    MODAL_TITLE_LINE,
+  );
   setTextAutoResize(title, "HEIGHT");
 
   const description = figma.createText();
@@ -86010,7 +90513,7 @@ async function syncDrawerVariantChildren({
       stats,
     ),
   ];
-  description.resizeWithoutConstraints(contentWidth - 56, 40);
+  description.resizeWithoutConstraints(contentWidth - CARD_CORNER.room, 40);
   setTextAutoResize(description, "HEIGHT");
 
   headerContent.appendChild(title);
@@ -86055,6 +90558,12 @@ async function syncDrawerVariantChildren({
   component.appendChild(header);
   setLayoutSizingHorizontal(header, "FILL");
   setVerticalStackChildSizing(header);
+  placeCloseInCorner(close, {
+    width: header.width,
+    inset: CARD_CORNER.padding,
+    variableByName,
+    stats,
+  });
 
   const body = figma.createFrame();
   body.name = "Drawer Body";
@@ -86838,7 +91347,8 @@ async function syncDialogInput({ body, name, label, placeholder, stats }) {
 }
 
 async function syncDialogFooterAction({ footer, name, label, primary, stats }) {
-  const size = primary ? "Large" : "Default";
+  // Both are the ordinary Button, as the web, iPhone and Android draw them.
+  const size = "Default";
   let action = directChildNamed(footer, name);
   if (action && !isNestedComponentInstance(action, "Button")) {
     action.remove();
@@ -87027,7 +91537,7 @@ function setBottomSheetFooterContainerSizing(footer, variableByName, stats) {
 }
 
 function setDialogFooterContainerSizing(footer, variableByName, stats) {
-  resizeNodeWithoutConstraints(footer, footer.width || 464, 44);
+  resizeNodeWithoutConstraints(footer, footer.width || 480, 44);
   setLayoutSizingHorizontal(footer, "FILL");
   setLayoutSizingVertical(footer, "FIXED");
   bindFloatVariable(
@@ -87199,20 +91709,26 @@ async function syncMenuVariantChildren({
 }) {
   removeDirectChildren(component);
   const rows = [];
+  const headed = value === "Header";
+  // Under a header the rows stand in a list of their own.
+  const list = headed ? await syncMenuHeader({ component, stats }) : component;
 
-  rows.push(
-    await syncMenuItemRow({
-      component,
-      name: "Menu Label",
-      textName: "Label Text",
-      text: menuLabelText(value),
-      strong: true,
-      variableByName,
-      fonts,
-      stats,
-    }),
-  );
-  rows.push(syncMenuSeparator({ component, variableByName, stats }));
+  // A header says what the rows act on, so no label does.
+  if (!headed) {
+    rows.push(
+      await syncMenuItemRow({
+        component,
+        name: "Menu Label",
+        textName: "Label Text",
+        text: menuLabelText(value),
+        strong: true,
+        variableByName,
+        fonts,
+        stats,
+      }),
+    );
+    rows.push(syncMenuSeparator({ component, variableByName, stats }));
+  }
 
   if (value === "Checkbox") {
     rows.push(
@@ -87324,7 +91840,7 @@ async function syncMenuVariantChildren({
   } else {
     rows.push(
       await syncMenuItemRow({
-        component,
+        component: list,
         name: "Menu Item 1",
         textName: "Item 1 Text",
         text: "Profile",
@@ -87336,7 +91852,7 @@ async function syncMenuVariantChildren({
     );
     rows.push(
       await syncMenuItemRow({
-        component,
+        component: list,
         name: "Menu Item 2",
         textName: "Item 2 Text",
         text: "Billing",
@@ -87348,7 +91864,7 @@ async function syncMenuVariantChildren({
     );
     rows.push(
       await syncMenuItemRow({
-        component,
+        component: list,
         name: "Menu Item 3",
         textName: "Item 3 Text",
         text: "Team",
@@ -87365,6 +91881,67 @@ async function syncMenuVariantChildren({
     variableByName,
     stats,
   );
+  if (headed) bindHeadedMenuGeometry(component, list, variableByName, stats);
+}
+
+/**
+ * A context menu's header (GAP-499): the picker of what the menu acts on, a
+ * live Select a designer can swap for a Combobox, over the rows, which start 8
+ * under it and stand 12 in from the panel's edge as in a menu with none. The
+ * panel is wide enough for a field and has a panel's corner, 24, whose field is
+ * 8 in at 16 (decision 313).
+ */
+async function syncMenuHeader({ component, stats }) {
+  const created = await createNestedComponentInstance({
+    componentSetName: "Select",
+    variantProperties: {
+      State: "Default",
+      Status: "Default",
+      Content: "Closed",
+      Variant: "Default",
+    },
+    name: MENU_HEADER_NAME,
+    stats,
+  });
+  const field = created
+    ? created.instance
+    : createMissingNestedComponentNode(
+        MENU_HEADER_NAME,
+        "Build Select before updating ContextMenu.",
+        stats,
+      );
+  component.appendChild(field);
+  setLayoutSizingHorizontal(field, "FILL");
+
+  const list = productSdkFrame("Menu Rows", {
+    direction: "vertical",
+    primarySizing: "AUTO",
+    counterSizing: "FIXED",
+    primaryAlign: "MIN",
+    counterAlign: "MIN",
+    paddingLeft: MENU_HEADED.inset,
+    paddingRight: MENU_HEADED.inset,
+    paddingTop: MENU_HEADED.padding,
+    paddingBottom: MENU_HEADED.inset,
+    width: MENU_HEADED.width - 2 * MENU_HEADED.padding,
+    height: 100,
+  });
+  component.appendChild(list);
+  setLayoutSizingHorizontal(list, "FILL");
+  return list;
+}
+
+/** A headed panel's own width, padding and corner, over a menu's. */
+function bindHeadedMenuGeometry(component, list, variableByName, stats) {
+  const bind = (node, field, token) =>
+    bindFloatVariable(node, field, token, variableByName, stats);
+  bind(component, "width", "Menu/width/headed");
+  bind(component, "cornerRadius", "Menu/radius/headed");
+  for (const side of ["Left", "Right", "Top", "Bottom"])
+    bind(component, `padding${side}`, "Menu/padding/headed");
+  bind(list, "paddingTop", "Menu/padding/headed");
+  for (const side of ["Left", "Right", "Bottom"])
+    bind(list, `padding${side}`, "Menu/rows/inset");
 }
 
 async function syncMenuItemRow({
@@ -87652,7 +92229,7 @@ async function syncToastVariantChildren({
     action.cornerRadius = KOZMOS_RADIUS.control;
     action.fills = [];
     action.strokes = [
-      paintFromVariable("Border/Input", "#747B8B", variableByName, stats),
+      paintFromVariable("Border/Subtle", "#C7CAD1", variableByName, stats),
     ];
     action.strokeWeight = 1;
     keepStrokeOutOfLayout(action);
@@ -88514,7 +93091,16 @@ async function syncRadioVariantChildren({
   control.cornerRadius = KOZMOS_RADIUS.pill;
   control.clipsContent = false;
   control.setSharedPluginData(RUN_NAMESPACE, "kind", "radio-control");
-  control.fills = [];
+  control.fills = config.controlFill
+    ? [
+        paintFromVariable(
+          config.controlFill,
+          config.controlFillFallback,
+          variableByName,
+          stats,
+        ),
+      ]
+    : [];
   control.strokes = [
     paintFromVariable(
       config.controlStroke,
@@ -88639,7 +93225,8 @@ async function syncSwitchVariantChildren({
       stats,
     ),
   ];
-  track.strokeWeight = 2;
+  const strokeWidth = config.trackStrokeWidth || 2;
+  track.strokeWeight = strokeWidth;
 
   let thumb = directChildNamed(track, "Switch Thumb");
   if (thumb && thumb.type !== "ELLIPSE") {
@@ -88676,8 +93263,8 @@ async function syncSwitchVariantChildren({
   if (checked === "Mixed") {
     const dash = await syncMixedDash(
       track,
-      config.thumbFill,
-      config.thumbFillFallback,
+      config.dash || config.thumbFill,
+      config.dashFallback || config.thumbFillFallback,
       variableByName,
       stats,
     );
@@ -88697,6 +93284,11 @@ async function syncSwitchVariantChildren({
   });
 
   bindSwitchGeometryVariables(component, track, thumb, variableByName, stats);
+  if (strokeWidth !== 2) {
+    // Switch/track/stroke/width is the working track's 2.
+    clearBoundVariable(track, "strokeWeight", stats);
+    track.strokeWeight = strokeWidth;
+  }
 
   let label = findControlRowPart(component, "Label Text");
   if (label && label.type !== "TEXT") {
@@ -88824,8 +93416,8 @@ async function applyControlMutedTypography(
   await applyTextStyleToNodeAsync(text, "fieldText", stats);
   text.fills = [
     paintFromVariable(
-      state === "Disabled" ? "Colors/foreground/500" : "Colors/foreground/400",
-      state === "Disabled" ? "#747B8B" : "#5D626F",
+      state === "Disabled" ? DISABLED_FOREGROUND.name : "Colors/foreground/400",
+      state === "Disabled" ? DISABLED_FOREGROUND.fallback : "#5D626F",
       variableByName,
       stats,
     ),
@@ -88981,12 +93573,33 @@ function configureControlDescriptionProperties(componentSet, stats) {
 // least 96 tall, everything centred: the Media (an icon), the title and the
 // description, 12/16; chosen, a check badge 8 in from its top-end corner.
 // The edge is Border/Subtle, theme 600 and 2 wide when chosen (React's 1px
-// border and the 1px outline inside it), danger 600 on error; disabled, the
-// whole box is at half, as React's disabled:opacity-50 draws it.
+// border and the 1px outline inside it), danger 600 on error. Disabled is drawn
+// as a chip is (decision 301): the subtle edge, 1 wide, chosen on the disabled
+// fill, and every word and icon in the disabled foreground, none of it faded.
 function radioBoxConfig(variant, checked, state) {
   const isChecked = checked === "Checked";
   const isError = state === "Error";
+  if (state === "Disabled") {
+    return {
+      fill: isChecked ? DISABLED_FILL.name : "Colors/background/0",
+      fillFallback: isChecked ? DISABLED_FILL.fallback : "#FFFFFF",
+      edge: "Border/Subtle",
+      edgeFallback: "#C7CAD1",
+      edgeWidth: 1,
+      badge: "Colors/background/200",
+      badgeFallback: "#C7CAD1",
+      mark: DISABLED_FOREGROUND.name,
+      markFallback: DISABLED_FOREGROUND.fallback,
+      words: DISABLED_FOREGROUND.name,
+      wordsFallback: DISABLED_FOREGROUND.fallback,
+      icon: DISABLED_FOREGROUND.name,
+      iconFallback: DISABLED_FOREGROUND.fallback,
+    };
+  }
+  const tile = variant === "Tile";
   return {
+    fill: "Colors/background/0",
+    fillFallback: "#FFFFFF",
     edge: isError
       ? "Colors/emotional/danger/600"
       : isChecked
@@ -88996,7 +93609,12 @@ function radioBoxConfig(variant, checked, state) {
     edgeWidth: isChecked ? 2 : 1,
     badge: isError ? "Colors/emotional/danger/600" : THEME_FILL.name,
     badgeFallback: isError ? "#D41C42" : THEME_FILL.fallback,
-    opacity: state === "Disabled" ? 0.5 : 1,
+    mark: THEME_FILL_FOREGROUND.name,
+    markFallback: THEME_FILL_FOREGROUND.fallback,
+    words: "Colors/foreground/0",
+    wordsFallback: "#000000",
+    icon: tile ? "Colors/foreground/0" : "Colors/foreground/400",
+    iconFallback: tile ? "#000000" : "#5D626F",
   };
 }
 
@@ -89030,9 +93648,9 @@ async function syncRadioBoxVariantChildren({
   component.minHeight = tile ? RADIO_TILE_MIN_HEIGHT : null;
   component.cornerRadius = KOZMOS_RADIUS.container;
   component.clipsContent = true;
-  component.opacity = box.opacity;
+  component.opacity = 1;
   component.fills = [
-    paintFromVariable("Colors/background/0", "#FFFFFF", variableByName, stats),
+    paintFromVariable(box.fill, box.fillFallback, variableByName, stats),
   ];
   component.strokes = [
     paintFromVariable(box.edge, box.edgeFallback, variableByName, stats),
@@ -89087,8 +93705,8 @@ async function syncRadioBoxVariantChildren({
     if (glyph.type === "INSTANCE") {
       applyIconColorOverrides(
         glyph,
-        tile ? "Colors/foreground/0" : "Colors/foreground/400",
-        tile ? "#000000" : "#5D626F",
+        box.icon,
+        box.iconFallback,
         variableByName,
         stats,
       );
@@ -89115,7 +93733,6 @@ async function syncRadioBoxVariantChildren({
     body.setSharedPluginData(RUN_NAMESPACE, "kind", "radio-card-body");
     const ring = await syncRadioRing(body, {
       checked,
-      state,
       config,
       variableByName,
       stats,
@@ -89136,7 +93753,7 @@ async function syncRadioBoxVariantChildren({
   await applyRadioLabelTypography(title, fonts, variableByName, stats);
   title.characters = "Radio";
   title.fills = [
-    paintFromVariable("Colors/foreground/0", "#000000", variableByName, stats),
+    paintFromVariable(box.words, box.wordsFallback, variableByName, stats),
   ];
   title.textAlignHorizontal = tile ? "CENTER" : "LEFT";
   if (tile) {
@@ -89154,10 +93771,11 @@ async function syncRadioBoxVariantChildren({
     description.fontSize = 12;
     description.lineHeight = { unit: "PIXELS", value: 16 };
     await applyTextStyleToNodeAsync(description, "fieldMeta", stats);
+    const off = state === "Disabled";
     description.fills = [
       paintFromVariable(
-        "Colors/foreground/400",
-        "#5D626F",
+        off ? DISABLED_FOREGROUND.name : "Colors/foreground/400",
+        off ? DISABLED_FOREGROUND.fallback : "#5D626F",
         variableByName,
         stats,
       ),
@@ -89169,7 +93787,7 @@ async function syncRadioBoxVariantChildren({
     await applyControlMutedTypography(
       description,
       fonts,
-      "Default",
+      state,
       variableByName,
       stats,
     );
@@ -89216,8 +93834,8 @@ async function syncRadioBoxVariantChildren({
         ? iconComponent.createInstance()
         : await createFallbackCheckboxMark(
             {
-              mark: THEME_FILL_FOREGROUND.name,
-              markFallback: THEME_FILL_FOREGROUND.fallback,
+              mark: box.mark,
+              markFallback: box.markFallback,
             },
             variableByName,
             stats,
@@ -89230,8 +93848,8 @@ async function syncRadioBoxVariantChildren({
     if (mark.type === "INSTANCE") {
       applyIconColorOverrides(
         mark,
-        THEME_FILL_FOREGROUND.name,
-        THEME_FILL_FOREGROUND.fallback,
+        box.mark,
+        box.markFallback,
         variableByName,
         stats,
       );
@@ -89253,7 +93871,7 @@ async function syncRadioBoxVariantChildren({
 // drawn in a card's Body.
 async function syncRadioRing(
   parent,
-  { checked, state, config, variableByName, stats },
+  { checked, config, variableByName, stats },
 ) {
   let control = directChildNamed(parent, "Radio Control");
   if (control && control.type !== "FRAME") {
@@ -89272,8 +93890,8 @@ async function syncRadioRing(
   control.fills = [];
   control.strokes = [
     paintFromVariable(
-      state === "Disabled" ? "Border/Input" : config.controlStroke,
-      state === "Disabled" ? "#747B8B" : config.controlStrokeFallback,
+      config.controlStroke,
+      config.controlStrokeFallback,
       variableByName,
       stats,
     ),
@@ -89627,7 +94245,7 @@ function inputActionIconTint(action, config) {
       fallback: THEME_FILL_FOREGROUND.fallback,
     };
   }
-  return { token: config.placeholder, fallback: config.placeholderFallback };
+  return { token: config.muted, fallback: config.mutedFallback };
 }
 
 /**
@@ -89683,8 +94301,8 @@ async function syncPasswordInputVariantChildren({
   }
 
   const isVisible = visibility === "Visible";
-  const iconToken = config.placeholder;
-  const iconFallback = config.placeholderFallback;
+  const iconToken = config.muted;
+  const iconFallback = config.mutedFallback;
 
   const label = figma.createText();
   label.name = "Label Text";
@@ -90169,6 +94787,11 @@ async function syncNumberInputVariantChildren({
 
   const showSteppers = steppers !== "False";
   const valueColor = numberInputValueColorConfig(state, config);
+  // A stepper that cannot step is grey: disabled, read only or mixed.
+  const stepperColor =
+    state === "Readonly"
+      ? { token: config.mark, fallback: config.markFallback }
+      : valueColor;
 
   const label = figma.createText();
   label.name = "Label Text";
@@ -90230,8 +94853,8 @@ async function syncNumberInputVariantChildren({
     const decrement = await createNumberInputStepper({
       name: "Decrement Stepper",
       iconName: "minus",
-      colorToken: valueColor.token,
-      colorFallback: valueColor.fallback,
+      colorToken: stepperColor.token,
+      colorFallback: stepperColor.fallback,
       variableByName,
       stats,
     });
@@ -90337,8 +94960,8 @@ async function syncNumberInputVariantChildren({
   unit.characters = preservedText["Unit Text"] || "m";
   unit.fills = [
     paintFromVariable(
-      config.placeholder,
-      config.placeholderFallback,
+      config.muted,
+      config.mutedFallback,
       variableByName,
       stats,
     ),
@@ -90356,8 +94979,8 @@ async function syncNumberInputVariantChildren({
     const increment = await createNumberInputStepper({
       name: "Increment Stepper",
       iconName: "plus",
-      colorToken: valueColor.token,
-      colorFallback: valueColor.fallback,
+      colorToken: stepperColor.token,
+      colorFallback: stepperColor.fallback,
       variableByName,
       stats,
     });
@@ -90631,10 +95254,22 @@ async function createOTPInputCell({
 
   const digit = figma.createText();
   digit.name = textName;
-  await applyFieldTextTypography(
+  digit.fontName = fonts.regular;
+  digit.fontSize = 18;
+  digit.lineHeight = { unit: "PIXELS", value: 28 };
+  digit.textAutoResize = "WIDTH_AND_HEIGHT";
+  await applyTextStyleToNodeAsync(digit, "otpDigit", stats);
+  bindFloatVariable(
     digit,
-    fonts,
-    "OTPInput",
+    "fontSize",
+    "OTPInput/digit/font-size",
+    variableByName,
+    stats,
+  );
+  bindFloatVariable(
+    digit,
+    "lineHeight",
+    "OTPInput/digit/line-height",
     variableByName,
     stats,
   );
@@ -90833,8 +95468,8 @@ async function syncComboboxVariantChildren({
 
   const leadingIcon = await createFixedIconInstance(
     "search-md",
-    config.placeholder,
-    config.placeholderFallback,
+    config.mark,
+    config.markFallback,
     variableByName,
     stats,
     16,
@@ -91108,8 +95743,8 @@ async function appendFieldActions(
     bindFloatVariable(button, "height", sizeToken, variableByName, stats);
     const icon = await createFixedIconInstance(
       action.icon,
-      config.placeholder,
-      config.placeholderFallback,
+      config.mark,
+      config.markFallback,
       variableByName,
       stats,
       16,
@@ -91269,8 +95904,8 @@ async function createComboboxOption({
   option.fills = selected
     ? [
         paintFromVariable(
-          disabled ? "Colors/background/200" : "Colors/background/100",
-          disabled ? "#C7CAD1" : "#E3E4E8",
+          disabled ? DISABLED_FILL.name : "Colors/background/100",
+          disabled ? DISABLED_FILL.fallback : "#E3E4E8",
           variableByName,
           stats,
         ),
@@ -91300,8 +95935,8 @@ async function createComboboxOption({
   setTextAutoResize(label, "TRUNCATE");
   label.fills = [
     paintFromVariable(
-      disabled ? "Colors/foreground/500" : "Colors/foreground/0",
-      disabled ? "#747B8B" : "#000000",
+      disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/0",
+      disabled ? DISABLED_FOREGROUND.fallback : "#000000",
       variableByName,
       stats,
     ),
@@ -91333,8 +95968,8 @@ async function createComboboxOption({
   if (selected) {
     const icon = await createFixedIconInstance(
       "check",
-      disabled ? "Colors/foreground/500" : "Colors/theme/600",
-      disabled ? "#747B8B" : "#1051E8",
+      disabled ? DISABLED_FOREGROUND.name : "Colors/theme/600",
+      disabled ? DISABLED_FOREGROUND.fallback : "#1051E8",
       variableByName,
       stats,
       16,
@@ -91448,8 +96083,8 @@ async function syncMultiSelectVariantChildren({
   field.itemSpacing = 6;
   field.paddingLeft = 8;
   field.paddingRight = 8;
-  field.paddingTop = 4;
-  field.paddingBottom = 4;
+  field.paddingTop = 8;
+  field.paddingBottom = 8;
   field.resizeWithoutConstraints(320, 44);
   field.cornerRadius = KOZMOS_RADIUS.control;
   field.setSharedPluginData(RUN_NAMESPACE, "kind", "input-field");
@@ -91470,6 +96105,7 @@ async function syncMultiSelectVariantChildren({
     ),
   ];
   field.strokeWeight = 1;
+  keepStrokeOutOfLayout(field);
   field.clipsContent = false;
 
   const chipNodes = [];
@@ -91525,8 +96161,8 @@ async function syncMultiSelectVariantChildren({
   setTextAutoResize(placeholder, "TRUNCATE");
   placeholder.fills = [
     paintFromVariable(
-      config.placeholder,
-      config.placeholderFallback,
+      filtering ? config.muted : config.placeholder,
+      filtering ? config.mutedFallback : config.placeholderFallback,
       variableByName,
       stats,
     ),
@@ -91701,8 +96337,8 @@ async function createMultiSelectChip({
     variantProperties: {
       Variant: "Neutral",
       Size: "Small",
-      State: disabled ? "Disabled" : "Selected",
-      Removable: readonly ? "False" : "True",
+      State: disabled || readonly ? "Disabled" : "Selected",
+      Removable: "True",
     },
     name: `MultiSelect Chip ${index + 1}`,
     role: "multiselect-chip",
@@ -91727,7 +96363,10 @@ async function createMultiSelectChip({
     } catch (_error) {
       // Keep the generated fallback resilient in older runtimes.
     }
-    setHugChildSizing(chip);
+    setHugWidthChildSizing(chip, chipMetrics("Small").height);
+    if (disabled || readonly) {
+      paintInertFieldChip(chip, { readonly, variableByName, stats });
+    }
     return chip;
   }
 
@@ -91740,17 +96379,17 @@ async function createMultiSelectChip({
   chip.counterAxisAlignItems = "CENTER";
   chip.itemSpacing = 4;
   chip.paddingLeft = 8;
-  chip.paddingRight = readonly ? 8 : 6;
+  chip.paddingRight = 6;
   chip.paddingTop = 0;
   chip.paddingBottom = 0;
-  chip.resizeWithoutConstraints(72, 24);
+  chip.resizeWithoutConstraints(72, 28);
   chip.cornerRadius = KOZMOS_RADIUS.pill;
   chip.clipsContent = false;
   chip.setSharedPluginData(RUN_NAMESPACE, "kind", "multiselect-chip");
   chip.fills = [
     paintFromVariable(
-      disabled ? "Colors/background/200" : "Colors/background/100",
-      disabled ? "#C7CAD1" : "#E3E4E8",
+      disabled || readonly ? DISABLED_FILL.name : "Colors/background/100",
+      disabled || readonly ? DISABLED_FILL.fallback : "#E3E4E8",
       variableByName,
       stats,
     ),
@@ -91771,8 +96410,8 @@ async function createMultiSelectChip({
   setTextAutoResize(label, "WIDTH_AND_HEIGHT");
   label.fills = [
     paintFromVariable(
-      disabled ? "Colors/foreground/500" : "Colors/foreground/0",
-      disabled ? "#747B8B" : "#000000",
+      disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/0",
+      disabled ? DISABLED_FOREGROUND.fallback : "#000000",
       variableByName,
       stats,
     ),
@@ -91780,18 +96419,16 @@ async function createMultiSelectChip({
   label.textAlignVertical = "CENTER";
   chip.appendChild(label);
 
-  if (!readonly) {
-    const icon = await createFixedIconInstance(
-      "x-close",
-      disabled ? "Colors/foreground/500" : "Colors/foreground/400",
-      disabled ? "#747B8B" : "#5D626F",
-      variableByName,
-      stats,
-      16,
-      "MultiSelect/icon/size",
-    );
-    chip.appendChild(icon);
-  }
+  const icon = await createFixedIconInstance(
+    "x-close",
+    disabled || readonly ? DISABLED_FOREGROUND.name : "Colors/foreground/400",
+    disabled || readonly ? DISABLED_FOREGROUND.fallback : "#5D626F",
+    variableByName,
+    stats,
+    16,
+    "MultiSelect/icon/size",
+  );
+  chip.appendChild(icon);
 
   return chip;
 }
@@ -91836,13 +96473,14 @@ async function createMultiSelectOption({
   // until background/25 and /50 existed — the ramp went straight from #FFFFFF
   // to #E3E4E8, which is why #F1F2F4 was already hardcoded elsewhere in this
   // file as a hover fallback against a token that was not it.
+  // Disabled (decision 301), only the chosen option keeps a fill.
   const optionSurface = disabled
-    ? { token: "Colors/background/200", fallback: "#C7CAD1" }
+    ? { token: DISABLED_FILL.name, fallback: DISABLED_FILL.fallback }
     : selected
       ? { token: "Colors/background/100", fallback: "#E3E4E8" }
       : { token: "Colors/background/50", fallback: "#F1F2F4" };
   option.fills =
-    selected || active || disabled
+    selected || (active && !disabled)
       ? [
           paintFromVariable(
             optionSurface.token,
@@ -91873,8 +96511,8 @@ async function createMultiSelectOption({
   setTextAutoResize(label, "TRUNCATE");
   label.fills = [
     paintFromVariable(
-      disabled ? "Colors/foreground/500" : "Colors/foreground/0",
-      disabled ? "#747B8B" : "#000000",
+      disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/0",
+      disabled ? DISABLED_FOREGROUND.fallback : "#000000",
       variableByName,
       stats,
     ),
@@ -91885,8 +96523,8 @@ async function createMultiSelectOption({
   if (selected) {
     const icon = await createFixedIconInstance(
       "check",
-      disabled ? "Colors/foreground/500" : "Colors/theme/600",
-      disabled ? "#747B8B" : "#1051E8",
+      disabled ? DISABLED_FOREGROUND.name : "Colors/theme/600",
+      disabled ? DISABLED_FOREGROUND.fallback : "#1051E8",
       variableByName,
       stats,
       16,
@@ -92085,8 +96723,8 @@ async function createOptionMedia({
   initials.textAlignHorizontal = "CENTER";
   initials.fills = [
     paintFromVariable(
-      disabled ? "Colors/foreground/500" : "Colors/foreground/0",
-      disabled ? "#747B8B" : "#000000",
+      disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/0",
+      disabled ? DISABLED_FOREGROUND.fallback : "#000000",
       variableByName,
       stats,
     ),
@@ -92117,8 +96755,8 @@ async function createOptionEndWords({
   endText.textAutoResize = "WIDTH_AND_HEIGHT";
   endText.fills = [
     paintFromVariable(
-      disabled ? "Colors/foreground/500" : "Colors/foreground/400",
-      disabled ? "#747B8B" : "#5D626F",
+      disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/400",
+      disabled ? DISABLED_FOREGROUND.fallback : "#5D626F",
       variableByName,
       stats,
     ),
@@ -92247,13 +96885,14 @@ async function createListboxOption({
   // until background/25 and /50 existed — the ramp went straight from #FFFFFF
   // to #E3E4E8, which is why #F1F2F4 was already hardcoded elsewhere in this
   // file as a hover fallback against a token that was not it.
+  // Disabled (decision 301), only the chosen option keeps a fill.
   const optionSurface = disabled
-    ? { token: "Colors/background/200", fallback: "#C7CAD1" }
+    ? { token: DISABLED_FILL.name, fallback: DISABLED_FILL.fallback }
     : selected
       ? { token: "Colors/background/100", fallback: "#E3E4E8" }
       : { token: "Colors/background/50", fallback: "#F1F2F4" };
   option.fills =
-    selected || active || disabled
+    selected || (active && !disabled)
       ? [
           paintFromVariable(
             optionSurface.token,
@@ -92300,8 +96939,8 @@ async function createListboxOption({
   setTextAutoResize(title, "TRUNCATE");
   title.fills = [
     paintFromVariable(
-      disabled ? "Colors/foreground/500" : "Colors/foreground/0",
-      disabled ? "#747B8B" : "#000000",
+      disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/0",
+      disabled ? DISABLED_FOREGROUND.fallback : "#000000",
       variableByName,
       stats,
     ),
@@ -92317,8 +96956,8 @@ async function createListboxOption({
   setTextAutoResize(detail, "TRUNCATE");
   detail.fills = [
     paintFromVariable(
-      disabled ? "Colors/foreground/500" : "Colors/foreground/400",
-      disabled ? "#747B8B" : "#5D626F",
+      disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/400",
+      disabled ? DISABLED_FOREGROUND.fallback : "#5D626F",
       variableByName,
       stats,
     ),
@@ -92330,8 +96969,8 @@ async function createListboxOption({
   if (selected) {
     const icon = await createFixedIconInstance(
       "check",
-      disabled ? "Colors/foreground/500" : "Colors/theme/600",
-      disabled ? "#747B8B" : "#1051E8",
+      disabled ? DISABLED_FOREGROUND.name : "Colors/theme/600",
+      disabled ? DISABLED_FOREGROUND.fallback : "#1051E8",
       variableByName,
       stats,
       16,
@@ -92463,8 +97102,8 @@ async function syncDatePickerVariantChildren({
 
   const leadingIcon = await createFixedIconInstance(
     "calendar",
-    config.placeholder,
-    config.placeholderFallback,
+    config.mark,
+    config.markFallback,
     variableByName,
     stats,
     16,
@@ -92524,8 +97163,8 @@ async function syncDatePickerVariantChildren({
 
   const trailingIcon = await createFixedIconInstance(
     isOpen ? "chevron-up" : "chevron-down",
-    config.placeholder,
-    config.placeholderFallback,
+    config.mark,
+    config.markFallback,
     variableByName,
     stats,
     16,
@@ -92735,8 +97374,8 @@ async function createDatePickerCalendar({
   setHorizontalFillTextSizing(month);
   month.fills = [
     paintFromVariable(
-      disabled ? "Colors/foreground/500" : "Colors/foreground/0",
-      disabled ? "#747B8B" : "#000000",
+      disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/0",
+      disabled ? DISABLED_FOREGROUND.fallback : "#000000",
       variableByName,
       stats,
     ),
@@ -92931,8 +97570,9 @@ async function createDatePickerCalendarNavButton({
 
   const icon = await createFixedIconInstance(
     iconName,
-    disabled ? "Colors/foreground/500" : "Colors/foreground/400",
-    disabled ? "#747B8B" : "#5D626F",
+    // A month arrow that works is a button's own ink, not a muted mark.
+    disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/0",
+    disabled ? DISABLED_FOREGROUND.fallback : "#000000",
     variableByName,
     stats,
     16,
@@ -93017,13 +97657,13 @@ async function createDatePickerCalendarDay({
         ? THEME_FILL_FOREGROUND.name
         : disabled || outsideMonth
           ? disabled
-            ? "Colors/foreground/500"
+            ? DISABLED_FOREGROUND.name
             : "Colors/foreground/400"
           : "Colors/foreground/0",
       selected
         ? "#FFFFFF"
         : disabled
-          ? "#747B8B"
+          ? DISABLED_FOREGROUND.fallback
           : outsideMonth
             ? "#5D626F"
             : "#000000",
@@ -93358,8 +97998,8 @@ async function createDateRangePickerField({
 
   const icon = await createFixedIconInstance(
     "calendar",
-    config.placeholder,
-    config.placeholderFallback,
+    config.mark,
+    config.markFallback,
     variableByName,
     stats,
     16,
@@ -93540,8 +98180,8 @@ async function createDateRangePickerMonth({
   heading.resizeWithoutConstraints(318, 32);
   heading.fills = [
     paintFromVariable(
-      disabled ? "Colors/foreground/500" : "Colors/foreground/0",
-      disabled ? "#747B8B" : "#000000",
+      disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/0",
+      disabled ? DISABLED_FOREGROUND.fallback : "#000000",
       variableByName,
       stats,
     ),
@@ -93738,13 +98378,13 @@ async function createDateRangePickerCalendarDay({
         ? THEME_FILL_FOREGROUND.name
         : disabled || outsideMonth
           ? disabled
-            ? "Colors/foreground/500"
+            ? DISABLED_FOREGROUND.name
             : "Colors/foreground/400"
           : "Colors/foreground/0",
       selected
         ? "#FFFFFF"
         : disabled
-          ? "#747B8B"
+          ? DISABLED_FOREGROUND.fallback
           : outsideMonth
             ? "#5D626F"
             : "#000000",
@@ -93840,8 +98480,8 @@ async function syncTimePickerVariantChildren({
 
   const leadingIcon = await createFixedIconInstance(
     "clock",
-    config.placeholder,
-    config.placeholderFallback,
+    config.mark,
+    config.markFallback,
     variableByName,
     stats,
     16,
@@ -93901,8 +98541,8 @@ async function syncTimePickerVariantChildren({
 
   const trailingIcon = await createFixedIconInstance(
     isOpen ? "chevron-up" : "chevron-down",
-    config.placeholder,
-    config.placeholderFallback,
+    config.mark,
+    config.markFallback,
     variableByName,
     stats,
     16,
@@ -94067,13 +98707,14 @@ async function createTimePickerOption({
   // until background/25 and /50 existed — the ramp went straight from #FFFFFF
   // to #E3E4E8, which is why #F1F2F4 was already hardcoded elsewhere in this
   // file as a hover fallback against a token that was not it.
+  // Disabled (decision 301), only the chosen option keeps a fill.
   const optionSurface = disabled
-    ? { token: "Colors/background/200", fallback: "#C7CAD1" }
+    ? { token: DISABLED_FILL.name, fallback: DISABLED_FILL.fallback }
     : selected
       ? { token: "Colors/background/100", fallback: "#E3E4E8" }
       : { token: "Colors/background/50", fallback: "#F1F2F4" };
   option.fills =
-    selected || active || disabled
+    selected || (active && !disabled)
       ? [
           paintFromVariable(
             optionSurface.token,
@@ -94104,8 +98745,8 @@ async function createTimePickerOption({
   setTextAutoResize(label, "TRUNCATE");
   label.fills = [
     paintFromVariable(
-      disabled ? "Colors/foreground/500" : "Colors/foreground/0",
-      disabled ? "#747B8B" : "#000000",
+      disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/0",
+      disabled ? DISABLED_FOREGROUND.fallback : "#000000",
       variableByName,
       stats,
     ),
@@ -94116,8 +98757,8 @@ async function createTimePickerOption({
   if (selected) {
     const icon = await createFixedIconInstance(
       "check",
-      disabled ? "Colors/foreground/500" : "Colors/theme/600",
-      disabled ? "#747B8B" : "#1051E8",
+      disabled ? DISABLED_FOREGROUND.name : "Colors/theme/600",
+      disabled ? DISABLED_FOREGROUND.fallback : "#1051E8",
       variableByName,
       stats,
       16,
@@ -94258,8 +98899,8 @@ async function syncFileUploadVariantChildren({
 
   const uploadIcon = await createFixedIconInstance(
     "upload-01",
-    disabled ? "Colors/foreground/500" : "Colors/foreground/400",
-    disabled ? "#747B8B" : "#5D626F",
+    disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/400",
+    disabled ? DISABLED_FOREGROUND.fallback : "#5D626F",
     variableByName,
     stats,
     28,
@@ -94297,8 +98938,8 @@ async function syncFileUploadVariantChildren({
   browse.characters = preservedText["Browse Text"] || "Click to upload";
   browse.fills = [
     paintFromVariable(
-      disabled ? "Colors/foreground/500" : "Colors/foreground/0",
-      disabled ? "#747B8B" : "#000000",
+      disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/0",
+      disabled ? DISABLED_FOREGROUND.fallback : "#000000",
       variableByName,
       stats,
     ),
@@ -94318,8 +98959,8 @@ async function syncFileUploadVariantChildren({
   drop.characters = preservedText["Drop Text"] || "or drag and drop";
   drop.fills = [
     paintFromVariable(
-      disabled ? "Colors/foreground/500" : "Colors/foreground/400",
-      disabled ? "#747B8B" : "#5D626F",
+      disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/400",
+      disabled ? DISABLED_FOREGROUND.fallback : "#5D626F",
       variableByName,
       stats,
     ),
@@ -94335,6 +98976,7 @@ async function syncFileUploadVariantChildren({
     fonts,
     variableByName,
     stats,
+    true,
   );
   description.characters =
     preservedText["Description Text"] || "Images and PDFs up to 8 MB.";
@@ -94342,14 +98984,14 @@ async function syncFileUploadVariantChildren({
   description.textAlignVertical = "CENTER";
   description.fills = [
     paintFromVariable(
-      disabled ? "Colors/foreground/500" : "Colors/foreground/400",
-      disabled ? "#747B8B" : "#5D626F",
+      disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/400",
+      disabled ? DISABLED_FOREGROUND.fallback : "#5D626F",
       variableByName,
       stats,
     ),
   ];
   setTextAutoResize(description, "HEIGHT");
-  description.resizeWithoutConstraints(320, 16);
+  description.resizeWithoutConstraints(320, 20);
   dropzone.appendChild(description);
   setLayoutSizingHorizontal(description, "FILL");
 
@@ -94666,8 +99308,8 @@ async function syncFileUploadPreviewChildren({
   thumbnail.setSharedPluginData(RUN_NAMESPACE, "role", "file-preview-image");
   const picture = await createFixedIconInstance(
     "building-01",
-    disabled ? "Colors/foreground/500" : "Colors/foreground/400",
-    disabled ? "#747B8B" : "#5D626F",
+    disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/400",
+    disabled ? DISABLED_FOREGROUND.fallback : "#5D626F",
     variableByName,
     stats,
     20,
@@ -94867,8 +99509,8 @@ async function createFileUploadFileRow({
 
   const fileIcon = await createFixedIconInstance(
     "upload-01",
-    disabled ? "Colors/foreground/500" : "Colors/theme/600",
-    disabled ? "#747B8B" : "#1051E8",
+    disabled ? DISABLED_FOREGROUND.name : "Colors/theme/600",
+    disabled ? DISABLED_FOREGROUND.fallback : "#1051E8",
     variableByName,
     stats,
     20,
@@ -94902,6 +99544,7 @@ async function createFileUploadFileRow({
     "FileUpload",
     variableByName,
     stats,
+    FIELD_MEDIUM_TEXT_STYLE_KEY,
   );
   nameText.characters = fileName;
   // The copy block is a VERTICAL stack, so horizontal is its counter axis.
@@ -94913,8 +99556,8 @@ async function createFileUploadFileRow({
   setTextAutoResize(nameText, "TRUNCATE");
   nameText.fills = [
     paintFromVariable(
-      disabled ? "Colors/foreground/500" : "Colors/foreground/0",
-      disabled ? "#747B8B" : "#000000",
+      disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/0",
+      disabled ? DISABLED_FOREGROUND.fallback : "#000000",
       variableByName,
       stats,
     ),
@@ -94945,8 +99588,8 @@ async function createFileUploadFileRow({
 
   const removeIcon = await createFixedIconInstance(
     "x-close",
-    disabled ? "Colors/foreground/500" : "Colors/foreground/400",
-    disabled ? "#747B8B" : "#5D626F",
+    disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/400",
+    disabled ? DISABLED_FOREGROUND.fallback : "#5D626F",
     variableByName,
     stats,
     20,
@@ -95053,7 +99696,6 @@ async function syncColorPickerVariantChildren({
   const fieldSwatch = createColorPickerSwatch({
     name: "Selected Color Swatch",
     value: valueText,
-    disabled,
     selected: false,
     size: 24,
     variableByName,
@@ -95086,8 +99728,8 @@ async function syncColorPickerVariantChildren({
 
   const trailingIcon = await createFixedIconInstance(
     isOpen ? "chevron-up" : "chevron-down",
-    config.placeholder,
-    config.placeholderFallback,
+    config.muted,
+    config.mutedFallback,
     variableByName,
     stats,
     16,
@@ -95197,7 +99839,6 @@ async function syncColorPickerVariantChildren({
 function createColorPickerSwatch({
   name,
   value,
-  disabled,
   selected,
   size,
   radius,
@@ -95221,19 +99862,56 @@ function createColorPickerSwatch({
   // own.
   swatch.cornerRadius = typeof radius === "number" ? radius : 6;
   swatch.clipsContent = false;
-  swatch.opacity = disabled ? 0.56 : 1;
+  // Never faded, disabled or not: a colour is there to be read.
+  swatch.opacity = 1;
   swatch.setSharedPluginData(RUN_NAMESPACE, "kind", "colorpicker-swatch");
   swatch.fills = [paintFromHex(colorPickerSafeHex(value))];
   swatch.strokes = [
-    paintFromVariable(
-      selected ? "Colors/theme/600" : "Border/Input",
-      selected ? "#1051E8" : "#747B8B",
+    paintFromVariable("Border/Input", "#747B8B", variableByName, stats),
+  ];
+  swatch.strokeWeight = 1;
+  if (selected) {
+    addColorPickerPresetRing(swatch, size, swatch.cornerRadius, {
       variableByName,
       stats,
-    ),
-  ];
-  swatch.strokeWeight = selected ? 2 : 1;
+    });
+  }
   return swatch;
+}
+
+// The chosen preset's ring (decision 318): a line of 2 round it, 2 clear of its
+// edge, so 40 round a preset of 32, its corner 12 round the preset's 8.
+function addColorPickerPresetRing(
+  swatch,
+  size,
+  radius,
+  { variableByName, stats },
+) {
+  const out = 4;
+  const presetRing = figma.createRectangle();
+  presetRing.name = "Preset Ring";
+  presetRing.resizeWithoutConstraints(size + out * 2, size + out * 2);
+  presetRing.cornerRadius = radius + out;
+  presetRing.fills = [];
+  presetRing.strokes = [
+    paintFromVariable("Colors/theme/600", "#1051E8", variableByName, stats),
+  ];
+  presetRing.strokeWeight = 2;
+  presetRing.strokeAlign = "INSIDE";
+  presetRing.setSharedPluginData(
+    RUN_NAMESPACE,
+    "kind",
+    "colorpicker-preset-ring",
+  );
+  swatch.appendChild(presetRing);
+  presetRing.layoutPositioning = "ABSOLUTE";
+  presetRing.x = -out;
+  presetRing.y = -out;
+  try {
+    presetRing.constraints = { horizontal: "STRETCH", vertical: "STRETCH" };
+  } catch (_error) {
+    // Older runtimes can refuse constraints on a child of auto layout.
+  }
 }
 
 function colorPickerSafeHex(value) {
@@ -95309,7 +99987,7 @@ async function createColorPickerPopover({
   popover.clipsContent = false;
   popover.setSharedPluginData(RUN_NAMESPACE, "kind", "colorpicker-popover");
   popover.fills = [
-    paintFromVariable("Surface/0", "#FFFFFF", variableByName, stats),
+    paintFromVariable("Colors/background/0", "#FFFFFF", variableByName, stats),
   ];
   popover.strokes = [
     paintFromVariable("Border/Subtle", "#C7CAD1", variableByName, stats),
@@ -95381,7 +100059,6 @@ async function createColorPickerPopover({
   popover.appendChild(paletteSelect);
 
   const paletteGrid = createColorPickerPresetGrid({
-    disabled,
     variableByName,
     stats,
   });
@@ -95546,8 +100223,8 @@ async function createColorPickerValueRow({
   alphaUnit.characters = "%";
   alphaUnit.fills = [
     paintFromVariable(
-      disabled ? "Colors/foreground/500" : "Colors/foreground/400",
-      disabled ? "#747B8B" : "#5D626F",
+      disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/400",
+      disabled ? DISABLED_FOREGROUND.fallback : "#5D626F",
       variableByName,
       stats,
     ),
@@ -95597,8 +100274,8 @@ async function createColorPickerMiniField({
   field.setSharedPluginData(RUN_NAMESPACE, "kind", "colorpicker-compact-field");
   field.fills = [
     paintFromVariable(
-      disabled ? "Colors/background/100" : "Colors/background/0",
-      disabled ? "#E3E4E8" : "#FFFFFF",
+      disabled ? DISABLED_FILL.name : "Colors/background/0",
+      disabled ? DISABLED_FILL.fallback : "#FFFFFF",
       variableByName,
       stats,
     ),
@@ -95616,8 +100293,8 @@ async function createColorPickerMiniField({
   setTextAutoResize(label, "TRUNCATE");
   label.fills = [
     paintFromVariable(
-      disabled ? "Colors/foreground/500" : "Colors/foreground/0",
-      disabled ? "#747B8B" : "#000000",
+      disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/0",
+      disabled ? DISABLED_FOREGROUND.fallback : "#000000",
       variableByName,
       stats,
     ),
@@ -95710,8 +100387,8 @@ async function createColorPickerPaletteSelect({
   select.setSharedPluginData(RUN_NAMESPACE, "kind", "colorpicker-select");
   select.fills = [
     paintFromVariable(
-      disabled ? "Colors/background/100" : "Colors/background/0",
-      disabled ? "#E3E4E8" : "#FFFFFF",
+      disabled ? DISABLED_FILL.name : "Colors/background/0",
+      disabled ? DISABLED_FILL.fallback : "#FFFFFF",
       variableByName,
       stats,
     ),
@@ -95735,8 +100412,8 @@ async function createColorPickerPaletteSelect({
   setTextAutoResize(label, "TRUNCATE");
   label.fills = [
     paintFromVariable(
-      disabled ? "Colors/foreground/500" : "Colors/foreground/0",
-      disabled ? "#747B8B" : "#000000",
+      disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/0",
+      disabled ? DISABLED_FOREGROUND.fallback : "#000000",
       variableByName,
       stats,
     ),
@@ -95746,8 +100423,8 @@ async function createColorPickerPaletteSelect({
 
   const icon = await createFixedIconInstance(
     "chevron-down",
-    disabled ? "Colors/foreground/500" : "Colors/foreground/400",
-    disabled ? "#747B8B" : "#5D626F",
+    disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/400",
+    disabled ? DISABLED_FOREGROUND.fallback : "#5D626F",
     variableByName,
     stats,
     16,
@@ -95757,7 +100434,7 @@ async function createColorPickerPaletteSelect({
   return select;
 }
 
-function createColorPickerPresetGrid({ disabled, variableByName, stats }) {
+function createColorPickerPresetGrid({ variableByName, stats }) {
   const grid = figma.createFrame();
   grid.name = "ColorPicker Presets";
   grid.layoutMode = "VERTICAL";
@@ -95837,10 +100514,9 @@ function createColorPickerPresetGrid({ disabled, variableByName, stats }) {
       const preset = createColorPickerSwatch({
         name: `Preset Swatch ${index + 1}`,
         value: presetValues[index],
-        disabled,
         selected: index === 0,
         size: swatchSize,
-        radius: KOZMOS_RADIUS.control,
+        radius: COLOR_PICKER_PRESET_RADIUS,
         variableByName,
         stats,
       });
@@ -95972,7 +100648,7 @@ async function createColorPickerSlider({
     resizeNodeWithoutConstraints(
       sliderInstance,
       296,
-      sliderInstance.height || 70,
+      sliderInstance.height || 46,
     );
     return { row: sliderInstance, rail: null, track: null, thumb: null };
   }
@@ -96001,8 +100677,8 @@ async function createColorPickerSlider({
   label.characters = labelText;
   label.fills = [
     paintFromVariable(
-      disabled ? "Colors/foreground/500" : "Colors/foreground/400",
-      disabled ? "#747B8B" : "#5D626F",
+      disabled ? DISABLED_FOREGROUND.name : "Colors/foreground/400",
+      disabled ? DISABLED_FOREGROUND.fallback : "#5D626F",
       variableByName,
       stats,
     ),
@@ -96083,7 +100759,10 @@ function numberInputValueColorConfig(state, config) {
     return { token: config.placeholder, fallback: config.placeholderFallback };
   }
   if (state === MIXED_FIELD_STATE) {
-    return { token: "Colors/foreground/500", fallback: "#747B8B" };
+    return {
+      token: DISABLED_FOREGROUND.name,
+      fallback: DISABLED_FOREGROUND.fallback,
+    };
   }
 
   return { token: "Colors/foreground/0", fallback: "#000000" };
@@ -96273,6 +100952,14 @@ async function syncTextareaVariantChildren({
   component.appendChild(label);
   component.appendChild(field);
   setLayoutSizingHorizontal(field, "FILL");
+  await syncFieldErrorText(component, {
+    inError: status === "Error",
+    words: FIELD_ERROR_TEXT.Textarea,
+    tokenPrefix: "Textarea",
+    fonts,
+    variableByName,
+    stats,
+  });
   normalizeInputFamilyChildSizing(component);
 }
 
@@ -96342,8 +101029,8 @@ async function syncSearchVariantChildren({
   removeGeneratedButtonChild(field, "Icon", true);
   const icon = await createFixedIconInstance(
     "search-md",
-    config.placeholder,
-    config.placeholderFallback,
+    config.muted,
+    config.mutedFallback,
     variableByName,
     stats,
     16,
@@ -96400,6 +101087,14 @@ async function syncSearchVariantChildren({
   component.appendChild(label);
   component.appendChild(field);
   setLayoutSizingHorizontal(field, "FILL");
+  await syncFieldErrorText(component, {
+    inError: status === "Error",
+    words: FIELD_ERROR_TEXT.Search,
+    tokenPrefix: "Search",
+    fonts,
+    variableByName,
+    stats,
+  });
   normalizeInputFamilyChildSizing(component);
 }
 
@@ -96454,8 +101149,8 @@ async function syncSearchClearButton(field, { config, variableByName, stats }) {
   );
   const icon = await createFixedIconInstance(
     "x-close",
-    config.placeholder,
-    config.placeholderFallback,
+    config.muted,
+    config.mutedFallback,
     variableByName,
     stats,
     16,
@@ -96598,8 +101293,8 @@ async function syncSelectVariantChildren({
   removeGeneratedButtonChild(trigger, "Icon", true);
   const icon = await createFixedIconInstance(
     "chevron-down",
-    config.placeholder,
-    config.placeholderFallback,
+    config.mark,
+    config.markFallback,
     variableByName,
     stats,
     16,
@@ -96642,6 +101337,15 @@ async function syncSelectVariantChildren({
   setLayoutSizingHorizontal(trigger, ghost ? "HUG" : "FILL");
   await syncResetMixedText(component, trigger, {
     mixed: state === MIXED_FIELD_STATE,
+    fonts,
+    variableByName,
+    stats,
+  });
+  // Open, the list lies over it, so only the closed trigger draws it.
+  await syncFieldErrorText(component, {
+    inError: status === "Error" && !listbox,
+    words: FIELD_ERROR_TEXT.Select,
+    tokenPrefix: "Select",
     fonts,
     variableByName,
     stats,
@@ -96777,8 +101481,8 @@ async function createOptionCount({
   digits.characters = text;
   digits.fills = [
     paintFromVariable(
-      disabled ? "Colors/foreground/500" : config.foreground,
-      disabled ? "#747B8B" : config.foregroundFallback,
+      disabled ? DISABLED_FOREGROUND.name : config.foreground,
+      disabled ? DISABLED_FOREGROUND.fallback : config.foregroundFallback,
       variableByName,
       stats,
     ),
@@ -96834,7 +101538,7 @@ async function syncSliderVariantChildren({
   row.paddingRight = 0;
   row.paddingTop = 0;
   row.paddingBottom = 0;
-  row.resizeWithoutConstraints(320, 44);
+  row.resizeWithoutConstraints(320, SLIDER_THUMB_SIZE);
   row.fills = [];
   row.strokes = [];
   row.clipsContent = false;
@@ -96852,7 +101556,7 @@ async function syncSliderVariantChildren({
   }
 
   root.layoutMode = "NONE";
-  root.resizeWithoutConstraints(320, 44);
+  root.resizeWithoutConstraints(320, SLIDER_THUMB_SIZE);
   root.fills = [];
   root.strokes = [];
   root.clipsContent = false;
@@ -96872,7 +101576,7 @@ async function syncSliderVariantChildren({
   track.layoutMode = "NONE";
   track.resizeWithoutConstraints(320, 8);
   track.x = 0;
-  track.y = 18;
+  track.y = (SLIDER_THUMB_SIZE - 8) / 2;
   try {
     track.constraints = { horizontal: "STRETCH", vertical: "CENTER" };
   } catch (_error) {
@@ -96990,7 +101694,7 @@ async function syncSliderVariantChildren({
 
     anchor.name = spec.anchorName;
     anchor.layoutMode = "NONE";
-    anchor.resizeWithoutConstraints(SLIDER_THUMB_SIZE, 44);
+    anchor.resizeWithoutConstraints(SLIDER_THUMB_SIZE, SLIDER_THUMB_SIZE);
     anchor.x = spec.centerX - SLIDER_THUMB_SIZE / 2;
     anchor.y = 0;
     try {
@@ -97023,7 +101727,7 @@ async function syncSliderVariantChildren({
     thumb.layoutMode = "NONE";
     thumb.resize(SLIDER_THUMB_SIZE, SLIDER_THUMB_SIZE);
     thumb.x = 0;
-    thumb.y = 12;
+    thumb.y = 0;
     try {
       thumb.constraints = { horizontal: "CENTER", vertical: "CENTER" };
     } catch (_error) {
@@ -97099,7 +101803,7 @@ async function syncSliderVariantChildren({
   readout.characters = readoutText || "50%";
   const readoutColor =
     state === "Disabled"
-      ? { token: config.label, fallback: config.labelFallback }
+      ? { token: config.value, fallback: config.valueFallback }
       : { token: "Colors/foreground/400", fallback: "#5D626F" };
   readout.fills = [
     paintFromVariable(
@@ -97121,6 +101825,14 @@ async function syncSliderVariantChildren({
   // auto layout, so it is set after the appends: before them, Figma refused
   // it for a new control.
   setVerticalFixedFillChildSizing(row);
+  await syncFieldErrorText(component, {
+    inError: status === "Error",
+    words: FIELD_ERROR_TEXT.Slider,
+    tokenPrefix: "Input",
+    fonts,
+    variableByName,
+    stats,
+  });
   normalizeInputFamilyChildSizing(component);
   setSliderControlRowSizing(root);
   setHugChildSizing(readout);
@@ -97128,7 +101840,7 @@ async function syncSliderVariantChildren({
 
 /**
  * The control in its row: as wide as the row leaves it (FILL along the row,
- * so a shown readout takes its room from the track), and its own 44 high.
+ * so a shown readout takes its room from the track), and its own 20 high.
  * Its width is not bound: a bound width is fixed, and would push the readout
  * out of the row.
  */
@@ -97405,7 +102117,12 @@ async function syncAlertVariantChildren({
   fonts,
   stats,
 }) {
+  // The mark is on the title's first line: 16 in its 20, so 2 lower than the
+  // words' top, in a frame of its own as Notice's is. The frame goes with each
+  // Update, and an icon an older one left at the top level with it.
   removeGeneratedButtonChild(component, "Icon", true);
+  const oldFrame = directChildNamed(component, "Icon Frame");
+  if (oldFrame) oldFrame.remove();
   const icon = await createFixedIconInstance(
     config.icon,
     config.foreground,
@@ -97415,7 +102132,22 @@ async function syncAlertVariantChildren({
     16,
     "Alert/icon/size",
   );
-  component.appendChild(icon);
+  const iconFrame = figma.createFrame();
+  iconFrame.name = "Icon Frame";
+  iconFrame.layoutMode = "VERTICAL";
+  iconFrame.primaryAxisSizingMode = "AUTO";
+  iconFrame.counterAxisSizingMode = "AUTO";
+  iconFrame.itemSpacing = 0;
+  iconFrame.paddingLeft = 0;
+  iconFrame.paddingRight = 0;
+  iconFrame.paddingTop = 2;
+  iconFrame.paddingBottom = 0;
+  iconFrame.fills = [];
+  iconFrame.strokes = [];
+  iconFrame.clipsContent = false;
+  iconFrame.setSharedPluginData(RUN_NAMESPACE, "kind", "alert-mark");
+  iconFrame.appendChild(icon);
+  component.appendChild(iconFrame);
 
   let content = directChildNamed(component, "Content");
   if (content && content.type !== "FRAME") {
@@ -98304,6 +103036,70 @@ function configureResetMixedProperty(componentSet, stats) {
 }
 
 /**
+ * GAP-377, GAP-378: why the field is in error, in words, last under it, as
+ * React's FieldWrapper says a string `error`: 14/20 in the danger text role,
+ * across the field and wrapping. Kept hidden: the Show Error Text boolean
+ * shows it on the error variants, the only ones that hold it, so a field in
+ * error with nothing to say draws as it did. The words are Error Text.
+ * `inError` false removes a layer a variant should not have.
+ */
+async function syncFieldErrorText(
+  component,
+  { inError, words, tokenPrefix, hug = false, fonts, variableByName, stats },
+) {
+  let text = directChildNamed(component, ERROR_TEXT_LAYER);
+  if (text && (!inError || text.type !== "TEXT")) {
+    text.remove();
+    text = null;
+  }
+  if (!inError) return null;
+  if (!text) {
+    text = figma.createText();
+    text.name = ERROR_TEXT_LAYER;
+    text.characters = "";
+  }
+  await applyFieldTextTypography(
+    text,
+    fonts,
+    tokenPrefix,
+    variableByName,
+    stats,
+  );
+  text.characters = text.characters || words;
+  text.fills = [
+    paintFromVariable("Emotion/danger/text", "#B01736", variableByName, stats),
+  ];
+  text.textAlignVertical = "CENTER";
+  component.appendChild(text);
+  if (hug) {
+    setTextAutoResize(text, "WIDTH_AND_HEIGHT");
+  } else {
+    setVerticalStackChildSizing(text);
+    setTextAutoResize(text, "HEIGHT");
+  }
+  text.visible = false;
+  return text;
+}
+
+/** Error Text, the words, and Show Error Text, off, on the error variants. */
+function configureErrorTextProperties(componentSet, words, stats) {
+  configureNamedTextProperty(
+    componentSet,
+    ERROR_TEXT_LAYER,
+    ERROR_TEXT_LAYER,
+    words,
+    stats,
+  );
+  configureNamedBooleanProperty(
+    componentSet,
+    ERROR_TEXT_LAYER,
+    SHOW_ERROR_TEXT_PROPERTY,
+    false,
+    stats,
+  );
+}
+
+/**
  * Decision 191: a mixed RadioGroup's or SegmentedControl's line under its
  * options, "Multiple values", as React's group draws it: a field's helper
  * line (kozmos-field-message), 14/20 in Colors/foreground/400. A "Mixed
@@ -98647,6 +103443,15 @@ function setHugChildSizing(node) {
   }
 }
 
+// A nested part that holds one line, a Chip or a Counter: as wide as its words
+// and as tall as it is drawn. Hugging both ways shrank a 28 chip to its words'
+// 16 and a 20 counter to 16.
+function setHugWidthChildSizing(node, height) {
+  setHugChildSizing(node);
+  setLayoutSizingVertical(node, "FIXED");
+  resizeNodeWithoutConstraints(node, node.width, height);
+}
+
 function setTextAutoResize(textNode, value) {
   if (!textNode || textNode.type !== "TEXT") return;
 
@@ -98891,6 +103696,14 @@ function iconSlotPaintIsExpected(icon, config, variableByName) {
 }
 
 /**
+ * On an instance that draws its icon in an ink of its own, not its variant's:
+ * that ink. The slot inside keeps the record it came with, which nothing out
+ * here can write.
+ */
+const ASKED_INK = "icon-foreground-token";
+const ASKED_INK_FALLBACK = "icon-foreground-fallback";
+
+/**
  * Re-apply the tint an icon slot already records.
  *
  * Every slot the importer draws writes its own colour token into shared plugin
@@ -98909,13 +103722,25 @@ function iconSlotPaintIsExpected(icon, config, variableByName) {
  *
  * A slot living inside another instance cannot be written — Figma owns those
  * children — so it is counted and named in a warning instead of failing
- * silently, which is how Sidebar's remaining ten hid for so long.
+ * silently, which is how Sidebar's remaining ten hid for so long. It is held
+ * to the ink the instance asked for, when it asked for one.
  */
 function repairIconSlotTints(root, variableByName, stats) {
   const result = { checked: 0, repaired: 0, paintless: 0, unreachable: [] };
-  const walk = (node, insideInstance) => {
+  const walk = (node, insideInstance, asked) => {
     const isInstance = node.type === "INSTANCE";
+    let ink = asked;
     if (isInstance && node.getSharedPluginData) {
+      if (!insideInstance) {
+        const name = node.getSharedPluginData(RUN_NAMESPACE, ASKED_INK);
+        ink = name && {
+          foreground: name,
+          foregroundFallback: node.getSharedPluginData(
+            RUN_NAMESPACE,
+            ASKED_INK_FALLBACK,
+          ),
+        };
+      }
       let kind = "";
       try {
         kind = node.getSharedPluginData(RUN_NAMESPACE, "kind");
@@ -98943,9 +103768,19 @@ function repairIconSlotTints(root, variableByName, stats) {
           if (!hasTintableIconPaint(node)) {
             result.paintless += 1;
           } else if (
+            !insideInstance &&
+            node.getSharedPluginData(RUN_NAMESPACE, ASSISTANT_ICON_MARK)
+          ) {
+            // A reset took the assistant's colours off (GAP-532).
+            paintAssistantIcon(node, root.name, variableByName, stats);
+            result.repaired += 1;
+          } else if (
             !iconSlotPaintIsExpected(
               node,
-              { foreground: foreground, foregroundFallback: fallback },
+              (insideInstance && ink) || {
+                foreground: foreground,
+                foregroundFallback: fallback,
+              },
               variableByName,
             )
           ) {
@@ -98967,11 +103802,11 @@ function repairIconSlotTints(root, variableByName, stats) {
     }
     if (node.children) {
       for (const child of node.children) {
-        walk(child, insideInstance || isInstance);
+        walk(child, insideInstance || isInstance, ink);
       }
     }
   };
-  walk(root, false);
+  walk(root, false, null);
   if (result.repaired) {
     incrementStat(stats, "iconSlotTintRepairs", result.repaired);
   }
@@ -99007,6 +103842,7 @@ function syncIconSlotInstance(
   // reset had dropped the override while the plugin data stayed), and an
   // Update that trusted the label skipped them. The paint decides.
   const paintRepair =
+    !config.assistant &&
     existingToken === config.foreground &&
     existingFallback === config.foregroundFallback &&
     !iconSlotPaintIsExpected(icon, config, variableByName);
@@ -99042,6 +103878,8 @@ function syncIconSlotInstance(
 
   if (icon.type === "INSTANCE") {
     icon.name = "Icon";
+    // The assistant's icon is painted by its slot's own set.
+    if (config.assistant) return;
     if (shouldRetint) {
       tintIconSlotMark(icon, config, variableByName, stats);
     } else {
@@ -99820,6 +104658,9 @@ async function configureButtonIconSlot(componentSet, variableByName, stats) {
         metrics.iconSizeToken,
       );
     }
+    if (config.assistant) {
+      paintAssistantIcon(icon, "Button", variableByName, stats);
+    }
     child.appendChild(icon);
     bindInstanceSwapProperty(icon, propertyName, stats);
     stats.iconSlotsBound += 1;
@@ -99932,6 +104773,9 @@ async function configureIconButtonSlot(
         metrics.iconSizeToken,
       );
     }
+    if (config.assistant) {
+      paintAssistantIcon(icon, "IconButton", variableByName, stats);
+    }
     child.appendChild(icon);
     bindInstanceSwapProperty(icon, propertyName, stats);
     stats.iconSlotsBound += 1;
@@ -100039,11 +104883,53 @@ function safeComponentPropertyDefinitions(componentSet, stats, context) {
   }
 }
 
+// Figma's own smooth corner, its "iOS" preset. Only Figma draws it: the web and
+// Android have no such corner, and an iPhone draws its own.
+const CORNER_SMOOTHING = 0.6;
+const CORNER_FIELDS = [
+  "topLeftRadius",
+  "topRightRadius",
+  "bottomRightRadius",
+  "bottomLeftRadius",
+];
+
+/**
+ * Smooths every fixed corner under `node` and leaves a pill or a circle as it
+ * is: a corner of half the shorter side has no straight edge to run into, and
+ * smoothing one draws it out of round. The smoothing is a field of its own
+ * beside the radius, which takes a variable where the smoothing cannot, and
+ * Figma draws as much of it as the side has room for: a 44 box at 16, 37 %.
+ *
+ * A part inside takes its corners from its own set, so an instance is not
+ * walked; its own corner is, because a painter can give it another one.
+ */
+function smoothFixedCorners(node) {
+  if (node.type !== "COMPONENT_SET" && node.type !== "ELLIPSE") {
+    let radius = 0;
+    for (const field of ["cornerRadius"].concat(CORNER_FIELDS)) {
+      if (typeof node[field] === "number") {
+        radius = Math.max(radius, node[field]);
+      }
+    }
+    if (radius > 0) {
+      const round = radius >= Math.min(node.width, node.height) / 2;
+      const smoothing = round ? 0 : CORNER_SMOOTHING;
+      if ((node.cornerSmoothing || 0) !== smoothing) {
+        setNodePropertyIfSupported(node, "cornerSmoothing", smoothing);
+      }
+    }
+  }
+  if (node.type === "INSTANCE" || !node.children) return;
+  for (const child of node.children) smoothFixedCorners(child);
+}
+
 function normalizeComponentSetVariantProperties(
   componentSet,
   expectedAxes,
   stats,
 ) {
+  // Every Build and every Update comes here once its variants are painted.
+  smoothFixedCorners(componentSet);
   if (!expectedAxes) return;
 
   const read = safeComponentPropertyDefinitions(
@@ -101077,7 +105963,7 @@ function iconButtonMetrics(size) {
 
   if (size === "Large") {
     return {
-      size: 44,
+      size: 48,
       iconSize: 20,
       spinnerSize: 16,
       sizeToken: "IconButton/size/large",
@@ -101172,7 +106058,7 @@ function floatingActionButtonMetrics(size) {
   if (size === "Small") {
     return {
       size: 48,
-      iconSize: 20,
+      iconSize: 24,
       sizeToken: "FloatingActionButton/size/small",
       iconSizeToken: "FloatingActionButton/icon/size/small",
     };
@@ -101181,7 +106067,7 @@ function floatingActionButtonMetrics(size) {
   if (size === "Large") {
     return {
       size: 64,
-      iconSize: 28,
+      iconSize: 24,
       sizeToken: "FloatingActionButton/size/large",
       iconSizeToken: "FloatingActionButton/icon/size/large",
     };
@@ -101259,7 +106145,7 @@ function chipMetrics(size) {
       lineHeight: 16,
       heightToken: "Chip/height/small",
       paddingXToken: "Chip/padding/x/small",
-      removableEnd: 4,
+      removableEnd: 3,
       removableEndToken: "Chip/padding/end/removable/small",
       fontSizeToken: "Chip/label/font-size/small",
       lineHeightToken: "Chip/label/line-height/small",
@@ -101276,7 +106162,7 @@ function chipMetrics(size) {
       lineHeight: 20,
       heightToken: "Chip/height/large",
       paddingXToken: "Chip/padding/x/large",
-      removableEnd: 8,
+      removableEnd: 7,
       removableEndToken: "Chip/padding/end/removable/large",
       fontSizeToken: "Chip/label/font-size/large",
       lineHeightToken: "Chip/label/line-height/large",
@@ -101292,7 +106178,7 @@ function chipMetrics(size) {
     lineHeight: 20,
     heightToken: "Chip/height/default",
     paddingXToken: "Chip/padding/x/default",
-    removableEnd: 6,
+    removableEnd: 5,
     removableEndToken: "Chip/padding/end/removable/default",
     fontSizeToken: "Chip/label/font-size/default",
     lineHeightToken: "Chip/label/line-height/default",
@@ -101374,8 +106260,13 @@ function chipLabelText(variant) {
 }
 
 function counterToneForBadgeVariant(variant) {
-  if (variant === "Default" || variant === "Destructive") return "Inverse";
-  return "Neutral";
+  // Inverse on a fill, Neutral where the page shows through; Default's Inverse
+  // is inked for the theme fill (inkThemedBadgeCounter).
+  return variant === "Default" ||
+    variant === "Secondary" ||
+    variant === "Destructive"
+    ? "Inverse"
+    : "Neutral";
 }
 
 function cardTitleText(_content) {
@@ -101773,7 +106664,7 @@ function buttonConfig(variant, state) {
       foregroundFallback: "#000000",
     },
     Outline: {
-      background: "Surface/0",
+      background: "Colors/background/0",
       foreground: "Secondary Buttons/themed/button/foreground/content/idle",
       stroke: "Secondary Buttons/themed/button/foreground/content/idle",
       backgroundFallback: "#FFFFFF",
@@ -101802,6 +106693,14 @@ function buttonConfig(variant, state) {
       backgroundFallback: "#F1F5FE",
       foregroundFallback: "#1051E8",
     },
+    // The assistant's (GAP-532): the page's words on no fill, in the ring of
+    // its colours (paintAssistantRing), its icon in the same ones
+    // (paintAssistantIcon). Disabled it is the disabled pair, with no ring.
+    AI: {
+      foreground: "Colors/foreground/0",
+      foregroundFallback: "#000000",
+      assistant: true,
+    },
   };
 
   return configs[variant] || configs.Default;
@@ -101816,7 +106715,7 @@ function disabledButtonConfig(variant) {
   if (variant === "Outline") {
     return Object.assign(
       {
-        background: "Surface/0",
+        background: "Colors/background/0",
         backgroundFallback: "#FFFFFF",
         stroke: DISABLED_FOREGROUND.name,
         strokeFallback: DISABLED_FOREGROUND.fallback,
@@ -101840,12 +106739,15 @@ function disabledButtonConfig(variant) {
 
 function toggleButtonConfig(variant, state) {
   if (state === "Disabled") {
+    // Decision 301: at rest a step paler than the toggle that works, and an
+    // outline keeps the page under it.
+    const outline = variant === "Outline";
     return {
-      background: "Colors/background/100",
-      foreground: "Colors/foreground/500",
-      stroke: variant === "Outline" ? "Border/Subtle" : null,
-      backgroundFallback: "#E4E6EA",
-      foregroundFallback: "#747B8B",
+      background: outline ? "Colors/background/0" : "Colors/background/50",
+      foreground: DISABLED_FOREGROUND.name,
+      stroke: outline ? "Border/Subtle" : null,
+      backgroundFallback: outline ? "#FFFFFF" : "#F1F2F4",
+      foregroundFallback: DISABLED_FOREGROUND.fallback,
       strokeFallback: "#C7CAD1",
     };
   }
@@ -101879,7 +106781,7 @@ function toggleButtonConfig(variant, state) {
 
   if (variant === "Outline") {
     return {
-      background: "Surface/0",
+      background: "Colors/background/0",
       foreground: "Colors/foreground/0",
       stroke: "Border/Subtle",
       backgroundFallback: "#FFFFFF",
@@ -101978,11 +106880,11 @@ function chipConfig(variant, state, emotion = "None") {
 
   if (state === "Disabled") {
     return {
-      background: "Colors/background/100",
-      foreground: "Colors/foreground/500",
+      background: "Colors/background/0",
+      foreground: DISABLED_FOREGROUND.name,
       stroke: "Border/Subtle",
-      backgroundFallback: "#E4E6EA",
-      foregroundFallback: "#747B8B",
+      backgroundFallback: "#FFFFFF",
+      foregroundFallback: DISABLED_FOREGROUND.fallback,
       strokeFallback: "#C7CAD1",
     };
   }
@@ -102012,13 +106914,14 @@ function chipConfig(variant, state, emotion = "None") {
   }
 
   if (variant === "Brand") {
+    // The theme's own steps, as the code's three draw it.
     return {
-      background: "Surface/0",
-      foreground: "Colors/theme/600",
-      stroke: "Colors/theme/600",
-      backgroundFallback: "#FFFFFF",
-      foregroundFallback: "#1051E8",
-      strokeFallback: "#1051E8",
+      background: "Colors/theme/0",
+      foreground: "Colors/theme/700",
+      stroke: "Colors/theme/200",
+      backgroundFallback: "#F1F5FE",
+      foregroundFallback: "#0D44C2",
+      strokeFallback: "#A4BEF9",
     };
   }
 
@@ -102047,7 +106950,7 @@ function chipConfig(variant, state, emotion = "None") {
   }
 
   return {
-    background: "Surface/0",
+    background: "Colors/background/0",
     foreground: "Colors/foreground/0",
     stroke: "Border/Subtle",
     backgroundFallback: "#FFFFFF",
@@ -102127,9 +107030,9 @@ function segmentedControlActiveIndex(active) {
 function segmentedControlConfig(state) {
   if (state === "Disabled") {
     return {
-      background: "Colors/background/100",
+      background: DISABLED_FILL.name,
       stroke: "Border/Subtle",
-      backgroundFallback: "#E4E6EA",
+      backgroundFallback: DISABLED_FILL.fallback,
       strokeFallback: "#C7CAD1",
     };
   }
@@ -102154,8 +107057,8 @@ function segmentedControlConfig(state) {
 function segmentedControlLabelColor({ disabled, error, selected }) {
   if (disabled) {
     return {
-      token: "Colors/foreground/500",
-      fallback: "#747B8B",
+      token: DISABLED_FOREGROUND.name,
+      fallback: DISABLED_FOREGROUND.fallback,
     };
   }
 
@@ -102184,8 +107087,8 @@ function segmentedControlLabelColor({ disabled, error, selected }) {
 function counterConfig(tone) {
   const configs = {
     Neutral: {
-      background: "Colors/background/200",
-      foreground: "Colors/foreground/0",
+      background: "Primary Buttons/neutral/button/background/idle",
+      foreground: "Primary Buttons/neutral/button/foreground/content/idle",
       backgroundFallback: "#C7CAD1",
       foregroundFallback: "#000000",
     },
@@ -102203,7 +107106,7 @@ function counterConfig(tone) {
       foregroundFallback: "#FFFFFF",
     },
     Inverse: {
-      background: "Surface/0",
+      background: "Colors/background/0",
       foreground: "Colors/foreground/0",
       backgroundFallback: "#FFFFFF",
       foregroundFallback: "#000000",
@@ -102221,14 +107124,14 @@ function checkboxConfig(checked, state) {
 
   if (isDisabled) {
     return {
-      controlFill: isChecked ? "Colors/background/200" : null,
-      controlStroke: "Border/Input",
-      mark: "Colors/foreground/500",
-      label: "Colors/foreground/500",
-      controlFillFallback: "#C7CAD1",
-      controlStrokeFallback: "#747B8B",
-      markFallback: "#747B8B",
-      labelFallback: "#747B8B",
+      controlFill: isChecked ? DISABLED_FILL.name : null,
+      controlStroke: "Border/Subtle",
+      mark: DISABLED_FOREGROUND.name,
+      label: DISABLED_FOREGROUND.name,
+      controlFillFallback: DISABLED_FILL.fallback,
+      controlStrokeFallback: "#C7CAD1",
+      markFallback: DISABLED_FOREGROUND.fallback,
+      labelFallback: DISABLED_FOREGROUND.fallback,
     };
   }
 
@@ -102266,12 +107169,14 @@ function radioConfig(checked, state) {
 
   if (isDisabled) {
     return {
-      controlStroke: "Border/Input",
+      controlFill: isChecked ? DISABLED_FILL.name : null,
+      controlStroke: "Border/Subtle",
       dot: "Colors/foreground/500",
-      label: "Colors/foreground/500",
-      controlStrokeFallback: "#747B8B",
+      label: DISABLED_FOREGROUND.name,
+      controlFillFallback: DISABLED_FILL.fallback,
+      controlStrokeFallback: "#C7CAD1",
       dotFallback: "#747B8B",
-      labelFallback: "#747B8B",
+      labelFallback: DISABLED_FOREGROUND.fallback,
     };
   }
 
@@ -102357,14 +107262,18 @@ function switchConfig(checked, state) {
 
   if (isDisabled) {
     return {
-      trackFill: "Colors/foreground/500",
-      trackStroke: "Border/Input",
+      trackFill: isChecked ? "Colors/background/200" : DISABLED_FILL.name,
+      trackStroke: "Border/Subtle",
+      // One line of the edge, not two: the subtle edge is a hairline.
+      trackStrokeWidth: 1,
       thumbFill: "Colors/background/0",
-      label: "Colors/foreground/500",
-      trackFillFallback: "#747B8B",
-      trackStrokeFallback: "#747B8B",
+      dash: DISABLED_FOREGROUND.name,
+      label: DISABLED_FOREGROUND.name,
+      trackFillFallback: isChecked ? "#C7CAD1" : DISABLED_FILL.fallback,
+      trackStrokeFallback: "#C7CAD1",
       thumbFillFallback: "#FFFFFF",
-      labelFallback: "#747B8B",
+      dashFallback: DISABLED_FOREGROUND.fallback,
+      labelFallback: DISABLED_FOREGROUND.fallback,
     };
   }
 
@@ -102372,12 +107281,12 @@ function switchConfig(checked, state) {
     return {
       trackFill: isChecked
         ? "Colors/emotional/danger/600"
-        : "Colors/foreground/500",
+        : "Colors/foreground/400",
       trackStroke: "Colors/emotional/danger/600",
       thumbFill: "Colors/background/0",
       // The danger text role, as the code's label in error is.
       label: "Emotion/danger/text",
-      trackFillFallback: isChecked ? "#D41C42" : "#747B8B",
+      trackFillFallback: isChecked ? "#D41C42" : "#5D626F",
       trackStrokeFallback: "#D41C42",
       thumbFillFallback: "#FFFFFF",
       labelFallback: "#B01736",
@@ -102387,13 +107296,14 @@ function switchConfig(checked, state) {
   // Checked, the track is a prominent fill, the theme fill, and the thumb on
   // it a mark, the theme foreground, white in both themes (decision 59).
   // background/0 turned the thumb black on the blue in the dark.
+  // Off, the track and its edge are the muted foreground, one shape.
   return {
-    trackFill: isChecked ? THEME_FILL.name : "Colors/foreground/500",
-    trackStroke: isChecked ? THEME_FILL.name : "Border/Input",
+    trackFill: isChecked ? THEME_FILL.name : "Colors/foreground/400",
+    trackStroke: isChecked ? THEME_FILL.name : "Colors/foreground/400",
     thumbFill: isChecked ? THEME_FILL_FOREGROUND.name : "Colors/background/0",
     label: "Colors/foreground/0",
-    trackFillFallback: isChecked ? THEME_FILL.fallback : "#747B8B",
-    trackStrokeFallback: isChecked ? THEME_FILL.fallback : "#747B8B",
+    trackFillFallback: isChecked ? THEME_FILL.fallback : "#5D626F",
+    trackStrokeFallback: isChecked ? THEME_FILL.fallback : "#5D626F",
     thumbFillFallback: "#FFFFFF",
     labelFallback: "#000000",
   };
@@ -102407,20 +107317,41 @@ function inputConfig(state, status) {
   const isWarning = status === "Warning";
   const isSuccess = status === "Success";
 
-  if (isDisabled) {
-    return {
-      fieldFill: "Colors/background/100",
-      fieldStroke: "Border/Input",
-      label: "Colors/foreground/500",
-      placeholder: "Colors/foreground/500",
-      helper: "Colors/foreground/500",
-      fieldFillFallback: "#E3E4E8",
-      fieldStrokeFallback: "#747B8B",
-      labelFallback: "#747B8B",
-      placeholderFallback: "#747B8B",
-      helperFallback: "#747B8B",
-    };
-  }
+  // Disabled (decision 301) the field takes the grey and what is in it the grey
+  // words; its edge, its label and its message stay what they are at rest, or
+  // in the status it is in. Read only (decision 310) it takes the same grey and
+  // keeps black words: they are there to be read.
+  //
+  // `placeholder` is the words in the field. `mark` is a sign of what the field
+  // opens, grey as soon as it opens nothing, disabled or read only; `muted` is
+  // a sign that still works on a read-only field, a unit, a copy, an eye.
+  const words = isDisabled
+    ? DISABLED_FOREGROUND
+    : isReadonly
+      ? { name: "Colors/foreground/0", fallback: "#000000" }
+      : { name: "Colors/foreground/400", fallback: "#5D626F" };
+  const mark =
+    isDisabled || isReadonly
+      ? DISABLED_FOREGROUND
+      : { name: "Colors/foreground/400", fallback: "#5D626F" };
+  const muted = isDisabled
+    ? DISABLED_FOREGROUND
+    : { name: "Colors/foreground/400", fallback: "#5D626F" };
+  const fill = isDisabled
+    ? DISABLED_FILL
+    : isReadonly
+      ? { name: "Colors/background/100", fallback: "#E3E4E8" }
+      : { name: "Colors/background/0", fallback: "#FFFFFF" };
+  const inside = {
+    fieldFill: fill.name,
+    fieldFillFallback: fill.fallback,
+    placeholder: words.name,
+    placeholderFallback: words.fallback,
+    mark: mark.name,
+    markFallback: mark.fallback,
+    muted: muted.name,
+    mutedFallback: muted.fallback,
+  };
 
   if (isError || isWarning || isSuccess) {
     // A status's words, the label and the message, are its emotion's text
@@ -102452,32 +107383,24 @@ function inputConfig(state, status) {
             edgeFallback: "#197F4C",
           };
 
-    return {
-      fieldFill: isReadonly ? "Colors/background/100" : "Colors/background/0",
+    return Object.assign(inside, {
       fieldStroke: tone.token,
       label: tone.words,
-      placeholder: "Colors/foreground/400",
       helper: tone.words,
-      fieldFillFallback: isReadonly ? "#E3E4E8" : "#FFFFFF",
       fieldStrokeFallback: tone.edgeFallback,
       labelFallback: tone.fallback,
-      placeholderFallback: "#5D626F",
       helperFallback: tone.fallback,
-    };
+    });
   }
 
-  return {
-    fieldFill: isReadonly ? "Colors/background/100" : "Colors/background/0",
+  return Object.assign(inside, {
     fieldStroke: isFocus ? "Colors/theme/600" : "Border/Input",
     label: "Colors/foreground/0",
-    placeholder: "Colors/foreground/400",
     helper: "Colors/foreground/400",
-    fieldFillFallback: isReadonly ? "#E3E4E8" : "#FFFFFF",
     fieldStrokeFallback: isFocus ? "#1051E8" : "#747B8B",
     labelFallback: "#000000",
-    placeholderFallback: "#5D626F",
     helperFallback: "#5D626F",
-  };
+  });
 }
 
 function sliderConfig(state, status) {
@@ -102486,18 +107409,21 @@ function sliderConfig(state, status) {
 
   if (isDisabled) {
     return {
-      trackFill: "Colors/background/200",
-      trackStroke: "Border/Input",
-      rangeFill: "Colors/foreground/500",
+      trackFill: DISABLED_FILL.name,
+      trackStroke: "Border/Subtle",
+      rangeFill: "Colors/background/200",
       thumbFill: "Colors/background/0",
       thumbStroke: "Border/Input",
-      label: "Colors/foreground/500",
-      trackFillFallback: "#C7CAD1",
-      trackStrokeFallback: "#747B8B",
-      rangeFillFallback: "#747B8B",
+      // The label stays, in error the error's; the readout goes grey.
+      label: isError ? "Emotion/danger/text" : "Colors/foreground/0",
+      value: DISABLED_FOREGROUND.name,
+      trackFillFallback: DISABLED_FILL.fallback,
+      trackStrokeFallback: "#C7CAD1",
+      rangeFillFallback: "#C7CAD1",
       thumbFillFallback: "#FFFFFF",
       thumbStrokeFallback: "#747B8B",
-      labelFallback: "#747B8B",
+      labelFallback: isError ? "#B01736" : "#000000",
+      valueFallback: DISABLED_FOREGROUND.fallback,
     };
   }
 

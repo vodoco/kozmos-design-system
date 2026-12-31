@@ -1,7 +1,6 @@
 import {
   computed,
   defineComponent,
-  getCurrentInstance,
   h,
   nextTick,
   normalizeClass,
@@ -27,6 +26,7 @@ import {
   orderByGroup,
   scrollOptionIntoView,
 } from "#kozmos-recipes";
+import { useWritten } from "../FieldWrapper/fieldModel";
 import {
   callAll,
   drawOptionGroups,
@@ -34,15 +34,6 @@ import {
   useInputModality,
 } from "./options";
 import type { KozmosComboboxOption } from "./types";
-
-/** Whether the parent wrote a prop, in either spelling: a model it owns. */
-function useWritten(camel: string, kebab: string) {
-  const instance = getCurrentInstance();
-  return () => {
-    const props = instance?.vnode.props ?? {};
-    return camel in props || kebab in props;
-  };
-}
 
 /**
  * Vue's counterpart of React's Listbox: the `<div role="listbox">` React's

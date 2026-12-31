@@ -18,8 +18,8 @@ import { stepsBoth } from "./steps-both";
  * its tint and an app's own attributes, on a server; and, mounted, what
  * React's tests cover (CategoryTile.test.tsx): the press emits the
  * category's id and nothing else happens until the product turns the
- * choice, an unavailable category takes none, no form is submitted and
- * nothing is reported.
+ * choice and it is reported, an unavailable category takes none, and no
+ * form is submitted.
  */
 const both = (...children: Drawn[]) =>
   renderBoth({
@@ -207,7 +207,18 @@ describe(
       expect(react.heard).toEqual(["select service", "select service"]);
       expect(react.drawn[0]).toMatch(/aria-pressed="true"[^>]*dining/);
       expect(react.drawn[1]).toMatch(/aria-pressed="true"[^>]*service/);
-      expect(react.events).toEqual([]);
+      expect(react.events).toEqual([
+        expect.objectContaining({
+          component: "CategoryTile",
+          eventName: "category_selected",
+          properties: { categoryId: "service" },
+        }),
+        expect.objectContaining({
+          component: "CategoryTile",
+          eventName: "category_selected",
+          properties: { categoryId: "service" },
+        }),
+      ]);
       expect(vue).toEqual(react);
     });
 
@@ -229,6 +240,7 @@ describe(
           steps: [() => button("Service")!.click()],
         });
         expect(react.heard).toEqual([]);
+        expect(react.events).toEqual([]);
         expect(vue).toEqual(react);
       }
     });

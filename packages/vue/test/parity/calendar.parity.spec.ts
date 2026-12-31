@@ -469,6 +469,22 @@ describe(
       expect(vue).toEqual(react);
     });
 
+    it("keeps focus on the month button pressed, and gives it to the day at the last month (GAP-332)", async () => {
+      const { react, vue } = await inBoth(
+        { ...base, defaultValue: "2026-05-25", max: "2026-07-20" },
+        [
+          () => press(document.querySelector('[aria-label="Next month"]')!),
+          () => press(document.querySelector('[aria-label="Next month"]')!),
+        ],
+      );
+      // Each step's result, then what holds focus, then the page.
+      expect([react.results[1], react.results[4]]).toEqual([
+        "Next month",
+        "Monday, July 20, 2026",
+      ]);
+      expect(vue).toEqual(react);
+    });
+
     it("shows a controlled month and reports the next one", async () => {
       const { react, vue } = await inBoth({ ...base, month: "2026-08" }, [
         () => press(document.querySelector('[aria-label="Next month"]')!),

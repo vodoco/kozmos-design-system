@@ -2,6 +2,7 @@ import path from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import * as KozmosReact from "@kozmos-ds/react";
 import * as KozmosVue from "../../src/index";
+import { REACT_EXPORTS, VUE_EXPORTS } from "../entries";
 import { PORTS, REACT_SOURCE, type Port } from "../ports";
 import { isNode, planOf, reactSides } from "../contract/read-contract";
 import { readStoryArgs, type StoryArgs } from "./story-args";
@@ -25,8 +26,9 @@ import { renderBoth, type Drawn } from "./render";
  */
 
 /**
- * Parts whose server render draws a native KozmosPopoverTrigger, by the
- * class of its button, with the spec that compares it mounted: Reka's
+ * Parts whose server render draws a native KozmosPopoverTrigger, by what
+ * tells its button's tag from the part's others (a class of its own, or its
+ * name), with the spec that compares it mounted: Reka's
  * trigger writes an id of its own on a server and names its panel only
  * once mounted, where Vue's takes the one off and writes the other
  * (popover.parity.spec.ts's "Default, closed"), so that button's `id` and
@@ -39,6 +41,18 @@ const SERVER_POPOVER_TRIGGERS: Record<
   KozmosTimePicker: {
     button: "kozmos-date-picker-trigger",
     spec: "parity/time-picker.parity.spec.ts",
+  },
+  KozmosPropertyField: {
+    button: 'aria-label="About Capacity"',
+    spec: "parity/property-field.parity.spec.ts",
+  },
+  KozmosOpeningHoursEditor: {
+    button: "kozmos-date-picker-trigger",
+    spec: "parity/opening-hours-editor.parity.spec.ts",
+  },
+  KozmosPropertyPicker: {
+    button: "kozmos-property-picker-trigger",
+    spec: "parity/property-picker.parity.spec.ts",
   },
 };
 
@@ -95,8 +109,8 @@ const withoutChildren = (args: StoryArgs) =>
     Object.entries(args).filter(([key]) => key !== "children"),
   ) as StoryArgs;
 
-const lookup = (exports: object, name: string) =>
-  (exports as Record<string, unknown>)[name];
+const lookup = (exports: Record<string, unknown>, name: string) =>
+  exports[name];
 
 /** How each port's React props are said in Vue, read as the contract reads them. */
 let sayings: Map<
@@ -156,8 +170,8 @@ export function drawn(port: Port, { children, ...args }: StoryArgs): Drawn {
         : value;
   }
   return {
-    react: lookup(KozmosReact, port.react) as Drawn["react"],
-    vue: lookup(KozmosVue, port.vue) as Drawn["vue"],
+    react: lookup(REACT_EXPORTS, port.react) as Drawn["react"],
+    vue: lookup(VUE_EXPORTS, port.vue) as Drawn["vue"],
     props: args,
     vueProps,
     vueSlots,

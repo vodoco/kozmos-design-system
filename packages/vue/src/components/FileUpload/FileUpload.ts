@@ -179,8 +179,10 @@ export const KozmosFileUpload = defineComponent({
     const input = ref<HTMLInputElement | null>(null);
     const dropzone = ref<HTMLElement | ComponentPublicInstance | null>(null);
     const change = ref<ComponentPublicInstance | null>(null);
-    // Where focus goes once a pick or a removal has redrawn the part.
-    let pendingFocus: "change" | "dropzone" | null = null;
+    // Where focus goes once a pick or a removal has redrawn the part. A
+    // number is a removed file's place in the list, as React's (GAP-629).
+    let pendingFocus: "change" | "dropzone" | number | null = null;
+    const list = ref<HTMLElement | null>(null);
     const dragActive = ref(false);
     const internalError = ref<string | null>(null);
     const uncontrolled = ref<File[]>(props.defaultFiles ?? []);
@@ -265,7 +267,7 @@ export const KozmosFileUpload = defineComponent({
     const removeFile = (file: File) => {
       const next = files().filter((held) => held !== file);
       internalError.value = null;
-      if (isImagePreview()) pendingFocus = "dropzone";
+      pendingFocus = isImagePreview() ? "dropzone" : files().indexOf(file);
       updateFiles(next);
       trackEvent("FileUpload", "file_removed", { name: file.name });
       clearInput();
@@ -280,11 +282,16 @@ export const KozmosFileUpload = defineComponent({
     const moveFocus = () => {
       const target = pendingFocus;
       pendingFocus = null;
-      if (!target || typeof document === "undefined") return;
+      if (target === null || typeof document === "undefined") return;
       const active = document.activeElement;
       if (active && active !== document.body) return;
-      const element =
-        target === "change"
+      const removes =
+        typeof target === "number"
+          ? list.value?.querySelectorAll<HTMLElement>("button")
+          : undefined;
+      const element = removes?.length
+        ? removes[Math.min(target as number, removes.length - 1)]
+        : target === "change"
           ? elementOf(change.value)
           : dropzone.value instanceof HTMLElement
             ? dropzone.value
@@ -559,6 +566,7 @@ export const KozmosFileUpload = defineComponent({
                   ? h(
                       "ul",
                       {
+                        ref: list,
                         class: FILE_UPLOAD_LIST_CLASS,
                         "aria-label": props.listLabel,
                       },

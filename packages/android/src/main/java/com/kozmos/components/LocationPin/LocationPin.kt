@@ -278,11 +278,11 @@ fun KozmosLocationPin(
         )
     )
     val clicked: () -> Unit = {
-        pinEvent("location_pin_clicked", mapOf("selected" to selected.toString()))
+        pinEvent(eventName = "location_pin_clicked", mapOf("selected" to selected.toString()))
         onClick?.invoke()
     }
     val opened: () -> Unit = {
-        pinEvent("location_pin_opened")
+        pinEvent(eventName = "location_pin_opened")
         onOpen?.invoke()
     }
     val doubleTapTimeout = LocalViewConfiguration.current.doubleTapTimeoutMillis

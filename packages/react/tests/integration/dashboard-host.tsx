@@ -6,6 +6,7 @@ import {
   KeyValueList,
   MapEditToolbar,
   OpeningHoursEditor,
+  PropertyField,
   PropertyPicker,
   type KeyValueRow,
   type MapEditToolbarItem,
@@ -132,7 +133,8 @@ const ROWS: KeyValueRow[] = [
  * The other modules, drawn when the check sets `window.__dashboardModules`
  * (the loader's overlay above would make them inert): MapEditToolbar on maps
  * 640, 700 and 760 wide, a PropertyPicker, a KeyValueList outside and
- * inside a <form>, and an OpeningHoursEditor 640 wide and in a 296 column.
+ * inside a <form>, an OpeningHoursEditor 640 wide and in a 296 column, and a
+ * PropertyField round a KeyValueList in a panel 480 and 280 wide.
  */
 function Modules() {
   return (
@@ -196,6 +198,13 @@ function Modules() {
           alwaysOpenLabel="Immer geöffnet"
         />
       </div>
+      {[480, 280].map((width) => (
+        <div key={width} data-testid={`property-${width}`} style={{ width }}>
+          <PropertyField name="Extra" onRemove={() => {}}>
+            <KeyValueList defaultValue={ROWS} />
+          </PropertyField>
+        </div>
+      ))}
     </ThemeProvider>
   );
 }

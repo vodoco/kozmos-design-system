@@ -11,6 +11,10 @@ Route calculation and alternative-selection composition. The horizontal list
 uses snap points and a localized count cue; continuation is disabled until a
 selected route is ready and available.
 
+An option the keyboard reaches comes whole into view at the list's start; a press
+leaves the list where it is. When the page's direction changes, the list starts
+again from its first option. Only the list scrolls, not the panel or the document.
+
 Continuation requires ready status, unique non-empty route IDs and exactly one
 selected, available option. Multiple selected options never pick the first route
 silently. Invalid IDs disable selection and continuation; multiple selections still
@@ -109,6 +113,39 @@ export function RoutePreviewSheet({
     />
   );
 }
+  `}
+  vue={`
+<script setup lang="ts">
+import { KozmosAdaptiveMapShell, KozmosRoutePreviewPanel } from "@kozmos-ds/vue";
+type Preview = InstanceType<typeof KozmosRoutePreviewPanel>["$props"];
+// The route preview is the sheet's whole content: under the grip its
+// destination row starts as far down as it sits in, plus the grip's 4px.
+defineProps<{
+  destination: string;
+  options: Preview["options"];
+  status: Preview["status"];
+}>();
+const emit = defineEmits<{ select: [routeId: string]; back: []; start: [routeId: string] }>();
+</script>
+
+<template>
+  <KozmosAdaptiveMapShell panel-label="Directions">
+    <template #map><slot name="map" /></template>
+    <template #panel>
+      <!-- #status-content takes the options' place while the route is not ready. -->
+      <KozmosRoutePreviewPanel
+        :destination-name="destination"
+        :options="options"
+        :status="status"
+        back-label="Back"
+        continue-label="Start"
+        @option-select="(routeId) => emit('select', routeId)"
+        @back="emit('back')"
+        @continue="(routeId) => emit('start', routeId)"
+      />
+    </template>
+  </KozmosAdaptiveMapShell>
+</template>
   `}
   swift={`
 import SwiftUI

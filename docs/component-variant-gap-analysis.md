@@ -33,17 +33,17 @@ token was declined, so this is not a gap to close.
 
 | Measure                                   | Result |
 | ----------------------------------------- | ------ |
-| Components scanned                        | 133    |
-| Declaring at least one React variant axis | 76     |
+| Components scanned                        | 135    |
+| Declaring at least one React variant axis | 78     |
 | Variations that are compositional only    | 57     |
-| Components with variant gaps — iOS        | 6/76   |
-| Components with variant gaps — Android    | 7/76   |
-| Components with variant gaps — Figma      | 28/76  |
-| Components with variant gaps — Vue        | 7/76   |
-| Components absent entirely — iOS          | 1/133  |
-| Components absent entirely — Android      | 1/133  |
-| Components absent entirely — Figma        | 5/133  |
-| Components absent entirely — Vue          | 10/133 |
+| Components with variant gaps — iOS        | 8/78   |
+| Components with variant gaps — Android    | 9/78   |
+| Components with variant gaps — Figma      | 27/78  |
+| Components with variant gaps — Vue        | 0/78   |
+| Components absent entirely — iOS          | 1/135  |
+| Components absent entirely — Android      | 1/135  |
+| Components absent entirely — Figma        | 4/135  |
+| Components absent entirely — Vue          | 0/135  |
 
 <!-- /generated:headline -->
 
@@ -62,17 +62,20 @@ component gains an axis on one platform before another.
 <!-- generated:gaps -->
 
 ```
+AICompanionPanel
+  - ios missing axes -> density (touch, compact, inherit)
+  - android missing axes -> density (touch, compact, inherit)
+  - figma missing axes -> density (touch, compact, inherit); headerVariant (default, panel)
 AIInputBar
-  - vue: component absent
-AIMessage
-  - vue: component absent
+  - ios missing axes -> density (touch, compact, inherit)
+  - android missing axes -> density (touch, compact, inherit)
+  - figma missing axes -> density (touch, compact, inherit)
 AdaptiveMapShell
   - ios missing axes -> panelSizing (fraction, content)
   - android missing axes -> panelSizing (fraction, content)
   - figma missing axes -> panelSurface (solid, glass); panelSizing (fraction, content)
 ArrivalPanel
   - figma missing axes -> surface (solid, glass)
-  - vue: component absent
 BottomNavigation
   - ios missing axes -> density (default, compact)
   - android missing axes -> density (default, compact)
@@ -99,33 +102,23 @@ List
   - android missing axes -> density (default, compact)
 ManoeuvreCard
   - figma missing axes -> surface (solid, glass)
-  - vue: component absent
 MapControlButton
   - figma missing axes -> emphasis (tinted, filled); labelPlacement (inline, stacked)
 MapControlsGroup
   - figma missing axes -> locationLabelPlacement (inline, stacked)
 MapView
   - figma missing axes -> variant (framed, fill)
-NavigationItem
-  - figma missing axes -> badgeVariant (pill, count, dot)
 Notice
   - figma missing axes -> live (off, polite, assertive); iconAlign (start, center)
 POIResultCard
   - figma missing axes -> presentationStyle (legacy, sdk)
-Rating
-  - figma missing axes -> size (default, sm)
 ResizeHandle
   - ios: component/set absent
   - android: component/set absent
-  - figma: component/set absent
-RouteLocationField
-  - vue: component absent
 RouteProgressRail
   - figma missing axes -> appearance (theme, gradient); positionMode (static, live); motion (none, directional); traveller (walking, wheelchair)
-  - vue: component absent
 RouteSetupPanel
   - figma missing axes -> surface (solid, glass)
-  - vue: component absent
 RoutingInputGroup
   - figma missing axes -> surface (solid, glass)
 SaveLocationCard
@@ -212,21 +205,21 @@ The design-system contract here is the **spacing token**, not the container.
 
 <!-- generated:absent -->
 
-### iOS — 1 of 133
+### iOS — 1 of 135
 
 ResizeHandle.
 
-### Android — 1 of 133
+### Android — 1 of 135
 
 ResizeHandle.
 
-### Figma — 5 of 133
+### Figma — 4 of 135
 
-FieldWrapper, Icon, NavigationAnnouncer, ResizeHandle, ThemeProvider.
+FieldWrapper, Icon, NavigationAnnouncer, ThemeProvider.
 
-### Vue — 10 of 133
+### Vue — 0 of 135
 
-AICompanionPanel, AIInputBar, AIMessage, AIMessageList, ArrivalPanel, Itinerary, ManoeuvreCard, RouteLocationField, RouteProgressRail, RouteSetupPanel.
+None.
 
 <!-- /generated:absent -->
 
@@ -268,9 +261,8 @@ Remaining:
    `SegmentedControlSize`, `StackDirection`) and reconcile `AlertStatus.Error`
    with React's `destructive`. Cosmetic, breaking, so do it with deprecated
    aliases.
-4. **Vue** — the components §3 lists as absent from Vue. Vue is built on Reka UI (decision 76)
-   and published only as prereleases on npm's `next` tag (decision 162), the first 0.17.0-next.0;
-   a part not ported yet is drawn through `@kozmos-ds/vue/react-bridge`.
+4. **Vue** — nothing: §3 lists no component as absent from Vue. Vue is built on Reka UI (decision 76)
+   and published only as prereleases on npm's `next` tag (decision 162), the first 0.17.0-next.0.
 
 ## 5. Known Limits Of This Analysis
 

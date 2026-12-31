@@ -82,6 +82,12 @@ public struct KozmosEmptyState<Icon: View, Action: View>: View, KozmosPadsItself
     /// text colour, with the words in its ink and the icon on the page's
     /// colour in its text colour. Unset, the empty state is drawn as before.
     public let tone: KozmosEmotion?
+    /// The title as a heading of this level to VoiceOver (GAP-326), React's
+    /// `titleLevel`: for an empty state that is a page's main message, such as
+    /// "No client access", the level under the heading above it. Unset, the
+    /// title is text, right in a list or a card with a heading of its own. It
+    /// looks the same either way.
+    public let titleLevel: KozmosHeadingLevel?
 
     public init(
         title: String,
@@ -91,6 +97,7 @@ public struct KozmosEmptyState<Icon: View, Action: View>: View, KozmosPadsItself
         list: [String] = [],
         listLabel: String? = nil,
         tone: KozmosEmotion? = nil,
+        titleLevel: KozmosHeadingLevel? = nil,
         @ViewBuilder icon: () -> Icon,
         @ViewBuilder action: () -> Action
     ) {
@@ -101,6 +108,7 @@ public struct KozmosEmptyState<Icon: View, Action: View>: View, KozmosPadsItself
         self.list = list
         self.listLabel = listLabel
         self.tone = tone
+        self.titleLevel = titleLevel
         self.icon = icon()
         self.action = action()
     }
@@ -129,7 +137,8 @@ public struct KozmosEmptyState<Icon: View, Action: View>: View, KozmosPadsItself
                     .kozmosFont(.body, weight: .medium)
                     .foregroundColor(tone?.onSurface ?? KozmosInk.default)
                     .multilineTextAlignment(.center)
-                
+                    .kozmosHeading(titleLevel)
+
                 if let description = description {
                     // The muted foreground, React's `text-muted-foreground`.
                     // At most 280 wide, as React's `max-w-[280px]` (GAP-555).
@@ -212,7 +221,7 @@ public extension KozmosEmptyState where Icon == EmptyView, Action == EmptyView {
     init(
         title: String, description: String? = nil, size: KozmosEmptyStateSize = .default,
         progress: KozmosEmptyStateProgress? = nil, list: [String] = [], listLabel: String? = nil,
-        tone: KozmosEmotion? = nil
+        tone: KozmosEmotion? = nil, titleLevel: KozmosHeadingLevel? = nil
     ) {
         self.title = title
         self.description = description
@@ -221,6 +230,7 @@ public extension KozmosEmptyState where Icon == EmptyView, Action == EmptyView {
         self.list = list
         self.listLabel = listLabel
         self.tone = tone
+        self.titleLevel = titleLevel
         self.icon = nil
         self.action = nil
     }

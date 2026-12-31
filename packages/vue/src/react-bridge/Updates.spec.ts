@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, h, nextTick, reactive, ref } from "vue";
 import React from "react";
-import * as Bridge from "./index";
+import { KozmosRouteOptionCard } from "../../test/bridged-parts";
 import { createVueWrapper } from "./react-adapter";
 import {
   $,
@@ -88,9 +88,7 @@ describe("what a wrapper given nothing is given later", () => {
     await eventually(() => expect(given).not.toHaveProperty("onClick"));
   });
 
-  // A bridged button: NavigationItem was the example until its port (wave
-  // V3), LocationPin until its (Vue SDK S1), MapControlButton until its (Vue
-  // SDK S2), and CategoryTile until its (Vue SDK S3).
+  // A button, the specs' own since its port (Vue SDK S6).
   it("KozmosRouteOptionCard bound to an object that starts empty draws what it is given", async () => {
     const onClick = vi.fn();
     const state = reactive({
@@ -106,9 +104,7 @@ describe("what a wrapper given nothing is given later", () => {
     });
     mount(
       defineComponent({
-        components: {
-          KozmosRouteOptionCard: Bridge.KozmosRouteOptionCard,
-        },
+        components: { KozmosRouteOptionCard },
         setup: () => state,
         template: `<KozmosRouteOptionCard :option="option" @select="select" v-bind="bound" />`,
       }),

@@ -2708,12 +2708,12 @@
       "fill": {
         "$value": "{Primitives.Colors.background.100}",
         "$type": "color",
-        "$description": "A disabled Button's fill, and a disabled part's built on it (IconButton, FloatingActionButton, MapControlButton, SplitButton): background/100 in both themes, #E3E4E8 in light and #17191C in dark. Decision 197 (GAP-218, 17 Nov 2026): a disabled Button is drawn from this pair, not at half opacity, so its label stays readable: Disabled.foreground reads 4.80:1 on it in light and 6.51:1 in dark, over the decision's 3:1. A filled variant takes the fill; an outline, ghost, link or glass Button keeps its own ground and takes the foreground alone."
+        "$description": "What stands behind a disabled part: background/100 in both themes, #E3E4E8 in light and #17191C in dark. Everything disabled is drawn in one grey and never faded (decision 301): a field, a chosen or filled part and a disabled Button take this fill; a part that is not chosen, and an outline, link or glass Button, keep their own ground and take Disabled.foreground alone. A read-only field has this fill too, with its value in full ink (decision 310). Disabled.foreground reads 4.80:1 on it in light and 6.51:1 in dark, over the 3:1 of decision 197 (GAP-218)."
       },
       "foreground": {
         "$value": "{Primitives.Colors.foreground.400}",
         "$type": "color",
-        "$description": "A disabled Button's label, icon and edge: foreground/400 in both themes, #5D626F in light and #A29D90 in dark. On Disabled.fill it reads 4.80:1 in light and 6.51:1 in dark; on the page, where an outline, ghost or link Button keeps its ground, it reads more (decision 197, GAP-218). Grey, not the variant's colour, is what says the Button is unavailable."
+        "$description": "A disabled part's words, icons and marks, and a disabled outline Button's edge: foreground/400 in both themes, #5D626F in light and #A29D90 in dark. Any other disabled part has the subtle edge, and a field keeps its own. On Disabled.fill it reads 4.80:1 in light and 6.51:1 in dark; on the page it reads more (decisions 197 and 301, GAP-218). Grey, not the part's own colour and not a fade, is what says it is unavailable."
       }
     },
     "Inverse": {
@@ -2951,6 +2951,11 @@
           "$type": "other",
           "$value": "cubic-bezier(0.34, 1.56, 0.64, 1)",
           "$description": "A small overshoot: a chip or a mode popping into place."
+        },
+        "in-out": {
+          "$type": "other",
+          "$value": "cubic-bezier(0.42, 0, 0.58, 1)",
+          "$description": "The same at both ends: what grows, fades or beats in place and goes nowhere, as a hotspot's ripple."
         }
       }
     },

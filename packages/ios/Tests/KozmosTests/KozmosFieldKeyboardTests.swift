@@ -87,5 +87,30 @@ import XCTest
       XCTAssertEqual(field.returnKeyType, .next)
       window.isHidden = true
     }
+
+    /// GAP-496: the product can ask for a pad, as React's `inputMode`.
+    @MainActor func testANumbersKeyboardCanBeChosen() async throws {
+      for (asked, drawn) in [(KozmosNumberKeyboard.decimalPad, UIKeyboardType.decimalPad), (.numberPad, .numberPad), (.numbersAndPunctuation, .numbersAndPunctuation)] {
+        let (window, field) = try await field(in: KozmosNumberInput(value: .constant(4), label: "Width", keyboardType: asked))
+        XCTAssertEqual(field.keyboardType, drawn)
+        window.isHidden = true
+      }
+    }
   }
 #endif
+
+/// GAP-496: a decimal pad types its region's separator, and no other.
+final class KozmosNumberTypedTests: XCTestCase {
+  func testANumberIsReadAsItsRegionTypesIt() {
+    XCTAssertEqual(KozmosNumberInput.number("3.5", separator: "."), 3.5)
+    XCTAssertEqual(KozmosNumberInput.number("3,5", separator: ","), 3.5, "a comma, where the region writes one")
+    XCTAssertEqual(KozmosNumberInput.number("3.5", separator: ","), 3.5, "a point is one everywhere, as it was")
+    XCTAssertEqual(KozmosNumberInput.number("-0,25", separator: ","), -0.25)
+    XCTAssertEqual(KozmosNumberInput.number("\u{663}\u{66B}\u{665}", separator: "\u{66B}"), 3.5, "Arabic digits and separator")
+    XCTAssertNil(KozmosNumberInput.number("3,5", separator: "."), "a comma is no point where the region writes one")
+    XCTAssertNil(KozmosNumberInput.number("1,234,5", separator: ","))
+    XCTAssertNil(KozmosNumberInput.number("", separator: ","))
+    XCTAssertNil(KozmosNumberInput.number("½", separator: ","))
+    XCTAssertEqual(KozmosNumberInput.draftValue("3.5", mixed: true, drafting: false), .some(3.5))
+  }
+}

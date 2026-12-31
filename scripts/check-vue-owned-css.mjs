@@ -37,6 +37,7 @@ import {
 import {
   allowanceOf,
   FLEX_SIZED,
+  MOVED_WITHOUT_SCOPE,
   unusedAllowances,
 } from "./vue/owned-allowances.mjs";
 
@@ -60,8 +61,8 @@ const HOST_RULES = `
  * with what it is for. Any other unnamed one fails.
  */
 const MARKERS = {
-  // React's Text (drawn here through the bridge) marks every text with it;
-  // what it draws is the size, weight and colour rules, .kozmos-text-*.
+  // React's Text marks every text with it, and so does Vue's; what it
+  // draws is the size, weight and colour rules, .kozmos-text-*.
   "kozmos-text": "React's Text's mark; its rules are .kozmos-text-*",
   // React's ChipInput writes it on its field, beside data-slot="chip-input";
   // the field draws with utilities, and its input with
@@ -83,6 +84,12 @@ const MARKERS = {
   // by it.
   "kozmos-settings-row-state":
     "SettingsRow's mark on its state Tag, drawn by .kozmos-tag's rules; SettingsRow.test.tsx and the settings-row interaction find the state by it",
+  // ArrivalPanel's and Itinerary's (React's and Vue's, from
+  // recipes/arrival-panel.ts and recipes/itinerary.ts).
+  "kozmos-arrival-panel":
+    "ArrivalPanel's mark on its panel, drawn by utilities; check-navigation-examples.mjs and the arrival-panel interaction find it by it",
+  "kozmos-itinerary":
+    "Itinerary's mark on its section, drawn by .kozmos-guidance-text and its rows' .kozmos-itinerary-endpoint; check-routing-targets.mjs finds its steps by it",
 };
 
 /** The stories that needed each allowance (scripts/vue/owned-allowances.mjs). */
@@ -147,10 +154,18 @@ try {
                 unscoped &&
                 blockified(property, unscoped.value) !==
                   blockified(property, value)
-              )
-                failures.push(
-                  `${at}: ${key} is ${value}, and ${unscoped.value} without @scope (${selector} { ${declared} })`,
+              ) {
+                const moved = allowanceOf(
+                  MOVED_WITHOUT_SCOPE,
+                  selector,
+                  property,
                 );
+                if (moved) uses(moved, id);
+                else
+                  failures.push(
+                    `${at}: ${key} is ${value}, and ${unscoped.value} without @scope (${selector} { ${declared} })`,
+                  );
+              }
               if (hosted && hosted.value !== value)
                 failures.push(
                   `${at}: ${key} is ${value}, and ${hosted.value} under a host's rules (${selector} { ${declared} })`,

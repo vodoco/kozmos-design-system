@@ -13,7 +13,8 @@
     "skipLibCheck": true,
     "baseUrl": ".",
     "paths": {
-      "#kozmos-recipes": ["../react/src/recipes/index.ts"]
+      "#kozmos-recipes": ["../react/src/recipes/index.ts"],
+      "#kozmos-dashboard-recipes": ["../react/src/dashboard/recipes/index.ts"]
     },
     "declaration": true,
     "emitDeclarationOnly": true,

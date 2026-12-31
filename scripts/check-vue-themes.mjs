@@ -81,11 +81,11 @@ const SIZED_OVER_DENSITY = [
       "WayfindingInputRow's route fields are 40 tall in every density: its owned rule (packages/styles/src/styles/owned-native-fields.css) sets h-10 over the field's --density-field-height-md, inside the row's touch DensityScope (decision 89), and React's check-field-styles.mjs holds the same (wayfinding-input-row, height 40)",
   },
   {
-    selector: ".kozmos-input.kozmos-otp-cell",
+    selector: ".kozmos-input.kozmos-routing-input",
     property: "height",
-    px: 44,
+    px: 40,
     reason:
-      "OTPInput's cells are a 44 square in every density: its owned rule (packages/styles/src/styles/owned-native-fields.css, `.kozmos-input.kozmos-otp-cell`) sets h-11 w-11 over the field's --density-field-height-md, as React's OTPInput draws them",
+      "RoutingInputGroup's fields are 40 tall in every density: its owned rule (packages/styles/src/styles/owned-native-fields.css, `.kozmos-input.kozmos-routing-input`) sets h-10 over the field's --density-field-height-md, inside the group's touch DensityScope (decision 89), as React's RoutingInputGroup draws them",
   },
 ];
 
@@ -123,6 +123,15 @@ for (const property of ["height", "width"])
     reason:
       "FloorSelector's open column draws each level at its tile's measured size, the map control's 48 square, over Button's --density-icon-control-size-md (React's FloorSelector.tsx, tileSize, which Vue's measures alike), so the column's levels line up with the tile in every density",
   });
+
+// Vue SDK S6: what stands beside a field's label is as tall as the label.
+SIZED_OVER_DENSITY.push({
+  selector: ".kozmos-button.kozmos-label-action",
+  property: "min-height",
+  px: 28,
+  reason:
+    "RouteLocationField's Clear search and Cancel are drawn 28 round words of 20 in every density, so the field stays where it is when they appear (decision 321): their owned rule (packages/styles/src/styles/owned-components.css, `.kozmos-button.kozmos-label-action`) sets min-height 1.75rem over Button's --density-control-height-md, as React's draws them. Their target is 44 all the same, by the rule's ::after, which check-vue-interactions.mjs (route-search) and React's RouteLooks.spec.tsx hold",
+});
 
 /**
  * Stories that may scroll the page sideways on a phone, by id, with the

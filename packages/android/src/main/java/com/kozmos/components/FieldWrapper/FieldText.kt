@@ -180,7 +180,10 @@ internal fun kozmosLimitValue(new: TextFieldValue, old: TextFieldValue, limit: I
  * own String field does. An edit is limited to [limit] characters
  * ([kozmosLimitValue]), and reported only when the text changes.
  */
-internal class KozmosHeldText(val value: TextFieldValue, val onValueChange: (TextFieldValue) -> Unit)
+internal class KozmosHeldText(val value: TextFieldValue, val onValueChange: (TextFieldValue) -> Unit) {
+    /** [text] in place of what is held, as the phone's autofill puts it (GAP-474): limited as a paste is. */
+    fun fill(text: String) = onValueChange(TextFieldValue(text, TextRange(text.length)))
+}
 
 @Composable
 internal fun rememberKozmosHeldText(text: String, limit: Int?, onTextChange: (String) -> Unit): KozmosHeldText {

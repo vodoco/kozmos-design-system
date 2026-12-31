@@ -11,6 +11,10 @@ import {
 } from "@kozmos-ds/icons";
 import { ProgressTrack, type ProgressRange } from "../Progress/Progress";
 import { DirectionIcon } from "../DirectionStep/DirectionStep";
+import {
+  RAIL_WAYPOINT_ICON_CLASS,
+  routeTrackPlace,
+} from "../../recipes/route-progress-rail";
 import { railWaypoints, type RouteProgressWaypoint } from "./waypoints";
 
 /** The walk cycle's eight frames, in order (decision 237). */
@@ -71,18 +75,18 @@ export function RouteTrack({
         />
         <span
           className="kozmos-route-track-endpoint"
-          style={{ insetInlineStart: "0%" }}
+          style={routeTrackPlace(0)}
         />
         <span
           className="kozmos-route-track-endpoint"
-          style={{ insetInlineStart: "100%" }}
+          style={routeTrackPlace(1)}
         />
         {rest.map((point) => (
           <span
             key={point.id}
             data-waypoint-id={point.id}
             className="kozmos-route-track-point"
-            style={{ insetInlineStart: `${point.position * 100}%` }}
+            style={routeTrackPlace(point.position)}
           />
         ))}
         {next && (
@@ -90,9 +94,12 @@ export function RouteTrack({
             key={next.id}
             data-waypoint-id={next.id}
             className="kozmos-route-track-waypoint"
-            style={{ insetInlineStart: `${next.position * 100}%` }}
+            style={routeTrackPlace(next.position)}
           >
-            <DirectionIcon type={next.type} className="h-4 w-4" />
+            <DirectionIcon
+              type={next.type}
+              className={RAIL_WAYPOINT_ICON_CLASS}
+            />
           </span>
         )}
         {progress !== null && (
@@ -102,7 +109,7 @@ export function RouteTrack({
             data-traveller={traveller}
             data-moving={moving && traveller === "walking" ? "" : undefined}
             className="kozmos-route-track-location"
-            style={{ insetInlineStart: `${progress * 100}%` }}
+            style={routeTrackPlace(progress)}
           >
             {traveller === "wheelchair" ? (
               <WheelchairAccessible className="kozmos-route-track-figure" />

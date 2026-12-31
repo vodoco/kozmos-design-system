@@ -1,6 +1,4 @@
 import React from "react";
-import { Portal } from "@radix-ui/react-portal";
-import { createThemePortal } from "../../theme/ThemePortal";
 import { OverlayContainerContext } from "../../theme/overlay-container";
 import { cn } from "../../utils";
 import {
@@ -10,6 +8,7 @@ import {
   backdropClasses,
   backdropPositionedWarning,
 } from "../../recipes/backdrop";
+import { BackdropPortal } from "./BackdropPortal";
 import { createCutout, type BackdropTarget } from "./cutout";
 
 export type {
@@ -52,24 +51,6 @@ export interface BackdropProps extends React.HTMLAttributes<HTMLDivElement> {
    */
   placement?: "fixed" | "inline";
 }
-
-/**
- * The theme's portal, holding the backdrop's own element and adding none: a
- * product's styles and attributes stay on the element it renders.
- */
-const BackdropPortal = createThemePortal(function BackdropPortalRoot({
-  children,
-  container,
-}: {
-  children?: React.ReactNode;
-  container?: Element | DocumentFragment | null;
-}) {
-  return (
-    <Portal asChild container={container}>
-      {children}
-    </Portal>
-  );
-});
 
 /** Warns once, in development, when a fixed backdrop is given a position. */
 function useWarnPositioned(placement: string, className: string | undefined) {

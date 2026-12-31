@@ -82,6 +82,24 @@ export function Example() {
     waypoints={[{ id: "gallery", position: 0.5, type: "left", label: "Gallery entrance" }]} />;
 }
     `}
+    vue={`
+<script setup>
+import { KozmosRouteProgressRail } from "@kozmos-ds/vue";
+const waypoints = [
+  { id: "gallery", position: 0.5, type: "left", label: "Gallery entrance" },
+];
+</script>
+
+<template>
+  <KozmosRouteProgressRail
+    :progress="0.2"
+    type="left"
+    label="Journey"
+    show-completed-track
+    :waypoints="waypoints"
+  />
+</template>
+    `}
     swift={`
 import SwiftUI
 

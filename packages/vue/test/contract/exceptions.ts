@@ -158,6 +158,9 @@ export const EXCEPTIONS: Record<string, string> = {
     "React's TourStepTarget, Backdrop's item with a RefObject, is Vue's KozmosBackdropTargetItem, with a component instance and a Vue ref beside React's { current } object: tour-step.parity.spec.ts lights a template ref on KozmosButton and a rect in both",
   "KozmosTourStep.anchor:type":
     "React's TourStepTarget, Backdrop's item with a RefObject, is Vue's KozmosBackdropTargetItem, with a component instance and a Vue ref beside React's { current } object, as `target` takes (decision 198)",
+  // Hotspot's target is Backdrop's target item too (GAP-324).
+  "KozmosHotspot.target:type":
+    "React's HotspotTarget, Backdrop's item with a RefObject, is Vue's KozmosBackdropTargetItem, with a component instance and a Vue ref beside React's { current } object: hotspot.parity.spec.ts marks a template ref on KozmosButton and a rect in both",
   // Toast's swipe events carry Radix's SwipeEvent, whose originalEvent is
   // React's synthetic PointerEvent; Vue's carries the DOM's.
   "KozmosToast.onSwipeStart:payload":
@@ -247,6 +250,10 @@ export const EXCEPTIONS: Record<string, string> = {
   // every React story's data in both.
   "KozmosTree.data:type":
     "Vue's KozmosTreeItem is React's TreeItem but for its name and slots, text, a number or a VNode (or a function of the row's context returning one) where React's are ReactNodes; tree.parity.spec.ts draws every story's data in both",
+  "KozmosTreeSelect.data:type":
+    "KozmosTree's data (GAP-322), whose name and slots are Vue's nodes where React's TreeItem's are ReactNodes; tree-select.parity.spec.ts draws one tree in both",
+  "KozmosTreeSelect.update:modelValue:payload":
+    "The id, the same in both, and the KozmosTreeItem chosen, React's TreeItem with Vue's nodes; tree-select.parity.spec.ts hears the same item chosen in both",
   "KozmosTree.onSelectionChange:payload":
     "Vue's selectionChange is given the KozmosTreeItem chosen, React's TreeItem with Vue's nodes; tree.parity.spec.ts hears the same item chosen in both",
   "KozmosTree.onItemContextMenu:payload":
@@ -383,4 +390,67 @@ export const EXCEPTIONS: Record<string, string> = {
   // inputRef does.
   "KozmosMapInfoPanel.closeButtonRef:type":
     "React's closeButtonRef is a React ref; Vue's takes a function, a Vue ref or React's `{ current }` object (KozmosMapInfoCloseButtonRef), and map-info-panel.parity.spec.ts presses the button each was handed",
+  // Vue SDK S6, routing. React's originValue with onOriginChange, and
+  // destinationValue with onDestinationChange, are controlled pairs whose
+  // callbacks are not named after their props, so the contract reads a value
+  // and an event. Vue's v-model:origin-value and v-model:destination-value
+  // are those pairs (the bridge's names): each update is emitted with the
+  // callback's text just before the React-named event, which stays.
+  "KozmosWayfindingInputRow.update:originValue:extra-event":
+    "v-model:origin-value is React's originValue with onOriginChange, a controlled pair whose callback the contract cannot read as one: update:originValue carries onOriginChange's text at the same moment as originChange, which stays; wayfinding-card.parity.spec.ts holds v-model:origin-value to what onOriginChange hears",
+  "KozmosWayfindingInputRow.update:destinationValue:extra-event":
+    "v-model:destination-value is React's destinationValue with onDestinationChange, a controlled pair whose callback the contract cannot read as one: update:destinationValue carries onDestinationChange's text at the same moment as destinationChange, which stays; wayfinding-card.parity.spec.ts holds v-model:destination-value to what onDestinationChange hears",
+  "KozmosRoutingInputGroup.removePointLabel:default":
+    "React's and Vue's default are the same function, the recipe's routingRemoveLabel; routing-input-group.parity.spec.ts draws a stop named by its label, its placeholder, its value and none of them in both and compares the button's name",
+  // A place is a Combobox option (KozmosListbox.options:type), as given, as
+  // resolved, as the blue dot's, and as chosen.
+  "KozmosRouteLocationField.location:type":
+    "Vue's KozmosComboboxOption is React's ComboboxOption but for `trailing`'s node (KozmosListbox.options:type); route-location-field.parity.spec.ts draws a resolved place in both",
+  "KozmosRouteLocationField.options:type":
+    "Vue's KozmosComboboxOption is React's ComboboxOption but for `trailing`'s node (KozmosListbox.options:type); route-location-field.parity.spec.ts draws and chooses the options in both",
+  "KozmosRouteLocationField.currentPosition:type":
+    "Vue's KozmosComboboxOption is React's ComboboxOption but for `trailing`'s node (KozmosListbox.options:type); route-location-field.parity.spec.ts offers and chooses the blue dot's place in both",
+  "KozmosRouteLocationField.onSelect:payload":
+    "The place a choice emits is KozmosComboboxOption, React's ComboboxOption but for `trailing`'s node (KozmosListbox.options:type)",
+  // AIInputBar hands its field to a React ref, as FileUpload hands its input
+  // (KozmosFileUpload.inputRef:type).
+  "KozmosAIInputBar.inputRef:type":
+    "React's inputRef is a React ref; Vue's takes a function, a Vue ref or React's `{ current }` object (KozmosAIInputBarInputRef), and aiinput-bar.parity.spec.ts focuses the field each was handed",
+  // Vue SDK S7, guidance. DirectionIcon is a plain function of `type` and
+  // `className`, not React's DOM attributes, so the contract reads the class
+  // as a prop of its own; in Vue it is the `class` every part takes.
+  "KozmosDirectionIcon.className:prop":
+    "React's className is Vue's class, which lands on the <svg>; direction-step.parity.spec.ts draws a class on it in both",
+  // Two names made of the words beside them, neither a literal the contract
+  // can compare.
+  "KozmosItinerary.editOriginLabel:default":
+    "React's default is `<changeLabel> <originLabel>`, two other props; Vue's is unset and made of the same two as it draws (itinerary.parity.spec.ts names both actions in both, translated words among them)",
+  "KozmosItinerary.editDestinationLabel:default":
+    "React's default is `<changeLabel> <destinationLabel>`, two other props; Vue's is unset and made of the same two as it draws (itinerary.parity.spec.ts names both actions in both, translated words among them)",
+  // React's RouteSummary draws its navigation layout with a part of its own,
+  // RouteSummaryNavigation, whose parameter list defaults endLabel to "End";
+  // the contract reads RouteSummary's alone.
+  "KozmosRouteSummary.endLabel:default":
+    "React's default is \"End\" too, in RouteSummaryNavigation's parameter list, which RouteSummary draws and the contract does not read; route-summary.parity.spec.ts draws End without a label in both",
+  // Vue Dashboard D1. The editors' first values are objects, and four of their
+  // labels are functions: none is a literal the contract can compare.
+  "KozmosRatingEditor.defaultValue:default":
+    "each default is an empty rating out of 5, an object the contract cannot read as a literal; rating-editor.parity.spec.ts edits an editor given none in both and compares what each reports",
+  "KozmosKeyValueList.createId:default":
+    "React's and Vue's default are the same function, the recipe's newId; key-value-list.parity.spec.ts adds two rows with no createId in both and reads an id of its own on each",
+  "KozmosKeyValueList.rowLabel:default":
+    "each default is a function of its own, `Field 1`; key-value-list.parity.spec.ts reads every row's name in both",
+  "KozmosKeyValueList.removeLabel:default":
+    "each default is a function of its own, `Remove Field 1`; key-value-list.parity.spec.ts reads every delete button's name in both",
+  "KozmosOpeningHoursEditor.defaultValue:default":
+    "React's and Vue's default are the same week, the recipe's DEFAULT_OPENING_HOURS, exported from both entries; opening-hours-editor.parity.spec.ts draws an editor given none in both",
+  "KozmosOpeningHoursEditor.timeLabel:default":
+    "each default is a function of its own, `Monday opening time`; opening-hours-editor.parity.spec.ts reads both edges' names in both",
+  "KozmosOpeningHoursEditor.chooseTimeLabel:default":
+    "each default is a function of its own, `Choose Monday opening time`; opening-hours-editor.parity.spec.ts opens a list by that name in both",
+  // Vue Dashboard D2. The toolbar's items hold their icons, as a place's do.
+  "KozmosMapEditToolbar.items:type":
+    "an item's icon is one of @kozmos-ds/icons/vue's Vue components, where React's is the React entry's; types.check.ts holds the rest of an item to the shared recipe, and map-edit-toolbar.parity.spec.ts draws the same <svg> in both, in the row and in More",
+  "KozmosImageField.accept:default":
+    "React's default is a constant of its own, `image/jpeg,image/png`; image-field.parity.spec.ts reads the picker's accept in both, and has a PDF refused by it",
 };

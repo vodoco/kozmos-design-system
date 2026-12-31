@@ -168,7 +168,15 @@ const MAX_BUTTON_GZIP_KB = 2;
 // Twenty small faults on the web and a thin edge for a split button without a fill
 // (decision 327, #746) measured 139.41 KB in CI's bundle job, 0.89 over main's 138.52,
 // so 139.91.
-const MAX_TOTAL_GZIP_KB = 139.91;
+// SDK S6, S7 and S8 and the Dashboard in Vue (the routing, guidance, assistant and
+// Dashboard parts drawn from recipes Vue's ports share, #753) measured 141.00 KB in CI's
+// bundle job, 1.30 over #750's 139.70, so 141.50.
+// The colour picker under a finger, the assistant's header, density and `ai` colours, a list
+// of words and the last small faults on the web (#754) come to 142.62 KB: 142.07 on a Mac,
+// which reads 0.55 under CI's bundle job. 1.62 over #753's 141.00, so 143.12.
+// Hotspot, TreeSelect, the assistant's words and what else product teams asked for
+// (#755): 145.36 KB in CI's job, 2.74 over #754's 142.62, so 145.86.
+const MAX_TOTAL_GZIP_KB = 145.86;
 // Olcay approved 30.5 KB on 2026-10-02 for the SDK result presentation.
 // The candidate measured 30.12 KB CSS gzip; a lossless selector simplification
 // saved only 14 bytes. JavaScript total/per-export/Button limits stay unchanged.
@@ -265,7 +273,12 @@ const MIN_ESM_MODULES = 50;
 // measured 159.80 KB in CI's job, against main's 156.84, so 160.30.
 // The twenty small faults and the split button's edge (the same recipes as React's, #746)
 // measured 160.85 KB in CI's job, against main's 159.80, so 161.35.
-const MAX_VUE_GZIP_KB = 161.35;
+// SDK S6, S7 and S8 (the last eighteen parts: routing, guidance and the assistant,
+// native, #753) measured 175.45 KB in CI's job, against #750's 161.07, so 175.95.
+// The same additions and faults in Vue (#754) come to 177.09 KB: 176.61 on a Mac, which
+// reads 0.48 under CI's job. 1.64 over #753's 175.45, so 177.59.
+// The same in Vue (#755): 180.32 KB in CI's job, 3.23 over #754's 177.09, so 180.82.
+const MAX_VUE_GZIP_KB = 180.82;
 // KozmosButton alone, the canary for Vue's per-module output, as Button is
 // React's (MAX_BUTTON_GZIP_KB). While Vue's ES build was one file, with no
 // sideEffects declared and its top-level calls unmarked, every export alone
@@ -303,7 +316,21 @@ const MAX_VUE_BUTTON_GZIP_KB = 2;
 // #727): 6.18 KB in CI's job, so 6.68. Eight are left after S9 (#728): 5.86 KB
 // in CI's job, so 6.36.
 // Seven are left after S5 (#740): 5.81 KB in CI's job, so 6.31.
-const MAX_VUE_BRIDGE_GZIP_KB = 6.31;
+// None is left after S6 to S8 (#753), and what stays mounts a React part of an app's
+// own: 5.21 KB in CI's job, so 5.71.
+const MAX_VUE_BRIDGE_GZIP_KB = 5.71;
+// @kozmos-ds/vue/dashboard, on a line of its own as React's is (decision 183):
+// Pointr Cloud's Dashboard modules for Vue, which the main entry must not
+// reach (checked below). Everything the entry exports at once, its own code
+// alone: every module the main entry reaches, the Core parts it draws and
+// the recipes under them, is left out as the app's own, and what only the
+// Dashboard reaches is counted, wherever it lives. Its sheet is React's,
+// dashboard.css, measured above. The cap follows React's rule, 110% of the
+// measurement to the next half kilobyte: on 30 Dec 2026, with BrandLoader,
+// PropertyField, RatingEditor, KeyValueList and OpeningHoursEditor (D1), the
+// entry measured 5.26 KB here, so 6. With PropertyPicker, MapEditToolbar and
+// ImageField (D2), so all eight, it measures 11.17 KB here, so 12.5.
+const MAX_VUE_DASHBOARD_GZIP_KB = 12.5;
 // @kozmos-ds/react/dashboard, on lines of its own (decision 183, owner, 13 Nov
 // 2026): Pointr Cloud's Dashboard modules ship from that entry and its sheet,
 // dashboard.css, so an SDK or Core product pays nothing for them; the main
@@ -349,6 +376,11 @@ const REACT_DASHBOARD_STYLESHEET = path.join(DIST_DIR, "dashboard.css");
 const VUE_PKG_DIR = path.resolve(__dirname, "../../packages/vue");
 const VUE_ENTRY = path.join(VUE_PKG_DIR, "dist/kozmos-vue.mjs");
 const VUE_BRIDGE = path.join(VUE_PKG_DIR, "dist/react-bridge.mjs");
+const VUE_DASHBOARD = path.join(VUE_PKG_DIR, "dist/dashboard.mjs");
+// Its modules, and the rules they share with React's, built in beside them.
+const VUE_DASHBOARD_DIRS = ["dashboard", "recipes/dashboard"].map((dir) =>
+  path.join(VUE_PKG_DIR, "dist/esm", dir),
+);
 
 interface RollupChunk {
   type: string;
@@ -461,6 +493,7 @@ async function main() {
     DASHBOARD_STYLESHEET,
     VUE_ENTRY,
     VUE_BRIDGE,
+    VUE_DASHBOARD,
   ]) {
     if (!fs.existsSync(file)) {
       console.error(`❌ Output file not found: ${file}`);
@@ -568,13 +601,26 @@ async function main() {
     },
   };
 
-  async function cost(source: string, label: string) {
+  /**
+   * What an entry source costs once built. `theirs`, when given, names the
+   * files left out as the app's own besides the dependencies.
+   */
+  async function cost(
+    source: string,
+    label: string,
+    theirs?: ReadonlySet<string>,
+  ) {
     const input = path.join(work, `${label.replace(/\W/g, "_")}.mjs`);
     fs.writeFileSync(input, source);
     const bundle = await rollup({
       input,
-      external: isExternal,
-      cache,
+      external: theirs
+        ? (id: string) =>
+            isExternal(id) || theirs.has(id.replace(/[?#].*$/, ""))
+        : isExternal,
+      // The cache holds what each import resolved to, external or not: a
+      // build that leaves more out reads none of it and adds nothing.
+      cache: theirs ? false : cache,
       plugins: [productionDefine],
       onwarn: () => {},
       treeshake: {
@@ -582,7 +628,7 @@ async function main() {
           id === input || moduleSideEffects(id, external),
       },
     });
-    cache = bundle.cache;
+    if (!theirs) cache = bundle.cache;
     const { output } = await bundle.generate({ format: "es" });
     const code = output.map((chunk) => chunk.code ?? "").join("\n");
     // Minified as an app's production build minifies, with the same replacement.
@@ -781,7 +827,8 @@ async function main() {
         `@kozmos-ds/react/dashboard.css is ${kb(dashboardCssGzip).toFixed(2)} KB, over ${MAX_DASHBOARD_CSS_GZIP_KB} KB`,
       );
 
-    // @kozmos-ds/vue: the main entry, and ./react-bridge on its own line.
+    // @kozmos-ds/vue: the main entry, and ./dashboard and ./react-bridge on
+    // lines of their own.
     const vue = await cost(
       `import * as kozmos from ${JSON.stringify(VUE_ENTRY)}; console.log(kozmos);`,
       "vue_everything",
@@ -789,6 +836,17 @@ async function main() {
     const bridge = await cost(
       `import * as bridge from ${JSON.stringify(VUE_BRIDGE)}; console.log(bridge);`,
       "vue_react_bridge",
+    );
+    const vueMainModules = new Set(modulesOf(vue.output));
+    const vueDashboard = await cost(
+      `import * as dashboard from ${JSON.stringify(VUE_DASHBOARD)}; console.log(dashboard);`,
+      "vue_dashboard",
+      vueMainModules,
+    );
+    const vueDashboardLeaked = [...vueMainModules].filter(
+      (id) =>
+        id === VUE_DASHBOARD ||
+        VUE_DASHBOARD_DIRS.some((dir) => id.startsWith(dir + path.sep)),
     );
     // Every Vue export bundled alone, as React's are, with its dependencies:
     // none over MAX_EXPORT_GZIP_KB (decision 227).
@@ -840,6 +898,9 @@ async function main() {
       `Main entry:        ${kb(vue.gzip).toFixed(2)} KB / ${MAX_VUE_GZIP_KB.toFixed(2)} KB (${kb(vue.raw).toFixed(2)} KB minified)`,
     );
     console.log(
+      `./dashboard:       ${kb(vueDashboard.gzip).toFixed(2)} KB / ${MAX_VUE_DASHBOARD_GZIP_KB.toFixed(2)} KB (${kb(vueDashboard.raw).toFixed(2)} KB minified; the main entry's parts it draws besides)`,
+    );
+    console.log(
       `./react-bridge:    ${kb(bridge.gzip).toFixed(2)} KB / ${MAX_VUE_BRIDGE_GZIP_KB.toFixed(2)} KB (${kb(bridge.raw).toFixed(2)} KB minified; React's parts, React and ReactDOM besides)`,
     );
     console.log(
@@ -863,6 +924,17 @@ async function main() {
     if (kb(vue.gzip) > MAX_VUE_GZIP_KB)
       fail.push(
         `@kozmos-ds/vue's main entry costs ${kb(vue.gzip).toFixed(2)} KB, over ${MAX_VUE_GZIP_KB} KB`,
+      );
+    if (vueDashboardLeaked.length)
+      fail.push(
+        `@kozmos-ds/vue's main entry reaches ${vueDashboardLeaked.length} Dashboard module(s) (${vueDashboardLeaked
+          .slice(0, 3)
+          .map((id) => path.relative(path.join(VUE_PKG_DIR, "dist"), id))
+          .join(", ")}): they belong to ./dashboard alone`,
+      );
+    if (kb(vueDashboard.gzip) > MAX_VUE_DASHBOARD_GZIP_KB)
+      fail.push(
+        `@kozmos-ds/vue/dashboard costs ${kb(vueDashboard.gzip).toFixed(2)} KB, over ${MAX_VUE_DASHBOARD_GZIP_KB} KB`,
       );
     if (!vuePerExport.length)
       fail.push("@kozmos-ds/vue's main entry was read as exporting nothing");

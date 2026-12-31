@@ -37,8 +37,8 @@ export function storybookTo(page?: string): string {
 /**
  * Vue's Storybook: @kozmos-ds/vue's stories, published in a folder inside
  * Storybook's (.github/workflows/pages.yml). React's Storybook is the
- * component reference; this one shows the parts as Vue draws them, ported
- * and bridged. Like Storybook, it is no page of this app.
+ * component reference; this one shows the parts as Vue draws them. Like
+ * Storybook, it is no page of this app.
  */
 export const VUE_STORYBOOK_FOLDER = `${STORYBOOK_FOLDER}vue/`;
 

@@ -2,6 +2,7 @@ import SwiftUI
 
 public struct KozmosSaveLocationCard: View {
     @Environment(\.kozmosAnalytics) private var trackEvent
+    @KozmosGenericClick private var tellClick
 
     private let title: String
     private let description: String
@@ -82,7 +83,10 @@ public struct KozmosSaveLocationCard: View {
                     // content shape: VoiceOver outlined only the 13.7pt glyph, and a finger
                     // hit only the glyph and SwiftUI's touch tolerance around it. The frame
                     // grows with the glyph at the largest text sizes.
-                    Button(action: onEditNote) {
+                    Button {
+                        tellClick("ghost")
+                        onEditNote()
+                    } label: {
                         KozmosPartMark(part: "Edit03", size: 16, growsWith: .body)
                             .kozmosInk(KozmosColors.primitivesColorsForeground400)
                             .frame(minWidth: 44, minHeight: 44)
@@ -104,6 +108,7 @@ public struct KozmosSaveLocationCard: View {
                     onSaveToggle?()
                 }
                 .leadingMark("marker-pin-01", size: 16)
+                .kozmosWithoutGenericClick()
                 .environment(\.kozmosPlaceButtons, true)
 
                 if isSaved, let onRouteToLocation {
@@ -112,6 +117,7 @@ public struct KozmosSaveLocationCard: View {
                         onRouteToLocation()
                     }
                     .leadingMark("navigation-pointer-01", size: 16)
+                    .kozmosWithoutGenericClick()
                 }
             }
         }

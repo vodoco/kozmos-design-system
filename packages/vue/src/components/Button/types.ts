@@ -11,7 +11,8 @@ export type KozmosButtonVariant =
   | "ghost"
   | "link"
   | "glass"
-  | "subtle";
+  | "subtle"
+  | "ai";
 
 export type KozmosButtonSize = "default" | "sm" | "lg" | "icon";
 

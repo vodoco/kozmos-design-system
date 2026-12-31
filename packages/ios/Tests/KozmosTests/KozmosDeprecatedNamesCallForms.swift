@@ -18,6 +18,7 @@ enum KozmosDeprecatedNamesCallForms {
         let _: KozmosBox<Text> = Box { Text("Box") }
         let _: KozmosIcon = Icon("home-line", size: .sm)
         let _: KozmosHeading = Heading("Levels")
+        let heights: Set<PresentationDetent> = [.height(320), .large]
         return VStack {
             Grid { Text("Cell") }
             Stack { Text("Row") }
@@ -26,6 +27,10 @@ enum KozmosDeprecatedNamesCallForms {
             Text("Sheet")
                 .kozmosBottomSheet(isPresented: shown, interactiveDismissDisabled: true) { Text("Sheet body") }
             KozmosBottomSheet(isPresented: shown, interactiveDismissDisabled: true) { Text("Sheet body") }
+            // Heights an app typed as the system's (decision 335).
+            Text("Sheet").kozmosBottomSheet(isPresented: shown, detents: heights, title: "Hours") { Text("Sheet body") }
+            KozmosBottomSheet(isPresented: shown, detents: heights, dismissible: false) { Text("Sheet body") }
+            KozmosBottomSheet(isPresented: shown, detents: [.medium], interactiveDismissDisabled: true) { Text("Sheet body") }
             Text("Host").modifier(
                 KozmosBottomSheetModifier(isPresented: shown, interactiveDismissDisabled: false) { Text("Sheet body") }
             )

@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { Microphone01, MicrophoneOff01, VolumeMax } from "@kozmos-ds/icons";
+import { ThemeProvider } from "../ThemeProvider/ThemeProvider";
 import { AIInputBar, type AIVoiceState } from "./AIInputBar";
 
 const submit = () =>
@@ -107,7 +108,44 @@ describe("AIInputBar", () => {
     expect(send.closest('[data-kozmos-density="touch"]')).not.toBeNull();
     expect(send).not.toHaveClass("h-10");
     expect(send).not.toHaveClass("w-10");
-    expect(field()).toHaveClass("min-h-11");
+    // A field's height, 44 on touch, 40 compact.
+    expect(field()).toHaveClass("min-h-field");
+  });
+
+  it("is touch on any page, and compact when asked: a field's height all along it, 8 above and below (GAP-500)", () => {
+    const bar = (density?: "touch" | "compact" | "inherit") => (
+      <ThemeProvider density="compact" theme="light">
+        <AIInputBar
+          density={density}
+          onSubmit={vi.fn()}
+          onValueChange={vi.fn()}
+          onVoiceStart={vi.fn()}
+          value="ask"
+        />
+      </ThemeProvider>
+    );
+    const form = () => document.querySelector("form")!;
+    const send = () => screen.getByRole("button", { name: "Send" });
+    const { rerender } = render(bar());
+    const asItWas = form().outerHTML;
+    expect(form()).toHaveAttribute("data-kozmos-density", "touch");
+    expect(form()).toHaveClass("py-3");
+    expect(send()).toHaveClass("h-icon-control");
+    rerender(bar("touch"));
+    expect(form().outerHTML).toBe(asItWas);
+
+    for (const density of ["compact", "inherit"] as const) {
+      rerender(bar(density));
+      expect(form()).toHaveAttribute("data-kozmos-density", "compact");
+      expect(form()).toHaveClass("py-2");
+      expect(form()).not.toHaveClass("py-3");
+      // The large icon button: 40 where the page is compact, as the field is.
+      expect(send()).toHaveClass("h-icon-control-lg");
+      expect(microphone("Start voice conversation")).toHaveClass(
+        "h-field",
+        "w-field",
+      );
+    }
   });
 });
 
@@ -489,7 +527,7 @@ describe("AIInputBar: a spoken conversation", () => {
     );
     const { rerender } = render(bar("idle"));
     const mic = microphone("Start voice conversation");
-    expect(mic).toHaveClass("h-11", "w-11", "rounded-pill");
+    expect(mic).toHaveClass("h-field", "w-field", "rounded-pill");
     const mark = () => mic.querySelector("svg");
     // Idle: the field's own surface, and the microphone.
     expect(mic).toHaveClass("bg-card", "border-border");

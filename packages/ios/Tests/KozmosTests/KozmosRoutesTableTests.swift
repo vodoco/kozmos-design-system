@@ -183,9 +183,10 @@ final class KozmosRoutesTableTests: KozmosLooksTableTestCase {
                             compactLeading: { words("Gate 12") }, compactTrailing: { words("6 min") }, minimalContent: { words("6") })
     }
     private static func reply(_ state: String) -> some View {
-        let said = ["waiting": "On it", "long": "The nearest one is on Level 1, beside the gate and the lifts, two minutes from here."]
-        return KozmosAIMessage(state == "failed" ? nil : said[state] ?? "Two minutes", status: state == "failed" ? .timedOut : state == "waiting" ? .streaming : .complete,
-                               timedOutLabel: "No reply")
+        let said = ["long": "The nearest one is on Level 1, beside the gate and the lifts, two minutes from here."]
+        return KozmosAIMessage(["failed", "waiting"].contains(state) ? nil : said[state] ?? "Two minutes",
+                               status: state == "failed" ? .timedOut : state == "waiting" ? .streaming : .complete,
+                               activity: "On it", timedOutLabel: "No reply")
             .environment(\.kozmosAssistantMotion, false)
     }
     private static func question(_ state: String) -> some View {
@@ -353,9 +354,8 @@ final class KozmosRoutesTableTests: KozmosLooksTableTestCase {
     @MainActor private static var assistant: [Drawing] {
         var all: [Drawing] = []
         for state in ["rest", "failed", "waiting", "long"] {
-            all.append(part("AIMessage", state, height: 120, also: [theme600]) { reply(state) })
+            all.append(part("AIMessage", state, height: 120) { reply(state) })
         }
-        all.append(part("AIMessage dot", "waiting", height: 80, within: CGRect(x: 14, y: 14, width: 10.4, height: 20)) { reply("waiting") })
         for state in ["rest", "long"] { all.append(part("UserMessage", state, height: 120) { question(state) }) }
 
         // The bar is the screen's own width.
@@ -1215,13 +1215,6 @@ final class KozmosRoutesTableTests: KozmosLooksTableTestCase {
                     XCTAssertLessThanOrEqual(bubble.width + 2, share + 0.6)
                     XCTAssertGreaterThan(bubble.width + 2, share - 70)
                 } else { got["words"] = try look.text(said).minX - bubble.minX }
-                if state == "waiting" {
-                    let words = try look.text(said), one = CGRect(x: bubble.minX + 14, y: bubble.minY, width: 10, height: bubble.height)
-                    let first = try look.box(Self.theme600, in: one), second = try look.box(Self.theme600, in: CGRect(x: first.maxX + 1, y: one.minY, width: 10, height: one.height))
-                    let dots = try look.box(Self.theme600, in: CGRect(x: bubble.minX, y: one.minY, width: words.minX - bubble.minX - 1, height: one.height))
-                    got["dots"] = first.minX - bubble.minX
-                    try r.hold("AIMessage dot / waiting", in: look, ["between": second.minX - first.maxX, "last": words.minX - dots.maxX], within: 0.7)
-                }
                 try r.hold("AIMessage / \(state)", in: look, got)
             }
         }

@@ -123,6 +123,20 @@ final class KozmosListsTableTests: KozmosLooksTableTestCase {
         }
     }
 
+    /// GAP-561: a tile's icon, title and description stand 4 apart, as the
+    /// web's and Android's; the icon stood 8 over the title.
+    @MainActor func testATilesIconStandsFourOverItsTitle() async throws {
+        let tile = KozmosRadioGroupItem(value: "a", label: "Map view", description: "Rooms and halls", variant: .tile, selection: .constant("")) {
+            Rectangle().fill(Color(red: 1, green: 0, blue: 0)).frame(width: 24, height: 24)
+        }
+        let drawn = try await scene(tile, width: 200, height: 160)
+        let icon = try XCTUnwrap(drawn.pixels.boundingBox(where: { r, g, b, _ in r > 200 && g < 60 && b < 60 }), "no icon")
+        let title = try drawn.words("Map view", line: 20), description = try drawn.words("Rooms and halls", line: 16)
+        XCTAssertEqual(title.top - icon.maxY, 4, accuracy: 0.7, "from the icon to the title")
+        XCTAssertEqual(description.top - title.bottom, 4, accuracy: 0.7, "from the title to the description")
+        XCTAssertEqual(icon.midX, 100, accuracy: 0.7, "in the middle, as the web's")
+    }
+
     @MainActor func testAnAccordionsRowsAreTheTables() async throws {
         let questions = KozmosAccordion {
             KozmosAccordionItem { Self.question("a", "Where are the lifts?", open: "a"); Self.answer("a", "By the north entrance.") }

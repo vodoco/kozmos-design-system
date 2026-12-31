@@ -192,3 +192,42 @@ private struct KozmosMacPopoverAnchor: View {
     }
 }
 #endif
+
+/// GAP-385: which side has room, as Radix's `avoidCollisions` picks it.
+final class KozmosPopoverRoomTests: XCTestCase {
+    func testASideWithRoomKeepsItAndOneWithNoneGivesWayToTheOther() {
+        let safe = CGRect(x: 0, y: 50, width: 400, height: 700)
+        let content = CGSize(width: 200, height: 200)
+        let middle = CGRect(x: 160, y: 380, width: 80, height: 40)
+        for side in [KozmosPopoverSide.top, .bottom] {
+            XCTAssertEqual(side.opening(content, beside: middle, in: safe), side, "room on both: \(side)")
+        }
+        for (side, anchor) in [(KozmosPopoverSide.top, CGRect(x: 160, y: 60, width: 80, height: 40)), (.bottom, CGRect(x: 160, y: 700, width: 80, height: 40)),
+                               (.left, CGRect(x: 10, y: 380, width: 80, height: 40)), (.right, CGRect(x: 310, y: 380, width: 80, height: 40))] {
+            XCTAssertEqual(side.opening(content, beside: anchor, in: safe), side.opposite, "no room: \(side)")
+            XCTAssertEqual(side.opposite.opening(content, beside: anchor, in: safe), side.opposite, "room: \(side.opposite)")
+        }
+        // Room on neither: the side with more, and the one asked where they are level.
+        let tall = CGSize(width: 200, height: 1200)
+        XCTAssertEqual(KozmosPopoverSide.top.opening(tall, beside: CGRect(x: 160, y: 200, width: 80, height: 40), in: safe), .bottom)
+        XCTAssertEqual(KozmosPopoverSide.top.opening(tall, beside: CGRect(x: 160, y: 600, width: 80, height: 40), in: safe), .top)
+        XCTAssertEqual(KozmosPopoverSide.top.opening(tall, beside: CGRect(x: 160, y: 380, width: 80, height: 40), in: safe), .top)
+        // The arrow and the margin at the edge take 23 beside the content.
+        XCTAssertEqual(KozmosPopoverSide.top.opening(content, beside: CGRect(x: 160, y: 273, width: 80, height: 40), in: safe), .top)
+        XCTAssertEqual(KozmosPopoverSide.top.opening(content, beside: CGRect(x: 160, y: 272, width: 80, height: 40), in: safe), .bottom)
+    }
+
+    #if os(iOS)
+    /// The room asked for is the content's own: a small one is not taken for
+    /// one as wide as the screen, and long words are as tall as they wrap.
+    @MainActor func testTheContentIsMeasuredAsItOpens() {
+        let small = KozmosPopoverPlace.size(of: Color.red.frame(width: 120, height: 60), within: 370)
+        XCTAssertEqual(small.width, 120, accuracy: 1)
+        XCTAssertEqual(small.height, 60, accuracy: 1)
+        let words = Text(String(repeating: "Step-free routes only. ", count: 12)).kozmosFont(.small)
+        let wrapped = KozmosPopoverPlace.size(of: words, within: 370), line = KozmosPopoverPlace.size(of: Text("Step-free").kozmosFont(.small), within: 370)
+        XCTAssertLessThanOrEqual(wrapped.width, 370)
+        XCTAssertGreaterThan(wrapped.height, line.height * 3, "wrapped: \(wrapped), a line \(line)")
+    }
+    #endif
+}

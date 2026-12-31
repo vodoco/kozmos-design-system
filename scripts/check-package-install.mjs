@@ -803,7 +803,7 @@ if (iconsPacked && iconsPacked.manifest.exports?.["./vue"]) {
 // optional peers, for ./react-bridge alone. So the tarball, the packed Kozmos
 // packages it depends on (the stylesheet, icons, product-contracts) and Vue
 // install first with nothing else, React must not arrive, and the main
-// entry is imported, required and rendered on the server. Then the bridge's
+// entry and ./dashboard are imported, required and rendered on the server. Then the bridge's
 // peers join it (React 19 and the packed @kozmos-ds/react with its siblings),
 // ./react-bridge is imported and required, and vue-tsc checks the package
 // README's `vue` blocks and rejects a negative control.
@@ -930,9 +930,11 @@ function checkVuePackageConsumer({ tarball, manifest }) {
 import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import * as esm from "@kozmos-ds/vue";
+import * as dashboard from "@kozmos-ds/vue/dashboard";
 
 const require = createRequire(import.meta.url);
 const cjs = require("@kozmos-ds/vue");
+const dashboardCjs = require("@kozmos-ds/vue/dashboard");
 const results = [];
 const render = (kozmos) =>
   renderToString(
@@ -947,6 +949,24 @@ const html = await render(esm);
 results.push([/<button[^>]*>[\\s\\S]*Save/.test(html), "import: a KozmosButton in a KozmosThemeProvider renders a <button> on the server"]);
 results.push([(await render(cjs)) === html, "require() renders the same markup"]);
 results.push([Object.keys(cjs).sort().join() === Object.keys(esm).sort().join(), "require() and import() give the same exports"]);
+// ./dashboard: a module draws on the server inside the main entry's provider,
+// which is one module in both, however each is loaded.
+const module = (kozmos, modules) =>
+  renderToString(
+    createSSRApp({
+      render: () =>
+        h(kozmos.KozmosThemeProvider, { theme: "light" }, () =>
+          h(modules.KozmosPropertyField, { name: "Rating", onRemove: () => {} }, () =>
+            h(modules.KozmosRatingEditor, { modelValue: { rating: 4.3, max: 5, count: 120 }, locale: "en" }),
+          ),
+        ),
+    }),
+  );
+const drawn = await module(esm, dashboard);
+results.push([/role="group"[\\s\\S]*4\\.3 of 5 · 120 ratings[\\s\\S]*aria-label="Remove Rating"/.test(drawn), "import: ./dashboard renders a rating in its property's frame on the server"]);
+results.push([(await module(cjs, dashboardCjs)) === drawn, "require() of ./dashboard renders the same markup"]);
+results.push([Object.keys(dashboardCjs).sort().join() === Object.keys(dashboard).sort().join(), "require() and import() of ./dashboard give the same exports"]);
+results.push([Object.keys(dashboard).every((name) => !(name in esm)), "the main entry exports nothing ./dashboard does"]);
 try {
   await import("react");
   results.push([false, "react is importable"]);
@@ -956,7 +976,7 @@ try {
 process.stdout.write(JSON.stringify(results));
 `,
     "with Vue alone",
-    `installs with no React; the main entry imports, requires and renders a KozmosButton on the server`,
+    `installs with no React; the main entry imports, requires and renders a KozmosButton on the server, and ./dashboard a rating in its property's frame`,
   );
 
   // Stage 2: the bridge's peers, React 19 and the packed React with its own
@@ -986,7 +1006,8 @@ const require = createRequire(import.meta.url);
 const results = [];
 const bridge = await import("@kozmos-ds/vue/react-bridge");
 const cjs = require("@kozmos-ds/vue/react-bridge");
-results.push([typeof bridge.KozmosWayfindingCard === "object" && typeof bridge.KozmosRouteOptionCard === "object", "import: ./react-bridge gives KozmosWayfindingCard and KozmosRouteOptionCard"]);
+results.push([typeof bridge.createVueWrapper(() => null).setup === "function", "import: ./react-bridge's createVueWrapper makes a Vue component of a React part"]);
+results.push([!Object.keys(bridge).some((name) => name.startsWith("Kozmos")), "import: ./react-bridge exports no Kozmos part, which are the main entry's"]);
 results.push([Object.keys(cjs).sort().join() === Object.keys(bridge).sort().join(), "require() and import() give the same exports"]);
 process.stdout.write(JSON.stringify(results));
 `,
@@ -1020,9 +1041,9 @@ import { KozmosButton } from "@kozmos-ds/vue";
         jsx: "preserve",
         types: [],
       },
-      // Vue's default template checking, not strict templates: a bridged
-      // part declares its React props, not the attributes it passes on, so
-      // strict templates refuse a bridged <KozmosRouteOptionCard aria-label>.
+      // Vue's default template checking, not strict templates: a wrapped
+      // React part declares its models, not the attributes it passes on, so
+      // strict templates refuse its aria-label.
       include,
     });
   fs.writeFileSync(

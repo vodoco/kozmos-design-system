@@ -106,14 +106,14 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.kozmos.components.backdrop.KozmosCutoutBands
+import com.kozmos.components.backdrop.KozmosCutoutTaps
 import com.kozmos.components.backdrop.KozmosCutoutGlide
 import com.kozmos.components.backdrop.LocalKozmosCutoutDrawn
 import com.kozmos.components.backdrop.KozmosCutoutHole
 import com.kozmos.components.backdrop.drawKozmosCutout
 import com.kozmos.components.backdrop.kozmosCutoutColors
 import com.kozmos.components.backdrop.kozmosCutoutHole
-import com.kozmos.components.backdrop.placeKozmosCutoutBands
+import com.kozmos.components.backdrop.placeKozmosCutoutTaps
 import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.button.KozmosButtonSize
 import com.kozmos.components.button.KozmosButtonVariant
@@ -122,6 +122,7 @@ import com.kozmos.components.heading.KozmosHeadingLevel
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.icon.kozmosIconVector
 import com.kozmos.components.iconbutton.KozmosIconButton
+import com.kozmos.components.hotspot.KozmosCoversHotspots
 import com.kozmos.components.motion.LocalKozmosAnimatorScale
 import com.kozmos.components.motion.rememberKozmosAnimatorScale
 import com.kozmos.components.notice.KozmosNotice
@@ -737,6 +738,7 @@ fun KozmosTourStep(
     // Where the card is: a press in it is never outside it, even on a lit
     // target that holds the step.
     val cardAt = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    KozmosCoversHotspots(ownView, KozmosCorner.Radius) { cardAt[0] }
     // A press on the lit target is outside the card, as React's.
     DisposableEffect(target) {
         target?.pressed = { at ->
@@ -785,7 +787,7 @@ fun KozmosTourStep(
         content = {
             // The dim and its ring cover their box and no more (Backdrop's).
             Spacer(Modifier.fillMaxSize().clipToBounds().drawBehind { drawKozmosCutout(hole, cutoutColors) })
-            KozmosCutoutBands { outside?.invoke() }
+            KozmosCutoutTaps { outside?.invoke() }
             KozmosTourStepCard(
                 title = title,
                 tourLabel = tourLabel?.takeIf { it.isNotEmpty() },
@@ -837,7 +839,7 @@ fun KozmosTourStep(
         val edge = KozmosTourStepPlacement.Edge.toPx()
         val offset = KozmosTourStepPlacement.Offset.toPx()
         val dim = measurables[0].measure(fixed)
-        val bands = measurables.subList(1, 5).map { it.measure(fixed) }
+        val taps = measurables[1].measure(fixed)
         // Measured again whenever a target moves, comes or goes.
         target?.moved
         anchor?.moved
@@ -857,10 +859,10 @@ fun KozmosTourStep(
             Size(KozmosTourStepPlacement.CardFloor.width.toPx(), KozmosTourStepPlacement.CardFloor.height.toPx())
         )
         val cardWidth = fits.size.width.toInt()
-        val card = measurables[5].measure(
+        val card = measurables[2].measure(
             Constraints(minWidth = cardWidth, maxWidth = cardWidth, maxHeight = fits.size.height.toInt().coerceAtLeast(0))
         )
-        val arrow = measurables[6].measure(fixed)
+        val arrow = measurables[3].measure(fixed)
         // Until the box has been placed once, what it points at is not known:
         // the card is drawn from the next frame, measured for its room.
         val unmeasured = (target != null || anchor != null) && from == null
@@ -897,7 +899,7 @@ fun KozmosTourStep(
             hole = drawnHole
             placement = placed
             dim.place(0, 0)
-            placeKozmosCutoutBands(bands, drawnHole, width, height)
+            placeKozmosCutoutTaps(taps, drawnHole)
             val x = placed.origin.x.roundToInt()
             val y = placed.origin.y.roundToInt()
             val arrived = arrival.value

@@ -21,8 +21,168 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   sources (GeoJSON) and layers of a MapLibre style, and `KozmosMapChartLegend` says what the colours and sizes mean, or shows
   the numbers as a table. Kozmos loads no map: your app adds the layers to the one it has. A map's layer cannot follow the
   theme, so its colours are read from it, and the chart reckoned again when it changes.
+- **More of what product teams asked for, as React has it.** Every option is new and off until you pass it: a call that
+  compiled before draws and says what it did, unless the line says "for every app".
+  - **`KozmosEmptyState`** (GAP-326): `titleLevel`, a `KozmosHeadingLevel`, makes the title a heading, for a page's main
+    message such as "Page not found". TalkBack says so and its headings navigation stops there. It looks the same.
+  - **`KozmosPageHeader`** (GAP-327): `leading`, a client's logo or a `KozmosAvatar` before the title, 12 before it and on the
+    middle of its first line, which grows to hold it. It is no part of the heading. TalkBack reads it before the title.
+  - **`KozmosDescriptionListItem`** (GAP-331): `maxLines` holds a long value of text to its first lines, with a link under it,
+    "Read more", that shows the rest and folds it again. Where the words fit there is no link. The link's words are English:
+    give yours with `readMoreLabel` and `readLessLabel`.
+  - **`KozmosTree`'s selected band has a mark at its start** (GAP-329), for every app with `divided = true` and
+    `rowFill = KozmosTreeRowFill.Band`: 2 wide, the row's height, in the theme's colour, at the bleed's edge. The fill alone hardly
+    showed beside an open row. No other tree changes.
+  - **`KozmosPasswordInput`'s reveal works in a read-only field** (GAP-639), for every app. It was disabled there, so a
+    password that is only to be read could not be. In a disabled field it is disabled, as it was.
+  - **`Modifier.kozmosHotspot(visible)`** (GAP-324), new: a dot on the corner of the control to press, for a tour's step that
+    waits for a press or a hint on a screen without a tour. 8 across in theme 500 on the top corner at the line's end; three
+    ripples as it arrives, then a circle 24 across that stays; one ripple more when the control is hovered or focused. Still with
+    the phone's animations off. It is drawn over the screen: over a `KozmosTourStep`'s dim and under its card. It takes no touch
+    and TalkBack hears nothing of it, so say what to press in words.
+  - **`KozmosTreeSelect`** (GAP-322), new: a field that picks one item of a tree, as a client's type under its sector. It is
+    `KozmosSelectTrigger`'s field, showing the path to the choice, "Healthcare › Clinic", and a `KozmosTree` in the panel a
+    select opens, with a select's check at the chosen row's end. It opens at the choice, with the branches over it open and its
+    row in view. Every row can be chosen and a parent opens by its arrow, 44 by 44; with `leavesOnly` only a row with nothing
+    under it can be, and a press on a parent opens it. A path longer than the field is cut at its start, which is the
+    right in a right-to-left app, in Latin letters too. `value` is a node's `id`
+    or `""`, and `onValueChange` is given the id and its node.
+- **A `KozmosDrawer` at a side leaves a strip of the page beside it** (GAP-573). For every app. At least 48 of the page stays in
+  view at every width and text size, clear of a cutout or a bar there, and a press in it closes the drawer. On a phone 360 wide the
+  drawer is 312, where it covered the whole screen; from 432 up it is 384, as it was. With `dismissible = false` the strip is there and
+  a press does nothing. A drawer at the top or the bottom, one in place and `KozmosBottomSheet` are as they were. The drawer that takes
+  Material's `DrawerState` still leaves 64, and now 48 where a bar or a cutout hides some of that.
+- **A `KozmosDrawer` at a side starts 16 under the status bar and runs to the foot** (decision 341). For every app. It started on the
+  status bar's own edge and stopped over the navigation bar, with the dimmed page above and under it. Its top has the drawer's line
+  now, and what it holds keeps clear of the navigation bar, as does a drawer at the bottom, which runs to the foot too. The phone's own
+  buttons are dark on a light drawer and light on a dark one. With no status bar it is as tall as the window. The drawer that takes
+  Material's `DrawerState` starts there too, but where a page's own bar already keeps it under the phone's.
+- **`KozmosTree` says its rows' states in your language** (GAP-644): `stateLabels`, new, a `KozmosTreeStateLabels`, on
+  `KozmosTree`, `KozmosTreeItem` and `KozmosTreeSelect`, as SwiftUI's. A parent's "Not checked, Collapsed" and "Selected, Expanded" were English in every
+  app. Given, every row says your words, and the actions that open and close one have your names, as `showMenu` names the long press of a `contextMenu`. What you leave out is in
+  English. Without `stateLabels` a tree says what it did.
+- **`KozmosPageHeader` at large text, and as TalkBack reads it** (GAP-645). For every app. The info button, a tag and the actions stand on
+  the middle of the title's line at every text size; from 1.3 times the text they stood above it. At the ordinary size nothing
+  moves. TalkBack reads the title, the tag, the info button and the description, then the actions, which it read before
+  the description.
+- **`KozmosDescriptionListItem`'s value and action** (GAP-646). For every app. A Link or Ghost button in `value` keeps its own colour; it
+  was drawn in the value's ink. The action stands on the middle of a value of any height, as on the web and the iPhone; it
+  stood on the last line. Beside one line of text nothing moves. An icon of yours in `value` with no colour of its own takes the
+  value's ink.
+- **A checkable `KozmosTree`'s chevron is 44 by 44 to a press, and no stop of its own** (GAP-647). For every app. It took a pointer 32
+  wide, and a finger over 8 of the check beside it. It reaches 14 past the tree's edge now, into the room you give the tree
+  there, and nothing it draws has changed. TalkBack and the Tab key stopped at it, unnamed, after each parent; they stop at the row, which has
+  Expand and Collapse and the arrow keys.
+- **More parts send React's analytics events** (GAP-648), to the tracker you give `LocalKozmosAnalytics` or `KozmosAnalyticsProvider`: each once for what
+  the visitor does, never for a change your app makes, with React's names and properties. An app that counts events will see new ones.
+  - `KozmosCombobox` sends `option_selected` with the option's `value`, as React's does unless it is told not to, and `selection_cleared`. If
+    your values are sensitive, drop the property in your tracker. `KozmosRouteLocationField`'s choice is sent without its place.
+  - `KozmosMultiSelect` sends `option_selected` and `option_removed` with the `value`, a chip's remove too, and `selection_cleared`.
+  - `KozmosCalendar` sends `date_selected` or `date_range_changed` with its days, as `2026-05-14`. `KozmosDatePicker` and
+    `KozmosDateRangePicker` send their calendar's and then their own, so a day chosen there is two events, as on the web: count by the
+    component. `KozmosTimePicker` sends `time_selected` as `09:30`. A day or a time chosen again that the field has already is no change of the field's.
+  - `KozmosFileUpload` sends `files_selected` with their count and names, and `file_removed` with the name. A file's name can be personal: drop it
+    in your tracker if you need to. The first waits for the names its provider gives, and a file with none is told as an empty name.
+  - `KozmosMenu` and `KozmosContextMenuArea` send `menu_item_selected`, not for a ticked row or one that opens a submenu. `KozmosSplitButton`
+    sends `split_button_main_clicked`, and for an item its menu's event and then `split_button_menu_item_clicked` with the `label`.
+  - `KozmosBottomNavigation` sends `bottom_nav_item_clicked` with the `label`; `KozmosRating` `rating_changed` with `value`, `max` and `variant`, in
+    `KozmosFeedbackCard` too; `KozmosSegmentedControl` `segmented_control_toggled` with the item's `value`, or its words where it has none;
+    `KozmosTag` `tag_removed` with the `label`; `KozmosWayfindingCard` `wayfinding_card_closed`; and `KozmosNavigationAnnouncer`
+    `navigation_announced` with the `message`, once for each message it speaks.
+  - Every Kozmos button sends `button_clicked` as the component `Button`, with its `variant`, its `emotion` where it has one, and `disabled`, always
+    `false`: `KozmosButton`, `KozmosIconButton`, `KozmosFloatingActionButton`, `KozmosMapControlButton`, and the buttons Kozmos's own parts draw, such
+    as a panel's close or `KozmosAIInputBar`'s Send, by the keyboard too. It comes before your `onClick` runs. A button that is off or loading sends nothing.
+  - A press its part has an event for is sent as that event alone, as on the web: `KozmosSaveLocationCard`'s Save, `KozmosPOIResultCard`'s actions,
+    `KozmosFeedbackCard`'s Submit, `KozmosWayfindingCard`'s close, `KozmosFileUpload`'s buttons and a collapsible `KozmosFloorSelector`'s tile.
+    `KozmosMapControlsGroup`'s controls send both, as the web's do: count by the component.
+  - `KozmosLink` sends `link_clicked`. `KozmosMapAttribution`'s credits and `KozmosMapInfoPanel`'s links send it with their `href`.
+  - `KozmosDialog` sends `dialog_closed` and `KozmosDrawer` `drawer_closed` when the visitor closes one: by its close, its scrim, back or a
+    press outside, before your app is asked. `KozmosBottomSheet` sends `drawer_closed` as `Drawer`, React's name for it, for its close, its scrim,
+    back and a drag down. One your app opens or closes by itself sends nothing, and neither does a dismissal that is refused. The drawer that takes Material's
+    `DrawerState` sends nothing but its `KozmosDrawerHeader`'s close: your app holds the state, so a swipe and your own `close()` look alike.
+- **Opened on a choice, a `KozmosCombobox` lists every option** (GAP-588), the chosen one marked and in view, as the web's. For
+  every app. It was filtered by the choice's own name, so to change a choice the visitor had to empty the field first. The first
+  letter typed starts a search. A choice whose option leaves `options` keeps its name. With
+  `KozmosComboboxPopupLayout.Overlay` a keyboard's arrow goes in at the choice. With `filterLocally = false` the list is yours, as before.
+- **The assistant says what it is doing** (GAP-619). `KozmosAIMessage(activity = "Looking through this building", status = KozmosAIMessageStatus.Streaming)`,
+  new: until the reply's first word is here the bubble holds those words, with a light in the assistant's colours passing over them
+  from the reading side. They are plain and still with the phone's animations off, and from the first word
+  the reply stands alone.
+  - **Changed look, for every app:** the three pulsing dots are gone, before the first word and beside the words. A
+    streaming turn with no `activity` and no words says "Thinking".
+  - **"Thinking" is English.** Pass `activity` in your product's language. It is drawn and not read: TalkBack hears
+    `streamingLabel` as before.
+  - In a `KozmosAIMessageList` the activity is read after "Assistant is replying", and again each time it changes.
+  - If you streamed an acknowledgement as the reply's first words, pass it as `activity`: as words of the reply it is
+    drawn as an answer is.
+- **A field's hidden label and its read only are said.** Both are for every app, with no change of yours.
+  - **`KozmosFieldWrapper` with `hideLabel`** (GAP-493), and `KozmosFormField`: TalkBack hears the label, which was gone for
+    it too. It names a `KozmosSearch`, `KozmosTextarea`, `KozmosCombobox`, `KozmosOTPInput`, `KozmosChipInput`,
+    `KozmosSlider` or `KozmosFileUpload` that has no label of its own, and is said right before any other control. If you named such a control yourself to make up for it, take one of the two away, or it is
+    heard twice.
+  - **`KozmosSearch`** (GAP-490) says "Read only" when it is, as every field does; `readOnlyLabel`, new, says it in your words.
+- **`KozmosOTPInput` is offered the code of a message** (GAP-632), as the web's and the iPhone's are: it fills every box, in
+  place of what they held. For every app, with no change of yours.
+- **FileUpload's image preview is drawn as the web's** (GAP-631), for every app: a row of its own file list, 62 tall across the
+  whole part, with a container's corners. It was 88 with the space round it, and Change and Remove touched. From 1.5 times the text
+  the two buttons go under the file's name.
+- **A pointer over the button of a read-only field shows** (GAP-635). In light its grey was the field's own; it is the next
+  grey there now.
+- **The phone offers what it has saved** (GAP-474). `autoComplete`, new, a `KozmosAutoComplete`, on `KozmosInput`,
+  `KozmosPasswordInput`, `KozmosSearch` and `KozmosSearchBar` says what the field holds, as React's does:
+  `autoComplete = KozmosAutoComplete.Email`. A user name and its password on one screen are filled together, `maxLength`
+  limits what is filled as it limits a paste, and a disabled or read-only field is offered nothing, nor is one that says
+  nothing, as before. It does not ask to save what was typed: Compose UI 1.6 cannot. `KozmosSearchBar` keeps the call that
+  passes everything by position, its `trailing` last.
+- **`KozmosNumberInput` takes `maxLength`** (GAP-471): at most that many characters typed into a mixed field, which is text
+  until it is left. A number is bounded by `min` and `max`, as in the browser, where `maxlength` does nothing on one.
+- **`KozmosPOIDetailPanel`'s gallery can be translated** (GAP-487): `mediaPreviousLabel`, `mediaNextLabel`,
+  `mediaControlsLabel` and `mediaUnavailableLabel`, new, and the English words it had until you pass them.
+- **`KozmosFileUpload`'s image preview says which file and how large** (GAP-400). For every app: TalkBack hears "Change:
+  acme-logo.svg", where it heard "Change", and the size, "12 KB", stands under the name, which is medium now and no longer
+  regular, as in the list of files. A UI test that finds the button by "Change" as its description finds it by the whole name; its text is the same.
+- **`KozmosDynamicIsland` says a new state to TalkBack** (GAP-333), politely and once: the words that come in as it grows or
+  shrinks, and never words that change in place, a distance counting down. For every app. **If yours says its turns itself,**
+  with `KozmosNavigationAnnouncer`, pass `live = false`, new, or a turn is heard twice.
+- **`KozmosAIMessageList` keeps the reader's place as the thread changes above it** (GAP-393). For every app that has
+  `followLatest` on, the default: older turns loaded, the row that said they were loading gone, an earlier turn growing, the
+  turns rewrapping, and what the reader reads stays where it is, at the very top of the thread too. It went down by what
+  was added. None of it brings the jump control's dot any more, and an old message in history taller than the thread is no
+  longer taken for one just sent. Give each turn a `key(id)`, or Compose cannot tell which one it was. **If yours moves `scrollState` itself as it adds older turns, take that out**, or the thread moves twice.
+- **`KozmosBackdrop`'s and `KozmosTourStep`'s cut-out is round to a finger too** (GAP-383). For every app: a tap between a
+  corner's curve and the cut-out's box is the dim's, which calls `onTap` or `onInteractOutside`. It went through to what is
+  under the dim.
+- **"No results found" is said to TalkBack** (GAP-224), once and politely, as typing leaves nothing in the list of a
+  `KozmosCombobox`, a `KozmosMultiSelect` or a `KozmosRouteLocationField`. For every app. If yours announces it itself, take that out.
+- **A button at a field's end keeps the field's edge whole under a mouse** (GAP-227): the copy, edit and toggle of
+  `KozmosInput`, `KozmosPasswordInput`'s eye, `KozmosSearch`'s clear and the clear and open of `KozmosCombobox` and
+  `KozmosMultiSelect` draw a hover and a press in a square 4 in from their edges, as the web's do. They were a grey square
+  over the field's corner and past it, or a circle. Nothing at rest moves.
+- **The arrows go round `KozmosCombobox`'s list** (GAP-628) where it is open over the page
+  (`KozmosComboboxPopupLayout.Overlay`): from its last row to its first and back, as the web's. They stopped at each end.
 - **TalkBack hears `KozmosFileUpload`'s second line** (GAP-579), "Max 2.0 MB" or your `emptyDescription`, with the drop
   area's name. It was drawn and never read.
+- **The assistant's looks, and lists of words, as React has them.** Every option is new, off until you pass it, and comes last or
+  just before a part's content: a call that compiled before draws and says what it did.
+  - **`KozmosList` with a marker** (GAP-502): `KozmosList(marker = KozmosListMarker.Number)` or `Bullet` is a list of words in place
+    of rows in a frame, for steps in order or things in none, in the colour of the text round it. `start` is the first number.
+    Numbers stand dot under dot to 99, a wrapped line goes on under its words, and all of it grows with the reader's text. A
+    `KozmosListItem` in it is its words, and its new `content` what stands under them, a list of its own. TalkBack hears a list
+    of so many and each item with its number, "1. Open the map".
+  - **`KozmosAIMessage` with a list in it** (GAP-502): a second form takes `content` in place of `text`, its paragraphs each a
+    `KozmosAIMessageText` and its steps a `KozmosList` with a marker. TalkBack stops at each, and the thread says the reply once,
+    numbers too.
+  - **`KozmosAICompanionPanel`** (GAP-501): `actions`, your own buttons in the header before the close, 8 apart, New conversation
+    as a ghost `KozmosIconButton`. TalkBack reaches them before the close. The title gives way to them, cut short, and actions
+    that still do not fit go on under one another at the header's end.
+    At a text size of 1.5 or more they stand under the title instead, which is then whole, on as many lines as it needs.
+    `headerVariant = KozmosAICompanionPanelHeaderVariant.Panel` (GAP-506) heads it as a side panel of your own is headed: no
+    assistant's mark, no line, and the title in a level 5 heading's type. Keep the default over a map.
+  - **`KozmosButtonVariant.Ai`** (GAP-532), and `KozmosIconButtonVariant.Ai`: for what calls the assistant. A ghost in the ordinary
+    ink with the ring of `KozmosAISearchButton` for an edge, 2 wide and still, and your icon in the same six colours, each 3:1 or
+    more on the page. It is a ghost's size, takes no emotion, is the one grey when disabled, and keeps its colours while it loads.
+    `KozmosSplitButton` draws one edge round its halves. It has no fill: over a map use `KozmosAISearchButton`. **A `when` over
+    every `KozmosButtonVariant` or `KozmosIconButtonVariant` in your app needs a branch for it, or an `else`, to compile.**
 - **What product teams asked for, as React has it.** Every option is new, comes after those that were there and before a part's
   content, and is off until you pass it: a call that compiled before draws and says what it did, but for a
   checkable tree's menus and a tree's words below a name.
@@ -253,8 +413,24 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **For every app: the arrow keys, Page Up, Page Down, Home and End move a slider,** and `slider_value_changed` is sent
     only when the value is not what it was before the drag; it was sent at every touch.
 
-- **For every app: `KozmosColorPicker`'s open panel looks and works as React's does.** No option is new, and a call compiles
-  as it did. Screenshot tests of an open picker change.
+- **For every app: `KozmosColorPicker`'s open panel looks and works as React's does.** One option is new, `labels`, and a call
+  compiles as it did. Screenshot tests of an open picker change.
+  - **The square is chosen from (GAP-615).** It showed the colour and took no press. A press moves the ring there at once and a
+    drag moves it on, held to the edges when the finger leaves; one begun on the square scrolls no page and moves no sheet. The
+    arrow keys move it by 1 and by 10 with Shift, up to lighter and right to more saturated, whichever way the language is
+    read. TalkBack hears one control, "Choose saturation and lightness, 85 percent saturation, 50 percent lightness", whose
+    swipes move the saturation by 10, and whose actions are Lighter, Darker, More saturated and Less saturated.
+  - **Every word is yours to give (GAP-623).** `labels`, a `KozmosColorPickerLabels`, holds the picker's own words, "Hue" and
+    "Opacity" and all that TalkBack alone is told; one left out stays English. **Two that TalkBack is told changed for every app:**
+    the field's button says "Show color picker" and "Hide color picker", as on the web (it was "Open" and "Close"), and a
+    picker with no `label` says "Color" before its value. A test that finds the field by the old words needs the new ones.
+  - **The values are typed in their boxes (GAP-615).** They were words. Each is a field with the name it had: a number brings a
+    number pad and counts as it is typed, one past the end as the end; an emptied box waits for a number, and the colour with
+    it; a hex is three digits or six, with "#" or without, and can be pasted. What was typed stays as it was typed until the
+    box is left, or the colour is moved from elsewhere; then the box shows the colour that stands. A read-only one says so, in
+    `readOnlyLabel`.
+  - **`color_changed` is sent,** with the colour, as on the web and the iPhone: once as a drag of the square or the hue ends, and
+    at each key, preset and typed colour that is a new one. It was never sent.
   - **Its hue and its opacity are painted sliders:** every hue, and clear to the colour. They were filled in the theme's colour.
     Each is told to your app in whole numbers.
   - **The hue is held on a grey and on black (GAP-604),** and comes back with the colour, whichever control moved it. It went to
@@ -266,6 +442,25 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **The square's handle is a ring round the colour itself,** its middle on it (up to 9 off), cut by the square at its edges.
   - The panel is 8 under the field (6) and its contents 13 in (12), and TalkBack hears a preset as "Use #135BEC", and which is
     chosen; it heard a button without a name.
+
+- **For every app: `KozmosDrawer` slides in and out (GAP-620).** As `open` turns true it comes from its edge in 300 ms, and as it
+  turns false it goes in 200, its scrim fading, as the web's; it was there, and gone, at once. An inline one slides too. With
+  the phone's animations off it does not move, and one that is open from the start is there. No call changes. **Three things to
+  look at:**
+  - **`drawerContent` stays composed for the 200 ms it takes to go.** Contents that read what you clear as you close it,
+    `selected!!.name`, can now fail, or show empty as they leave: keep the last one, or clear it later. The overload that
+    takes a `KozmosDrawerContent` keeps its own words.
+  - `if (open) KozmosDrawer(open = true, …)` takes the drawer away with its movement: pass `open` instead.
+  - A UI test that looks for the drawer to be gone right after it closes must wait for it.
+
+  On its way out it is closed already: the page has its touches, its keys and back, TalkBack does not find it, and
+  `onDismissRequest` is not called again.
+
+- **For every app: a `KozmosBottomSheet` is fully open while a keyboard is up (GAP-621).** One taller than half the room went to half
+  open as the keyboard came, even from fully open, and left the field typed in under it. Now one that is fully open does not move,
+  and one that is half open rises with the keyboard. It stays fully open once the keyboard has gone, until it is moved. While the
+  keyboard is up a drag, back or TalkBack's Collapse does not take it to half open; a long drag, the scrim and its close still
+  close it. No call changes.
 
 - **Routes and the assistant look as React's do.** Sizes are at the default font size; what was is in brackets.
   - **`KozmosRouteLocationField`'s buttons are drawn on the label's line, over the field, which does not move when they
@@ -840,9 +1035,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   16 dp from the end, including where decision 262 has stopped following at the visitor's question. Once the turns have
   grown below the reader at the width they had, it carries FloorSelector's dot (decision 38) and TalkBack hears
   `newActivityLabel` ("New messages below") as its state; `jumpToLatestLabel` ("Jump to latest") names it. Rewrapping
-  taller as the thread narrows is not news; older turns inserted above and an earlier turn growing still are, as a
-  scrolling column cannot tell them from a turn added below (GAP-393). Activated, it scrolls to the end, at once with
-  the system's animations off; the dot clears and following resumes as the scroll ends, to the end itself until the
+  taller as the thread narrows is not news, nor are older turns inserted above or an earlier turn growing (GAP-393).
+  Activated, it scrolls to the end, at once with the system's animations off; the dot clears and following resumes as the scroll ends, to the end itself until the
   next send: the reader chose the end, so decision 262's hold at the question is released. A keyboard's focus on it
   goes to the thread as it goes, pressed or not, and the thread is focusable only for that. The three parameters come
   after `scrollState`, defaulted, so a call with its turns as the trailing lambda compiles. FloatingActionButton's Code
@@ -913,8 +1107,7 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 - **`KozmosBackdrop`'s cut-out (GAP-189).** `target` (a rect in the backdrop's pixels), `targets` (a list, lit as one
   box round them all and `target`), `targetPadding` (8dp) and `targetRadius` (16dp), as React's: the dim covers
   everything but the target grown by the padding, ringed 2dp in theme/600, and a tap inside it reaches what it shows.
-  Null and none, the one scrim it always was. A tap in the slivers between its rounded corners and their box passes
-  through, unreported, where React's scrim reports it (GAP-383).
+  Null and none, the one scrim it always was.
 - **`KozmosCalendar`, new (decisions 70 and 258).** React's `Calendar` on Compose, Kozmos's own month grid drawn and
   behaving as React's (decision 258, 15 Dec: "our own calendar everywhere that looks the same"), in place of
   Material's date pickers: React's sizes with its touch spacing (GAP-313), the chosen day and a range's ends theme/500

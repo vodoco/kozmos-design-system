@@ -16,6 +16,11 @@ accessible label for the action.
 Compose's `KozmosIconButton` take it too, a `KozmosButtonEmotion`: the fill of a filled
 variant, the icon and the edge of an outline, the icon of a ghost or a link.
 
+On the web you size the icon: `<Icon name="…" size="sm">`, 16, at the default size and at `sm`. An
+icon from `@kozmos-ds/icons` passed on its own is 24, which fills a small button; give it
+`width={16} height={16}`. At `lg` the button draws it at 20 whatever it is. SwiftUI and Compose size
+it themselves: 14, 16 and 20.
+
 <Canvas>
   <Story of={IconButtonStories.Default} />
 </Canvas>

@@ -53,13 +53,16 @@ const BASELINE = {
   // 6 across 3 since decision 295, when SaveLocationCard's disc stopped being
   // white and black with a black and white ring and took the background and
   // the subtle border (recipes/save-location-card.ts, GAP-537).
-  colour: { total: 6, components: 3 },
+  // 2 across 2 since 2026-12-30, when RoutingInputGroup's fields took the
+  // field wash from the owned rule alone, as the comment box does (GAP-311).
+  colour: { total: 2, components: 2 },
   // 6 across 5 until 2026-09-22, when the four map cards took the panel role.
   // 2 across 1 since: SegmentedControl's rounded-[16px] track and
   // rounded-[12px] segment. #628 moved them into recipes/segmented-control.ts,
   // which this check did not read, and lowered this to 0 in the same commit;
   // the debt was never fixed, so it is counted again where it now lives.
-  radius: { total: 2, components: 1 },
+  // 0 since decision 333, when the two took the control role, 4 apart.
+  radius: { total: 0, components: 0 },
 };
 
 console.log("Raw values that bypass a role\n");
@@ -168,9 +171,7 @@ for (const [kind, pattern] of Object.entries(PATTERNS)) {
 
 console.log(
   `
-  These are a frozen backlog, not a clean result. The largest piece is
-  RoutingInputGroup's fields, whose washes at rest and in focus are black and
-  white at an alpha.`,
+  These are a frozen backlog, not a clean result.`,
 );
 
 console.log(

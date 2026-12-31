@@ -72,6 +72,8 @@ public enum KozmosDialogFooterLayout: String, CaseIterable, Sendable {
 
 public struct KozmosDialog<Content: View>: View {
     @Binding var isPresented: Bool
+    @KozmosReduceMotion private var reduceMotion
+    @Environment(\.kozmosAnalytics) private var trackEvent
     let title: String?
     let description: String?
     let bodyText: String?
@@ -212,12 +214,14 @@ public struct KozmosDialog<Content: View>: View {
         ZStack {
             if isPresented {
                 KozmosColors.semanticsOverlayScrim
+                    .kozmosCoversHotspots()
                     .edgesIgnoringSafeArea(.all)
                     .onTapGesture {
-                        if dismissible { isPresented = false }
+                        if dismissible { close() }
                     }
 
                 dialogSurface
+                    .kozmosOverHotspotCover()
                     // A modal: VoiceOver stays in the dialog, and its escape
                     // gesture (a two-finger Z) closes it, as Drawer's panel
                     // takes it, so a dialog drawn with no close
@@ -225,14 +229,16 @@ public struct KozmosDialog<Content: View>: View {
                     .accessibilityElement(children: .contain)
                     .accessibilityAddTraits(.isModal)
                     .accessibilityAction(.escape) {
-                        if dismissible { withAnimation { isPresented = false } }
+                        if dismissible { close() }
                     }
                     // The window less 16 each side, as the web's; full is
                     // all of that (decision 202).
                     .padding(KozmosDimensions.primitivesLayoutSpacing200)
+                    // It grows from 95 % as it comes in, as the web's.
+                    .transition(.opacity.combined(with: .scale(scale: 0.95)))
             }
         }
-        .animation(.easeInOut(duration: 0.2), value: isPresented)
+        .animation(KozmosPartMotion.dialog(reduceMotion: reduceMotion), value: isPresented)
     }
 
     private var dialogSurface: some View {
@@ -371,11 +377,15 @@ public struct KozmosDialog<Content: View>: View {
     /// named by `closeLabel`. `showsCloseButton: false` draws none; a tap on the scrim,
     /// VoiceOver's escape and the dialog's own actions still close it.
     private var closeButton: some View {
-        KozmosModalCloseButton(label: closeLabel) {
-            withAnimation {
-                isPresented = false
-            }
-        }
+        KozmosModalCloseButton(label: closeLabel, action: close)
+    }
+
+    /// The visitor closes it: the tracker hears `dialog_closed`, then the app
+    /// is asked. What the app closes by itself is not told.
+    private func close() {
+        guard isPresented else { return }
+        trackEvent(KozmosAnalyticsEvent(eventName: "dialog_closed", component: "Dialog"))
+        withAnimation { isPresented = false }
     }
 
     /// The media, inside the padding or, bleeding, out to the dialog's edges

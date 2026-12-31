@@ -23,8 +23,9 @@ const args = new Set(process.argv.slice(2));
 const INTERNAL_COMPONENT_NAMES = new Set(["GlassSettingsPanel"]);
 // Folders under a platform's components root that hold no component. Compose
 // keeps KozmosTransitions in components/Motion; iOS keeps it beside the
-// components (Sources/KozmosTransitions.swift), and React has none.
-const NON_COMPONENT_DIRECTORIES = new Set(["Motion"]);
+// components (Sources/KozmosTransitions.swift), and React has none. React's
+// Dashboard keeps the rules its modules share with Vue's in dashboard/recipes.
+const NON_COMPONENT_DIRECTORIES = new Set(["Motion", "recipes"]);
 // The parts Storybook files under SDK/ (laneDrift, below, holds this list to
 // those titles).
 const PRODUCT_SDK_COMPONENT_NAMES = new Set([
@@ -184,6 +185,9 @@ const COMPONENT_LANES: Array<{
 // each, and are exported by its index.ts, not the package's (decision 183).
 // A folder there is a module; Storybook files each under Dashboard/.
 const DASHBOARD_ROOT = "packages/react/src/dashboard";
+// Vue's own, exported as Kozmos<Name> by its index.ts
+// (@kozmos-ds/vue/dashboard).
+const VUE_DASHBOARD_ROOT = "packages/vue/src/dashboard";
 
 /** The folder a web component lives in: a Dashboard module's, or Core's. */
 const webDir = (name: string) =>
@@ -577,7 +581,7 @@ function generateMarkdown(statuses: ComponentStatus[]): string {
   md +=
     "A checkmark confirms repository structure only: the expected implementation, story, test, export, or Code Connect mapping file was found. It does not grade the depth or correctness of that file.\n\n";
   md +=
-    "This report does **not** prove visual fidelity, accessibility conformance, behavioral completeness, responsive coverage, API parity between React, Vue, SwiftUI, and Compose, meaningful test assertions, or production readiness. Those require separate contract, interaction, accessibility, visual-regression, and cross-platform review gates. Vue is not included in this table.\n\n";
+    "This report does **not** prove visual fidelity, accessibility conformance, behavioral completeness, responsive coverage, API parity between React, Vue, SwiftUI, and Compose, meaningful test assertions, or production readiness. Those require separate contract, interaction, accessibility, visual-regression, and cross-platform review gates. Vue is not included in these tables; the Dashboard section says which of its modules Vue has.\n\n";
 
   md += "## Lane Summary\n\n";
   md += generateLaneSummary(statuses);
@@ -612,6 +616,7 @@ function generateMarkdown(statuses: ComponentStatus[]): string {
       ];
       md += `| ${row.join(" | ")} |\n`;
     });
+    if (lane.id === "dashboard") md += `\n${vueDashboardLine(laneStatuses)}\n`;
   }
 
   const notApplicable = statuses.filter((s) => !s.codeConnectApplicable);
@@ -629,6 +634,22 @@ function generateMarkdown(statuses: ComponentStatus[]): string {
   md += "\n";
 
   return md;
+}
+
+/**
+ * Which Dashboard modules Vue has, each with its component, its story file
+ * and its export from Vue's Dashboard entry, and which it has not.
+ */
+function vueDashboardLine(modules: ComponentStatus[]): string {
+  const index = path.join(ROOT_DIR, VUE_DASHBOARD_ROOT, "index.ts");
+  const exported = fs.existsSync(index) ? fs.readFileSync(index, "utf-8") : "";
+  const inVue = ({ name }: ComponentStatus) =>
+    exists(`${VUE_DASHBOARD_ROOT}/${name}/${name}.ts`) &&
+    exists(`${VUE_DASHBOARD_ROOT}/${name}/${name}.stories.ts`) &&
+    new RegExp(`\\bKozmos${name}\\b`).test(exported);
+  const names = (list: ComponentStatus[]) =>
+    list.map(({ name }) => name).join(", ") || "none";
+  return `Vue has ${names(modules.filter(inVue))}, each with a component, a story file and an export from \`@kozmos-ds/vue/dashboard\`. Not in Vue yet: ${names(modules.filter((status) => !inVue(status)))}.`;
 }
 
 async function formatMarkdown(markdown: string): Promise<string> {

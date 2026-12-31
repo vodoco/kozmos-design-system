@@ -13,7 +13,7 @@ struct AssistantThread: View {
             KozmosUserMessage("Where's the nearest pharmacy?")
             KozmosAIMessage("Boots, on Level 1, about 2 minutes' walk.")
             KozmosUserMessage("Is it open now?")
-            KozmosAIMessage(status: .streaming)
+            KozmosAIMessage(status: .streaming, activity: "Checking the opening hours")
         }
     }
 }

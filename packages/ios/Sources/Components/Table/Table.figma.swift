@@ -15,11 +15,11 @@ struct KozmosTableConnect: FigmaConnect {
     @FigmaEnum(
         "Density",
         mapping: [
-            "Default": "default",
-            "Compact": "compact"
+            "Default": KozmosTableDensity.default,
+            "Compact": KozmosTableDensity.compact
         ]
     )
-    var density: String = "default"
+    var density: KozmosTableDensity = .default
 
     @FigmaString("Header 1 Text")
     var header1: String = "Name"
@@ -69,7 +69,8 @@ struct KozmosTableConnect: FigmaConnect {
             KozmosTable(
                 rows,
                 selection: .constant(["row-3"]),
-                rowSelectLabel: { row in "Select \(row.first)" }
+                rowSelectLabel: { row in "Select \(row.first)" },
+                density: self.density
             ) { row in
                 AnyView(
                     KozmosTableRow {
@@ -86,7 +87,7 @@ struct KozmosTableConnect: FigmaConnect {
                 }
             }
         } else {
-            KozmosTable(rows) { row in
+            KozmosTable(rows, density: self.density) { row in
                 AnyView(
                     KozmosTableRow {
                         KozmosTableCell(row.first)

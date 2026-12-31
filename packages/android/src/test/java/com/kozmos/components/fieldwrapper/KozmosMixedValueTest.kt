@@ -405,6 +405,29 @@ class KozmosMixedValueTest {
         }
     }
 
+    /** GAP-471: a mixed number is text, and takes `maxLength` characters; a number's length is not bounded, as the browser's is not. */
+    @Test fun aMixedNumberTakesOnlySoManyCharactersANumberAny() {
+        for (mixed in listOf(true, false)) {
+            val reported = mutableListOf<Double?>()
+            paparazzi.live(content = {
+                var value by remember { mutableStateOf<Double?>(if (mixed) null else 7.0) }
+                var edited by remember { mutableStateOf(!mixed) }
+                KozmosMaterialTheme {
+                    KozmosNumberInput(value, { reported += it; value = it; edited = true }, mixed = !edited, maxLength = 4)
+                }
+            }) {
+                frames(2)
+                field().setText!!.invoke("12.345")
+                frames(3)
+                assertEquals("mixed $mixed", if (mixed) "12.3" else "12.345", field().editableText)
+                assertEquals("mixed $mixed", listOf<Double?>(if (mixed) 12.3 else 12.345), reported)
+                field().setText!!.invoke("12.3456")
+                frames(3)
+                assertEquals("mixed $mixed, one more", if (mixed) "12.3" else "12.3456", field().editableText)
+            }
+        }
+    }
+
     @Test fun theResetIsOfferedOnlyWhenGivenAndNotMixed() {
         assertTrue(KozmosMixedValue.showsReset(mixed = false, onReset = {}, enabled = true))
         assertTrue(!KozmosMixedValue.showsReset(mixed = true, onReset = {}, enabled = true))

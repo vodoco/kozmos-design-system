@@ -35,6 +35,7 @@ import com.kozmos.utils.kozmosSafeLink
 import com.kozmos.components.icon.KozmosPointrIcons
 import androidx.compose.runtime.CompositionLocalProvider
 import com.kozmos.components.iconbutton.LocalKozmosIconButtonGlyphSize
+import com.kozmos.components.link.kozmosLinkClick
 
 data class KozmosMapInfoEntry(val id: String, val label: String, val href: String? = null) {
     internal val destination: String? get() = kozmosSafeLink(href, contact = true)
@@ -118,7 +119,7 @@ fun KozmosMapInfoPanel(content: KozmosMapInfoContent, onClose: () -> Unit, modif
         // A link's weight, KozmosLink's own.
         fontWeight = if (destination == null) null else FontWeight.Medium,
         textDecoration = if (destination == null) null else TextDecoration.Underline,
-        modifier = if (destination == null) Modifier else Modifier.clickable { uriHandler.openUri(destination) })
+        modifier = if (destination == null) Modifier else Modifier.clickable(onClick = kozmosLinkClick(destination) { uriHandler.openUri(destination) }))
 }
 
 /** Keeps map content mounted. Compact hosts present full screen; wide hosts reserve an end pane. */

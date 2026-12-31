@@ -57,6 +57,9 @@
         "Streaming",
         "OpenAndClose",
         "VoiceConversation",
+        "HeaderActions",
+        "SidePanel",
+        "Compact",
         "TimedOut"
       ]
     },
@@ -75,7 +78,8 @@
         "VoiceSpeaking",
         "VoiceUnavailable",
         "VoiceError",
-        "VoiceConversation"
+        "VoiceConversation",
+        "Compact"
       ]
     },
     {
@@ -83,7 +87,7 @@
       "id": "product-sdk-aimessage",
       "title": "SDK/Assistant/AIMessage",
       "component": "AIMessage",
-      "exports": ["Default", "Streaming", "TimedOut"]
+      "exports": ["Default", "Steps", "Streaming", "TimedOut"]
     },
     {
       "file": "packages/react/src/components/AIMessageList/AIMessageList.stories.tsx",
@@ -265,7 +269,8 @@
         "Disabled",
         "Emotions",
         "Subtle",
-        "SubtleEmotions"
+        "SubtleEmotions",
+        "AI"
       ]
     },
     {
@@ -401,7 +406,7 @@
       "id": "data-display-descriptionlist",
       "title": "Core/Data display/DescriptionList",
       "component": "DescriptionList",
-      "exports": ["Default"]
+      "exports": ["Default", "LongValue"]
     },
     {
       "file": "packages/react/src/components/Dialog/Dialog.stories.tsx",
@@ -442,7 +447,13 @@
       "id": "components-emptystate",
       "title": "Core/Feedback/EmptyState",
       "component": "EmptyState",
-      "exports": ["Default", "Compact", "DownloadProgress", "WithList"]
+      "exports": [
+        "Default",
+        "Compact",
+        "DownloadProgress",
+        "TitleLevel",
+        "WithList"
+      ]
     },
     {
       "file": "packages/react/src/components/FeedbackCard/FeedbackCard.stories.tsx",
@@ -466,6 +477,7 @@
       "exports": [
         "Default",
         "Multiple",
+        "HeldFiles",
         "Error",
         "ImagePreview",
         "ImagePreviewEmpty"
@@ -512,6 +524,13 @@
       "title": "Foundations/Typography/Heading",
       "component": "Heading",
       "exports": ["Default", "AllLevels"]
+    },
+    {
+      "file": "packages/react/src/components/Hotspot/Hotspot.stories.tsx",
+      "id": "core-overlays-hotspot",
+      "title": "Core/Overlays/Hotspot",
+      "component": "Hotspot",
+      "exports": ["Default", "InATour", "RightToLeft"]
     },
     {
       "file": "packages/react/src/components/Icon/Icon.stories.tsx",
@@ -630,7 +649,10 @@
         "StepStatus",
         "StepStatusFailed",
         "AllStatuses",
-        "PersonaVisibility"
+        "PersonaVisibility",
+        "Numbered",
+        "NumberedFrom",
+        "Bulleted"
       ]
     },
     {
@@ -1006,7 +1028,7 @@
       "id": "navigation-pageheader",
       "title": "Core/Layout/PageHeader",
       "component": "PageHeader",
-      "exports": ["Default", "Landing", "WithInfo", "Plain"]
+      "exports": ["Default", "Landing", "WithInfo", "WithLeading", "Plain"]
     },
     {
       "file": "packages/react/src/components/Pagination/Pagination.stories.tsx",
@@ -1432,6 +1454,8 @@
       "title": "Core/Data display/Tree",
       "component": "Tree",
       "exports": [
+        "ActionsAlways",
+        "BandRows",
         "CheckDisabled",
         "Checkable",
         "Composed",
@@ -1443,6 +1467,21 @@
         "Virtualized",
         "VirtualizedInPanel",
         "WithRowActions"
+      ]
+    },
+    {
+      "file": "packages/react/src/components/TreeSelect/TreeSelect.stories.tsx",
+      "id": "core-inputs-treeselect",
+      "title": "Core/Inputs/TreeSelect",
+      "component": "TreeSelect",
+      "exports": [
+        "Default",
+        "WithValue",
+        "LongPath",
+        "Open",
+        "LeavesOnly",
+        "States",
+        "RightToLeft"
       ]
     },
     {
@@ -1522,7 +1561,9 @@
         "Json",
         "EditExisting",
         "NarrowMap",
-        "RightToLeft"
+        "RightToLeft",
+        "TooltipShown",
+        "TourStepOnAnItem"
       ]
     },
     {

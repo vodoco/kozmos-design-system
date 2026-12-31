@@ -1,6 +1,10 @@
 import { test, expect } from "@playwright/experimental-ct-react";
+import type { Locator } from "@playwright/test";
 import React from "react";
-import { RoutePreviewInDirection } from "./RoutePreviewPanel.fixture";
+import {
+  RoutePreviewInDirection,
+  RoutePreviewWithOptions,
+} from "./RoutePreviewPanel.fixture";
 
 // Back points to the start edge: left, left to right, and right, right to
 // left. The arrow is drawn pointing left, so right to left it is mirrored,
@@ -17,5 +21,100 @@ for (const dir of ["ltr", "rtl"] as const) {
       "transform",
       dir === "rtl" ? "matrix(-1, 0, 0, 1, 0, 0)" : "matrix(1, 0, 0, 1, 0, 0)",
     );
+  });
+}
+
+/** Which options stand whole in the list, and which is at its start. */
+const optionsIn = (list: Locator) =>
+  list.evaluate((ul) => {
+    const box = ul.getBoundingClientRect();
+    const rtl = getComputedStyle(ul).direction === "rtl";
+    const ways = [...ul.children].map((item) => item.getBoundingClientRect());
+    return {
+      whole: ways.flatMap(({ left, right }, index) =>
+        left >= box.left - 1 && right <= box.right + 1 ? [index + 1] : [],
+      ),
+      start:
+        ways.findIndex(({ left, right }) =>
+          rtl
+            ? Math.abs(box.right - right) <= 1
+            : Math.abs(left - box.left) <= 1,
+        ) + 1,
+    };
+  });
+
+for (const dir of ["ltr", "rtl"] as const) {
+  test(`Tab onto an option that shows in part brings it whole into view, ${dir} (GAP-587)`, async ({
+    mount,
+    page,
+  }) => {
+    const component = await mount(<RoutePreviewWithOptions dir={dir} />);
+    const list = component.getByRole("list");
+    expect(await optionsIn(list)).toEqual({ whole: [1], start: 1 });
+    // On from the panel's start, over each option, and back over them.
+    const ways = [1, 2, 3, 4, 3, 2, 1];
+    for (const [index, way] of ways.entries()) {
+      await page.keyboard.press(index > 3 ? "Shift+Tab" : "Tab");
+      const option = component.getByRole("button", { name: `Way ${way}` });
+      await expect(option).toBeFocused();
+      await expect
+        .poll(async () => (await optionsIn(list)).whole, {
+          message: `press ${index + 1}, Way ${way}`,
+        })
+        .toContain(way);
+    }
+    expect((await optionsIn(list)).start).toBe(1);
+  });
+
+  // The card under a press stays under it, or the press is lost.
+  test(`a press on an option that shows in part chooses it where it stands, ${dir} (GAP-587)`, async ({
+    mount,
+    page,
+  }) => {
+    const component = await mount(<RoutePreviewWithOptions dir={dir} />);
+    const list = component.getByRole("list");
+    const option = component.getByRole("button", { name: "Way 2" });
+    const [box, own] = [
+      (await list.boundingBox())!,
+      (await option.boundingBox())!,
+    ];
+    const x = dir === "rtl" ? box.x + 10 : box.x + box.width - 10;
+    await page.mouse.move(x, own.y + own.height / 2);
+    await page.mouse.down();
+    expect((await optionsIn(list)).start).toBe(1);
+    await page.mouse.up();
+    await expect(option).toHaveAttribute("aria-pressed", "true");
+    expect((await optionsIn(list)).start).toBe(1);
+  });
+
+  test(`turned round from ${dir}, the options stand at their new start (GAP-587)`, async ({
+    mount,
+  }) => {
+    const component = await mount(<RoutePreviewWithOptions dir={dir} />);
+    const list = component.getByRole("list");
+    expect((await optionsIn(list)).start).toBe(1);
+    const turn = (to: string) =>
+      list.evaluate((ul, to) => {
+        ul.closest("[data-testid=turned]")!.setAttribute("dir", to);
+      }, to);
+    const [other, back] = dir === "ltr" ? ["rtl", "ltr"] : ["ltr", "rtl"];
+    for (const to of [other, back]) {
+      await turn(to);
+      await expect(list).toHaveCSS("direction", to);
+      // WebKit would snap it away a frame or two after the turn.
+      await list.evaluate(
+        () =>
+          new Promise<void>((resolve) => {
+            let frames = 10;
+            const next = () =>
+              frames-- ? requestAnimationFrame(next) : resolve();
+            next();
+          }),
+      );
+      expect(await optionsIn(list), `turned to ${to}`).toEqual({
+        whole: [1],
+        start: 1,
+      });
+    }
   });
 }

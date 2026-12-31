@@ -81,6 +81,7 @@ public struct KozmosFloorSelector: View {
     /// singular for one, as React's and Compose's are.
     let resultCountLabel: (Int) -> String
     @Environment(\.kozmosAnalytics) private var trackEvent
+    @KozmosGenericClick private var tellClick
     /// Someone who has asked iOS to reduce motion still needs the column; they
     /// just should not watch it spring out of the tile.
     @KozmosReduceMotion private var reduceMotion
@@ -499,7 +500,11 @@ public struct KozmosFloorSelector: View {
                     isExpanded: isExpanded,
                     columnFrame: isExpanded ? columnFrameOverTile : .zero,
                     focusRequest: tileFocusRequest,
-                    toggle: { setExpanded(!isExpanded) },
+                    toggle: {
+                        // As the map control under it, which VoiceOver does not press.
+                        tellClick("ghost")
+                        setExpanded(!isExpanded)
+                    },
                     escape: { close(returningFocus: true) },
                     tappedOutside: { close(returningFocus: false) }
                 )

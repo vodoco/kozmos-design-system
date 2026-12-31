@@ -18,3 +18,29 @@ Android.
 <Canvas of={Stories.Selected} />
 <Canvas of={Stories.Unavailable} />
 <Controls />
+
+In Vue a press emits `select` with the option's ID, and the `icon` slot draws a glyph in place of
+the preference's:
+
+```vue
+<script setup lang="ts">
+import { computed, ref } from "vue";
+import { KozmosRouteOptionCard } from "@kozmos-ds/vue";
+const chosen = ref("quickest");
+const option = computed(() => ({
+  id: "quickest",
+  label: "Quickest",
+  preference: "quickest" as const,
+  durationSeconds: 360,
+  durationLabel: "6 min",
+  distanceMetres: 420,
+  distanceLabel: "420 m",
+  available: true,
+  selected: chosen.value === "quickest",
+}));
+</script>
+
+<template>
+  <KozmosRouteOptionCard :option="option" @select="(routeId) => (chosen = routeId)" />
+</template>
+```

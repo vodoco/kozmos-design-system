@@ -8,6 +8,8 @@ import {
   PAGE_HEADER_BREADCRUMB_CLASS,
   PAGE_HEADER_ROW_CLASS,
   PAGE_HEADER_TEXT_CLASS,
+  PAGE_HEADER_LEAD_CLASS,
+  PAGE_HEADER_LEADING_CLASS,
   PAGE_HEADER_TITLE_CLASS,
   PAGE_HEADER_TITLE_ADDON_CLASS,
   PAGE_HEADER_INFO_CLASS,
@@ -30,6 +32,14 @@ export interface PageHeaderProps extends Omit<
   title: React.ReactNode;
   /** Above the title: the page's place, a Kozmos `Breadcrumb`. */
   breadcrumb?: React.ReactNode;
+  /**
+   * Before the title: the page's mark, such as a client's logo or an
+   * `Avatar` (GAP-327). Its middle is on the title's first line, which grows
+   * to hold it. It is outside the `h1`, so the heading is the title alone and
+   * an Avatar's initials keep their own type. Where the title names what the
+   * logo shows, give the image an empty `alt`.
+   */
+  leading?: React.ReactNode;
   /**
    * Beside the title, after it and before `info`: a node that goes with the
    * title, such as a status `Tag` ("Changes Awaiting Publish"), as
@@ -74,6 +84,7 @@ const PageHeader = React.forwardRef<HTMLDivElement, PageHeaderProps>(
     {
       className,
       title,
+      leading,
       titleAddon,
       breadcrumb,
       info,
@@ -86,73 +97,90 @@ const PageHeader = React.forwardRef<HTMLDivElement, PageHeaderProps>(
       ...props
     },
     ref,
-  ) => (
-    <div
-      ref={ref}
-      data-slot="page-header"
-      data-tone={tone}
-      data-size={size}
-      className={cn(...pageHeaderClasses(tone), className)}
-      {...props}
-    >
-      <Container inset={inset} centered={centered} block={PAGE_HEADER_BLOCK}>
-        {breadcrumb ? (
+  ) => {
+    const titleLine = (
+      <div
+        className={PAGE_HEADER_TITLE_CLASS}
+        data-addon={titleAddon ? "" : undefined}
+      >
+        <Heading as="h1" level={pageHeaderTitleLevel(size)}>
+          {title}
+        </Heading>
+        {titleAddon ? (
           <div
-            data-slot="page-header-breadcrumb"
-            className={PAGE_HEADER_BREADCRUMB_CLASS}
+            data-slot="page-header-title-addon"
+            className={PAGE_HEADER_TITLE_ADDON_CLASS}
           >
-            {breadcrumb}
+            {titleAddon}
           </div>
         ) : null}
-        <div className={PAGE_HEADER_ROW_CLASS}>
-          <div className={PAGE_HEADER_TEXT_CLASS}>
-            <div
-              className={PAGE_HEADER_TITLE_CLASS}
-              data-addon={titleAddon ? "" : undefined}
-            >
-              <Heading as="h1" level={pageHeaderTitleLevel(size)}>
-                {title}
-              </Heading>
-              {titleAddon ? (
-                <div
-                  data-slot="page-header-title-addon"
-                  className={PAGE_HEADER_TITLE_ADDON_CLASS}
-                >
-                  {titleAddon}
-                </div>
-              ) : null}
-              {info ? (
-                <div
-                  data-slot="page-header-info"
-                  className={PAGE_HEADER_INFO_CLASS}
-                >
-                  {info}
-                </div>
-              ) : null}
-            </div>
-            {description ? (
-              <Text
-                as="p"
-                size="sm"
-                color="muted"
-                data-slot="page-header-description"
-              >
-                {description}
-              </Text>
-            ) : null}
+        {info ? (
+          <div data-slot="page-header-info" className={PAGE_HEADER_INFO_CLASS}>
+            {info}
           </div>
-          {actions ? (
+        ) : null}
+      </div>
+    );
+    return (
+      <div
+        ref={ref}
+        data-slot="page-header"
+        data-tone={tone}
+        data-size={size}
+        className={cn(...pageHeaderClasses(tone), className)}
+        {...props}
+      >
+        <Container inset={inset} centered={centered} block={PAGE_HEADER_BLOCK}>
+          {breadcrumb ? (
             <div
-              data-slot="page-header-actions"
-              className={PAGE_HEADER_ACTIONS_CLASS}
+              data-slot="page-header-breadcrumb"
+              className={PAGE_HEADER_BREADCRUMB_CLASS}
             >
-              {actions}
+              {breadcrumb}
             </div>
           ) : null}
-        </div>
-      </Container>
-    </div>
-  ),
+          <div
+            className={PAGE_HEADER_ROW_CLASS}
+            data-leading={leading ? "" : undefined}
+          >
+            <div className={PAGE_HEADER_TEXT_CLASS}>
+              {leading ? (
+                <div className={PAGE_HEADER_LEAD_CLASS}>
+                  <div
+                    data-slot="page-header-leading"
+                    className={PAGE_HEADER_LEADING_CLASS}
+                  >
+                    {leading}
+                  </div>
+                  {titleLine}
+                </div>
+              ) : (
+                titleLine
+              )}
+              {description ? (
+                <Text
+                  as="p"
+                  size="sm"
+                  color="muted"
+                  data-slot="page-header-description"
+                >
+                  {description}
+                </Text>
+              ) : null}
+            </div>
+            {actions ? (
+              <div
+                data-slot="page-header-actions"
+                className={PAGE_HEADER_ACTIONS_CLASS}
+              >
+                {actions}
+              </div>
+            ) : null}
+          </div>
+        </Container>
+      </div>
+    );
+  },
 );
 PageHeader.displayName = "PageHeader";
 

@@ -218,8 +218,13 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
     const changeRef = React.useRef<HTMLButtonElement>(null);
     // Where focus goes once a pick or a removal has redrawn the part: the
     // control it was on is gone (the drop area gives way to the preview,
-    // and the preview to the drop area).
-    const pendingFocus = React.useRef<"change" | "dropzone" | null>(null);
+    // and the preview to the drop area). A number is a removed file's place
+    // in the list: the file that took it has focus now, or the last one, or
+    // the drop area when none is left (GAP-629).
+    const pendingFocus = React.useRef<"change" | "dropzone" | number | null>(
+      null,
+    );
+    const listRef = React.useRef<HTMLUListElement>(null);
     const isImagePreview = preview === "image";
     const isButton = variant === "button";
     // The drop area's words lead into "or drag and drop"; a button says
@@ -355,7 +360,9 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
     const removeFile = (fileToRemove: File) => {
       const nextFiles = files.filter((file) => file !== fileToRemove);
       setInternalError(null);
-      if (isImagePreview) pendingFocus.current = "dropzone";
+      pendingFocus.current = isImagePreview
+        ? "dropzone"
+        : files.indexOf(fileToRemove);
       updateFiles(nextFiles);
       trackEvent("FileUpload", "file_removed", { name: fileToRemove.name });
       clearInput();
@@ -371,10 +378,17 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
     React.useEffect(() => {
       const target = pendingFocus.current;
       pendingFocus.current = null;
-      if (!target || typeof document === "undefined") return;
+      if (target === null || typeof document === "undefined") return;
       const active = document.activeElement;
       if (active && active !== document.body) return;
-      (target === "change" ? changeRef : dropzoneRef).current?.focus();
+      const removes =
+        typeof target === "number"
+          ? listRef.current?.querySelectorAll("button")
+          : undefined;
+      (removes?.length
+        ? removes[Math.min(target as number, removes.length - 1)]
+        : (target === "change" ? changeRef : dropzoneRef).current
+      )?.focus();
     });
 
     const handleDrag = (event: React.DragEvent<HTMLButtonElement>) => {
@@ -557,7 +571,11 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
             </button>
           )}
           {!isImagePreview && files.length > 0 && (
-            <ul className={FILE_UPLOAD_LIST_CLASS} aria-label={listLabel}>
+            <ul
+              ref={listRef}
+              className={FILE_UPLOAD_LIST_CLASS}
+              aria-label={listLabel}
+            >
               {files.map((file) => (
                 <li
                   key={`${file.name}-${file.size}-${file.lastModified}`}

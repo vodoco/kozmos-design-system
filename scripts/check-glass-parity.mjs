@@ -238,13 +238,14 @@ const EDGE_COLOUR = {
 // 4. The consumers: on the role, and none of them hand-rolling glass.
 {
   const web = [
-    "packages/react/src/components/ManoeuvreCard/ManoeuvreCard.tsx",
-    "packages/react/src/components/RouteSummary/RouteSummary.tsx",
     // FeedbackCard draws its card from its recipe, shared with Vue.
     "packages/react/src/recipes/feedback-card.ts",
-    // So does SaveLocationCard.
+    // So do SaveLocationCard, ManoeuvreCard and RouteSummary.
     "packages/react/src/recipes/save-location-card.ts",
-    "packages/react/src/components/RoutingInputGroup/RoutingInputGroup.tsx",
+    "packages/react/src/recipes/manoeuvre-card.ts",
+    "packages/react/src/recipes/route-summary.ts",
+    // And RoutingInputGroup.
+    "packages/react/src/recipes/routing-input-group.ts",
   ];
   // The classes live apart from the Surface component, so a part that takes
   // only its class does not bring the component into an app's bundle.

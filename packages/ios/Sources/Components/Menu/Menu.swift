@@ -136,8 +136,11 @@ public struct KozmosMenu: View {
 /// `.contextMenu`, which the system draws.
 struct KozmosMenuRows: View {
     let content: KozmosMenuContent
+    /// The menu is a context menu, as analytics hears of it.
+    var isContextMenu = false
     let onItemSelect: (KozmosMenuItem) -> Void
 
+    @Environment(\.kozmosAnalytics) private var trackEvent
     @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.displayScale) private var displayScale
     /// A mark's side: the body text's size, as a link's icon is.
@@ -158,12 +161,19 @@ struct KozmosMenuRows: View {
         }
     }
 
+    /// An item chosen, which analytics hears of first. React's checkbox and
+    /// radio rows, and the row that opens a submenu, are not items.
+    private func choose(_ item: KozmosMenuItem) {
+        trackEvent(KozmosAnalyticsEvent(eventName: "menu_item_selected", component: isContextMenu ? "ContextMenu" : "Menu"))
+        onItemSelect(item)
+    }
+
     @ViewBuilder
     private func menuRow(for item: KozmosMenuItem) -> some View {
         switch content.contentType {
         case .basic:
             Button {
-                onItemSelect(item)
+                choose(item)
             } label: {
                 if item.external {
                     Label { title(item) } icon: { image(KozmosLink.newTabGlyph, mirrored: isRightToLeft) }
@@ -191,13 +201,13 @@ struct KozmosMenuRows: View {
             if item.submenuItems.isEmpty || item.disabled {
                 if item.external {
                     Button {
-                        onItemSelect(item)
+                        choose(item)
                     } label: {
                         Label { Text(item.text) } icon: { image(KozmosLink.newTabGlyph, mirrored: isRightToLeft) }
                     }
                 } else {
                     Button(item.text) {
-                        onItemSelect(item)
+                        choose(item)
                     }
                 }
             } else {
@@ -206,7 +216,7 @@ struct KozmosMenuRows: View {
                 Menu(item.text) {
                     ForEach(item.submenuItems, id: \.self) { submenuItem in
                         Button(submenuItem) {
-                            onItemSelect(
+                            choose(
                                 KozmosMenuItem(
                                     id: "\(item.id)/\(submenuItem)",
                                     text: submenuItem

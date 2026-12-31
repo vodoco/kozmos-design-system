@@ -10,7 +10,12 @@
  * paint bound to the category's variable. Each assertion is a fact about a
  * node the painter wrote; none is a picture.
  *
- * Usage: node scripts/check-figma-painters.mjs [path/to/code.js]
+ * Its sections' constants are the module's own, so every file it draws stays
+ * in memory until it ends: over 2 GB, Node 20's limit. `figma:painters:check`
+ * asks for 4.
+ *
+ * Usage: node --max-old-space-size=4096 scripts/check-figma-painters.mjs
+ *   [path/to/code.js]
  */
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -222,9 +227,13 @@ const variableByName = mockVariables([
   "DirectionStep/instruction/line-height",
   "DirectionStep/meta/font-size",
   "DirectionStep/meta/line-height",
+  "DirectionStep/icon/container/size",
   "Surface/0",
   "Surface/100",
   "Border/Subtle",
+  "Disabled/fill",
+  "Disabled/foreground",
+  "Result/selected surface",
   ...CATEGORY_NAMES.flatMap((name) => [
     `Category/Accent/${name}`,
     `Category/Fill/${name}`,
@@ -494,7 +503,22 @@ section("CategoryTile");
 
   if (typeof plugin.updateCategoryTileVariant === "function") {
     const { component } = await paint("Disabled", "Red");
-    ok(component.opacity === 0.5, "disabled: the tile at 50 %");
+    const inks = [
+      named(component, "Label Text"),
+      named(component, "Counter Text"),
+      named(named(component, "Icon Square"), "Icon").findOne(
+        (node) => node.type === "VECTOR",
+      ),
+    ].map((node) =>
+      boundVariableName((node.type === "TEXT" ? node.fills : node.strokes)[0]),
+    );
+    ok(
+      component.opacity === 1 &&
+        inks.every((name) => name === "Disabled/foreground") &&
+        boundVariableName(named(component, "Counter").fills[0]) ===
+          "Disabled/fill",
+      `disabled: the caption, the count and the icon are the one grey, and nothing fades (${component.opacity}; ${inks.join(", ")})`,
+    );
     const square = named(component, "Icon Square");
     ok(square && !named(square, "Selection Ring"), "disabled: no ring");
   }
@@ -662,14 +686,14 @@ section("LocationPin");
           pill.height === 32 &&
           pill.minWidth === 32 &&
           pill.cornerRadius === 16 &&
-          pill.paddingLeft === 8 &&
-          pill.paddingRight === 8 &&
+          pill.paddingLeft === 6 &&
+          pill.paddingRight === 6 &&
           pill.strokeWeight === 2 &&
           pill.strokeAlign === "INSIDE" &&
           boundVariableName(pill.strokes[0]) === "Colors/theme/600" &&
           boundVariableName(pill.fills[0]) ===
             (selected ? "Colors/theme/600" : "Colors/background/0"),
-        `result, ${state}: a pill 32 tall, 32 wide at least, 8 from its number, a 2 border of theme 600 inside, ${selected ? "filled theme 600" : "on background/0"} (${pill && boundVariableName(pill.fills[0])})`,
+        `result, ${state}: a pill 32 tall, 32 wide at least, 6 from its number, a 2 border of theme 600 inside, ${selected ? "filled theme 600" : "on background/0"} (${pill && boundVariableName(pill.fills[0])})`,
       );
       ok(
         number &&
@@ -875,9 +899,9 @@ section("POIDetailPanel");
   }
   const { component: panel } = await paint("Panel");
   ok(
-    boundVariableName(panel.fills[0]) === "Surface/0" &&
+    boundVariableName(panel.fills[0]) === "Colors/background/0" &&
       boundVariableName(panel.strokes[0]) === "Border/Subtle",
-    "panel: keeps its surface and border",
+    "panel: the ground, and its border",
   );
   const services = named(panel, "Services Slot");
   ok(
@@ -901,7 +925,7 @@ section("POIDetailPanel");
   ok(
     hostAction &&
       hostAction.visible === false &&
-      boundVariableName(hostAction.fills[0]) === "Surface/0" &&
+      boundVariableName(hostAction.fills[0]) === "Colors/background/0" &&
       boundVariableName(hostAction.strokes[0]) === "Border/Subtle" &&
       hostAction.children.map((child) => child.name).join(", ") ===
         "Host Action Icon, Host Action Label" &&
@@ -1217,9 +1241,9 @@ section("CategoryField");
     ok(
       label &&
         label.fontSize === 15 &&
-        label.lineHeight.value === 20 &&
+        label.lineHeight.value === 22.5 &&
         boundVariableName(label.fills[0]) === "Colors/foreground/0",
-      "the label 15/20 in the foreground (Olcay, 2026-09-21)",
+      "the label 15/22.5 in the foreground (Olcay, 2026-09-21)",
     );
     const pill = named(component, "Count Pill");
     ok(
@@ -1618,15 +1642,24 @@ section("A set runs after the sets it reaches into");
     retintPageHeaderInfoIcon: ["IconButton", "PageHeader"],
     // GAP-206: ClientAppBanner's Dismiss, x-close, tinted again after the swap.
     retintClientAppBannerDismissIcon: ["IconButton", "ClientAppBanner"],
-    // GAP-206: AIInputBar's send-01 and AICompanionPanel's x-close.
-    retintAIIconButtonIcon: ["IconButton", ["AIInputBar", "AICompanionPanel"]],
+    // GAP-206: AIInputBar's send-01, and the black closes' x-close (319).
+    retintAIIconButtonIcon: [
+      "IconButton",
+      ["AIInputBar", "AICompanionPanel", "WayfindingCard"],
+    ],
     // One helper, every shell that composes a navigation row: the writer is a
     // list, not a name.
     retintNavigationItemLeadingIcon: ["NavigationItem", ["Navbar", "Sidebar"]],
-    // GAP-206: the closes' x-close, tinted again after the swap, and the
-    // search's own label, hidden.
-    retintMapPartCloseIcon: ["IconButton", ["MapInfoPanel", "RouteSetupPanel"]],
+    // GAP-206: the closes' x-close, tinted again after the swap (End's in a
+    // route's summary too, decision 314), and the search's own label, hidden.
+    retintMapPartCloseIcon: ["IconButton", ["MapInfoPanel", "RouteSummary"]],
     hideRouteLocationComboboxLabel: ["Combobox", "RouteLocationField"],
+    // A Badge's counter on the theme fill, and a chip in a field that takes no
+    // change (decisions 301 and 310).
+    inkThemedBadgeCounter: ["Counter", "Badge"],
+    // A map control's Button: its icon 24, its ink and its words' size.
+    dressMapControl: ["Button", "MapControlButton"],
+    paintInertFieldChip: ["Chip", ["MultiSelect", "ChipInput"]],
   };
   ok(
     [...writersFound].sort().join(",") ===
@@ -1666,8 +1699,12 @@ section("A set runs after the sets it reaches into");
   if (typeof plugin.setsToUpdateAfter === "function") {
     ok(
       plugin.setsToUpdateAfter(["Counter"]).join(",") ===
-        "CategoryTile,BrowseCategoriesPanel",
-      "after Counter: CategoryTile, then BrowseCategoriesPanel",
+        "Badge,CategoryTile,BrowseCategoriesPanel",
+      "after Counter: Badge, CategoryTile, then BrowseCategoriesPanel",
+    );
+    ok(
+      plugin.setsToUpdateAfter(["Chip"]).join(",") === "MultiSelect,ChipInput",
+      "after Chip: MultiSelect, then ChipInput",
     );
     ok(
       plugin.setsToUpdateAfter(["CategoryTile"]).join(",") ===
@@ -1677,8 +1714,8 @@ section("A set runs after the sets it reaches into");
     // Both, or the set an Update of IconButton leaves out loses its re-tint.
     ok(
       [...plugin.setsToUpdateAfter(["IconButton"])].sort().join(",") ===
-        "AICompanionPanel,AIInputBar,Card,ClientAppBanner,MapInfoPanel,PageHeader,RouteSetupPanel,TourStep",
-      `after IconButton: TourStep, Card, PageHeader, ClientAppBanner, MapInfoPanel, RouteSetupPanel, AIInputBar and AICompanionPanel (${plugin.setsToUpdateAfter(["IconButton"]).join(", ")})`,
+        "AICompanionPanel,AIInputBar,Card,ClientAppBanner,MapInfoPanel,PageHeader,RouteSummary,TourStep,WayfindingCard",
+      `after IconButton: TourStep, Card, PageHeader, ClientAppBanner, MapInfoPanel, RouteSummary, WayfindingCard, AIInputBar and AICompanionPanel (${plugin.setsToUpdateAfter(["IconButton"]).join(", ")})`,
     );
   } else ok(false, "setsToUpdateAfter is reachable");
   if (typeof plugin.noteSetsToUpdateNext === "function") {
@@ -1697,9 +1734,9 @@ section("A set runs after the sets it reaches into");
     ok(
       counter.warnings.length === 1 &&
         counter.warnings[0].startsWith(
-          "Next, update CategoryTile, then BrowseCategoriesPanel:",
+          "Next, update Badge, then CategoryTile, then BrowseCategoriesPanel:",
         ),
-      `Counter's Update names CategoryTile, then the panel (${counter.warnings.join(" | ")})`,
+      `Counter's Update names Badge, CategoryTile, then the panel (${counter.warnings.join(" | ")})`,
     );
     const missing = { updated: false, warnings: [] };
     plugin.noteSetsToUpdateNext("CategoryTile", missing);
@@ -2095,7 +2132,7 @@ section("Map cards on the panel radius");
 
 // The island is black in both themes, as the device's is, and what sits in it
 // reads the dark theme: the set takes the Dark mode of every Kozmos collection
-// and no other, and the pill is Surface/0. It bound Colors/foreground/1000 —
+// and no other, and the pill is Colors/background/0. It bound Colors/foreground/1000 —
 // white in the Kozmos light ramp — with a near-black fallback.
 section("DynamicIsland's own theme");
 {
@@ -2124,8 +2161,8 @@ section("DynamicIsland's own theme");
     `the island takes Dark in every Kozmos collection and no other (${JSON.stringify(modes)})`,
   );
   ok(
-    boundVariableName(island.fills[0]) === "Surface/0",
-    `the pill is Surface/0 (${boundVariableName(island.fills[0])})`,
+    boundVariableName(island.fills[0]) === "Colors/background/0",
+    `the pill is Colors/background/0 (${boundVariableName(island.fills[0])})`,
   );
 }
 
@@ -3262,6 +3299,7 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
             detailRow.paddingLeft === indent &&
             detail &&
             detail.fontSize === 14 &&
+            detail.lineHeight.value === 19.25 &&
             detail.fontName.style === "Regular" &&
             boundVariableName(detail.fills[0]) === ink &&
             actionRow &&
@@ -3273,8 +3311,8 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
               "Variant=Outline, Size=Small, State=Default" &&
             detailRow.visible === false &&
             actionRow.visible === false &&
-            c.height === 8 + 20 + 8,
-          `${at}: the detail 6 under, the action an outline Small Button 12 under, both ${indent} in, both hidden until shown, so the notice is its 20 summary and 8 above and below, 36 (${c.height}; ${detailRow && [detailRow.paddingTop, detailRow.paddingLeft, detailRow.visible, actionRow.visible].join(", ")}; ${action && action.type}, ${action && action.mainComponent && action.mainComponent.name})`,
+            c.height === 8 + 19.25 + 8,
+          `${at}: the detail 6 under, the action an outline Small Button 12 under, both ${indent} in, both hidden until shown, so the notice is its 19.25 summary and 8 above and below, 35.25 (${c.height}; ${detailRow && [detailRow.paddingTop, detailRow.paddingLeft, detailRow.visible, actionRow.visible].join(", ")}; ${action && action.type}, ${action && action.mainComponent && action.mainComponent.name})`,
         );
       }
     }
@@ -3808,7 +3846,7 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
                     icon.width === 16 &&
                     vector &&
                     boundVariableName(vector.strokes[0]) ===
-                      "Colors/foreground/400"
+                      "Colors/foreground/0"
                   );
                 }) &&
                 buttons[0].findOne((n) => n.name === "Icon").mainComponent
@@ -3817,7 +3855,7 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
                   .name === "Icon / chevron-right"
             : !nav,
           last
-            ? `${where}: the month buttons, 32 squares 4 apart, a 16 chevron in Colors/foreground/400`
+            ? `${where}: the month buttons, 32 squares 4 apart, a 16 chevron in Colors/foreground/0`
             : `${where}: no month buttons; the last month carries them`,
         );
         const grid = named(month, "Calendar Grid");
@@ -4082,7 +4120,9 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
     const trigger = named(c, "Trigger");
     const language = trigger && named(trigger, "Language Text");
     const chevron = trigger && named(trigger, "Chevron");
-    const dim = state === "Pending" || state === "Disabled";
+    // Neither can be used: the disabled pair, and nothing fades.
+    const off = state === "Pending" || state === "Disabled";
+    const ground = off ? "Disabled/fill" : "Colors/background/0";
     ok(
       trigger &&
         trigger.height === 48 &&
@@ -4092,19 +4132,20 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
         trigger.paddingLeft === 12 &&
         trigger.paddingRight === 12 &&
         trigger.cornerRadius === 16 &&
-        boundVariableName(fillOf(trigger)) === "Colors/background/0" &&
+        boundVariableName(fillOf(trigger)) === ground &&
         trigger.strokes.length === 0 &&
         trigger.effects.length === 1 &&
         floating(trigger.effects[0]) &&
-        trigger.opacity === (dim ? 0.5 : 1),
-      `${at}: a 48 trigger, 12 across, the Control corner, Colors/background/0 with no edge and the floating elevation, at ${dim ? "half" : "full"} strength (${trigger && [trigger.height, trigger.cornerRadius, trigger.opacity].join(", ")})`,
+        trigger.opacity === 1,
+      `${at}: a 48 trigger, 12 across, the Control corner, ${ground} with no edge and the floating elevation, at full strength (${trigger && [trigger.height, trigger.cornerRadius, trigger.opacity].join(", ")})`,
     );
     ok(
       JSON.stringify(order(trigger)) ===
         JSON.stringify(["Language Text", "Chevron"]) &&
         language.characters === "English" &&
         language.fontSize === 14 &&
-        boundVariableName(fillOf(language)) === "Colors/foreground/0" &&
+        boundVariableName(fillOf(language)) ===
+          (off ? "Disabled/foreground" : "Colors/foreground/0") &&
         chevron.mainComponent.name === "Icon / chevron-down" &&
         chevron.width === 16,
       `${at}: "English" in Text Small and Select's 16 chevron-down`,
@@ -4306,9 +4347,9 @@ section("TourStep (GAP-188, decision 136)");
           component.paddingRight === 16 &&
           component.paddingBottom === 16 &&
           component.itemSpacing === 12 &&
-          component.cornerRadius === 16 &&
+          component.cornerRadius === 24 &&
           component.clipsContent === false,
-        `${content}: ${width} wide, 16 inside, 12 apart, the Control corner, its arrow outside (${component.width}, ${component.paddingTop}/${component.paddingLeft}, ${component.itemSpacing}, ${component.cornerRadius})`,
+        `${content}: ${width} wide, 16 inside, 12 apart, the Panel corner, its arrow outside (${component.width}, ${component.paddingTop}/${component.paddingLeft}, ${component.itemSpacing}, ${component.cornerRadius})`,
       );
       ok(
         boundVariableName(fill(component)) === "Surface/0" &&
@@ -4388,10 +4429,11 @@ section("TourStep (GAP-188, decision 136)");
           ? "Welcome: no Close"
           : `${content}: Close is IconButton's Ghost with x-close`,
       );
-      // Close takes no row: out of the flow on the card itself, a full 44, its
-      // 16 icon ending on the padding and on the eyebrow's 16 line, or the
-      // title's first 28 with no eyebrow. The card's 1 edge is laid out, so
-      // the words start 17 in.
+      // Close takes no row: out of the flow on the card itself, a full 44, 8
+      // from the card's inner edge over it and beside it (decision 313), its
+      // middle on the eyebrow's 16 line, or on the title's first 28 with no
+      // eyebrow. The card's 1 edge is laid out, so the words start 17 in.
+      const lead = coachmark || welcome ? 0 : 6;
       if (!welcome) {
         const line = coachmark ? 28 : 16;
         ok(
@@ -4399,19 +4441,19 @@ section("TourStep (GAP-188, decision 136)");
             closeButton.layoutPositioning === "ABSOLUTE" &&
             closeButton.width === 44 &&
             closeButton.height === 44 &&
-            closeButton.x === width - 3 - 44 &&
-            closeButton.y === 17 + (line - 44) / 2 &&
-            closeButton.y + 22 === header.y + line / 2 &&
+            closeButton.x === width - 1 - 8 - 44 &&
+            closeButton.y === 1 + 8 &&
+            closeButton.y + 22 === header.y + lead + line / 2 &&
             closeButton.constraints.horizontal === "MAX" &&
             closeButton.constraints.vertical === "MIN",
-          `${content}: Close is out of the flow in the corner, a full 44, its icon on the ${coachmark ? "title's first line" : "eyebrow's line"} (${closeButton.layoutPositioning}, ${closeButton.width} by ${closeButton.height} at ${closeButton.x}, ${closeButton.y}, ${JSON.stringify(closeButton.constraints)})`,
+          `${content}: Close is out of the flow, a full 44, 8 from the card's top and 8 from its side, its icon on the ${coachmark ? "title's first line" : "eyebrow's line"} (${closeButton.layoutPositioning}, ${closeButton.width} by ${closeButton.height} at ${closeButton.x}, ${closeButton.y}, ${JSON.stringify(closeButton.constraints)})`,
         );
       }
-      // The header hugs its words, 8 apart, starts at the top of the card, and
-      // leaves Close its room: 30 of it past the padding, and 8.
+      // The header hugs its words, 8 apart, its first line level with Close,
+      // and leaves Close its room: 36 of it past the padding, and 12.
       const headerTitle = named(component, "Title Text");
       const words = coachmark ? [headerTitle] : [eyebrow, headerTitle];
-      const room = welcome ? 0 : 38;
+      const room = welcome ? 0 : 48;
       ok(
         header.layoutMode === "VERTICAL" &&
           header.primaryAxisSizingMode === "AUTO" &&
@@ -4423,9 +4465,10 @@ section("TourStep (GAP-188, decision 136)");
           header.children.length === words.length &&
           words.every((text, index) => header.children[index] === text) &&
           words.every((text) => text.width === width - 34 - room) &&
-          words[0].y === 0 &&
+          words[0].y === lead &&
           header.height ===
-            words.reduce((sum, text) => sum + text.height, 0) +
+            lead +
+              words.reduce((sum, text) => sum + text.height, 0) +
               8 * (words.length - 1),
         `${content}: the header hugs ${words.map((text) => text.name).join(", ")}, ${room ? `wrapping ${room} before Close` : "the whole width"}, 17 from the top (${header.x}, ${header.y}, ${header.width} by ${header.height}, ${header.paddingRight}, ${words.map((text) => text.width)})`,
       );
@@ -4650,9 +4693,10 @@ section("TourStep (GAP-188, decision 136)");
             `${content}: Next is the Button set's ${wantState}, undimmed (${nextButton.mainComponent && nextButton.mainComponent.name}, ${nextButton.opacity})`,
           );
         }
-        // Every button is its words and 12 either side, and the row stays
-        // inside the card: the dismiss link's box on the inner edge, the
-        // actions ending on the other. Size=Small is a fixed 96 in the file:
+        // Every button is its words and 12 either side, the dismiss link its
+        // words alone, so they start where the card's text does (decision
+        // 312), and the row stays inside the card: the link's words on the
+        // inner edge, the actions ending on the other. Size=Small is a fixed 96 in the file:
         // in the live set "Finish without adding" ran past the card's edge.
         const buttons = footer.findAll((node) => node.type === "INSTANCE");
         const fits = buttons.map((instance) => {
@@ -4660,15 +4704,20 @@ section("TourStep (GAP-188, decision 136)");
           const stroke = instance.mainComponent.name.includes("Outline")
             ? 2
             : 0;
+          const pad = instance.name === "Dismiss" ? 0 : 12;
           return {
             name: instance.name,
             width: instance.width,
             label: label.width,
             hugs:
               instance.primaryAxisSizingMode === "AUTO" &&
-              instance.width === label.width + 24 + stroke &&
-              label.x >= 12 &&
-              label.x + label.width <= instance.width - 12,
+              instance.width === label.width + 2 * pad + stroke &&
+              label.x >= pad &&
+              label.x + label.width <= instance.width - pad &&
+              (instance.name !== "Dismiss" ||
+                (label.x === 0 &&
+                  instance.minWidth === 44 &&
+                  instance.primaryAxisAlignItems === "MIN")),
           };
         });
         ok(
@@ -4860,14 +4909,13 @@ section("TourStep (GAP-188, decision 136)");
       (variant) => variant.name !== "Content=Welcome",
     )) {
       const closeLayer = named(child, "Close");
-      const line = child.name === "Content=Coachmark" ? 28 : 16;
       ok(
         closeLayer.parent === child &&
           closeLayer.layoutPositioning === "ABSOLUTE" &&
           closeLayer.width === 44 &&
           closeLayer.height === 44 &&
-          closeLayer.x === 325 &&
-          closeLayer.y === 17 + (line - 44) / 2,
+          closeLayer.x === 319 &&
+          closeLayer.y === 9,
         `over the Build, ${child.name}: Close is out of the flow in the corner (${closeLayer.layoutPositioning}, ${closeLayer.width} by ${closeLayer.height} at ${closeLayer.x}, ${closeLayer.y})`,
       );
     }
@@ -5841,8 +5889,6 @@ section("Decision 59: the theme fill and what sits on it");
     ["updateRoutePreviewPanelVariant", "Ready", "Continue Button"],
     ["updateRouteSummaryVariant", "Preview", "Start Navigation Button"],
     ["updateSaveLocationCardVariant", "Default", "Save Toggle Button"],
-    ["updateFeedbackCardVariant", "Default", "Submit Button"],
-    ["updateFeedbackCardVariant", "Submitting", "Submit Button"],
     ["updatePOIDetailPanelVariant", "Panel", "Navigate Action"],
   ]) {
     const component = await painted(painter, { value });
@@ -5855,6 +5901,23 @@ section("Decision 59: the theme fill and what sits on it");
         marks.length > 0 &&
         marks.every((mark) => mark === ink),
       `${painter.replace(/^update|Variant$/g, "")} ${value}: ${name} is a default Button (${button && reads(button.fills[0])}; ${marks.join(", ")})`,
+    );
+  }
+  // A card's send is off until there is a star, and while it sends: the
+  // disabled pair, its words alone.
+  for (const value of ["Default", "Submitting"]) {
+    const card = await painted("updateFeedbackCardVariant", { value });
+    const send = named(card, "Submit Button");
+    const marks = send ? onFill(send) : [];
+    ok(
+      send &&
+        reads(send.fills[0]) === "Disabled/fill #E3E4E8/#17191C" &&
+        send.strokes.length === 0 &&
+        send.opacity === 1 &&
+        send.children.map((child) => child.name).join() ===
+          "Submit Button Label" &&
+        marks.join() === "Disabled/foreground #5D626F/#A29D90",
+      `FeedbackCard ${value}: Submit Button is the disabled pair, its words alone (${send && reads(send.fills[0])}; ${marks.join(", ")})`,
     );
   }
   // Until a route is ready, Continue is a disabled default Button: the
@@ -5877,19 +5940,28 @@ section("Decision 59: the theme fill and what sits on it");
     );
   }
   // Their siblings stay off the theme fill: an outline control on the
-  // surface, as React draws the first two. A saved location offers Remove as
-  // an outline Button. React draws RouteSummary's End as a destructive icon
-  // Button, a danger-filled pill; the set still draws it on the surface, a
-  // parity gap, but never on the theme fill.
-  for (const [painter, value, name] of [
-    ["updateSaveLocationCardVariant", "Saved", "Save Toggle Button"],
-    ["updatePOIDetailPanelVariant", "Panel", "Save Action"],
-    ["updateRouteSummaryVariant", "Active", "End Route Button"],
+  // surface, as React draws them. A saved location offers Remove as an outline
+  // Button. RouteSummary's End is a live destructive IconButton, checked with
+  // the summary's own geometry ("The settled looks").
+  // A place's button is on the place's ground (decision 303).
+  for (const [painter, value, name, ground] of [
+    [
+      "updateSaveLocationCardVariant",
+      "Saved",
+      "Save Toggle Button",
+      "Surface/0",
+    ],
+    [
+      "updatePOIDetailPanelVariant",
+      "Panel",
+      "Save Action",
+      "Colors/background/0",
+    ],
   ]) {
     const component = await painted(painter, { value });
     const button = named(component, name);
     ok(
-      button && boundVariableName(button.fills[0]) === "Surface/0",
+      button && boundVariableName(button.fills[0]) === ground,
       `${painter.replace(/^update|Variant$/g, "")} ${value}: ${name} stays on the surface (${button && reads(button.fills[0])})`,
     );
   }
@@ -6214,10 +6286,10 @@ section("Decision 59: the theme fill and what sits on it");
     `CategoryTile, selected: the edge, the ring and the wash are the theme's 600 (${square && reads(square.strokes[0])})`,
   );
   const rail = plugin.createTimelineRail({
-    active: true,
     isLast: false,
-    height: 64,
+    height: 84,
     width: 20,
+    firstLineHeight: 20,
     variableByName: tokens.variableByName,
     stats: freshStats(),
   });
@@ -6227,16 +6299,15 @@ section("Decision 59: the theme fill and what sits on it");
     railMarker &&
       railLine &&
       reads(railMarker.fills[0]) === accent &&
-      reads(railLine.fills[0]) === accent,
-    `Timeline: the active marker and line are the theme's 600 (${railMarker && reads(railMarker.fills[0])}; ${railLine && reads(railLine.fills[0])})`,
+      railMarker.strokes.length === 0 &&
+      boundVariableName(railLine.fills[0]) === "Border/Subtle",
+    `Timeline: every event's dot is the theme's 600 with no edge, its line the subtle border (decision 309) (${railMarker && reads(railMarker.fills[0])}; ${railLine && reads(railLine.fills[0])})`,
   );
 
   // MapControlButton's Pressed state is a mode that stays on (following, a
-  // layer shown): the nested default Button, so the theme fill, edge and all,
-  // with the theme foreground on it. The set paints nothing of its own: what
-  // it draws is the Button it nests, so that Button's config is read here. (A
-  // state config the painter never called, theme/600 under foreground/1000,
-  // was removed on 2026-10-08.)
+  // layer shown), in the look it has unasked: a ghost Button, which has no
+  // fill and no edge of its own, on the map's ground. The ground, the ink and
+  // the size it is given are read on the painted set, in check-figma-looks.
   const mapNested =
     typeof plugin.mapControlButtonNestedVariant === "function"
       ? plugin.mapControlButtonNestedVariant("Icon", "Pressed")
@@ -6245,14 +6316,11 @@ section("Decision 59: the theme fill and what sits on it");
     ? plugin.buttonConfig(mapNested.Variant, mapNested.State)
     : {};
   ok(
-    mapNested.Variant === "Default" &&
+    mapNested.Variant === "Ghost" &&
       mapNested.State === "Default" &&
-      mapPressed.background === FILL &&
-      mapPressed.backgroundFallback === "#135BEC" &&
-      (!mapPressed.stroke || mapPressed.stroke === FILL) &&
-      mapPressed.foreground === INK &&
-      mapPressed.foregroundFallback === "#FFFFFF",
-    `MapControlButton, Pressed: the nested default Button, the theme fill with the theme foreground (Button ${mapNested.Variant} ${mapNested.State}; ${mapPressed.background}, ${mapPressed.foreground})`,
+      !mapPressed.background &&
+      !mapPressed.stroke,
+    `MapControlButton, Pressed: a ghost Button, with no fill and no edge of its own (Button ${mapNested.Variant} ${mapNested.State}; ${mapPressed.background}, ${mapPressed.foreground})`,
   );
 
   // Avatar's image placeholder is neutral (Olcay, 2026-10-07): React's muted
@@ -6968,9 +7036,13 @@ section("POIResultCard actions");
     ? actionsRow.children.filter((child) => child.name.endsWith("Action"))
     : [];
   ok(
-    actionsRow?.height === 56 &&
+    actionsRow?.paddingTop === 12 &&
+      actionsRow.paddingBottom === 12 &&
+      actionsRow.paddingLeft === 16 &&
+      actionsRow.strokeTopWeight === 1 &&
+      actionsRow.strokeBottomWeight === 0 &&
       buttons.every((button) => button.height === 44),
-    "GAP-056: 44px result actions plus the row's 12px bottom inset",
+    "GAP-056: 44px result actions, 12 under the row's line and over its foot",
   );
   ok(
     buttons.length === 3 &&
@@ -6983,9 +7055,9 @@ section("POIResultCard actions");
     buttons.length === 3 &&
       boundVariableName(buttons[0].fills[0]) ===
         "Primary Buttons/themed/button/background/idle" &&
-      boundVariableName(buttons[1].fills[0]) === "Surface/0" &&
+      boundVariableName(buttons[1].fills[0]) === "Colors/background/0" &&
       buttons[1].strokeWeight === 1 &&
-      boundVariableName(buttons[2].fills[0]) === "Surface/0" &&
+      boundVariableName(buttons[2].fills[0]) === "Colors/background/0" &&
       boundVariableName(buttons[2].strokes[0]) === "Border/Subtle" &&
       buttons[2].strokeWeight === 1,
     `the primary is the theme fill, the secondary and the host action outlined (${buttons.map((b) => boundVariableName(b.fills[0])).join(", ")})`,
@@ -7019,10 +7091,12 @@ section("POIResultCard actions");
         "Primary Buttons/themed/button/foreground/content/idle",
     `the primary's label is the theme foreground (${primaryLabel && boundVariableName(primaryLabel.fills[0])})`,
   );
-  // The selected card's edge is a border on the surface: the theme's 600.
+  // Chosen, a result changes its fill alone: its edge stays 1 and pale.
   ok(
-    boundVariableName(component.strokes[0]) === "Colors/theme/600",
-    `the selected card's edge is the theme's 600 (${boundVariableName(component.strokes[0])})`,
+    boundVariableName(component.strokes[0]) === "Border/Subtle" &&
+      component.strokeWeight === 1 &&
+      boundVariableName(component.fills[0]) === "Result/selected surface",
+    `the chosen card is told by its fill, its edge the pale one (${boundVariableName(component.fills[0])}, ${boundVariableName(component.strokes[0])} ${component.strokeWeight})`,
   );
   // The logo and copy must have moved WITH the row, not been left on the card.
   ok(
@@ -7186,7 +7260,10 @@ section("Decision 241: POIResultCard's live status");
       );
       ok(
         line &&
-          order.indexOf("Live Status") === order.indexOf("Meta Text") + 1 &&
+          // The hours (GAP-381) are between, each a layer a boolean shows.
+          order
+            .slice(order.indexOf("Meta Text") + 1, order.indexOf("Live Status"))
+            .join() === "Hours Open,Hours Soon,Hours Closed" &&
           line.layoutMode === "HORIZONTAL" &&
           line.layoutWrap === "WRAP" &&
           line.itemSpacing === 4 &&
@@ -7199,7 +7276,7 @@ section("Decision 241: POIResultCard's live status");
               w.lineHeight.value === 16 &&
               w.textAutoResize === "WIDTH_AND_HEIGHT",
           ),
-        `${appearance} ${status}: ${parts.map(([, c]) => `"${c}"`).join(" ")} in ${ink}, 12/16, as wide as its words on one wrapping line 4 apart, under the meta (got ${words.map((w) => `${w.name} "${w.characters}" ${boundVariableName(w.fills[0])} ${w.fontSize}/${w.lineHeight.value} ${w.textAutoResize}`).join("; ")}; ${order.join(", ")})`,
+        `${appearance} ${status}: ${parts.map(([, c]) => `"${c}"`).join(" ")} in ${ink}, 12/16, as wide as its words on one wrapping line 4 apart, under the meta and the hours (got ${words.map((w) => `${w.name} "${w.characters}" ${boundVariableName(w.fills[0])} ${w.fontSize}/${w.lineHeight.value} ${w.textAutoResize}`).join("; ")}; ${order.join(", ")})`,
       );
     }
   }
@@ -7816,11 +7893,13 @@ section("DirectionStep");
     const vector = icon && icon.findOne((node) => node.type === "VECTOR");
     ok(
       badge &&
-        badge.width === 40 &&
+        badge.width === 32 &&
+        badge.height === 32 &&
         badge.fills.length === 0 &&
-        isWash(badge, "Direction Wash", "Colors/theme/600", 0.1, 40, 40) &&
-        named(badge, "Direction Wash").type === "ELLIPSE",
-      `${type}: a 40 disc in the theme's 600 at 10 %, as a wash layer, as React's bg-primary/10 (decision 59)`,
+        badge.strokes.length === 0 &&
+        !named(badge, "Direction Wash") &&
+        badge.children.length === 1,
+      `${type}: a clear 32 box with nothing behind the symbol (decision 315) (${badge && `${badge.width}, ${badge.children.map((child) => child.name).join(", ")}`})`,
     );
     // A Pointr outline takes the theme through its stroke, a solid
     // wayfinding glyph through its fill.
@@ -8016,9 +8095,9 @@ section("ManoeuvreCard");
           ? token(component) ===
               "Primary Buttons/themed/button/background/idle" &&
               component.strokes.length === 0
-          : token(component) === "Surface/0" &&
+          : token(component) === "Colors/background/0" &&
               boundVariableName(component.strokes[0]) === "Border/Subtle",
-        `${label}: ${theme ? "the theme fill, no border" : "the solid surface and its subtle border"} (${token(component)})`,
+        `${label}: ${theme ? "the theme fill, no border" : "the page's ground and its subtle border"} (${token(component)})`,
       );
       const first = component.children[0];
       const bar = component.children[1];
@@ -8149,9 +8228,9 @@ section("Text styles stay attached");
     "Colors/background/300",
   ]);
   const styles = await stylePlugin.ensureKozmosTextStyles(FONTS, freshStats());
-  // A pin's side label, painted with the library's styles present, as in
-  // Figma: code's 12/16 semibold (Olcay, 16 Oct), Semi Bold since GAP-374.
-  // Field / Meta, which it took before, set it Regular.
+  // A pin's name, painted with the library's styles present, as in Figma: 12/16
+  // medium, as the map writes its own names (decision 305). Field / Meta, which
+  // it took once, set it Regular.
   {
     const pin = styleFigma.createComponent();
     await stylePlugin.updateLocationPinVariant(pin, {
@@ -8164,9 +8243,9 @@ section("Text styles stay attached");
     ok(
       sideLabel &&
         sideLabel.textStyleId === styles.locationPinLabel?.id &&
-        sideLabel.fontName.style === "Semi Bold" &&
+        sideLabel.fontName.style === "Medium" &&
         sideLabel.fontSize === 12,
-      `LocationPin's side label is LocationPin / Label, 12 Semi Bold (got ${sideLabel && sideLabel.fontName && sideLabel.fontName.style} ${sideLabel && sideLabel.fontSize}, style ${sideLabel && sideLabel.textStyleId})`,
+      `LocationPin's name is LocationPin / Label, 12 Medium (got ${sideLabel && sideLabel.fontName && sideLabel.fontName.style} ${sideLabel && sideLabel.fontSize}, style ${sideLabel && sideLabel.textStyleId})`,
     );
   }
   // A result's live status (decision 241): code's 12/16 semibold, Semi Bold
@@ -9416,11 +9495,11 @@ section("A translucent token rides on the paint");
       iconEdge &&
         boundVariableName(iconEdge.strokes[0]) ===
           "Effect/glass/border/color" &&
-        iconEdge.cornerRadius === iconGlass.width / 2,
-      `IconButton's Glass has the same edge, round (${iconEdge && iconEdge.cornerRadius} on ${iconGlass.width})`,
+        iconEdge.cornerRadius === 16,
+      `IconButton's Glass has the same edge, on the button's own 16 corner (decision 302) (${iconEdge && iconEdge.cornerRadius} on ${iconGlass.width})`,
     );
     // The glass takes the frame's corners from the frame's own radius
-    // token, at every size: IconButton's Large is drawn at 44 and bound to
+    // token, at every size: IconButton's Large was drawn at 44 and bound to
     // 48 by its size token, and a literal half of 44 left its glass at 22
     // inside a 48 circle (the live file, 22 Nov).
     const radiusToken = (node) => {
@@ -9796,13 +9875,18 @@ section("Typography inference");
     // GAP-270: Content=Preview's Change button, Button's medium label.
     ["FileUpload", "Change Text", "buttonLabel"],
     ["Input", "Label Text", "fieldLabel"],
-    ["Input", "Optional Text", "fieldMeta"],
+    ["Input", "Optional Text", "fieldLimits"],
     ["Input", "Value Text", "fieldText"],
     // The 12/16 readouts, which the guess called field text until Apply Text
     // Styles restyled 656 of them at 14/20 in the live file (2026-09-21).
     ["DatePicker", "Weekday Text", "fieldMeta"],
     ["DateRangePicker", "Weekday Text", "fieldMeta"],
-    ["FileUpload", "Description Text", "fieldMeta"],
+    ["FileUpload", "Description Text", "fieldLimits"],
+    [
+      "FileUpload",
+      "File Name Text 2",
+      plugin.textStyleKeyForText("Small", "Medium"),
+    ],
     ["FileUpload", "File Meta Text", "fieldMeta"],
     ["FileUpload", "File Meta Text 2", "fieldMeta"],
     ["ColorPicker", "Hue Value Text", "fieldMeta"],
@@ -10075,24 +10159,13 @@ section("What the audit reads under a wash");
       fonts: FONTS,
       stats: freshStats(),
     });
-    const disc = named(step, "Direction Icon");
-    const discWash = disc && named(disc, "Direction Wash");
-    ok(disc && discWash, "the step draws its disc's wash layer");
-    if (disc && discWash) {
-      const discRead = plugin.contrastChildBackground(
-        disc,
-        white,
-        context,
-        "Light",
-      );
-      const discTruth = over(rgb(discWash.fills[0]), discWash.opacity, white);
-      ok(
-        Math.abs(discRead.r - discTruth.r) < 1e-6 &&
-          Math.abs(discRead.g - discTruth.g) < 1e-6 &&
-          Math.abs(discRead.b - discTruth.b) < 1e-6,
-        "the direction glyph is read on its disc's 10 % wash",
-      );
-    }
+    const box = named(step, "Direction Icon");
+    const boxRead =
+      box && plugin.contrastChildBackground(box, white, context, "Light");
+    ok(
+      boxRead && ["r", "g", "b"].every((k) => boxRead[k] === white[k]),
+      "the direction symbol is read on the step's own surface: nothing is behind it (decision 315)",
+    );
   }
 }
 
@@ -11158,6 +11231,45 @@ section("Icon slots repaired from what they record");
     nestedStats.warnings.some((warning) => /nested instance/.test(warning)),
     "and the run warns which slots it could not reach",
   );
+
+  // A close draws its X in an ink of its own, over the record the slot came
+  // with. The instance says which, and only that ink is right there.
+  const inked = (asked, painted) => {
+    const askedSet = new MockNode("COMPONENT_SET", "WayfindingCard");
+    const askedVariant = new MockNode("COMPONENT", "Content=Titled");
+    askedSet.appendChild(askedVariant);
+    const close = new MockNode("INSTANCE", "Close Action");
+    askedVariant.appendChild(close);
+    const { slot } = makeSlot();
+    close.appendChild(slot);
+    if (asked)
+      close.setSharedPluginData(
+        plugin.RUN_NAMESPACE,
+        "icon-foreground-token",
+        asked,
+      );
+    plugin.applyIconColorOverrides(
+      slot,
+      painted,
+      "#000000",
+      variableByName,
+      freshStats(),
+    );
+    return plugin.repairIconSlotTints(askedSet, variableByName, freshStats())
+      .unreachable.length;
+  };
+  ok(
+    inked("Colors/foreground/0", "Colors/foreground/0") === 0,
+    "an instance that asked for an ink of its own is held to that ink",
+  );
+  ok(
+    inked("Colors/foreground/0", "Colors/foreground/400") === 1,
+    "and is still named when it is painted in another",
+  );
+  ok(
+    inked(null, "Colors/foreground/0") === 1,
+    "and one that asked for none is held to the record it came with",
+  );
 }
 
 section("A navigation row keeps its tint through the icon swap");
@@ -11209,7 +11321,7 @@ section("A navigation row keeps its tint through the icon swap");
     const selectedStats = freshStats();
     plugin.retintNavigationItemLeadingIcon(
       selected.row,
-      "Selected",
+      { placement: "Side", state: "Selected" },
       variableByName,
       selectedStats,
     );
@@ -11222,23 +11334,32 @@ section("A navigation row keeps its tint through the icon swap");
     const plainStats = freshStats();
     plugin.retintNavigationItemLeadingIcon(
       plain.row,
-      "Default",
+      { placement: "Side", state: "Default" },
       variableByName,
       plainStats,
     );
     ok(
-      boundVariableName(plain.glyph.fills[0]) === "Colors/foreground/400",
-      "a Default row's icon binds the foreground tint",
+      boundVariableName(plain.glyph.fills[0]) === "Colors/foreground/0",
+      "a Default row's icon binds the ink of its words",
+    );
+    const rail = makeRow("Item 3 Text Row");
+    plugin.retintNavigationItemLeadingIcon(
+      rail.row,
+      { placement: "Rail", state: "Default" },
+      variableByName,
+      freshStats(),
+    );
+    ok(
+      boundVariableName(rail.glyph.fills[0]) === "Colors/foreground/400",
+      "a rail's Default row's icon binds the muted ink of its words",
     );
 
     // The two paths of one function must agree about what Selected looks like:
     // a live row and the frame drawn when NavigationItem is missing.
     const source = fs.readFileSync(PLUGIN, "utf8");
     ok(
-      source.includes(
-        'state === "Selected" ? "Colors/theme/600" : "Colors/foreground/400"',
-      ),
-      "the fallback row paints the same two tokens the re-tint does",
+      source.includes("navigationItemTextColorToken({ placement, state })"),
+      "the fallback row paints the token the re-tint does",
     );
 
     // A row whose icon layer is gone must say so, not throw mid-update.
@@ -11246,7 +11367,7 @@ section("A navigation row keeps its tint through the icon swap");
     const bareStats = freshStats();
     plugin.retintNavigationItemLeadingIcon(
       bare,
-      "Selected",
+      { placement: "Side", state: "Selected" },
       variableByName,
       bareStats,
     );
@@ -11271,10 +11392,8 @@ section("A navigation row keeps its tint through the icon swap");
   ok(
     fs
       .readFileSync(PLUGIN, "utf8")
-      .includes(
-        'state === "Selected" ? "Colors/theme/600" : "Colors/foreground/0"',
-      ),
-    "the fallback row's label paints the theme's 600 too",
+      .split("navigationItemTextColorToken({ placement, state })").length === 3,
+    "the fallback row's icon and label both paint the set's own ink",
   );
 }
 
@@ -11310,13 +11429,14 @@ section("Rating");
   // its hex and the binding assertions below would be measuring the harness.
   const ratingTokens = payloadVariables([...variableByName.keys()]);
 
-  async function paint(scale, value, state = "Default") {
+  async function paint(scale, value, state = "Default", more = {}) {
     const component = figma.createComponent();
     const stats = freshStats();
     await plugin.updateRatingVariant(component, {
       scale,
       value,
       state,
+      ...more,
       variableByName: ratingTokens.variableByName,
       fonts: FONTS,
       stats,
@@ -11327,14 +11447,16 @@ section("Rating");
   if (typeof plugin.updateRatingVariant === "function") {
     const stars = (await paint("Stars", "3")).component;
     ok(
-      stars.name === "Scale=Stars, Value=3, State=Default",
-      `a star variant carries all three axes (got "${stars.name}")`,
+      stars.name ===
+        "Scale=Stars, Value=3, State=Default, Size=Default, ThumbsUpFirst=False",
+      `a star variant carries all five axes (got "${stars.name}")`,
     );
     ok(stars.children.length === 5, "the stars scale draws five cells");
 
     const thumbs = (await paint("Thumbs", "2")).component;
     ok(
-      thumbs.name === "Scale=Thumbs, Value=2, State=Default",
+      thumbs.name ===
+        "Scale=Thumbs, Value=2, State=Default, Size=Default, ThumbsUpFirst=False",
       `a thumbs variant is named for its scale (got "${thumbs.name}")`,
     );
     ok(thumbs.children.length === 2, "the thumbs scale draws two cells");
@@ -11384,19 +11506,26 @@ section("Rating");
 
     const readonly = (await paint("Thumbs", "2", "Readonly")).component;
     ok(
-      readonly.children.every((cell) => cell.opacity === 0.72),
-      "a read-only rating is drawn quieter, as the stars are",
+      readonly.children.every((cell) => cell.opacity === 1),
+      "a read-only rating is not faded, as the stars are not",
     );
   }
 
-  // The name a variant built before the Scale axis carries. Update has to read
-  // it as Stars and RENAME it, because replacing it would change the node id
+  // The name a variant built before an axis carries. Update has to read it as
+  // the axis's first value (Stars, and GAP-507's Default and False) and RENAME it, because replacing it would change the node id
   // Code Connect pins.
   ok(
     typeof plugin.parseRatingVariantName === "function" &&
       JSON.stringify(
         plugin.parseRatingVariantName("Value=3, State=Default"),
-      ) === JSON.stringify({ scale: "Stars", value: "3", state: "Default" }),
+      ) ===
+        JSON.stringify({
+          scale: "Stars",
+          value: "3",
+          state: "Default",
+          size: "Default",
+          upFirst: "False",
+        }),
     "a variant with no Scale reads as Stars, so Update renames rather than replaces",
   );
   ok(
@@ -11407,7 +11536,14 @@ section("Rating");
   ok(
     JSON.stringify(
       plugin.parseRatingVariantName("Scale=Thumbs, Value=2, State=Readonly"),
-    ) === JSON.stringify({ scale: "Thumbs", value: "2", state: "Readonly" }),
+    ) ===
+      JSON.stringify({
+        scale: "Thumbs",
+        value: "2",
+        state: "Readonly",
+        size: "Default",
+        upFirst: "False",
+      }),
     "and accepts the three values it does have",
   );
 
@@ -11424,7 +11560,14 @@ section("Rating");
   ok(
     JSON.stringify(
       plugin.parseRatingVariantName("Scale=Stars, Value=4.5, State=Readonly"),
-    ) === JSON.stringify({ scale: "Stars", value: "4.5", state: "Readonly" }),
+    ) ===
+      JSON.stringify({
+        scale: "Stars",
+        value: "4.5",
+        state: "Readonly",
+        size: "Default",
+        upFirst: "False",
+      }),
     "a read-only star rating draws a half",
   );
   ok(
@@ -11438,7 +11581,8 @@ section("Rating");
   if (typeof plugin.updateRatingVariant === "function") {
     const halves = (await paint("Stars", "4.5", "Readonly")).component;
     ok(
-      halves.name === "Scale=Stars, Value=4.5, State=Readonly",
+      halves.name ===
+        "Scale=Stars, Value=4.5, State=Readonly, Size=Default, ThumbsUpFirst=False",
       `a half variant is named for its value (got "${halves.name}")`,
     );
     const glyphOf = (cell) => cell.children[0];
@@ -11952,7 +12096,7 @@ section("The rest of the batch");
     "a card has a border and a row has none",
   );
   ok(
-    asCard.cornerRadius === plugin.KOZMOS_RADIUS.container &&
+    asCard.cornerRadius === plugin.KOZMOS_RADIUS.control &&
       asRow.cornerRadius === plugin.KOZMOS_RADIUS.none,
     "a card is rounded and a row is not",
   );
@@ -12352,10 +12496,12 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
           pill.paddingLeft === 6 &&
           boundTo(pill, "minWidth") === "Counter/min-width/default" &&
           pill.cornerRadius === 9999 &&
-          boundVariableName(pill.fills[0]) === "Colors/background/200" &&
-          boundVariableName(digits.fills[0]) === "Colors/foreground/0" &&
+          boundVariableName(pill.fills[0]) ===
+            "Primary Buttons/neutral/button/background/idle" &&
+          boundVariableName(digits.fills[0]) ===
+            "Primary Buttons/neutral/button/foreground/content/idle" &&
           digits.fontSize === 12,
-        `row ${n}'s count reads ${digits && digits.characters} in the neutral Counter's 20 pill, 6 at the sides, background/200 under foreground/0 12px (${pill && pill.height}, ${pill && pill.paddingLeft}, ${pill && boundVariableName(pill.fills[0])}, ${digits && boundVariableName(digits.fills[0])}, ${digits && digits.fontSize})`,
+        `row ${n}'s count reads ${digits && digits.characters} in the neutral Counter's 20 pill, 6 at the sides, the neutral button's fill under its words, 12px (${pill && pill.height}, ${pill && pill.paddingLeft}, ${pill && boundVariableName(pill.fills[0])}, ${digits && boundVariableName(digits.fills[0])}, ${digits && digits.fontSize})`,
       );
     }
 
@@ -13797,8 +13943,8 @@ section("Drawer's floating form (GAP-198)");
     plugin.COMPONENT_FLOAT_TOKENS.find((token) => token.name === name);
   ok(
     floatToken("Drawer/width/inline")?.value === 420 &&
-      floatToken("Drawer/radius/inline")?.alias === "Radius/Container",
-    `Drawer/width/inline is 420 and Drawer/radius/inline is the container's corner (${JSON.stringify(floatToken("Drawer/width/inline"))}, ${JSON.stringify(floatToken("Drawer/radius/inline"))})`,
+      floatToken("Drawer/radius/inline")?.alias === "Radius/Panel",
+    `Drawer/width/inline is 420 and Drawer/radius/inline is the panel's corner (${JSON.stringify(floatToken("Drawer/width/inline"))}, ${JSON.stringify(floatToken("Drawer/radius/inline"))})`,
   );
   // Figma splits cornerRadius into the four corners; the harness keeps it.
   const boundToRadius = (node, variable) =>
@@ -13835,7 +13981,7 @@ section("Drawer's floating form (GAP-198)");
       `${side}, Inline: 420 by its own variable and as tall as its content, body and slot hugging (${card.name}, ${card.width}, ${card.primaryAxisSizingMode}, body ${body && body.layoutSizingVertical}, slot ${slot && slot.layoutSizingVertical})`,
     );
     ok(
-      card.cornerRadius === 20 &&
+      card.cornerRadius === 24 &&
         boundToRadius(card, radiusToken) &&
         card.strokes.length === 1 &&
         card.strokeWeight === 1 &&
@@ -13846,11 +13992,11 @@ section("Drawer's floating form (GAP-198)");
           "strokeBottomWeight",
           "strokeLeftWeight",
         ].every((side) => card[side] === undefined || card[side] === 1),
-      `${side}, Inline: the container's corners and its border all the way round (${card.cornerRadius}, ${card.strokeWeight})`,
+      `${side}, Inline: the panel's corners and its border all the way round (${card.cornerRadius}, ${card.strokeWeight})`,
     );
     ok(
-      card.paddingTop === 24 &&
-        card.paddingLeft === 24 &&
+      card.paddingTop === 16 &&
+        card.paddingLeft === 16 &&
         card.itemSpacing === 16 &&
         card.effects.length === 1 &&
         card.fills.length === 1,
@@ -14522,16 +14668,8 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
       "Colors/foreground/400",
     ],
     Open: ["Colors/theme/900", "Colors/foreground/1000", "Colors/theme/300"],
-    Disabled: [
-      "Colors/background/100",
-      "Colors/foreground/400",
-      "Colors/foreground/400",
-    ],
-    Loading: [
-      "Colors/background/100",
-      "Colors/foreground/400",
-      "Colors/foreground/400",
-    ],
+    Disabled: ["Disabled/fill", "Disabled/foreground", "Disabled/foreground"],
+    Loading: ["Disabled/fill", "Disabled/foreground", "Disabled/foreground"],
   };
   for (const state of Object.keys(paints)) {
     const trigger = part(state, "Accordion Trigger");
@@ -14673,7 +14811,7 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
   );
   ok(
     bound(part("Loading", "Loading Indicator")?.strokes[0]) ===
-      "Colors/foreground/400",
+      "Disabled/foreground",
     `Loading's spinner is the greyed ink (${bound(part("Loading", "Loading Indicator")?.strokes[0])})`,
   );
   ok(
@@ -14891,6 +15029,8 @@ section(
     "microphone-01",
     "microphone-off-01",
     "volume-max",
+    // SaveLocationCard's disc.
+    "car-01",
   ];
   const controlsPages = () => {
     const [components, icons] = pages();
@@ -15073,8 +15213,8 @@ section(
     ok(
       button &&
         counter &&
-        button.width === 44 &&
-        button.height === 44 &&
+        button.width === (size === "Large" ? 48 : 44) &&
+        button.height === button.width &&
         button.children[button.children.length - 1] === counter &&
         counter.visible === false,
       `${size}: hidden by default, drawn over everything else, and the button keeps its size (${button ? `${button.width}x${button.height}, last ${button.children.length && button.children[button.children.length - 1].name}` : "none"})`,
@@ -15195,14 +15335,19 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
       updated &&
         updated.updated === true &&
         updated.variantsUpdated === 63 &&
+        // The assistant's nine (GAP-532), drawn after them.
+        updated.variantsCreated === 9 &&
         updated.variantsMissing === 0 &&
-        liveSet.children.length === 63 &&
+        liveSet.children.length === 72 &&
+        liveSet.children
+          .slice(63)
+          .every((child) => child.name.startsWith("Variant=AI, ")) &&
         kept &&
         liveSet.children.every((child) => {
           const counter = child.children.find((c) => c.name === "Counter");
           return counter && counter.visible === false;
         }),
-      `Update keeps the 63 IconButtons, id for id, each with a hidden counter (${updated ? `${updated.variantsUpdated} updated, ${updated.variantsMissing} missing` : "threw"}, ${liveSet.children.length} children)`,
+      `Update keeps the 63 IconButtons, id for id, and adds the assistant's nine after them, each with a hidden counter (${updated ? `${updated.variantsUpdated} updated, ${updated.variantsCreated} created, ${updated.variantsMissing} missing` : "threw"}, ${liveSet.children.length} children)`,
     );
     ok(
       updated &&
@@ -15508,7 +15653,7 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
       "star-01",
       "Primary Buttons/themed/button/foreground/content/idle",
     ],
-    ["Disabled", "Default", "Toggle", "star-01", "Colors/foreground/500"],
+    ["Disabled", "Default", "Toggle", "star-01", "Disabled/foreground"],
   ];
   for (const [state, status, action, iconName, tint] of inputCases) {
     const node = await input(state, status, action);
@@ -15779,7 +15924,7 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
     for (const [state, tint] of [
       ["Readonly", "Colors/foreground/400"],
       ["Default", "Colors/foreground/400"],
-      ["Disabled", "Colors/foreground/500"],
+      ["Disabled", "Disabled/foreground"],
     ]) {
       const node = await edit(state, "Default");
       const field = named(node, "Input Field");
@@ -16006,9 +16151,9 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
           .map((child) => boundVariableName(child.strokes[0]));
       ok(
         tint(mixed).length > 0 &&
-          tint(mixed).every((name) => name === "Colors/foreground/500") &&
+          tint(mixed).every((name) => name === "Disabled/foreground") &&
           tint(plain).every((name) => name === "Colors/foreground/0"),
-        `NumberInput Mixed draws its steppers disabled, in foreground 500 (${[...new Set(tint(mixed))].join(" ")}; Default ${[...new Set(tint(plain))].join(" ")})`,
+        `NumberInput Mixed draws its steppers disabled, in the disabled foreground (${[...new Set(tint(mixed))].join(" ")}; Default ${[...new Set(tint(plain))].join(" ")})`,
       );
     }
     {
@@ -16086,6 +16231,15 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
           );
         }
       }
+      // Error Text is on the error variants alone (GAP-377).
+      if (setName === "Select")
+        set.appendChild(
+          await paint(update, {
+            state: "Default",
+            status: "Error",
+            type: "Closed",
+          }),
+        );
       const stats = freshStats();
       await attempt(() =>
         configure
@@ -17248,7 +17402,8 @@ section("Figma draws React's values (the 4 Nov triage)");
   const find = (root, name) =>
     root ? root.findOne((node) => node.name === name) : null;
 
-  // A container's corner is 20 everywhere (owner, 4 Nov; decision 118).
+  // A container's corner is 20 everywhere (owner, 4 Nov; decision 118); a card
+  // with a button in its corner takes the panel's, 24 (decision 313).
   const card = await paint("updateCardVariant", {
     value: "Full",
     second: "Default",
@@ -17259,8 +17414,8 @@ section("Figma draws React's values (the 4 Nov triage)");
   );
   const dialog = await paint("updateDialogVariant", { value: "Footer" });
   ok(
-    shown(dialog, "cornerRadius") === 20,
-    `Dialog draws 20 (${shown(dialog, "cornerRadius")})`,
+    shown(dialog, "cornerRadius") === 24,
+    `Dialog draws React's rounded-panel, 24 (${shown(dialog, "cornerRadius")})`,
   );
   const alert = await paint("updateAlertVariant", { value: "Default" });
   ok(
@@ -17271,20 +17426,20 @@ section("Figma draws React's values (the 4 Nov triage)");
     props: { content: "Footer" },
   });
   ok(
-    JSON.stringify(corners(sheet)) === JSON.stringify([20, 20, 0, 0]),
-    `BottomSheet rounds its top two corners 20, React's rounded-t-container (${JSON.stringify(corners(sheet))}, top-left clockwise)`,
+    JSON.stringify(corners(sheet)) === JSON.stringify([24, 24, 0, 0]),
+    `BottomSheet rounds its top two corners 24, React's rounded-t-panel (${JSON.stringify(corners(sheet))}, top-left clockwise)`,
   );
   // A drawer at its edge rounds the two corners that face the page; a
   // floating one all four. Top-left, top-right, bottom-right, bottom-left.
   const drawerCorners = {
-    "Right, Fixed": [20, 0, 0, 20],
-    "Left, Fixed": [0, 20, 20, 0],
-    "Top, Fixed": [0, 0, 20, 20],
-    "Bottom, Fixed": [20, 20, 0, 0],
-    "Top, Inline": [0, 0, 20, 20],
-    "Bottom, Inline": [20, 20, 0, 0],
-    "Right, Inline": [20, 20, 20, 20],
-    "Left, Inline": [20, 20, 20, 20],
+    "Right, Fixed": [24, 0, 0, 24],
+    "Left, Fixed": [0, 24, 24, 0],
+    "Top, Fixed": [0, 0, 24, 24],
+    "Bottom, Fixed": [24, 24, 0, 0],
+    "Top, Inline": [0, 0, 24, 24],
+    "Bottom, Inline": [24, 24, 0, 0],
+    "Right, Inline": [24, 24, 24, 24],
+    "Left, Inline": [24, 24, 24, 24],
   };
   for (const [key, expected] of Object.entries(drawerCorners)) {
     const [side, placement] = key.split(", ");
@@ -17315,7 +17470,7 @@ section("Figma draws React's values (the 4 Nov triage)");
     );
   }
   ok(
-    JSON.stringify(corners(kept)) === JSON.stringify([20, 0, 0, 20]),
+    JSON.stringify(corners(kept)) === JSON.stringify([24, 0, 0, 24]),
     `an Update squares the edge of a Drawer bound all round (${JSON.stringify(corners(kept))})`,
   );
   const upload = await paint("updateFileUploadVariant", {
@@ -17431,9 +17586,9 @@ section("Figma draws React's values (the 4 Nov triage)");
         (preset) =>
           shown(preset, "width") === 32 &&
           shown(preset, "height") === 32 &&
-          shown(preset, "cornerRadius") === 16,
+          shown(preset, "cornerRadius") === 8,
       ),
-    `ColorPicker's presets are 32 squares at 16, React's h-8 rounded-control (${presets.length} presets, the first ${shown(presets[0], "width")}×${shown(presets[0], "height")} r${shown(presets[0], "cornerRadius")})`,
+    `ColorPicker's presets are 32 squares at 8 (decision 318) (${presets.length} presets, the first ${shown(presets[0], "width")}×${shown(presets[0], "height")} r${shown(presets[0], "cornerRadius")})`,
   );
   ok(
     perRow > 0 && perRow * 32 + (perRow - 1) * 8 <= 296,
@@ -17724,7 +17879,7 @@ section(
   const core = plugin.CORE_UPDATE_SEQUENCE.map(([name]) => name);
   ok(
     core.includes("PageHeader") &&
-      ["Breadcrumb", "Button", "IconButton", "Container"].every(
+      ["Breadcrumb", "Button", "IconButton", "Container", "Avatar"].every(
         (name) => core.indexOf(name) < core.indexOf("PageHeader"),
       ),
     "Update All runs PageHeader after the sets it nests and the Container it pads as",
@@ -17906,8 +18061,14 @@ section(
   iconButtonSet.componentPropertyDefinitions = {
     "Icon#2:0": { type: "INSTANCE_SWAP", defaultValue: plusGlyph.id },
   };
+  const avatarSet = mockComponentSet("Avatar", [
+    {
+      properties: { Content: "Fallback", Size: "Default" },
+      build: (node) => node.resize(40, 40),
+    },
+  ]);
   const components = new MockNode("PAGE", "Components");
-  for (const set of [breadcrumbSet, buttonSet, iconButtonSet])
+  for (const set of [breadcrumbSet, buttonSet, iconButtonSet, avatarSet])
     components.appendChild(set);
   const icons = new MockNode("PAGE", "Icons");
   for (const icon of [plusGlyph, infoGlyph]) icons.appendChild(icon);
@@ -18007,10 +18168,36 @@ section(
       );
       ok(
         JSON.stringify(text.children.map((child) => child.name)) ===
-          JSON.stringify(["Title Row", "Description Text"]) &&
+          JSON.stringify(["Lead", "Description Text"]) &&
           text.itemSpacing === 4 &&
           phBound(text, "itemSpacing") === "PageHeader/text/gap",
         `${at}: the description 4 under the title's line (${text.children.map((child) => child.name)}, ${text.itemSpacing})`,
+      );
+      // GAP-327: what stands before the title, hidden by default, and the
+      // room over the actions that keeps them on its middle.
+      const lead = named(component, "Lead");
+      const leading = named(component, "Leading");
+      const leadingAvatar = leading && named(leading, "Leading Avatar");
+      ok(
+        lead &&
+          JSON.stringify(lead.children.map((child) => child.name)) ===
+            JSON.stringify(["Leading", "Title Row"]) &&
+          lead.counterAxisAlignItems === "CENTER" &&
+          lead.itemSpacing === 12 &&
+          phBound(lead, "itemSpacing") === "PageHeader/leading/gap" &&
+          phFloats.get("PageHeader/leading/gap").alias ===
+            "Layout/spacing/150" &&
+          leading.visible === false &&
+          leadingAvatar &&
+          leadingAvatar.type === "INSTANCE" &&
+          leadingAvatar.mainComponent.parent === avatarSet &&
+          leadingAvatar.width === 40,
+        `${at}: the leading place is 12 before the title and on its middle, an Avatar of 40 in it, hidden (${lead && lead.children.map((child) => child.name)}, ${lead && lead.itemSpacing}, ${leading && leading.visible})`,
+      );
+      const offset = named(actions, "Leading Offset");
+      ok(
+        offset && offset.visible === false && offset.height === (40 - line) / 2,
+        `${at}: with a leading of 40 the actions are ${(40 - line) / 2} lower, as the title's middle is, and not without (${offset && `${offset.height}, ${offset.visible}`})`,
       );
       const titleRow = named(component, "Title Row");
       const title = named(component, "Title Text");
@@ -18043,7 +18230,7 @@ section(
       const info = named(component, "Info");
       for (const [frame, name] of [
         [info, "Info"],
-        [actions, "Actions"],
+        [named(actions, "Actions Line") || actions, "Actions"],
       ])
         ok(
           frame.height === line &&
@@ -18091,6 +18278,24 @@ section(
           component.findAll((node) => node.name === "Title Text").length === 1,
         `${at}: an Update keeps the Breadcrumb and the header row once`,
       );
+      // What a library's keeper put in the leading slot outlives an Update.
+      const slot = named(component, "Leading Slot");
+      if (slot) {
+        for (const child of [...slot.children]) child.remove();
+        const logo = new MockNode("RECTANGLE", "Client Logo");
+        slot.appendChild(logo);
+        await draw(tone, size, component);
+        const kept = component.findAll((node) => node.name === "Leading Slot");
+        ok(
+          kept.length === 1 &&
+            kept[0] === slot &&
+            kept[0].children.length === 1 &&
+            kept[0].children[0] === logo,
+          `${at}: an Update keeps the Leading Slot and the logo in it (${kept.length}; ${kept[0] && kept[0].children.map((child) => child.name)})`,
+        );
+        logo.remove();
+        await draw(tone, size, component);
+      } else ok(false, `${at}: an Update keeps the Leading Slot (no slot)`);
     }
   ok(
     JSON.stringify(file.parsePageHeaderVariantName("Tone=Subtle")) ===
@@ -18122,6 +18327,7 @@ section(
     ["Info", "BOOLEAN", false],
     ["Description", "BOOLEAN", true],
     ["Actions", "BOOLEAN", true],
+    ["Show Leading", "BOOLEAN", false],
   ];
   for (const [name, type, value] of expected) {
     const key = keyOf(name, type);
@@ -18147,7 +18353,9 @@ section(
       drives("Breadcrumb", "visible", ["Breadcrumb", "BOOLEAN"]) &&
       drives("Info", "visible", ["Info", "BOOLEAN"]) &&
       drives("Description Text", "visible", ["Description", "BOOLEAN"]) &&
-      drives("Actions", "visible", ["Actions", "BOOLEAN"]),
+      drives("Actions", "visible", ["Actions", "BOOLEAN"]) &&
+      drives("Leading", "visible", ["Show Leading", "BOOLEAN"]) &&
+      drives("Leading Offset", "visible", ["Show Leading", "BOOLEAN"]),
     "PageHeader: each property drives its layer in every variant",
   );
   const titleInSet = variants[1] && named(variants[1], "Title Text");
@@ -18378,8 +18586,9 @@ section("GAP-156: Kbd draws a key cap, one key or a combination");
     );
   }
   ok(
-    core.indexOf("ContextMenu") === core.indexOf("Menu") + 1,
-    "ContextMenu updates right after Menu, whose painter it shares",
+    core.indexOf("ContextMenu") > core.indexOf("Menu") &&
+      core.indexOf("ContextMenu") === core.indexOf("Select") + 1,
+    "ContextMenu updates after Menu, whose painter it shares, and right after Select, which its header holds (GAP-499)",
   );
 }
 
@@ -18892,8 +19101,12 @@ section("GAP-195 and GAP-040: ListItem's slots and SettingsRow");
           control.height === 24 &&
           menusBound(control, "width") === "Switch/track/width" &&
           menusBound(control, "height") === "Switch/track/height" &&
-          control.opacity === (disabled === "True" ? 0.5 : 1),
-        `${at}: Switch's 44 by 24 track at the end${disabled === "True" ? ", at half" : ""} (${control && control.width}x${control && control.height}, ${control && control.opacity})`,
+          control.opacity === 1 &&
+          boundVariableName(control.fills[0]) ===
+            (disabled === "True"
+              ? "Colors/background/200"
+              : "Primary Buttons/themed/button/background/idle"),
+        `${at}: Switch's 44 by 24 track at the end${disabled === "True" ? ", a disabled one's grey" : ""} (${control && control.width}x${control && control.height}, ${control && control.opacity})`,
       );
     }
   }
@@ -19017,6 +19230,147 @@ section("GAP-195 and GAP-040: ListItem's slots and SettingsRow");
         axes[name],
       `${name} is in the Core sequence, the UI's actions, the page's layout and the audit's axes`,
     );
+  }
+}
+
+section("GAP-322, GAP-324, GAP-530: the sets that are new are in every list");
+{
+  const core = plugin.CORE_UPDATE_SEQUENCE.map(([name]) => name);
+  const handlers = plugin.additionalComponentActionHandlers();
+  const { names, axes } = expectations();
+  const html = fs.readFileSync(
+    path.join(path.dirname(PLUGIN), "ui.html"),
+    "utf8",
+  );
+  for (const [name, slug, option, section, after] of [
+    ["ResizeHandle", "resize-handle", "resizeHandle", "Layout", ""],
+    ["TreeSelect", "tree-select", "treeSelect", "Inputs", "Select"],
+    ["Hotspot", "hotspot", "hotspot", "Overlay", "TourStep"],
+  ]) {
+    const page = plugin.COMPONENT_PAGE_LAYOUT_SECTIONS.find(
+      (entry) => entry.title === section,
+    );
+    const missing = [
+      ["the Core sequence", core.includes(name)],
+      [
+        "the plugin's actions",
+        ["build", "update", "rebuild"].every(
+          (verb) => typeof handlers[`${verb}-${slug}`] === "function",
+        ),
+      ],
+      ["the page's layout", names.includes(name)],
+      ["the audit's axes", axes[name]],
+      ["the audit's bindings", plugin.shouldAuditLayoutBindings(name)],
+      [
+        "the docs",
+        plugin.COMPONENT_DOCS.some((entry) => entry.componentSetName === name),
+      ],
+      [
+        `the ${section} section, after ${after || "its neighbours"}`,
+        page.components.includes(name) &&
+          (!after ||
+            page.components.indexOf(name) ===
+              page.components.indexOf(after) + 1),
+      ],
+      [
+        "the plugin's window",
+        html.includes(`<option value="${option}">${name}</option>`) &&
+          html.includes(`build: "build-${slug}"`),
+      ],
+    ].filter(([, there]) => !there);
+    ok(
+      missing.length === 0,
+      `${name} is in the Core sequence, the actions, the page, the audit, the docs and the window (missing: ${missing.map(([where]) => where).join(", ") || "none"})`,
+    );
+  }
+}
+
+section("GAP-322: TreeSelect's variants, words and bindings");
+{
+  const ready = typeof plugin.updateTreeSelectVariant === "function";
+  const combinations = ready
+    ? plugin.TREE_SELECT_STATES.flatMap((value) =>
+        plugin.TREE_SELECT_CONTENT.filter((second) =>
+          plugin.treeSelectSetConfig().hasCombination(value, second),
+        ).map((second) => ({ value, second })),
+      )
+    : [];
+  const variants = [];
+  const warned = [];
+  for (const { value, second } of combinations) {
+    const component = figma.createComponent();
+    const stats = freshStats();
+    await withAutoLayout(() =>
+      plugin.updateTreeSelectVariant(component, {
+        value,
+        second,
+        variableByName: menusTokens.variableByName,
+        fonts: FONTS,
+        stats,
+      }),
+    );
+    warned.push(
+      ...stats.warnings.filter(
+        (warning) => !/is not on the Icons page|icon/i.test(warning),
+      ),
+    );
+    variants.push(component);
+  }
+  ok(
+    variants.length === 10 &&
+      variants.every((variant) =>
+        plugin.parseTreeSelectVariantName(variant.name),
+      ) &&
+      variants.filter((variant) => /Content=Open/.test(variant.name)).length ===
+        1 &&
+      warned.length === 0,
+    `TreeSelect: ten variants, one of them open, and nothing refused (${variants.map((variant) => variant.name).join("; ")}; ${warned.join("; ") || "no warning"})`,
+  );
+  if (ready) {
+    const set = figma.combineAsVariants(variants, figma.currentPage);
+    set.name = "TreeSelect";
+    plugin.configureTreeSelectProperties(set, freshStats());
+    const unbound = propertiesBoundToNoLayer(set);
+    const texts = Object.values(set.componentPropertyDefinitions).filter(
+      (definition) => definition.type === "TEXT",
+    );
+    ok(
+      unbound.length === 0 && texts.length === 10,
+      `TreeSelect: a text for the placeholder, the path, the error and each of the seven rows, each on a layer (${texts.length}; unbound: ${unbound.join(", ") || "none"})`,
+    );
+    const open = variants.find((variant) => /Content=Open/.test(variant.name));
+    const list = named(open, "Tree Select List");
+    const loose = [];
+    for (const [node, field, token, value] of [
+      [open, "itemSpacing", "list/offset", 4],
+      [list, "paddingLeft", "list/padding", 12],
+      [list, "cornerRadius", "list/radius", 16],
+      [named(open, "Row 1"), "height", "row/height", 32],
+      [named(open, "Row 1"), "paddingLeft", "row/padding/x", 8],
+      [named(open, "Row 3"), "paddingLeft", "row/padding/nested", 28],
+      [named(open, "Row 3"), "cornerRadius", "row/radius", 4],
+    ])
+      if (
+        menusBound(node, field) !== `TreeSelect/${token}` ||
+        menusValueOf(`TreeSelect/${token}`) !== value ||
+        node[field] !== value
+      )
+        loose.push(`${node.name} ${field}: ${menusBound(node, field)}`);
+    ok(
+      loose.length === 0,
+      `TreeSelect: the list and its rows are measured by TreeSelect's own tokens (${loose.join("; ") || "all bound"})`,
+    );
+    ok(
+      ["Placeholder Text", "Value Text", "Row 3 Text"].every((name) => {
+        const text = set.findOne((node) => node.name === name);
+        return (
+          text &&
+          plugin.inferTextStyleKeyForComponentText(text, set) === "fieldText"
+        );
+      }),
+      "TreeSelect: the audit expects a field's text on its path and its rows",
+    );
+    set.remove();
   }
 }
 
@@ -19146,8 +19500,8 @@ section("Decision 152: Menu's and ContextMenu's items take External");
   ok(
     JSON.stringify(
       plugin.expectedVariantAxesForComponentSetName("ContextMenu"),
-    ) === JSON.stringify({ Content: plugin.MENU_CONTENT }),
-    "ContextMenu's axis is Menu's Content",
+    ) === JSON.stringify({ Content: plugin.MENU_CONTENT.concat(["Header"]) }),
+    "ContextMenu's axis is Menu's Content, and Header (GAP-499)",
   );
 
   // The set's External boolean, off by default, shows the icon in Basic and
@@ -19285,9 +19639,19 @@ section("GAP-158: Radio draws cards and tiles");
         boundVariableName(wrong.strokes[0]) === "Colors/emotional/danger/600",
       `${variant}: the edge is Border/Subtle at 1, theme 600 at 2 inside when chosen, danger 600 on error (${boundVariableName(open.strokes[0])} ${open.strokeWeight}; ${boundVariableName(chosen.strokes[0])} ${chosen.strokeWeight} ${chosen.strokeAlign}; ${boundVariableName(wrong.strokes[0])})`,
     );
+    const greyed = await drawRadio(variant, "Checked", "Disabled");
     ok(
-      off.opacity === 0.5 && chosen.opacity === 1,
-      `${variant}: disabled, the whole box is at half (${off.opacity})`,
+      [off, greyed].every(
+        (box) =>
+          box.opacity === 1 &&
+          boundVariableName(box.strokes[0]) === "Border/Subtle" &&
+          box.strokeWeight === 1 &&
+          boundVariableName(named(box, "Label Text").fills[0]) ===
+            "Disabled/foreground",
+      ) &&
+        boundVariableName(off.fills[0]) === "Colors/background/0" &&
+        boundVariableName(greyed.fills[0]) === "Disabled/fill",
+      `${variant}: disabled (decision 301), none of it faded: the subtle edge, chosen on the disabled fill, the words in the disabled foreground (${[off, greyed].map((box) => `${box.opacity} ${boundVariableName(box.strokes[0])} ${box.strokeWeight} ${boundVariableName(box.fills[0])}`).join("; ")})`,
     );
     // The edge takes no room, so the content is 12 in whether it is 1 or 2
     // wide, and a card's Media is concentric with the card: 20 - 12 = 8
@@ -19895,14 +20259,14 @@ section(
         row &&
         row.layoutMode === "HORIZONTAL" &&
         row.counterAxisAlignItems === "CENTER" &&
-        row.height === 44 &&
+        row.height === 20 &&
         row.layoutSizingHorizontal === "FILL" &&
         JSON.stringify(names) ===
           JSON.stringify(["Slider Control", "Value Text"]) &&
         !child(variant, "Slider Control") &&
         control.layoutSizingHorizontal === "FILL" &&
         control.layoutGrow === 1 &&
-        control.height === 44 &&
+        control.height === 20 &&
         boundFloat(control, "width") === null &&
         boundFloat(child(control, "Slider Track"), "width") === null,
     ),
@@ -20029,7 +20393,8 @@ section("GAP-107: the tree rows' Meta Below");
       for (const depth of ["0", "2"]) {
         const at = `${fn} ${density} Depth=${depth}`;
         const floor = density === "Compact" ? 32 : 40;
-        const grown = density === "Compact" ? 44 : 48;
+        // GAP-505: 4 above the line below the name.
+        const grown = density === "Compact" ? 48 : 52;
         const pad = density === "Compact" ? 4 : 6;
         const row = await draw(fn, Object.assign({ density, depth }, base));
         const column = row.children.find(
@@ -20096,10 +20461,11 @@ section("GAP-107: the tree rows' Meta Below");
         ok(
           meta &&
             row.height === grown &&
-            meta.y === pad + 20 &&
+            meta.y === pad + 20 + 4 &&
+            menusBound(column, "itemSpacing") === "Tree/meta/gap" &&
             divider &&
             divider.y === grown - 1,
-          `${at}: Meta shown, the row grows to ${grown}, Meta under the label and the divider still on the row's bottom edge (${row.height}, Meta at ${meta && meta.y}, divider at ${divider && divider.y})`,
+          `${at}: Meta shown, the row grows to ${grown}, Meta 4 under the label and the divider still on the row's bottom edge (${row.height}, Meta at ${meta && meta.y}, divider at ${divider && divider.y})`,
         );
       }
     }
@@ -20484,8 +20850,8 @@ section("GAP-151: TreeSection draws a section's heading");
     const expected = (node) =>
       node ? plugin.inferTextStyleKeyForComponentText(node, set) : null;
     ok(
-      expected(name) === "treeSection" && expected(pill) === "treeCount",
-      `the audit expects Tree / Section on the name and Tree / Count, medium as React's pill (GAP-374), in the pill (${expected(name)}, ${expected(pill)})`,
+      expected(name) === "treeSection" && expected(pill) === "treeSectionCount",
+      `the audit expects Tree / Section on the name and Tree / Section Count, medium as React's pill (GAP-374), in the pill (${expected(name)}, ${expected(pill)})`,
     );
     set.remove();
   }
@@ -20760,7 +21126,8 @@ section("GAP-277: the tree rows' Checkable, Checked and Disclosure End");
       ok(
         key &&
           definitions[key].defaultValue === defaultValue &&
-          shown.length === 2 &&
+          // Checked fills the box that cannot be checked too (GAP-533).
+          shown.length === (name === "Checked" ? 4 : 2) &&
           shown.every(layer),
         `${setName}: ${name}, ${defaultValue ? "on" : "off"} by default, shows each row's ${name === "Disclosure Start" ? "start disclosure" : name === "Checkable" ? "Checkbox" : name === "Checked" ? "Checkbox Checked" : "Disclosure End"} and nothing else (${key}, ${shown.map((node) => node.name).join(", ")})`,
       );
@@ -20979,9 +21346,9 @@ section("GAP-279: the tree rows' Mixed check");
     ok(
       key &&
         definitions[key].defaultValue === false &&
-        shown.length === 2 &&
+        shown.length === 4 &&
         shown.every((node) => node.name === "Checkbox Mixed"),
-      `${setName}: Mixed, off by default, shows each row's Checkbox Mixed and nothing else (${key}, ${shown.map((node) => node.name).join(", ")})`,
+      `${setName}: Mixed, off by default, shows Checkbox Mixed in each row's box and in its disabled one, and nothing else (${key}, ${shown.map((node) => node.name).join(", ")})`,
     );
     set.remove();
   }
@@ -21033,13 +21400,13 @@ section("GAP-279: the tree rows' Mixed check");
             variant && variant.name === `${oldNames[i]}, RowFill=Inset`,
         ) &&
         key &&
-        mixed.length === 108 &&
+        mixed.length === 216 &&
         mixed.every(
           (n) =>
             n.visible === false &&
             n.componentPropertyReferences.visible === key,
         ),
-      `TreeChildItem: Update keeps all 72 variants and their ids, and gives each of the 108 a hidden Checkbox Mixed under Mixed (${replay.result.variantsUpdated} updated, ${replay.result.variantsCreated} created, ${mixed.length} mixed)`,
+      `TreeChildItem: Update keeps all 72 variants and their ids, and gives each of the 108 a hidden Checkbox Mixed under Mixed, in its box and in its disabled one (${replay.result.variantsUpdated} updated, ${replay.result.variantsCreated} created, ${mixed.length} mixed)`,
     );
   }
 }
@@ -21263,7 +21630,9 @@ section("GAP-221: DescriptionList draws each label over its value");
     const items = component.children.map((child) => child.name);
     ok(
       JSON.stringify(items) ===
-        JSON.stringify(["Item 1", "Item 2", "Item 3"]) &&
+        JSON.stringify(["Item 1", "Item 2", "Item 3", "Item 4"]) &&
+        component.children[3].visible === false &&
+        (row || component.height === 152) &&
         component.layoutMode === (row ? "HORIZONTAL" : "VERTICAL") &&
         component.itemSpacing === (row ? 24 : 16) &&
         menusBound(component, "itemSpacing") ===
@@ -21272,7 +21641,7 @@ section("GAP-221: DescriptionList draws each label over its value");
         menusValueOf("DescriptionList/row/gap") === 24 &&
         component.fills.length === 0 &&
         component.strokes.length === 0,
-      `${value}: three items ${row ? "side by side 24" : "stacked 16"} apart, no fill and no stroke (${items}, ${component.layoutMode}, ${component.itemSpacing}, ${menusBound(component, "itemSpacing")})`,
+      `${value}: three items ${row ? "side by side 24" : "stacked 16"} apart, a fourth hidden (GAP-331), no fill and no stroke (${items}, ${component.layoutMode}, ${component.itemSpacing}, ${menusBound(component, "itemSpacing")})`,
     );
     for (const [index, label, words] of [
       [1, "Name", "Gate A12"],
@@ -21304,6 +21673,24 @@ section("GAP-221: DescriptionList draws each label over its value");
         `${value}: Item ${index} is ${label} 12/16 in foreground 400 over ${words} 14/20 in foreground 0, 4 apart${row ? ", 160 wide" : ""} (${item && `${item.itemSpacing}, ${item.width}`}, ${labelText && `${labelText.fontSize}/${labelText.lineHeight.value} ${boundVariableName(labelText.fills[0])}`}, ${valueText && `${valueText.fontSize}/${valueText.lineHeight.value} ${boundVariableName(valueText.fills[0])}`})`,
       );
     }
+    // GAP-331: a value held to its first lines, and the link under it.
+    const cut = named(component, "Value 4");
+    const more = named(component, "Read More");
+    ok(
+      cut &&
+        cut.maxLines === 3 &&
+        cut.textTruncation === "ENDING" &&
+        cut.fontSize === 14 &&
+        more &&
+        more.height === 44 &&
+        more.minWidth === 44 &&
+        more.paddingLeft === 0 &&
+        menusBound(more, "height") === "DescriptionList/more/height" &&
+        menusValueOf("DescriptionList/more/height") === 44 &&
+        boundVariableName(named(more, "Read More Text").fills[0]) ===
+          "Secondary Buttons/themed/button/foreground/content/idle",
+      `${value}: Item 4's value is held to three lines, over a link 44 tall that pads no side (${cut && cut.maxLines}, ${more && `${more.height}, ${more.paddingLeft}`})`,
+    );
     const line = named(component, "Value Row 3");
     const action = line && named(line, "Action");
     ok(
@@ -21353,7 +21740,28 @@ section("GAP-221: DescriptionList draws each label over its value");
         shown.every((node) => node.name === "Action"),
       `DescriptionList: Action, on by default, shows each variant's Action and nothing else (${action}, ${shown.map((node) => node.name)})`,
     );
-    const texts = [1, 2, 3].flatMap((index) => [
+    const long = key("Show Long Value", "BOOLEAN");
+    const link = key("Show Read More", "BOOLEAN");
+    const drivenBy = (property) =>
+      set
+        .findAll(
+          (node) =>
+            node.componentPropertyReferences &&
+            node.componentPropertyReferences.visible === property,
+        )
+        .map((node) => node.name)
+        .join();
+    ok(
+      long &&
+        defs[long].defaultValue === false &&
+        drivenBy(long) === "Item 4,Item 4" &&
+        link &&
+        defs[link].defaultValue === true &&
+        drivenBy(link) === "Read More,Read More" &&
+        key("Read More Text", "TEXT"),
+      `DescriptionList: Show Long Value, off, shows the cut value and Show Read More its link (${long && drivenBy(long)}; ${link && drivenBy(link)})`,
+    );
+    const texts = [1, 2, 3, 4].flatMap((index) => [
       `Label ${index} Text`,
       `Value ${index} Text`,
     ]);
@@ -21683,7 +22091,7 @@ section("GAP-222: ChipInput holds each entry as a chip inside the field");
           menusBound(field, "height") === "ChipInput/field/min-height" &&
           menusValueOf("ChipInput/field/min-height") === 44 &&
           field.paddingLeft === 8 &&
-          field.paddingTop === 4 &&
+          field.paddingTop === 8 &&
           field.itemSpacing === 6 &&
           menusBound(field, "itemSpacing") === "ChipInput/field/gap" &&
           menusValueOf("ChipInput/field/gap") === 6 &&
@@ -21693,12 +22101,18 @@ section("GAP-222: ChipInput holds each entry as a chip inside the field");
               ? "Colors/emotional/danger/600"
               : state === "Focus"
                 ? "Colors/theme/600"
-                : "Border/Input") &&
+                : state === "Warning"
+                  ? "Colors/emotional/alert/800"
+                  : state === "Success"
+                    ? "Colors/emotional/success/800"
+                    : "Border/Input") &&
           boundVariableName(field.fills[0]) ===
-            (state === "Disabled" || state === "Readonly"
-              ? "Colors/background/100"
-              : "Colors/background/0"),
-        `${name}: the label, the field 44 tall padded 8 and 4 in the input's colours, then the ${error ? "error" : "helper"} (${component.children.map((child) => child.name)}, ${field && `${field.height} ${field.paddingLeft}/${field.paddingTop} gap ${field.itemSpacing} ${boundVariableName(field.strokes[0])} ${boundVariableName(field.fills[0])}`})`,
+            (state === "Disabled"
+              ? "Disabled/fill"
+              : state === "Readonly"
+                ? "Colors/background/100"
+                : "Colors/background/0"),
+        `${name}: the label, the field 44 tall padded 8 all round in the input's colours, then the ${error ? "error" : "helper"} (${component.children.map((child) => child.name)}, ${field && `${field.height} ${field.paddingLeft}/${field.paddingTop} gap ${field.itemSpacing} ${boundVariableName(field.strokes[0])} ${boundVariableName(field.fills[0])}`})`,
       );
       const chips = field
         ? field.children.filter((child) =>
@@ -21707,9 +22121,10 @@ section("GAP-222: ChipInput holds each entry as a chip inside the field");
         : [];
       const placeholder = field && named(field, "Placeholder Text");
       if (content === "Filled") {
+        const inert = state === "Disabled" || state === "Readonly";
         const wanted = {
-          State: state === "Disabled" ? "Disabled" : "Selected",
-          Removable: state === "Readonly" ? "False" : "True",
+          State: inert ? "Disabled" : "Selected",
+          Removable: "True",
         };
         ok(
           chips.length === 2 &&
@@ -21722,7 +22137,13 @@ section("GAP-222: ChipInput holds each entry as a chip inside the field");
                 chip.mainComponent.variantProperties.Size === "Small" &&
                 chip.mainComponent.variantProperties.State === wanted.State &&
                 chip.mainComponent.variantProperties.Removable ===
-                  wanted.Removable,
+                  wanted.Removable &&
+                chip.height === 28 &&
+                (!inert ||
+                  boundVariableName(chip.fills[0]) === "Disabled/fill") &&
+                (state !== "Readonly" ||
+                  boundVariableName(named(chip, "Label Text").fills[0]) ===
+                    "Colors/foreground/0"),
             ),
           `${name}: two Chip instances, Small, ${wanted.State}, Removable ${wanted.Removable}, and no placeholder (${chips.map((chip) => chip.mainComponent && chip.mainComponent.name).join(" | ")}${placeholder ? ", a placeholder" : ""})`,
         );
@@ -21733,8 +22154,10 @@ section("GAP-222: ChipInput holds each entry as a chip inside the field");
             placeholder.characters === "Add a keyword" &&
             boundVariableName(placeholder.fills[0]) ===
               (state === "Disabled"
-                ? "Colors/foreground/500"
-                : "Colors/foreground/400"),
+                ? "Disabled/foreground"
+                : state === "Readonly"
+                  ? "Colors/foreground/0"
+                  : "Colors/foreground/400"),
           `${name}: the placeholder alone (${chips.length} chips, ${placeholder && placeholder.characters})`,
         );
       }
@@ -21777,7 +22200,15 @@ section("GAP-222: ChipInput holds each entry as a chip inside the field");
         plugin.expectedVariantAxesForComponentSetName("ChipInput"),
       ) ===
         JSON.stringify({
-          State: ["Default", "Focus", "Disabled", "Readonly", "Error"],
+          State: [
+            "Default",
+            "Focus",
+            "Disabled",
+            "Readonly",
+            "Error",
+            "Warning",
+            "Success",
+          ],
           Content: ["Filled", "Empty"],
         }) &&
       plugin.CORE_UPDATE_SEQUENCE.some(
@@ -22076,19 +22507,24 @@ section("ImageField (Dashboard)");
     `Default: no warning but the stand-in's missing icons (${stats.warnings.join("; ")})`,
   );
 
-  // Full: the drop zone and the URL field are off, their slots at 50 %;
+  // Full: the drop zone and the URL field are off, their slots the pair;
   // Add is a disabled Button, the pair, undimmed (decision 197).
   const { component: full } = await paint("Full");
   ok(
     full.opacity === 1 &&
-      named(full, "Upload Slot").opacity === 0.5 &&
+      ["Upload Slot", "URL Slot"].every(
+        (slot) =>
+          named(full, slot).opacity === 1 &&
+          boundVariableName(named(full, slot).fills[0]) === "Disabled/fill" &&
+          boundVariableName(named(full, `${slot} Text`).fills[0]) ===
+            "Disabled/foreground",
+      ) &&
       named(full, "URL Row").opacity === 1 &&
-      named(full, "URL Slot").opacity === 0.5 &&
       named(full, "Add Button").opacity === 1 &&
       boundVariableName(named(full, "Add Button").strokes[0]) ===
         "Disabled/foreground" &&
       named(full, "Count Text").characters === "7 of 7 images",
-    `Full: the count at max, the drop zone and URL field at 50 %, Add a disabled Button (${named(full, "Upload Slot").opacity}, ${named(full, "URL Slot").opacity}, ${named(full, "Add Button").opacity})`,
+    `Full: the count at max, the drop zone and URL field the disabled pair, Add a disabled Button (${named(full, "Upload Slot").opacity}, ${named(full, "URL Slot").opacity}, ${named(full, "Add Button").opacity})`,
   );
   // Disabled: nothing at half on the field; "Decision 197" reads its parts.
   const { component: disabled } = await paint("Disabled");
@@ -23083,7 +23519,9 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
   ok(
     doubled > 0 && checked === doubled && wrong.length === 0,
     `after an Update, Checkbox, Switch and Slider hold each of their ${checked} row parts once, in the row, under the original's id, its newer copy removed wherever it stood${
-      wrong.length ? `; ${wrong.length} not: ${wrong.slice(0, 3).join("; ")}` : ""
+      wrong.length
+        ? `; ${wrong.length} not: ${wrong.slice(0, 3).join("; ")}`
+        : ""
     }`,
   );
 }
@@ -23516,7 +23954,8 @@ section(
           fonts: FONTS,
           stats: freshStats(),
         });
-        const end = removable === "True" ? (height - 20) / 2 : padding;
+        // Inside the edge's 1, as every end is.
+        const end = removable === "True" ? (height - 20) / 2 - 1 : padding;
         const endToken =
           removable === "True"
             ? `Chip/padding/end/removable/${token}`
@@ -23624,17 +24063,31 @@ section(
         !added.some((name) => name.includes("Size=Icon")),
       `Badge: Update keeps its 24 variants and ids, renamed Counter=False, and adds the 18 Counter=True ones, none at the Icon size (${replay.liveSet.children.length}: ${added.slice(0, 4).join("; ")} …)`,
     );
-    // A frame the Update makes lays its stroke out by Figma's default, and one
-    // it keeps does not (8 Dec: the 3 new Outline, Counter=True badges were
-    // a pixel tighter inside, their counter a pixel off concentric). React
-    // measures the end from the outline's outer edge, so no variant's edge
-    // takes room, whichever build made it.
-    const laidOut = replay.liveSet.children
-      .filter((variant) => variant.strokesIncludedInLayout !== false)
-      .map((variant) => variant.name);
+    // The room at a badge's sides is inside its outline, as small-parts.json
+    // measures it, so the edge takes its 1 in every Outline badge, kept by an
+    // Update or added by it, and in no other. The counter's end alone is from
+    // the outer edge, so that its curve is concentric (decision 238).
+    const laidOut = replay.liveSet.children.filter(
+      (variant) => variant.strokesIncludedInLayout !== false,
+    );
+    const outlined = replay.liveSet.children.filter((variant) =>
+      variant.name.startsWith("Variant=Outline,"),
+    );
     ok(
-      laidOut.length === 0,
-      `Badge: no variant's edge takes room, kept or added, so every end is measured from the outer edge (${laidOut.length} do: ${laidOut.slice(0, 3).join("; ")})`,
+      outlined.length === 7 &&
+        laidOut.map((variant) => variant.name).join() ===
+          outlined.map((variant) => variant.name).join(),
+      `Badge: the edge takes room in every Outline badge and in no other (${laidOut.length} of ${outlined.length}: ${laidOut
+        .slice(0, 3)
+        .map((variant) => variant.name)
+        .join("; ")})`,
+    );
+    const ends = outlined
+      .filter((variant) => variant.name.endsWith("Counter=True"))
+      .map((variant) => variant.paddingRight + 1);
+    ok(
+      ends.join() === [4, 6, 8].join() || ends.join() === [6, 4, 8].join(),
+      `Badge: an outlined badge's counter ends 4, 6 and 8 from the outer edge (${ends.join(", ")})`,
     );
   }
 
@@ -23860,7 +24313,7 @@ section(
         twice.filter((name) => name === "Chip Edge").length === 1 &&
         !neutral.includes("Chip Fill") &&
         !neutral.includes("Chip Edge") &&
-        fill(chip) === "Surface/0" &&
+        fill(chip) === "Colors/background/0" &&
         stroke(chip) === "Border/Subtle",
       `Chip: painted twice a destructive chip keeps one fill and one edge layer, and repainted Neutral it drops both (${twice.join(", ")} → ${neutral.join(", ")}; ${fill(chip)}; ${stroke(chip)})`,
     );
@@ -23908,16 +24361,30 @@ section(
         overlapsIn(replay.liveSet).length === 0,
       `Chip: Update keeps its 54 variants and ids, renamed Emotion=None, and adds 24, none overlapping (${replay.liveSet.children.length}; overlaps ${overlapsIn(replay.liveSet).length})`,
     );
-    // The 24 the Emotion Update added laid their 1px edge out, and the 54 it
-    // kept did not (figma:verify, 8 Dec): an emotion chip's ends, its
-    // concentric remove included, sat a pixel further in. Every variant
-    // leaves its edge out, as React measures the end from the outer edge.
-    const laidOut = replay.liveSet.children
-      .filter((variant) => variant.strokesIncludedInLayout !== false)
-      .map((variant) => variant.name);
+    // Every end is measured inside the chip's edge, as small-parts.json has it,
+    // so the edge takes its 1 in every variant that draws one, kept or added
+    // (figma:verify, 8 Dec: the 24 an Update added and the 54 it kept did not
+    // agree). The destructive chip's edge at rest is a layer, which takes no
+    // room, so those six carry the 1 in their padding.
+    const layered = replay.liveSet.children.filter((variant) =>
+      variant.children.some((layer) => layer.name === "Chip Edge"),
+    );
+    const disagree = replay.liveSet.children.filter(
+      (variant) =>
+        (variant.strokesIncludedInLayout !== false) ===
+        layered.includes(variant),
+    );
     ok(
-      laidOut.length === 0,
-      `Chip: no variant's edge takes room, kept or added, so every end is measured from the outer edge (${laidOut.length} do: ${laidOut.slice(0, 3).join("; ")})`,
+      layered.length === 6 && disagree.length === 0,
+      `Chip: the edge takes room in every variant that draws one, kept or added, and in none whose edge is a layer (${disagree.length} do not: ${disagree
+        .slice(0, 3)
+        .map((variant) => variant.name)
+        .join("; ")})`,
+    );
+    const starts = layered.map((variant) => variant.paddingLeft);
+    ok(
+      starts.join() === [13, 13, 17, 17, 21, 21].join(),
+      `Chip: a destructive chip at rest starts 13, 17 and 21 in, an edge's 1 more than the padding (${starts.join(", ")})`,
     );
   }
 
@@ -23945,8 +24412,9 @@ section(
 
   // ToggleButton, Tooltip and Dialog: the variants Update kept left their 1px
   // edge out, and those it added laid it in (figma:verify, 11 Dec: 6 of 18,
-  // 4 of 8 and 2 of 5). Each painter now says out, as the kept ones do, so a
-  // variant drawn over a set from before matches one it adds.
+  // 4 of 8 and 2 of 5). Each painter now says which, so a variant drawn over a
+  // set from before matches one it adds: out in Tooltip and Dialog, and in
+  // where a ToggleButton draws an edge, whose sides are measured inside it.
   for (const setName of ["ToggleButton", "Tooltip", "Dialog"]) {
     const axesOf = plugin.expectedVariantAxesForComponentSetName(setName) || {};
     const firstName = Object.entries(axesOf)
@@ -23958,13 +24426,17 @@ section(
       `update${setName}Component`,
     );
     const laidOut = replay.liveSet.children
-      .filter((variant) => variant.strokesIncludedInLayout !== false)
+      .filter(
+        (variant) =>
+          variant.strokesIncludedInLayout !==
+          (setName === "ToggleButton" && variant.strokes.length > 0),
+      )
       .map((variant) => variant.name);
     ok(
       replay.liveSet.children.length > 1 &&
         replay.kept[0] &&
         laidOut.length === 0,
-      `${setName}: no variant's edge takes room, kept or added (${replay.liveSet.children.length} variants, ${replay.kept[0] ? "the old one kept" : "the old one lost"}; ${laidOut.length} laid out: ${laidOut.slice(0, 3).join("; ")})`,
+      `${setName}: ${setName === "ToggleButton" ? "the edge takes room where there is one, and nowhere else" : "no variant's edge takes room"}, kept or added (${replay.liveSet.children.length} variants, ${replay.kept[0] ? "the old one kept" : "the old one lost"}; ${laidOut.length} do not: ${laidOut.slice(0, 3).join("; ")})`,
     );
   }
 
@@ -24220,8 +24692,9 @@ section(
     JSON.stringify(plugin.expectedVariantAxesForComponentSetName("Dialog")) ===
       JSON.stringify({
         Content: ["Basic", "Form", "Footer", "Media", "Full"],
+        Tone: ["Default", "Warning", "Critical", "Success", "Info"],
       }),
-    `Dialog's Content axis keeps Basic, Form and Footer and adds Media and Full (${JSON.stringify(plugin.expectedVariantAxesForComponentSetName("Dialog"))})`,
+    `Dialog's Content axis keeps Basic, Form and Footer and adds Media and Full, beside a Tone (GAP-531) (${JSON.stringify(plugin.expectedVariantAxesForComponentSetName("Dialog"))})`,
   );
 
   // Decision 195: the media bled to the edges and top corners inside the 1
@@ -24233,7 +24706,7 @@ section(
   ok(
     Boolean(
       media &&
-      media.name === "Content=Media" &&
+      media.name === "Content=Media, Tone=Default" &&
       band &&
       media.children[0] === band &&
       band.layoutPositioning === "ABSOLUTE" &&
@@ -24241,36 +24714,38 @@ section(
       band.y === 1 &&
       band.width === 510 &&
       band.height === 160 &&
-      band.topLeftRadius === plugin.KOZMOS_RADIUS.container - 1 &&
-      band.topRightRadius === plugin.KOZMOS_RADIUS.container - 1 &&
+      band.topLeftRadius === plugin.KOZMOS_RADIUS.panel - 1 &&
+      band.topRightRadius === plugin.KOZMOS_RADIUS.panel - 1 &&
       band.bottomLeftRadius === 0 &&
       boundVariableName(band.fills[0]) === "Colors/theme/0",
     ),
-    `Media: a 510 by 160 band from the top edge, inside the 1 edge, its top corners 19, in theme 0 (${band && `${band.x},${band.y} ${band.width}×${band.height} r${band.topLeftRadius} ${band.layoutPositioning}`})`,
+    `Media: a 510 by 160 band from the top edge, inside the 1 edge, its top corners 23, in theme 0 (${band && `${band.x},${band.y} ${band.width}×${band.height} r${band.topLeftRadius} ${band.layoutPositioning}`})`,
   );
   ok(
-    Boolean(media && media.paddingTop === 177 && media.paddingLeft === 24),
-    `Media: the title starts 16 under the band, the sides keep 24 (${media && `${media.paddingTop}, ${media.paddingLeft}`})`,
+    Boolean(media && media.paddingTop === 177 && media.paddingLeft === 16),
+    `Media: the title starts 16 under the band, the sides 16 (decision 313) (${media && `${media.paddingTop}, ${media.paddingLeft}`})`,
   );
   ok(
     Boolean(
       close &&
       close.parent === media &&
       close.layoutPositioning === "ABSOLUTE" &&
-      close.x === 512 - 24 - 44 &&
-      close.y === 24 &&
+      close.x === 512 - 8 - 44 &&
+      close.y === 8 &&
+      close.cornerRadius === 16 &&
       boundVariableName(close.fills[0]) === "Surface/0" &&
       close.strokes.length === 0 &&
       header &&
       !header.findOne((node) => node.name === "Dialog Close") &&
       media.children.indexOf(close) > media.children.indexOf(band),
     ),
-    `Media: the 44 close in the dialog's corner, 24 in, on the surface with no edge (decision 245), above the band, not in the header (${close && `${close.parent && close.parent.name} ${close.x},${close.y} ${close.width} strokes ${close.strokes.length}`})`,
+    `Media: the 44 close in the dialog's corner, 8 from the top and the side, on the surface with no edge (decision 245), above the band, not in the header (${close && `${close.parent && close.parent.name} ${close.x},${close.y} ${close.width} strokes ${close.strokes.length}`})`,
   );
   // On the dialog's own corner the close is still a control, which keeps its
   // own corner: tagged so, the nested-radius check (CI's --strict run over the
-  // live file) leaves it alone. Untagged, it read the 8 close 24 inside the
-  // 20 dialog as a panel off by 12 and failed every branch (20 Nov).
+  // live file) leaves it alone. Untagged, it read the close, 8 round and 24
+  // inside the 20 dialog of the day, as a panel off by 12 and failed every
+  // branch (20 Nov).
   ok(
     Boolean(
       close &&
@@ -24286,10 +24761,10 @@ section(
       named(basic, "Dialog Header").findOne(
         (node) => node.name === "Dialog Close",
       ) &&
-      basic.paddingTop === 24 &&
+      basic.paddingTop === 16 &&
       basic.width === 512,
     ),
-    "Basic: no band, the close in the header's row as before, 512 wide",
+    "Basic: no band, the close the header's own layer, 16 inside, 512 wide",
   );
   // Decision 245 (GAP-360): Dialog's close is Drawer's, borderless and grey,
   // the icon button's 44, and Show Close, on by default, hides it.
@@ -24336,6 +24811,22 @@ section(
       }),
       "Dialog: Show Close shows the close in all five variants",
     );
+    // What the words leave the close goes with it: with none, the title takes
+    // the header's width, as React's does.
+    const rooms = variants.map((variant) =>
+      named(variant, "Dialog Close Room"),
+    );
+    ok(
+      rooms.every((room, index) =>
+        variants[index].name === "Content=Media, Tone=Default"
+          ? !room
+          : room &&
+            room.width === 36 &&
+            room.height === 1 &&
+            room.componentPropertyReferences?.visible === key,
+      ),
+      `Dialog: Show Close holds the title off the close, and lets it go without one (${rooms.map((room) => (room ? `${room.width}` : "none")).join(", ")})`,
+    );
     set.remove();
   }
 
@@ -24346,7 +24837,7 @@ section(
   ok(
     Boolean(
       full &&
-      full.name === "Content=Full" &&
+      full.name === "Content=Full, Tone=Default" &&
       full.width === 1248 &&
       full.height === 768 &&
       full.primaryAxisSizingMode === "FIXED" &&
@@ -24473,16 +24964,24 @@ section(
   );
 
   // Ghost too (the owner, 17 Nov): a disabled ghost takes the pair's fill,
-  // so it never reads as an enabled grey ghost.
-  const FILLED = ["Default", "Destructive", "Secondary", "Subtle", "Ghost"];
+  // so it never reads as an enabled grey ghost. So does the assistant's, whose
+  // ring goes (GAP-532).
+  const FILLED = [
+    "Default",
+    "Destructive",
+    "Secondary",
+    "Subtle",
+    "Ghost",
+    "AI",
+  ];
   // What a disabled variant stands on: the pair's fill under a filled one or
-  // a ghost, the page under an outline, nothing under link, and under glass
+  // a ghost or the assistant's, the page under an outline, nothing under link, and under glass
   // its own glass and edge, which are layers (GAP-229), not the frame's paint.
   const groundOf = (variant) =>
     FILLED.includes(variant)
       ? { fill, fallback: "#E3E4E8", stroke: null }
       : variant === "Outline"
-        ? { fill: "Surface/0", stroke: ink }
+        ? { fill: "Colors/background/0", stroke: ink }
         : { fill: null, stroke: null };
   // Glass's layers are translucent by design: their strength is the token's.
   const GLASS_LAYERS = new Set(["Glass Fill", "Glass Edge"]);
@@ -24935,7 +25434,8 @@ section(
   );
 
   // AISearchButton, Disabled: the disc is Disabled/fill, the glyph
-  // Disabled/foreground, the ring undimmed and as it is enabled.
+  // Disabled/foreground, and the ring, a gradient that turns while it is
+  // enabled, one still grey.
   const drawSearch = async (value) => {
     const component = figma.createComponent();
     await plugin.updateAISearchButtonVariant(component, {
@@ -24962,8 +25462,11 @@ section(
       reads(disc.fills[0]) === fill &&
       glyph.length > 0 &&
       glyph.every((mark) => mark === ink) &&
-      ringOf(searchOff) === ringOf(searchOn),
-    `AISearchButton, Disabled: a Disabled/fill disc under a Disabled/foreground glyph, the ring as enabled, nothing dimmed (${searchOff.opacity}; ${disc && reads(disc.fills[0])}; ${glyph.join(", ")})`,
+      named(searchOff, "Ring").fills.length === 1 &&
+      name(named(searchOff, "Ring").fills[0]) === "Border/Subtle" &&
+      ringOf(searchOff) === "[]" &&
+      ringOf(searchOn) !== "[]",
+    `AISearchButton, Disabled: a Disabled/fill disc under a Disabled/foreground glyph in one still Border/Subtle ring, nothing dimmed (${searchOff.opacity}; ${disc && reads(disc.fills[0])}; ${glyph.join(", ")}; ${name(named(searchOff, "Ring").fills[0])})`,
   );
 }
 
@@ -25973,7 +26476,8 @@ section(
       }),
     );
     const rows = table.children;
-    const height = density === "Compact" ? 40 : 48;
+    // GAP-503: a row of 52, or 36, under a header of 48, or 36.
+    const height = (index) => (density === "Compact" ? 36 : index ? 52 : 48);
     const issues = [];
     rows.forEach((row, index) => {
       const flow = row.children.filter(
@@ -26031,8 +26535,8 @@ section(
         issues.push(
           `${row.name}: no hidden Numeric Cell last, to the end (${numeric && numeric.name})`,
         );
-      if (row.height !== height)
-        issues.push(`${row.name}: ${row.height} high, not ${height}`);
+      if (row.height !== height(index))
+        issues.push(`${row.name}: ${row.height} high, not ${height(index)}`);
       const fill = row.children.find((child) => child.name === "Selected Fill");
       if (index === 3) {
         if (
@@ -26042,7 +26546,7 @@ section(
           row.children.indexOf(fill) !== 0 ||
           boundVariableName(fill.fills[0]) !== "Colors/background/100" ||
           fill.width !== row.width ||
-          fill.height !== height ||
+          fill.height !== height(index) ||
           row.strokeBottomWeight !== 0
         )
           issues.push(
@@ -26198,9 +26702,15 @@ section(
         names.join() !== "Menu Item 1,Menu Separator,Menu Item 2" ||
         !icon ||
         icon.width !== 16 ||
-        first.opacity === 0.5 ||
+        first.opacity !== 1 ||
         !second ||
-        second.opacity !== 0.5
+        second.opacity !== 1 ||
+        second
+          .findAll((node) => node.type === "TEXT")
+          .some(
+            (words) =>
+              boundVariableName(words.fills[0]) !== "Disabled/foreground",
+          )
       )
         menuIssues.push(
           `${variant}: ${menu ? `${menu.visible}, ${menu.layoutPositioning}, ${menu.x},${menu.y}, ${names.join("/")}` : "no menu"}`,
@@ -26209,7 +26719,7 @@ section(
   }
   ok(
     reachable && menuIssues.length === 0,
-    `SplitButton: every enabled variant draws its open menu hidden, under its end, an icon item, a separator and a disabled item at half; no Disabled variant draws one (${menuIssues.slice(0, 4).join("; ") || "all as expected"})`,
+    `SplitButton: every enabled variant draws its open menu hidden, under its end, an icon item, a separator and a greyed item; no Disabled variant draws one (${menuIssues.slice(0, 4).join("; ") || "all as expected"})`,
   );
   if (reachable) {
     const names = [];
@@ -26514,7 +27024,11 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
         : "none";
   // An outline's ink is its stroke; a filled glyph's, its fill.
   const mark = (node) => {
-    const vector = node && node.findOne((child) => child.type === "VECTOR");
+    const vector =
+      node &&
+      (node.type === "ELLIPSE"
+        ? node
+        : node.findOne((child) => child.type === "VECTOR"));
     return (
       vector &&
       (bound(vector.strokes[0]) || (vector.fills && bound(vector.fills[0])))
@@ -26534,8 +27048,9 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
     Progress: [
       "Colors/background/0",
       "Colors/foreground/300",
-      "Spinner/Size=Medium",
-      null,
+      // 20, which no size of the Spinner set is.
+      "Spinner 20",
+      "Emotion/themed/text",
     ],
     Success: [
       "Colors/background/0",
@@ -26577,8 +27092,8 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
       ? null
       : inner && inner.name === "Mark Icon"
         ? inner.mainComponent.name.replace(/^Icon \/ /, "")
-        : inner && inner.type === "INSTANCE" && inner.mainComponent.parent
-          ? `${inner.mainComponent.parent.name}/${inner.mainComponent.name}`
+        : inner && inner.name === "Spinner" && inner.type === "ELLIPSE"
+          ? `Spinner ${inner.width}`
           : "?";
     ok(
       pill.name === `Tone=${tone}` &&
@@ -26606,8 +27121,8 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
   }
 
   // MapAttribution: Map transparent, its credits in the attribution's
-  // colour; Surface on the background, its credits ink. 10/12, the first
-  // underlined, the brand 98 by 34 over them.
+  // colour; Surface on the background, its credits ink. 11/14, the first
+  // medium and underlined, the brand 98 by 34 over them.
   for (const [appearance, fill, ink, bottom] of [
     ["Map", null, "Map attribution/text", 0],
     ["Surface", "Colors/background/0", "Colors/foreground/0", 8],
@@ -26634,13 +27149,14 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
         second &&
         [first, second].every(
           (text) =>
-            text.fontSize === 10 &&
-            text.lineHeight.value === 12 &&
+            text.fontSize === 11 &&
+            text.lineHeight.value === 14 &&
+            text.fontName.style === (text === first ? "Medium" : "Regular") &&
             bound(text.fills[0]) === ink,
         ) &&
         first.textDecoration === "UNDERLINE" &&
         second.textDecoration !== "UNDERLINE",
-      `MapAttribution ${appearance}: ${fill || "no fill"}, the brand over 10/12 credits in ${first && bound(first.fills[0])}, the linked one underlined`,
+      `MapAttribution ${appearance}: ${fill || "no fill"}, the brand over 11/14 credits in ${first && bound(first.fills[0])}, the linked one underlined`,
     );
   }
 
@@ -26714,7 +27230,7 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
         group.strokeWeight === 1 &&
         group.cornerRadius === plugin.KOZMOS_RADIUS.control &&
         group.clipsContent === true &&
-        bound(group.fills[0]) === "Surface/0" &&
+        bound(group.fills[0]) === "Colors/background/0" &&
         rows.length === members &&
         rows.every(
           (row) =>
@@ -26728,7 +27244,7 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
             rule.height === 1 && bound(rule.fills[0]) === "Border/Subtle",
         ) &&
         group.children[group.children.length - 1] === toggle &&
-        bound(toggle.fills[0]) === "Colors/background/100" &&
+        bound(toggle.fills[0]) === "Result/selected surface" &&
         text.characters === words &&
         text.fontSize === 14 &&
         bound(text.fills[0]) === "Colors/foreground/400" &&
@@ -26858,12 +27374,15 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
         name === "ArrivalPanel" ? "Arrival Title" : "Panel Title",
       );
       const surfaceOk = standalone
-        ? bound(panel.fills[0]) === "Surface/0" &&
+        ? bound(panel.fills[0]) === "Colors/background/0" &&
+          bound(panel.strokes[0]) === "Border/Subtle" &&
+          panel.strokeWeight === 1 &&
           panel.cornerRadius === plugin.KOZMOS_RADIUS.panel &&
           panel.paddingLeft === 16 &&
           panel.effects.length === 1 &&
           panel.effects[0].radius === 16
         : panel.fills.length === 0 &&
+          panel.strokes.length === 0 &&
           panel.paddingLeft === 0 &&
           panel.effects.length === 0;
       let partOk = false;
@@ -26883,7 +27402,9 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
               return key && child.componentProperties[key];
             })
           : [];
+        // A place's close: black in the pale edge, its X at 20.
         const close = named(panel, "Close Button");
+        const cross = close && named(close, "Close Button Icon");
         partOk =
           JSON.stringify(got) ===
             JSON.stringify(fields.map((value) => `State=${value}`)) &&
@@ -26891,9 +27412,16 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
             (child) => child.mainComponent.parent.name === "RouteLocationField",
           ) &&
           labels.join() === "Start,Destination" &&
-          source(close) ===
-            "IconButton/Variant=Outline, Size=Default, State=Default";
-        detail = `fields ${got.join(" + ")} (${labels.join(", ")}), close ${source(close)}`;
+          close.width === 44 &&
+          close.height === 44 &&
+          close.cornerRadius === plugin.KOZMOS_RADIUS.control &&
+          bound(close.fills[0]) === "Colors/background/0" &&
+          bound(close.strokes[0]) === "Border/Subtle" &&
+          cross &&
+          cross.mainComponent.name.endsWith("x-close") &&
+          cross.width === 20 &&
+          mark(cross) === "Colors/foreground/0";
+        detail = `fields ${got.join(" + ")} (${labels.join(", ")}), close ${close && close.width} in ${close && bound(close.strokes[0])}, ${cross && cross.mainComponent.name} at ${cross && cross.width}`;
       } else {
         const image = named(panel, "Destination Image");
         const pin = image && named(image, "Pin");
@@ -26938,9 +27466,9 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
   // updates the dependents after the sets they reach into.
   ok(
     map.SETS_THAT_OVERRIDE_INSIDE.IconButton.includes("MapInfoPanel") &&
-      map.SETS_THAT_OVERRIDE_INSIDE.IconButton.includes("RouteSetupPanel") &&
+      map.SETS_THAT_OVERRIDE_INSIDE.IconButton.includes("WayfindingCard") &&
       map.SETS_THAT_OVERRIDE_INSIDE.Combobox.includes("RouteLocationField"),
-    "IconButton names MapInfoPanel and RouteSetupPanel, Combobox RouteLocationField, as sets that override inside them",
+    "IconButton names MapInfoPanel and WayfindingCard, Combobox RouteLocationField, as sets that override inside them",
   );
 }
 
@@ -26953,6 +27481,7 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
 // so the thread and the panel nest the sets painted before them.
 const aiIconNames = [
   "search-md",
+  "plus",
   "stars-01",
   "x-close",
   "send-01",
@@ -26968,23 +27497,27 @@ for (const name of aiIconNames) {
   aiIcons.appendChild(aiGlyph[name]);
 }
 const aiIconButtonLooks = [];
-for (const variant of ["Default", "Outline"])
-  for (const state of ["Default", "Disabled"])
-    aiIconButtonLooks.push({
-      properties: { Variant: variant, Size: "Default", State: state },
-      build: (node) => {
-        node.layoutMode = "HORIZONTAL";
-        node.primaryAxisSizingMode = "FIXED";
-        node.counterAxisSizingMode = "FIXED";
-        node.resize(44, 44);
-        node.cornerRadius = 16;
-        const icon = aiGlyph["search-md"].createInstance();
-        icon.name = "Icon";
-        icon.resize(16, 16);
-        icon.componentPropertyReferences = { mainComponent: "Icon#2:0" };
-        node.appendChild(icon);
-      },
-    });
+for (const variant of ["Default", "Outline", "Ghost"])
+  for (const [size, box, mark] of [
+    ["Default", 44, 16],
+    ["Large", 48, 20],
+  ])
+    for (const state of ["Default", "Disabled"])
+      aiIconButtonLooks.push({
+        properties: { Variant: variant, Size: size, State: state },
+        build: (node) => {
+          node.layoutMode = "HORIZONTAL";
+          node.primaryAxisSizingMode = "FIXED";
+          node.counterAxisSizingMode = "FIXED";
+          node.resize(box, box);
+          node.cornerRadius = 16;
+          const icon = aiGlyph["search-md"].createInstance();
+          icon.name = "Icon";
+          icon.resize(mark, mark);
+          icon.componentPropertyReferences = { mainComponent: "Icon#2:0" };
+          node.appendChild(icon);
+        },
+      });
 const aiIconButtonSet = mockComponentSet("IconButton", aiIconButtonLooks);
 aiIconButtonSet.componentPropertyDefinitions = {
   "Icon#2:0": {
@@ -27041,12 +27574,13 @@ const aiRefs = (set, field, key) =>
  * Paint every combination of a set, combine and configure it as Build does.
  * Returns the set, its variants and every warning the run left.
  */
-async function aiBuild(name, values, seconds, update, configure) {
+async function aiBuild(name, values, seconds, update, configure, has) {
   const variants = [];
   const warnings = [];
   if (typeof update !== "function") return { set: null, variants, warnings };
   for (const value of values)
     for (const second of seconds || [null]) {
+      if (has && !has(value, second)) continue;
       const component = aiFigma.createComponent();
       const stats = freshStats();
       await withAutoLayout(() =>
@@ -27209,6 +27743,11 @@ const aiMessage = await aiBuild(
     const bubble = row && named(row, "Bubble");
     const timedOut = status === "TimedOut";
     const streaming = status === "Streaming";
+    const layer = streaming
+      ? "Activity Text"
+      : timedOut
+        ? "Timed Out Text"
+        : "Message Text";
     ok(
       variant.width === 328 &&
         variant.itemSpacing === 8 &&
@@ -27219,49 +27758,28 @@ const aiMessage = await aiBuild(
     );
     ok(
       aiBubbleIsReacts(bubble) &&
-        aiFill(bubble) === "Surface/0" &&
+        aiFill(bubble) === "Colors/background/0" &&
         aiStroke(bubble) === "Border/Subtle" &&
         bubble.strokeWeight === 1 &&
         aiBound(bubble, "strokeWeight") === "AIMessage/bubble/stroke/width",
-      `AIMessage ${variant.name}: the bubble is bg-card with a 1 border-border, 16 and 12 inside, radius 20, at most 278 (${aiFill(bubble)}, ${aiStroke(bubble)} ${bubble && bubble.strokeWeight}, ${bubble && bubble.maxWidth})`,
+      `AIMessage ${variant.name}: the bubble is the page's ground with a 1 border-border, 16 and 12 inside, radius 20, at most 278 (${aiFill(bubble)}, ${aiStroke(bubble)} ${bubble && bubble.strokeWeight}, ${bubble && bubble.maxWidth})`,
     );
-    const words = aiTextOf(
-      bubble,
-      timedOut ? "Timed Out Text" : "Message Text",
-    );
+    const words = aiTextOf(bubble, layer);
     ok(
       aiWordsAre(
         words,
-        timedOut ? "Colors/foreground/400" : "Colors/foreground/0",
-        // The dots: three 6, 4 apart, and 8 before the words.
-        streaming ? 244 - (3 * 6 + 2 * 4 + 8) : 244,
+        status === "Complete" ? "Colors/foreground/0" : "Colors/foreground/400",
+        244,
       ) &&
-        !(timedOut && aiTextOf(bubble, "Message Text")) &&
         (!timedOut ||
-          words.characters === "The assistant did not reply in time."),
-      `AIMessage ${variant.name}: ${timedOut ? "timedOutLabel in the muted foreground" : "the words in the foreground"}, 14/20 (${words && `${words.name} ${aiFill(words)} ${words.textAutoResize} ${words.maxWidth}`})`,
+          words.characters === "The assistant did not reply in time.") &&
+        (!streaming || words.characters === "Looking through this building"),
+      `AIMessage ${variant.name}: ${status === "Complete" ? "the words in the foreground" : `${layer} in the muted foreground`}, 14/20 (${words && `${words.name} ${aiFill(words)} ${words.textAutoResize} ${words.maxWidth}`})`,
     );
-    const dots = bubble && named(bubble, "Streaming Dots");
+    // Decision 330: no dots. A turn holds one text, the one its status draws.
     ok(
-      streaming
-        ? Boolean(
-            dots &&
-            bubble.children[0] === dots &&
-            bubble.itemSpacing === 8 &&
-            dots.itemSpacing === 4 &&
-            aiBound(dots, "itemSpacing") === "AIMessage/dots/gap" &&
-            dots.children.length === 3 &&
-            dots.children.every(
-              (dot) =>
-                dot.type === "ELLIPSE" &&
-                dot.width === 6 &&
-                dot.height === 6 &&
-                aiBound(dot, "width") === "AIMessage/dot/size" &&
-                aiFill(dot) === "Colors/theme/600",
-            ),
-          )
-        : !dots,
-      `AIMessage ${variant.name}: ${streaming ? "three 6 dots in the theme's 600, 4 apart, 8 before the words" : "no dots"} (${dots ? aiChildNames(dots) : "none"})`,
+      bubble && aiChildNames(bubble) === layer,
+      `AIMessage ${variant.name}: ${layer} alone in the bubble (${bubble && aiChildNames(bubble)})`,
     );
     const card = named(variant, "Action Card");
     const slot = card && named(card, "Action Card Slot");
@@ -27277,6 +27795,7 @@ const aiMessage = await aiBuild(
   if (aiMessage.set) {
     const show = aiProperty(aiMessage.set, "Show Action Card", "BOOLEAN");
     const slot = aiProperty(aiMessage.set, "Action Card Slot", "SLOT");
+    const activity = aiProperty(aiMessage.set, "Activity Text", "TEXT");
     const message = aiProperty(aiMessage.set, "Message Text", "TEXT");
     const timedOut = aiProperty(aiMessage.set, "Timed Out Text", "TEXT");
     ok(
@@ -27286,12 +27805,14 @@ const aiMessage = await aiBuild(
         aiRefs(aiMessage.set, "visible", show).length === 3 &&
         slot &&
         aiRefs(aiMessage.set, "slot", slot).length === 3 &&
+        activity &&
+        aiRefs(aiMessage.set, "characters", activity).length === 1 &&
         message &&
-        aiRefs(aiMessage.set, "characters", message).length === 2 &&
+        aiRefs(aiMessage.set, "characters", message).length === 1 &&
         timedOut &&
         aiRefs(aiMessage.set, "characters", timedOut).length === 1 &&
         propertiesBoundToNoLayer(aiMessage.set).length === 0,
-      `AIMessage: Show Action Card (off) shows the three cards, Action Card Slot binds their slots, Message Text two turns' words and Timed Out Text one; none bound to nothing (${Object.keys(aiMessage.set.componentPropertyDefinitions).join(", ")})`,
+      `AIMessage: Show Action Card (off) shows the three cards, Action Card Slot binds their slots, Activity Text, Message Text and Timed Out Text one turn's words each; none bound to nothing (${Object.keys(aiMessage.set.componentPropertyDefinitions).join(", ")})`,
     );
   } else ok(false, "AIMessage has a painter");
   ok(
@@ -27424,14 +27945,10 @@ const aiInput = await aiBuild(
     "Colors/theme/600",
     "Emotion/themed/onSurface",
   ];
-  const off = [
-    "Colors/background/100",
-    "Border/Subtle",
-    "Colors/foreground/400",
-  ];
+  const off = ["Disabled/fill", "Border/Subtle", "Disabled/foreground"];
   const looks = {
     Idle: [
-      "Surface/0",
+      "Colors/background/0",
       "Border/Subtle",
       "Colors/foreground/0",
       "microphone-01",
@@ -27441,7 +27958,7 @@ const aiInput = await aiBuild(
     Speaking: [...themed, "volume-max"],
     Unavailable: [...off, "microphone-off-01"],
     Error: [
-      "Surface/0",
+      "Colors/background/0",
       "Emotion/danger/text",
       "Emotion/danger/text",
       "microphone-off-01",
@@ -27490,9 +28007,9 @@ const aiInput = await aiBuild(
         field.cornerRadius === ai.KOZMOS_RADIUS.pill &&
         aiStroke(field) === "Border/Subtle" &&
         aiFill(field) ===
-          (state === "Disabled" ? "Colors/background/100" : "Surface/0") &&
+          (state === "Disabled" ? "Disabled/fill" : "Colors/background/0") &&
         field.layoutSizingHorizontal === "FILL",
-      `AIInputBar ${variant.name}: the field a 44 pill, 16 and 8 inside, ${state === "Disabled" ? "the muted fill" : "bg-card"} (${field && `${field.height} ${field.paddingLeft}/${field.paddingTop} ${aiFill(field)}`})`,
+      `AIInputBar ${variant.name}: the field a 44 pill, 16 and 8 inside, on ${state === "Disabled" ? "the disabled fill" : "the page's ground"} (${field && `${field.height} ${field.paddingLeft}/${field.paddingTop} ${aiFill(field)}`})`,
     );
     const wordsName =
       state === "Filled"
@@ -27507,9 +28024,11 @@ const aiInput = await aiBuild(
         words.name === wordsName &&
         words.fontSize === 14 &&
         aiFill(words) ===
-          (state === "Filled"
-            ? "Colors/foreground/0"
-            : "Colors/foreground/400") &&
+          (state === "Disabled"
+            ? "Disabled/foreground"
+            : state === "Filled"
+              ? "Colors/foreground/0"
+              : "Colors/foreground/400") &&
         (wordsName !== "Voice Text" || words.characters === liveWords[voice]),
       `AIInputBar ${variant.name}: the field shows ${wordsName}${wordsName === "Voice Text" ? ` "${liveWords[voice]}"` : ""} (${words && `${words.name} "${words.characters}" ${aiFill(words)}`})`,
     );
@@ -27562,14 +28081,17 @@ const aiInput = await aiBuild(
         send.mainComponent &&
         send.mainComponent.parent === aiIconButtonSet &&
         send.mainComponent.name ===
-          `Variant=Default, Size=Default, State=${sendState}` &&
+          `Variant=Default, Size=Large, State=${sendState}` &&
+        send.width === 44 &&
+        send.height === 44 &&
+        aiBound(send, "width") === "IconButton/size/default" &&
         send.cornerRadius === ai.KOZMOS_RADIUS.pill &&
         sendIcon &&
         sendIcon.mainComponent === aiGlyph["send-01"] &&
         sendIcon.width === 20 &&
         aiStroke(sendIcon.findOne((node) => node.type === "VECTOR")) ===
           sendInk,
-      `AIInputBar ${variant.name}: send is IconButton's default, ${sendState}, on the pill radius, send-01 at 20 in ${sendInk} (${send && send.mainComponent && send.mainComponent.name}, ${sendIcon && sendIcon.mainComponent && sendIcon.mainComponent.name} ${sendIcon && sendIcon.width})`,
+      `AIInputBar ${variant.name}: send is IconButton's default, ${sendState}, 44 on the pill radius, send-01 at 20 in ${sendInk} (${send && send.mainComponent && send.mainComponent.name}, ${sendIcon && sendIcon.mainComponent && sendIcon.mainComponent.name} ${sendIcon && sendIcon.width})`,
     );
   }
   if (aiInput.set) {
@@ -27595,20 +28117,29 @@ const aiInput = await aiBuild(
 }
 
 section("GAP-206: AICompanionPanel draws the assistant surface");
+// React's neutral outline, its edge and its X.
 const aiPanel = await aiBuild(
   "AICompanionPanel",
   ai.AI_COMPANION_PANEL_CONTENT || [],
-  null,
+  ai.AI_COMPANION_PANEL_HEADERS,
   ai.updateAICompanionPanelVariant,
   ai.configureAICompanionPanelProperties,
+  ai.aiCompanionPanelHasCombination,
 );
 {
   const sequence = aiRegistered("AICompanionPanel", {
     Content: ["Conversation", "Streaming", "TimedOut"],
+    Header: ["Default", "Panel"],
   });
-  ok(aiPanel.variants.length === 3, "AICompanionPanel: three threads");
+  ok(
+    aiPanel.variants.map((variant) => variant.name).join("; ") ===
+      "Content=Conversation, Header=Default; Content=Conversation, Header=Panel; Content=Streaming, Header=Default; Content=TimedOut, Header=Default",
+    `AICompanionPanel: three threads, and the first under a side panel's header (${aiPanel.variants.map((variant) => variant.name).join("; ")})`,
+  );
   for (const variant of aiPanel.variants) {
-    const content = variant.name.replace("Content=", "");
+    const content = variant.name.match(/Content=(\w+)/)[1];
+    // A side panel's header (GAP-506): the words alone, larger, on no line.
+    const plain = variant.name.endsWith("Header=Panel");
     ok(
       variant.width === 360 &&
         variant.height === 560 &&
@@ -27623,43 +28154,73 @@ const aiPanel = await aiBuild(
     ok(
       header &&
         header.paddingLeft === 16 &&
-        header.paddingTop === 12 &&
+        header.paddingTop === (plain ? 16 : 12) &&
+        header.paddingBottom === 12 &&
         header.itemSpacing === 8 &&
         aiBound(header, "paddingLeft") ===
           "AICompanionPanel/header/padding/x" &&
-        aiBound(header, "paddingTop") === "AICompanionPanel/header/padding/y" &&
+        aiBound(header, "paddingTop") ===
+          (plain
+            ? "AICompanionPanel/header/panel/padding/top"
+            : "AICompanionPanel/header/padding/y") &&
         aiBound(header, "itemSpacing") === "AICompanionPanel/header/gap" &&
-        aiStroke(header) === "Border/Subtle" &&
-        header.strokeBottomWeight === 1 &&
-        header.strokeTopWeight === 0 &&
-        aiChildNames(header) === "Mark,Title Text,Close",
-      `AICompanionPanel ${variant.name}: the header 16 across, 12 down, 8 apart, an edge under it: the mark, the title, the close (${header && `${header.paddingLeft}/${header.paddingTop} ${aiChildNames(header)}`})`,
+        (plain
+          ? header.strokes.length === 0
+          : aiStroke(header) === "Border/Subtle" &&
+            header.strokeBottomWeight === 1 &&
+            header.strokeTopWeight === 0) &&
+        aiChildNames(header) ===
+          (plain
+            ? "Title Text,Actions,Close"
+            : "Mark,Title Text,Actions,Close"),
+      `AICompanionPanel ${variant.name}: the header 16 across, ${plain ? "16 down, no edge: " : "12 down, an edge under it: the mark, "}the title, the actions, the close, 8 apart (${header && `${header.paddingLeft}/${header.paddingTop} ${aiChildNames(header)}`})`,
+    );
+    // The panel's actions (GAP-501), hidden until Show Actions: one live
+    // ghost IconButton in a slot, before the close.
+    const actions = header && named(header, "Actions");
+    const actionsSlot = actions && named(actions, "Actions Slot");
+    const action =
+      actionsSlot && actionsSlot.findOne((node) => node.type === "INSTANCE");
+    ok(
+      actions &&
+        actions.visible === false &&
+        actionsSlot &&
+        actionsSlot.type === "SLOT" &&
+        action &&
+        action.mainComponent.parent === aiIconButtonSet &&
+        action.mainComponent.name ===
+          "Variant=Ghost, Size=Large, State=Default" &&
+        action.width === 44 &&
+        named(action, "Icon").width === 20,
+      `AICompanionPanel ${variant.name}: the actions hidden, a slot holding one live ghost IconButton (${actions && actions.visible}, ${actionsSlot && actionsSlot.type}, ${action && action.mainComponent && action.mainComponent.name})`,
     );
     const mark = header && named(header, "Mark");
     const stars = mark && named(mark, "Icon");
     ok(
-      mark &&
-        mark.width === 32 &&
-        aiBound(mark, "width") === "AICompanionPanel/mark/size" &&
-        mark.cornerRadius === ai.KOZMOS_RADIUS.pill &&
-        aiStroke(mark) === "Border/Subtle" &&
-        stars &&
-        stars.mainComponent === aiGlyph["stars-01"] &&
-        stars.width === 16 &&
-        aiStroke(stars.findOne((node) => node.type === "VECTOR")) ===
-          "Colors/theme/600",
-      `AICompanionPanel ${variant.name}: the mark a 32 bordered circle, stars-01 at 16 in the theme's 600 (${mark && mark.width}, ${stars && stars.mainComponent && stars.mainComponent.name})`,
+      plain
+        ? !mark
+        : mark &&
+            mark.width === 32 &&
+            aiBound(mark, "width") === "AICompanionPanel/mark/size" &&
+            mark.cornerRadius === ai.KOZMOS_RADIUS.pill &&
+            aiStroke(mark) === "Border/Subtle" &&
+            stars &&
+            stars.mainComponent === aiGlyph["stars-01"] &&
+            stars.width === 16 &&
+            aiStroke(stars.findOne((node) => node.type === "VECTOR")) ===
+              "Colors/theme/600",
+      `AICompanionPanel ${variant.name}: ${plain ? "no mark" : "the mark a 32 bordered circle, stars-01 at 16 in the theme's 600"} (${mark && mark.width}, ${stars && stars.mainComponent && stars.mainComponent.name})`,
     );
     const title = header && named(header, "Title Text");
     ok(
       title &&
         title.characters === "Assistant" &&
-        title.fontSize === 16 &&
-        title.lineHeight.value === 24 &&
-        title.fontName === FONTS.semibold &&
+        title.fontSize === (plain ? 18 : 16) &&
+        title.lineHeight.value === (plain ? 28 : 24) &&
+        title.fontName === (plain ? FONTS.bold : FONTS.semibold) &&
         aiFill(title) === "Colors/foreground/0" &&
         title.layoutSizingHorizontal === "FILL",
-      `AICompanionPanel ${variant.name}: the title 16/24 semibold in the foreground, filling the header (${title && `${title.fontSize}/${title.lineHeight.value} ${title.fontName && title.fontName.style}`})`,
+      `AICompanionPanel ${variant.name}: the title ${plain ? "18/28 bold" : "16/24 semibold"} in the foreground, filling the header (${title && `${title.fontSize}/${title.lineHeight.value} ${title.fontName && title.fontName.style}`})`,
     );
     const close = header && named(header, "Close");
     const x =
@@ -27675,14 +28236,17 @@ const aiPanel = await aiBuild(
         close.mainComponent &&
         close.mainComponent.parent === aiIconButtonSet &&
         close.mainComponent.name ===
-          "Variant=Outline, Size=Default, State=Default" &&
-        aiStroke(close) === "Emotion/neutral/text" &&
+          "Variant=Outline, Size=Large, State=Default" &&
+        close.width === 44 &&
+        close.height === 44 &&
+        aiBound(close, "width") === "IconButton/size/default" &&
+        aiStroke(close) === "Border/Subtle" &&
         x &&
         x.mainComponent === aiGlyph["x-close"] &&
         x.width === 20 &&
         aiStroke(x.findOne((node) => node.type === "VECTOR")) ===
-          "Emotion/neutral/text",
-      `AICompanionPanel ${variant.name}: the close is IconButton's outline, neutral (decision 73), x-close at 20 (${close && close.mainComponent && close.mainComponent.name}, ${aiStroke(close)}, ${x && x.mainComponent && x.mainComponent.name})`,
+          "Colors/foreground/0",
+      `AICompanionPanel ${variant.name}: the close is IconButton's outline, black in the pale edge (decision 319), 44 with x-close at 20 (${close && close.mainComponent && close.mainComponent.name}, ${aiStroke(close)}, ${x && x.mainComponent && x.mainComponent.name})`,
     );
     const banner = named(variant, "Banner");
     const bannerSlot = banner && named(banner, "Banner Slot");
@@ -27725,22 +28289,29 @@ const aiPanel = await aiBuild(
     const close = aiProperty(aiPanel.set, "Show Close", "BOOLEAN");
     const banner = aiProperty(aiPanel.set, "Show Banner", "BOOLEAN");
     const slot = aiProperty(aiPanel.set, "Banner Slot", "SLOT");
+    const actions = aiProperty(aiPanel.set, "Show Actions", "BOOLEAN");
+    const actionsSlot = aiProperty(aiPanel.set, "Actions Slot", "SLOT");
     ok(
       title &&
-        aiRefs(aiPanel.set, "characters", title).length === 3 &&
+        aiRefs(aiPanel.set, "characters", title).length === 4 &&
         close &&
         defs[close].defaultValue === true &&
         aiRefs(aiPanel.set, "visible", close).every(
           (node) => node.name === "Close",
         ) &&
-        aiRefs(aiPanel.set, "visible", close).length === 3 &&
+        aiRefs(aiPanel.set, "visible", close).length === 4 &&
         banner &&
         defs[banner].defaultValue === false &&
-        aiRefs(aiPanel.set, "visible", banner).length === 3 &&
+        aiRefs(aiPanel.set, "visible", banner).length === 4 &&
         slot &&
-        aiRefs(aiPanel.set, "slot", slot).length === 3 &&
+        aiRefs(aiPanel.set, "slot", slot).length === 4 &&
+        actions &&
+        defs[actions].defaultValue === false &&
+        aiRefs(aiPanel.set, "visible", actions).length === 4 &&
+        actionsSlot &&
+        aiRefs(aiPanel.set, "slot", actionsSlot).length === 4 &&
         propertiesBoundToNoLayer(aiPanel.set).length === 0,
-      `AICompanionPanel: Title Text, Show Close (on) on the close, Show Banner (off) on the banner and Banner Slot on its slot, in all three; none bound to nothing (${Object.keys(defs).join(", ")})`,
+      `AICompanionPanel: Title Text, Show Close (on) on the close, Show Banner (off) on the banner and Banner Slot on its slot, Show Actions (off) and Actions Slot the same, in all four; none bound to nothing (${Object.keys(defs).join(", ")})`,
     );
   } else ok(false, "AICompanionPanel has a painter");
   ok(
@@ -27751,6 +28322,122 @@ const aiPanel = await aiBuild(
   ok(
     aiPanel.warnings.length === 0,
     `AICompanionPanel: no warning (${aiPanel.warnings.join("; ")})`,
+  );
+}
+
+// --- GAP-532: the assistant's colours on an icon ----------------------------------
+
+section(
+  "GAP-532: an icon takes the assistant's colours once, corner to corner",
+);
+{
+  // Two shapes in one icon of 16: a square of 12 and, under it, a flat line.
+  const iconNode = () => {
+    const icon = new MockNode("INSTANCE", "Icon");
+    icon.resize(16, 16);
+    const source = new MockNode("FRAME", "Pointr Source");
+    source.resize(14, 14);
+    source.x = 1;
+    source.y = 1;
+    source.fills = [];
+    icon.appendChild(source);
+    for (const [x, y, width, height] of [
+      [1, 1, 12, 12],
+      [2, 9, 8, 0],
+    ]) {
+      const vector = new MockNode("VECTOR", "Vector");
+      Object.assign(vector, { x, y, width, height });
+      vector.fills = [];
+      vector.strokes = [
+        { type: "SOLID", color: { r: 0, g: 0, b: 0 }, visible: true },
+      ];
+      source.appendChild(vector);
+    }
+    return icon;
+  };
+  const icon = iconNode();
+  const stats = freshStats();
+  const paint = ai.paintAssistantIcon || (() => {});
+  paint(icon, "IconButton", aiTokens.variableByName, stats);
+  const vectors = icon.findAll((node) => node.type === "VECTOR");
+  // Where along the gradient a point of the icon is, by the shape's own paint.
+  const along = (vector, x, y) => {
+    const [row] = (vector.strokes[0] || {}).gradientTransform || [[NaN]];
+    const [u, v] = [
+      (x - 1 - vector.x) / vector.width,
+      (y - 1 - vector.y) / (vector.height || 0.01),
+    ];
+    return Math.round((row[0] * u + row[1] * v + row[2]) * 1000) / 1000;
+  };
+  const read = vectors.map((vector) =>
+    [
+      along(vector, 2, 14),
+      along(vector, 8, 8),
+      along(vector, 14, 2),
+      along(vector, 3, 10),
+    ].join(" "),
+  );
+  ok(
+    read.length === 2 &&
+      read.every((words) => words === "0 0.5 1 0.208") &&
+      stats.warnings.length === 0,
+    `both shapes read the one gradient: 0 an eighth in from the bottom left, 1 an eighth in from the top right (${read.join("; ")}; ${stats.warnings.join("; ") || "no warning"})`,
+  );
+  // An Update that finds the icon black again, as a reset leaves it, paints
+  // the colours back, and leaves one that has them alone.
+  const page = new MockNode("PAGE", "Components");
+  page.appendChild(icon);
+  const namespace = ai.RUN_NAMESPACE;
+  icon.setSharedPluginData(namespace, "kind", "icon-slot-instance");
+  icon.setSharedPluginData(
+    namespace,
+    "foreground-token",
+    "Colors/foreground/0",
+  );
+  icon.setSharedPluginData(namespace, "foreground-fallback", "#000000");
+  const repair = () =>
+    ai.repairIconSlotTints(page, aiTokens.variableByName, freshStats());
+  const kept = repair();
+  for (const vector of vectors)
+    vector.strokes = [
+      { type: "SOLID", color: { r: 0, g: 0, b: 0 }, visible: true },
+    ];
+  const repaired = repair();
+  ok(
+    kept.repaired === 0 &&
+      repaired.repaired === 1 &&
+      vectors.every((vector) => vector.strokes[0].type === "GRADIENT_LINEAR"),
+    `an icon that lost them has them painted back, and one that has them is left (${kept.repaired}, ${repaired.repaired}; ${vectors.map((vector) => vector.strokes[0].type).join(", ")})`,
+  );
+  // Where Figma keeps the paint and drops what its stops are bound to, the run
+  // says so, on an edge as on a fill.
+  const button = aiFigma.createComponent();
+  button.resize(112, 44);
+  const dropped = freshStats();
+  let strokes = [];
+  Object.defineProperty(button, "strokes", {
+    configurable: true,
+    get: () => strokes,
+    set: (paints) => {
+      strokes = paints.map((entry) =>
+        Object.assign({}, entry, {
+          gradientStops: (entry.gradientStops || []).map((stop) => ({
+            position: stop.position,
+            color: stop.color,
+          })),
+        }),
+      );
+    },
+  });
+  if (ai.paintAssistantRing)
+    ai.paintAssistantRing(button, "Button", aiTokens.variableByName, dropped);
+  ok(
+    dropped.warnings.some(
+      (warning) =>
+        warning.startsWith("Button: ") &&
+        warning.includes("not its stops' bindings"),
+    ),
+    `a ring whose stops lost their variables is said (${dropped.warnings.join("; ") || "nothing said"})`,
   );
 }
 
@@ -27894,7 +28581,6 @@ section("GAP-374: semibold draws Inter Semi Bold, code's 600");
     "Dialog / Title",
     "Field / Label",
     "Itinerary / Text Strong",
-    "LocationPin / Label",
     "Menu / Item Strong",
     "POIResultCard / Live Status",
     "Toast / Title",
@@ -28065,8 +28751,8 @@ section("GAP-374: semibold draws Inter Semi Bold, code's 600");
     "buttonLabel",
     "Medium",
   );
-  // Notice's summary is font-semibold: Text / Small / Semibold, not Alert's
-  // medium title.
+  // Notice's summary is font-semibold on a line of 19.25: a style of its own,
+  // not Alert's medium title.
   const notice = await paint("updateNoticeVariant", {
     value: "Info",
     second: "None",
@@ -28074,7 +28760,7 @@ section("GAP-374: semibold draws Inter Semi Bold, code's 600");
   draws(
     "Notice's summary",
     textNamed(notice, "Summary"),
-    textKey("Small", "Semibold"),
+    "noticeSummary",
     "Semi Bold",
   );
   // FieldWrapper's label is font-semibold; the calendar's month, a range's
@@ -28207,14 +28893,34 @@ section("GAP-374: semibold draws Inter Semi Bold, code's 600");
   };
   const guesses = [
     ["TreeItem", "State=Default", "Count Text", "treeCount"],
-    ["TreeSection", "State=Default", "Count Text", "treeCount"],
+    ["TreeSection", "State=Default", "Count Text", "treeSectionCount"],
     ["Toast", "Content=Action, Tone=Neutral", "Title Text", "toastTitle"],
     ["Toast", "Content=Action, Tone=Neutral", "Action Text", "buttonLabel"],
+    ["Notice", "Tone=Info, Status=None", "Summary", "noticeSummary"],
+    ["Notice", "Tone=Info, Status=None", "Detail", "noticeDetail"],
     [
-      "Notice",
-      "Tone=Info, Status=None",
-      "Summary",
-      plugin.textStyleKeyForText("Small", "Semibold"),
+      "Kbd",
+      "Keys=Combination",
+      "Key Text",
+      plugin.textStyleKeyForText("XS", "Medium"),
+    ],
+    [
+      "Kbd",
+      "Keys=Combination",
+      "Plus",
+      plugin.textStyleKeyForText("XS", "Normal"),
+    ],
+    [
+      "Stepper",
+      "Variant=Numbered, Count=3, Current=2",
+      "Step 2 Text",
+      plugin.textStyleKeyForText("XS", "Medium"),
+    ],
+    [
+      "Stepper",
+      "Variant=Numbered, Count=3, Current=2",
+      "Step 1 Text",
+      plugin.textStyleKeyForText("XS", "Normal"),
     ],
     [
       "DatePicker",
@@ -28270,6 +28976,665 @@ section("GAP-374: semibold draws Inter Semi Bold, code's 600");
   ok(
     missed.length === 0,
     `the audit's guess for unstyled text follows the painters (${missed.join("; ") || "all"})`,
+  );
+}
+
+// --- The settled looks, over the file the last plugin drew -------------------------
+
+// Decisions 302, 304, 305, 309 and 312 to 315 (24 to 29 Dec 2026) settle how
+// eighteen sets look, and one Update has to bring the file to them. The file
+// was drawn by build c9cef6038eba, main's at 219c91bb8, so that build draws the
+// sets here and today's Update paints over the same nodes, on real variables
+// and with auto layout. What is read is where things end up on the card: a
+// painter that writes the right padding and lays the button in a row still
+// fails. Every figure is the web's (packages/styles, owned-corner.css).
+section("The settled looks, over the file the last plugin drew");
+{
+  const DRAWN_BY = "219c91bb8";
+  const DRAWN_BUILD = "c9cef6038eba";
+  const shown = spawnSync(
+    "git",
+    ["show", `${DRAWN_BY}:figma/foundations-importer/code.js`],
+    { cwd: ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
+  );
+  const drawnSource = shown.status === 0 ? shown.stdout : "";
+  ok(
+    drawnSource.includes(`PLUGIN_BUILD = "${DRAWN_BUILD}"`),
+    `build ${DRAWN_BUILD} is read from ${DRAWN_BY} (needs the full history: ${(shown.stderr || "").trim().split("\n")[0] || "ok"})`,
+  );
+  // The parts these sets hold live instances of, then the sets.
+  const PARTS = ["Button", "Link", "Input", "Combobox", "RouteLocationField"];
+  const SETS = [
+    "IconButton",
+    "Dialog",
+    "Drawer",
+    "BottomSheet",
+    "TourStep",
+    "Timeline",
+    "FloorSelector",
+    "LocationPin",
+    "DirectionStep",
+    "RouteSummary",
+    "POIDetailPanel",
+    "WayfindingCard",
+    "RouteSetupPanel",
+    "SaveLocationCard",
+  ];
+  const drawnPath = path.join(
+    fs.mkdtempSync(path.join(os.tmpdir(), "figma-drawn-build-")),
+    "code.js",
+  );
+  fs.writeFileSync(drawnPath, drawnSource);
+  const icons = new MockNode("PAGE", "Icons");
+  const page = new MockNode("PAGE", "Components");
+  const looksFigma = createFigmaMock({ pages: [page, icons] });
+  looksFigma.createTextStyle = createMockTextStyle;
+  const load = (pluginPath) =>
+    loadPlugin({
+      pluginPath,
+      figma: looksFigma,
+      append:
+        "\n;ensureComponentRuntimeVariables = async function () { return figma.__looksVariables; };\n",
+    });
+  const today = load(PLUGIN);
+  const last = drawnSource ? load(drawnPath) : today;
+  for (const definition of today.KOSMOS_ICON_DEFINITIONS.concat(
+    today.IMPORTER_UI_ICON_DEFINITIONS || [],
+  )) {
+    icons.appendChild(mockIconComponent(definition.name));
+  }
+  // The wayfinding symbols a direction takes, which the registry does not name.
+  for (const name of new Set(Object.values(today.DIRECTION_STEP_ICONS))) {
+    if (!icons.children.some((icon) => icon.name === `Icon / ${name}`))
+      icons.appendChild(mockWayfindingIconComponent(name));
+  }
+  const tokens = payloadVariables(
+    today.COMPONENT_FLOAT_TOKENS.concat(last.COMPONENT_FLOAT_TOKENS).map(
+      (token) => token.name,
+    ),
+  );
+  looksFigma.__looksVariables = tokens.variableByName;
+
+  const setOf = (name) => today.findComponentSetOnPage(page, name);
+  const baseNames = (set) =>
+    Object.keys(set.componentPropertyDefinitions)
+      .filter((key) => set.componentPropertyDefinitions[key].type !== "VARIANT")
+      .map((key) => key.split("#")[0])
+      .sort();
+  const before = new Map();
+  const warned = [];
+  const failed = [];
+  await withAutoLayout(async () => {
+    for (const name of [...PARTS.slice(0, 2), "IconButton", ...PARTS.slice(2)])
+      await last[`build${name}Component`]();
+    for (const name of SETS.slice(1)) await last[`build${name}Component`]();
+    for (const name of SETS) {
+      const set = setOf(name);
+      before.set(name, {
+        id: set.id,
+        ids: set.children.map((variant) => `${variant.id} ${variant.name}`),
+        properties: baseNames(set),
+      });
+    }
+    for (const name of SETS) {
+      try {
+        const result = await today[`update${name}Component`]();
+        // "Next, update …" is IconButton's order, told on every Update of it.
+        warned.push(
+          ...((result && result.warnings) || [])
+            .filter((warning) => !/^Next, update /.test(warning))
+            .map((warning) => `${name}: ${warning}`),
+        );
+      } catch (error) {
+        failed.push(`${name}: ${error.message}`);
+      }
+    }
+  });
+  ok(
+    failed.length === 0 && warned.length === 0,
+    `today's Update paints all ${SETS.length} sets over it, with no warning (${[...failed, ...warned].slice(0, 4).join("; ") || "none"})`,
+  );
+
+  // Nothing Code Connect or a design holds on to moves: the set, each variant's
+  // node id and name, and every property. End Route and Input Row are new, and
+  // the words of RouteSummary's way itself.
+  const moved = SETS.filter((name) => {
+    const set = setOf(name);
+    const was = before.get(name);
+    // The first value of an axis that is new ends each name a set had, and its
+    // other values come after them: Dialog's Tone (GAP-531) and RouteSummary's
+    // Layout and LiveStatus (GAP-371). So do an old axis's new values,
+    // IconButton's AI (GAP-532).
+    const more =
+      name === "Dialog"
+        ? ", Tone=Default"
+        : name === "RouteSummary"
+          ? ", Layout=Estimate, LiveStatus=None"
+          : "";
+    return (
+      set.id !== was.id ||
+      set.children
+        .slice(0, more || name === "IconButton" ? was.ids.length : undefined)
+        .map((variant) => `${variant.id} ${variant.name}`)
+        .join("|") !== was.ids.map((variant) => `${variant}${more}`).join("|")
+    );
+  });
+  ok(
+    moved.length === 0,
+    `every set and every variant keeps its node id and its name, Dialog's with Tone=Default after it and RouteSummary's with Layout=Estimate, LiveStatus=None (${moved.join(", ") || "none moved"})`,
+  );
+  const properties = SETS.map((name) => {
+    const was = before.get(name).properties;
+    const is = baseNames(setOf(name));
+    const added = is.filter((property) => !was.includes(property));
+    const lost = was.filter((property) => !is.includes(property));
+    return added.length || lost.length
+      ? `${name} +[${added.join(", ")}] -[${lost.join(", ")}]`
+      : "";
+  }).filter(Boolean);
+  ok(
+    properties.join("; ") ===
+      "RouteSummary +[Arrival Text, Available Text, Busy Text, Destination Text, Duration Text, End Route, Location Text, Route Distance Text, Stale Status Text, Stale Time Text, Unknown Text] -[]; WayfindingCard +[Input Row] -[]",
+    `the properties that are new are RouteSummary's End Route and its way's ten texts, and WayfindingCard's Input Row, and none is lost (${properties.join("; ") || "no change"})`,
+  );
+
+  // Where a layer is on its variant, from the variant's own corner.
+  const box = (variant, node) => {
+    let x = 0;
+    let y = 0;
+    for (let at = node; at && at !== variant; at = at.parent) {
+      x += at.x || 0;
+      y += at.y || 0;
+    }
+    return { x, y, width: node.width, height: node.height };
+  };
+  const variantOf = (set, name) =>
+    setOf(set).children.find((variant) => variant.name === name);
+  const token = (node, field) => {
+    const alias = node && node.boundVariables && node.boundVariables[field];
+    return alias ? String(alias.id).replace(/^VariableID:/, "") : "none";
+  };
+  const line = (text) => (text.lineHeight && text.lineHeight.value) || 0;
+
+  // Decision 313: 8 over the button and 8 beside it, the card's corner 24 and
+  // the button's 16, the contents 16 in and the title level with the button. A
+  // set that lays its 1 edge out measures from inside it, as CSS does.
+  for (const [set, variant, button, title, start = 16] of [
+    ...setOf("Dialog").children.map((v) => [
+      "Dialog",
+      v.name,
+      "Dialog Close",
+      v.name === "Content=Media, Tone=Default" ? null : "Title Text",
+      // A status's mark, 24 and 4, before the words (GAP-531).
+      v.name.endsWith("Tone=Default") ? 16 : 44,
+    ]),
+    ...setOf("Drawer").children.map((v) => [
+      "Drawer",
+      v.name,
+      "Drawer Close",
+      "Title Text",
+    ]),
+    ...setOf("BottomSheet").children.map((v) => [
+      "BottomSheet",
+      v.name,
+      "BottomSheet Close Button",
+      "Title Text",
+    ]),
+    ...setOf("TourStep")
+      .children.filter((v) => v.name !== "Content=Welcome")
+      .map((v) => [
+        "TourStep",
+        v.name,
+        "Close",
+        v.name === "Content=Coachmark" ? "Title Text" : "Tour Text",
+      ]),
+    ...setOf("POIDetailPanel")
+      .children.filter((v) => /Presentation=Panel/.test(v.name))
+      .map((v) => ["POIDetailPanel", v.name, "Close Slot", "Title Text"]),
+    ["WayfindingCard", "Content=Titled", "Close Action", "Title Text"],
+    ...setOf("RouteSetupPanel")
+      .children.filter((v) => /Presentation=Standalone/.test(v.name))
+      .map((v) => ["RouteSetupPanel", v.name, "Close Button", "Panel Title"]),
+    // Its words start after the disc, 48 and 16 more.
+    ["SaveLocationCard", "State=Saved", "Edit Note Button", "Title Text", 80],
+  ]) {
+    const card = variantOf(set, variant);
+    const control = card && named(card, button);
+    if (!control) {
+      ok(false, `${set}, ${variant}: has its ${button}`);
+      continue;
+    }
+    const edge = card.strokesIncludedInLayout && card.strokes.length ? 1 : 0;
+    const at = box(card, control);
+    const top = at.y - edge;
+    const end = card.width - edge - (at.x + at.width);
+    const corners = [
+      card.topLeftRadius,
+      card.topRightRadius,
+      card.bottomRightRadius,
+      card.bottomLeftRadius,
+    ].map((radius) => (radius === undefined ? card.cornerRadius : radius));
+    // A drawer and a sheet round only the corners that face the page.
+    const round = corners.filter((radius) => radius !== 0);
+    ok(
+      control.width === 44 &&
+        control.height === 44 &&
+        top === 8 &&
+        end === 8 &&
+        control.layoutPositioning === "ABSOLUTE" &&
+        control.constraints?.horizontal === "MAX" &&
+        control.constraints?.vertical === "MIN" &&
+        control.cornerRadius === 16 &&
+        token(control, "cornerRadius") === "IconButton/radius" &&
+        round.length > 0 &&
+        round.every((radius) => radius === 24),
+      `${set}, ${variant}: ${button} is 44, 8 from the top and 8 from the side, 16 in a corner of 24 (${control.width}, ${top}, ${end}, ${control.cornerRadius} in ${corners.join("/")}, ${token(control, "cornerRadius")})`,
+    );
+    if (!title) continue;
+    const words = named(card, title);
+    const place = box(card, words);
+    ok(
+      place.x - edge === start &&
+        place.y + line(words) / 2 === at.y + 22 &&
+        // The words stop 12 before the button, except where a slot stands
+        // between them (Drawer's Header Slot, 12 more).
+        place.x + words.width <= at.x - 12,
+      `${set}, ${variant}: ${title} starts ${start} in, its first line level with ${button}, and ends 12 before it (${place.x - edge}; ${place.y + line(words) / 2} and ${at.y + 22}; ${place.x + words.width} and ${at.x})`,
+    );
+  }
+  // The contents under them: 16 from each side, and from the foot.
+  for (const [set, variant, layer, foot] of [
+    ["Dialog", "Content=Footer, Tone=Default", "Dialog Body", 16],
+    ["Drawer", "Side=Right, Placement=Fixed", "Drawer Body", 16],
+    ["BottomSheet", "Content=Footer", "BottomSheet Body", 24],
+    ["SaveLocationCard", "State=Saved", "Card Actions", 16],
+    ["SaveLocationCard", "State=Default", "Card Actions", 16],
+  ]) {
+    const card = variantOf(set, variant);
+    const at = box(card, named(card, layer));
+    ok(
+      at.x === 16 &&
+        card.width - at.x - at.width === 16 &&
+        card.paddingBottom === foot,
+      `${set}, ${variant}: ${layer} is 16 from each side, ${foot} over the foot (${at.x}, ${card.width - at.x - at.width}, ${card.paddingBottom})`,
+    );
+  }
+  // A sheet's grip is over the words' space, not over the words: 8 down, in the
+  // middle, out of the flow, so the header starts 16 under the sheet's top.
+  for (const sheet of setOf("BottomSheet").children) {
+    const grip = named(sheet, "Drag Handle");
+    ok(
+      grip.layoutPositioning === "ABSOLUTE" &&
+        grip.x === (360 - 48) / 2 &&
+        grip.y === 8 &&
+        grip.constraints?.horizontal === "CENTER" &&
+        named(sheet, "BottomSheet Header").y === 16,
+      `BottomSheet, ${sheet.name}: the grip is 8 down in the middle, and the header starts 16 down (${grip.layoutPositioning}, ${grip.x}, ${grip.y}; ${named(sheet, "BottomSheet Header").y})`,
+    );
+  }
+  // Hosted in the map shell's sheet the corner is the sheet's, and the close is
+  // as far from it as in any card, beside the small bar (decision 316).
+  const hosted = variantOf(
+    "POIDetailPanel",
+    "Presentation=Sheet, GoState=Ready",
+  );
+  const hostedClose = hosted && named(hosted, "Close Slot");
+  ok(
+    hostedClose &&
+      hostedClose.width === 44 &&
+      hostedClose.layoutPositioning === "ABSOLUTE" &&
+      box(hosted, hostedClose).y === 8 &&
+      hosted.width - box(hosted, hostedClose).x - 44 === 8 &&
+      hosted.topLeftRadius === 16,
+    `POIDetailPanel in a sheet: the close is 44, 8 from the sheet's top and 8 from its side (${hostedClose && [hostedClose.width, box(hosted, hostedClose).y, hosted.width - box(hosted, hostedClose).x - 44].join(", ")})`,
+  );
+  ok(
+    !named(variantOf("SaveLocationCard", "State=Default"), "Edit Note Button"),
+    "SaveLocationCard draws the note's button only once the place is saved, as React does",
+  );
+
+  // Decision 302: a rounded square, at every size and in every variant, with
+  // Figma's own smooth corner beside the bound radius.
+  const iconButtons = setOf("IconButton").children;
+  const notSquare = iconButtons.filter(
+    (variant) =>
+      variant.cornerRadius !== 16 ||
+      token(variant, "cornerRadius") !== "IconButton/radius" ||
+      variant.cornerSmoothing !== 0.6,
+  );
+  ok(
+    notSquare.length === 0 &&
+      today.COMPONENT_FLOAT_TOKENS.find(
+        (item) => item.name === "IconButton/radius",
+      ).alias === "Radius/Control",
+    `IconButton: all ${iconButtons.length} are 16 with smoothing 0.6, on IconButton/radius, the control's corner (${notSquare.length} are not: ${notSquare[0] && `${notSquare[0].name} ${notSquare[0].cornerRadius} ${notSquare[0].cornerSmoothing}`})`,
+  );
+
+  // Decision 314: the estimate with End hidden, as an Update leaves it, and
+  // shown, as a designer turns it on. The 1 edge is laid out.
+  const summary = variantOf(
+    "RouteSummary",
+    "State=Active, Layout=Estimate, LiveStatus=None",
+  );
+  const endKey = Object.keys(
+    setOf("RouteSummary").componentPropertyDefinitions,
+  ).find((key) => key.split("#")[0] === "End Route");
+  const measureSummary = (card, root) => {
+    const symbol = box(root, named(card, "Transport Mode Slot"));
+    const end = named(card, "End Route Button");
+    const at = end && box(root, end);
+    const offset = box(root, card);
+    return {
+      height: card.height,
+      width: card.width,
+      start: symbol.x - offset.x - 1,
+      top: symbol.y - offset.y - 1,
+      foot: card.height - 1 - (symbol.y - offset.y) - symbol.height,
+      middle: symbol.y - offset.y + symbol.height / 2,
+      end: at && {
+        visible: end.visible !== false,
+        width: end.width,
+        height: end.height,
+        top: at.y - offset.y - 1,
+        foot: card.height - 1 - (at.y - offset.y) - end.height,
+        side: card.width - 1 - (at.x - offset.x) - end.width,
+      },
+    };
+  };
+  const off = summary && measureSummary(summary, summary);
+  ok(
+    endKey &&
+      setOf("RouteSummary").componentPropertyDefinitions[endKey].type ===
+        "BOOLEAN" &&
+      setOf("RouteSummary").componentPropertyDefinitions[endKey]
+        .defaultValue === false,
+    `RouteSummary: End Route is a boolean, off by default (${endKey})`,
+  );
+  ok(
+    off &&
+      off.height === 82 &&
+      off.start === 16 &&
+      off.middle === 41 &&
+      off.end &&
+      off.end.visible === false &&
+      summary.paddingTop === 16 &&
+      summary.paddingBottom === 16 &&
+      summary.paddingLeft === 16 &&
+      summary.paddingRight === 16,
+    `RouteSummary without End: 82 tall, 16 all round, its row in the middle (${JSON.stringify(off)})`,
+  );
+  let on = null;
+  if (endKey) {
+    await withAutoLayout(async () => {
+      const instance = summary.createInstance();
+      page.appendChild(instance);
+      instance.setProperties({ [endKey]: true });
+      on = measureSummary(instance, instance);
+      on.radius = named(instance, "End Route Button").cornerRadius;
+      on.main = named(instance, "End Route Button").mainComponent?.name;
+      instance.remove();
+    });
+  }
+  ok(
+    on &&
+      on.height === 66 &&
+      on.width === 360 &&
+      on.start === 12 &&
+      on.middle === 33 &&
+      on.end.visible &&
+      on.end.width === 48 &&
+      on.end.height === 48 &&
+      on.end.top === 8 &&
+      on.end.foot === 8 &&
+      on.end.side === 8 &&
+      on.radius === 16 &&
+      on.main === "Variant=Destructive, Size=Large, State=Default",
+    `RouteSummary with End: 66 tall, End 48 at 16, 8 from the top, the foot and the side, the symbol's box 12 in (${JSON.stringify(on)})`,
+  );
+
+  // Decision 315: a clear 32 box, the symbol 24 in its middle in the theme's
+  // colour, 12 to the words, and a step 66 tall, with a distance or without.
+  const symbolIn = (root, name) => {
+    const slot = named(root, name);
+    const mark = slot && slot.findOne((node) => node.type === "INSTANCE");
+    const ink = mark && mark.findOne((node) => node.type === "VECTOR");
+    return (
+      slot &&
+      mark && {
+        box: `${slot.width}x${slot.height}`,
+        clear: slot.fills.length === 0 && slot.strokes.length === 0,
+        only: slot.children.length === 1,
+        size: mark.width,
+        centred:
+          mark.x === (slot.width - mark.width) / 2 &&
+          mark.y === (slot.height - mark.height) / 2,
+        ink: boundVariableName((ink.fills[0] || ink.strokes[0]) ?? null),
+      }
+    );
+  };
+  const wantSymbol = JSON.stringify({
+    box: "32x32",
+    clear: true,
+    only: true,
+    size: 24,
+    centred: true,
+    ink: "Colors/theme/600",
+  });
+  const steps = setOf("DirectionStep").children;
+  const wrongSteps = steps.filter((step) => {
+    const slot = box(step, named(step, "Direction Icon"));
+    const words = box(step, named(step, "Direction Copy"));
+    return (
+      step.height !== 66 ||
+      token(named(step, "Direction Icon"), "width") !==
+        "DirectionStep/icon/container/size" ||
+      JSON.stringify(symbolIn(step, "Direction Icon")) !== wantSymbol ||
+      words.x - slot.x - slot.width !== 12 ||
+      slot.y + 16 !== 33
+    );
+  });
+  ok(
+    wrongSteps.length === 0 && steps.length === 19,
+    `DirectionStep: all ${steps.length} are 66 tall, a 24 symbol in a clear 32 box bound to its variable, 12 to the words (${wrongSteps.length} are not: ${wrongSteps[0] && `${wrongSteps[0].name} ${wrongSteps[0].height} ${JSON.stringify(symbolIn(wrongSteps[0], "Direction Icon"))}`})`,
+  );
+  ok(
+    JSON.stringify(symbolIn(summary, "Transport Mode Slot")) === wantSymbol &&
+      box(summary, named(summary, "Summary Copy")).x -
+        box(summary, named(summary, "Transport Mode Slot")).x ===
+        44,
+    `RouteSummary: the same symbol, 12 to its words (${JSON.stringify(symbolIn(summary, "Transport Mode Slot"))})`,
+  );
+
+  // Decision 312: a link under text starts where the text starts.
+  const welcome = variantOf("TourStep", "Content=Welcome");
+  const dismiss = named(welcome, "Dismiss");
+  const dismissWords = named(dismiss, "Label Text");
+  ok(
+    box(welcome, dismissWords).x ===
+      box(welcome, named(welcome, "Body Text")).x &&
+      dismiss.paddingLeft === 0 &&
+      dismiss.paddingRight === 0 &&
+      token(dismiss, "paddingLeft") === "none" &&
+      dismiss.minWidth === 44,
+    `TourStep: Don't show again starts where the body does (${box(welcome, dismissWords).x} and ${box(welcome, named(welcome, "Body Text")).x}, padded ${dismiss.paddingLeft}, ${token(dismiss, "paddingLeft")}, at least ${dismiss.minWidth})`,
+  );
+
+  // Decision 304: the stepper is kept, by name and node id, and says so.
+  const selectors = setOf("FloorSelector");
+  const said = selectors.children.map(
+    (variant) => `${variant.name}: ${variant.description || "nothing"}`,
+  );
+  ok(
+    selectors.children.length === 3 &&
+      selectors.children.every(
+        (variant) =>
+          /^Deprecated \(decision 304\)/.test(variant.description || "") ===
+          (variant.name === "Variant=CompactStepper"),
+      ) &&
+      /CompactStepper is deprecated/.test(selectors.description || ""),
+    `FloorSelector: CompactStepper alone says it is deprecated, and the set's description does (${said.join("; ")})`,
+  );
+
+  // Decision 305: the name is words with a thin outline and no pill, 12 medium,
+  // the outline 1 wide at 80 % of the ground, both texts one property.
+  const labelKey = Object.keys(
+    setOf("LocationPin").componentPropertyDefinitions,
+  ).find((key) => key.split("#")[0] === "Label Text");
+  const wrongPins = setOf("LocationPin").children.filter((pin) => {
+    const name = named(pin, "Pin Label");
+    const outline = name && named(name, "Label Outline");
+    const words = name && named(name, "Label Text");
+    return !(
+      outline &&
+      words &&
+      name.visible === false &&
+      name.fills.length === 0 &&
+      name.strokes.length === 0 &&
+      name.children.indexOf(outline) < name.children.indexOf(words) &&
+      outline.layoutPositioning === "ABSOLUTE" &&
+      outline.x === words.x &&
+      outline.y === words.y &&
+      outline.fills.length === 0 &&
+      boundVariableName(outline.strokes[0]) === "Colors/background/0" &&
+      outline.strokeWeight === 2 &&
+      outline.strokeAlign === "CENTER" &&
+      outline.opacity === 0.8 &&
+      words.opacity === 1 &&
+      boundVariableName(words.fills[0]) === "Colors/foreground/0" &&
+      [outline, words].every(
+        (text) =>
+          text.fontSize === 12 &&
+          text.fontName.style === "Medium" &&
+          text.componentPropertyReferences.characters === labelKey,
+      )
+    );
+  });
+  ok(
+    labelKey && wrongPins.length === 0,
+    `LocationPin: every variant's name is 12 medium with an outline 1 wide at 80 % of the ground and no pill (${wrongPins.length} are not: ${wrongPins.map((pin) => pin.name).join("; ")})`,
+  );
+
+  // Decision 309: a 10 dot in the theme's blue for every event, on its first
+  // line's middle, a 2 line in the subtle border between them, the time 14
+  // grey, the title 16 semibold and the description 14 grey.
+  const timelineFaults = [];
+  for (const variant of setOf("Timeline").children) {
+    const items = variant.children;
+    const dots = variant.findAll((node) => node.name === "Timeline Marker");
+    const lines = variant.findAll((node) => node.name === "Timeline Connector");
+    const fault = (what) => timelineFaults.push(`${variant.name}: ${what}`);
+    if (dots.length !== items.length || lines.length !== items.length - 1)
+      fault(`${dots.length} dots and ${lines.length} lines`);
+    dots.forEach((dot, index) => {
+      const at = box(variant, dot);
+      const first = items[index].findOne((node) => node.type === "TEXT");
+      if (
+        dot.width !== 10 ||
+        dot.height !== 10 ||
+        dot.strokes.length !== 0 ||
+        boundVariableName(dot.fills[0]) !== "Colors/theme/600"
+      )
+        fault(`dot ${index + 1} is ${dot.width}`);
+      if (at.y + 5 !== box(variant, first).y + line(first) / 2)
+        fault(`dot ${index + 1} is off its first line`);
+    });
+    lines.forEach((connector, index) => {
+      const at = box(variant, connector);
+      if (
+        connector.width !== 2 ||
+        boundVariableName(connector.fills[0]) !== "Border/Subtle" ||
+        at.y !== box(variant, dots[index]).y + 14 ||
+        at.y + at.height !== box(variant, dots[index + 1]).y - 4
+      )
+        fault(`line ${index + 1} is ${connector.width} by ${connector.height}`);
+    });
+    const detailed = /Content=Detailed/.test(variant.name);
+    for (const [layer, size, height, style, ink] of [
+      ["Time", 14, 20, "Regular", "Colors/foreground/400"],
+      ["Title", 16, 24, "Semi Bold", "Colors/foreground/0"],
+      ["Description", 14, 20, "Regular", "Colors/foreground/400"],
+    ]) {
+      const texts = variant.findAll(
+        (node) =>
+          node.type === "TEXT" &&
+          new RegExp(`^Item \\d ${layer}$`).test(node.name),
+      );
+      // Basic has no time.
+      const expected = layer === "Time" && !detailed ? 0 : items.length;
+      if (texts.length !== expected)
+        fault(`${texts.length} of ${expected} texts named ${layer}`);
+      for (const text of texts) {
+        if (
+          text.fontSize !== size ||
+          line(text) !== height ||
+          text.fontName.style !== style ||
+          boundVariableName(text.fills[0]) !== ink
+        )
+          fault(
+            `${text.name} is ${text.fontSize}/${line(text)} ${text.fontName.style} in ${boundVariableName(text.fills[0])}`,
+          );
+      }
+    }
+  }
+  ok(
+    timelineFaults.length === 0,
+    `Timeline: a 10 blue dot for every event, a 2 line in the subtle border, the time 14 grey, the title 16 semibold, the description 14 grey (${timelineFaults.length} faults: ${timelineFaults.slice(0, 12).join("; ")})`,
+  );
+
+  // What figma:verify and the plugin's own colour audit read off the live file
+  // after an Update, on what this one leaves.
+  const rest = (node, x, y) => ({
+    name: node.name,
+    type: node.type,
+    visible: node.visible,
+    layoutMode: node.layoutMode,
+    layoutPositioning: node.layoutPositioning,
+    strokes: node.strokes,
+    strokeWeight: node.strokeWeight,
+    strokesIncludedInLayout: node.strokesIncludedInLayout,
+    constraints: node.constraints,
+    absoluteBoundingBox: {
+      x: x + (node.x || 0),
+      y: y + (node.y || 0),
+      width: node.width,
+      height: node.height,
+    },
+    children: (node.children || []).map((child) =>
+      rest(child, x + (node.x || 0), y + (node.y || 0)),
+    ),
+  });
+  const verified = [];
+  const audited = [];
+  const context = today.createVariableContext(
+    tokens.collections,
+    tokens.variables,
+  );
+  for (const name of SETS) {
+    const set = setOf(name);
+    const drawn = rest(set, 0, 0);
+    verified.push(
+      ...strokeLayoutsThatDisagree(name, set),
+      ...variantsThatOverlap(name, drawn),
+      ...layersShortOfTheirFrame(name, drawn),
+      ...propertiesBoundToNoLayer(set).map(
+        (property) => `${name}: ${property} drives no layer`,
+      ),
+    );
+    const contrast = today.auditComponentContrast(set, set.children, context);
+    if (
+      contrast.byMode.length !== 2 ||
+      contrast.textFailures > 0 ||
+      contrast.nonTextFailures > 0
+    )
+      audited.push(`${name}: ${JSON.stringify(contrast.failures.slice(0, 2))}`);
+  }
+  ok(
+    verified.length === 0,
+    `no edge laid out in some variants alone, no variant over another, no layer short of its frame, no property without a layer (${verified.slice(0, 4).join("; ") || "none"})`,
+  );
+  ok(
+    audited.length === 0,
+    `the colour audit is clean on all ${SETS.length} sets in Light and Dark (${audited.slice(0, 4).join("; ") || "no failure"})`,
   );
 }
 

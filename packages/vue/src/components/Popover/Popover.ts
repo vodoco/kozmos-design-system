@@ -349,6 +349,9 @@ export const KozmosPopoverContent = defineComponent({
         const own = attrs["aria-labelledby"];
         if (element && typeof own === "string")
           element.setAttribute("aria-labelledby", own);
+        // Reka writes `dialog` over an app's own role, which wins in Radix.
+        if (element && typeof attrs.role === "string")
+          element.setAttribute("role", attrs.role);
         placement();
       });
     watch(() => root.open.value, tidy);

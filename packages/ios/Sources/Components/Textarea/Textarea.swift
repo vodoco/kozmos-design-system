@@ -8,7 +8,7 @@ import SwiftUI
 /// an `errorMessage` that says something. In error it is edged in danger
 /// 600, its label and its message, drawn under it, are the danger text role,
 /// and the typed words stay as at rest (decision 255); VoiceOver hears the
-/// message on the text area itself, as its hint.
+/// message on the text area itself, after its words (GAP-394).
 ///
 /// It is as tall as React's (GAP-398, GAP-461): `rows` lines of 20, with 8
 /// above and below and its edge, and never less than 80, so an empty one is
@@ -132,13 +132,14 @@ public struct KozmosTextarea: View {
         inError ? KozmosColors.primitivesColorsEmotionalDanger600 : KozmosColors.semanticsBorderInput
     }
 
-    /// What VoiceOver hears after the text area: "Required", its count,
-    /// "Read only", then its error message, in error.
+    /// The text area's hint: "Required", its count, then "Read only".
     var fieldHint: String {
-        KozmosFieldState.hint(readOnly: readOnly, readOnlyLabel: readOnlyLabel, inError: inError,
-                              errorMessage: shownErrorMessage, leading: [counted?.text].compactMap { $0 },
+        KozmosFieldState.hint(readOnly: readOnly, readOnlyLabel: readOnlyLabel, leading: [counted?.text].compactMap { $0 },
                               required: required, requiredLabel: requiredLabel)
     }
+
+    /// The error's words, said on the field (GAP-394).
+    var fieldError: String? { KozmosFieldState.errorWords(inError: inError, message: shownErrorMessage) }
 
     public var body: some View {
         KozmosFieldFrame(label: label, message: messageLine, status: inError ? .error : .default, required: required) {
@@ -155,6 +156,8 @@ public struct KozmosTextarea: View {
                             alignment: .topLeading,
                             accessibilityName: label ?? "",
                             hint: fieldHint,
+                            error: fieldError,
+                            labelled: !(label ?? "").isEmpty,
                             lineLimit: nil
                         )
                         .padding(Self.textInset)
@@ -181,6 +184,7 @@ public struct KozmosTextarea: View {
                         .padding(Self.editorInset)
                         .modifier(KozmosFieldName(label: label))
                         .accessibilityHint(fieldHint)
+                        .kozmosFieldError(fieldError)
                 }
             }
             .kozmosFont(.small, lineBox: false)
@@ -193,6 +197,7 @@ public struct KozmosTextarea: View {
                 RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
                     .strokeBorder(edgeColor, lineWidth: 1)
             )
+            .kozmosOverKeyboard()
         }
     }
 }

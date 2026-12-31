@@ -10,6 +10,9 @@ import androidx.compose.animation.shrinkVertically
 import com.kozmos.components.checkbox.KozmosCheckboxBox
 import com.kozmos.components.icon.KozmosPartMarks
 import com.kozmos.components.icon.KozmosPointrIcons
+import com.kozmos.components.listbox.KozmosOptionPanelInset
+import com.kozmos.components.listbox.KozmosOptionRowShape
+import com.kozmos.components.listbox.kozmosKeepsRoom
 import com.kozmos.components.motion.KozmosTransitions
 import com.kozmos.components.motion.kozmosMoving
 import com.kozmos.components.motion.rememberKozmosAnimationsOn
@@ -26,6 +29,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -33,10 +37,13 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
@@ -71,6 +78,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
@@ -139,6 +147,7 @@ import com.kozmos.components.menu.KozmosMenuContent
 import com.kozmos.components.menu.KozmosMenuItem
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.kozmosTextStyle
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.util.Locale
@@ -248,6 +257,44 @@ enum class KozmosTreeDisclosurePosition {
 }
 
 /**
+ * The words TalkBack hears of a tree's rows (GAP-644), for an app in another
+ * language, as SwiftUI's. Given, they are said on every row: a check, whether
+ * a parent is open, and the names of the actions that open and close it.
+ * Without them a parent says its own in English, "Not checked, Collapsed", and
+ * any other row what Android says of a checkbox, in the phone's language.
+ *
+ * @param mixed A parent with only some of what is under it checked.
+ * @param checkDisabled A row whose check is off ([KozmosTreeNode.checkDisabled]).
+ * @param expand TalkBack's action on a closed parent, and [collapse] on an open one.
+ * @param selected A selected row: "Selected, Expanded" on a parent. SwiftUI
+ *   has none, as VoiceOver says it by itself.
+ * @param showMenu TalkBack's long press on a row of a tree with a
+ *   `contextMenu`: "Double-tap and hold to show menu". "Show menu" where a
+ *   tree is given none of these words.
+ */
+data class KozmosTreeStateLabels(
+    val checked: String = "Checked",
+    val unchecked: String = "Unchecked",
+    val mixed: String = "Mixed",
+    val checkDisabled: String = "Cannot be changed",
+    val expanded: String = "Expanded",
+    val collapsed: String = "Collapsed",
+    val expand: String = "Expand",
+    val collapse: String = "Collapse",
+    val selected: String = "Selected",
+    val showMenu: String = "Show menu"
+) {
+    internal fun of(check: ToggleableState): String = when (check) {
+        ToggleableState.On -> checked
+        ToggleableState.Off -> unchecked
+        ToggleableState.Indeterminate -> mixed
+    }
+}
+
+/** What a tree given no words of its own says of a parent, as TalkBack says a checkbox's check in English. */
+private val TreeStateWords = KozmosTreeStateLabels(unchecked = "Not checked", mixed = "Partially checked", checkDisabled = "Disabled")
+
+/**
  * A tree of [data], one lazy list over its visible rows: only the rows on
  * screen are composed, so a tree of thousands of items (Pointr Cloud's Map
  * Content, 13,031) scrolls as a short one does. Give it a height. Which
@@ -261,7 +308,9 @@ enum class KozmosTreeDisclosurePosition {
  * height, so a divided row is a dp taller. [bleed] takes the stroke and the
  * open row's surface that far past the tree on each side, to the panel's
  * edges, while the rows stay where they are: the panel's own padding, 16 in a
- * panel. 0 by default, the tree's own edges.
+ * panel. 0 by default, the tree's own edges. A selected row that is a
+ * [KozmosTreeRowFill.Band] has a mark in the theme's colour at its start there
+ * (GAP-329), 2 wide, as its fill alone hardly shows beside an open row's.
  *
  * Selection is the caller's: [selectedIds], and [onSelectedIdsChange] with
  * the set a press or a key asks for. Without [onSelectedIdsChange] nothing is
@@ -351,13 +400,63 @@ fun KozmosTree(
     drawing = TreeDrawing(indent, renderMeta, renderActions, actionsVisibility)
 )
 
-/** What a tree's rows are drawn with, beyond their nodes. */
+/**
+ * [KozmosTree] with [stateLabels] (GAP-644), what TalkBack says of its rows in
+ * the app's own words. A form of its own, which a call takes by naming
+ * [stateLabels], so an old call keeps the words it had.
+ */
+@Composable
+fun KozmosTree(
+    data: List<KozmosTreeNode>,
+    modifier: Modifier = Modifier,
+    density: KozmosTreeDensity = KozmosTreeDensity.Default,
+    divided: Boolean = false,
+    bleed: Dp = 0.dp,
+    selectionMode: KozmosTreeSelectionMode = KozmosTreeSelectionMode.Single,
+    selectedIds: Set<String> = emptySet(),
+    onSelectedIdsChange: ((Set<String>) -> Unit)? = null,
+    metaPlacement: KozmosTreeMetaPlacement = KozmosTreeMetaPlacement.Inline,
+    contextMenu: ((KozmosTreeNode) -> KozmosMenuContent)? = null,
+    onContextMenuSelect: (KozmosTreeNode, KozmosMenuItem) -> Unit = { _, _ -> },
+    state: LazyListState = rememberLazyListState(),
+    checkable: Boolean = false,
+    checkRule: KozmosTreeCheckRule = KozmosTreeCheckRule.Exclusive,
+    disclosurePosition: KozmosTreeDisclosurePosition = KozmosTreeDisclosurePosition.Start,
+    rowFill: KozmosTreeRowFill = KozmosTreeRowFill.Inset,
+    label: String = "Tree",
+    expandedIds: Set<String>? = null,
+    onExpandedChange: ((Set<String>) -> Unit)? = null,
+    indent: Dp = TreeIndent,
+    renderMeta: (@Composable (KozmosTreeNode) -> Unit)? = null,
+    renderActions: (@Composable (KozmosTreeNode) -> Unit)? = null,
+    actionsVisibility: KozmosTreeActionsVisibility = KozmosTreeActionsVisibility.Always,
+    stateLabels: KozmosTreeStateLabels
+) = KozmosTree(
+    data, modifier, density, divided, bleed, selectionMode, selectedIds, onSelectedIdsChange,
+    metaPlacement, contextMenu, onContextMenuSelect, state, initiallyExpandedIds = emptySet(),
+    checkable = checkable, checkRule = checkRule, disclosurePosition = disclosurePosition,
+    rowFill = rowFill, label = label, expandedIds = expandedIds, onExpandedChange = onExpandedChange,
+    drawing = TreeDrawing(indent, renderMeta, renderActions, actionsVisibility, labels = stateLabels)
+)
+
+/** What a tree's rows are drawn with, beyond their nodes, and the app's words for what TalkBack says of them. */
 internal class TreeDrawing(
     val indent: Dp = TreeIndent,
     val meta: (@Composable (KozmosTreeNode) -> Unit)? = null,
     val actions: (@Composable (KozmosTreeNode) -> Unit)? = null,
-    val actionsVisibility: KozmosTreeActionsVisibility = KozmosTreeActionsVisibility.Always
+    val actionsVisibility: KozmosTreeActionsVisibility = KozmosTreeActionsVisibility.Always,
+    val choice: TreeChoice? = null,
+    val labels: KozmosTreeStateLabels? = null
 )
+
+/**
+ * A tree that is a field's list (GAP-322): a press on a row is [choose]'s,
+ * and a parent opens by its chevron, or, with [leavesOnly], by a press
+ * anywhere on it. Its rows are a list's, 12 inside its panel on the marker's
+ * corner, each with a check's place at its end; it starts with the selected
+ * row in view.
+ */
+internal class TreeChoice(val leavesOnly: Boolean, val choose: (KozmosTreeNode) -> Unit)
 
 /** A tree with the nodes of [initiallyExpandedIds] open from the start: for tests. */
 @Composable
@@ -402,6 +501,7 @@ internal fun KozmosTree(
     tree.checkable = checkable
     tree.checkRule = checkRule
     tree.data = data
+    tree.choice = drawing.choice
     tree.rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     tree.menuState = if (contextMenu != null) menuState else null
     tree.rowHeightPx = with(LocalDensity.current) { kozmosTreeRowHeight(divided).toPx() }
@@ -430,6 +530,15 @@ internal fun KozmosTree(
         }
     }
 
+    // A field's list opens at its choice, before its panel has faded in.
+    if (drawing.choice != null) LaunchedEffect(tree) {
+        val chosen = rows.indexOfFirst { it.node.id in selectedIds }
+        if (chosen < 0) return@LaunchedEffect
+        state.showRow(chosen)
+        tree.focus(rows[chosen].node.id)
+    }
+    val inset = if (drawing.choice == null) 0.dp else KozmosOptionPanelInset
+
     val list = @Composable { listModifier: Modifier ->
         // Wider than its slot by the bleed on each side, so the strokes and the
         // surface reach the panel's edges; each row takes the bleed back inside.
@@ -448,7 +557,8 @@ internal fun KozmosTree(
                 }
                 .semantics { collectionInfo = CollectionInfo(rowCount = itemRows, columnCount = 1) }
                 // Named as React's tree is (decision 271).
-                .kozmosNamedRegion(label)
+                .kozmosNamedRegion(label),
+            contentPadding = PaddingValues(vertical = inset)
         ) {
             items(rows, key = { it.node.id }, contentType = { if (it.section) 1 else 0 }) { row ->
                 if (row.section) {
@@ -457,10 +567,10 @@ internal fun KozmosTree(
                         count = row.node.count,
                         depth = row.depth,
                         density = density,
-                        modifier = Modifier.padding(horizontal = reach),
+                        modifier = Modifier.padding(horizontal = reach + inset),
                         indent = drawing.indent
                     )
-                } else {
+                } else TreeChoiceRow(row, drawing, tree) {
                     TreeRow(
                         node = row.node,
                         depth = row.depth,
@@ -494,11 +604,98 @@ internal fun KozmosTree(
             menu = node?.let(contextMenu) ?: KozmosMenuContent(items = emptyList()),
             onItemClick = { item -> node?.let { onContextMenuSelect(it, item) } },
             modifier = modifier.onGloballyPositioned { tree.area = it },
-            showMenuLabel = "Show menu",
+            showMenuLabel = (drawing.labels ?: TreeStateWords).showMenu,
             state = menuState
         ) {
             list(Modifier)
         }
+    }
+}
+
+/** Whether the row at [index] is whole and clear of the list's own room at each end. */
+private fun LazyListState.shows(index: Int): Boolean = layoutInfo.visibleItemsInfo.any {
+    it.index == index && it.offset >= 0 && it.offset + it.size <= layoutInfo.viewportEndOffset - layoutInfo.afterContentPadding
+}
+
+/** Brings the row at [index] into view, moved the least that shows it from the list's top. */
+private suspend fun LazyListState.showRow(index: Int) {
+    snapshotFlow { layoutInfo.visibleItemsInfo.isNotEmpty() }.first { it }
+    if (shows(index)) return
+    scrollToItem(index)
+    val row = layoutInfo.visibleItemsInfo.firstOrNull { it.index == index } ?: return
+    scrollBy((row.offset + row.size - layoutInfo.viewportEndOffset + layoutInfo.afterContentPadding).toFloat())
+}
+
+/**
+ * A [row] of a field's list (GAP-322), 12 in from its panel at each side, and
+ * the press of its chevron, over the row's own, which chooses it: 44 by 44, to
+ * the panel's edge from the words, at each level. For a finger and a pointer
+ * alone: Right and Left open and close the row, and TalkBack does on the row.
+ * Any other tree's row is as it is.
+ */
+@Composable
+private fun TreeChoiceRow(at: KozmosTreeRow, drawing: TreeDrawing, tree: KozmosTreeController, row: @Composable () -> Unit) {
+    val choice = drawing.choice ?: return row()
+    Box(Modifier.kozmosKeepsRoom()) {
+        Box(Modifier.padding(horizontal = KozmosOptionPanelInset)) { row() }
+        if (choice.leavesOnly || at.node.disabled || at.node.children.isEmpty()) return@Box
+        val source = remember { MutableInteractionSource() }
+        Box(
+            Modifier
+                .align(Alignment.CenterStart)
+                .padding(start = drawing.indent.coerceAtLeast(0.dp) * at.depth)
+                .size(TreeRowMinHeight)
+                .clearAndSetSemantics { }
+                .focusProperties { canFocus = false }
+                .clickable(source, indication = null) { tree.toggleExpanded(at.node.id) }
+                .padding(start = KozmosOptionPanelInset)
+                .clip(KozmosOptionRowShape)
+                .indication(source, LocalIndication.current)
+                .fillMaxSize()
+        )
+    }
+}
+
+/**
+ * The press of a checkable parent's chevron (GAP-647), 44 by 44 round a glyph
+ * of 16. The check or the name is 8 from the glyph, and a finger's press is
+ * widened to 48, so it stops 2 short of them and goes the rest of the way
+ * past the row's edge, or over its indent. What it draws under a press keeps
+ * to the row: 8 at each side of the glyph. For a finger and a pointer alone:
+ * Right and Left open and close the row, and TalkBack does on the row.
+ */
+@Composable
+private fun TreeChevronPress(atEnd: Boolean, onClick: () -> Unit) {
+    val source = remember { MutableInteractionSource() }
+    Box(
+        Modifier
+            .requiredSize(TreeMarkSize + KozmosDimensions.primitivesLayoutSpacing100 * 2, TreeRowMinHeight)
+            .clip(RoundedCornerShape(KozmosDimensions.semanticsRadiusMarker))
+            .indication(source, LocalIndication.current)
+    )
+    Box(
+        Modifier
+            .requiredSize(TreeRowMinHeight)
+            .offset(x = if (atEnd) TreeChevronOutward else -TreeChevronOutward)
+            .clearAndSetSemantics { }
+            .focusProperties { canFocus = false }
+            .clickable(source, indication = null, onClick = onClick)
+    )
+}
+
+/** From the glyph's middle to its press's: 22, less the 8 of the glyph, less the 6 kept on the side of what is beside it. */
+private val TreeChevronOutward = 8.dp
+
+/** The check of a field's list, a select's: its place is kept on every row, so no words move as the choice does. */
+@Composable
+private fun TreeChoiceCheck(chosen: Boolean, enabled: Boolean) {
+    Box(Modifier.padding(start = KozmosDimensions.primitivesLayoutSpacing100).size(TreeMarkSize)) {
+        if (chosen) Icon(
+            imageVector = KozmosPointrIcons.Check,
+            contentDescription = null,
+            tint = if (enabled) KozmosThemeTokens.primitivesColorsTheme600 else KozmosDisabled.Ink,
+            modifier = Modifier.size(TreeMarkSize)
+        )
     }
 }
 
@@ -516,13 +713,6 @@ internal val TreeIndent = 20.dp
 
 /** The room of a row's chevron and of its icon. */
 private val TreeMarkSize = KozmosDimensions.primitivesLayoutSizing200
-
-/** What TalkBack says of a checkable row's check, as it says a checkbox's. */
-private fun checkedWords(state: ToggleableState): String = when (state) {
-    ToggleableState.On -> "Checked"
-    ToggleableState.Off -> "Not checked"
-    ToggleableState.Indeterminate -> "Partially checked"
-}
 
 /**
  * The rows the independent rule draws mixed (decision 211, GAP-279): those
@@ -726,6 +916,7 @@ internal class KozmosTreeController(private val open: MutableState<Set<String>>)
     var checkable = false
     var checkRule = KozmosTreeCheckRule.Exclusive
     var data: List<KozmosTreeNode> = emptyList()
+    var choice: TreeChoice? = null
     var anchorId: String? = null
     var rtl = false
     var scope: kotlinx.coroutines.CoroutineScope? = null
@@ -804,6 +995,7 @@ internal class KozmosTreeController(private val open: MutableState<Set<String>>)
         // A checkable row's press checks or clears it; its chevron opens it.
         if (checkable) return toggleCheck(row)
         val id = row.id
+        choice?.let { return if (it.leavesOnly && row.children.isNotEmpty()) toggleExpanded(id) else it.choose(row) }
         if (mode == KozmosTreeSelectionMode.Multiple && (shift || toggle)) {
             if (shift) {
                 val range = treeRange(order, anchorId ?: id, id)
@@ -1037,6 +1229,53 @@ fun KozmosTreeItem(
     renderMeta: (@Composable (KozmosTreeNode) -> Unit)? = null,
     renderActions: (@Composable (KozmosTreeNode) -> Unit)? = null,
     actionsVisibility: KozmosTreeActionsVisibility = KozmosTreeActionsVisibility.Always
+) = OwnTreeItem(
+    item, depth, density, divided, bleed, metaPlacement, checked, onCheckedChange, disclosurePosition, mixed, rowFill,
+    expandedIds, onExpandedChange, TreeDrawing(indent, renderMeta, renderActions, actionsVisibility)
+)
+
+/** [KozmosTreeItem] with [stateLabels] (GAP-644), as [KozmosTree] takes them. */
+@Composable
+fun KozmosTreeItem(
+    item: KozmosTreeNode,
+    depth: Int,
+    density: KozmosTreeDensity = KozmosTreeDensity.Default,
+    divided: Boolean = false,
+    bleed: Dp = 0.dp,
+    metaPlacement: KozmosTreeMetaPlacement = KozmosTreeMetaPlacement.Inline,
+    checked: Boolean? = null,
+    onCheckedChange: ((Boolean) -> Unit)? = null,
+    disclosurePosition: KozmosTreeDisclosurePosition = KozmosTreeDisclosurePosition.Start,
+    mixed: Boolean = false,
+    rowFill: KozmosTreeRowFill = KozmosTreeRowFill.Inset,
+    expandedIds: Set<String>? = null,
+    onExpandedChange: ((Set<String>) -> Unit)? = null,
+    indent: Dp = TreeIndent,
+    renderMeta: (@Composable (KozmosTreeNode) -> Unit)? = null,
+    renderActions: (@Composable (KozmosTreeNode) -> Unit)? = null,
+    actionsVisibility: KozmosTreeActionsVisibility = KozmosTreeActionsVisibility.Always,
+    stateLabels: KozmosTreeStateLabels
+) = OwnTreeItem(
+    item, depth, density, divided, bleed, metaPlacement, checked, onCheckedChange, disclosurePosition, mixed, rowFill,
+    expandedIds, onExpandedChange, TreeDrawing(indent, renderMeta, renderActions, actionsVisibility, labels = stateLabels)
+)
+
+@Composable
+private fun OwnTreeItem(
+    item: KozmosTreeNode,
+    depth: Int,
+    density: KozmosTreeDensity,
+    divided: Boolean,
+    bleed: Dp,
+    metaPlacement: KozmosTreeMetaPlacement,
+    checked: Boolean?,
+    onCheckedChange: ((Boolean) -> Unit)?,
+    disclosurePosition: KozmosTreeDisclosurePosition,
+    mixed: Boolean,
+    rowFill: KozmosTreeRowFill,
+    expandedIds: Set<String>?,
+    onExpandedChange: ((Set<String>) -> Unit)?,
+    drawing: TreeDrawing
 ) {
     // Told of what opens, and holding nothing, the app needs one set of all the rows here.
     var own by rememberSaveable(stateSaver = KozmosTreeExpandedSaver) { mutableStateOf(emptySet()) }
@@ -1049,7 +1288,7 @@ fun KozmosTreeItem(
             if (expandedIds == null) own = ids
             onExpandedChange?.invoke(ids)
         },
-        drawing = TreeDrawing(indent, renderMeta, renderActions, actionsVisibility)
+        drawing = drawing
     )
 }
 
@@ -1278,12 +1517,10 @@ private fun TreeRow(
         KozmosThemeTokens.primitivesColorsBackground50
     } else Color.Transparent
     val fill = if (selected && band) KozmosThemeTokens.semanticsHoverFill else surface
-    val pill = if (selected && !band) {
-        Modifier.background(
-            KozmosThemeTokens.semanticsHoverFill,
-            RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
-        )
-    } else Modifier
+    // In a field's list a row's corner is every option's, and its press keeps to it.
+    val corner = if (drawing.choice == null) RoundedCornerShape(KozmosDimensions.semanticsRadiusControl) else KozmosOptionRowShape
+    val pill = (if (drawing.choice == null) Modifier else Modifier.clip(corner))
+        .then(if (selected && !band) Modifier.background(KozmosThemeTokens.semanticsHoverFill, corner) else Modifier)
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -1300,13 +1537,14 @@ private fun TreeRow(
                     .kozmosTreeRowStroke(
                         if (selected) Color.Transparent else KozmosThemeTokens.semanticsBorderSubtle
                     )
+                    .then(if (selected && band) Modifier.kozmosTreeBandMark(KozmosThemeTokens.primitivesColorsTheme600) else Modifier)
                     .padding(horizontal = bleed)
                 else if (band) Modifier.background(fill).padding(horizontal = bleed)
                 else Modifier.background(fill)
             )
             .then(pill)
             .then(if (auto) Modifier.hoverable(hoverSource).onFocusChanged { focusWithin = it.hasFocus } else Modifier)
-            .then(if (tree != null) treeRowInput(node, tree, press, focus, itemIndex) else Modifier)
+            .then(if (tree != null) treeRowInput(node, tree, press, focus, itemIndex, (drawing.labels ?: TreeStateWords).showMenu) else Modifier)
             .semantics {
                 if (selectable) this.selected = selected
                 // A checkable row is a checkbox to TalkBack (GAP-277).
@@ -1314,18 +1552,21 @@ private fun TreeRow(
                     role = Role.Checkbox
                     toggleableState = checked
                 }
-                if (saysOff && checked != null) stateDescription = "${checkedWords(checked)}, Disabled"
-                else if (checkOff) disabled()
-                if (hasChildren && !node.disabled) {
-                    val state = if (expanded) "Expanded" else "Collapsed"
-                    stateDescription = when {
-                        checked != null && checkOff -> "${checkedWords(checked)}, Disabled, $state"
-                        checked != null -> "${checkedWords(checked)}, $state"
-                        selectable && selected -> "Selected, $state"
-                        else -> state
-                    }
-                    if (expanded) collapse { tree?.toggleExpanded(node.id) ?: onToggle(); true }
-                    else expand { tree?.toggleExpanded(node.id) ?: onToggle(); true }
+                // The app's words are on every row; without them a row says in
+                // English only what Android has no state of its own for.
+                val own = drawing.labels
+                val words = own ?: TreeStateWords
+                val parent = hasChildren && !node.disabled
+                val states = listOfNotNull(
+                    if (checked != null) words.of(checked) else words.selected.takeIf { selectable && selected },
+                    words.checkDisabled.takeIf { saysOff },
+                    if (!parent) null else if (expanded) words.expanded else words.collapsed
+                )
+                if (states.isNotEmpty() && (own != null || saysOff || parent)) stateDescription = states.joinToString()
+                if (checkOff && !saysOff) disabled()
+                if (parent) {
+                    if (expanded) collapse(own?.collapse) { tree?.toggleExpanded(node.id) ?: onToggle(); true }
+                    else expand(own?.expand) { tree?.toggleExpanded(node.id) ?: onToggle(); true }
                 }
             }
             // Disabled, it takes no press, no focus and no selection, and
@@ -1360,16 +1601,11 @@ private fun TreeRow(
         val disclosure = @Composable {
             Box(Modifier.size(TreeMarkSize), contentAlignment = Alignment.Center) {
                 if (hasChildren) {
-                    val opens = checked != null && !node.disabled
                     // A checkable parent's chevron takes its own press, over
-                    // the row's, which checks it (GAP-277): the row's height,
-                    // and to the row's edge and what is beside it each way.
-                    if (opens) Box(
-                        Modifier
-                            .requiredSize(width = TreeMarkSize + KozmosDimensions.primitivesLayoutSpacing100 * 2, height = TreeRowMinHeight)
-                            .clip(RoundedCornerShape(KozmosDimensions.semanticsRadiusMarker))
-                            .clickable { tree?.toggleExpanded(node.id) ?: onToggle() }
-                    )
+                    // the row's, which checks it (GAP-277).
+                    if (checked != null && !node.disabled) TreeChevronPress(atEnd = disclosurePosition == KozmosTreeDisclosurePosition.End) {
+                        tree?.toggleExpanded(node.id) ?: onToggle()
+                    }
                     Icon(
                         imageVector = KozmosPartMarks.ChevronForward,
                         // The row says Expanded or Collapsed: the chevron is drawing.
@@ -1447,6 +1683,7 @@ private fun TreeRow(
             if (drawing.actions == null) Spacer(modifier = Modifier.width(KozmosDimensions.primitivesLayoutSpacing100))
             disclosure()
         }
+        if (drawing.choice != null) TreeChoiceCheck(selected, enabled = !node.disabled)
     }
 }
 
@@ -1553,7 +1790,8 @@ private fun treeRowInput(
     tree: KozmosTreeController,
     press: TreePress,
     focus: FocusRequester,
-    itemIndex: Int
+    itemIndex: Int,
+    showMenu: String
 ): Modifier {
     val currentNode by rememberUpdatedState(node)
     val menu = tree.menuState
@@ -1564,7 +1802,7 @@ private fun treeRowInput(
         .semantics {
             collectionItemInfo = CollectionItemInfo(itemIndex, 1, 0, 1)
             if (menu != null && !currentNode.disabled) {
-                onLongClick(label = "Show menu") {
+                onLongClick(label = showMenu) {
                     tree.contextId = currentNode.id
                     menu.openAt = press.coordinates?.let(tree::startOf) ?: IntOffset.Zero
                     true
@@ -1608,6 +1846,16 @@ private fun Modifier.kozmosTreeRowStroke(color: Color): Modifier =
         val stroke = 1.dp.toPx()
         drawRect(color, topLeft = Offset(0f, size.height - stroke), size = Size(size.width, stroke))
     }
+
+/**
+ * The mark of a divided tree's selected band (GAP-329): 2 wide at the row's
+ * start, at the bleed's edge, and the row's height, not its line's. There the
+ * fill alone is only 1.13:1 against the open row over it in light.
+ */
+private fun Modifier.kozmosTreeBandMark(color: Color): Modifier = drawBehind {
+    val wide = 2.dp.toPx()
+    drawRect(color, topLeft = Offset(if (layoutDirection == LayoutDirection.Rtl) size.width - wide else 0f, 0f), size = Size(wide, size.height))
+}
 
 // The names before decision 274 (the owner's ruling of 20 Dec 2026): every
 // public type takes the Kozmos prefix. Kept for one minor release.

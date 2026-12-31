@@ -446,6 +446,36 @@ export async function withNodeDefaults(defaults, run) {
   }
 }
 
+// What an instance has of its own; the rest it reads from its main component.
+const OWN_TO_AN_INSTANCE = new Set([
+  "id",
+  "parent",
+  "children",
+  "type",
+  "name",
+  "mainComponent",
+  "isExposedInstance",
+  "componentProperties",
+  "componentPropertyDefinitions",
+  "_componentPropertyReferences",
+  "variantProperties",
+  "description",
+  "documentationLinks",
+  "_x",
+  "_y",
+  "width",
+  "height",
+  "requestedSize",
+  "visible",
+  "constraints",
+  "_layoutPositioning",
+  "layoutAlign",
+  "layoutGrow",
+  "sharedPluginData",
+  "pluginData",
+  "explicitVariableModes",
+]);
+
 export class MockNode {
   constructor(type, name) {
     this.id = `${nextId++}:${nextId}`;
@@ -670,11 +700,17 @@ export class MockNode {
       this.strokesIncludedInLayout !== false &&
       Array.isArray(this._strokes) &&
       this._strokes.some((paint) => paint && paint.visible !== false);
-    const stroke =
-      stroked && typeof box.strokeWeight === "number" ? box.strokeWeight : 0;
-    const width = (box.paddingLeft || 0) + (box.paddingRight || 0) + 2 * stroke;
+    const stroke = (side) => (stroked ? strokeOnSide(this, side) : 0);
+    const width =
+      (box.paddingLeft || 0) +
+      (box.paddingRight || 0) +
+      stroke("Left") +
+      stroke("Right");
     const height =
-      (box.paddingTop || 0) + (box.paddingBottom || 0) + 2 * stroke;
+      (box.paddingTop || 0) +
+      (box.paddingBottom || 0) +
+      stroke("Top") +
+      stroke("Bottom");
     if (this.width < width) this.width = width;
     if (this.height < height) this.height = height;
   }
@@ -790,7 +826,36 @@ export class MockNode {
     this.takeSize(width, height, false);
   }
 
-  rescale() {}
+  // The Scale tool: the node and everything in it, an instance's layers too,
+  // which no other call can size. A number it changes is no longer a
+  // variable's. That an instance's own layers take it is what `scaleFactor`
+  // on an instance says; it has not been seen in the live file.
+  rescale(scale) {
+    const walk = (node) => {
+      for (const field of [
+        "strokeWeight",
+        "cornerRadius",
+        "itemSpacing",
+        "paddingLeft",
+        "paddingRight",
+        "paddingTop",
+        "paddingBottom",
+        "fontSize",
+      ])
+        if (typeof node[field] === "number") {
+          node[field] *= scale;
+          delete node.boundVariables[field];
+        }
+      delete node.boundVariables.width;
+      delete node.boundVariables.height;
+      node.width *= scale;
+      node.height *= scale;
+      node.requestedSize = { width: node.width, height: node.height };
+      for (const child of node.children) walk(child);
+    };
+    walk(this);
+    settleAutoLayout(this);
+  }
 
   findOne(predicate) {
     if (this.type === "PAGE") countPageSearch(this.name);
@@ -920,6 +985,29 @@ export class MockNode {
     return slot;
   }
 
+  // An instance draws its main component: once that is painted anew, or the
+  // instance is moved to a sibling variant, its paint, its corner and its
+  // layers are the main component's of that moment. Its own place, size, name
+  // and property values stay. What a painter had set over a layer inside it
+  // goes with the layer, as an Update's own redrawing takes it in Figma, so a
+  // painter that keeps an instance has to set it again. Not modelled until
+  // decision 301, a counter kept in a Badge read its old fill for good.
+  followMainComponent() {
+    const main = this.mainComponent;
+    if (this.type !== "INSTANCE" || !main) return;
+    for (const key of Object.keys(main)) {
+      if (OWN_TO_AN_INSTANCE.has(key)) continue;
+      const value = main[key];
+      this[key] =
+        value && typeof value === "object" ? structuredClone(value) : value;
+    }
+    for (const child of [...this.children]) this.removeChild(child);
+    for (const child of main.children) this.appendChild(child.clone());
+    for (const [key, value] of Object.entries(this.componentProperties || {})) {
+      if (key.includes("#")) this.setProperties({ [key]: value });
+    }
+  }
+
   // An instance's own overrides. Only the name is modelled, and Figma resets
   // it with the rest: an instance renamed "Pointr Source" reads as its main
   // component's name again ("search-md") after resetOverrides(). Not
@@ -942,6 +1030,7 @@ export class MockNode {
       this.mainComponent.parent.type === "COMPONENT_SET"
         ? this.mainComponent.parent
         : null;
+    const axes = new Set();
     if (set) {
       const parse = (name) =>
         Object.fromEntries(
@@ -951,6 +1040,7 @@ export class MockNode {
             .filter((pair) => pair.length === 2),
         );
       const current = parse(this.mainComponent.name);
+      for (const axis of Object.keys(current)) axes.add(axis);
       const wanted = { ...current };
       let moved = false;
       for (const [key, value] of Object.entries(properties)) {
@@ -965,12 +1055,33 @@ export class MockNode {
           const values = parse(child.name);
           return Object.keys(wanted).every((k) => values[k] === wanted[k]);
         });
-        if (target) this.mainComponent = target;
+        if (target) {
+          this.mainComponent = target;
+          this.followMainComponent();
+        }
       }
     }
     for (const [key, value] of Object.entries(properties)) {
       const base = key.split("#")[0];
-      this.componentProperties[key] = value;
+      // Figma reads a variant axis back as its type and its value. The other
+      // kinds are still kept bare here.
+      this.componentProperties[key] = axes.has(key)
+        ? { type: "VARIANT", value }
+        : value;
+      // A BOOLEAN shows or hides every layer bound to it, and the instance
+      // lays itself out again. Not modelled until decision 314, RouteSummary's
+      // End, whose four rooms change the card's own height.
+      if (typeof value === "boolean") {
+        for (const node of this.findAll(
+          (candidate) =>
+            candidate.componentPropertyReferences &&
+            candidate.componentPropertyReferences.visible === key,
+        )) {
+          node.visible = value;
+        }
+        settleAutoLayout(this);
+        continue;
+      }
       // An instance swap puts the chosen component's layers in the nested
       // instance, at the nested instance's size and name. What the layers it
       // replaced carried — a tint — goes with them.
@@ -1126,9 +1237,35 @@ for (const field of AUTO_LAYOUT_BOX_FIELDS) {
     set(value) {
       if (!this._box) this._box = {};
       this._box[field] = value;
+      // One weight for all four sides replaces what each had of its own.
+      if (field === "strokeWeight")
+        for (const side of STROKE_SIDES)
+          delete this._box[`stroke${side}Weight`];
       this.holdAutoLayoutMinimum();
     },
   });
+}
+
+// An edge on some sides alone, as an input bar's top line: each side is laid
+// out at its own weight, as a border of the web's is.
+const STROKE_SIDES = ["Top", "Right", "Bottom", "Left"];
+for (const side of STROKE_SIDES) {
+  Object.defineProperty(MockNode.prototype, `stroke${side}Weight`, {
+    configurable: true,
+    get() {
+      return this._box ? this._box[`stroke${side}Weight`] : undefined;
+    },
+    set(value) {
+      if (!this._box) this._box = {};
+      this._box[`stroke${side}Weight`] = value;
+      this.holdAutoLayoutMinimum();
+    },
+  });
+}
+function strokeOnSide(node, side) {
+  const own = node[`stroke${side}Weight`];
+  const weight = typeof own === "number" ? own : node.strokeWeight;
+  return typeof weight === "number" ? weight : 0;
 }
 
 /** Auto-layout frames under `root` that are not the size last asked of them. */
@@ -1240,13 +1377,17 @@ const hugsAxis = (node, axis) =>
     : node.counterAxisSizingMode) === "AUTO";
 
 function laidOutStroke(node) {
-  if (node.strokesIncludedInLayout === false) return 0;
   const stroked =
+    node.strokesIncludedInLayout !== false &&
     Array.isArray(node.strokes) &&
     node.strokes.some((paint) => paint && paint.visible !== false);
-  return stroked && typeof node.strokeWeight === "number"
-    ? node.strokeWeight
-    : 0;
+  const on = (side) => (stroked ? strokeOnSide(node, side) : 0);
+  return {
+    top: on("Top"),
+    right: on("Right"),
+    bottom: on("Bottom"),
+    left: on("Left"),
+  };
 }
 
 // Space-between is Figma's auto gap: the item spacing is ignored.
@@ -1260,10 +1401,12 @@ function hugWidth(node) {
   const flow = inFlow(node);
   if (!flow.length) return node.width;
   const widths = flow.map(hugWidth);
+  const stroke = laidOutStroke(node);
   const inset =
     (node.paddingLeft || 0) +
     (node.paddingRight || 0) +
-    2 * laidOutStroke(node);
+    stroke.left +
+    stroke.right;
   const content =
     node.layoutMode === "HORIZONTAL"
       ? inset +
@@ -1317,10 +1460,10 @@ function layOut(node) {
   const horizontal = node.layoutMode === "HORIZONTAL";
   const flow = inFlow(node);
   const stroke = laidOutStroke(node);
-  const left = (node.paddingLeft || 0) + stroke;
-  const top = (node.paddingTop || 0) + stroke;
-  const insetX = left + (node.paddingRight || 0) + stroke;
-  const insetY = top + (node.paddingBottom || 0) + stroke;
+  const left = (node.paddingLeft || 0) + stroke.left;
+  const top = (node.paddingTop || 0) + stroke.top;
+  const insetX = left + (node.paddingRight || 0) + stroke.right;
+  const insetY = top + (node.paddingBottom || 0) + stroke.bottom;
   const gap = flowGap(node, flow.length);
 
   if (flow.length && hugsAxis(node, "width")) {
@@ -1390,6 +1533,14 @@ function layOut(node) {
     child.x = horizontal ? cursor : cross;
     child.y = horizontal ? cross : cursor;
     cursor += child[along] + between;
+  }
+
+  // A child out of the flow takes no part in it, and lays out what is in it all
+  // the same. Not modelled until GAP-504, the count on a rail item's icon,
+  // which kept the width of "3" round "99+".
+  for (const child of node.children) {
+    if (child.layoutPositioning === "ABSOLUTE" && child.visible !== false)
+      layOut(child);
   }
 }
 for (const axis of ["layoutSizingHorizontal", "layoutSizingVertical"]) {

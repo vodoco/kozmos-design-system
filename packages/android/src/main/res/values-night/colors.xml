@@ -393,6 +393,7 @@
   <dimen name="semantics_motion_slide_md">8dp</dimen>
   <string name="semantics_motion_easing_standard">cubic-bezier(0.4, 0, 0.2, 1)</string>
   <string name="semantics_motion_easing_emphasised">cubic-bezier(0.34, 1.56, 0.64, 1)</string>
+  <string name="semantics_motion_easing_in_out">cubic-bezier(0.42, 0, 0.58, 1)</string>
   <item name="semantics_effect_glass_opacity" type="dimen" format="float">0.699999988079071</item>
   <dimen name="semantics_effect_glass_blur">20dp</dimen>
   <item name="semantics_effect_glass_saturation" type="dimen" format="float">1.7999999523162842</item>

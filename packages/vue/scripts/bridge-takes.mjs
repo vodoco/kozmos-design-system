@@ -13,7 +13,10 @@
  *   pnpm --filter @kozmos-ds/vue bridge:takes --check  fails when it is stale
  *
  * The parts are those `src/react-bridge/index.ts` imports from
- * @kozmos-ds/react, and the adapters it defines (ADAPTERS, below).
+ * @kozmos-ds/react, and the adapters it defines (ADAPTERS, below): none since
+ * every part has a Vue port, and the tables it writes are empty. The bridge's
+ * specs read the same of the parts they wrap themselves
+ * (test/bridged-parts.ts), so what is read here stays held to React's types.
  * `Listeners.spec.ts` and `Booleans.spec.ts` compute the same tables and
  * fail when the file differs. React's own types decide: a part whose props
  * carry React's DOM attributes takes every React DOM event (`dom`), but any
@@ -42,13 +45,16 @@ export const ADAPTERS = {};
 /**
  * The parts `index.ts` imports from @kozmos-ds/react, in its order: each
  * value it imports by a component's name (`Badge`, not `orderPanelDetents`,
- * `DEFAULT_PANEL_DETENTS` or a type).
+ * `DEFAULT_PANEL_DETENTS` or a type). `text` is an index's source, for a
+ * test's; by default the bridge's own.
  */
-function importedParts(root) {
-  const file = path.join(root, BRIDGE, "index.ts");
+export function importedParts(
+  root = REPOSITORY,
+  text = fs.readFileSync(path.join(root, BRIDGE, "index.ts"), "utf8"),
+) {
   const source = ts.createSourceFile(
-    file,
-    fs.readFileSync(file, "utf8"),
+    path.join(root, BRIDGE, "index.ts"),
+    text,
     ts.ScriptTarget.Latest,
     true,
   );
@@ -229,8 +235,8 @@ function booleansOfParts(api, name, targets) {
  *   part's or the wrapper's box changes what runs it, so generation fails
  *   and a person decides;
  * - on a callback of the part's own (RouteSummary's `onStartNavigation`,
- *   which its estimate layout has and its navigation layout has not), it is
- *   taken if any member declares it: a box listener for a name no DOM event
+ *   before its port, which its estimate layout has and its navigation layout
+ *   has not), it is taken if any member declares it: a box listener for a name no DOM event
  *   has can never run, so the part is the only place it can be heard.
  */
 function handlersOf(api, name, dom) {
@@ -366,7 +372,9 @@ function booleansSource({ html, parts, adapters }) {
       shared.set(text, `${name[0].toLowerCase()}${name.slice(1)}Booleans`);
   }
   const ref = (booleans) => shared.get(entry(booleans)) ?? entry(booleans);
-  return `/**
+  // Written only where a part has them: tsc refuses a constant nothing reads.
+  const common = [...uses.keys()].some((text) => text.startsWith("html("))
+    ? `/**
  * React's \`HTMLAttributes\`' boolean props, which most parts take: \`flags\`,
  * whose type is \`boolean\`; \`unions\`, boolean in a union with literals; and
  * \`texts\`, boolean in a union with free text, a number or an object.
@@ -383,12 +391,17 @@ const html = (
   texts: [...HTML.texts, ...texts],
 });
 
-/** React's \`HTMLAttributes\`' booleans, and none of its own: most parts. */
+`
+    : "";
+  const plain = uses.has("html()")
+    ? `/** React's \`HTMLAttributes\`' booleans, and none of its own: most parts. */
 const H = html();
-${[...shared]
-  .filter(([, constant]) => constant !== "H")
-  .map(([text, constant]) => `const ${constant} = ${text};`)
-  .join("\n")}
+`
+    : "";
+  return `${common}${plain}${[...shared]
+    .filter(([, constant]) => constant !== "H")
+    .map(([text, constant]) => `const ${constant} = ${text};`)
+    .join("\n")}
 
 /** By React part. */
 export const PART_BOOLEANS: ReadonlyMap<unknown, Booleans> = new Map<unknown, Booleans>([
@@ -444,13 +457,24 @@ export async function renderTakes(table = computeTakes()) {
 // \`[Boolean, String]\` one; a text's "" and name are its strings, as Vue
 // reads a \`[String, Boolean]\` one. Every spelling is React's prop. A prop
 // that takes any ReactNode is a slot, and none of them.
-import {
+${
+  names.length
+    ? `import {
 ${names.map((name) => `  ${name},`).join("\n")}
 } from "@kozmos-ds/react";
-import type { Booleans, Takes } from "./react-adapter";
+`
+    : `//
+// None is listed: every part has its Vue port, in the main entry.
+`
+}import type { Booleans, Takes } from "./react-adapter";
 
-/** Every React DOM event, and nothing of its own: most parts. */
-const D: Takes = ${plain};
+${
+  // Not written once no part has it: tsc refuses a constant nothing reads.
+  uses.has(plain)
+    ? `/** Every React DOM event, and nothing of its own: most parts. */
+const D: Takes = ${plain};`
+    : ""
+}
 ${[...shared]
   .filter(([, constant]) => constant !== "D")
   .map(([entry, constant]) => `const ${constant}: Takes = ${entry};`)

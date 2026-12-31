@@ -31,8 +31,10 @@ const ANDROID_DIR = path.join(
   ROOT,
   "packages/android/src/main/java/com/kozmos/components",
 );
-// Vue's two entries (Vue 3 Phase 0): the Vue parts, and the bridge that
-// mounts the React parts not yet ported. A part in either is in Vue.
+// Vue's two entries (Vue 3 Phase 0): the Vue parts, and the bridge, where a
+// React part with no Vue port yet is wrapped (none is). A part in either is
+// in Vue. Its third, ./dashboard, is not read: this report compares Core and
+// SDK parts, and React's Dashboard modules are not among them either.
 const VUE_INDEX = path.join(ROOT, "packages/vue/src/index.ts");
 const VUE_BRIDGE = path.join(ROOT, "packages/vue/src/react-bridge/index.ts");
 const PLUGIN = path.join(ROOT, "figma/foundations-importer/code.js");
@@ -109,6 +111,18 @@ const INTENTIONAL = {
   "RouteLocationField.status": {
     figma:
       "Modelled in the set's State axis with location (GAP-206): Search is idle and ready, which draw alike until the list opens; Loading, Empty and Error draw their words under the search; Resolved is a location set, which React draws whatever the status.",
+  },
+  "ResizeHandle.panelPlacement": {
+    figma:
+      "Modelled in the set's Panel axis (GAP-530): Away At Start and Away At End, since the side the panel is on shows only while it is put away. With the panel there, both draw the same line.",
+  },
+  "NavigationItem.badgeVariant": {
+    figma:
+      "Modelled as the rail variants' Rail Count and Rail Dot booleans, with Rail Count Text (GAP-504). A pill is Content=Badge. An axis would triple the set's 150 variants for a mark that only a rail draws.",
+  },
+  "Tree.actionsVisibility": {
+    figma:
+      "Modelled as the row sets' Actions Always boolean (GAP-608): the row at rest with its actions shown. An axis would double TreeItem's 324 variants for a layer's visibility.",
   },
   "Tree.activationMode": {
     figma:
@@ -415,6 +429,43 @@ function braceBlock(source, from) {
   return null;
 }
 
+/**
+ * The source with its comments blanked, each character a space, so offsets
+ * stand. A quote ends with its line at the latest: JSX text has apostrophes.
+ */
+function withoutComments(source) {
+  return source.replace(
+    /("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g,
+    (found, quoted) => quoted ?? found.replace(/[^\n]/g, " "),
+  );
+}
+
+/** The axes and values of every class-variance-authority block in `file`. */
+export function cvaAxes(source) {
+  const file = withoutComments(source);
+  const axes = {};
+  let cursor = file.indexOf("variants:");
+  while (cursor !== -1) {
+    const block = braceBlock(file, cursor);
+    if (block) {
+      for (const axis of depthOneKeys(block)) {
+        const axisBlock = braceBlock(block, axis.index);
+        if (!axisBlock) continue;
+        // Skip `defaultVariants: { variant: "default" }` — its values are
+        // strings, not nested blocks, so it yields no depth-1 keys of its own.
+        const values = depthOneKeys(axisBlock).map((key) => key.name);
+        if (values.length) {
+          axes[axis.name] = [
+            ...new Set([...(axes[axis.name] || []), ...values]),
+          ];
+        }
+      }
+    }
+    cursor = file.indexOf("variants:", cursor + 1);
+  }
+  return axes;
+}
+
 export function reactAxes(component) {
   const own = readIfExists(path.join(REACT_DIR, component, `${component}.tsx`));
   if (!own) return null;
@@ -461,25 +512,7 @@ export function reactAxes(component) {
   const axes = {};
 
   // 1. class-variance-authority blocks.
-  let cursor = file.indexOf("variants:");
-  while (cursor !== -1) {
-    const block = braceBlock(file, cursor);
-    if (block) {
-      for (const axis of depthOneKeys(block)) {
-        const axisBlock = braceBlock(block, axis.index);
-        if (!axisBlock) continue;
-        // Skip `defaultVariants: { variant: "default" }` — its values are
-        // strings, not nested blocks, so it yields no depth-1 keys of its own.
-        const values = depthOneKeys(axisBlock).map((key) => key.name);
-        if (values.length) {
-          axes[axis.name] = [
-            ...new Set([...(axes[axis.name] || []), ...values]),
-          ];
-        }
-      }
-    }
-    cursor = file.indexOf("variants:", cursor + 1);
-  }
+  Object.assign(axes, cvaAxes(file));
 
   // 2. Union-typed props on the component's Props declaration.
   //

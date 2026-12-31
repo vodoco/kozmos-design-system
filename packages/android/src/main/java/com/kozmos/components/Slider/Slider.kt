@@ -20,6 +20,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.fieldwrapper.KozmosFieldFrame
 import com.kozmos.components.fieldwrapper.kozmosFieldModifier
+import com.kozmos.components.fieldwrapper.kozmosFieldName
 import com.kozmos.components.fieldwrapper.kozmosFieldState
 import com.kozmos.components.fieldwrapper.kozmosInError
 import com.kozmos.components.input.KozmosInputStatus
@@ -219,6 +220,7 @@ fun KozmosSlider(
  * ColorPicker's hue and opacity. Disabled it keeps its colours, as a swatch
  * does. TalkBack hears its value as [spoken] words it, else its share, and
  * moves it a twentieth of the range at a time, where 360 swipes would cross it.
+ * [onRelease] follows every press, moved or not.
  */
 @Composable
 internal fun KozmosSlider(
@@ -228,7 +230,9 @@ internal fun KozmosSlider(
     valueRange: ClosedFloatingPointRange<Float>,
     enabled: Boolean,
     paint: List<Color>,
-    spoken: ((Float) -> String)? = null
+    spoken: ((Float) -> String)? = null,
+    onValueCommit: (Float) -> Unit = {},
+    onRelease: () -> Unit = {}
 ) = SliderField(
     values = listOf(value),
     onValuesChange = { onValueChange(it.single()) },
@@ -244,9 +248,10 @@ internal fun KozmosSlider(
     thumbLabels = null,
     inverted = false,
     showValueTooltip = false,
-    onValuesCommit = {},
+    onValuesCommit = { onValueCommit(it.single()) },
     formatValue = spoken,
-    paint = paint
+    paint = paint,
+    onRelease = onRelease
 )
 
 /** Every slider: its frame, its readout and its box. [thumbLabels] is null for the slider of one value, which is its own thumb. */
@@ -268,11 +273,12 @@ private fun SliderField(
     showValueTooltip: Boolean,
     onValuesCommit: (List<Float>) -> Unit,
     formatValue: ((Float) -> String)?,
-    paint: List<Color>? = null
+    paint: List<Color>? = null,
+    onRelease: () -> Unit = {}
 ) {
     val trackEvent = LocalKozmosAnalytics.current
     val inError = kozmosInError(error, errorMessage)
-    val named = label?.takeIf { it.isNotBlank() }
+    val named = kozmosFieldName(label)
     val parts = modifier.kozmosFieldModifier()
     val scale = remember(valueRange, step, minStepsBetweenThumbs, paint == null) {
         SliderScale(valueRange, step, minStepsBetweenThumbs, tellsSteps = paint == null)
@@ -310,7 +316,8 @@ private fun SliderField(
                     )
                 )
                 onValuesCommit(moved)
-            }
+            },
+            onRelease = onRelease
         )
     }
     // One layout whatever its words: a label or a message that comes or
@@ -319,7 +326,7 @@ private fun SliderField(
     // frame lays the slider out as the box the caller's modifier sizes, as
     // it always was.
     KozmosFieldFrame(
-        label = named,
+        label = label,
         message = errorMessage.takeIf { inError },
         status = if (inError) KozmosInputStatus.Error else KozmosInputStatus.Default,
         modifier = parts.frame,

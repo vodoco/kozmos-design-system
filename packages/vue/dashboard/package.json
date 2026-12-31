@@ -1,0 +1,5 @@
+{
+  "main": "../dist/dashboard.cjs",
+  "module": "../dist/dashboard.mjs",
+  "types": "../dist/dashboard/index.d.ts"
+}

@@ -142,8 +142,8 @@ class KozmosColorPickerFormatRowTest {
 
     /**
      * What TalkBack reads, and in what order: each part by its name, as
-     * React's fields are, with the value it shows; the Select alone takes a
-     * press.
+     * React's fields are, with the value it shows; every value's box is typed
+     * in, and the Select is not.
      */
     private fun readingProblems(case: Case): List<String> {
         val row = case.row
@@ -153,7 +153,7 @@ class KozmosColorPickerFormatRowTest {
         val read = row.lines.flatten().map { it.words }
         if (read != expected) problems += "read by place as $read"
         if (row.spoken.map { it.words } != expected) problems += "TalkBack is given ${row.spoken.map { it.words }}"
-        if (row.spoken.map { it.clickable } != expected.indices.map { it == 0 }) problems += "presses ${row.spoken.map { it.clickable }}"
+        if (row.spoken.map { it.typed } != expected.indices.map { it > 0 }) problems += "typed in ${row.spoken.map { it.typed }}"
         if (row.spoken.map { it.description } != names(row.format)) problems += "names ${row.spoken.map { it.description }}"
         if (row.spoken.drop(1).map { it.state } != expected.drop(1)) problems += "values ${row.spoken.map { it.state }}"
         return problems.map { "$case: $it" }

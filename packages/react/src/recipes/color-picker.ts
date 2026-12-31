@@ -184,12 +184,12 @@ export function colorPickerHeldHsl(
   return hsl.s === 0 && shownHue !== null ? { ...hsl, h: shownHue } : hsl;
 }
 
-/** An HSL within its bounds, as the picker keeps the one chosen. */
+/** An HSL within its bounds and whole, as the picker keeps the one chosen. */
 export function colorPickerBoundHsl({ h, s, l }: ColorPickerHsl) {
   return {
-    h: colorPickerClamp(h, 0, 360),
-    s: colorPickerClamp(s, 0, 100),
-    l: colorPickerClamp(l, 0, 100),
+    h: colorPickerClamp(Math.round(h), 0, 360),
+    s: colorPickerClamp(Math.round(s), 0, 100),
+    l: colorPickerClamp(Math.round(l), 0, 100),
   };
 }
 
@@ -349,17 +349,18 @@ export const COLOR_PICKER_INPUT_CLASS =
 export const COLOR_PICKER_INPUT_ROOM_CLASS =
   "min-w-0 uppercase tabular-nums pl-12 pr-12";
 export const COLOR_PICKER_TOGGLE_CLASS =
-  "kozmos-color-picker-toggle inline-flex h-9 w-9 items-center justify-center rounded-control text-muted-foreground ring-offset-background transition hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:text-disabled-foreground";
+  "kozmos-color-picker-toggle inline-flex h-9 w-9 items-center justify-center rounded-icon-control text-muted-foreground ring-offset-background transition hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:text-disabled-foreground";
 export const COLOR_PICKER_TOGGLE_ICON_CLASS = "h-4 w-4";
 export const COLOR_PICKER_PANEL_CLASS =
   "w-full min-w-0 space-y-3 rounded-control border bg-popover p-3 text-popover-foreground shadow-overlay";
 /**
  * Nested inside the popover at p-3 plus its 1px border, so the area's
  * radius is the popover's minus 13 — R_outer = R_inner + padding, see
- * docs/nested-radius.md. Figma derives the same number.
+ * docs/nested-radius.md. Figma derives the same number. A finger on it
+ * chooses: `touch-none`, or the page took the drag and scrolled (GAP-625).
  */
 export const COLOR_PICKER_AREA_CLASS =
-  "relative block h-36 w-full overflow-hidden rounded-[calc(var(--semantics-radius-control)*1px_-_13px)] border ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed";
+  "relative block h-36 w-full touch-none overflow-hidden rounded-[calc(var(--semantics-radius-control)*1px_-_13px)] border ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed";
 /**
  * The colour area's thumb: a ring of the page's own surface over the colour
  * and a 1px outline of the input border role around it (GAP-317), each a
@@ -423,13 +424,69 @@ export function colorPickerPresetClass(selected: boolean) {
   );
 }
 
-/** The words the panel's parts are named by, which no prop gives. */
-export const COLOR_PICKER_WORDS = {
-  swatch: (label: string | undefined) =>
-    label ? `${label} color` : "Choose color",
-  toggle: (open: boolean) => (open ? "Hide color picker" : "Show color picker"),
+/**
+ * The words the picker's parts are named by, in the product's language:
+ * English, unless an app gives its own (GAP-623). The two sliders' names are
+ * drawn; the others are read out.
+ */
+export interface ColorPickerLabels {
+  /** The field's swatch, which opens the browser's own picker. */
+  swatch: (label?: string) => string;
+  /** The field's button while the panel is closed, and while it is open. */
+  show: string;
+  hide: string;
+  /** The square. */
+  area: string;
+  /** The sliders. */
+  hue: string;
+  opacity: string;
+  /** The list of formats, and each format's boxes. */
+  format: string;
+  hexValue: string;
+  redValue: string;
+  greenValue: string;
+  blueValue: string;
+  hueValue: string;
+  saturationValue: string;
+  lightnessValue: string;
+  opacityValue: string;
+  /** The palette's list, the presets' group and each preset. */
+  palette: string;
+  presets: (label?: string) => string;
+  preset: (color: string) => string;
+}
+
+export const COLOR_PICKER_LABELS: ColorPickerLabels = {
+  swatch: (label) => (label ? `${label} color` : "Choose color"),
+  show: "Show color picker",
+  hide: "Hide color picker",
   area: "Choose saturation and lightness",
-  presets: (label: string | undefined) =>
-    label ? `${label} presets` : "Color presets",
-  preset: (color: string) => `Use ${color}`,
+  hue: "Hue",
+  opacity: "Opacity",
+  format: "Color format",
+  hexValue: "Hex value",
+  redValue: "Red value",
+  greenValue: "Green value",
+  blueValue: "Blue value",
+  hueValue: "Hue value",
+  saturationValue: "Saturation value",
+  lightnessValue: "Lightness value",
+  opacityValue: "Opacity value",
+  palette: "Color palette",
+  presets: (label) => (label ? `${label} presets` : "Color presets"),
+  preset: (color) => `Use ${color}`,
+};
+
+/** Each format's number boxes: the box's word, what it changes and its end. */
+export const COLOR_PICKER_BOXES = {
+  rgb: [
+    ["redValue", "r", 255],
+    ["greenValue", "g", 255],
+    ["blueValue", "b", 255],
+  ],
+  hsl: [
+    ["hueValue", "h", 360],
+    ["saturationValue", "s", 100],
+    ["lightnessValue", "l", 100],
+  ],
 } as const;

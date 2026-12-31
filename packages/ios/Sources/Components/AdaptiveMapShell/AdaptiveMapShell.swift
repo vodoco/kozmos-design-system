@@ -1,6 +1,7 @@
 import SwiftUI
 
-private struct KozmosContainerSafeAreaKey: PreferenceKey {
+/// The phone's own safe areas, read beside the ones the keyboard is counted in.
+struct KozmosContainerSafeAreaKey: PreferenceKey {
     static var defaultValue: EdgeInsets? = nil
     static func reduce(value: inout EdgeInsets?, nextValue: () -> EdgeInsets?) {
         value = nextValue() ?? value
@@ -527,11 +528,10 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
     }
 
     /// The detent set in ascending height order, with duplicates removed.
-    func orderedDetents(in shellHeight: CGFloat) -> [KozmosMapPanelDetent] {
-        var seen = Set<CGFloat>()
-        return panelDetents
-            .sorted { detentHeight($0, in: shellHeight) < detentHeight($1, in: shellHeight) }
-            .filter { seen.insert(detentHeight($0, in: shellHeight).rounded()).inserted }
+    func orderedDetents(in shellHeight: CGFloat) -> [KozmosMapPanelDetent] { stops(in: shellHeight).detents }
+
+    private func stops(in shellHeight: CGFloat) -> KozmosSheetStops<KozmosMapPanelDetent> {
+        KozmosSheetStops(panelDetents) { detentHeight($0, in: shellHeight) }
     }
 
     /// The detent the panel has settled on — the caller's if it is controlling
@@ -571,22 +571,7 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
 
     /// The detent closest to a height, used to snap a drag once it ends.
     func nearestDetent(to height: CGFloat, in shellHeight: CGFloat) -> KozmosMapPanelDetent? {
-        orderedDetents(in: shellHeight).min {
-            abs(detentHeight($0, in: shellHeight) - height) < abs(detentHeight($1, in: shellHeight) - height)
-        }
-    }
-
-    /// Where the offered detents place this one. A caller can bind a detent
-    /// that is not in the set, and a set can collapse two detents that resolve
-    /// to the same height, so an exact match is not guaranteed — fall back to
-    /// whichever offered detent it sits closest to, or the handle goes dead.
-    private func detentIndex(of detent: KozmosMapPanelDetent, in shellHeight: CGFloat) -> Int? {
-        let ordered = orderedDetents(in: shellHeight)
-        if let exact = ordered.firstIndex(of: detent) { return exact }
-        guard let nearest = nearestDetent(to: detentHeight(detent, in: shellHeight), in: shellHeight) else {
-            return nil
-        }
-        return ordered.firstIndex(of: nearest)
+        stops(in: shellHeight).nearest(to: height)
     }
 
     private var controlsAlignment: Alignment {
@@ -1547,9 +1532,8 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
                 bodyDrag = nil
                 withAnimation(KozmosMotion.standard) {
                     dragTranslation = 0
-                    // The fling's velocity, projected 120 ms on, so a fast short
-                    // drag still lands on the detent it was aiming for.
-                    let target = settledPanelHeight(in: shellHeight) - translation - velocity * 0.12
+                    let target = KozmosSheetStops<KozmosMapPanelDetent>.landing(
+                        from: settledPanelHeight(in: shellHeight), translation: translation, velocity: velocity)
                     if let nearest = nearestDetent(to: target, in: shellHeight) {
                         setDetent(nearest)
                     }
@@ -1736,9 +1720,7 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
         from detent: KozmosMapPanelDetent,
         in shellHeight: CGFloat
     ) -> KozmosMapPanelDetent {
-        let ordered = orderedDetents(in: shellHeight)
-        guard let index = detentIndex(of: detent, in: shellHeight) else { return detent }
-        return ordered[(index + 1) % ordered.count]
+        stops(in: shellHeight).cycled(from: detent, height: detentHeight(detent, in: shellHeight))
     }
 
     /// VoiceOver's increment and decrement move one detent without wrapping.
@@ -1747,10 +1729,7 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
         by step: Int,
         in shellHeight: CGFloat
     ) -> KozmosMapPanelDetent {
-        let ordered = orderedDetents(in: shellHeight)
-        guard let index = detentIndex(of: detent, in: shellHeight) else { return detent }
-        let target = min(max(index + step, 0), ordered.count - 1)
-        return ordered[target]
+        stops(in: shellHeight).stepped(from: detent, height: detentHeight(detent, in: shellHeight), by: step)
     }
 }
 

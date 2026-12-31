@@ -158,6 +158,40 @@ final class KozmosFieldLimitTests: XCTestCase {
       field.resignFirstResponder()
     }
 
+    private final class Number: ObservableObject {
+      @Published var value: Double?
+      @Published var mixed = true
+    }
+
+    private struct Numbered: View {
+      @ObservedObject var number: Number
+      let limit: Int?
+      var body: some View {
+        KozmosNumberInput(value: Binding(get: { number.value }, set: { number.value = $0; number.mixed = false }),
+                          label: "Width", mixed: number.mixed, maxLength: limit)
+      }
+    }
+
+    /// NumberInput's: a mixed field, which is text until it is left, takes at
+    /// most its length, and a number any, as in the browser.
+    @MainActor func testAMixedNumberTakesAtMostItsLengthAndANumberAny() async throws {
+      for (limit, mixed, held) in [(3, true, "123"), (3, false, "12345"), (nil, true, "12345")] as [(Int?, Bool, String)] {
+        let number = Number()
+        number.mixed = mixed
+        let window = await host(Numbered(number: number, limit: limit))
+        defer { window.isHidden = true }
+        let field = try XCTUnwrap(inputs(in: window).first as? UITextField)
+        XCTAssertTrue(field.becomeFirstResponder())
+        await settle()
+        for digit in ["1", "2", "3", "4", "5"] { await type(digit, into: field) }
+        let name = "limit \(String(describing: limit)), mixed \(mixed)"
+        XCTAssertEqual(field.text, held, name)
+        XCTAssertEqual(number.value, Double(held), name)
+        XCTAssertTrue(field.isFirstResponder, "\(name): the field lost the focus as it stopped being mixed")
+        field.resignFirstResponder()
+      }
+    }
+
     /// Types as the keyboard does: the text inserted, then the field's
     /// editing-changed actions called on their targets themselves (a hosted
     /// window's `sendActions` reaches none) and its change notification.

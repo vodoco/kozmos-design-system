@@ -2,9 +2,7 @@ import {
   defineComponent,
   getCurrentInstance,
   h,
-  isVNode,
   normalizeClass,
-  type Component,
   type PropType,
   type SlotsType,
   type VNode,
@@ -37,7 +35,7 @@ import {
 import { useKozmosAnalytics } from "../AnalyticsProvider/AnalyticsProvider";
 import { KozmosDensityScope } from "../DensityScope/DensityScope";
 import { KozmosMapControlButton } from "../MapControlButton/MapControlButton";
-import { drawn } from "../drawn";
+import { drawn, keptIcon } from "../drawn";
 import type { KozmosLocationIcon } from "./types";
 
 /** The location control's mark for each state (recipes/map-controls-group.ts). */
@@ -55,10 +53,6 @@ function defaultLocationMark(state: UserLocationState): VNode {
       return h(NavigationPointer01);
   }
 }
-
-/** A product's own mark for a state: a VNode as given, a component drawn. */
-const ownMark = (icon: KozmosLocationIcon): VNode =>
-  isVNode(icon) ? icon : h(icon as Component);
 
 /** One 24 box for every mark the location control can draw. */
 const markBox = (mark: VNode | VNode[]) =>
@@ -306,7 +300,7 @@ export const KozmosMapControlsGroup = defineComponent({
                         markBox(
                           own == null
                             ? defaultLocationMark(state)
-                            : ownMark(own),
+                            : keptIcon(own),
                         ),
                       ],
                     },

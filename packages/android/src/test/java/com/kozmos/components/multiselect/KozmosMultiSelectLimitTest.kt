@@ -45,7 +45,9 @@ class KozmosMultiSelectLimitTest {
         read().merged.single { it.selected != null && row in it.texts }.click!!()
         frames(4)
     }
-    private fun LiveSemantics.said() = read().merged.single { it.liveRegion == LiveRegionMode.Polite }.description
+    /** The limit's region, and the one that says typing left nothing (GAP-224). */
+    private fun LiveSemantics.regions() = read().merged.filter { it.liveRegion == LiveRegionMode.Polite }
+    private fun LiveSemantics.said() = regions().mapNotNull { it.description }.singleOrNull()
 
     @Test fun atTheLimitTheOthersAreDisabledUntilOneIsLetGo() = field {
         choose("Lift")
@@ -63,6 +65,7 @@ class KozmosMultiSelectLimitTest {
     @Test fun reachingTheLimitIsSaidOnceAndNotAsTheFieldAppears() {
         field(listOf("lift", "ramp")) {
             frames(3)
+            assertEquals("on the page before its words", 2, regions().size)
             assertEquals("full from the start, nothing has happened", null, said())
             chosen = listOf("lift")
             frames(4)
@@ -78,7 +81,7 @@ class KozmosMultiSelectLimitTest {
             limit = null
             chosen = listOf("lift")
             frames(4)
-            assertTrue("no limit, no region", read().merged.none { it.liveRegion != null })
+            assertEquals("no limit, no region of its own", 1, regions().size)
             limit = 1
             frames(4)
             assertEquals("a limit set where the choice already is", null, said())

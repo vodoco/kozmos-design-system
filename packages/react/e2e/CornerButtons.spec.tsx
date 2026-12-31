@@ -2,7 +2,12 @@ import { test, expect } from "@playwright/experimental-ct-react";
 import type { Page } from "@playwright/test";
 import React from "react";
 import { wordLines } from "./drawn";
-import { Corner, Estimate, type CornerPart } from "./CornerButtons.fixture";
+import {
+  Cards,
+  Corner,
+  Estimate,
+  type CornerPart,
+} from "./CornerButtons.fixture";
 
 // A button in a card's corner follows the card's curve (decision 313): the
 // same gap over it and beside it, and that gap is the card's corner less the
@@ -194,6 +199,38 @@ for (const part of names)
       ).toBeGreaterThanOrEqual(8);
   });
 
+// The 16 inside a card is one rule, and what follows it inside the same card
+// has none of its own over it. A card after another card keeps all of its own
+// (GAP-583).
+for (const host of ["with", "without"] as const) {
+  for (const part of ["setup", "saved-place", "summary", "estimate"] as const)
+    test(`${host} @scope, ${part}: a card after another is 16 in all round`, async ({
+      mount,
+      page,
+    }) => {
+      await mount(<Cards part={part} />);
+      if (host === "without") await dropScope(page);
+      const cards = page.getByTestId("card");
+      await expect(cards).toHaveCount(2);
+      for (const card of await cards.all())
+        await expect(card).toHaveCSS("padding", "16px");
+    });
+
+  test(`${host} @scope, wayfinding: what follows the header has nothing over it`, async ({
+    mount,
+    page,
+  }) => {
+    await mount(<Cards part="wayfinding" />);
+    if (host === "without") await dropScope(page);
+    const cards = page.getByTestId("card");
+    await expect(cards).toHaveCount(2);
+    for (const card of await cards.all()) {
+      const content = card.locator("> :nth-child(2)");
+      await expect(content).toHaveCSS("padding", "0px 16px 16px");
+    }
+  });
+}
+
 for (const dir of ["ltr", "rtl"] as const) {
   for (const part of names)
     test(`${dir}, ${part}: its corner button follows the card's corner`, async ({
@@ -281,20 +318,32 @@ for (const dir of ["ltr", "rtl"] as const) {
       expect(without.middle - without.inner.top).toBeGreaterThan(29);
     });
 
-  for (const part of ["dialog", "drawer-right", "tour"] as const)
-    test(`${dir}, ${part}: a compact close keeps its middle where touch's is`, async ({
+  // Compact's button is 32 with a corner of 12 (decision 333), so the same
+  // rule stands it 12 in: the dialog's, the drawers', the sheet's and the
+  // tour's. An SDK part keeps touch's on a compact page (decision 89).
+  for (const part of names) {
+    const sdk = !/^(dialog|drawer|sheet|tour)/.test(part);
+    test(`${dir}, ${part}: on a compact page its corner button is ${sdk ? "touch's" : "12 in"}`, async ({
       mount,
       page,
     }) => {
       await mount(
         <Corner dir={dir} part={part} title={SHORT} density="compact" />,
       );
-      const { button, middle } = await drawn(page, SHORT, PARTS[part]);
-      expect(button!.width).toBe(32);
-      expect(button!.top + 16).toBeCloseTo(30, 0);
-      expect(button!.side + 16).toBeCloseTo(30, 0);
-      expect(Math.abs(middle - button!.middle)).toBeLessThanOrEqual(1);
+      const { button, radius, middle } = await drawn(page, SHORT, PARTS[part]);
+      const [size, corner] = sdk ? [44, 16] : [32, 12];
+      expect.soft(radius, "the card's corner").toBe(24);
+      // As tall as it is wide, but for a route's End, which is a word.
+      expect.soft(button!.height).toBe(size);
+      expect.soft(button!.radius, "the button's corner").toBe(corner);
+      expect.soft(button!.top, "over it").toBeCloseTo(24 - corner, 0);
+      expect.soft(button!.side, "beside it").toBeCloseTo(24 - corner, 0);
+      expect(
+        Math.abs(middle - button!.middle),
+        "the title is level with it",
+      ).toBeLessThanOrEqual(1);
     });
+  }
 }
 
 // A route's estimate is one row, so its End is not in the corner but in the

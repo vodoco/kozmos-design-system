@@ -9,7 +9,6 @@ import {
 } from "vue";
 import {
   cn,
-  LIST_CLASS,
   LIST_ITEM_CLASS,
   LIST_ITEM_SELECTED_CLASS,
   LIST_ITEM_SLOTTED_CLASS,
@@ -21,7 +20,7 @@ import {
   LIST_ITEM_STATUS_DASH_CLASS,
   LIST_ITEM_STATUS_GLYPH_SIZE,
   LIST_ITEM_STATUS_LABELS,
-  listDensityClasses,
+  listParts,
   LIST_ITEM_BODY_CLASS,
   LIST_ITEM_DESCRIPTION_CLASS,
   LIST_ITEM_HEADING_CLASS,
@@ -33,13 +32,21 @@ import {
 } from "#kozmos-recipes";
 import { drawn } from "../drawn";
 import { spinnerArc } from "../Spinner/SpinnerArc";
-import type { KozmosListDensity, KozmosListItemStatusValue } from "./types";
+import type {
+  KozmosListDensity,
+  KozmosListItemStatusValue,
+  KozmosListMarker,
+} from "./types";
 
 /**
  * Vue's counterpart of React's List: a `<ul>` of rows with a line between
- * each, drawn from the same recipe (`LIST_CLASS`, `listDensityClasses`).
- * `density` sets every row's height and inset: `default` 48, `compact` 40.
- * Its rows are `KozmosListItem`s in the default slot.
+ * each, drawn from the same recipe (`listParts`). `density` sets every row's
+ * height and inset: `default` 48, `compact` 40. Its rows are
+ * `KozmosListItem`s in the default slot.
+ *
+ * `marker` makes it a list of words in place of rows (GAP-502): `number`, an
+ * `<ol>` that counts from `start`, or `bullet`. Its numbers and bullets are
+ * the list's own, so a screen reader hears a list of so many.
  */
 export const KozmosList = defineComponent({
   name: "KozmosList",
@@ -49,21 +56,29 @@ export const KozmosList = defineComponent({
       type: String as PropType<KozmosListDensity>,
       default: "default",
     },
+    /** A list of words, numbered or bulleted, in place of a list of rows. */
+    marker: {
+      type: String as PropType<KozmosListMarker>,
+      default: undefined,
+    },
+    /** The first item's number, with `marker="number"`: 1 unless given. */
+    start: { type: Number, default: undefined },
   },
-  /** The rows, as React's `children`. */
+  /** The rows, or the items, as React's `children`. */
   slots: Object as SlotsType<{ default?: () => VNode[] }>,
   setup(props, { attrs, slots }) {
     return () => {
       const { class: className, ...rest } = attrs;
+      const { tag, classes, attributes } = listParts(
+        props.marker,
+        props.density,
+        props.start,
+      );
       return h(
-        "ul",
+        tag,
         {
-          "data-density": props.density,
-          class: cn(
-            LIST_CLASS,
-            listDensityClasses[props.density],
-            normalizeClass(className),
-          ),
+          ...attributes,
+          class: cn(classes, normalizeClass(className)),
           ...rest,
         },
         slots.default?.(),

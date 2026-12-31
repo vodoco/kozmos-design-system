@@ -12,7 +12,17 @@ import SwiftUI
 /// holds it, its case and the spaces round it aside.
 public struct KozmosMultiSelect: View {
     @Binding public var selectedValues: [String]
-    @Binding public var searchValue: String
+    /// The text the app holds, or none: then the field holds its own, as
+    /// React's does (GAP-643).
+    private let heldText: Binding<String>?
+    @State private var ownText = ""
+    /// What the visitor has typed.
+    public var searchValue: String {
+        get { heldText?.wrappedValue ?? ownText }
+        nonmutating set {
+            if let heldText { heldText.wrappedValue = newValue } else { ownText = newValue }
+        }
+    }
     public let options: [KozmosListboxOption]
     public let label: String?
     public let placeholder: String
@@ -47,6 +57,7 @@ public struct KozmosMultiSelect: View {
     @FocusState private var fieldFocused: Bool
     @AccessibilityFocusState private var fieldAccessibilityFocused: Bool
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.kozmosAnalytics) private var trackEvent
 
     /// Drawn disabled: by its own argument, or from outside it.
     private var drawsDisabled: Bool { disabled || !isEnabled }
@@ -57,7 +68,7 @@ public struct KozmosMultiSelect: View {
 
     public init(
         selectedValues: Binding<[String]> = .constant([]),
-        searchValue: Binding<String> = .constant(""),
+        searchValue: Binding<String>? = nil,
         options: [KozmosListboxOption],
         label: String? = nil,
         placeholder: String = "Select options",
@@ -88,7 +99,7 @@ public struct KozmosMultiSelect: View {
         self.required = required
         self.requiredLabel = requiredLabel
         self._selectedValues = selectedValues
-        self._searchValue = searchValue
+        self.heldText = searchValue
         self.options = options
         self.label = label
         self.placeholder = placeholder
@@ -107,11 +118,13 @@ public struct KozmosMultiSelect: View {
         self.resetMixedLabel = resetMixedLabel
     }
 
-    /// "Required", "Read only", then the error message (GAP-235, GAP-236, GAP-469).
+    /// "Required", then "Read only" (GAP-235, GAP-469).
     var fieldHint: String {
-        KozmosFieldState.hint(readOnly: readOnly, readOnlyLabel: readOnlyLabel, inError: effectiveStatus == .error,
-                              errorMessage: errorMessage, required: required, requiredLabel: requiredLabel)
+        KozmosFieldState.hint(readOnly: readOnly, readOnlyLabel: readOnlyLabel, required: required, requiredLabel: requiredLabel)
     }
+
+    /// The error's words, said on the field (GAP-394).
+    var fieldError: String? { KozmosFieldState.errorWords(inError: effectiveStatus == .error, message: errorMessage) }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing75) {
@@ -156,7 +169,7 @@ public struct KozmosMultiSelect: View {
                             .frame(minWidth: 44, minHeight: 44)
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: Rectangle()))
+                    .buttonStyle(KozmosFieldAction.style)
                     .foregroundColor(KozmosFieldLook.muted(disabled: drawsDisabled))
                     .accessibilityLabel("Clear selected options")
                 }
@@ -167,7 +180,7 @@ public struct KozmosMultiSelect: View {
                         .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: Rectangle()))
+                .buttonStyle(KozmosFieldAction.style)
                 .disabled(disabled || readOnly)
                 .foregroundColor(KozmosFieldLook.muted(disabled: drawsDisabled || readOnly))
                 .accessibilityLabel(isOpen ? "Close options" : "Open options")
@@ -180,6 +193,7 @@ public struct KozmosMultiSelect: View {
                 RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
                     .strokeBorder(fieldBorderColor, lineWidth: 1)
             )
+            .kozmosOverKeyboard(fieldFocused)
 
             if isOpen {
                 if listedOptions.isEmpty {
@@ -197,9 +211,14 @@ public struct KozmosMultiSelect: View {
                         multiple: true,
                         disabled: disabled || readOnly,
                         maxHeight: 256
-                    ) { _, _ in
+                    ) { values, option in
                         searchValue = ""
                         internalOpen = true
+                        if values.contains(option.value) {
+                            trackEvent(KozmosAnalyticsEvent(eventName: "option_selected", component: "MultiSelect", properties: ["value": option.value]))
+                        } else {
+                            tellRemoved(option.value)
+                        }
                     }
                     .openedByField()
                 }
@@ -235,6 +254,7 @@ public struct KozmosMultiSelect: View {
             limitSaid = now.isReached && (limitSaid || says)
             if says, let words = now.words { KozmosVoiceOver.say(words, true) }
         }
+        .kozmosSaysAsItComes(isOpen && listedOptions.isEmpty ? emptyText : nil)
     }
 
     /// The field's text, after the chips.
@@ -252,21 +272,26 @@ public struct KozmosMultiSelect: View {
                 placeholderColor: KozmosColors.primitivesColorsForeground400,
                 alignment: .leading,
                 accessibilityName: label ?? placeholder,
-                hint: fieldHint
+                hint: fieldHint,
+                error: fieldError,
+                labelled: !(label ?? "").isEmpty
             )
             .accessibilityFocused($fieldAccessibilityFocused)
             .kozmosFont(.small, lineBox: false)
             .frame(minHeight: 44)
         } else {
-            TextField("", text: $searchValue,
+            TextField("", text: heldText ?? $ownText,
                       prompt: .kozmosHint(mixed ? mixedLabel : (shownValues.isEmpty ? placeholder : ""), disabled: drawsDisabled))
                 .kozmosWordsAtStart()
                 .focused($fieldFocused)
                 .accessibilityFocused($fieldAccessibilityFocused)
                 .disabled(disabled || readOnly)
+                // Named by its label, never by its hint (GAP-492).
+                .modifier(KozmosFieldName(label: label))
                 // Required, read only and in error, said on the field
                 // (GAP-235, GAP-236, GAP-469).
                 .accessibilityHint(fieldHint)
+                .kozmosFieldError(fieldError)
                 .kozmosFont(.small, lineBox: false)
                 .foregroundColor(textColor)
                 .frame(minHeight: 44)
@@ -327,12 +352,18 @@ public struct KozmosMultiSelect: View {
 
     private func remove(_ value: String) {
         selectedValues.removeAll { $0 == value }
+        tellRemoved(value)
+    }
+
+    private func tellRemoved(_ value: String) {
+        trackEvent(KozmosAnalyticsEvent(eventName: "option_removed", component: "MultiSelect", properties: ["value": value]))
     }
 
     private func clearSelection() {
         selectedValues = []
         searchValue = ""
         internalOpen = false
+        trackEvent(KozmosAnalyticsEvent(eventName: "selection_cleared", component: "MultiSelect", properties: [:]))
     }
 
     /// A press anywhere in the field's box opens the list, with the keyboard.

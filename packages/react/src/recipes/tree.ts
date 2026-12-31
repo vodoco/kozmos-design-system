@@ -71,7 +71,7 @@ export const treeItemRowClasses = ({
   // On touch a row is 44 at either density (kozmos-tree-row, GAP-313), else
   // 40, or 32 compact.
   "kozmos-tree-row",
-  compact ? "py-1 [--kozmos-tree-row:2rem]" : "py-1.5",
+  compact ? "kozmos-tree-row-compact py-1" : "py-1.5",
   "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
   // Divided, the ring is drawn inside the row: outside it, the next row's
   // surface covered it, and a panel's edge could cut it.
@@ -96,7 +96,9 @@ export const treeItemRowClasses = ({
  * The box round a divided or band row (GAP-201, GAP-217): the stroke under
  * it, an open parent's surface, and a band's fills, reaching the Tree's
  * bleed past it. Decision 207: a selected row's stroke is drawn in no
- * colour.
+ * colour. In a divided tree a selected band also has a mark at its start
+ * (`kozmos-tree-marked`, GAP-329): its fill alone stands 1.13:1 from an open
+ * row's surface in light.
  */
 export const treeRowBoxClasses = ({
   divided,
@@ -115,6 +117,7 @@ export const treeRowBoxClasses = ({
   band && selected
     ? "bg-hover-fill"
     : divided && open && "bg-[var(--primitives-colors-background-50)]",
+  divided && band && selected && "kozmos-tree-marked",
   band && !selected && "transition-colors hover:bg-hover-fill/50",
 ];
 /** The box's reach past the row, to the Tree's bleed. */

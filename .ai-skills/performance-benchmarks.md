@@ -61,7 +61,7 @@ gzipped:
 | -------------------------------------------- | --------- |
 | Any one public export, with its dependencies | 51 KB     |
 | `Button` alone                               | 2 KB      |
-| Every export at once                         | 139.91 KB |
+| Every export at once                         | 145.86 KB |
 | The stylesheet                               | 44 KB     |
 | `./dashboard`, every export at once          | 11.5 KB   |
 | `dashboard.css`                              | 2.5 KB    |
@@ -74,21 +74,24 @@ and compact density together measured 30.63 KB, with room for the next density g
 ### Package-Level Budgets
 
 `@kozmos-ds/react` has the budgets above. `@kozmos-ds/vue` (prereleases on `next`
-only) has three, measured the same way, its dependencies (`vue`, `reka-ui` and the class
+only) has four, measured the same way, its dependencies (`vue`, `reka-ui` and the class
 helpers) left out as the app's own:
 
-| Measure                                                       | Budget    |
-| ------------------------------------------------------------- | --------- |
-| The main entry, every export at once                          | 161.35 KB |
-| `KozmosButton` alone                                          | 2 KB      |
-| `./react-bridge`, on its own line (React's parts not counted) | 6.31 KB   |
+| Measure                                                             | Budget    |
+| ------------------------------------------------------------------- | --------- |
+| The main entry, every export at once                                | 180.82 KB |
+| `KozmosButton` alone                                                | 2 KB      |
+| `./dashboard`, on its own line (the main entry's parts not counted) | 12.5 KB   |
+| `./react-bridge`, on its own line (React's parts not counted)       | 5.71 KB   |
 
 Each is the measurement plus about a tenth, rounded up to the half kilobyte: the main entry's of
 2026-11-06 (2.69 KB), and the bridge's of 2026-11-07 (8.42 KB on a Mac, 8.47 on CI), after #489 gave it v-model through
 each wrapper's models and its listener routing (it measured 3.58 KB before), which gave 9.5. #493 raised it to 11.5: the bridge measured 10.18 KB on a Mac (about 10.23 on CI) once a bare boolean attribute reached React as `true`, since each bridged part's boolean props are read from React's types into `part-takes.ts`, and their 112 prop names alone gzip to about 700 B. It is the rule React's
 first budgets were set by (Everything 54.6 KB to 60, the stylesheet 26.4 to 30). The bridge mounts
 React, so it never counts towards the main entry, and the analyzer fails if the main entry imports
-React. Since 23 Nov the main entry's budget follows decision 229's rule, CI's measurement plus 0.5 KB per
+React. `./dashboard` (Pointr Cloud's Dashboard modules, decision 183) follows the first rule, as React's
+does: the parts it draws from the main entry are left out as the app's own, and the analyzer fails if
+the main entry reaches one of its modules. Since 23 Nov the main entry's budget follows decision 229's rule, CI's measurement plus 0.5 KB per
 Vue wave, and the bridge's falls with each wave to its measurement plus 0.5 KB (decision 228); the
 analyzer's comments and the log below hold each step. `@kozmos-ds/tokens` and `@kozmos-ds/icons` have none.
 
@@ -392,6 +395,14 @@ The published versions are what `npm view @kozmos-ds/react versions` lists: 0.1.
 | 2026-12-30 | `./react-bridge`'s budget went from 6.36 to 6.31 KB (decision 228's rule); with seven parts left on it (#740) it measured 5.81 KB on CI                                                                                                                     |
 | 2026-12-30 | Everything's budget went from 139.02 to 139.91 KB, by decision 229's rule; twenty small faults and a split button's thin edge (#746) measured 139.41 KB on CI                                                                                               |
 | 2026-12-30 | `@kozmos-ds/vue`'s main entry budget went from 160.30 to 161.35 KB (decision 229's rule); the same faults in Vue (#746) measured 160.85 KB on CI                                                                                                            |
+| 2026-12-30 | `@kozmos-ds/vue/dashboard` has a budget of its own, 12.5 KB, 110% of its measurement to the next half kilobyte; its eight modules measured 11.17 KB on a Mac                                                                                                |
+| 2026-12-31 | Everything's budget went from 139.91 to 141.50 KB, by decision 229's rule; the recipes the routing, guidance, assistant and Dashboard parts share with Vue's (#753) measured 141.00 KB on CI                                                                |
+| 2026-12-31 | `@kozmos-ds/vue`'s main entry budget went from 161.35 to 175.95 KB (decision 229's rule); the last eighteen native parts (#753) measured 175.45 KB on CI                                                                                                    |
+| 2026-12-31 | `./react-bridge`'s budget went from 6.31 to 5.71 KB (decision 228's rule); with no part left on it (#753) it measured 5.21 KB on CI                                                                                                                         |
+| 2026-12-31 | Everything's budget went from 141.50 to 143.12 KB, by decision 229's rule; the picker's fixes, the assistant's additions, a list of words and the last small faults (#754) come to 142.62 KB                                                                |
+| 2026-12-31 | `@kozmos-ds/vue`'s main entry budget went from 175.95 to 177.59 KB (decision 229's rule); the same in Vue (#754) comes to 177.09 KB                                                                                                                         |
+| 2026-12-31 | Everything's budget went from 143.12 to 145.86 KB, by decision 229's rule; Hotspot, TreeSelect, the assistant's words and what else product teams asked for (#755) come to 145.36 KB                                                                        |
+| 2026-12-31 | `@kozmos-ds/vue`'s main entry budget went from 177.59 to 180.82 KB (decision 229's rule); the same in Vue (#755) comes to 180.32 KB                                                                                                                         |
 
 No render or Core Web Vitals history is recorded.
 

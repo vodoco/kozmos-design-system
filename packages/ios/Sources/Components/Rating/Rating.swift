@@ -29,6 +29,7 @@ public enum KozmosRatingSize: Sendable, Hashable, CaseIterable {
 /// to it, and unreachable by Switch Control and a keyboard.
 public struct KozmosRating: View {
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.kozmosAnalytics) private var trackEvent
     @Binding var value: Int
     let variant: KozmosRatingVariant
     let max: Int
@@ -155,7 +156,10 @@ public struct KozmosRating: View {
                         // Choosing what is already chosen clears it, so a
                         // visitor who taps the wrong thumb can undo it without
                         // dismissing the whole dialog.
-                        withAnimation { value = (item == value) ? 0 : item }
+                        let next = item == value ? 0 : item
+                        trackEvent(KozmosAnalyticsEvent(eventName: "rating_changed", component: "Rating",
+                                                        properties: ["value": next, "max": max, "variant": variant == .thumbs ? "thumbs" : "stars"]))
+                        withAnimation { value = next }
                     } label: {
                         face(item)
                             // A star to choose is a 44 target, and the next

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import type {
   RouteOptionPresentation,
   RouteReadiness,
@@ -6,15 +6,32 @@ import type {
 import { ArrowLeft } from "@kozmos-ds/icons";
 import { cn } from "../../utils";
 import { impliedLive } from "../../utils/live-region";
-import {
-  EMOTION_FILLED_CLASSES,
-  emotionSurfaceProperties,
-} from "../../utils/emotion";
+import { emotionSurfaceProperties } from "../../utils/emotion";
 import { Button } from "../Button";
 import { IconButton } from "../IconButton";
 import { RouteOptionCard } from "../RouteOptionCard";
 import { DensityScope } from "../../theme/DensityScope";
 import { PANEL_STATUS_BOX_CLASS } from "../../recipes/panel-status-box";
+import {
+  ROUTE_PREVIEW_ALERT_CLASS,
+  ROUTE_PREVIEW_BACK_EMOTION,
+  ROUTE_PREVIEW_BACK_ICON_CLASS,
+  ROUTE_PREVIEW_BACK_VARIANT,
+  ROUTE_PREVIEW_BODY_CLASS,
+  ROUTE_PREVIEW_CAPTION_CLASS,
+  ROUTE_PREVIEW_CLASS,
+  ROUTE_PREVIEW_CONTINUE_CLASS,
+  ROUTE_PREVIEW_COUNT_CLASS,
+  ROUTE_PREVIEW_DESTINATION_CLASS,
+  ROUTE_PREVIEW_FOOTER_CLASS,
+  ROUTE_PREVIEW_HEADER_CLASS,
+  ROUTE_PREVIEW_OPTION_CARD_CLASS,
+  ROUTE_PREVIEW_OPTION_CLASS,
+  ROUTE_PREVIEW_OPTIONS_CLASS,
+  keepRouteOptionsInSight,
+  routePreviewChoice,
+  routePreviewIsAlert,
+} from "../../recipes/route-preview-panel";
 
 export interface RoutePreviewPanelProps extends React.HTMLAttributes<HTMLElement> {
   destinationName: string;
@@ -55,25 +72,18 @@ const RoutePreviewPanel = React.forwardRef<HTMLElement, RoutePreviewPanelProps>(
     },
     ref,
   ) => {
-    const selected = options.filter((option) => option.selected);
-    const selectedOption =
-      selected.length === 1 && selected[0].available ? selected[0] : undefined;
-    const validIds =
-      options.every((option) => option.id.trim()) &&
-      new Set(options.map((option) => option.id)).size === options.length;
-    const ready = status === "ready" && validIds;
-    // The destination row is the top of AdaptiveMapShell's panel when the
-    // preview is its content: `kozmos-route-preview-first-row` tops its 16 up
-    // to what the panel already leaves above it rather than adding 16 to it,
-    // and keeps the grip's clearance (decision 14, owned-components.css). Its
-    // top padding is that class's alone; a `p-4` or `pt-4` beside it would
-    // outrank it. The options under it keep their 16.
-    // Its fill is `kozmos-route-preview`'s: the background colour on its own,
-    // and nothing in the shell's panel, whose surface, solid or glass, is the
-    // one surface (decision 43). A `bg-background` would outrank it.
-
+    const { validIds, ready, selectedOption } = routePreviewChoice(
+      options,
+      status,
+    );
     const showsStatus = status !== "ready" && Boolean(statusContent);
-    const statusIsAlert = status === "error" || status === "no-route";
+    const statusIsAlert = routePreviewIsAlert(status);
+    // The options come and go with the status that takes their place.
+    const list = useRef<HTMLUListElement>(null);
+    useEffect(
+      () => (list.current ? keepRouteOptionsInSight(list.current) : undefined),
+      [showsStatus],
+    );
     const statusBox = (
       <div className={PANEL_STATUS_BOX_CLASS}>{statusContent}</div>
     );
@@ -84,23 +94,18 @@ const RoutePreviewPanel = React.forwardRef<HTMLElement, RoutePreviewPanelProps>(
         <section
           ref={ref}
           aria-label="Route preview"
-          className={cn(
-            "kozmos-route-preview flex min-h-0 min-w-0 w-full flex-col text-foreground",
-            className,
-          )}
+          className={cn(ROUTE_PREVIEW_CLASS, className)}
           data-route-status={status}
           {...props}
         >
-          <header className="kozmos-route-preview-first-row border-b border-border px-4 pb-4">
-            <p className="kozmos-muted-text text-xs font-semibold uppercase tracking-wide">
-              {destinationLabel}
-            </p>
-            <h2 className="mt-1 truncate text-xl font-semibold tracking-tight">
+          <header className={ROUTE_PREVIEW_HEADER_CLASS}>
+            <p className={ROUTE_PREVIEW_CAPTION_CLASS}>{destinationLabel}</p>
+            <h2 className={ROUTE_PREVIEW_DESTINATION_CLASS}>
               {destinationName}
             </h2>
           </header>
 
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
+          <div className={ROUTE_PREVIEW_BODY_CLASS}>
             <p aria-live="polite" className="sr-only">
               {selectedRouteAnnouncement}
             </p>
@@ -119,14 +124,14 @@ const RoutePreviewPanel = React.forwardRef<HTMLElement, RoutePreviewPanelProps>(
             </div>
             {showsStatus ? null : (
               <div aria-label={optionsLabel} role="group">
-                <ul className="m-0 grid snap-x snap-mandatory auto-cols-[min(78%,14rem)] grid-flow-col gap-3 overflow-x-auto overscroll-x-contain p-0 pb-3">
+                <ul className={ROUTE_PREVIEW_OPTIONS_CLASS} ref={list}>
                   {options.map((option, index) => (
                     <li
-                      className="list-none snap-start"
+                      className={ROUTE_PREVIEW_OPTION_CLASS}
                       key={validIds ? option.id : index}
                     >
                       <RouteOptionCard
-                        className="h-full"
+                        className={ROUTE_PREVIEW_OPTION_CARD_CLASS}
                         disabled={!ready}
                         onSelect={onOptionSelect}
                         option={option}
@@ -135,7 +140,7 @@ const RoutePreviewPanel = React.forwardRef<HTMLElement, RoutePreviewPanelProps>(
                   ))}
                 </ul>
                 {options.length > 1 && optionsCountLabel && (
-                  <p className="kozmos-muted-text text-xs">
+                  <p className={ROUTE_PREVIEW_COUNT_CLASS}>
                     {optionsCountLabel}
                   </p>
                 )}
@@ -146,10 +151,7 @@ const RoutePreviewPanel = React.forwardRef<HTMLElement, RoutePreviewPanelProps>(
             <div role="status" aria-live="polite">
               {alert && (
                 <div
-                  className={cn(
-                    "mt-3 rounded-control px-3 py-2 text-sm",
-                    EMOTION_FILLED_CLASSES,
-                  )}
+                  className={ROUTE_PREVIEW_ALERT_CLASS}
                   style={emotionSurfaceProperties("alert")}
                 >
                   {alert}
@@ -158,25 +160,21 @@ const RoutePreviewPanel = React.forwardRef<HTMLElement, RoutePreviewPanelProps>(
             </div>
           </div>
 
-          {/* Back is black in the pale edge, as a place's buttons are, so Start
-            is the one coloured button (decision 319). */}
-          <footer className="kozmos-place-actions flex gap-3 border-t border-border p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <footer className={ROUTE_PREVIEW_FOOTER_CLASS}>
             <IconButton
               aria-label={backLabel}
               onClick={onBack}
               type="button"
-              variant="outline"
-              emotion="neutral"
+              variant={ROUTE_PREVIEW_BACK_VARIANT}
+              emotion={ROUTE_PREVIEW_BACK_EMOTION}
             >
-              {/* Drawn pointing left; mirrored right to left, so Back points
-                to the start edge (kozmos-route-preview-back-arrow). */}
               <ArrowLeft
                 aria-hidden="true"
-                className="kozmos-route-preview-back-arrow h-5 w-5"
+                className={ROUTE_PREVIEW_BACK_ICON_CLASS}
               />
             </IconButton>
             <Button
-              className="flex-1"
+              className={ROUTE_PREVIEW_CONTINUE_CLASS}
               disabled={!ready || !selectedOption}
               isLoading={status === "calculating"}
               onClick={() =>

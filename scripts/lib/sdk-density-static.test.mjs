@@ -348,6 +348,59 @@ export const Part = React.memo(Inner, () => true);`,
   );
 });
 
+// The assistant may be asked for the page's density (GAP-500): its parts take
+// it from one hook, whose own default is touch.
+const HOOK =
+  'import { useAssistantDensity } from "../../theme/assistant-density";';
+const asked = (body, before = HOOK, name = "AIInputBar") =>
+  checkComponent(
+    part(body, before).replaceAll("Part", name),
+    name,
+    `${name}.tsx`,
+  );
+const askedScope = scope("<form />", "density={size} asChild");
+
+test("the assistant's parts may take their density from its hook, and no other part or way", () => {
+  assert.deepEqual(
+    asked(`const size = useAssistantDensity(density); return ${askedScope};`),
+    [],
+  );
+  assert.deepEqual(
+    asked(`const size = useAssistantDensity(); return ${askedScope};`),
+    [],
+  );
+  // Another part, whatever it calls.
+  assert.match(
+    asked(
+      `const size = useAssistantDensity(density); return ${askedScope};`,
+      HOOK,
+      "SearchBar",
+    )[0],
+    /density "size"/,
+  );
+  for (const [body, before] of [
+    // A name of its own, a prop, or a hook of the same name from elsewhere.
+    [`const size = density; return ${askedScope};`],
+    [`const size = useAssistantDensity(density) ?? "x"; return ${askedScope};`],
+    [
+      `const size = useAssistantDensity(density); return ${askedScope};`,
+      'import { useAssistantDensity } from "./density";',
+    ],
+    [`let size = useAssistantDensity(density); return ${askedScope};`],
+    [
+      `const size = useAssistantDensity(density); return ${scope("<form />", 'density={other ? size : "compact"} asChild')};`,
+    ],
+  ])
+    assert.match(asked(body, before)[0], /a DensityScope with density/, body);
+  // Still one element, and still marked on it.
+  assert.match(
+    asked(
+      `const size = useAssistantDensity(density); return ${scope("<form />", "density={size}")};`,
+    )[0],
+    /no asChild/,
+  );
+});
+
 test("an SDK directory changes no density inside its parts, in any file", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sdk-density-"));
   try {

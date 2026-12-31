@@ -92,7 +92,8 @@ The navigation parts are native too: `KozmosNavigationItem`, `KozmosSidebar`,
 `KozmosSettingsRow` and `KozmosFileUpload`. So are the data parts: `KozmosTable` with
 its header, body, footer, rows, head and body cells, caption, `KozmosTableSelectAll` and
 `KozmosTableRowSelect`, and `KozmosTree` with `KozmosTreeItemRow`,
-`KozmosTreeParentItemRow`, `KozmosTreeChildItemRow` and `KozmosTreeSectionRow`. So are the
+`KozmosTreeParentItemRow`, `KozmosTreeChildItemRow` and `KozmosTreeSectionRow`, and
+`KozmosTreeSelect`, a field whose list is a tree. So are the
 date parts: `KozmosCalendar`, `KozmosDatePicker`, `KozmosDateRangePicker` and
 `KozmosTimePicker`, and the media parts: `KozmosColorPicker` and `KozmosImageCropper`.
 `KozmosDynamicIsland` is native too, moving as React's does.
@@ -105,22 +106,37 @@ So are its results and a place's photos: `KozmosPOIResultCard`, `KozmosPOIResult
 `KozmosPOIResultList` and `KozmosPOIMediaGallery`.
 So are its search and categories: `KozmosSearchBar`, `KozmosAISearchButton`, `KozmosCategoryTile`,
 `KozmosCategoryField`, `KozmosBrowseCategoriesPanel` and `KozmosSaveLocationCard`.
-`KozmosResizeHandle`, a side panel's edge, is native too.
+`KozmosResizeHandle`, a side panel's edge, is native too, and so is `KozmosHotspot`, the dot on the
+control to press.
 So are a place's details, `KozmosPOIDetailPanel`, whose `icons` takes components from
 `@kozmos-ds/icons/vue`, the map's information, `KozmosMapInfo` and `KozmosMapInfoPanel`, and
 `KozmosClientAppBanner`.
+So are its routes: `KozmosWayfindingCard` with `KozmosWayfindingInputRow`, whose two ends are
+`v-model:origin-value` and `v-model:destination-value`, `KozmosRoutingInputGroup`,
+`KozmosRouteLocationField`, whose search is `v-model:query`, `KozmosRouteSetupPanel`,
+`KozmosRouteOptionCard` and `KozmosRoutePreviewPanel`.
+So is the assistant: `KozmosAICompanionPanel`, `KozmosAIMessageList`, `KozmosAIMessage` and
+`KozmosAIInputBar`, whose thread a `KozmosUserMessage` in it tells of each send.
 And so is the map shell, `KozmosAdaptiveMapShell`, with its detent helpers and
-`panelPeekAnchorProps`: it tells the Vue parts in its slots what React's tells React's. A bridged
-part in one of its slots is not told: a navigation `KozmosRouteSummary` there takes
-`presentation="hosted"` from you, until it is native.
-The parts not yet ported are in `@kozmos-ds/vue/react-bridge`, whose adapters mount
-the React parts inside Vue wrappers: they need React and React DOM as well as Vue,
-and do not render on the server.
+`panelPeekAnchorProps`: it tells the Vue parts in its slots what React's tells React's.
+So is the guidance the visitor follows: `KozmosDirectionStep`, with `KozmosDirectionIcon`,
+`KozmosItinerary`, `KozmosManoeuvreCard`, `KozmosRouteProgressRail`, `KozmosRouteSummary` and
+`KozmosArrivalPanel`.
+Pointr Cloud's Dashboard modules are an entry of their own, `@kozmos-ds/vue/dashboard`, as
+they are in React, so an app that imports only `@kozmos-ds/vue` carries none of them:
+`KozmosBrandLoader`, `KozmosPropertyField`, `KozmosOpeningHoursEditor` (with
+`DEFAULT_OPENING_HOURS` and `WEEKDAYS`), `KozmosRatingEditor` (with `ratingStars` and
+`validateRating`), `KozmosKeyValueList`, `KozmosPropertyPicker`, `KozmosImageField` and
+`KozmosMapEditToolbar`, whose items' icons are components from `@kozmos-ds/icons/vue`: all
+eight, each native. Import `@kozmos-ds/styles/dashboard.css` once, after
+`@kozmos-ds/styles/style.css`.
+Every part Vue has is its own, and none needs React. `@kozmos-ds/vue/react-bridge` has none of
+them: its `createVueWrapper` mounts a React part of an app's own inside a Vue component,
+which needs React and React DOM as well as Vue, and does not render on the server.
 
 A bridged part in no other bridged part's slot is a React root. One in another's slot
-is drawn in that part's React tree, so a part drawn in another's slot (a
-`KozmosWayfindingInputRow` in a `KozmosWayfindingCard`) works as it does in React. These Vue providers reach every bridged part
-inside them (GAP-230, decision 172):
+is drawn in that part's React tree, so a part drawn in another's slot works as it does in
+React. These Vue providers reach every bridged part inside them (GAP-230, decision 172):
 
 - `KozmosThemeProvider`: its theme, direction, density and tokens, as React's
   `ThemeProvider` gives them, so what a bridged part draws in a portal (a dialog, a
@@ -134,8 +150,8 @@ inside them (GAP-230, decision 172):
   `MotionContext` is not exported, so the bridge cannot give it.
 
 Every bridged root also has a Radix `TooltipProvider` of its own, for the tooltips a
-bridged part draws. A bridged trigger cannot take a Vue element as its child (`as-child`), so it
-draws its own button. Write props in either case:
+bridged part draws. A bridged part cannot take a Vue element as its child (`asChild`).
+Write props in either case:
 `default-value` reaches React as `defaultValue` (GAP-238); `aria-*` and `data-*`
 pass as written.
 
@@ -144,7 +160,7 @@ Vue is published as prereleases only, on npm's `next` tag
 one yet. Not every exported part has a Vue story yet; the
 stories are test coverage, not the total number of exported parts.
 
-Vue's own Storybook, with every Vue story (ported parts and bridged ones), is published
+Vue's own Storybook, with every Vue story, is published
 beside this one, at <a href="./vue/" target="_top">storybook/vue/</a>. It is a Storybook of
 its own, not part of this sidebar, which stays React's catalogue; its brand links back here. Maintainers run it with
 `pnpm --filter @kozmos-ds/docs storybook:vue`, on port 6007. The link is relative, so it
@@ -175,8 +191,8 @@ where a file in a native test target claims it
 file, and the same check holds the tab to it word for word. A tab no file claims is
 not compiled.
 `pnpm docs:snippets:vue:check` holds every name a Vue tab imports from
-`@kozmos-ds/vue`, `@kozmos-ds/vue/react-bridge` or `@kozmos-ds/icons/vue` to what that
-entry exports, and every `Kozmos*` tag it draws to its imports, and fails a tab that imports
+`@kozmos-ds/vue`, `@kozmos-ds/vue/dashboard`, `@kozmos-ds/vue/react-bridge` or
+`@kozmos-ds/icons/vue` to what that entry exports, and every `Kozmos*` tag it draws to its imports, and fails a tab that imports
 from any other module but `vue`; it does not run the tab.
 
 Missing example text means **not documented**, not automatically unsupported.

@@ -811,6 +811,17 @@ jobs:
           ADAPTIVE_BROWSER=webkit pnpm test:density
           ADAPTIVE_BROWSER=firefox pnpm test:density
 
+      # Decisions 333 and 334: in compact a button's corner follows its size,
+      # and a side drawer leaves 48 of the page beside it at every width, which
+      # closes it, in both directions (scripts/check-part-geometry.mjs). Vue's
+      # are read beside its dashboard's sheet, below.
+      - name: Verify Part Geometry
+        if: matrix.shard.part == 'keyboard-themes'
+        run: |
+          pnpm test:part-geometry
+          ADAPTIVE_BROWSER=webkit pnpm test:part-geometry
+          ADAPTIVE_BROWSER=firefox pnpm test:part-geometry
+
       # GAP-174: WebKit applies no @scope rule to an <input> or a <textarea>,
       # so every part with a field draws it from owned CSS. In each engine
       # every field computes as in Chromium, light and dark, both directions,
@@ -1190,8 +1201,10 @@ jobs:
   # 36. On 31 Dec, at some 560 stories, WebKit's themes and token references
   # took the whole 45 on main (run 52872036258), and owned CSS had reached 41
   # in WebKit and 39 in Firefox: themes and token references went apart in
-  # every browser, and owned CSS in two parts. When a browser's parts pass 35,
-  # give it one more.
+  # every browser, and owned CSS in two parts. The last map parts and the
+  # Dashboard made it some 710 stories the same day, and Firefox's and
+  # WebKit's interactions three parts. When a browser's parts pass 35, give it
+  # one more.
   #
   # Each shard builds what it needs itself, as the browsers job's do, so it is
   # a complete, re-runnable check. Each suite serves the built Storybook
@@ -1244,14 +1257,18 @@ jobs:
             browser: firefox
             suites: owned-css
             part: 2/2
-          - name: Vue Browser Suites (firefox, interactions, part 1 of 2)
+          - name: Vue Browser Suites (firefox, interactions, part 1 of 3)
             browser: firefox
             suites: interactions
-            part: 1/2
-          - name: Vue Browser Suites (firefox, interactions, part 2 of 2)
+            part: 1/3
+          - name: Vue Browser Suites (firefox, interactions, part 2 of 3)
             browser: firefox
             suites: interactions
-            part: 2/2
+            part: 2/3
+          - name: Vue Browser Suites (firefox, interactions, part 3 of 3)
+            browser: firefox
+            suites: interactions
+            part: 3/3
           - name: Vue Browser Suites (webkit, themes)
             browser: webkit
             suites: themes
@@ -1266,14 +1283,18 @@ jobs:
             browser: webkit
             suites: owned-css
             part: 2/2
-          - name: Vue Browser Suites (webkit, interactions, part 1 of 2)
+          - name: Vue Browser Suites (webkit, interactions, part 1 of 3)
             browser: webkit
             suites: interactions
-            part: 1/2
-          - name: Vue Browser Suites (webkit, interactions, part 2 of 2)
+            part: 1/3
+          - name: Vue Browser Suites (webkit, interactions, part 2 of 3)
             browser: webkit
             suites: interactions
-            part: 2/2
+            part: 2/3
+          - name: Vue Browser Suites (webkit, interactions, part 3 of 3)
+            browser: webkit
+            suites: interactions
+            part: 3/3
     # The web job's container, fonts and shell: why is written there.
     container:
       image: mcr.microsoft.com/playwright:v1.58.2-noble
@@ -1316,6 +1337,18 @@ jobs:
 
       - name: Vue Browser Suites
         run: ADAPTIVE_BROWSER=${{ matrix.shard.browser }} node --test scripts/vue/in-page.test.mjs scripts/lib/portal-densities.test.mjs && ADAPTIVE_BROWSER=${{ matrix.shard.browser }} VUE_SUITES=${{ matrix.shard.suites }} VUE_PART=${{ matrix.shard.part }} pnpm test:vue-stories
+
+      # The Dashboard's sheet under what Vue's modules draw, as test:owned-css
+      # reads it under React's: seconds, once in each browser.
+      - name: Vue's Dashboard Under Its Sheet
+        if: ${{ !cancelled() && matrix.shard.suites == 'owned-css' && matrix.shard.part == '1/2' }}
+        run: ADAPTIVE_BROWSER=${{ matrix.shard.browser }} pnpm test:vue-dashboard-css
+
+      # The same two rules as React's (Verify Part Geometry), from Vue's own
+      # built package.
+      - name: Vue's Part Geometry
+        if: ${{ !cancelled() && matrix.shard.suites == 'owned-css' && matrix.shard.part == '1/2' }}
+        run: ADAPTIVE_BROWSER=${{ matrix.shard.browser }} pnpm test:vue-part-geometry
 
   # The Vue suites on a phone (ADAPTIVE_DEVICE=phone, scripts/vue/
   # stories.mjs): an iPhone in WebKit and a Pixel in Chromium, each with the

@@ -100,3 +100,21 @@ export const WithList: Story = {
     </div>
   ),
 };
+
+/**
+ * GAP-326: a page's main message, its title the page's heading at level 2.
+ * It looks as it does without one.
+ */
+export const TitleLevel: Story = {
+  render: () => (
+    <div className="w-[360px] h-[400px] border rounded-container bg-card flex">
+      <EmptyState
+        titleLevel={2}
+        icon={<Search className="h-8 w-8 text-muted-foreground" />}
+        title="No client access"
+        description="Your account is not in any client yet. Ask an administrator to add you."
+        action={<Button variant="outline">Sign out</Button>}
+      />
+    </div>
+  ),
+};

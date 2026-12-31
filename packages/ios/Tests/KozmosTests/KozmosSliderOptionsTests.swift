@@ -116,6 +116,7 @@ final class KozmosSliderOptionsTests: XCTestCase {
     @MainActor private final class Held {
         var values: [Double]
         var told: [[Double]] = []
+        var lifts = 0
         let hand = KozmosSliderHand()
         let scale: KozmosSliderScale
         let fromLeft: Bool
@@ -126,7 +127,7 @@ final class KozmosSliderOptionsTests: XCTestCase {
         }
         var grip: KozmosSliderGrip {
             KozmosSliderGrip(lane: KozmosSliderLane(width: 220, fromLeft: fromLeft), scale: scale,
-                             values: Binding(get: { self.values }, set: { self.values = $0 }), commit: { self.told.append($0) })
+                             values: Binding(get: { self.values }, set: { self.values = $0 }), commit: { self.told.append($0) }, lifted: { self.lifts += 1 })
         }
         func drag(_ places: CGFloat...) {
             hand.touch(at: places[0], grip)
@@ -175,6 +176,7 @@ final class KozmosSliderOptionsTests: XCTestCase {
         slider.drag(140, 160, 140)
         slider.hand.lift(slider.grip)
         XCTAssertEqual(slider.told, [[65]], "told of a drag that changed nothing")
+        XCTAssertEqual(slider.lifts, 2, "the colour picker hears of the end of either")
         // A scroll that began on it: nothing moves and nothing is told.
         slider.drag(140)
         slider.hand.release()
@@ -427,7 +429,8 @@ final class KozmosSliderOptionsTests: XCTestCase {
                 }
                 XCTAssertEqual(try slider().accessibilityLabel, "Volume")
                 XCTAssertEqual(try slider().accessibilityValue, 0.6.formatted(.percent))
-                XCTAssertEqual(try slider().accessibilityHint, "Too loud.")
+                XCTAssertEqual(accessibilityError(of: try slider()), "Too loud.")
+                XCTAssertEqual(try slider().accessibilityHint ?? "", "", "the error is a hint, never heard with hints off")
                 try slider().accessibilityIncrement()
                 try await Task.sleep(nanoseconds: 100_000_000)
                 XCTAssertEqual(try slider().accessibilityValue, (up / 100).formatted(.percent))

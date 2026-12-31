@@ -1,7 +1,11 @@
 import { test, expect } from "@playwright/experimental-ct-react";
 import React from "react";
 import { boxOf } from "./drawn";
-import { CheckDisabledTree, MetaBelowTree } from "./TreeRows.fixture";
+import {
+  CheckDisabledTree,
+  MetaBelowTree,
+  RowActionsTree,
+} from "./TreeRows.fixture";
 
 // A Tree's rows as a browser lays them out: what jsdom cannot measure.
 
@@ -89,5 +93,30 @@ for (const theme of ["light", "dark"] as const) {
     expect(off.box[0]).not.toBe(on.box[0]);
     expect([off.name, offChecked.name]).toEqual([on.name, on.name]);
     expect(disabled.name).not.toBe(on.name);
+  });
+}
+
+for (const [actionsVisibility, atRest] of [
+  [undefined, ["0", "0", "0"]],
+  ["always", ["1", "1", "1"]],
+] as const) {
+  test(`every row's actions at rest, actionsVisibility ${actionsVisibility} (GAP-608)`, async ({
+    mount,
+    page,
+  }) => {
+    const look = await mount(
+      <RowActionsTree actionsVisibility={actionsVisibility} />,
+    );
+    await page.mouse.move(0, 0);
+    const actions = look.locator(".kozmos-tree-actions");
+    await expect(actions).toHaveCount(3);
+    const drawn = () =>
+      actions.evaluateAll((all) =>
+        all.map((element) => getComputedStyle(element).opacity),
+      );
+    await expect.poll(drawn).toEqual(atRest);
+    // Under a pointer a row shows them either way.
+    await look.getByText("Terminal B").hover();
+    await expect.poll(async () => (await drawn())[1]).toBe("1");
   });
 }

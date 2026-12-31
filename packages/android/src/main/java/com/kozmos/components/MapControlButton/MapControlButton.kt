@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.KozmosFillStates
 import com.kozmos.components.KozmosClickableSurface
+import com.kozmos.components.button.kozmosButtonClick
 import com.kozmos.components.motion.KozmosTransitions
 import com.kozmos.components.motion.kozmosMoving
 import com.kozmos.components.spinner.KozmosSpinner
@@ -298,8 +299,10 @@ fun KozmosMapControlButton(
     val look = KozmosFillStates.themed.lookFor(source, enabled = !inert, busy = enabled && isLoading)
     val iconColor = if (disabled) look.content else appearance.icon.color()
 
+    // React's names for its two tiers: filled it is the primary's, tinted the ghost's.
+    val tier = if (emphasis == KozmosMapControlButtonEmphasis.Filled && pressed == true) "default" else "ghost"
     KozmosClickableSurface(
-        onClick = onClick,
+        onClick = kozmosButtonClick(tier, enabled = !inert, onClick = onClick),
         modifier = modifier
             .then(
                 if (widthFollowsContent) {

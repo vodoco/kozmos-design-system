@@ -462,7 +462,7 @@ Use **Turborepo** with **pnpm workspaces**.
 
 ### ADR-005: Lit Web Components for Vue Support
 
-**Status:** Superseded. Vue is Vue 3 on Reka UI (decisions 76 and 83), not Lit: `@kozmos-ds/vue` is published as prereleases on npm's `next` tag while it is built, its main entry native Vue for the parts ported so far, the rest mounted from React through `@kozmos-ds/vue/react-bridge`. There is no Lit component. The plan is kept in the maintainers' planning notes, outside this repository
+**Status:** Superseded. Vue is Vue 3 on Reka UI (decisions 76 and 83), not Lit: `@kozmos-ds/vue` is published as prereleases on npm's `next` tag while it is built, every part of its main entry native Vue; `@kozmos-ds/vue/react-bridge` mounted the parts not ported yet, and now mounts only a React part of an app's own. There is no Lit component. The plan is kept in the maintainers' planning notes, outside this repository
 **Date:** 2026-01-25
 **Decision Makers:** Core Team
 

@@ -10,6 +10,8 @@ Buttons allow users to take actions, and make choices, with a single tap.
 
 For a full-width action, React uses `className="w-full"`, Compose uses `Modifier.fillMaxWidth()`, and SwiftUI uses `KozmosButton("Done", fillsWidth: true) { ... }`. SwiftUI's opt-in expands the painted label and hit area, not just an outer container; existing buttons keep their intrinsic width by default.
 
+React's and Compose's Button take an icon among their children, at the size you give it. SwiftUI's takes one by name, before the label: `KozmosButton("Go", leadingIconName: "navigation-pointer-01", leadingIconSize: .sm) { ... }`. It is 20 (`.md`) with no size given, and `.sm` is 16.
+
 <Canvas>
   <Story of={ButtonStories.Default} />
 </Canvas>
@@ -254,6 +256,90 @@ variant = KozmosButtonVariant.Subtle,
 emotion = KozmosButtonEmotion.Danger
 ) { Text("Delete feature") }
 `}
+/>
+
+## The assistant's colours
+
+`variant="ai"` (GAP-532) is for what calls the assistant: Summarise, Write it for me. It is a ghost
+in the ordinary ink with AISearchButton's ring for an edge, 2px and still, and the icon in it takes
+the same six colours. The edge takes no room, so an `ai` Button is a ghost's size at every size and
+density; hovered, it takes the hover fill, and disabled it is the one grey. It takes no emotion. Use
+it for one or two actions on a page: a page of them says nothing.
+
+<Canvas>
+  <Story of={ButtonStories.AI} />
+</Canvas>
+
+Give it any icon and draw nothing yourself. What the icon draws in `currentColor`, its lines or its
+fills, takes the colours, across the whole of its `viewBox`, as every Kozmos icon does. An icon with
+colours of its own, and an `<img>`, keep them. Yellow, green and teal are taken toward the ink on an
+icon, so that every colour along it reads 3:1 or more on the page and on the hover fill, in both
+themes. On paper and in forced colours the edge and the icon are the words' colour.
+
+IconButton draws it as Button does, and SplitButton draws one edge round its two halves. It has no
+fill, so over a map use AISearchButton. `buttonVariants` on an anchor draws the edge and leaves the
+icon in the ink.
+
+SwiftUI's `KozmosButton`, `KozmosIconButton` and `KozmosSplitButton` take `variant: .ai`, drawn the
+same way. The icon is the one you name: `KozmosIconButton`'s may be an SF Symbol, and takes the
+colours too. On Compose it is `KozmosButtonVariant.Ai`, and IconButton's and SplitButton's of the same
+name. An icon takes the colours where it stands on its own in the button's content, beside the words:
+in a row of your own that holds words too, it is in the ink with them.
+
+<PlatformSnippets
+    react={`
+import { Stars01 } from "@kozmos-ds/icons";
+import { Button } from "@kozmos-ds/react";
+export function Example({ summarise }: { summarise: () => void }) {
+  return (
+    <Button variant="ai" onClick={summarise}>
+      <Stars01 width={20} height={20} />
+      Summarise
+    </Button>
+  );
+}
+    `}
+    vue={`
+<script setup lang="ts">
+import { Stars01 } from '@kozmos-ds/icons/vue';
+import { KozmosButton } from '@kozmos-ds/vue';
+const emit = defineEmits<{ summarise: [] }>();
+</script>
+
+<template>
+  <KozmosButton variant="ai" @click="emit('summarise')">
+    <Stars01 :width="20" :height="20" />
+    Summarise
+  </KozmosButton>
+</template>
+    `}
+    swift={`
+import SwiftUI
+import Kozmos
+
+struct SummariseButton: View {
+    let summarise: () -> Void
+
+    var body: some View {
+        KozmosButton("Summarise", variant: .ai, leadingIconName: "stars-01", action: summarise)
+    }
+}
+    `}
+    kotlin={`
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import com.kozmos.components.button.KozmosButton
+import com.kozmos.components.button.KozmosButtonVariant
+import com.kozmos.components.icon.KozmosIcon
+
+@Composable
+fun SummariseButton(onSummarise: () -> Unit) {
+    KozmosButton(onClick = onSummarise, variant = KozmosButtonVariant.Ai) {
+        KozmosIcon(name = "stars-01")
+        Text("Summarise")
+    }
+}
+    `}
 />
 
 ## Disabled

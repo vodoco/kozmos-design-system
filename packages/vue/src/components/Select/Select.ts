@@ -2,7 +2,6 @@ import {
   computed,
   createTextVNode,
   defineComponent,
-  getCurrentInstance,
   h,
   inject,
   isVNode,
@@ -74,7 +73,7 @@ import {
 import { useKozmosAnalytics } from "../AnalyticsProvider/AnalyticsProvider";
 import { KozmosCounter } from "../Counter/Counter";
 import { KozmosFieldWrapper } from "../FieldWrapper/FieldWrapper";
-import { useListens } from "../FieldWrapper/fieldModel";
+import { useListens, useWritten } from "../FieldWrapper/fieldModel";
 import { drawn } from "../drawn";
 import { callAll, useInputModality } from "../Listbox/options";
 import { ThemeKey, useKozmosDensity } from "../../theme/injection";
@@ -86,15 +85,6 @@ import type {
 } from "./types";
 
 type Props = Record<string, unknown>;
-
-/** Whether the parent wrote a prop, in either spelling: a model it owns. */
-function useWritten(camel: string, kebab: string) {
-  const instance = getCurrentInstance();
-  return () => {
-    const props = instance?.vnode.props ?? {};
-    return camel in props || kebab in props;
-  };
-}
 
 /** Radix's shouldShowPlaceholder: no value, or the empty one. */
 const showsPlaceholder = (value: string | undefined) =>

@@ -5,8 +5,10 @@
  */
 import { defineComponent, h, type Component } from "vue";
 import type * as React from "react";
+import { FlipBackward, Transform } from "@kozmos-ds/icons/vue";
 import { Button } from "@kozmos-ds/react";
 import * as Kozmos from "@kozmos-ds/vue";
+import * as Dashboard from "@kozmos-ds/vue/dashboard";
 import * as Bridge from "@kozmos-ds/vue/react-bridge";
 import {
   createVueWrapper,
@@ -24,10 +26,44 @@ type NotComponents<M> = {
 
 export const everyPartIsAComponent: [
   NotComponents<typeof Kozmos>,
+  NotComponents<typeof Dashboard>,
   NotComponents<typeof Bridge>,
-] extends [never, never]
+] extends [never, never, never]
   ? true
   : false = true;
+
+/** The Dashboard modules' values, as an app holds them. */
+const rating: Dashboard.KozmosRatingEditorValue = {
+  rating: 4.3,
+  max: 5,
+  count: 120,
+};
+const rows: Dashboard.KozmosKeyValueRow[] = [
+  { id: "a", name: "vendor", type: "text", value: "Acme" },
+];
+const week: Dashboard.KozmosOpeningHours = {
+  ...Dashboard.DEFAULT_OPENING_HOURS,
+  sunday: { alwaysOpen: true },
+};
+const tools: Dashboard.KozmosMapEditToolbarItem[] = [
+  {
+    type: "tool",
+    id: "adjust",
+    label: "Adjust",
+    icon: Transform,
+    disabled: true,
+    disabledReason: "Draw a shape first",
+  },
+  { type: "divider" },
+  { type: "action", id: "undo", label: "Undo", icon: FlipBackward },
+];
+const properties: Dashboard.KozmosPropertyPickerProperty[] = [
+  { id: "phone", name: "Phone Number", type: "Text", suggested: true },
+];
+const images: Dashboard.KozmosImageFieldImage[] = [
+  { id: "a", src: "https://cdn.example/a.jpg", alt: "Main entrance" },
+];
+declare const save: (value: unknown) => void;
 
 export const App = defineComponent({
   components: {
@@ -38,7 +74,51 @@ export const App = defineComponent({
     h(Kozmos.KozmosThemeProvider, null, () => h(Kozmos.KozmosButton)),
     h(Kozmos.KozmosAnchoredPopover),
     h(Kozmos.KozmosTourStep, null, { title: () => "Open a site" }),
-    h(Bridge.KozmosWayfindingInputRow),
+    h(Dashboard.KozmosBrandLoader, { label: "Loading Pointr Cloud" }),
+    h(
+      Dashboard.KozmosPropertyField,
+      { name: "Rating", onRemove: () => {} },
+      {
+        info: () => "What visitors gave it.",
+        default: () =>
+          h(Dashboard.KozmosRatingEditor, {
+            modelValue: rating,
+            messages: { max: "At least 1." },
+            "onUpdate:modelValue": (next) =>
+              save(Dashboard.validateRating(next)),
+          }),
+      },
+    ),
+    h(Dashboard.KozmosKeyValueList, {
+      modelValue: rows,
+      onResetMixed: { a: () => {} },
+    }),
+    h(Dashboard.KozmosOpeningHoursEditor, {
+      modelValue: week,
+      mixedDays: [Dashboard.WEEKDAYS[6]],
+      "onUpdate:modelValue": (next, day) => save(next[day]),
+    }),
+    h(Dashboard.KozmosMapEditToolbar, {
+      label: "Geometry tools",
+      items: tools,
+      modelValue: null,
+      "onUpdate:modelValue": (tool) => save(tool?.length),
+      onAction: (id) => save(id.length),
+    }),
+    h(Dashboard.KozmosPropertyPicker, {
+      properties,
+      open: false,
+      onSelect: (property) => save(property.type),
+      onCustomField: () => save(null),
+      "onUpdate:open": (open) => save(!open),
+    }),
+    h(Dashboard.KozmosImageField, {
+      label: "Images",
+      modelValue: images,
+      labels: { remove: (position) => `Remove ${position}` },
+      "onUpdate:modelValue": (next) => save(next.map((image) => image.file)),
+    }),
+    h(KozmosField, { modelValue: "Gate 4" }),
   ],
 });
 

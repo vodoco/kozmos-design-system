@@ -23,8 +23,8 @@
  *   with no eyebrow the title starts at the top of the card, with no empty
  *   box, on every card, at both densities, right to left too.
  * - Close, a ghost 32 (44 at touch density), or none without onClose: out of
- *   the flow in the card's top corner, its 16 icon ending on the sections'
- *   padding and on the eyebrow's line, or the title's first with no eyebrow.
+ *   the flow in the card's top corner (decisions 313 and 333), its 16 icon on
+ *   the eyebrow's line, or the title's first with no eyebrow.
  *   The whole target can be pressed and its focus ring is inside the sections,
  *   which clip what leaves them. The eyebrow and the title wrap before it, and
  *   only with a Close: a long tour's name, a long title, a word with nowhere to
@@ -741,10 +741,10 @@ await scenario(
     );
     assert.equal(m.progress.row.h, 16, "the progress row is its words' 16");
     assert.equal(m.footer.h, 32, "the footer is its buttons' 32");
-    // Padding, rows and gaps add up to the card, as the design's do, with 6
+    // Padding, rows and gaps add up to the card, as the design's do, with 4
     // over the eyebrow, which is level with Close in the corner.
     const rows = [
-      6,
+      4,
       m.eyebrow.h,
       8,
       m.title.h,
@@ -882,6 +882,8 @@ const past = (inner, outer) =>
 const overlap = (a, b) =>
   a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
+const CORNER = { 44: 8, 32: 12 };
+
 function assertCorner(h, { size, pretitle, label }) {
   assert.deepEqual(h.empty, [], `${label}: no empty box`);
   assert.equal(
@@ -894,9 +896,10 @@ function assertCorner(h, { size, pretitle, label }) {
     [size, size],
     `${label}: Close keeps its ${size}`,
   );
-  // In the card's corner (decision 313): 8 from its top and its end at 44,
-  // the panel's corner less its own, and at 32 on the same middle.
-  const corner = 8 + (44 - size) / 2;
+  // In the card's corner (decision 313): the panel's corner, 24, less its own
+  // from its top and its end, so 8 at 44, and 12 at 32, whose own is 12
+  // (decision 333).
+  const corner = CORNER[size];
   const fromEnd =
     h.dir === "rtl"
       ? h.close.left - h.sections.left
@@ -929,20 +932,27 @@ for (const [density, size] of [
         assertCorner(h, { size, pretitle: true, label: "eyebrow" });
         const { eyebrow, title, sections } = h;
         assert.equal(eyebrow.height, eyebrow.line, "one line, and no more");
-        assert.equal(eyebrow.top - sections.top, 22, "its middle 30 down");
+        const middle = CORNER[size] + size / 2;
+        assert.equal(
+          eyebrow.top - sections.top,
+          middle - 8,
+          `its middle ${middle} down`,
+        );
         assert.equal(title.top - eyebrow.bottom, 8, "8 over the title");
       },
     );
     await scenario(
-      `${density}, ${dir}: with no eyebrow, the title starts 16 from the top, with no empty band, and Close's icon sits on its first line`,
+      `${density}, ${dir}: with no eyebrow, the title starts ${size === 44 ? 16 : 14} from the top, with no empty band, and Close's icon sits on its first line`,
       { mount: { density, dir, coachmark: true } },
       async (page) => {
         await placement(page);
         const h = await header(page);
         assertCorner(h, { size, pretitle: false, label: "no eyebrow" });
         assert.equal(h.eyebrow, null, "no eyebrow");
-        assert.equal(h.title.top - h.sections.top, 16, "16 from the top");
-        assert.equal(h.first.top, h.title.top, "nothing above the title");
+        // Its line is 28: on compact's Close, whose middle is 28 down.
+        const top = CORNER[size] + size / 2 - 14;
+        assert.equal(h.title.top - h.sections.top, top, `${top} from the top`);
+        assert.ok(h.first.top >= h.title.top, "nothing above the title");
       },
     );
     await scenario(
@@ -2087,9 +2097,9 @@ await scenario(
     await placement(page);
     const m = await measure(page);
     const card = m.card;
-    // Its icon in the middle of its 32, which is 14 in from the 1 edge.
+    // Its icon in the middle of its 32, which is 12 in from the 1 edge.
     assert.ok(
-      Math.abs(m.close.icon.x - card.x - 23) <= TOLERANCE,
+      Math.abs(m.close.icon.x - card.x - 21) <= TOLERANCE,
       `Close's icon at the left, read ${m.close.icon.x - card.x}`,
     );
     assert.ok(

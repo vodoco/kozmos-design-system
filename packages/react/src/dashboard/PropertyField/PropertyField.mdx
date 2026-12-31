@@ -33,6 +33,8 @@ With several items selected whose values differ, every editor keeps their values
 
 ## Implementation
 
+In Vue it is `KozmosPropertyField`, from `@kozmos-ds/vue/dashboard`, with `@kozmos-ds/styles/dashboard.css` loaded after that package's `style.css`. The editor is its default slot, what the property is its `info` slot, and its trash button, drawn while something listens for it, emits `remove`.
+
 <div className="subheading">Code</div>
 
 <PlatformSnippets
@@ -51,5 +53,22 @@ export function Example({ onRemove }: { onRemove: () => void }) {
     </PropertyField>
   );
 }
+    `}
+    vue={`
+<script setup>
+import { KozmosNumberInput } from "@kozmos-ds/vue"
+import { KozmosPropertyField } from "@kozmos-ds/vue/dashboard"
+import { ref } from "vue"
+
+const emit = defineEmits(["remove"])
+const capacity = ref(120)
+</script>
+
+<template>
+  <KozmosPropertyField name="Capacity" @remove="emit('remove')">
+    <template #info>How many people the space holds at once.</template>
+    <KozmosNumberInput v-model="capacity" aria-label="Capacity" :min="0" />
+  </KozmosPropertyField>
+</template>
     `}
 />

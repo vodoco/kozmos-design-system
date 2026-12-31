@@ -97,6 +97,23 @@ final class KozmosComboboxPopupLayoutTests: XCTestCase {
         XCTAssertNil(KozmosCombobox.row(after: nil, in: [], back: true))
     }
 
+    /// The row a list is on before an arrow moves it, as React's
+    /// `firstAutomaticKey`: the choice, or the next where that is disabled,
+    /// else the first that can be chosen, and never a command.
+    func testAListStartsOnTheChoiceElseOnItsFirstOption() {
+        func start(_ chosen: String?, off: Set<String> = []) -> String? {
+            KozmosCombobox.firstRow(of: ["lobby", "gate", "security"].map { .init(value: $0, label: $0, disabled: off.contains($0)) }, from: chosen)
+        }
+        XCTAssertEqual(start(nil), "lobby")
+        XCTAssertEqual(start(nil, off: ["lobby"]), "gate")
+        XCTAssertEqual(start("gate"), "gate")
+        XCTAssertEqual(start("gate", off: ["gate"]), "security")
+        XCTAssertEqual(start("security", off: ["security"]), "lobby", "round to the first")
+        XCTAssertEqual(start("elsewhere"), "lobby")
+        XCTAssertNil(start("gate", off: ["lobby", "gate", "security"]))
+        XCTAssertNil(KozmosCombobox.firstRow(of: [], from: nil), "commands alone: none is on")
+    }
+
     /// A field's arrows mark a command as they mark an option.
     func testTheActiveRowMayBeACommand() {
         let map = KozmosPickerAction(id: "map", label: "Choose on the map") {}, off = KozmosPickerAction(id: "off", label: "Off", disabled: true) {}

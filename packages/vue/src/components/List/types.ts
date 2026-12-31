@@ -5,6 +5,9 @@
  */
 export type KozmosListDensity = "default" | "compact";
 
+/** What stands before each item of a list of words (GAP-502). */
+export type KozmosListMarker = "number" | "bullet";
+
 export type KozmosListItemStatusValue =
   | "todo"
   | "inProgress"

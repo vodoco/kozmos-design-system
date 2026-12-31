@@ -18,8 +18,8 @@ gives a `DesignConfigProvider`.
   so the same fonts and the same Chromium draw both sides of every comparison. A bare Mac draws text
   differently and must never record a baseline.
 - **Only the drawing.** Each screenshot is cropped to what paints (text, images, controls, anything
-  with a fill, border, shadow or outline, portals included), so a button's baseline is about 94×60 px
-  and 1 KB. What a visually hidden box holds (`sr-only`, Radix's `VisuallyHidden`: a box clipped to
+  with a fill, border, shadow or outline, what its `::before` or `::after` paints, a list's markers,
+  portals included), so a button's baseline is about 94×60 px and 1 KB. What a visually hidden box holds (`sr-only`, Radix's `VisuallyHidden`: a box clipped to
   nothing) is left out: it is never drawn, though its text keeps a layout box.
 - **Nothing from outside.** The suite refuses every request that is not to its own Storybook: remote
   photos become one grey pixel, and Pointr's taxonomy symbols a filled circle, and Google Fonts are

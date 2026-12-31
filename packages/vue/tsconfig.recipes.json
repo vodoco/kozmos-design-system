@@ -9,5 +9,8 @@
     "rootDir": "../react/src",
     "outDir": ".recipes-types"
   },
-  "files": ["../react/src/recipes/index.ts"]
+  "files": [
+    "../react/src/recipes/index.ts",
+    "../react/src/dashboard/recipes/index.ts"
+  ]
 }

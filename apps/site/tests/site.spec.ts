@@ -5299,7 +5299,7 @@ test("the search opens from the keyboard or the header and takes you there", asy
   // Before a word: the pages and the foundations, as a contents list.
   await expect(dialog.getByRole("option", { name: /^Colour/ })).toBeVisible();
   await dialog.getByRole("searchbox", { name: "Search the site" }).fill("tree");
-  await dialog.getByRole("option", { name: /^Tree/ }).click();
+  await dialog.getByRole("option", { name: /^Tree Components/ }).click();
   await expect(page).toHaveURL(/\/components\/tree$/);
   await expect(dialog).toBeHidden();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tree");
@@ -5602,14 +5602,13 @@ test.describe("components", () => {
       (window as unknown as { sameDocument: boolean }).sameDocument = true;
     });
     const sidebar = page.getByRole("complementary", { name: "Components" });
-    await sidebar.getByRole("link", { name: "Tree" }).click();
+    await sidebar.getByRole("link", { name: "Tree", exact: true }).click();
     await expect(page).toHaveURL(/\/components\/tree$/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tree");
     await expect(page.locator("main#main")).toBeFocused();
-    await expect(sidebar.getByRole("link", { name: "Tree" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
+    await expect(
+      sidebar.getByRole("link", { name: "Tree", exact: true }),
+    ).toHaveAttribute("aria-current", "page");
 
     const neighbours = page.getByRole("navigation", {
       name: "Neighbouring components",

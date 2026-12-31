@@ -109,6 +109,53 @@ test("a tap target the viewport cuts says so, and is read whole in view", async 
   }
 });
 
+// RouteLocationField's Clear search, at the top of a phone's page: its target
+// goes 12 over it and 4 under (decision 321), and only 8 of the 12 are on the
+// screen. No scroll brings the rest, so the page makes room over it.
+// Its words are one short line: CI draws them in DejaVu Sans, and wrapped they
+// hang out of the button, where a press hits it too.
+test("a tap target the page's own top cuts is read whole, with room over it", async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 600 } });
+  try {
+    await page.setContent(
+      `<!doctype html><html><body style="margin:0;padding:8px">
+        <style>
+          div { display: flex; gap: 8px }
+          button { position: relative; width: 100px; height: 28px; border: 0; padding: 0; font: 12px/16px sans-serif; white-space: nowrap }
+          .target::after { content: ""; position: absolute; inset: -12px 0 -4px }
+        </style>
+        <div>
+          <button class="target">Clear search</button>
+          <button>No target</button>
+        </div>
+      </body></html>`,
+    );
+    await page.evaluate(installVueProbes);
+    const { first, again, body } = await page.evaluate(() => {
+      const { tapTargets, tapTargetsInView } = window.__kozmosVue;
+      const first = tapTargets();
+      return {
+        first,
+        again: tapTargetsInView(first.map(({ element }) => element)),
+        body: document.body.style.cssText,
+      };
+    });
+    assert.deepEqual(
+      first.map(({ height, cut }) => [height < 43, cut]),
+      [
+        [true, true],
+        [true, false],
+      ],
+      "both read short, and the one whose target the page cuts says so",
+    );
+    assert(again[0].height >= 43, `whole, it is 44 (${again[0].height})`);
+    assert(again[1].height < 30, "and one with no target is still found small");
+    assert.equal(body, "margin: 0px; padding: 8px;", "the page is put back");
+  } finally {
+    await page.close();
+  }
+});
+
 const drawnIds = () =>
   page.evaluate(() =>
     window.__kozmosVue
@@ -149,4 +196,48 @@ test("the picture the suites give for an outside one can be painted, a mask incl
     return { decoded, pixel: [...context.getImageData(0, 0, 1, 1).data] };
   }, src);
   assert.deepEqual(read, { decoded: "decoded", pixel: [128, 128, 128, 255] });
+});
+
+// A utility's `p-4` is physical and an owned `padding-block-start` logical, or
+// the other way about: one side of the box, so the utility is over the owned
+// rule. Read one way only until 30 Dec 2026, it failed two RouteSummary cards
+// in a row, whose owned rule takes the second's padding away.
+test("an owned declaration under a scoped one of the same side is contested, however each is written", async () => {
+  const page = await browser.newPage();
+  try {
+    await page.setContent(
+      `<!doctype html><html><body>
+        <style>
+          @scope ([data-kozmos-root]) to ([data-kozmos-root]) {
+            .physical { padding: 16px }
+            .logical { padding-inline-end: 16px }
+          }
+          .kozmos-start { padding-block-start: 0 }
+          .kozmos-left { padding-left: 0 }
+        </style>
+        <div data-kozmos-root>
+        <p class="kozmos-start physical">physical over it</p>
+        <p class="kozmos-start">alone</p>
+        <p class="kozmos-start logical">another side</p>
+        <p class="kozmos-left logical" dir="rtl">logical over it, rtl</p>
+        <p class="kozmos-left logical">its other side, ltr</p>
+        </div>
+      </body></html>`,
+    );
+    await page.evaluate(installVueProbes);
+    const contested = await page.evaluate(() =>
+      Object.entries(window.__kozmosVue.ownedDeclarations()).map(
+        ([key, { contested }]) => [key.match(/"(.*)"/)[1], contested],
+      ),
+    );
+    assert.deepEqual(Object.fromEntries(contested), {
+      "physical over it": true,
+      alone: false,
+      "another side": false,
+      "logical over it, rtl": true,
+      "its other side, ltr": false,
+    });
+  } finally {
+    await page.close();
+  }
 });

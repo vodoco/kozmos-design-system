@@ -4,8 +4,9 @@
  * recipes, and nothing here imports React. Import the stylesheet once:
  * `import "@kozmos-ds/styles/style.css"`.
  *
- * Parts without a Vue port yet are in `@kozmos-ds/vue/react-bridge`, which
- * mounts the React components and needs React.
+ * Pointr Cloud's Dashboard modules are in `@kozmos-ds/vue/dashboard`.
+ * `@kozmos-ds/vue/react-bridge` mounts a React part of an app's own, and
+ * needs React.
  */
 export { KozmosThemeProvider } from "./components/ThemeProvider/ThemeProvider";
 export { KozmosDensityScope } from "./components/DensityScope/DensityScope";
@@ -101,6 +102,7 @@ export {
 export type {
   KozmosListDensity,
   KozmosListItemStatusValue,
+  KozmosListMarker,
 } from "./components/List/types";
 export {
   KozmosDescriptionList,
@@ -274,6 +276,9 @@ export { KozmosMultiSelect } from "./components/MultiSelect/MultiSelect";
 export { KozmosChipInput } from "./components/ChipInput/ChipInput";
 export { KozmosBackdrop } from "./components/Backdrop/Backdrop";
 export { KozmosTourStep } from "./components/TourStep/TourStep";
+export { KozmosTreeSelect } from "./components/TreeSelect/TreeSelect";
+export { KozmosHotspot } from "./components/Hotspot/Hotspot";
+export type { KozmosHotspotTarget } from "./components/Hotspot/types";
 export { KozmosToggleButton } from "./components/ToggleButton/ToggleButton";
 export { KozmosScrollArea } from "./components/ScrollArea/ScrollArea";
 export type {
@@ -473,6 +478,7 @@ export {
   KozmosTreeSectionRow,
 } from "./components/Tree/Tree";
 export type {
+  KozmosTreeActionsVisibility,
   KozmosTreeActivationMode,
   KozmosTreeCheckRule,
   KozmosTreeDensity,
@@ -538,6 +544,29 @@ export { KozmosPOIDetailPanel } from "./components/POIDetailPanel/POIDetailPanel
 export { KozmosMapInfoPanel } from "./components/MapInfoPanel/MapInfoPanel";
 export { KozmosMapInfo } from "./components/MapInfoPanel/MapInfo";
 export { KozmosClientAppBanner } from "./components/ClientAppBanner/ClientAppBanner";
+export { KozmosAIMessage } from "./components/AIMessage/AIMessage";
+export { KozmosAIMessageList } from "./components/AIMessageList/AIMessageList";
+export { KozmosAIInputBar } from "./components/AIInputBar/AIInputBar";
+export type { KozmosAIInputBarInputRef } from "./components/AIInputBar/types";
+export { KozmosAICompanionPanel } from "./components/AICompanionPanel/AICompanionPanel";
+export {
+  KozmosWayfindingCard,
+  KozmosWayfindingInputRow,
+} from "./components/WayfindingCard/WayfindingCard";
+export { KozmosRoutingInputGroup } from "./components/RoutingInputGroup/RoutingInputGroup";
+export { KozmosRouteLocationField } from "./components/RouteLocationField/RouteLocationField";
+export { KozmosRouteSetupPanel } from "./components/RouteSetupPanel/RouteSetupPanel";
+export { KozmosRouteOptionCard } from "./components/RouteOptionCard/RouteOptionCard";
+export { KozmosRoutePreviewPanel } from "./components/RoutePreviewPanel/RoutePreviewPanel";
+export {
+  KozmosDirectionIcon,
+  KozmosDirectionStep,
+} from "./components/DirectionStep/DirectionStep";
+export { KozmosItinerary } from "./components/Itinerary/Itinerary";
+export { KozmosManoeuvreCard } from "./components/ManoeuvreCard/ManoeuvreCard";
+export { KozmosRouteProgressRail } from "./components/RouteProgressRail/RouteProgressRail";
+export { KozmosRouteSummary } from "./components/RouteSummary/RouteSummary";
+export { KozmosArrivalPanel } from "./components/ArrivalPanel/ArrivalPanel";
 export {
   anchoredCollapsedHeight,
   decidePanelDrag,
@@ -556,7 +585,10 @@ export type {
   KozmosPanelDetentRules,
   KozmosPanelDragKind,
 } from "./components/AdaptiveMapShell/types";
-export type { KozmosColorPickerFormat } from "./components/ColorPicker/types";
+export type {
+  KozmosColorPickerFormat,
+  KozmosColorPickerLabels,
+} from "./components/ColorPicker/types";
 export type {
   KozmosImageCropperCrop,
   KozmosImageCropperStatus,
@@ -597,3 +629,7 @@ export type {
   KozmosMapInfoFAQ,
   KozmosMapInfoVersion,
 } from "./components/MapInfoPanel/types";
+export type { KozmosRoutePoint } from "./components/RoutingInputGroup/types";
+export type { KozmosRouteLocationStatus } from "./components/RouteLocationField/types";
+export type { KozmosItineraryStep } from "./components/Itinerary/types";
+export type { KozmosRouteProgressWaypoint } from "./components/RouteProgressRail/types";

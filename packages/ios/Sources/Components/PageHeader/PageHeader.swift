@@ -38,6 +38,7 @@ public enum KozmosPageHeaderSize: Sendable, Hashable, CaseIterable {
 /// the title's first line, so a 44 button makes the header no taller. Right
 /// to left, the actions are at the left. VoiceOver reads the breadcrumb, the
 /// title (a heading), the info button, the description, then the actions.
+/// A mark before the title, a client's logo or a `KozmosAvatar`, is `leading`.
 /// A slot left out draws nothing and takes no space.
 public struct KozmosPageHeader<Breadcrumb: View, Info: View, Actions: View>: View {
     /// The title's line at the reader's text size.
@@ -51,6 +52,7 @@ public struct KozmosPageHeader<Breadcrumb: View, Info: View, Actions: View>: Vie
     let info: Info
     let actions: Actions
     var titleAddonView: AnyView?
+    private(set) var leadingView: AnyView?
 
     public init(
         _ title: String,
@@ -71,6 +73,30 @@ public struct KozmosPageHeader<Breadcrumb: View, Info: View, Actions: View>: Vie
         self.info = info()
         self.actions = actions()
         _line = ScaledMetric(wrappedValue: size.level.step.line, relativeTo: size.level.step.curve)
+    }
+
+    /// The header with the page's mark before its title (GAP-327): a client's
+    /// logo, or a `KozmosAvatar` of its initials. It is 12 before the title,
+    /// its middle on the middle of the title's first line, which grows to hold
+    /// a taller one, so it never touches the description; the actions stay on
+    /// that middle. It is no wider than half the text's width. VoiceOver reads
+    /// it before the title and outside its heading: hide one that shows only
+    /// what the title says, with `.accessibilityHidden(true)`.
+    @_disfavoredOverload
+    public init<Leading: View>(
+        _ title: String,
+        description: String? = nil,
+        tone: KozmosPageHeaderTone = .subtle,
+        size: KozmosPageHeaderSize = .md,
+        inset: KozmosContainerInset = .window,
+        @ViewBuilder leading: () -> Leading,
+        @ViewBuilder breadcrumb: () -> Breadcrumb = { EmptyView() },
+        @ViewBuilder info: () -> Info = { EmptyView() },
+        @ViewBuilder actions: () -> Actions = { EmptyView() }
+    ) {
+        self.init(title, description: description, tone: tone, size: size, inset: inset,
+                  breadcrumb: breadcrumb, info: info, actions: actions)
+        leadingView = AnyView(leading())
     }
 
     /// Beside the title, before the info button: a status `KozmosTag`, as
@@ -122,7 +148,18 @@ public struct KozmosPageHeader<Breadcrumb: View, Info: View, Actions: View>: Vie
 
     private var text: some View {
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing50) {
-            titleLine
+            if let leadingView {
+                KozmosPageHeaderLead {
+                    // A stack, so that one an `if` leaves out is still a
+                    // subview, of no size.
+                    HStack(spacing: 0) { leadingView }
+                        .accessibilityElement(children: .contain)
+                    titleLine
+                }
+                .accessibilityElement(children: .contain)
+            } else {
+                titleLine
+            }
             if let description {
                 Text(description)
                     .kozmosFont(.small)
@@ -252,6 +289,64 @@ struct KozmosPageHeaderRow: Layout {
                 proposal: ProposedViewSize(arrangement.actions)
             )
         }
+    }
+}
+
+/// A page header's title line with a mark before it (GAP-327): the mark, then
+/// the line 12 after it, the mark's middle on the middle of the title's first
+/// line, both inside the height taken. The mark is at most half the width. One
+/// that draws nothing takes no room and no gap. The title's line is given on,
+/// so the actions stay centred on it. Right to left SwiftUI mirrors them.
+struct KozmosPageHeaderLead: Layout {
+    static let gap: CGFloat = KozmosDimensions.primitivesLayoutSpacing150
+
+    private struct Arrangement {
+        var mark = CGSize.zero
+        var titleStart: CGFloat = 0
+        var titleWidth: CGFloat?
+        /// How far down the title line starts, and the middle they share.
+        var titleTop: CGFloat = 0
+        var middle: CGFloat = 0
+        var size = CGSize.zero
+    }
+
+    private func arrange(width: CGFloat?, subviews: Subviews) -> Arrangement {
+        var arrangement = Arrangement()
+        let most = width.map { $0 / 2 } ?? .infinity
+        var mark = subviews[0].sizeThatFits(.unspecified)
+        if mark.width > most {
+            mark = subviews[0].sizeThatFits(ProposedViewSize(width: most, height: nil))
+            mark.width = min(mark.width, most)
+        }
+        if mark.width <= 0 || mark.height <= 0 { mark = .zero }
+        arrangement.mark = mark
+        arrangement.titleStart = mark == .zero ? 0 : mark.width + Self.gap
+        arrangement.titleWidth = width.map { max(0, $0 - arrangement.titleStart) }
+        let title = subviews[1].dimensions(in: ProposedViewSize(width: arrangement.titleWidth, height: nil))
+        let line = title[.kozmosPageHeaderTitleLine]
+        arrangement.titleTop = max(0, mark.height / 2 - line)
+        arrangement.middle = arrangement.titleTop + line
+        arrangement.size = CGSize(width: width ?? arrangement.titleStart + title.width,
+                                  height: max(arrangement.titleTop + title.height, arrangement.middle + mark.height / 2))
+        return arrangement
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        arrange(width: proposal.width, subviews: subviews).size
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let arrangement = arrange(width: bounds.width, subviews: subviews)
+        subviews[0].place(at: CGPoint(x: bounds.minX, y: bounds.minY + arrangement.middle), anchor: .leading,
+                          proposal: ProposedViewSize(arrangement.mark))
+        subviews[1].place(at: CGPoint(x: bounds.minX + arrangement.titleStart, y: bounds.minY + arrangement.titleTop),
+                          anchor: .topLeading, proposal: ProposedViewSize(width: arrangement.titleWidth, height: nil))
+    }
+
+    func explicitAlignment(of guide: VerticalAlignment, in bounds: CGRect, proposal: ProposedViewSize,
+                           subviews: Subviews, cache: inout ()) -> CGFloat? {
+        guard guide == .kozmosPageHeaderTitleLine else { return nil }
+        return bounds.minY + arrange(width: bounds.width, subviews: subviews).middle
     }
 }
 

@@ -4,9 +4,10 @@ import SwiftUI
 
 /// The motion tokens, mirroring `Semantics.Motion` in `packages/tokens`: three
 /// durations — quick for a state's small change, standard for a layout change,
-/// deliberate for a large move — and two easings, standard (ease out and
-/// settle) and emphasised (a small overshoot). `pnpm tokens:motion:check` holds
-/// every number here to the token files.
+/// deliberate for a large move — and three easings, standard (ease out and
+/// settle), emphasised (a small overshoot) and in-out (the same at both ends,
+/// for what grows or fades in place). `pnpm tokens:motion:check` holds every
+/// number here to the token files.
 public struct KozmosCubicBezierToken {
     public let x1: CGFloat
     public let y1: CGFloat
@@ -38,6 +39,7 @@ public enum KozmosMotion {
     public static let semanticsMotionDurationDeliberate: TimeInterval = 0.460
     public static let semanticsMotionEasingStandard = KozmosCubicBezierToken(x1: 0.4, y1: 0, x2: 0.2, y2: 1)
     public static let semanticsMotionEasingEmphasised = KozmosCubicBezierToken(x1: 0.34, y1: 1.56, x2: 0.64, y2: 1)
+    public static let semanticsMotionEasingInOut = KozmosCubicBezierToken(x1: 0.42, y1: 0, x2: 0.58, y2: 1)
 
     /// The standard curve over the quick, standard and deliberate durations.
     public static var quick: Animation { semanticsMotionEasingStandard.animation(duration: semanticsMotionDurationQuick) }

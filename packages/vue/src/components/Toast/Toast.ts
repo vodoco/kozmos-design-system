@@ -44,6 +44,7 @@ import {
 import { ThemeKey } from "../../theme/injection";
 import { useKozmosAnalytics } from "../AnalyticsProvider/AnalyticsProvider";
 import { useControllable } from "../shared/controllable";
+import { useLayerBranch } from "../shared/layers";
 import { callAll } from "../shared/listeners";
 import type {
   KozmosToastCloseVisibility,
@@ -270,6 +271,7 @@ export const KozmosToastViewport = defineComponent({
     const head = shallowRef<HTMLElement | null>(null);
     const tail = shallowRef<HTMLElement | null>(null);
     const hasToasts = computed(() => context.toastCount.value > 0);
+    useLayerBranch(wrapper);
     const onHotkey = (event: KeyboardEvent) => {
       const pressed =
         props.hotkey.length !== 0 &&
@@ -789,7 +791,8 @@ const ToastImpl = defineComponent({
  * hovered or focused, on Escape, on its close, or when it is swiped toward
  * the provider's `swipe-direction`. As it opens it is announced, once, by a
  * hidden status: assertive for a `foreground` toast, polite for a
- * `background` one. Each change to open reports `toast_shown`, as React's.
+ * `background` one. It reports `toast_shown` once each time
+ * it appears, as React's.
  */
 export const KozmosToast = defineComponent({
   name: "KozmosToast",
@@ -833,10 +836,17 @@ export const KozmosToast = defineComponent({
     const { value: open, set } = useControllable(
       () => props.open,
       props.defaultOpen ?? true,
-      (next) => {
-        if (next) trackEvent("Toast", "toast_shown");
-        emit("update:open", next);
-      },
+      (next) => emit("update:open", next),
+    );
+    // Said once as the toast appears, in the browser, as React's is.
+    onMounted(() =>
+      watch(
+        open,
+        (appears) => {
+          if (appears) trackEvent("Toast", "toast_shown");
+        },
+        { immediate: true },
+      ),
     );
     const drawn = shallowRef<HTMLElement | null>(null);
     // A drawing per mount, so it is announced once each time it is drawn.

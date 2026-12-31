@@ -15,12 +15,17 @@ export const DRAWER_OVERLAY_CLASS =
 export const DRAWER_OVERLAY_INLINE_CLASS =
   "kozmos-modal-overlay-inline absolute";
 
+/**
+ * A left or right one is 24rem wide, and never so wide that less than 48 of
+ * the page stays beside it (decision 334): the owned `kozmos-drawer-left` and
+ * `-right` hold that as a max-width, over a caller's own width too.
+ */
 export const DRAWER_SIDE_CLASSES: Record<DrawerSideName, string> = {
   bottom:
     "kozmos-drawer-bottom inset-x-0 bottom-0 max-h-[80vh] rounded-t-panel border-t data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
-  left: "kozmos-drawer-left inset-y-0 left-0 h-full w-[min(100vw,24rem)] rounded-r-panel border-r data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left",
+  left: "kozmos-drawer-left inset-y-0 left-0 h-full w-96 rounded-r-panel border-r data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left",
   right:
-    "kozmos-drawer-right inset-y-0 right-0 h-full w-[min(100vw,24rem)] rounded-l-panel border-l data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right",
+    "kozmos-drawer-right inset-y-0 right-0 h-full w-96 rounded-l-panel border-l data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right",
   top: "kozmos-drawer-top inset-x-0 top-0 max-h-[80vh] rounded-b-panel border-b data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top",
 };
 
@@ -80,11 +85,12 @@ export function drawerContentClasses(
  * (decision 245, GAP-360) are this one close, each placing it on its title.
  */
 export const MODAL_CLOSE_CLASS =
-  "inline-flex h-icon-control w-icon-control items-center justify-center rounded-control text-muted-foreground transition-colors hover:bg-hover-fill hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none";
+  "inline-flex h-icon-control w-icon-control items-center justify-center rounded-icon-control text-muted-foreground transition-colors hover:bg-hover-fill hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none";
 
 /**
  * The close, in the panel's corner (decision 313): 8 from its top and its end
- * at 44, and 14 at 32, on the same middle (decision 82), level with the title.
+ * at 44, and 12 at 32, whose own corner is 12 (decision 333), level with the
+ * title.
  */
 export const DRAWER_CLOSE_CLASS = `kozmos-drawer-close kozmos-corner-close ${MODAL_CLOSE_CLASS}`;
 /** The close's glyph, and the words that name it to a reader. */

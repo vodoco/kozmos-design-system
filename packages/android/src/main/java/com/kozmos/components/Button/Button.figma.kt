@@ -21,7 +21,8 @@ class KozmosButtonConnect {
         "Ghost" to KozmosButtonVariant.Ghost,
         "Link" to KozmosButtonVariant.Link,
         "Glass" to KozmosButtonVariant.Glass,
-        "Subtle" to KozmosButtonVariant.Subtle
+        "Subtle" to KozmosButtonVariant.Subtle,
+        "AI" to KozmosButtonVariant.Ai
     )
 
     @FigmaProperty(FigmaType.Enum, "Size")

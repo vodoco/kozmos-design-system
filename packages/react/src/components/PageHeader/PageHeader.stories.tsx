@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { InfoCircle, Plus } from "@kozmos-ds/icons";
+import { Avatar, AvatarFallback } from "../Avatar/Avatar";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -115,5 +116,23 @@ export const Plain: Story = {
     title: "Settings",
     description: "Manage the site's map, its levels and who can edit them.",
     actions: <Button>Save changes</Button>,
+  },
+};
+
+/**
+ * GAP-327: a client's Home, its mark before the title: an Avatar of its
+ * initials, or its logo. It is on the title's line and outside the heading.
+ */
+export const WithLeading: Story = {
+  args: {
+    size: "lg",
+    leading: (
+      <Avatar aria-hidden="true">
+        <AvatarFallback>NH</AvatarFallback>
+      </Avatar>
+    ),
+    title: "Northgate Health",
+    description: "Three sites, forty buildings.",
+    actions: <Button>New site</Button>,
   },
 };

@@ -365,7 +365,9 @@ class KozmosAIMessageListTest {
         probe: Probe = Probe(),
         remount: Remount = Remount(),
         jumpToLatest: Boolean = true,
-        pass: Int = 0
+        pass: Int = 0,
+        /** Each turn its own as others come above it, as a product keys them. */
+        keyed: Boolean = false
     ) = KozmosMaterialTheme {
         val passed = Modifier.layoutId("pass $pass")
         Box {
@@ -379,7 +381,7 @@ class KozmosAIMessageListTest {
                 scrollState = scroll,
                 jumpToLatest = jumpToLatest
             ) {
-                turns.forEach { turn ->
+                turns.forEachIndexed { index, turn -> key(if (keyed) turn else index) {
                     when {
                         turn.startsWith("?$question") -> key(remount[turn]) {
                             KozmosUserMessage(
@@ -390,7 +392,7 @@ class KozmosAIMessageListTest {
                         turn.startsWith("?") -> key(remount[turn]) { KozmosUserMessage(turn.drop(1), passed) }
                         else -> KozmosAIMessage(turn)
                     }
-                }
+                } }
             }
         }
     }
@@ -909,19 +911,20 @@ class KozmosAIMessageListTest {
         }
     }
 
-    /** Fix 5: older history inserted above sends nothing: a reader at the top stays there. */
+    /** Fix 5: older history inserted above sends nothing: a reader at the top stays by what they read (GAP-393). */
     @Test fun olderHistoryInsertedAboveSendsNothing() {
         val scroll = ScrollState(0)
         val seen = Measured(scroll)
         val turns = mutableStateListOf<String>().apply { addAll(withAQuestionUp) }
-        paparazzi.live(content = { FollowedThread(scroll, seen, turns) }) {
+        paparazzi.live(content = { FollowedThread(scroll, seen, turns, keyed = true) }) {
             measured(seen)
             frames(2)
             scroll.scrollTo(0)
             frames(2)
+            val before = seen.content
             turns.addAll(0, listOf("?Where are the toilets?", "By gate 3."))
             frames(4)
-            assertEquals("older history: $seen", 0, scroll.value)
+            assertEquals("older history, and the scroll went down by it: $seen", seen.content - before, scroll.value)
         }
     }
 
@@ -1096,7 +1099,7 @@ class KozmosAIMessageListTest {
             room.width = 240
             frames(4)
             assertTrue("the turns rewrapped taller: $before, then $seen", seen.content > before)
-            assertEquals("the reader kept their place: $seen", place, scroll.value)
+            assertTrue("the scroll went down with what they read (GAP-393): $seen", scroll.value > place)
             assertNull("a rewrap is no news", jumps().single().stateDescription)
             turns += "Boots"
             frames(4)

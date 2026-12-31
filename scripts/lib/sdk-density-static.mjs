@@ -21,6 +21,10 @@
  * - A returned identifier is followed only to a `const` of its own render's
  *   top-level block that nothing reassigns or shadows.
  * - A component of the same file is followed into its own render, once.
+ * - The assistant's parts alone (ASKS) may take their density from
+ *   `useAssistantDensity` (GAP-500), as a `const` of their render that is
+ *   that call and nothing else: a product may ask them for the page's
+ *   density, and the hook gives touch to one that has not.
  *
  * Nothing in an SDK directory, in any file, marks a density by hand or sets
  * one inside a part (a DensityScope other than touch, a provider's
@@ -65,6 +69,19 @@ export const EXEMPT = {
     "a decorative arrow: its size is its caller's class, and nothing in it follows the density",
 };
 
+/**
+ * The parts a product may ask for another density (GAP-500), through the one
+ * hook that gives touch unless it is asked: AICompanionPanel and AIInputBar
+ * by their `density`, and the thread's two by the panel they are in.
+ * assistant-density's own tests, and AICompanionPanel's, hold its default.
+ */
+export const ASKS = [
+  "AICompanionPanel",
+  "AIInputBar",
+  "AIMessage",
+  "AIMessageList",
+];
+
 const unwrap = (node) => {
   while (
     node &&
@@ -108,23 +125,26 @@ const bareHidden = (node, sf) => {
   );
 };
 
-// The local names this file gives Kozmos's DensityScope, by its import.
-const scopeNames = (sf) => {
+// The local names this file gives `name`, imported from a module `from`.
+const importedAs = (sf, name, from) => {
   const names = new Set();
   for (const statement of sf.statements) {
     if (
       !ts.isImportDeclaration(statement) ||
-      !/(^|\/)(theme|DensityScope)$/.test(statement.moduleSpecifier.text)
+      !from.test(statement.moduleSpecifier.text)
     )
       continue;
     const bindings = statement.importClause?.namedBindings;
     if (bindings && ts.isNamedImports(bindings))
       for (const element of bindings.elements)
-        if ((element.propertyName ?? element.name).text === "DensityScope")
+        if ((element.propertyName ?? element.name).text === name)
           names.add(element.name.text);
   }
   return names;
 };
+// The local names this file gives Kozmos's DensityScope, by its import.
+const scopeNames = (sf) =>
+  importedAs(sf, "DensityScope", /(^|\/)(theme|DensityScope)$/);
 
 /** The function a component named `name` renders with, or null. */
 export function renderOf(sf, name) {
@@ -243,14 +263,37 @@ const densityOf = (node, sf) => {
   return value && ts.isStringLiteral(value) ? value.text : value?.getText(sf);
 };
 
-function densityScope(node, sf) {
+// Whether a DensityScope in one of ASKS takes its density from the hook: a
+// name its render gives `useAssistantDensity(…)` and nothing else.
+function asksItsHook(node, sf, part) {
+  if (!ASKS.includes(part)) return false;
+  let value = attribute(node, "density", sf)?.initializer;
+  if (value && ts.isJsxExpression(value)) value = unwrap(value.expression);
+  if (!value || !ts.isIdentifier(value)) return false;
+  let render = node.parent;
+  while (render && !ts.isFunctionLike(render)) render = render.parent;
+  if (!render) return false;
+  const given = unwrap(constOf(value.text, render).value);
+  return Boolean(
+    given &&
+    ts.isCallExpression(given) &&
+    ts.isIdentifier(given.expression) &&
+    importedAs(
+      sf,
+      "useAssistantDensity",
+      /(^|\/)theme\/assistant-density$/,
+    ).has(given.expression.text),
+  );
+}
+
+function densityScope(node, sf, part) {
   const problems = [];
   if (opening(node).attributes.properties.some(ts.isJsxSpreadAttribute))
     problems.push(
       "a DensityScope with a spread, which can override its density or asChild",
     );
   const density = densityOf(node, sf);
-  if (density !== "touch")
+  if (density !== "touch" && !asksItsHook(node, sf, part))
     problems.push(
       `a DensityScope with density ${density ? JSON.stringify(density) : "unset"}`,
     );
@@ -284,7 +327,7 @@ function densityScope(node, sf) {
 }
 
 /** What keeps `node`, one way a render returns, from being a touch root. */
-function held(node, sf, scope, seen, scopes) {
+function held(node, sf, scope, seen, scopes, part) {
   node = unwrap(node);
   // Nothing rendered holds nothing.
   if (
@@ -300,18 +343,18 @@ function held(node, sf, scope, seen, scopes) {
     if (seen.has(key)) return [];
     seen.add(key);
     const { value, problem } = constOf(node.text, scope);
-    return value ? held(value, sf, scope, seen, scopes) : [problem];
+    return value ? held(value, sf, scope, seen, scopes, part) : [problem];
   }
   if (ts.isConditionalExpression(node))
     return [
-      ...held(node.whenTrue, sf, scope, seen, scopes),
-      ...held(node.whenFalse, sf, scope, seen, scopes),
+      ...held(node.whenTrue, sf, scope, seen, scopes, part),
+      ...held(node.whenFalse, sf, scope, seen, scopes, part),
     ];
   if (
     ts.isBinaryExpression(node) &&
     node.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken
   )
-    return held(node.right, sf, scope, seen, scopes);
+    return held(node.right, sf, scope, seen, scopes, part);
   const fragment =
     ts.isJsxFragment(node) ||
     (ts.isJsxElement(node) &&
@@ -322,17 +365,17 @@ function held(node, sf, scope, seen, scopes) {
       if (ts.isJsxText(child)) return [];
       if (ts.isJsxExpression(child))
         return child.expression
-          ? held(child.expression, sf, scope, seen, scopes)
+          ? held(child.expression, sf, scope, seen, scopes, part)
           : [];
       if (isElement(child) && bareHidden(child, sf)) return [];
-      return held(child, sf, scope, seen, scopes);
+      return held(child, sf, scope, seen, scopes, part);
     });
   if (!isElement(node))
     return [`returns ${ts.SyntaxKind[node.kind]}, which can't be read`];
   // Hidden, it has no geometry to hold.
   if (bareHidden(node, sf)) return [];
   const tag = tagOf(node, sf);
-  if (scopes.has(tag)) return densityScope(node, sf);
+  if (scopes.has(tag)) return densityScope(node, sf, part);
   // A wrapper that renders no element: look inside.
   if (rendersNoElement(tag) && ts.isJsxElement(node)) {
     const children = rendered(node.children);
@@ -345,6 +388,7 @@ function held(node, sf, scope, seen, scopes) {
           scope,
           seen,
           scopes,
+          part,
         )
       : [`<${tag}> holds ${children.length} children`];
   }
@@ -354,7 +398,7 @@ function held(node, sf, scope, seen, scopes) {
     if (seen.has(`part:${tag}`)) return [];
     seen.add(`part:${tag}`);
     return returnsOf(inner).flatMap((expression) =>
-      held(expression, sf, inner, seen, scopes),
+      held(expression, sf, inner, seen, scopes, part),
     );
   }
   return [`returns <${tag}> at line ${line(node, sf)}`];
@@ -379,7 +423,7 @@ export function checkComponent(text, name, fileName = `${name}.tsx`) {
   const seen = new Set();
   const scopes = scopeNames(sf);
   return returns.flatMap((expression) =>
-    held(expression, sf, render, seen, scopes),
+    held(expression, sf, render, seen, scopes, name),
   );
 }
 
@@ -526,7 +570,7 @@ const sourcesOf = (dir, prefix = "") =>
 // The densities a file sets inside a part: a DensityScope other than touch,
 // or a provider given a density of its own.
 const DENSITY_SETTERS = /^(ThemeProvider|DesignConfigProvider|KozmosTheme)$/;
-function densitiesSet(text, file) {
+function densitiesSet(text, file, part) {
   const sf = parseSource(file, text);
   const scopes = scopeNames(sf);
   const found = [];
@@ -534,7 +578,11 @@ function densitiesSet(text, file) {
     if (isElement(node)) {
       const tag = tagOf(node, sf);
       const density = attribute(node, "density", sf) && densityOf(node, sf);
-      if (scopes.has(tag) && density !== "touch")
+      if (
+        scopes.has(tag) &&
+        density !== "touch" &&
+        !asksItsHook(node, sf, part)
+      )
         found.push(density ?? "unset");
       else if (DENSITY_SETTERS.test(tag) && density) found.push(density);
     }
@@ -546,7 +594,8 @@ function densitiesSet(text, file) {
 
 /**
  * Every SDK directory (one with a story titled `SDK/…`): each component its
- * index exports must return a touch DensityScope root on every path.
+ * index exports must return a touch DensityScope root on every path, or, of
+ * ASKS, one at the density its hook gives.
  */
 export function checkSdkParts(componentsDir = COMPONENTS) {
   const unheld = [];
@@ -568,7 +617,7 @@ export function checkSdkParts(componentsDir = COMPONENTS) {
       const text = fs.readFileSync(path.join(dir, file), "utf8");
       if (/data-kozmos-density/.test(text))
         unheld.push(`${name}: ${file} marks a density by hand`);
-      for (const density of densitiesSet(text, file))
+      for (const density of densitiesSet(text, file, name))
         unheld.push(
           `${name}: ${file} sets density ${JSON.stringify(density)} inside the part`,
         );
@@ -607,6 +656,11 @@ export function checkSdkParts(componentsDir = COMPONENTS) {
         );
     }
   }
+  for (const name of ASKS)
+    if (!components.includes(name))
+      unheld.push(
+        `${name} may ask for a density, but no SDK directory exports it`,
+      );
   for (const name of Object.keys(EXEMPT))
     if (!exempted.has(name))
       unheld.push(`${name} is exempt, but no SDK directory exports it`);

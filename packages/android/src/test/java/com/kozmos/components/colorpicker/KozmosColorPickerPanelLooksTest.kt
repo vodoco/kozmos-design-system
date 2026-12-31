@@ -192,7 +192,8 @@ class KozmosColorPickerPanelLooksTest {
                 KozmosColorPickerFormat.Hsl -> listOf("30", "93")
             }
             for (word in words) {
-                val text = drawn.boxOf(drawn.tree.unmerged.last { it.texts == listOf(word) }).deflate(3f)
+                // Inside the box's line, which is 4 in from the 44 it is touched by.
+                val text = drawn.boxOf(drawn.tree.unmerged.last { it.editableText == word }).deflate(6f)
                 fun out(from: Float, step: Float, at: (Float) -> Int): Float {
                     var here = from
                     while (DrawnPixels.matches(at(here), drawn.page, 6) && kotlin.math.abs(here - from) < 60f) here += step

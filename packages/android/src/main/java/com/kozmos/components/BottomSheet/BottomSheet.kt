@@ -52,6 +52,8 @@ import com.kozmos.components.surface.edgeLine
 import com.kozmos.components.surface.kozmosCornerClose
 import com.kozmos.components.surface.kozmosCornerTitle
 import com.kozmos.components.surface.kozmosInsideEdge
+import com.kozmos.providers.KozmosAnalyticsEvent
+import com.kozmos.providers.LocalKozmosAnalytics
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.kozmosTextStyle
@@ -63,6 +65,9 @@ import kotlinx.coroutines.launch
  * Material's sheet, its drag, Back and TalkBack, in Kozmos's look (decision
  * 307), as React's and Figma's: the panel's corner at its top with a line
  * there, a 48 by 5 grip, and the overlay scrim over the page.
+ *
+ * A sheet that is typed in is fully open while the keyboard is up, over it,
+ * and stays so after, until it is moved (GAP-621).
  *
  * @param dismissible false refuses every dismissal but the caller's own
  *   (decision 273): a drag down, a tap on the scrim and back, which TalkBack's
@@ -98,9 +103,17 @@ fun KozmosBottomSheet(
     val dismissed by rememberUpdatedState(onDismissRequest)
     // The close's own way down, which a sheet that refuses the others takes.
     var closing by remember { mutableStateOf(false) }
+    // While it is typed in over a keyboard the sheet is fully open, and is not half open.
+    val held = remember { mutableStateOf(false) }
     // A drag down and the scrim ask the sheet's state before they hide it.
     val modalBottomSheetState = rememberModalBottomSheetState(
-        confirmValueChange = { it != SheetValue.Hidden || canDismiss }
+        confirmValueChange = {
+            when (it) {
+                SheetValue.Hidden -> canDismiss
+                SheetValue.PartiallyExpanded -> !held.value
+                SheetValue.Expanded -> true
+            }
+        }
     )
     // Back does not ask: Material 3 1.1.2's sheet hides on back, then calls
     // onDismissRequest, without asking confirmValueChange (its popup window
@@ -122,10 +135,15 @@ fun KozmosBottomSheet(
         }
     }
 
+    // React's bottom sheet is its drawer and sends by that name (GAP-648).
+    val trackEvent = LocalKozmosAnalytics.current
+    val closedByVisitor = { trackEvent(KozmosAnalyticsEvent(component = "Drawer", eventName = "drawer_closed")) }
+
     val scope = rememberCoroutineScope()
     val close: () -> Unit = {
         if (!closing) {
             closing = true
+            closedByVisitor()
             scope.launch {
                 try {
                     // A second press, or a drag, catches the sheet on its way
@@ -156,7 +174,13 @@ fun KozmosBottomSheet(
     val direction = LocalLayoutDirection.current
 
     ModalBottomSheet(
-        onDismissRequest = { if (canDismiss) onDismissRequest() },
+        onDismissRequest = {
+            if (canDismiss) {
+                // Its close has said so already, and a drag as it leaves is no second closing.
+                if (!closing) closedByVisitor()
+                onDismissRequest()
+            }
+        },
         sheetState = modalBottomSheetState,
         // Material 3's grab bar offers TalkBack a Dismiss that a refused
         // sheet cannot do; refused, the sheet draws its own bar in the same
@@ -168,9 +192,10 @@ fun KozmosBottomSheet(
         tonalElevation = 0.dp,
         scrimColor = KozmosThemeTokens.semanticsOverlayScrim,
         // Before Material's own name for it, "Bottom Sheet", which this replaces.
-        modifier = if (name == null) modifier else modifier.semantics { paneTitle = name }
+        modifier = (if (name == null) modifier else modifier.semantics { paneTitle = name })
+            .heldOverKeyboard(modalBottomSheetState, held)
     ) {
-        if (!dismissible) RefusedSheetGrabBar(modalBottomSheetState)
+        if (!dismissible) RefusedSheetGrabBar(modalBottomSheetState, held.value)
         val inside: @Composable ColumnScope.() -> Unit = {
             if (title != null || showCloseButton) SheetHeader(title, closeLabel, close.takeIf { showCloseButton })
             content()
@@ -286,7 +311,7 @@ private fun SheetGrip() {
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ColumnScope.RefusedSheetGrabBar(state: SheetState) {
+private fun ColumnScope.RefusedSheetGrabBar(state: SheetState, held: Boolean) {
     val scope = rememberCoroutineScope()
     // Material's own words for its grab bar's expand and collapse, so a refused
     // sheet is heard in the phone's language as a dismissible one is
@@ -302,7 +327,7 @@ private fun ColumnScope.RefusedSheetGrabBar(state: SheetState) {
             .semantics(mergeDescendants = true) {
                 if (state.currentValue == SheetValue.PartiallyExpanded) {
                     expand(expandLabel) { scope.launch { state.expand() }; true }
-                } else if (state.hasPartiallyExpandedState) {
+                } else if (state.hasPartiallyExpandedState && !held) {
                     collapse(collapseLabel) { scope.launch { state.partialExpand() }; true }
                 }
             }

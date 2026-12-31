@@ -27,10 +27,27 @@ struct KozmosChipInputConnect: FigmaConnect {
             "Focus": "focus",
             "Disabled": "disabled",
             "Readonly": "readonly",
-            "Error": "error"
+            "Error": "error",
+            "Warning": "warning",
+            "Success": "success"
         ]
     )
     var state: String = "default"
+
+    // Warning and Success are the field's status (GAP-379).
+    @FigmaEnum(
+        "State",
+        mapping: [
+            "Default": KozmosInputStatus.`default`,
+            "Focus": KozmosInputStatus.`default`,
+            "Disabled": KozmosInputStatus.`default`,
+            "Readonly": KozmosInputStatus.`default`,
+            "Error": KozmosInputStatus.`default`,
+            "Warning": KozmosInputStatus.warning,
+            "Success": KozmosInputStatus.success
+        ]
+    )
+    var status: KozmosInputStatus = .default
 
     @FigmaEnum(
         "Content",
@@ -48,6 +65,7 @@ struct KozmosChipInputConnect: FigmaConnect {
             placeholder: self.placeholder,
             disabled: self.state == "disabled",
             readOnly: self.state == "readonly",
+            status: self.status,
             error: self.state == "error",
             helperText: self.helperText,
             errorMessage: self.state == "error" ? self.errorText : nil

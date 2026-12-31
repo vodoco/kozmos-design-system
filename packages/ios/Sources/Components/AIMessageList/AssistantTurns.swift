@@ -20,14 +20,20 @@ enum KozmosAssistantAnnouncement {
         text ?? (status == .timedOut ? timedOutLabel : nil)
     }
 
+    /// Whether a reply streams with no word here yet: until then it says what
+    /// the assistant is doing.
+    static func waits(_ text: String?, status: KozmosAIMessageStatus) -> Bool {
+        status == .streaming && (text ?? "").allSatisfy(\.isWhitespace)
+    }
+
     /// A reply's bubble, as one element: who, that it is replying while it
-    /// streams, and the words.
+    /// streams, and the words, or, before the first, `activity`.
     static func reply(
-        _ text: String?, status: KozmosAIMessageStatus,
+        _ text: String?, status: KozmosAIMessageStatus, activity: String? = nil,
         streamingLabel: String, timedOutLabel: String, speakerLabel: String
     ) -> String {
         spoken(speakerLabel, status == .streaming ? streamingLabel : nil,
-               words(text, status: status, timedOutLabel: timedOutLabel))
+               waits(text, status: status) ? activity : words(text, status: status, timedOutLabel: timedOutLabel))
     }
 
     /// The visitor's turn: "You said, Where is the lift?".
@@ -36,16 +42,17 @@ enum KozmosAssistantAnnouncement {
     }
 
     /// What a reply says when its status changes, once: its words as it
-    /// completes or times out, that it is replying as it starts to stream.
+    /// completes or times out, that it is replying, and what it is doing, as
+    /// it starts to stream.
     /// Never for the words a streaming reply grows by, which would be read
     /// token by token ("progress must not flood announcements", P07). Nil
     /// when nothing changed.
     static func forStatusChange(
-        from: KozmosAIMessageStatus, to: KozmosAIMessageStatus, text: String?,
+        from: KozmosAIMessageStatus, to: KozmosAIMessageStatus, text: String?, activity: String? = nil,
         streamingLabel: String, timedOutLabel: String, speakerLabel: String
     ) -> String? {
         guard from != to else { return nil }
-        if to == .streaming { return spoken(speakerLabel, streamingLabel) }
+        if to == .streaming { return spoken(speakerLabel, streamingLabel, waits(text, status: to) ? activity : nil) }
         return reply(text, status: to, streamingLabel: streamingLabel,
                      timedOutLabel: timedOutLabel, speakerLabel: speakerLabel)
     }
@@ -77,6 +84,7 @@ enum KozmosAssistantAnnouncement {
 struct KozmosAssistantReplySaid: Equatable {
     var text: String?
     var status: KozmosAIMessageStatus
+    var activity: String?
     var streamingLabel: String
     var timedOutLabel: String
     var speakerLabel: String
@@ -85,18 +93,54 @@ struct KozmosAssistantReplySaid: Equatable {
     /// As the reply arrives: the bubble's words, then its cards.
     var arrival: String? {
         KozmosAssistantAnnouncement.withCards(
-            KozmosAssistantAnnouncement.reply(text, status: status, streamingLabel: streamingLabel,
+            KozmosAssistantAnnouncement.reply(text, status: status, activity: activity, streamingLabel: streamingLabel,
                                               timedOutLabel: timedOutLabel, speakerLabel: speakerLabel),
             titles: cards)
     }
+
+    /// What the assistant is doing, before the reply's first word.
+    var doing: String? { KozmosAssistantAnnouncement.waits(text, status: status) ? activity : nil }
 
     /// As its status changes to this one from `from`: that it is replying,
     /// or, as it completes or times out, its words, then its cards.
     func change(from: KozmosAIMessageStatus) -> String? {
         let said = KozmosAssistantAnnouncement.forStatusChange(
-            from: from, to: status, text: text, streamingLabel: streamingLabel,
+            from: from, to: status, text: text, activity: activity, streamingLabel: streamingLabel,
             timedOutLabel: timedOutLabel, speakerLabel: speakerLabel)
         return status == .streaming ? said : KozmosAssistantAnnouncement.withCards(said, titles: cards)
+    }
+}
+
+/// What a reply built from words and lists says of itself, as it is drawn:
+/// each paragraph and each item of a list, in the order they are read, and
+/// its action cards' titles.
+struct KozmosAssistantReplyParts: Equatable {
+    var words: [String] = []
+    var cards: [String] = []
+
+    /// The paragraphs and items as one text, each its own sentence: "To book
+    /// a desk: 1. Open the map. 2. Press Book." Nil where there are none.
+    var text: String? {
+        guard var said = words.first else { return nil }
+        for next in words.dropFirst() {
+            said += (Self.pauses(said) ? " " : ". ") + next
+        }
+        return said
+    }
+
+    /// Whether `words` end on a mark a reader pauses at, "a window seat;" and
+    /// "To book a desk:" too, and need no full stop after them.
+    private static func pauses(_ words: String) -> Bool {
+        KozmosAssistantAnnouncement.endsASentence(words) || words.last?.isPunctuation == true
+    }
+}
+
+struct KozmosAssistantReplyPartsKey: PreferenceKey {
+    static let defaultValue = KozmosAssistantReplyParts()
+    static func reduce(value: inout KozmosAssistantReplyParts, nextValue: () -> KozmosAssistantReplyParts) {
+        let next = nextValue()
+        value.words += next.words
+        value.cards += next.cards
     }
 }
 
@@ -133,6 +177,18 @@ struct KozmosAssistantThread {
 /// reports, and the mark at its top that the thread scrolls to.
 struct KozmosSentMark: Hashable {
     let id: UUID
+}
+
+/// A turn of the thread's, a visitor's or the assistant's, and where it
+/// stands: the same turn for as long as its view is, so a product gives its
+/// turns ids of their own and not their places in a list.
+struct KozmosTurnMark: Hashable {
+    let id: UUID
+}
+
+struct KozmosTurnPlace: Equatable {
+    var top: CGFloat
+    var bottom: CGFloat
 }
 
 /// A visitor's message, added to a thread below its turns, brings it to its
@@ -182,8 +238,8 @@ private struct KozmosAssistantSayKey: EnvironmentKey {
     static let defaultValue: (String) -> Void = kozmosAssistantPost
 }
 
-/// Whether the streaming dots move: on, unless the reader asks for less
-/// motion. A snapshot turns it off, to draw them at rest.
+/// Whether a light passes over what the assistant is doing: on, unless the
+/// reader asks for less motion. A snapshot turns it off, to draw it at rest.
 private struct KozmosAssistantMotionKey: EnvironmentKey {
     static let defaultValue = true
 }
@@ -216,8 +272,10 @@ extension EnvironmentValues {
 
 /// A turn's voice in its thread: what `arrival` makes of `said` once, as
 /// the turn first appears, if the thread was already on screen; then, for a
-/// reply, what `change` makes of it each time its status changes. Nothing
-/// outside a `KozmosAIMessageList`, which is where React's log is.
+/// reply, what `change` makes of it each time its status changes, and between
+/// two, before its first word, what the assistant is `doing` each time that
+/// does, as React's log reads the new words. Nothing outside a
+/// `KozmosAIMessageList`, which is where React's log is.
 ///
 /// It observes `said` whole, not the status alone, and each message is made
 /// from the value `said` changed to. Built from the turn's own properties
@@ -228,24 +286,42 @@ struct KozmosAssistantTurnVoice<Said: Equatable>: ViewModifier {
     let said: Said
     let status: (Said) -> KozmosAIMessageStatus?
     let arrival: (Said) -> String?
+    var doing: (Said) -> String? = { _ in nil }
     var change: (KozmosAIMessageStatus, Said) -> String? = { _, _ in nil }
 
     @Environment(\.kozmosAssistantThread) private var thread
     @Environment(\.kozmosAssistantSay) private var say
     @State private var heard: KozmosAIMessageStatus??
+    @State private var did: String?
+    @State private var mark = KozmosTurnMark(id: UUID())
 
     func body(content: Content) -> some View {
         content
+            // Where the turn stands, for the thread to keep the reader's
+            // place by (GAP-393).
+            .background {
+                if let thread {
+                    GeometryReader { geometry in
+                        let frame = geometry.frame(in: .named(thread.space))
+                        Color.clear.preference(
+                            key: KozmosThreadGeometryKey.self,
+                            value: KozmosThreadReport(turns: [mark: KozmosTurnPlace(top: frame.minY, bottom: frame.maxY)]))
+                    }
+                }
+            }
             .onAppear {
                 guard heard == nil else { return }
                 heard = .some(status(said))
+                did = doing(said)
                 guard let thread, thread.announcer.settled else { return }
                 speak(arrival(said), in: thread)
             }
             .onChange(of: said) { next in
-                let to = status(next)
+                let to = status(next), does = doing(next), changes = does != did
+                did = does
                 guard case .some(let previous) = heard, let previous, let to, previous != to else {
                     heard = .some(to)
+                    if changes, let thread { speak(does, in: thread) }
                     return
                 }
                 heard = .some(to)
