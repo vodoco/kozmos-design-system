@@ -2332,13 +2332,7 @@ const aiMessage = (status, words, more = {}) => ({
   measures: ({ box }) => {
     const bubble = box(AI_BUBBLE);
     const at = box([...AI_BUBBLE, words]);
-    const dots =
-      status === "Streaming" && box([...AI_BUBBLE, "Streaming Dots"]);
-    return {
-      start: bubble.x,
-      words: at.x - bubble.x - 1,
-      ...(dots ? { dots: dots.x - bubble.x - 1 } : {}),
-    };
+    return { start: bubble.x, words: at.x - bubble.x - 1 };
   },
   ...more,
 });
@@ -3069,22 +3063,8 @@ const ROUTE_PARTS = {
   AIMessage: {
     rest: aiMessage("Complete", "Message Text"),
     failed: aiMessage("TimedOut", "Timed Out Text"),
-    waiting: aiMessage("Streaming", "Message Text"),
+    waiting: aiMessage("Streaming", "Activity Text"),
     long: aiMessage("Complete", "Message Text", { share: true }),
-  },
-  "AIMessage dot": {
-    waiting: {
-      set: "AIMessage",
-      v: "Status=Streaming",
-      box: [...AI_BUBBLE, /^Dot \d$/],
-      measures: ({ box, boxes }) => {
-        const dots = boxes([...AI_BUBBLE, /^Dot \d$/]);
-        return {
-          between: dots.slice(1).map((at, index) => beside(dots[index], at)),
-          last: beside(dots[2], box([...AI_BUBBLE, "Message Text"])),
-        };
-      },
-    },
   },
   UserMessage: {
     rest: userMessage,
@@ -5064,8 +5044,8 @@ section("What an Update must not move");
   );
   ok(
     properties.sort().join("; ") ===
-      "POIResultCard +[Category Text] -[]; RouteOptionCard +[Option Duration Text] -[]; RouteSummary +[End Route] -[]; WayfindingCard +[Input Row] -[]",
-    `four properties are new, a result's Category Text, a route option's Option Duration Text, RouteSummary's End Route and WayfindingCard's Input Row, and none is lost (${properties.join("; ") || "no change"})`,
+      "AIMessage +[Activity Text] -[]; POIResultCard +[Category Text] -[]; RouteOptionCard +[Option Duration Text] -[]; RouteSummary +[End Route] -[]; WayfindingCard +[Input Row] -[]",
+    `five properties are new, AIMessage's Activity Text, a result's Category Text, a route option's Option Duration Text, RouteSummary's End Route and WayfindingCard's Input Row, and none is lost (${properties.join("; ") || "no change"})`,
   );
   if (SHOW_ROWS) console.log(`  layers gone: ${gone.join("; ") || "none"}`);
 
