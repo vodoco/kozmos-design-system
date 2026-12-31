@@ -13,9 +13,12 @@ import {
   type Emotion,
 } from "./emotion";
 
-/** The form, before a caller's class. */
+/**
+ * The form, before a caller's class. `min-w-0`: in a row or a grid it may be
+ * narrower than the twenty characters its field asks for.
+ */
 export const AI_INPUT_BAR_CLASS =
-  "flex items-center gap-2 border-t border-border px-4 py-3";
+  "flex min-w-0 items-center gap-2 border-t border-border px-4 py-3";
 
 /**
  * The pill draws the focus the input cannot. The input is outline-none, and

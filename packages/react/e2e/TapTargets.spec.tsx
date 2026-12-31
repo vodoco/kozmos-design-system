@@ -851,6 +851,25 @@ test("a press inside a ColorPicker field's target, outside its box, focuses it (
   expect(failed).toEqual([]);
 });
 
+test("the assistant's bar is as narrow as the column it is in", async ({
+  mount,
+  page,
+}) => {
+  // A field asks for twenty characters' width, and a grid's column is never
+  // narrower than what is in it asks for: 65 more than it had, in Firefox.
+  await mount(<AssistantBarFixture width={280} />);
+  for (const name of ["At rest", "With a question", "With a control"]) {
+    const bar = page.locator("form", {
+      has: page.getByRole("textbox", { name }),
+    });
+    expect((await bar.boundingBox())!.width, name).toBe(232);
+    expect(
+      await bar.evaluate((form) => form.scrollWidth - form.clientWidth),
+      name,
+    ).toBe(0);
+  }
+});
+
 test("a tap above or below the words in the assistant's bar focuses its field (GAP-575)", async ({
   mount,
   page,
